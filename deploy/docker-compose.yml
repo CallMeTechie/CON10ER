@@ -1,5 +1,12 @@
-# Minimal single-host installation (milestone M0: web interface and API only).
-# The Docker socket and the stack directory are mounted from M1 on, see docs/konzept.md section 10.
+# Single-host installation: CON10ER manages the Docker engine it runs on.
+#
+# The container runs as a non-root user. It reaches the Docker socket through
+# the socket's group: set DOCKER_GID to the group ID of /var/run/docker.sock
+# on the host, e.g.  DOCKER_GID=$(stat -c %g /var/run/docker.sock) docker compose up -d
+#
+# Access to the Docker socket is equivalent to root access on the host.
+# On first start the log shows a one-time setup token for the first administrator:
+#   docker logs con10er 2>&1 | grep setup_token
 services:
   con10er:
     image: ghcr.io/callmetechie/con10er-server:latest
@@ -7,8 +14,13 @@ services:
     restart: unless-stopped
     ports:
       - "8080:8080"
+    group_add:
+      - "${DOCKER_GID:-999}"
     volumes:
       - con10er_data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    labels:
+      io.con10er.role: server
     read_only: true
     security_opt:
       - no-new-privileges:true

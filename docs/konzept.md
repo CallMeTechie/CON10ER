@@ -99,7 +99,7 @@ flowchart LR
 | Docker | `github.com/docker/docker/client` (Apache-2.0) | Offizielles SDK |
 | Compose | `compose-spec/compose-go` zum Parsen/Validieren, Ausführung über `docker compose` CLI auf dem Agenten | Volle Compose-Kompatibilität ohne Nachbau |
 | Datenbank | SQLite (`modernc.org/sqlite`, CGO-frei) als Standard, PostgreSQL optional | Einfache Installation, skalierbar wenn nötig |
-| DB-Zugriff | `goose`-Migrationen (je Dialekt ein Ordner, seit M0); `sqlc` für typsichere Queries ab M1 | Typsicher, kein ORM-Overhead |
+| DB-Zugriff | `goose`-Migrationen (je Dialekt ein Ordner) und handgeschriebenes, portables SQL in `internal/store` (Platzhalter werden für PostgreSQL umgeschrieben); Zeitstempel als Unix-Mikrosekunden | Kein ORM-Overhead; `sqlc` wurde in M1 verworfen, weil es pro Dialekt eigenen Code erzeugen würde |
 | Scheduler | `robfig/cron/v3` + eigener Job-Runner mit DB-Queue | Persistente Jobs, Retries, Sperren |
 | Git | `go-git/go-git` (Fallback: `git` CLI für exotische Auth) | Kein Shell-Out im Normalfall |
 | Auth | `go-webauthn/webauthn`, `pquerna/otp`, `coreos/go-oidc` + `x/oauth2`, `go-ldap/ldap/v3`, `x/crypto/argon2` | Etablierte Bibliotheken |
@@ -440,7 +440,7 @@ con10er/
 │   ├── approvals/              # Pläne, Freigaben, Risikostufen
 │   ├── assistant/  mcp/        # KI-Anbindung, MCP-Server
 │   ├── terminal/               # Container-/Host-Terminal, Aufzeichnung
-│   ├── store/                  # sqlc-Code, Migrationen (sqlite/, postgres/)
+│   ├── store/                  # SQL-Zugriff, Migrationen (sqlite/, postgres/)
 │   └── crypto/
 ├── web/                        # SvelteKit-App
 ├── deploy/                     # Compose-Beispiele, systemd-Units
@@ -468,6 +468,7 @@ con10er/
 | **M11** | Release 1.0 | Härtung, Threat-Model, Doku, Upgrade-Pfad, signierte Images | Produktiv |
 
 Das Audit-Log wird ab M1 mitgeschrieben, damit spätere Module keine Lücken haben.
+Bis zum vollständigen RBAC (M4) hat jeder Benutzer genau eine der vordefinierten Rollen Administrator, Operator, Betrachter oder Auditor mit globalem Geltungsbereich; M4 überführt sie in Rollenbindungen.
 Ein lesender MCP-Server (nur Stufe „Lesen“) kann als Vorabversion schon nach M4 kommen, weil er nur Dienstkonten und Tokens braucht.
 
 ---

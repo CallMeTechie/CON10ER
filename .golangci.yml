@@ -18,6 +18,11 @@ linters:
         linters: [gosec, noctx]
       - path: internal/api/api\.gen\.go
         linters: [revive]
+      # Queries in the store are constant strings; d.q() only rewrites "?"
+      # placeholders for PostgreSQL. All values are passed as parameters.
+      - path: internal/store/
+        text: G701
+        linters: [gosec]
 formatters:
   enable:
     - gofmt

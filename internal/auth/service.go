@@ -1,0 +1,406 @@
+package auth
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/base64"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"log/slog"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/google/uuid"
+	"golang.org/x/time/rate"
+
+	"github.com/callmetechie/con10er/internal/store"
+)
+
+// Errors returned by the service.
+var (
+	ErrInvalidCredentials = errors.New("invalid username or password")
+	ErrRateLimited        = errors.New("too many login attempts, try again later")
+	ErrSetupDone          = errors.New("setup has already been completed")
+	ErrBadSetupToken      = errors.New("invalid setup token")
+	ErrInvalidUsername    = errors.New("username must be 1-64 characters: letters, digits, dot, dash, underscore or @")
+	ErrNoSession          = errors.New("not signed in")
+)
+
+// LockedError is returned while an account is temporarily locked.
+type LockedError struct{ Until time.Time }
+
+func (e *LockedError) Error() string {
+	return fmt.Sprintf("account temporarily locked until %s", e.Until.Format(time.RFC3339))
+}
+
+// Account lockout: after lockThreshold consecutive failures the account is
+// locked for lockBase, doubling with every further failure up to lockMax.
+const (
+	lockThreshold = 5
+	lockBase      = time.Minute
+	lockMax       = 15 * time.Minute
+)
+
+var usernameRE = regexp.MustCompile(`^[A-Za-z0-9._@-]{1,64}$`)
+
+// ValidUsername reports whether name is an acceptable username.
+func ValidUsername(name string) bool { return usernameRE.MatchString(name) }
+
+// ClientMeta describes where a request came from.
+type ClientMeta struct {
+	IP        string
+	UserAgent string
+}
+
+// Options configures the Service.
+type Options struct {
+	DB          *store.DB
+	Logger      *slog.Logger
+	Argon2      Argon2Params
+	IdleTimeout time.Duration
+	MaxAge      time.Duration
+	Now         func() time.Time
+}
+
+// Service handles setup, login and sessions.
+type Service struct {
+	db         *store.DB
+	log        *slog.Logger
+	argon      Argon2Params
+	idle       time.Duration
+	maxAge     time.Duration
+	now        func() time.Time
+	dummyHash  string
+	hashSlots  chan struct{}
+	limiterMu  sync.Mutex
+	limiters   map[string]*rate.Limiter
+	setupMu    sync.Mutex
+	setupToken string
+}
+
+// NewService creates the service.
+func NewService(o Options) (*Service, error) {
+	if o.Argon2 == (Argon2Params{}) {
+		o.Argon2 = DefaultArgon2
+	}
+	if o.IdleTimeout <= 0 {
+		o.IdleTimeout = 12 * time.Hour
+	}
+	if o.MaxAge <= 0 {
+		o.MaxAge = 7 * 24 * time.Hour
+	}
+	if o.Now == nil {
+		o.Now = time.Now
+	}
+	dummy, err := HashPassword("timing-equaliser-not-a-password", o.Argon2)
+	if err != nil {
+		return nil, err
+	}
+	return &Service{
+		db: o.DB, log: o.Logger, argon: o.Argon2, idle: o.IdleTimeout, maxAge: o.MaxAge, now: o.Now,
+		dummyHash: dummy,
+		hashSlots: make(chan struct{}, 4), // bounds memory used by concurrent Argon2 hashing
+		limiters:  map[string]*rate.Limiter{},
+	}, nil
+}
+
+// IdleTimeout returns the session idle timeout.
+func (s *Service) IdleTimeout() time.Duration { return s.idle }
+
+// HashPassword hashes with the service parameters, bounded in concurrency.
+func (s *Service) HashPassword(ctx context.Context, pw string) (string, error) {
+	if err := s.acquire(ctx); err != nil {
+		return "", err
+	}
+	defer s.release()
+	return HashPassword(pw, s.argon)
+}
+
+func (s *Service) verify(ctx context.Context, pw, hash string) (bool, error) {
+	if err := s.acquire(ctx); err != nil {
+		return false, err
+	}
+	defer s.release()
+	return VerifyPassword(pw, hash)
+}
+
+func (s *Service) acquire(ctx context.Context) error {
+	select {
+	case s.hashSlots <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func (s *Service) release() { <-s.hashSlots }
+
+// SetupRequired reports whether no user exists yet.
+func (s *Service) SetupRequired(ctx context.Context) (bool, error) {
+	n, err := s.db.CountUsers(ctx)
+	return n == 0, err
+}
+
+// PrepareSetup creates a one-time setup token and logs it when no user exists.
+func (s *Service) PrepareSetup(ctx context.Context) error {
+	required, err := s.SetupRequired(ctx)
+	if err != nil || !required {
+		return err
+	}
+	s.setupMu.Lock()
+	defer s.setupMu.Unlock()
+	if s.setupToken == "" {
+		s.setupToken = randomToken(18)
+	}
+	s.log.Warn("no user exists yet: open the web interface and create the first administrator with this setup token",
+		"setup_token", s.setupToken)
+	return nil
+}
+
+// PendingSetupToken returns the current setup token, or "" once setup is done.
+func (s *Service) PendingSetupToken() string {
+	s.setupMu.Lock()
+	defer s.setupMu.Unlock()
+	return s.setupToken
+}
+
+// Setup creates the first administrator and signs them in.
+func (s *Service) Setup(ctx context.Context, token, username, displayName, password string, meta ClientMeta) (store.User, string, error) {
+	s.setupMu.Lock()
+	expected := s.setupToken
+	s.setupMu.Unlock()
+	if expected == "" {
+		return store.User{}, "", ErrSetupDone
+	}
+	if subtle.ConstantTimeCompare([]byte(token), []byte(expected)) != 1 {
+		return store.User{}, "", ErrBadSetupToken
+	}
+	u, err := s.newUser(ctx, username, displayName, password, RoleAdministrator)
+	if err != nil {
+		return store.User{}, "", err
+	}
+	if err := s.db.CreateFirstUser(ctx, u); err != nil {
+		if errors.Is(err, store.ErrConflict) {
+			return store.User{}, "", ErrSetupDone
+		}
+		return store.User{}, "", err
+	}
+	s.setupMu.Lock()
+	s.setupToken = ""
+	s.setupMu.Unlock()
+	raw, err := s.startSession(ctx, &u, meta)
+	return u, raw, err
+}
+
+// NewUser validates input and builds a user record (not yet stored).
+func (s *Service) newUser(ctx context.Context, username, displayName, password, role string) (store.User, error) {
+	username = strings.TrimSpace(username)
+	if !ValidUsername(username) {
+		return store.User{}, ErrInvalidUsername
+	}
+	if !ValidRole(role) {
+		return store.User{}, &PolicyError{Msg: fmt.Sprintf("Unbekannte Rolle %q", role)}
+	}
+	if err := CheckPasswordPolicy(password); err != nil {
+		return store.User{}, err
+	}
+	hash, err := s.HashPassword(ctx, password)
+	if err != nil {
+		return store.User{}, err
+	}
+	now := s.now().UTC()
+	if strings.TrimSpace(displayName) == "" {
+		displayName = username
+	}
+	return store.User{
+		ID: uuid.NewString(), Username: username, DisplayName: strings.TrimSpace(displayName),
+		PasswordHash: hash, Role: role, CreatedAt: now, UpdatedAt: now,
+	}, nil
+}
+
+// CreateUser validates and stores a new user.
+func (s *Service) CreateUser(ctx context.Context, username, displayName, password, role string) (store.User, error) {
+	u, err := s.newUser(ctx, username, displayName, password, role)
+	if err != nil {
+		return store.User{}, err
+	}
+	return u, s.db.CreateUser(ctx, u)
+}
+
+// Login checks credentials and returns the user and a new session token.
+func (s *Service) Login(ctx context.Context, username, password string, meta ClientMeta) (store.User, string, error) {
+	if !s.allow(meta.IP) {
+		return store.User{}, "", ErrRateLimited
+	}
+	u, err := s.db.GetUserByUsername(ctx, strings.TrimSpace(username))
+	if errors.Is(err, store.ErrNotFound) || (err == nil && u.Disabled) {
+		// Spend the same time as a real check so usernames cannot be probed.
+		_, _ = s.verify(ctx, password, s.dummyHash)
+		return store.User{}, "", ErrInvalidCredentials
+	}
+	if err != nil {
+		return store.User{}, "", err
+	}
+	now := s.now().UTC()
+	if u.LockedUntil != nil && now.Before(*u.LockedUntil) {
+		return store.User{}, "", &LockedError{Until: *u.LockedUntil}
+	}
+	ok, err := s.verify(ctx, password, u.PasswordHash)
+	if err != nil {
+		return store.User{}, "", err
+	}
+	if !ok {
+		u.FailedLogins++
+		if u.FailedLogins >= lockThreshold {
+			d := lockBase << min(u.FailedLogins-lockThreshold, 4)
+			until := now.Add(min(d, lockMax))
+			u.LockedUntil = &until
+		}
+		u.UpdatedAt = now
+		if err := s.db.UpdateUser(ctx, u); err != nil {
+			return store.User{}, "", err
+		}
+		return store.User{}, "", ErrInvalidCredentials
+	}
+	u.FailedLogins, u.LockedUntil, u.LastLoginAt, u.UpdatedAt = 0, nil, &now, now
+	if err := s.db.UpdateUser(ctx, u); err != nil {
+		return store.User{}, "", err
+	}
+	raw, err := s.startSession(ctx, &u, meta)
+	return u, raw, err
+}
+
+func (s *Service) startSession(ctx context.Context, u *store.User, meta ClientMeta) (string, error) {
+	raw := randomToken(32)
+	now := s.now().UTC()
+	ua := meta.UserAgent
+	if len(ua) > 256 {
+		ua = ua[:256]
+	}
+	err := s.db.CreateSession(ctx, store.Session{
+		ID: uuid.NewString(), TokenHash: HashToken(raw), UserID: u.ID,
+		CreatedAt: now, LastSeenAt: now, ExpiresAt: now.Add(s.maxAge), IP: meta.IP, UserAgent: ua,
+	})
+	return raw, err
+}
+
+// Authenticate resolves a session token. It refreshes the last-seen time at
+// most once a minute.
+func (s *Service) Authenticate(ctx context.Context, raw string) (store.User, store.Session, error) {
+	if raw == "" {
+		return store.User{}, store.Session{}, ErrNoSession
+	}
+	sess, err := s.db.GetSessionByTokenHash(ctx, HashToken(raw))
+	if errors.Is(err, store.ErrNotFound) {
+		return store.User{}, store.Session{}, ErrNoSession
+	}
+	if err != nil {
+		return store.User{}, store.Session{}, err
+	}
+	now := s.now().UTC()
+	if now.After(sess.ExpiresAt) || now.Sub(sess.LastSeenAt) > s.idle {
+		_ = s.db.DeleteSession(ctx, sess.UserID, sess.ID)
+		return store.User{}, store.Session{}, ErrNoSession
+	}
+	u, err := s.db.GetUser(ctx, sess.UserID)
+	if errors.Is(err, store.ErrNotFound) || (err == nil && u.Disabled) {
+		_ = s.db.DeleteSession(ctx, sess.UserID, sess.ID)
+		return store.User{}, store.Session{}, ErrNoSession
+	}
+	if err != nil {
+		return store.User{}, store.Session{}, err
+	}
+	if now.Sub(sess.LastSeenAt) > time.Minute {
+		if err := s.db.TouchSession(ctx, sess.ID, now); err == nil {
+			sess.LastSeenAt = now
+		}
+	}
+	return u, sess, nil
+}
+
+// ChangePassword verifies the current password, stores the new one and ends
+// all other sessions of the user.
+func (s *Service) ChangePassword(ctx context.Context, u store.User, keepSession, current, next string) error {
+	ok, err := s.verify(ctx, current, u.PasswordHash)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrInvalidCredentials
+	}
+	return s.SetPassword(ctx, u, keepSession, next)
+}
+
+// SetPassword sets a new password and ends all sessions except keepSession.
+func (s *Service) SetPassword(ctx context.Context, u store.User, keepSession, next string) error {
+	if err := CheckPasswordPolicy(next); err != nil {
+		return err
+	}
+	hash, err := s.HashPassword(ctx, next)
+	if err != nil {
+		return err
+	}
+	u.PasswordHash, u.FailedLogins, u.LockedUntil, u.UpdatedAt = hash, 0, nil, s.now().UTC()
+	if err := s.db.UpdateUser(ctx, u); err != nil {
+		return err
+	}
+	return s.db.DeleteUserSessions(ctx, u.ID, keepSession)
+}
+
+// CleanupSessions deletes expired sessions periodically until ctx ends.
+func (s *Service) CleanupSessions(ctx context.Context, every time.Duration) {
+	t := time.NewTicker(every)
+	defer t.Stop()
+	for {
+		if n, err := s.db.DeleteExpiredSessions(ctx, s.now().UTC(), s.idle); err != nil && ctx.Err() == nil {
+			s.log.Warn("session cleanup failed", "error", err)
+		} else if n > 0 {
+			s.log.Debug("removed expired sessions", "count", n)
+		}
+		s.pruneLimiters()
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}
+
+// allow applies a per-IP rate limit to login attempts: bursts of 10, then one every 6 s.
+func (s *Service) allow(ip string) bool {
+	s.limiterMu.Lock()
+	defer s.limiterMu.Unlock()
+	l, ok := s.limiters[ip]
+	if !ok {
+		l = rate.NewLimiter(rate.Every(6*time.Second), 10)
+		s.limiters[ip] = l
+	}
+	return l.Allow()
+}
+
+func (s *Service) pruneLimiters() {
+	s.limiterMu.Lock()
+	defer s.limiterMu.Unlock()
+	for ip, l := range s.limiters {
+		if l.Tokens() >= float64(l.Burst()) {
+			delete(s.limiters, ip)
+		}
+	}
+}
+
+// HashToken returns the stored form of a session token.
+func HashToken(raw string) string {
+	sum := sha256.Sum256([]byte(raw))
+	return hex.EncodeToString(sum[:])
+}
+
+func randomToken(n int) string {
+	b := make([]byte, n)
+	_, _ = rand.Read(b)
+	return base64.RawURLEncoding.EncodeToString(b)
+}

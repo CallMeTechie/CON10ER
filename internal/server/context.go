@@ -1,0 +1,131 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"net"
+	"net/http"
+	"net/netip"
+	"strings"
+
+	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/store"
+)
+
+type ctxKey int
+
+const (
+	ctxPrincipal ctxKey = iota
+	ctxRequest
+)
+
+// principal is the signed-in user of a request.
+type principal struct {
+	User    store.User
+	Session store.Session
+}
+
+// reqInfo gives strict handlers access to the raw request and response.
+type reqInfo struct {
+	w      http.ResponseWriter
+	r      *http.Request
+	meta   auth.ClientMeta
+	secure bool
+}
+
+func principalFrom(ctx context.Context) (*principal, bool) {
+	p, ok := ctx.Value(ctxPrincipal).(*principal)
+	return p, ok
+}
+
+func reqFrom(ctx context.Context) *reqInfo {
+	ri, _ := ctx.Value(ctxRequest).(*reqInfo)
+	if ri == nil {
+		return &reqInfo{}
+	}
+	return ri
+}
+
+// httpError is returned by handlers to produce a specific error response.
+type httpError struct {
+	Status  int
+	Code    string
+	Message string
+}
+
+func (e *httpError) Error() string { return e.Message }
+
+func errStatus(status int, code, msg string) error {
+	return &httpError{Status: status, Code: code, Message: msg}
+}
+
+var (
+	errUnauthenticated = errStatus(http.StatusUnauthorized, "unauthenticated", "sign in required")
+	errForbidden       = errStatus(http.StatusForbidden, "forbidden", "you do not have permission for this action")
+	errNotFound        = errStatus(http.StatusNotFound, "not_found", "not found")
+)
+
+func badRequest(msg string) error { return errStatus(http.StatusBadRequest, "bad_request", msg) }
+
+// require returns the principal if it holds perm.
+func require(ctx context.Context, perm string) (*principal, error) {
+	p, ok := principalFrom(ctx)
+	if !ok {
+		return nil, errUnauthenticated
+	}
+	if perm != "" && !auth.Has(p.User.Role, perm) {
+		return nil, errForbidden
+	}
+	return p, nil
+}
+
+// clientIP returns the client address, honouring X-Forwarded-For only from trusted proxies.
+func clientIP(r *http.Request, trusted []netip.Prefix) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	if !isTrusted(host, trusted) {
+		return host
+	}
+	// Walk X-Forwarded-For from the right, skipping trusted proxies.
+	parts := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
+	for i := len(parts) - 1; i >= 0; i-- {
+		ip := strings.TrimSpace(parts[i])
+		if ip == "" {
+			continue
+		}
+		if !isTrusted(ip, trusted) {
+			return ip
+		}
+		host = ip
+	}
+	return host
+}
+
+func isTrusted(ip string, trusted []netip.Prefix) bool {
+	a, err := netip.ParseAddr(ip)
+	if err != nil {
+		return false
+	}
+	a = a.Unmap()
+	for _, p := range trusted {
+		if p.Contains(a) {
+			return true
+		}
+	}
+	return false
+}
+
+func isHTTPS(r *http.Request, trusted []netip.Prefix) bool {
+	if r.TLS != nil {
+		return true
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	return isTrusted(host, trusted) && strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
+}
+
+func isStoreNotFound(err error) bool { return errors.Is(err, store.ErrNotFound) }

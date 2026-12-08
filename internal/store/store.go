@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib" // registers the "pgx" driver
@@ -31,6 +32,9 @@ var migrations embed.FS
 type DB struct {
 	*sql.DB
 	Driver string
+
+	// auditMu serialises appends to the audit hash chain within this process.
+	auditMu sync.Mutex
 }
 
 // Open connects to the database. For SQLite the parent directory is created

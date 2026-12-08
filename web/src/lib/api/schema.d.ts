@@ -38,6 +38,329 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/auth/status': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Whether initial setup is required and whether the caller is signed in */
+		get: operations['getAuthStatus'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/setup': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Create the first administrator (only while no user exists)
+		 * @description Requires the one-time setup token that the server writes to its log on start
+		 *     while no user exists.
+		 */
+		post: operations['setup'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/login': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Sign in with username and password */
+		post: operations['login'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/logout': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** End the current session */
+		post: operations['logout'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/me': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** The signed-in user */
+		get: operations['getMe'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/me/password': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/** Change the own password; ends all other sessions */
+		put: operations['changeOwnPassword'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/sessions': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Active sessions of the signed-in user */
+		get: operations['listOwnSessions'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/sessions/{sessionId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** End one of the own sessions */
+		delete: operations['revokeOwnSession'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/users': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** All local users */
+		get: operations['listUsers'];
+		put?: never;
+		/** Create a local user */
+		post: operations['createUser'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/users/{userId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		/** One user */
+		get: operations['getUser'];
+		put?: never;
+		post?: never;
+		/** Delete a user */
+		delete: operations['deleteUser'];
+		options?: never;
+		head?: never;
+		/**
+		 * Change role, display name, status or password of a user
+		 * @description Disabling a user or setting a new password ends all of the user's sessions.
+		 */
+		patch: operations['updateUser'];
+		trace?: never;
+	};
+	'/environments': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Docker hosts with their current status */
+		get: operations['listEnvironments'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** One Docker host */
+		get: operations['getEnvironment'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/containers': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Containers on a host */
+		get: operations['listContainers'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/containers/{containerId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Container ID or name */
+				containerId: components['parameters']['ContainerId'];
+			};
+			cookie?: never;
+		};
+		/** Details of a container */
+		get: operations['getContainer'];
+		put?: never;
+		post?: never;
+		/** Remove a container */
+		delete: operations['removeContainer'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/containers/{containerId}/actions/{action}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Start, stop, restart, kill, pause or unpause a container */
+		post: operations['containerAction'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/containers/{containerId}/logs': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Download container logs as plain text */
+		get: operations['getContainerLogs'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/audit': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Audit events, newest first */
+		get: operations['listAuditEvents'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/audit/verify': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Check the hash chain of the audit log */
+		get: operations['verifyAuditLog'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -73,6 +396,211 @@ export interface components {
 			message: string;
 			requestId?: string;
 		};
+		AuthStatus: {
+			setupRequired: boolean;
+			authenticated: boolean;
+		};
+		SetupRequest: {
+			setupToken: string;
+			username: string;
+			displayName?: string;
+			password: string;
+		};
+		LoginRequest: {
+			username: string;
+			password: string;
+		};
+		ChangePasswordRequest: {
+			currentPassword: string;
+			newPassword: string;
+		};
+		/**
+		 * @description Built-in role. Fine-grained roles and scopes follow with full RBAC.
+		 * @enum {string}
+		 */
+		Role: 'administrator' | 'operator' | 'viewer' | 'auditor';
+		User: {
+			id: string;
+			username: string;
+			displayName: string;
+			role: components['schemas']['Role'];
+			disabled: boolean;
+			/** Format: date-time */
+			lastLoginAt?: string;
+			/** Format: date-time */
+			createdAt: string;
+		};
+		Me: {
+			user: components['schemas']['User'];
+			/**
+			 * @example [
+			 *       "container:read",
+			 *       "container:logs"
+			 *     ]
+			 */
+			permissions: string[];
+		};
+		CreateUserRequest: {
+			username: string;
+			displayName?: string;
+			password: string;
+			role: components['schemas']['Role'];
+		};
+		UpdateUserRequest: {
+			displayName?: string;
+			role?: components['schemas']['Role'];
+			disabled?: boolean;
+			password?: string;
+		};
+		Session: {
+			id: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			lastSeenAt: string;
+			/** Format: date-time */
+			expiresAt: string;
+			ip?: string;
+			userAgent?: string;
+			current: boolean;
+		};
+		Environment: {
+			id: string;
+			name: string;
+			/** @enum {string} */
+			kind: 'local';
+			/** @enum {string} */
+			status: 'online' | 'offline';
+			statusMessage?: string;
+			dockerVersion?: string;
+			apiVersion?: string;
+			os?: string;
+			architecture?: string;
+			cpus?: number;
+			/** Format: int64 */
+			memoryBytes?: number;
+			containers?: components['schemas']['ContainerCounts'];
+		};
+		ContainerCounts: {
+			total: number;
+			running: number;
+			paused: number;
+			stopped: number;
+		};
+		/** @enum {string} */
+		ContainerState:
+			'created' | 'running' | 'paused' | 'restarting' | 'removing' | 'exited' | 'dead';
+		/** @enum {string} */
+		ContainerHealth: 'none' | 'starting' | 'healthy' | 'unhealthy';
+		PortMapping: {
+			ip?: string;
+			privatePort: number;
+			publicPort?: number;
+			type: string;
+		};
+		ContainerSummary: {
+			id: string;
+			name: string;
+			image: string;
+			state: components['schemas']['ContainerState'];
+			/** @description Human-readable status from Docker, e.g. "Up 3 hours" */
+			status: string;
+			health: components['schemas']['ContainerHealth'];
+			/** Format: date-time */
+			createdAt: string;
+			ports: components['schemas']['PortMapping'][];
+			/** @description Compose project the container belongs to */
+			stack?: string;
+			labels: {
+				[key: string]: string;
+			};
+			/** @description Part of CON10ER itself; stopping and removing are refused */
+			protected: boolean;
+		};
+		Mount: {
+			type: string;
+			name?: string;
+			source?: string;
+			destination: string;
+			readOnly: boolean;
+		};
+		NetworkAttachment: {
+			name: string;
+			ipAddress?: string;
+			gateway?: string;
+			macAddress?: string;
+		};
+		EnvVar: {
+			name: string;
+			value: string;
+			/** @description The value looks secret and is not shown */
+			masked: boolean;
+		};
+		ContainerDetail: components['schemas']['ContainerSummary'] & {
+			command: string[];
+			entrypoint?: string[];
+			workingDir?: string;
+			user?: string;
+			hostname?: string;
+			env: components['schemas']['EnvVar'][];
+			mounts: components['schemas']['Mount'][];
+			networks: components['schemas']['NetworkAttachment'][];
+			restartPolicy: string;
+			restartCount: number;
+			/** Format: date-time */
+			startedAt?: string;
+			/** Format: date-time */
+			finishedAt?: string;
+			exitCode?: number;
+			tty: boolean;
+			privileged?: boolean;
+		};
+		/** @enum {string} */
+		ContainerAction: 'start' | 'stop' | 'restart' | 'kill' | 'pause' | 'unpause';
+		ContainerActionRequest: {
+			/** @description For stop and restart; time to wait before killing */
+			timeoutSeconds?: number;
+			/** @description For kill; default SIGKILL */
+			signal?: string;
+		};
+		AuditEvent: {
+			/** Format: int64 */
+			seq: number;
+			id: string;
+			/** Format: date-time */
+			at: string;
+			/** @enum {string} */
+			actorType: 'user' | 'system' | 'anonymous';
+			actorId?: string;
+			actorName: string;
+			sourceIp?: string;
+			userAgent?: string;
+			/** @example container.stop */
+			action: string;
+			resourceType: string;
+			resourceId?: string;
+			resourceName?: string;
+			environmentId?: string;
+			/** @enum {string} */
+			outcome: 'success' | 'failure' | 'denied';
+			details?: {
+				[key: string]: unknown;
+			};
+			requestId?: string;
+		};
+		AuditPage: {
+			items: components['schemas']['AuditEvent'][];
+			/** Format: int64 */
+			nextBefore?: number;
+		};
+		AuditVerification: {
+			ok: boolean;
+			/** Format: int64 */
+			checked: number;
+			/** Format: int64 */
+			brokenAtSeq?: number;
+			message?: string;
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -85,7 +613,13 @@ export interface components {
 			};
 		};
 	};
-	parameters: never;
+	parameters: {
+		EnvId: string;
+		/** @description Container ID or name */
+		ContainerId: string;
+		UserId: string;
+		SessionId: string;
+	};
 	requestBodies: never;
 	headers: never;
 	pathItems: never;
@@ -138,6 +672,509 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['Health'];
+				};
+			};
+		};
+	};
+	getAuthStatus: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Status */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AuthStatus'];
+				};
+			};
+		};
+	};
+	setup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SetupRequest'];
+			};
+		};
+		responses: {
+			/** @description Administrator created and signed in */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['User'];
+				};
+			};
+		};
+	};
+	login: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['LoginRequest'];
+			};
+		};
+		responses: {
+			/** @description Signed in; the session cookie is set */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['User'];
+				};
+			};
+		};
+	};
+	logout: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Signed out */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	getMe: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Current user */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Me'];
+				};
+			};
+		};
+	};
+	changeOwnPassword: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ChangePasswordRequest'];
+			};
+		};
+		responses: {
+			/** @description Password changed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listOwnSessions: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Sessions */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Session'][];
+				};
+			};
+		};
+	};
+	revokeOwnSession: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				sessionId: components['parameters']['SessionId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Session ended */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listUsers: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Users */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['User'][];
+				};
+			};
+		};
+	};
+	createUser: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateUserRequest'];
+			};
+		};
+		responses: {
+			/** @description User created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['User'];
+				};
+			};
+		};
+	};
+	getUser: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description User */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['User'];
+				};
+			};
+		};
+	};
+	deleteUser: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	updateUser: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['UpdateUserRequest'];
+			};
+		};
+		responses: {
+			/** @description Updated user */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['User'];
+				};
+			};
+		};
+	};
+	listEnvironments: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Environments */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Environment'][];
+				};
+			};
+		};
+	};
+	getEnvironment: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Environment */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Environment'];
+				};
+			};
+		};
+	};
+	listContainers: {
+		parameters: {
+			query?: {
+				/** @description Include stopped containers */
+				all?: boolean;
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Containers */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ContainerSummary'][];
+				};
+			};
+		};
+	};
+	getContainer: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Container ID or name */
+				containerId: components['parameters']['ContainerId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Container */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ContainerDetail'];
+				};
+			};
+		};
+	};
+	removeContainer: {
+		parameters: {
+			query?: {
+				/** @description Stop a running container before removing it */
+				force?: boolean;
+				/** @description Also remove anonymous volumes of the container */
+				volumes?: boolean;
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Container ID or name */
+				containerId: components['parameters']['ContainerId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	containerAction: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Container ID or name */
+				containerId: components['parameters']['ContainerId'];
+				action: components['schemas']['ContainerAction'];
+			};
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['ContainerActionRequest'];
+			};
+		};
+		responses: {
+			/** @description Done */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	getContainerLogs: {
+		parameters: {
+			query?: {
+				/** @description Number of lines from the end, or "all" */
+				tail?: string;
+				/** @description Only lines after this time (RFC 3339 or Unix seconds) */
+				since?: string;
+				timestamps?: boolean;
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Container ID or name */
+				containerId: components['parameters']['ContainerId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Log text */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'text/plain': string;
+				};
+			};
+		};
+	};
+	listAuditEvents: {
+		parameters: {
+			query?: {
+				limit?: number;
+				/** @description Only events with a sequence number below this (for paging) */
+				before?: number;
+				/** @description Only events whose action starts with this text */
+				action?: string;
+				/** @description Only events of this actor name */
+				actor?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Events */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AuditPage'];
+				};
+			};
+		};
+	};
+	verifyAuditLog: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Result */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AuditVerification'];
 				};
 			};
 		};

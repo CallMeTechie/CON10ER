@@ -8,12 +8,16 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
 	"github.com/callmetechie/con10er/internal/api"
+	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/docker"
+	"github.com/callmetechie/con10er/internal/store"
 	"github.com/callmetechie/con10er/internal/version"
 )
 
@@ -29,6 +33,17 @@ type Options struct {
 	DBDriver  string
 	WebUI     fs.FS
 	StartedAt time.Time
+
+	// Store, Auth and Docker are required for everything beyond health and
+	// system information.
+	Store  *store.DB
+	Auth   *auth.Service
+	Docker *docker.Registry
+
+	// CookieSecure is "auto", "true" or "false".
+	CookieSecure string
+	// TrustedProxies may set X-Forwarded-For and X-Forwarded-Proto.
+	TrustedProxies []netip.Prefix
 }
 
 // New returns the root HTTP handler.
@@ -53,8 +68,13 @@ func New(o Options) http.Handler {
 		_, _ = w.Write([]byte("ok\n"))
 	})
 
-	h := &handlers{opts: o}
+	h := &handlers{opts: o, log: o.Logger}
+	cop := http.NewCrossOriginProtection()
 	r.Route("/api/v1", func(ar chi.Router) {
+		ar.Use(h.requestInfo)
+		ar.Use(h.authenticate)
+		ar.Use(func(next http.Handler) http.Handler { return cop.Handler(next) })
+		ar.Get("/environments/{envId}/containers/{containerId}/logs/stream", h.streamLogs)
 		ar.NotFound(func(w http.ResponseWriter, r *http.Request) {
 			writeError(w, r, http.StatusNotFound, "not_found", "no such API endpoint")
 		})
@@ -66,6 +86,11 @@ func New(o Options) http.Handler {
 				writeError(w, r, http.StatusBadRequest, "bad_request", err.Error())
 			},
 			ResponseErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
+				var he *httpError
+				if errors.As(err, &he) {
+					writeError(w, r, he.Status, he.Code, he.Message)
+					return
+				}
 				o.Logger.ErrorContext(r.Context(), "api handler failed", "error", err, "path", r.URL.Path)
 				writeError(w, r, http.StatusInternalServerError, "internal", "internal server error")
 			},
@@ -103,6 +128,7 @@ func ptr[T any](v T) *T { return &v }
 // handlers implements api.StrictServerInterface.
 type handlers struct {
 	opts Options
+	log  *slog.Logger
 }
 
 var _ api.StrictServerInterface = (*handlers)(nil)

@@ -64,3 +64,28 @@ func TestPostgresRequiresDSN(t *testing.T) {
 		t.Fatalf("expected DSN error, got %v", err)
 	}
 }
+
+func TestM1Options(t *testing.T) {
+	c, err := loadServer(env(map[string]string{
+		"CON10ER_LOCAL_DOCKER":    "false",
+		"CON10ER_DOCKER_HOST":     "tcp://127.0.0.1:2375",
+		"CON10ER_COOKIE_SECURE":   "TRUE",
+		"CON10ER_TRUSTED_PROXIES": "10.0.0.0/8, 192.168.1.5 ,::1",
+		"CON10ER_SESSION_IDLE":    "30m",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.LocalDocker || c.DockerHost != "tcp://127.0.0.1:2375" || c.CookieSecure != "true" || len(c.TrustedProxies) != 3 ||
+		c.TrustedProxies[1].Bits() != 32 || c.SessionIdle.Minutes() != 30 || c.SessionMaxAge.Hours() != 168 {
+		t.Fatalf("unexpected config: %+v", c)
+	}
+	d, _ := loadServer(env(nil))
+	if !d.LocalDocker || d.CookieSecure != "auto" || d.DockerHost != "unix:///var/run/docker.sock" {
+		t.Fatalf("unexpected defaults: %+v", d)
+	}
+	if _, err := loadServer(env(map[string]string{"CON10ER_TRUSTED_PROXIES": "nope", "CON10ER_COOKIE_SECURE": "maybe"})); err == nil ||
+		!strings.Contains(err.Error(), "TRUSTED_PROXIES") || !strings.Contains(err.Error(), "COOKIE_SECURE") {
+		t.Fatalf("expected errors, got %v", err)
+	}
+}
