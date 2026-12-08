@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/callmetechie/con10er/internal/config"
+	"github.com/callmetechie/con10er/internal/secrets"
 	"github.com/callmetechie/con10er/internal/store"
 )
 
@@ -30,7 +31,11 @@ func newTestService(t *testing.T) (*Service, *store.DB, *clock) {
 		t.Fatal(err)
 	}
 	c := &clock{t: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}
-	s, err := NewService(Options{DB: db, Logger: log, Argon2: fast, IdleTimeout: time.Hour, MaxAge: 24 * time.Hour, Now: c.now})
+	box, err := secrets.New(make([]byte, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := NewService(Options{DB: db, Logger: log, Argon2: fast, IdleTimeout: time.Hour, MaxAge: 24 * time.Hour, Now: c.now, Secrets: box})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,10 +78,10 @@ func TestSetupAndLogin(t *testing.T) {
 		t.Fatalf("idle session accepted: %v", err)
 	}
 
-	if _, _, err := s.Login(ctx, "ADMIN", "long enough password", meta); err != nil {
+	if _, err := s.Login(ctx, "ADMIN", "long enough password", meta); err != nil {
 		t.Fatalf("login (case-insensitive): %v", err)
 	}
-	if _, _, err := s.Login(ctx, "nobody", "long enough password", meta); !errors.Is(err, ErrInvalidCredentials) {
+	if _, err := s.Login(ctx, "nobody", "long enough password", meta); !errors.Is(err, ErrInvalidCredentials) {
 		t.Fatalf("unknown user: %v", err)
 	}
 }
@@ -88,17 +93,17 @@ func TestLockout(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i := range lockThreshold {
-		_, _, err := s.Login(ctx, "op", "wrong password!!", ClientMeta{IP: "ip" + string(rune('a'+i))})
+		_, err := s.Login(ctx, "op", "wrong password!!", ClientMeta{IP: "ip" + string(rune('a'+i))})
 		if !errors.Is(err, ErrInvalidCredentials) {
 			t.Fatalf("attempt %d: %v", i, err)
 		}
 	}
 	var le *LockedError
-	if _, _, err := s.Login(ctx, "op", "long enough password", ClientMeta{IP: "other"}); !errors.As(err, &le) {
+	if _, err := s.Login(ctx, "op", "long enough password", ClientMeta{IP: "other"}); !errors.As(err, &le) {
 		t.Fatalf("expected lock, got %v", err)
 	}
 	c.t = c.t.Add(2 * time.Minute)
-	if _, _, err := s.Login(ctx, "op", "long enough password", ClientMeta{IP: "other"}); err != nil {
+	if _, err := s.Login(ctx, "op", "long enough password", ClientMeta{IP: "other"}); err != nil {
 		t.Fatalf("after lock expiry: %v", err)
 	}
 	u, _ := db.GetUserByUsername(ctx, "op")
@@ -108,7 +113,7 @@ func TestLockout(t *testing.T) {
 
 	u.Disabled = true
 	_ = db.UpdateUser(ctx, u)
-	if _, _, err := s.Login(ctx, "op", "long enough password", ClientMeta{IP: "other"}); !errors.Is(err, ErrInvalidCredentials) {
+	if _, err := s.Login(ctx, "op", "long enough password", ClientMeta{IP: "other"}); !errors.Is(err, ErrInvalidCredentials) {
 		t.Fatalf("disabled user logged in: %v", err)
 	}
 }
@@ -118,7 +123,7 @@ func TestRateLimit(t *testing.T) {
 	ctx := context.Background()
 	var last error
 	for range 11 {
-		_, _, last = s.Login(ctx, "x", "y", ClientMeta{IP: "1.2.3.4"})
+		_, last = s.Login(ctx, "x", "y", ClientMeta{IP: "1.2.3.4"})
 	}
 	if !errors.Is(last, ErrRateLimited) {
 		t.Fatalf("11th attempt: %v", last)
@@ -129,8 +134,9 @@ func TestChangePasswordEndsOtherSessions(t *testing.T) {
 	s, db, _ := newTestService(t)
 	ctx := context.Background()
 	u, _ := s.CreateUser(ctx, "me", "", "long enough password", RoleViewer)
-	_, t1, _ := s.Login(ctx, "me", "long enough password", ClientMeta{IP: "a"})
-	_, t2, _ := s.Login(ctx, "me", "long enough password", ClientMeta{IP: "b"})
+	r1, _ := s.Login(ctx, "me", "long enough password", ClientMeta{IP: "a"})
+	r2, _ := s.Login(ctx, "me", "long enough password", ClientMeta{IP: "b"})
+	t1, t2 := r1.SessionToken, r2.SessionToken
 	_, s1, _ := s.Authenticate(ctx, t1)
 	u, _ = db.GetUser(ctx, u.ID)
 	if err := s.ChangePassword(ctx, u, s1.ID, "wrong", "another long password"); !errors.Is(err, ErrInvalidCredentials) {

@@ -17,6 +17,10 @@ info:
     yet: only account endpoints work), `step_up_required` (confirm the second factor
     again via `POST /auth/mfa/verify`).
 
+    WebAuthn (passkeys, security keys) is bound to the host name of `CON10ER_PUBLIC_URL`;
+    without it, the relying party ID and origin are derived from the request (`Host`
+    header and scheme).
+
     Live log streaming is a WebSocket endpoint outside this description:
     `GET /api/v1/environments/{envId}/containers/{containerId}/logs/stream?tail=200&timestamps=true`
     sends one text message per log line as JSON `{"stream":"stdout|stderr","line":"..."}`.
@@ -131,6 +135,261 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/User"
+        "202":
+          description: |
+            Password accepted, a second factor is required. A short-lived cookie
+            (`con10er_pending`, 5 minutes) identifies the pending sign-in; finish it with
+            `POST /auth/login/mfa`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MfaRequired"
+  /auth/login/mfa:
+    post:
+      operationId: completeLogin
+      tags: [auth]
+      security: []
+      summary: Finish a pending sign-in with the second factor
+      description: |
+        After five wrong attempts the pending sign-in is discarded; wrong codes also count
+        towards the account lockout.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SecondFactorRequest"
+      responses:
+        "200":
+          description: Signed in; the session cookie is set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+  /auth/login/webauthn/options:
+    post:
+      operationId: beginLoginWebAuthn
+      tags: [auth]
+      security: []
+      summary: WebAuthn options for the second factor of a pending sign-in
+      responses:
+        "200":
+          description: Options for navigator.credentials.get()
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebAuthnOptions"
+  /auth/passkey/options:
+    post:
+      operationId: beginPasskeyLogin
+      tags: [auth]
+      security: []
+      summary: Start a passwordless sign-in with a passkey
+      responses:
+        "200":
+          description: Options for navigator.credentials.get() (discoverable credential, user verification required)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebAuthnOptions"
+  /auth/passkey/login:
+    post:
+      operationId: passkeyLogin
+      tags: [auth]
+      security: []
+      summary: Finish a passwordless sign-in with a passkey
+      description: A passkey with user verification also counts as second factor.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebAuthnResponse"
+      responses:
+        "200":
+          description: Signed in; the session cookie is set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+  /auth/mfa:
+    get:
+      operationId: getMfaStatus
+      tags: [auth]
+      summary: Second factors of the signed-in user
+      responses:
+        "200":
+          description: Status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MfaStatus"
+  /auth/mfa/verify:
+    post:
+      operationId: stepUpMfa
+      tags: [auth]
+      summary: Confirm the second factor again for the current session (step-up)
+      description: |
+        Sensitive actions (host terminal, changing second factors) need a second factor
+        confirmed within the last 5 minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SecondFactorRequest"
+      responses:
+        "200":
+          description: Confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MfaStatus"
+  /auth/mfa/webauthn/options:
+    post:
+      operationId: beginStepUpWebAuthn
+      tags: [auth]
+      summary: WebAuthn options for a step-up of the current session
+      responses:
+        "200":
+          description: Options for navigator.credentials.get()
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebAuthnOptions"
+  /auth/mfa/totp:
+    post:
+      operationId: beginTotp
+      tags: [auth]
+      summary: Start setting up an authenticator app (TOTP)
+      description: |
+        Returns a new secret and its otpauth:// URI (for a QR code). TOTP becomes active once
+        `POST /auth/mfa/totp/confirm` accepts a code. If a second factor already exists, it
+        must have been confirmed within the last 5 minutes.
+      responses:
+        "200":
+          description: Enrollment data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TotpEnrollment"
+  /auth/mfa/totp/confirm:
+    post:
+      operationId: confirmTotp
+      tags: [auth]
+      summary: Activate TOTP with a current code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TotpCodeRequest"
+      responses:
+        "200":
+          description: Active. Recovery codes are returned once if none existed yet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecoveryCodes"
+  /auth/mfa/totp/disable:
+    post:
+      operationId: disableTotp
+      tags: [auth]
+      summary: Turn TOTP off (needs the password or a current code)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DisableTotpRequest"
+      responses:
+        "204":
+          description: Disabled
+  /auth/mfa/recovery-codes:
+    post:
+      operationId: regenerateRecoveryCodes
+      tags: [auth]
+      summary: Replace all recovery codes (needs a fresh second factor)
+      responses:
+        "200":
+          description: The new codes; shown only once
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecoveryCodes"
+  /auth/webauthn/credentials:
+    get:
+      operationId: listWebAuthnCredentials
+      tags: [auth]
+      summary: Own passkeys and security keys
+      responses:
+        "200":
+          description: Credentials
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WebAuthnCredential"
+    post:
+      operationId: registerWebAuthnCredential
+      tags: [auth]
+      summary: Finish registering a passkey or security key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterWebAuthnRequest"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebAuthnCredentialCreated"
+  /auth/webauthn/credentials/options:
+    post:
+      operationId: beginWebAuthnRegistration
+      tags: [auth]
+      summary: Start registering a passkey or security key
+      description: If a second factor already exists, it must have been confirmed within the last 5 minutes.
+      responses:
+        "200":
+          description: Options for navigator.credentials.create()
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebAuthnOptions"
+  /auth/webauthn/credentials/{credentialId}:
+    patch:
+      operationId: renameWebAuthnCredential
+      tags: [auth]
+      summary: Rename a passkey or security key
+      parameters:
+        - $ref: "#/components/parameters/CredentialId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenameWebAuthnRequest"
+      responses:
+        "200":
+          description: Renamed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebAuthnCredential"
+    delete:
+      operationId: deleteWebAuthnCredential
+      tags: [auth]
+      summary: Remove a passkey or security key (needs a fresh second factor)
+      parameters:
+        - $ref: "#/components/parameters/CredentialId"
+      responses:
+        "204":
+          description: Removed
   /auth/logout:
     post:
       operationId: logout
@@ -1468,6 +1727,12 @@ components:
       required: true
       schema:
         type: string
+    CredentialId:
+      name: credentialId
+      in: path
+      required: true
+      schema:
+        type: string
     TokenId:
       name: tokenId
       in: path
@@ -1649,6 +1914,158 @@ components:
             type: array
             items:
               type: string
+        mfa:
+          $ref: "#/components/schemas/MeMfa"
+    MeMfa:
+      type: object
+      required: [enabled, required, setupRequired]
+      properties:
+        enabled:
+          type: boolean
+          description: A second factor is set up
+        required:
+          type: boolean
+          description: One of the user's roles requires a second factor
+        setupRequired:
+          type: boolean
+          description: Required but not set up yet; only account endpoints work
+        verifiedAt:
+          type: string
+          format: date-time
+          description: Last second-factor confirmation of this session
+    MfaRequired:
+      type: object
+      required: [mfaRequired, methods]
+      properties:
+        mfaRequired:
+          type: boolean
+        methods:
+          type: array
+          items:
+            $ref: "#/components/schemas/SecondFactorMethod"
+    SecondFactorMethod:
+      type: string
+      enum: [totp, recovery, webauthn]
+    SecondFactorRequest:
+      type: object
+      required: [method]
+      properties:
+        method:
+          $ref: "#/components/schemas/SecondFactorMethod"
+        code:
+          type: string
+          description: TOTP code or recovery code
+        credential:
+          type: object
+          additionalProperties: true
+          description: WebAuthn assertion (PublicKeyCredential as JSON) for method webauthn
+    WebAuthnOptions:
+      type: object
+      required: [publicKey]
+      properties:
+        publicKey:
+          type: object
+          additionalProperties: true
+          description: PublicKeyCredentialCreationOptions or PublicKeyCredentialRequestOptions (binary values base64url-encoded)
+    WebAuthnResponse:
+      type: object
+      required: [credential]
+      properties:
+        credential:
+          type: object
+          additionalProperties: true
+          description: PublicKeyCredential as JSON (binary values base64url-encoded)
+    RegisterWebAuthnRequest:
+      type: object
+      required: [credential]
+      properties:
+        name:
+          type: string
+          maxLength: 64
+        credential:
+          type: object
+          additionalProperties: true
+          description: PublicKeyCredential from navigator.credentials.create() as JSON
+    RenameWebAuthnRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 64
+    WebAuthnCredential:
+      type: object
+      required: [id, name, createdAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+    WebAuthnCredentialCreated:
+      type: object
+      required: [credential]
+      properties:
+        credential:
+          $ref: "#/components/schemas/WebAuthnCredential"
+        recoveryCodes:
+          type: array
+          description: New recovery codes, only when this is the first second factor; shown once
+          items:
+            type: string
+    MfaStatus:
+      type: object
+      required: [totpEnabled, webauthnCredentials, recoveryCodesRemaining, required, setupRequired]
+      properties:
+        totpEnabled:
+          type: boolean
+        webauthnCredentials:
+          type: integer
+        recoveryCodesRemaining:
+          type: integer
+        required:
+          type: boolean
+        setupRequired:
+          type: boolean
+        verifiedAt:
+          type: string
+          format: date-time
+    TotpEnrollment:
+      type: object
+      required: [secret, uri]
+      properties:
+        secret:
+          type: string
+          description: Base32 secret for manual entry
+        uri:
+          type: string
+          description: otpauth:// provisioning URI
+    TotpCodeRequest:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+    DisableTotpRequest:
+      type: object
+      properties:
+        password:
+          type: string
+        code:
+          type: string
+    RecoveryCodes:
+      type: object
+      required: [codes]
+      properties:
+        codes:
+          type: array
+          items:
+            type: string
     CreateUserRequest:
       type: object
       required: [username, password, role]
@@ -1672,6 +2089,9 @@ components:
           type: boolean
         password:
           type: string
+        resetMfa:
+          type: boolean
+          description: Remove all second factors of the user (lost device)
     Session:
       type: object
       required: [id, createdAt, lastSeenAt, expiresAt, current]

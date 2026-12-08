@@ -18,6 +18,7 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/time/rate"
 
+	"github.com/callmetechie/con10er/internal/secrets"
 	"github.com/callmetechie/con10er/internal/store"
 )
 
@@ -65,6 +66,8 @@ type Options struct {
 	IdleTimeout time.Duration
 	MaxAge      time.Duration
 	Now         func() time.Time
+	// Secrets encrypts TOTP secrets. Without it TOTP cannot be enrolled.
+	Secrets *secrets.Box
 }
 
 // Service handles setup, login and sessions.
@@ -75,6 +78,7 @@ type Service struct {
 	idle       time.Duration
 	maxAge     time.Duration
 	now        func() time.Time
+	box        *secrets.Box
 	dummyHash  string
 	hashSlots  chan struct{}
 	limiterMu  sync.Mutex
@@ -103,7 +107,7 @@ func NewService(o Options) (*Service, error) {
 	}
 	return &Service{
 		db: o.DB, log: o.Logger, argon: o.Argon2, idle: o.IdleTimeout, maxAge: o.MaxAge, now: o.Now,
-		dummyHash: dummy,
+		box: o.Secrets, dummyHash: dummy,
 		hashSlots: make(chan struct{}, 4), // bounds memory used by concurrent Argon2 hashing
 		limiters:  map[string]*rate.Limiter{},
 	}, nil
@@ -197,7 +201,7 @@ func (s *Service) Setup(ctx context.Context, token, username, displayName, passw
 	s.setupMu.Lock()
 	s.setupToken = ""
 	s.setupMu.Unlock()
-	raw, err := s.startSession(ctx, &u, meta)
+	raw, err := s.startSession(ctx, &u, meta, nil)
 	return u, raw, err
 }
 
@@ -238,51 +242,68 @@ func (s *Service) CreateUser(ctx context.Context, username, displayName, passwor
 	return u, s.db.CreateUser(ctx, u)
 }
 
-// Login checks credentials and returns the user and a new session token.
-func (s *Service) Login(ctx context.Context, username, password string, meta ClientMeta) (store.User, string, error) {
+// Login checks credentials. Without a second factor it starts a session;
+// otherwise it returns a pending login that CompleteLogin finishes.
+func (s *Service) Login(ctx context.Context, username, password string, meta ClientMeta) (LoginResult, error) {
 	if !s.allow(meta.IP) {
-		return store.User{}, "", ErrRateLimited
+		return LoginResult{}, ErrRateLimited
 	}
 	u, err := s.db.GetUserByUsername(ctx, strings.TrimSpace(username))
 	// Service accounts have no password and only use API tokens.
 	if errors.Is(err, store.ErrNotFound) || (err == nil && (u.Disabled || u.Kind == store.UserKindService)) {
 		// Spend the same time as a real check so usernames cannot be probed.
 		_, _ = s.verify(ctx, password, s.dummyHash)
-		return store.User{}, "", ErrInvalidCredentials
+		return LoginResult{}, ErrInvalidCredentials
 	}
 	if err != nil {
-		return store.User{}, "", err
+		return LoginResult{}, err
 	}
 	now := s.now().UTC()
 	if u.LockedUntil != nil && now.Before(*u.LockedUntil) {
-		return store.User{}, "", &LockedError{Until: *u.LockedUntil}
+		return LoginResult{}, &LockedError{Until: *u.LockedUntil}
 	}
 	ok, err := s.verify(ctx, password, u.PasswordHash)
 	if err != nil {
-		return store.User{}, "", err
+		return LoginResult{}, err
 	}
 	if !ok {
-		u.FailedLogins++
-		if u.FailedLogins >= lockThreshold {
-			d := lockBase << min(u.FailedLogins-lockThreshold, 4)
-			until := now.Add(min(d, lockMax))
-			u.LockedUntil = &until
+		if err := s.recordFailure(ctx, &u); err != nil {
+			return LoginResult{}, err
 		}
-		u.UpdatedAt = now
-		if err := s.db.UpdateUser(ctx, u); err != nil {
-			return store.User{}, "", err
-		}
-		return store.User{}, "", ErrInvalidCredentials
+		return LoginResult{}, ErrInvalidCredentials
+	}
+	st, err := s.MFAStatus(ctx, u)
+	if err != nil {
+		return LoginResult{}, err
+	}
+	if st.Enabled() {
+		// The failure counter is only reset once the second factor follows,
+		// so wrong codes count towards the lockout as well.
+		pending, err := s.startPending(ctx, u)
+		return LoginResult{User: u, PendingToken: pending, Methods: st.Methods()}, err
 	}
 	u.FailedLogins, u.LockedUntil, u.LastLoginAt, u.UpdatedAt = 0, nil, &now, now
 	if err := s.db.UpdateUser(ctx, u); err != nil {
-		return store.User{}, "", err
+		return LoginResult{}, err
 	}
-	raw, err := s.startSession(ctx, &u, meta)
-	return u, raw, err
+	raw, err := s.startSession(ctx, &u, meta, nil)
+	return LoginResult{User: u, SessionToken: raw}, err
 }
 
-func (s *Service) startSession(ctx context.Context, u *store.User, meta ClientMeta) (string, error) {
+// recordFailure counts a failed sign-in and locks the account after too many.
+func (s *Service) recordFailure(ctx context.Context, u *store.User) error {
+	now := s.now().UTC()
+	u.FailedLogins++
+	if u.FailedLogins >= lockThreshold {
+		d := lockBase << min(u.FailedLogins-lockThreshold, 4)
+		until := now.Add(min(d, lockMax))
+		u.LockedUntil = &until
+	}
+	u.UpdatedAt = now
+	return s.db.UpdateUser(ctx, *u)
+}
+
+func (s *Service) startSession(ctx context.Context, u *store.User, meta ClientMeta, mfaAt *time.Time) (string, error) {
 	raw := randomToken(32)
 	now := s.now().UTC()
 	ua := meta.UserAgent
@@ -292,6 +313,7 @@ func (s *Service) startSession(ctx context.Context, u *store.User, meta ClientMe
 	err := s.db.CreateSession(ctx, store.Session{
 		ID: uuid.NewString(), TokenHash: HashToken(raw), UserID: u.ID,
 		CreatedAt: now, LastSeenAt: now, ExpiresAt: now.Add(s.maxAge), IP: meta.IP, UserAgent: ua,
+		MFAAt: mfaAt,
 	})
 	return raw, err
 }
@@ -370,6 +392,7 @@ func (s *Service) CleanupSessions(ctx context.Context, every time.Duration) {
 			s.log.Debug("removed expired sessions", "count", n)
 		}
 		s.pruneLimiters()
+		s.CleanupChallenges(ctx)
 		select {
 		case <-ctx.Done():
 			return

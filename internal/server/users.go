@@ -122,6 +122,16 @@ func (h *handlers) UpdateUser(ctx context.Context, req api.UpdateUserRequestObje
 	} else if err := h.opts.Store.UpdateUser(ctx, u); err != nil {
 		return nil, err
 	}
+	if b.ResetMfa != nil && *b.ResetMfa {
+		if u.ID == p.User.ID {
+			return nil, errStatus(http.StatusConflict, "self_change", "Die eigenen zweiten Faktoren werden unter „Konto“ verwaltet")
+		}
+		if err := h.opts.Auth.ResetMFA(ctx, u); err != nil {
+			return nil, err
+		}
+		changes["mfa"] = "reset"
+		endSessions = true
+	}
 	if endSessions {
 		if err := h.opts.Store.DeleteUserSessions(ctx, u.ID, ""); err != nil {
 			return nil, err

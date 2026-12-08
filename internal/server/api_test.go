@@ -52,7 +52,8 @@ func newEnv(t *testing.T) *env {
 	if _, err := db.Migrate(ctx, log); err != nil {
 		t.Fatal(err)
 	}
-	svc, err := auth.NewService(auth.Options{DB: db, Logger: log, Argon2: auth.Argon2Params{Memory: 1024, Time: 1, Threads: 1}})
+	box := testBox(t)
+	svc, err := auth.NewService(auth.Options{DB: db, Logger: log, Argon2: auth.Argon2Params{Memory: 1024, Time: 1, Threads: 1}, Secrets: box})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +75,7 @@ func newEnv(t *testing.T) *env {
 	}
 	hub := NewHub(db, ca, reg, log)
 	h := New(Options{Logger: log, DB: db, DBDriver: "sqlite", Store: db, Auth: svc, Docker: reg, CookieSecure: "auto", StartedAt: time.Now(),
-		Hub: hub, Compose: testCompose(t), Secrets: testBox(t), SocketDir: t.TempDir(), TerminalRecordingDir: filepath.Join(t.TempDir(), "rec"), LocalStats: hoststats.NewSampler("/proc", t.TempDir())})
+		Hub: hub, Compose: testCompose(t), Secrets: box, SocketDir: t.TempDir(), TerminalRecordingDir: filepath.Join(t.TempDir(), "rec"), LocalStats: hoststats.NewSampler("/proc", t.TempDir())})
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
 	return &env{t: t, srv: srv, db: db, auth: svc, envID: e.ID, token: setupToken(svc)}
