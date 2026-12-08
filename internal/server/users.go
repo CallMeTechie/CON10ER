@@ -16,7 +16,7 @@ func (h *handlers) ListUsers(ctx context.Context, _ api.ListUsersRequestObject) 
 	if _, err := require(ctx, auth.PermUserManage); err != nil {
 		return nil, err
 	}
-	users, err := h.opts.Store.ListUsers(ctx)
+	users, err := h.opts.Store.ListUsers(ctx, store.UserKindUser)
 	if err != nil {
 		return nil, err
 	}
@@ -32,7 +32,7 @@ func (h *handlers) CreateUser(ctx context.Context, req api.CreateUserRequestObje
 		return nil, err
 	}
 	b := req.Body
-	u, err := h.opts.Auth.CreateUser(ctx, b.Username, deref(b.DisplayName), b.Password, string(b.Role))
+	u, err := h.opts.Auth.CreateUser(ctx, b.Username, deref(b.DisplayName), b.Password, b.Role)
 	if err != nil {
 		if msg, ok := validationMessage(err); ok {
 			if errors.Is(err, store.ErrConflict) {
@@ -52,7 +52,7 @@ func (h *handlers) GetUser(ctx context.Context, req api.GetUserRequestObject) (a
 		return nil, err
 	}
 	u, err := h.opts.Store.GetUser(ctx, req.UserId)
-	if isStoreNotFound(err) {
+	if isStoreNotFound(err) || (err == nil && u.Kind != store.UserKindUser) {
 		return nil, errNotFound
 	}
 	if err != nil {
@@ -67,7 +67,7 @@ func (h *handlers) UpdateUser(ctx context.Context, req api.UpdateUserRequestObje
 		return nil, err
 	}
 	u, err := h.opts.Store.GetUser(ctx, req.UserId)
-	if isStoreNotFound(err) {
+	if isStoreNotFound(err) || (err == nil && u.Kind != store.UserKindUser) {
 		return nil, errNotFound
 	}
 	if err != nil {
@@ -83,15 +83,17 @@ func (h *handlers) UpdateUser(ctx context.Context, req api.UpdateUserRequestObje
 		}
 		changes["displayName"] = u.DisplayName
 	}
-	if b.Role != nil && string(*b.Role) != u.Role {
-		if !auth.ValidRole(string(*b.Role)) {
+	if b.Role != nil && *b.Role != u.Role {
+		if ok, err := h.opts.Auth.RoleExists(ctx, *b.Role); err != nil {
+			return nil, err
+		} else if !ok {
 			return nil, badRequest("Unbekannte Rolle")
 		}
 		if u.ID == p.User.ID {
 			return nil, errStatus(http.StatusConflict, "self_change", "Die eigene Rolle kann nicht geändert werden")
 		}
-		changes["role"] = map[string]string{"from": u.Role, "to": string(*b.Role)}
-		u.Role = string(*b.Role)
+		changes["role"] = map[string]string{"from": u.Role, "to": *b.Role}
+		u.Role = *b.Role
 	}
 	if b.Disabled != nil && *b.Disabled != u.Disabled {
 		if u.ID == p.User.ID && *b.Disabled {
@@ -119,6 +121,16 @@ func (h *handlers) UpdateUser(ctx context.Context, req api.UpdateUserRequestObje
 		}
 	} else if err := h.opts.Store.UpdateUser(ctx, u); err != nil {
 		return nil, err
+	}
+	if b.ResetMfa != nil && *b.ResetMfa {
+		if u.ID == p.User.ID {
+			return nil, errStatus(http.StatusConflict, "self_change", "Die eigenen zweiten Faktoren werden unter „Konto“ verwaltet")
+		}
+		if err := h.opts.Auth.ResetMFA(ctx, u); err != nil {
+			return nil, err
+		}
+		changes["mfa"] = "reset"
+		endSessions = true
 	}
 	if endSessions {
 		if err := h.opts.Store.DeleteUserSessions(ctx, u.ID, ""); err != nil {
@@ -160,7 +172,7 @@ func (h *handlers) DeleteUser(ctx context.Context, req api.DeleteUserRequestObje
 		return nil, errStatus(http.StatusConflict, "self_change", "Das eigene Konto kann nicht gelöscht werden")
 	}
 	u, err := h.opts.Store.GetUser(ctx, req.UserId)
-	if isStoreNotFound(err) {
+	if isStoreNotFound(err) || (err == nil && u.Kind != store.UserKindUser) {
 		return nil, errNotFound
 	}
 	if err != nil {

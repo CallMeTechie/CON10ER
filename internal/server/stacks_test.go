@@ -9,6 +9,7 @@ import (
 	"github.com/moby/moby/client"
 
 	"github.com/callmetechie/con10er/internal/api"
+	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/compose"
 	"github.com/callmetechie/con10er/internal/docker"
 	"github.com/callmetechie/con10er/internal/secrets"
@@ -55,7 +56,7 @@ func TestStacks(t *testing.T) {
 	}
 	e := newEnv(t)
 	admin := e.admin()
-	viewer := e.userWithRole(admin, "viewer3", api.RoleViewer)
+	viewer := e.userWithRole(admin, "viewer3", auth.RoleViewer)
 	name := "c10test" + strings.ToLower(strings.ReplaceAll(t.Name(), "/", ""))
 	// Leftovers of an aborted earlier run.
 	if res, err := dc.ContainerList(context.Background(), client.ContainerListOptions{All: true,
@@ -146,7 +147,7 @@ func TestStacks(t *testing.T) {
 	}
 	admin.do("POST", "/stacks/"+id+"/deploy", api.DeployRequest{}, &op)
 	if o := waitOp(t, admin, id, op); o.Status != api.StackOperationStatusSucceeded || *o.Revision != 2 {
-		t.Fatalf("deploy 2: %+v", o)
+		t.Fatalf("deploy 2: %+v log=%s", o, deref(o.Log))
 	}
 	// Rollback to revision 1.
 	admin.do("POST", "/stacks/"+id+"/deploy", api.DeployRequest{Revision: ptr(1)}, &op)
@@ -206,7 +207,7 @@ func TestResources(t *testing.T) {
 	dockerClient(t)
 	e := newEnv(t)
 	admin := e.admin()
-	viewer := e.userWithRole(admin, "viewer4", api.RoleViewer)
+	viewer := e.userWithRole(admin, "viewer4", auth.RoleViewer)
 	var imgs []api.ImageSummary
 	if code := viewer.do("GET", "/environments/"+e.envID+"/images", nil, &imgs); code != 200 || len(imgs) == 0 {
 		t.Fatalf("images: %d %d", code, len(imgs))

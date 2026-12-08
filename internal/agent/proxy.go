@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"net"
 	"net/http"
 	"net/http/httputil"
@@ -68,8 +69,10 @@ func Allowed(method, path string) bool {
 	return false
 }
 
-// dockerProxy forwards allowed requests to the local Docker daemon.
-func dockerProxy(dockerHost string) (http.Handler, error) {
+// dockerProxy forwards allowed requests to the local Docker daemon. With
+// denyPrivileged, container and exec definitions that could take over the
+// host are rejected.
+func dockerProxy(dockerHost string, denyPrivileged bool) (http.Handler, error) {
 	u, err := url.Parse(dockerHost)
 	if err != nil {
 		return nil, err
@@ -108,6 +111,19 @@ func dockerProxy(dockerHost string) (http.Handler, error) {
 		if !Allowed(req.Method, req.URL.Path) {
 			http.Error(w, `{"message":"blocked by con10er-agent allowlist"}`, http.StatusForbidden)
 			return
+		}
+		if denyPrivileged {
+			if reason, err := checkPrivileged(req, sockPath(u)); err != nil || reason != "" {
+				if err != nil {
+					reason = "Anfrage konnte nicht geprüft werden"
+				}
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusForbidden)
+				msg, _ := json.Marshal(map[string]string{"message": "con10er-agent: " + reason +
+					" – auf diesem Host sind privilegierte Container gesperrt (CON10ER_AGENT_DENY_PRIVILEGED)"})
+				_, _ = w.Write(msg)
+				return
+			}
 		}
 		rp.ServeHTTP(w, req)
 	}), nil

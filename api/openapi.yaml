@@ -1,12 +1,36 @@
 openapi: 3.0.3
 info:
   title: CON10ER API
-  version: 0.4.0
+  version: 0.5.0
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
 
-    Authentication uses a session cookie (`con10er_session`) set by `POST /auth/login`.
-    State-changing requests from browsers are checked for cross-origin use.
+    Authentication uses a session cookie (`con10er_session`) set by `POST /auth/login`,
+    or an API token in `Authorization: Bearer c10t_…` (see `/auth/tokens` and
+    `/service-accounts`). State-changing requests from browsers are checked for
+    cross-origin use. Account endpoints (password, second factor, sessions, own tokens)
+    only accept a session.
+
+    Errors are JSON objects `{code, message, requestId}`; `message` is in German and can
+    be shown to users. Besides the status, `code` tells what went wrong, e.g.
+    `forbidden`, `mfa_setup_required` (a role requires a second factor that is not set up
+    yet: only account endpoints work), `step_up_required` (confirm the second factor
+    again via `POST /auth/mfa/verify`).
+
+    WebAuthn (passkeys, security keys) is bound to the host name of `CON10ER_PUBLIC_URL`;
+    without it, the relying party ID and origin are derived from the request (`Host`
+    header and scheme).
+
+    The host terminal is a WebSocket endpoint outside this description:
+    `GET /api/v1/environments/{envId}/host-shell?cols=80&rows=24`. It speaks the protocol of
+    the container terminal (browser → server: JSON `{"type":"input","data":"…"}` or
+    `{"type":"resize","cols":…,"rows":…}`; server → browser: binary output) and needs the
+    environment-scoped permission `host:shell`, a session (no API token), a second factor
+    confirmed within the last 5 minutes (`step_up_required`, `mfa_not_configured`), the
+    environment switch `hostShellEnabled` (`host_shell_disabled`) and an agent started with
+    `CON10ER_AGENT_HOST_SHELL=true` (`host_shell_unavailable`). At most
+    `CON10ER_HOST_SHELL_MAX_SESSIONS` sessions per host (`too_many_sessions`). Sessions are
+    always recorded, including input.
 
     Live log streaming is a WebSocket endpoint outside this description:
     `GET /api/v1/environments/{envId}/containers/{containerId}/logs/stream?tail=200&timestamps=true`
@@ -24,10 +48,15 @@ tags:
     description: Docker hosts
   - name: containers
     description: Containers on a Docker host
+  - name: access
+    description: Roles, groups and role bindings (RBAC)
+  - name: tokens
+    description: API tokens and service accounts
   - name: audit
     description: Audit log
 security:
   - sessionCookie: []
+  - bearerToken: []
 paths:
   /system/info:
     get:
@@ -117,6 +146,261 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/User"
+        "202":
+          description: |
+            Password accepted, a second factor is required. A short-lived cookie
+            (`con10er_pending`, 5 minutes) identifies the pending sign-in; finish it with
+            `POST /auth/login/mfa`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MfaRequired"
+  /auth/login/mfa:
+    post:
+      operationId: completeLogin
+      tags: [auth]
+      security: []
+      summary: Finish a pending sign-in with the second factor
+      description: |
+        After five wrong attempts the pending sign-in is discarded; wrong codes also count
+        towards the account lockout.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SecondFactorRequest"
+      responses:
+        "200":
+          description: Signed in; the session cookie is set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+  /auth/login/webauthn/options:
+    post:
+      operationId: beginLoginWebAuthn
+      tags: [auth]
+      security: []
+      summary: WebAuthn options for the second factor of a pending sign-in
+      responses:
+        "200":
+          description: Options for navigator.credentials.get()
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebAuthnOptions"
+  /auth/passkey/options:
+    post:
+      operationId: beginPasskeyLogin
+      tags: [auth]
+      security: []
+      summary: Start a passwordless sign-in with a passkey
+      responses:
+        "200":
+          description: Options for navigator.credentials.get() (discoverable credential, user verification required)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebAuthnOptions"
+  /auth/passkey/login:
+    post:
+      operationId: passkeyLogin
+      tags: [auth]
+      security: []
+      summary: Finish a passwordless sign-in with a passkey
+      description: A passkey with user verification also counts as second factor.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebAuthnResponse"
+      responses:
+        "200":
+          description: Signed in; the session cookie is set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+  /auth/mfa:
+    get:
+      operationId: getMfaStatus
+      tags: [auth]
+      summary: Second factors of the signed-in user
+      responses:
+        "200":
+          description: Status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MfaStatus"
+  /auth/mfa/verify:
+    post:
+      operationId: stepUpMfa
+      tags: [auth]
+      summary: Confirm the second factor again for the current session (step-up)
+      description: |
+        Sensitive actions (host terminal, changing second factors) need a second factor
+        confirmed within the last 5 minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SecondFactorRequest"
+      responses:
+        "200":
+          description: Confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MfaStatus"
+  /auth/mfa/webauthn/options:
+    post:
+      operationId: beginStepUpWebAuthn
+      tags: [auth]
+      summary: WebAuthn options for a step-up of the current session
+      responses:
+        "200":
+          description: Options for navigator.credentials.get()
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebAuthnOptions"
+  /auth/mfa/totp:
+    post:
+      operationId: beginTotp
+      tags: [auth]
+      summary: Start setting up an authenticator app (TOTP)
+      description: |
+        Returns a new secret and its otpauth:// URI (for a QR code). TOTP becomes active once
+        `POST /auth/mfa/totp/confirm` accepts a code. If a second factor already exists, it
+        must have been confirmed within the last 5 minutes.
+      responses:
+        "200":
+          description: Enrollment data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TotpEnrollment"
+  /auth/mfa/totp/confirm:
+    post:
+      operationId: confirmTotp
+      tags: [auth]
+      summary: Activate TOTP with a current code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TotpCodeRequest"
+      responses:
+        "200":
+          description: Active. Recovery codes are returned once if none existed yet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecoveryCodes"
+  /auth/mfa/totp/disable:
+    post:
+      operationId: disableTotp
+      tags: [auth]
+      summary: Turn TOTP off (needs the password or a current code)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DisableTotpRequest"
+      responses:
+        "204":
+          description: Disabled
+  /auth/mfa/recovery-codes:
+    post:
+      operationId: regenerateRecoveryCodes
+      tags: [auth]
+      summary: Replace all recovery codes (needs a fresh second factor)
+      responses:
+        "200":
+          description: The new codes; shown only once
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecoveryCodes"
+  /auth/webauthn/credentials:
+    get:
+      operationId: listWebAuthnCredentials
+      tags: [auth]
+      summary: Own passkeys and security keys
+      responses:
+        "200":
+          description: Credentials
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WebAuthnCredential"
+    post:
+      operationId: registerWebAuthnCredential
+      tags: [auth]
+      summary: Finish registering a passkey or security key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterWebAuthnRequest"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebAuthnCredentialCreated"
+  /auth/webauthn/credentials/options:
+    post:
+      operationId: beginWebAuthnRegistration
+      tags: [auth]
+      summary: Start registering a passkey or security key
+      description: If a second factor already exists, it must have been confirmed within the last 5 minutes.
+      responses:
+        "200":
+          description: Options for navigator.credentials.create()
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebAuthnOptions"
+  /auth/webauthn/credentials/{credentialId}:
+    patch:
+      operationId: renameWebAuthnCredential
+      tags: [auth]
+      summary: Rename a passkey or security key
+      parameters:
+        - $ref: "#/components/parameters/CredentialId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenameWebAuthnRequest"
+      responses:
+        "200":
+          description: Renamed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebAuthnCredential"
+    delete:
+      operationId: deleteWebAuthnCredential
+      tags: [auth]
+      summary: Remove a passkey or security key (needs a fresh second factor)
+      parameters:
+        - $ref: "#/components/parameters/CredentialId"
+      responses:
+        "204":
+          description: Removed
   /auth/logout:
     post:
       operationId: logout
@@ -318,7 +602,7 @@ paths:
     post:
       operationId: createEnrollment
       tags: [environments]
-      summary: Issue a one-time enrollment token (valid 15 minutes)
+      summary: Issue a one-time enrollment token (valid 15 minutes); replaces any earlier token
       parameters:
         - $ref: "#/components/parameters/EnvId"
       responses:
@@ -985,12 +1269,449 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuditVerification"
+  /permissions:
+    get:
+      operationId: listPermissions
+      tags: [access]
+      summary: Every permission the server knows, with description and scope
+      description: |
+        `scope` tells where a permission takes effect: `global` only in global bindings,
+        `environment` globally and per environment, `environmentOnly` only in
+        environment-scoped bindings (`host:shell`).
+      responses:
+        "200":
+          description: Permissions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PermissionInfo"
+  /roles:
+    get:
+      operationId: listRoles
+      tags: [access]
+      summary: Built-in and custom roles
+      description: Any signed-in user may read the roles (needed to show own rights).
+      responses:
+        "200":
+          description: Roles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RoleDefinition"
+    post:
+      operationId: createRole
+      tags: [access]
+      summary: Create a custom role (permission role:manage)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRoleRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleDefinition"
+  /roles/{roleName}:
+    parameters:
+      - $ref: "#/components/parameters/RoleName"
+    get:
+      operationId: getRole
+      tags: [access]
+      summary: One role
+      responses:
+        "200":
+          description: Role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleDefinition"
+    patch:
+      operationId: updateRole
+      tags: [access]
+      summary: Change description, permissions or MFA requirement of a role (permission role:manage)
+      description: |
+        Built-in roles can be edited too. The permissions of `administrator` cannot be
+        changed (error `builtin_locked`). `host:shell` in a role only takes effect through
+        environment-scoped bindings. Changes apply to the next request of every holder.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRoleRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleDefinition"
+    delete:
+      operationId: deleteRole
+      tags: [access]
+      summary: Delete a custom role that nobody uses (permission role:manage)
+      description: Built-in roles cannot be deleted (`builtin_locked`); roles in use answer 409 `in_use`.
+      responses:
+        "204":
+          description: Deleted
+  /groups:
+    get:
+      operationId: listGroups
+      tags: [access]
+      summary: Local groups with their members (permission user:manage)
+      responses:
+        "200":
+          description: Groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Group"
+    post:
+      operationId: createGroup
+      tags: [access]
+      summary: Create a group (permission user:manage)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GroupRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+  /groups/{groupId}:
+    parameters:
+      - $ref: "#/components/parameters/GroupId"
+    get:
+      operationId: getGroup
+      tags: [access]
+      summary: One group
+      responses:
+        "200":
+          description: Group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+    patch:
+      operationId: updateGroup
+      tags: [access]
+      summary: Rename a group or change its description
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateGroupRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+    delete:
+      operationId: deleteGroup
+      tags: [access]
+      summary: Delete a group together with its role bindings
+      responses:
+        "204":
+          description: Deleted
+  /groups/{groupId}/members/{userId}:
+    parameters:
+      - $ref: "#/components/parameters/GroupId"
+      - $ref: "#/components/parameters/UserId"
+    put:
+      operationId: addGroupMember
+      tags: [access]
+      summary: Add a user or service account to a group (idempotent)
+      responses:
+        "200":
+          description: Group with the new member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+    delete:
+      operationId: removeGroupMember
+      tags: [access]
+      summary: Remove a member from a group
+      responses:
+        "204":
+          description: Removed
+  /role-bindings:
+    get:
+      operationId: listRoleBindings
+      tags: [access]
+      summary: Role bindings (permission role:manage)
+      parameters:
+        - name: subjectType
+          in: query
+          schema:
+            $ref: "#/components/schemas/SubjectType"
+        - name: subjectId
+          in: query
+          schema:
+            type: string
+        - name: environmentId
+          in: query
+          description: Only bindings scoped to this environment
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Bindings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RoleBinding"
+    post:
+      operationId: createRoleBinding
+      tags: [access]
+      summary: Grant a role to a user, service account or group, globally or for one environment (permission role:manage)
+      description: |
+        Without `environmentId` the binding is global. Roles that contain `host:shell`
+        can only be bound to an environment (`global_not_allowed`). The caller must hold
+        every global permission of the role (`escalation`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRoleBindingRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleBinding"
+  /role-bindings/{bindingId}:
+    delete:
+      operationId: deleteRoleBinding
+      tags: [access]
+      summary: Remove a role binding (permission role:manage)
+      parameters:
+        - name: bindingId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Removed
+  /auth/tokens:
+    get:
+      operationId: listOwnTokens
+      tags: [tokens]
+      summary: API tokens of the signed-in user
+      responses:
+        "200":
+          description: Tokens
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiToken"
+    post:
+      operationId: createOwnToken
+      tags: [tokens]
+      summary: Create an API token for the own account (session only)
+      description: |
+        The token value is returned once in `secret` and only its hash is stored.
+        Requests authenticate with `Authorization: Bearer <secret>`. A token never has more
+        rights than its owner; `permissions` restricts it further (intersection).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTokenRequest"
+      responses:
+        "201":
+          description: Token created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiTokenCreated"
+  /auth/tokens/{tokenId}:
+    delete:
+      operationId: revokeOwnToken
+      tags: [tokens]
+      summary: Revoke one of the own API tokens
+      parameters:
+        - $ref: "#/components/parameters/TokenId"
+      responses:
+        "204":
+          description: Revoked
+  /api-tokens:
+    get:
+      operationId: listAllTokens
+      tags: [tokens]
+      summary: All API tokens of all users and service accounts (permission token:manage)
+      responses:
+        "200":
+          description: Tokens
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiToken"
+  /api-tokens/{tokenId}:
+    delete:
+      operationId: revokeToken
+      tags: [tokens]
+      summary: Revoke any API token (permission token:manage)
+      parameters:
+        - $ref: "#/components/parameters/TokenId"
+      responses:
+        "204":
+          description: Revoked
+  /service-accounts:
+    get:
+      operationId: listServiceAccounts
+      tags: [tokens]
+      summary: Service accounts (permission token:manage)
+      responses:
+        "200":
+          description: Service accounts (users of kind "service")
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createServiceAccount
+      tags: [tokens]
+      summary: Create a service account (permission token:manage)
+      description: |
+        Service accounts cannot sign in with a password; they use API tokens. The caller
+        must hold every global permission of the chosen role (`escalation`). Further
+        rights come from role bindings and group memberships like for users.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateServiceAccountRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+  /service-accounts/{userId}:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    get:
+      operationId: getServiceAccount
+      tags: [tokens]
+      summary: One service account
+      responses:
+        "200":
+          description: Service account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    patch:
+      operationId: updateServiceAccount
+      tags: [tokens]
+      summary: Change display name, role or status of a service account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateServiceAccountRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    delete:
+      operationId: deleteServiceAccount
+      tags: [tokens]
+      summary: Delete a service account with all its tokens and bindings
+      responses:
+        "204":
+          description: Deleted
+  /service-accounts/{userId}/tokens:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    get:
+      operationId: listServiceAccountTokens
+      tags: [tokens]
+      summary: Tokens of a service account
+      responses:
+        "200":
+          description: Tokens
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiToken"
+    post:
+      operationId: createServiceAccountToken
+      tags: [tokens]
+      summary: Create a token for a service account (shown once)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTokenRequest"
+      responses:
+        "201":
+          description: Token created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiTokenCreated"
+  /service-accounts/{userId}/tokens/{tokenId}:
+    delete:
+      operationId: revokeServiceAccountToken
+      tags: [tokens]
+      summary: Revoke a token of a service account
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+        - $ref: "#/components/parameters/TokenId"
+      responses:
+        "204":
+          description: Revoked
 components:
   securitySchemes:
     sessionCookie:
       type: apiKey
       in: cookie
       name: con10er_session
+    bearerToken:
+      type: http
+      scheme: bearer
+      description: API token (`c10t_…`) of a user or service account
   parameters:
     EnvId:
       name: envId
@@ -1013,6 +1734,30 @@ components:
         type: string
     SessionId:
       name: sessionId
+      in: path
+      required: true
+      schema:
+        type: string
+    CredentialId:
+      name: credentialId
+      in: path
+      required: true
+      schema:
+        type: string
+    TokenId:
+      name: tokenId
+      in: path
+      required: true
+      schema:
+        type: string
+    RoleName:
+      name: roleName
+      in: path
+      required: true
+      schema:
+        type: string
+    GroupId:
+      name: groupId
       in: path
       required: true
       schema:
@@ -1126,11 +1871,17 @@ components:
           type: string
     Role:
       type: string
-      description: Built-in role. Fine-grained roles and scopes follow with full RBAC.
-      enum: [administrator, operator, viewer, auditor]
+      description: |
+        Name of a role (see `GET /roles`). Built-in: administrator, operator, deployer,
+        viewer, auditor, assistant; custom roles are possible.
+      example: operator
+    UserKind:
+      type: string
+      enum: [user, service]
+      description: "user: a person who signs in; service: a service account that only uses API tokens"
     User:
       type: object
-      required: [id, username, displayName, role, disabled, createdAt]
+      required: [id, username, displayName, role, kind, disabled, createdAt]
       properties:
         id:
           type: string
@@ -1140,6 +1891,8 @@ components:
           type: string
         role:
           $ref: "#/components/schemas/Role"
+        kind:
+          $ref: "#/components/schemas/UserKind"
         disabled:
           type: boolean
         lastLoginAt:
@@ -1156,9 +1909,174 @@ components:
           $ref: "#/components/schemas/User"
         permissions:
           type: array
+          description: Effective global permissions
           items:
             type: string
           example: [container:read, container:logs]
+        authMethod:
+          type: string
+          enum: [session, token]
+        environmentPermissions:
+          type: object
+          description: |
+            Effective permissions per environment, for environments where environment-scoped
+            bindings add to the global set (global permissions are included).
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        mfa:
+          $ref: "#/components/schemas/MeMfa"
+    MeMfa:
+      type: object
+      required: [enabled, required, setupRequired]
+      properties:
+        enabled:
+          type: boolean
+          description: A second factor is set up
+        required:
+          type: boolean
+          description: One of the user's roles requires a second factor
+        setupRequired:
+          type: boolean
+          description: Required but not set up yet; only account endpoints work
+        verifiedAt:
+          type: string
+          format: date-time
+          description: Last second-factor confirmation of this session
+    MfaRequired:
+      type: object
+      required: [mfaRequired, methods]
+      properties:
+        mfaRequired:
+          type: boolean
+        methods:
+          type: array
+          items:
+            $ref: "#/components/schemas/SecondFactorMethod"
+    SecondFactorMethod:
+      type: string
+      enum: [totp, recovery, webauthn]
+    SecondFactorRequest:
+      type: object
+      required: [method]
+      properties:
+        method:
+          $ref: "#/components/schemas/SecondFactorMethod"
+        code:
+          type: string
+          description: TOTP code or recovery code
+        credential:
+          type: object
+          additionalProperties: true
+          description: WebAuthn assertion (PublicKeyCredential as JSON) for method webauthn
+    WebAuthnOptions:
+      type: object
+      required: [publicKey]
+      properties:
+        publicKey:
+          type: object
+          additionalProperties: true
+          description: PublicKeyCredentialCreationOptions or PublicKeyCredentialRequestOptions (binary values base64url-encoded)
+    WebAuthnResponse:
+      type: object
+      required: [credential]
+      properties:
+        credential:
+          type: object
+          additionalProperties: true
+          description: PublicKeyCredential as JSON (binary values base64url-encoded)
+    RegisterWebAuthnRequest:
+      type: object
+      required: [credential]
+      properties:
+        name:
+          type: string
+          maxLength: 64
+        credential:
+          type: object
+          additionalProperties: true
+          description: PublicKeyCredential from navigator.credentials.create() as JSON
+    RenameWebAuthnRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 64
+    WebAuthnCredential:
+      type: object
+      required: [id, name, createdAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+    WebAuthnCredentialCreated:
+      type: object
+      required: [credential]
+      properties:
+        credential:
+          $ref: "#/components/schemas/WebAuthnCredential"
+        recoveryCodes:
+          type: array
+          description: New recovery codes, only when this is the first second factor; shown once
+          items:
+            type: string
+    MfaStatus:
+      type: object
+      required: [totpEnabled, webauthnCredentials, recoveryCodesRemaining, required, setupRequired]
+      properties:
+        totpEnabled:
+          type: boolean
+        webauthnCredentials:
+          type: integer
+        recoveryCodesRemaining:
+          type: integer
+        required:
+          type: boolean
+        setupRequired:
+          type: boolean
+        verifiedAt:
+          type: string
+          format: date-time
+    TotpEnrollment:
+      type: object
+      required: [secret, uri]
+      properties:
+        secret:
+          type: string
+          description: Base32 secret for manual entry
+        uri:
+          type: string
+          description: otpauth:// provisioning URI
+    TotpCodeRequest:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+    DisableTotpRequest:
+      type: object
+      properties:
+        password:
+          type: string
+        code:
+          type: string
+    RecoveryCodes:
+      type: object
+      required: [codes]
+      properties:
+        codes:
+          type: array
+          items:
+            type: string
     CreateUserRequest:
       type: object
       required: [username, password, role]
@@ -1182,6 +2100,9 @@ components:
           type: boolean
         password:
           type: string
+        resetMfa:
+          type: boolean
+          description: Remove all second factors of the user (lost device)
     Session:
       type: object
       required: [id, createdAt, lastSeenAt, expiresAt, current]
@@ -1229,8 +2150,17 @@ components:
           format: date-time
         hostShellAvailable:
           type: boolean
+          description: The agent offers the host terminal (CON10ER_AGENT_HOST_SHELL=true); only known while connected
+        hostShellEnabled:
+          type: boolean
+          description: An administrator has switched the host terminal on for this environment
         statusMessage:
           type: string
+          description: Human-readable (German) reason; use statusCode for translations
+        statusCode:
+          type: string
+          description: Machine-readable reason for offline/pending
+          enum: [awaiting_enrollment, agent_disconnected, not_connected, docker_unreachable]
         dockerVersion:
           type: string
         apiVersion:
@@ -1261,6 +2191,11 @@ components:
           type: string
           minLength: 1
           maxLength: 64
+        hostShellEnabled:
+          type: boolean
+          description: |
+            Switch the host terminal on or off (needs `settings:manage`, only for agent
+            environments). Audited.
     Enrollment:
       type: object
       required: [token, expiresAt, serverUrl, caFingerprint, command]
@@ -1305,10 +2240,14 @@ components:
           format: date-time
     TerminalSession:
       type: object
-      required: [id, username, environmentId, containerId, containerName, command, startedAt, hasRecording]
+      required: [id, kind, username, environmentId, containerId, containerName, command, startedAt, hasRecording]
       properties:
         id:
           type: string
+        kind:
+          type: string
+          enum: [container, host]
+          description: container (exec in a container) or host (host terminal; containerId/containerName are empty)
         username:
           type: string
         environmentId:
@@ -1875,7 +2814,8 @@ components:
           format: date-time
         actorType:
           type: string
-          enum: [user, system, anonymous]
+          enum: [user, system, anonymous, token, service]
+          description: "token: a user acting with an API token; service: a service account"
         actorId:
           type: string
         actorName:
@@ -1928,3 +2868,249 @@ components:
           format: int64
         message:
           type: string
+    PermissionInfo:
+      type: object
+      required: [name, description, scope]
+      properties:
+        name:
+          type: string
+          example: container:exec
+        description:
+          type: string
+        scope:
+          type: string
+          enum: [global, environment, environmentOnly]
+    RoleDefinition:
+      type: object
+      required: [name, description, builtin, requireMfa, permissions, createdAt, updatedAt]
+      properties:
+        name:
+          type: string
+          description: Identifier of the role (lowercase letters, digits, . _ -)
+        description:
+          type: string
+        builtin:
+          type: boolean
+        requireMfa:
+          type: boolean
+          description: Users holding this role must set up a second factor before they can use anything but their account
+        permissions:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateRoleRequest:
+      type: object
+      required: [name, permissions]
+      properties:
+        name:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9._-]{0,63}$"
+        description:
+          type: string
+          maxLength: 500
+        permissions:
+          type: array
+          items:
+            type: string
+        requireMfa:
+          type: boolean
+    UpdateRoleRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          maxLength: 500
+        permissions:
+          type: array
+          items:
+            type: string
+        requireMfa:
+          type: boolean
+    SubjectType:
+      type: string
+      enum: [user, group]
+      description: Service accounts are users of kind "service"
+    GroupMember:
+      type: object
+      required: [userId, username, displayName, kind, addedAt]
+      properties:
+        userId:
+          type: string
+        username:
+          type: string
+        displayName:
+          type: string
+        kind:
+          $ref: "#/components/schemas/UserKind"
+        addedAt:
+          type: string
+          format: date-time
+    Group:
+      type: object
+      required: [id, name, description, members, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/GroupMember"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    GroupRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        description:
+          type: string
+          maxLength: 500
+    UpdateGroupRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        description:
+          type: string
+          maxLength: 500
+    RoleBinding:
+      type: object
+      required: [id, subjectType, subjectId, subjectName, role, createdAt, createdBy]
+      properties:
+        id:
+          type: string
+        subjectType:
+          $ref: "#/components/schemas/SubjectType"
+        subjectId:
+          type: string
+        subjectName:
+          type: string
+          description: Username or group name
+        role:
+          type: string
+        environmentId:
+          type: string
+          description: Missing for global bindings
+        environmentName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+    CreateRoleBindingRequest:
+      type: object
+      required: [subjectType, subjectId, role]
+      properties:
+        subjectType:
+          $ref: "#/components/schemas/SubjectType"
+        subjectId:
+          type: string
+        role:
+          type: string
+        environmentId:
+          type: string
+          description: Scope the binding to this environment; omit for a global binding
+    ApiToken:
+      type: object
+      required: [id, name, prefix, ownerId, ownerName, ownerKind, permissions, createdAt, createdBy, expired]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        prefix:
+          type: string
+          description: First characters of the token, to recognise it
+          example: c10t_AbC123
+        ownerId:
+          type: string
+        ownerName:
+          type: string
+        ownerKind:
+          $ref: "#/components/schemas/UserKind"
+        permissions:
+          type: array
+          description: Restriction of the token; empty means all permissions of the owner
+          items:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+        expired:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+        lastUsedAt:
+          type: string
+          format: date-time
+        lastUsedIp:
+          type: string
+    ApiTokenCreated:
+      type: object
+      required: [token, secret]
+      properties:
+        token:
+          $ref: "#/components/schemas/ApiToken"
+        secret:
+          type: string
+          description: The token value; shown only now
+    CreateTokenRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        expiresAt:
+          type: string
+          format: date-time
+          description: Omit for a token without expiry
+        permissions:
+          type: array
+          description: Restrict the token to these permissions (intersection with the owner's rights)
+          items:
+            type: string
+    CreateServiceAccountRequest:
+      type: object
+      required: [name, role]
+      properties:
+        name:
+          type: string
+          description: Unique account name (same rules as usernames)
+        displayName:
+          type: string
+        role:
+          $ref: "#/components/schemas/Role"
+    UpdateServiceAccountRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+        role:
+          $ref: "#/components/schemas/Role"
+        disabled:
+          type: boolean

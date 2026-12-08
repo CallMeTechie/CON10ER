@@ -70,8 +70,12 @@ func run(cfg config.Server, log *slog.Logger) error {
 	}
 	log.Info("database ready", "schema_version", schema)
 
+	box, err := secrets.LoadOrCreate(cfg.SecretKey, cfg.DataDir)
+	if err != nil {
+		return fmt.Errorf("secret key: %w", err)
+	}
 	authSvc, err := auth.NewService(auth.Options{
-		DB: db, Logger: log, IdleTimeout: cfg.SessionIdle, MaxAge: cfg.SessionMaxAge,
+		DB: db, Logger: log, IdleTimeout: cfg.SessionIdle, MaxAge: cfg.SessionMaxAge, Secrets: box,
 	})
 	if err != nil {
 		return err
@@ -107,10 +111,6 @@ func run(cfg config.Server, log *slog.Logger) error {
 		recordingDir = filepath.Join(cfg.DataDir, "recordings")
 	}
 
-	box, err := secrets.LoadOrCreate(cfg.SecretKey, cfg.DataDir)
-	if err != nil {
-		return fmt.Errorf("secret key: %w", err)
-	}
 	var runner *compose.Runner
 	if bin, err := compose.Find(cfg.ComposeBinary); err != nil {
 		log.Warn("stacks disabled", "error", err)
@@ -154,10 +154,15 @@ func run(cfg config.Server, log *slog.Logger) error {
 			PublicURL:            cfg.PublicURL,
 			AgentImage:           cfg.AgentImage,
 			TerminalRecordingDir: recordingDir,
-			LocalStats:           localStats,
-			Compose:              runner,
-			Secrets:              box,
-			SocketDir:            socketDir,
+			// Host terminals are always recorded.
+			HostShellRecordingDir: filepath.Join(cfg.DataDir, "recordings"),
+			HostShell: server.HostShellLimits{
+				MaxSessions: cfg.HostShellMaxSessions, MaxDuration: cfg.HostShellMaxDuration, IdleTimeout: cfg.HostShellIdleTimeout,
+			},
+			LocalStats: localStats,
+			Compose:    runner,
+			Secrets:    box,
+			SocketDir:  socketDir,
 		}),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,

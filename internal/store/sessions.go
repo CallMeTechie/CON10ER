@@ -17,16 +17,19 @@ type Session struct {
 	ExpiresAt  time.Time
 	IP         string
 	UserAgent  string
+	// MFAAt is the time of the last second-factor verification (nil: never).
+	MFAAt *time.Time
 }
 
-const sessionColumns = `id, token_hash, user_id, created_at, last_seen_at, expires_at, ip, user_agent`
+const sessionColumns = `id, token_hash, user_id, created_at, last_seen_at, expires_at, ip, user_agent, mfa_at`
 
 func scanSession(row interface{ Scan(...any) error }) (Session, error) {
 	var (
 		s                      Session
 		created, seen, expires int64
+		mfa                    sql.NullInt64
 	)
-	err := row.Scan(&s.ID, &s.TokenHash, &s.UserID, &created, &seen, &expires, &s.IP, &s.UserAgent)
+	err := row.Scan(&s.ID, &s.TokenHash, &s.UserID, &created, &seen, &expires, &s.IP, &s.UserAgent, &mfa)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Session{}, ErrNotFound
 	}
@@ -34,14 +37,24 @@ func scanSession(row interface{ Scan(...any) error }) (Session, error) {
 		return Session{}, err
 	}
 	s.CreatedAt, s.LastSeenAt, s.ExpiresAt = fromMicros(created), fromMicros(seen), fromMicros(expires)
+	s.MFAAt = fromNullMicros(mfa)
 	return s, nil
 }
 
 // CreateSession stores a new session.
 func (d *DB) CreateSession(ctx context.Context, s Session) error {
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO sessions (`+sessionColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`),
-		s.ID, s.TokenHash, s.UserID, micros(s.CreatedAt), micros(s.LastSeenAt), micros(s.ExpiresAt), s.IP, s.UserAgent)
+	_, err := d.ExecContext(ctx, d.q(`INSERT INTO sessions (`+sessionColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		s.ID, s.TokenHash, s.UserID, micros(s.CreatedAt), micros(s.LastSeenAt), micros(s.ExpiresAt), s.IP, s.UserAgent, nullMicros(s.MFAAt))
 	return err
+}
+
+// SetSessionMFA records a second-factor verification for a session.
+func (d *DB) SetSessionMFA(ctx context.Context, id string, at time.Time) error {
+	res, err := d.ExecContext(ctx, d.q(`UPDATE sessions SET mfa_at = ? WHERE id = ?`), micros(at), id)
+	if err != nil {
+		return err
+	}
+	return mustAffect(res)
 }
 
 // GetSessionByTokenHash returns the session for a token hash.

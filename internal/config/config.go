@@ -61,6 +61,15 @@ type Server struct {
 	// TerminalRecording stores asciicast recordings of container terminals
 	// (CON10ER_TERMINAL_RECORDING, default true).
 	TerminalRecording bool
+	// HostShellMaxSessions limits concurrent host terminals per host
+	// (CON10ER_HOST_SHELL_MAX_SESSIONS, default 2).
+	HostShellMaxSessions int
+	// HostShellMaxDuration ends host terminals after this time
+	// (CON10ER_HOST_SHELL_MAX_DURATION, default 60m).
+	HostShellMaxDuration time.Duration
+	// HostShellIdleTimeout ends host terminals without input
+	// (CON10ER_HOST_SHELL_IDLE_TIMEOUT, default 15m).
+	HostShellIdleTimeout time.Duration
 
 	// ComposeBinary is the docker-compose executable (CON10ER_COMPOSE_BINARY);
 	// empty means search the usual places.
@@ -144,6 +153,15 @@ func loadServer(getenv func(string) string) (Server, error) {
 	}
 	if c.SessionMaxAge, err = time.ParseDuration(get("CON10ER_SESSION_MAX_AGE", "168h")); err != nil || c.SessionMaxAge <= 0 {
 		errs = append(errs, fmt.Errorf("CON10ER_SESSION_MAX_AGE: invalid duration"))
+	}
+	if c.HostShellMaxSessions, err = strconv.Atoi(get("CON10ER_HOST_SHELL_MAX_SESSIONS", "2")); err != nil || c.HostShellMaxSessions < 1 {
+		errs = append(errs, fmt.Errorf("CON10ER_HOST_SHELL_MAX_SESSIONS: must be a positive number"))
+	}
+	if c.HostShellMaxDuration, err = time.ParseDuration(get("CON10ER_HOST_SHELL_MAX_DURATION", "60m")); err != nil || c.HostShellMaxDuration <= 0 {
+		errs = append(errs, fmt.Errorf("CON10ER_HOST_SHELL_MAX_DURATION: invalid duration"))
+	}
+	if c.HostShellIdleTimeout, err = time.ParseDuration(get("CON10ER_HOST_SHELL_IDLE_TIMEOUT", "15m")); err != nil || c.HostShellIdleTimeout <= 0 {
+		errs = append(errs, fmt.Errorf("CON10ER_HOST_SHELL_IDLE_TIMEOUT: invalid duration"))
 	}
 
 	if err := c.LogLevel.UnmarshalText([]byte(get("CON10ER_LOG_LEVEL", "info"))); err != nil {

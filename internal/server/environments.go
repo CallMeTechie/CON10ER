@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -26,13 +27,16 @@ const EnrollTokenTTL = 15 * time.Minute
 const DefaultAgentImage = "ghcr.io/callmetechie/con10er-agent:latest"
 
 func (h *handlers) ListEnvironments(ctx context.Context, _ api.ListEnvironmentsRequestObject) (api.ListEnvironmentsResponseObject, error) {
-	if _, err := require(ctx, auth.PermEnvironmentRead); err != nil {
-		return nil, err
-	}
-	envs, err := h.opts.Store.ListEnvironments(ctx)
+	p, err := require(ctx, "")
 	if err != nil {
 		return nil, err
 	}
+	all, err := h.opts.Store.ListEnvironments(ctx)
+	if err != nil {
+		return nil, err
+	}
+	// Only environments the caller may read.
+	envs := slices.DeleteFunc(all, func(e store.Environment) bool { return !p.Grants.HasEnv(auth.PermEnvironmentRead, e.ID) })
 	out := make(api.ListEnvironments200JSONResponse, len(envs))
 	done := make(chan struct{})
 	for i, e := range envs {
@@ -48,7 +52,7 @@ func (h *handlers) ListEnvironments(ctx context.Context, _ api.ListEnvironmentsR
 }
 
 func (h *handlers) GetEnvironment(ctx context.Context, req api.GetEnvironmentRequestObject) (api.GetEnvironmentResponseObject, error) {
-	if _, err := require(ctx, auth.PermEnvironmentRead); err != nil {
+	if _, err := requireEnv(ctx, auth.PermEnvironmentRead, req.EnvId); err != nil {
 		return nil, err
 	}
 	e, err := h.opts.Store.GetEnvironment(ctx, req.EnvId)
@@ -68,6 +72,9 @@ func envNotFound(err error) error {
 func (h *handlers) describeEnvironment(ctx context.Context, e store.Environment) api.Environment {
 	out := api.Environment{Id: e.ID, Name: e.Name, Kind: api.EnvironmentKind(e.Kind), Status: api.EnvironmentStatusOffline,
 		LastSeenAt: e.LastSeenAt, CertificateExpiresAt: e.AgentCertExpiry}
+	if e.Kind == store.EnvironmentAgent {
+		out.HostShellEnabled = ptr(e.HostShellEnabled)
+	}
 	if e.Hostname != "" {
 		out.Hostname = ptr(e.Hostname)
 	}
@@ -77,11 +84,11 @@ func (h *handlers) describeEnvironment(ctx context.Context, e store.Environment)
 	if e.Kind == store.EnvironmentAgent {
 		if e.AgentCertSerial == "" {
 			out.Status = api.EnvironmentStatusPending
-			out.StatusMessage = ptr("wartet auf Agent-Registrierung")
+			out.StatusMessage, out.StatusCode = ptr("wartet auf Agent-Registrierung"), ptr(api.EnvironmentStatusCodeAwaitingEnrollment)
 			return out
 		}
 		if h.opts.Hub == nil || !h.opts.Hub.Online(e.ID) {
-			out.StatusMessage = ptr("Agent nicht verbunden")
+			out.StatusMessage, out.StatusCode = ptr("Agent nicht verbunden"), ptr(api.EnvironmentStatusCodeAgentDisconnected)
 			return out
 		}
 		if info, ok := h.opts.Hub.Info(e.ID); ok {
@@ -93,14 +100,14 @@ func (h *handlers) describeEnvironment(ctx context.Context, e store.Environment)
 	}
 	c, err := h.opts.Docker.Get(e.ID)
 	if err != nil {
-		out.StatusMessage = ptr("nicht verbunden")
+		out.StatusMessage, out.StatusCode = ptr("nicht verbunden"), ptr(api.EnvironmentStatusCodeNotConnected)
 		return out
 	}
 	ictx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 	res, err := c.Info(ictx, client.InfoOptions{})
 	if err != nil {
-		out.StatusMessage = ptr("Docker ist nicht erreichbar")
+		out.StatusMessage, out.StatusCode = ptr("Docker ist nicht erreichbar"), ptr(api.EnvironmentStatusCodeDockerUnreachable)
 		h.log.DebugContext(ctx, "environment unreachable", "env", e.ID, "error", err)
 		return out
 	}
@@ -154,12 +161,35 @@ func (h *handlers) CreateEnvironment(ctx context.Context, req api.CreateEnvironm
 }
 
 func (h *handlers) UpdateEnvironment(ctx context.Context, req api.UpdateEnvironmentRequestObject) (api.UpdateEnvironmentResponseObject, error) {
-	if _, err := require(ctx, auth.PermEnvironmentManage); err != nil {
-		return nil, err
+	if req.Body.Name != nil || req.Body.HostShellEnabled == nil {
+		if _, err := require(ctx, auth.PermEnvironmentManage); err != nil {
+			return nil, err
+		}
+	}
+	// The host terminal switch is an administrator setting.
+	if req.Body.HostShellEnabled != nil {
+		if _, err := require(ctx, auth.PermSettingsManage); err != nil {
+			return nil, err
+		}
 	}
 	e, err := h.opts.Store.GetEnvironment(ctx, req.EnvId)
 	if err != nil {
 		return nil, envNotFound(err)
+	}
+	if on := req.Body.HostShellEnabled; on != nil && *on != e.HostShellEnabled {
+		if e.Kind != store.EnvironmentAgent {
+			return nil, errStatus(http.StatusConflict, "host_shell_unavailable", "Die lokale Umgebung hat kein Host-Terminal")
+		}
+		if err := h.opts.Store.SetHostShellEnabled(ctx, e.ID, *on); err != nil {
+			return nil, envNotFound(err)
+		}
+		action := "environment.host_shell.disable"
+		if *on {
+			action = "environment.host_shell.enable"
+		}
+		h.audit(ctx, auditEntry{Action: action, ResourceType: "environment", ResourceID: e.ID, ResourceName: e.Name,
+			EnvironmentID: e.ID, Outcome: outcomeSuccess})
+		e.HostShellEnabled = *on
 	}
 	if req.Body.Name != nil {
 		name, err := validEnvName(*req.Body.Name)
@@ -256,7 +286,7 @@ func (h *handlers) publicURL(ctx context.Context) string {
 }
 
 func (h *handlers) GetHostStats(ctx context.Context, req api.GetHostStatsRequestObject) (api.GetHostStatsResponseObject, error) {
-	if _, err := require(ctx, auth.PermEnvironmentRead); err != nil {
+	if _, err := requireEnv(ctx, auth.PermEnvironmentRead, req.EnvId); err != nil {
 		return nil, err
 	}
 	e, err := h.opts.Store.GetEnvironment(ctx, req.EnvId)

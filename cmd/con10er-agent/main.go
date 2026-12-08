@@ -50,6 +50,7 @@ func run(log *slog.Logger) error {
 	defer stop()
 
 	hostShell, _ := strconv.ParseBool(env("CON10ER_AGENT_HOST_SHELL", "false"))
+	denyPrivileged, _ := strconv.ParseBool(env("CON10ER_AGENT_DENY_PRIVILEGED", "false"))
 	cfg := agent.Config{
 		DataDir:    env("CON10ER_AGENT_DATA_DIR", "/var/lib/con10er-agent"),
 		DockerHost: env("CON10ER_DOCKER_HOST", "unix:///var/run/docker.sock"),
@@ -57,6 +58,10 @@ func run(log *slog.Logger) error {
 		DiskPath:   env("CON10ER_DISK_PATH", "/"),
 		HostShell:  hostShell,
 		Logger:     log,
+
+		HostShellImage: env("CON10ER_AGENT_HOST_SHELL_IMAGE", agent.DefaultHostShellImage),
+		HostShellUser:  env("CON10ER_AGENT_HOST_SHELL_USER", agent.DefaultHostShellUser),
+		DenyPrivileged: denyPrivileged,
 	}
 	cfg.ServerURL = strings.TrimRight(env("CON10ER_SERVER_URL", agent.SavedServerURL(cfg.DataDir)), "/")
 	if cfg.ServerURL == "" {
@@ -79,6 +84,7 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	log.Info("con10er-agent starting", "version", version.Version, "server", cfg.ServerURL)
+	log.Info("con10er-agent starting", "version", version.Version, "server", cfg.ServerURL,
+		"host_shell", cfg.HostShell, "deny_privileged", cfg.DenyPrivileged)
 	return a.Run(ctx)
 }

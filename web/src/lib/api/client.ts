@@ -12,6 +12,9 @@ export type Me = Schemas['Me'];
 export type Role = Schemas['Role'];
 export type Session = Schemas['Session'];
 export type Environment = Schemas['Environment'];
+export type Enrollment = Schemas['Enrollment'];
+export type HostStats = Schemas['HostStats'];
+export type TerminalSession = Schemas['TerminalSession'];
 export type ContainerSummary = Schemas['ContainerSummary'];
 export type ContainerDetail = Schemas['ContainerDetail'];
 export type ContainerState = Schemas['ContainerState'];
@@ -21,11 +24,27 @@ export type PortMapping = Schemas['PortMapping'];
 export type AuditEvent = Schemas['AuditEvent'];
 export type AuditPage = Schemas['AuditPage'];
 export type AuditVerification = Schemas['AuditVerification'];
+export type StackStatus = Schemas['StackStatus'];
+export type StackSummary = Schemas['StackSummary'];
+export type StackDetail = Schemas['StackDetail'];
+export type StackDraft = Schemas['StackDraft'];
+export type StackService = Schemas['StackService'];
+export type StackOperation = Schemas['StackOperation'];
+export type StackRevision = Schemas['StackRevision'];
+export type StackSecret = Schemas['StackSecret'];
+export type StackAction = Schemas['StackAction'];
+export type StackPlan = Schemas['StackPlan'];
+export type ValidationResult = Schemas['ValidationResult'];
+export type ValidationIssue = Schemas['ValidationIssue'];
+export type ImageSummary = Schemas['ImageSummary'];
+export type NetworkSummary = Schemas['NetworkSummary'];
+export type VolumeSummary = Schemas['VolumeSummary'];
+export type PruneResult = Schemas['PruneResult'];
 
 export const API_BASE = '/api/v1';
 
 /** Endpoints that answer 401 as part of their normal flow; no redirect to the login page. */
-const NO_LOGIN_REDIRECT = ['/auth/status', '/auth/login', '/auth/setup'];
+const NO_LOGIN_REDIRECT = ['/auth/status', '/auth/login', '/auth/login/mfa', '/auth/setup'];
 
 /** Called when the server answers 401 for a protected endpoint (set by the session store). */
 let onUnauthorized: (() => void) | undefined;

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/callmetechie/con10er/internal/api"
@@ -25,12 +26,36 @@ func (h *handlers) requestInfo(next http.Handler) http.Handler {
 	})
 }
 
-// authenticate resolves the session cookie, if any. Handlers decide whether
-// a principal is required.
+// authenticate resolves the API token or session cookie, if any. Handlers
+// decide whether a principal is required. A request with an invalid bearer
+// token is refused at once.
 func (h *handlers) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if h.opts.Auth == nil {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if authz := r.Header.Get("Authorization"); authz != "" {
+			scheme, raw, _ := strings.Cut(authz, " ")
+			if !strings.EqualFold(scheme, "Bearer") {
+				writeError(w, r, http.StatusUnauthorized, "invalid_token", "Nur Bearer-Tokens werden unterstützt")
+				return
+			}
+			u, tok, err := h.opts.Auth.AuthenticateToken(r.Context(), strings.TrimSpace(raw), reqFrom(r.Context()).meta.IP)
+			if err != nil {
+				if errors.Is(err, auth.ErrInvalidToken) {
+					writeError(w, r, http.StatusUnauthorized, "invalid_token", "API-Token ungültig, abgelaufen oder widerrufen")
+					return
+				}
+				h.log.ErrorContext(r.Context(), "token lookup failed", "error", err)
+				writeError(w, r, http.StatusInternalServerError, "internal", "internal server error")
+				return
+			}
+			h.serveAs(w, r, next, &principal{User: u, Token: &tok}, tok.Permissions)
+			return
+		}
 		c, err := r.Cookie(SessionCookie)
-		if err != nil || c.Value == "" || h.opts.Auth == nil {
+		if err != nil || c.Value == "" {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -45,9 +70,20 @@ func (h *handlers) authenticate(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		ctx := context.WithValue(r.Context(), ctxPrincipal, &principal{User: u, Session: sess})
-		next.ServeHTTP(w, r.WithContext(ctx))
+		h.serveAs(w, r, next, &principal{User: u, Session: sess}, nil)
 	})
+}
+
+// serveAs computes the grants of p and continues with p as principal.
+func (h *handlers) serveAs(w http.ResponseWriter, r *http.Request, next http.Handler, p *principal, restrict []string) {
+	g, err := h.opts.Auth.Grants(r.Context(), p.User, restrict)
+	if err != nil {
+		h.log.ErrorContext(r.Context(), "permission lookup failed", "error", err)
+		writeError(w, r, http.StatusInternalServerError, "internal", "internal server error")
+		return
+	}
+	p.Grants = g
+	next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxPrincipal, p)))
 }
 
 func (h *handlers) setCookie(ri *reqInfo, token string) {
@@ -73,7 +109,7 @@ func (h *handlers) clearCookie(w http.ResponseWriter, secure bool) {
 
 func toAPIUser(u store.User) api.User {
 	return api.User{
-		Id: u.ID, Username: u.Username, DisplayName: u.DisplayName, Role: api.Role(u.Role),
+		Id: u.ID, Username: u.Username, DisplayName: u.DisplayName, Role: u.Role, Kind: api.UserKind(u.Kind),
 		Disabled: u.Disabled, LastLoginAt: u.LastLoginAt, CreatedAt: u.CreatedAt,
 	}
 }
@@ -111,30 +147,65 @@ func (h *handlers) Setup(ctx context.Context, req api.SetupRequestObject) (api.S
 
 func (h *handlers) Login(ctx context.Context, req api.LoginRequestObject) (api.LoginResponseObject, error) {
 	ri := reqFrom(ctx)
-	u, token, err := h.opts.Auth.Login(ctx, req.Body.Username, req.Body.Password, ri.meta)
-	var locked *auth.LockedError
-	switch {
-	case errors.Is(err, auth.ErrInvalidCredentials):
-		h.audit(ctx, auditEntry{Action: "auth.login", ResourceType: "user", ResourceName: truncate(req.Body.Username, 64),
-			Outcome: outcomeFailure, Details: map[string]any{"reason": "invalid credentials"}})
-		return nil, errStatus(http.StatusUnauthorized, "invalid_credentials", "Benutzername oder Passwort ist falsch")
-	case errors.As(err, &locked):
-		h.audit(ctx, auditEntry{Action: "auth.login", ResourceType: "user", ResourceName: truncate(req.Body.Username, 64),
-			Outcome: outcomeDenied, Details: map[string]any{"reason": "account locked"}})
-		return nil, errStatus(http.StatusTooManyRequests, "account_locked", "Konto vorübergehend gesperrt, bitte später erneut versuchen")
-	case errors.Is(err, auth.ErrRateLimited):
-		return nil, errStatus(http.StatusTooManyRequests, "rate_limited", "Zu viele Anmeldeversuche, bitte kurz warten")
-	case err != nil:
+	res, err := h.opts.Auth.Login(ctx, req.Body.Username, req.Body.Password, ri.meta)
+	if err := h.loginError(ctx, err, truncate(req.Body.Username, 64)); err != nil {
 		return nil, err
 	}
-	ctx = context.WithValue(ctx, ctxPrincipal, &principal{User: u})
-	h.audit(ctx, auditEntry{Action: "auth.login", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username, Outcome: outcomeSuccess})
-	h.setCookie(ri, token)
+	u := res.User
+	if res.PendingToken != "" {
+		h.setPendingCookie(ri, res.PendingToken)
+		methods := make([]api.SecondFactorMethod, 0, len(res.Methods))
+		for _, m := range res.Methods {
+			methods = append(methods, api.SecondFactorMethod(m))
+		}
+		return api.Login202JSONResponse{MfaRequired: true, Methods: methods}, nil
+	}
+	h.signedIn(ctx, u, res.SessionToken, "password")
 	return api.Login200JSONResponse(toAPIUser(u)), nil
 }
 
+// loginError maps sign-in errors to responses and audits failures.
+func (h *handlers) loginError(ctx context.Context, err error, name string) error {
+	var locked *auth.LockedError
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, auth.ErrInvalidCredentials):
+		h.audit(ctx, auditEntry{Action: "auth.login", ResourceType: "user", ResourceName: name,
+			Outcome: outcomeFailure, Details: map[string]any{"reason": "invalid credentials"}})
+		return errStatus(http.StatusUnauthorized, "invalid_credentials", "Benutzername oder Passwort ist falsch")
+	case errors.As(err, &locked):
+		h.audit(ctx, auditEntry{Action: "auth.login", ResourceType: "user", ResourceName: name,
+			Outcome: outcomeDenied, Details: map[string]any{"reason": "account locked"}})
+		return errStatus(http.StatusTooManyRequests, "account_locked", "Konto vorübergehend gesperrt, bitte später erneut versuchen")
+	case errors.Is(err, auth.ErrRateLimited):
+		return errStatus(http.StatusTooManyRequests, "rate_limited", "Zu viele Anmeldeversuche, bitte kurz warten")
+	case errors.Is(err, auth.ErrChallengeMissing):
+		return errStatus(http.StatusUnauthorized, "mfa_expired", "Die Anmeldung ist abgelaufen, bitte erneut mit Passwort anmelden")
+	case errors.Is(err, auth.ErrInvalidSecondFactor):
+		h.audit(ctx, auditEntry{Action: "auth.login", ResourceType: "user", ResourceName: name,
+			Outcome: outcomeFailure, Details: map[string]any{"reason": "invalid second factor"}})
+		return errStatus(http.StatusUnauthorized, "invalid_second_factor", "Der zweite Faktor ist ungültig")
+	case errors.Is(err, auth.ErrWebAuthnFailed):
+		h.audit(ctx, auditEntry{Action: "auth.login", ResourceType: "user", ResourceName: name,
+			Outcome: outcomeFailure, Details: map[string]any{"reason": "passkey rejected"}})
+		return errStatus(http.StatusUnauthorized, "webauthn_failed", "Der Passkey wurde nicht akzeptiert")
+	}
+	return err
+}
+
+// signedIn audits a successful sign-in and sets the session cookie.
+func (h *handlers) signedIn(ctx context.Context, u store.User, token, method string) {
+	ri := reqFrom(ctx)
+	ctx = context.WithValue(ctx, ctxPrincipal, &principal{User: u})
+	h.audit(ctx, auditEntry{Action: "auth.login", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+		Outcome: outcomeSuccess, Details: map[string]any{"method": method}})
+	h.clearPendingCookie(ri)
+	h.setCookie(ri, token)
+}
+
 func (h *handlers) Logout(ctx context.Context, _ api.LogoutRequestObject) (api.LogoutResponseObject, error) {
-	p, err := require(ctx, "")
+	p, err := requireSession(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -148,15 +219,30 @@ func (h *handlers) Logout(ctx context.Context, _ api.LogoutRequestObject) (api.L
 }
 
 func (h *handlers) GetMe(ctx context.Context, _ api.GetMeRequestObject) (api.GetMeResponseObject, error) {
-	p, err := require(ctx, "")
+	p, err := requireAccount(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return api.GetMe200JSONResponse{User: toAPIUser(p.User), Permissions: auth.Permissions(p.User.Role)}, nil
+	me := api.Me{User: toAPIUser(p.User), Permissions: p.Grants.Global(), AuthMethod: ptr(api.MeAuthMethodSession)}
+	if p.Token != nil {
+		me.AuthMethod = ptr(api.MeAuthMethodToken)
+	}
+	if envs := p.Grants.Environments(); len(envs) > 0 {
+		me.EnvironmentPermissions = &envs
+	}
+	if p.User.Kind == store.UserKindUser {
+		has, err := h.opts.Auth.HasSecondFactor(ctx, p.User)
+		if err != nil {
+			return nil, err
+		}
+		me.Mfa = &api.MeMfa{Enabled: has, Required: p.Grants.RequireMFA, SetupRequired: p.Grants.MFASetupRequired,
+			VerifiedAt: p.Session.MFAAt}
+	}
+	return api.GetMe200JSONResponse(me), nil
 }
 
 func (h *handlers) ChangeOwnPassword(ctx context.Context, req api.ChangeOwnPasswordRequestObject) (api.ChangeOwnPasswordResponseObject, error) {
-	p, err := require(ctx, "")
+	p, err := requireSession(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +262,7 @@ func (h *handlers) ChangeOwnPassword(ctx context.Context, req api.ChangeOwnPassw
 }
 
 func (h *handlers) ListOwnSessions(ctx context.Context, _ api.ListOwnSessionsRequestObject) (api.ListOwnSessionsResponseObject, error) {
-	p, err := require(ctx, "")
+	p, err := requireSession(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -195,7 +281,7 @@ func (h *handlers) ListOwnSessions(ctx context.Context, _ api.ListOwnSessionsReq
 }
 
 func (h *handlers) RevokeOwnSession(ctx context.Context, req api.RevokeOwnSessionRequestObject) (api.RevokeOwnSessionResponseObject, error) {
-	p, err := require(ctx, "")
+	p, err := requireSession(ctx)
 	if err != nil {
 		return nil, err
 	}

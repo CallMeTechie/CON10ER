@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/netip"
+	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -54,6 +55,11 @@ type Options struct {
 	PublicURL string
 	// TerminalRecordingDir stores asciicast recordings ("" disables recording).
 	TerminalRecordingDir string
+	// HostShellRecordingDir stores host terminal recordings; they are always
+	// recorded, whatever TerminalRecordingDir says.
+	HostShellRecordingDir string
+	// HostShell limits the host terminal.
+	HostShell HostShellLimits
 	// LocalStats samples the server's own host for the local environment.
 	LocalStats *hoststats.Sampler
 	// AgentImage is the image shown in enrollment commands.
@@ -88,7 +94,8 @@ func New(o Options) http.Handler {
 		_, _ = w.Write([]byte("ok\n"))
 	})
 
-	h := &handlers{opts: o, log: o.Logger, ops: &opRegistry{}}
+	o.HostShell = o.HostShell.withDefaults()
+	h := &handlers{opts: o, log: o.Logger, ops: &opRegistry{}, shells: map[string]int{}}
 	cop := http.NewCrossOriginProtection()
 	if o.Hub != nil {
 		r.Post("/agent/v1/enroll", o.Hub.HandleEnroll)
@@ -101,6 +108,7 @@ func New(o Options) http.Handler {
 		ar.Get("/environments/{envId}/containers/{containerId}/logs/stream", h.streamLogs)
 		ar.Get("/environments/{envId}/containers/{containerId}/stats/stream", h.streamStats)
 		ar.Get("/environments/{envId}/containers/{containerId}/exec", h.execTerminal)
+		ar.Get("/environments/{envId}/host-shell", h.hostShell)
 		ar.NotFound(func(w http.ResponseWriter, r *http.Request) {
 			writeError(w, r, http.StatusNotFound, "not_found", "no such API endpoint")
 		})
@@ -156,6 +164,9 @@ type handlers struct {
 	opts Options
 	log  *slog.Logger
 	ops  *opRegistry
+
+	shellMu sync.Mutex
+	shells  map[string]int // open host terminals per environment
 }
 
 var _ api.StrictServerInterface = (*handlers)(nil)

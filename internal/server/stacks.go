@@ -84,12 +84,16 @@ func (r *opRegistry) done(stackID string) {
 
 var errComposeMissing = errStatus(http.StatusNotImplemented, "compose_unavailable", "docker-compose ist auf dem Server nicht verfügbar")
 
-func (h *handlers) loadStack(ctx context.Context, id string) (store.Stack, store.Environment, error) {
+// loadStack returns a stack and its environment if the caller holds perm there.
+func (h *handlers) loadStack(ctx context.Context, perm, id string) (store.Stack, store.Environment, error) {
 	s, err := h.opts.Store.GetStack(ctx, id)
 	if err != nil {
 		if isStoreNotFound(err) {
 			return s, store.Environment{}, errStatus(http.StatusNotFound, "not_found", "Stack nicht gefunden")
 		}
+		return s, store.Environment{}, err
+	}
+	if _, err := requireEnv(ctx, perm, s.EnvironmentID); err != nil {
 		return s, store.Environment{}, err
 	}
 	e, err := h.opts.Store.GetEnvironment(ctx, s.EnvironmentID)
@@ -206,7 +210,7 @@ func (h *handlers) summary(ctx context.Context, s store.Stack, cs []container.Su
 }
 
 func (h *handlers) ListStacks(ctx context.Context, req api.ListStacksRequestObject) (api.ListStacksResponseObject, error) {
-	if _, err := require(ctx, auth.PermStackRead); err != nil {
+	if _, err := requireEnv(ctx, auth.PermStackRead, req.EnvId); err != nil {
 		return nil, err
 	}
 	if _, err := h.opts.Store.GetEnvironment(ctx, req.EnvId); err != nil {
@@ -297,7 +301,7 @@ func checkStackContent(compose, env string) error {
 }
 
 func (h *handlers) CreateStack(ctx context.Context, req api.CreateStackRequestObject) (api.CreateStackResponseObject, error) {
-	p, err := require(ctx, auth.PermStackWrite)
+	p, err := requireEnv(ctx, auth.PermStackWrite, req.EnvId)
 	if err != nil {
 		return nil, err
 	}
@@ -339,10 +343,10 @@ func (h *handlers) CreateStack(ctx context.Context, req api.CreateStackRequestOb
 }
 
 func (h *handlers) GetStack(ctx context.Context, req api.GetStackRequestObject) (api.GetStackResponseObject, error) {
-	if _, err := require(ctx, auth.PermStackRead); err != nil {
+	if _, err := require(ctx, ""); err != nil {
 		return nil, err
 	}
-	s, _, err := h.loadStack(ctx, req.StackId)
+	s, _, err := h.loadStack(ctx, auth.PermStackRead, req.StackId)
 	if err != nil {
 		return nil, err
 	}
@@ -354,11 +358,11 @@ func (h *handlers) GetStack(ctx context.Context, req api.GetStackRequestObject) 
 }
 
 func (h *handlers) SaveStackDraft(ctx context.Context, req api.SaveStackDraftRequestObject) (api.SaveStackDraftResponseObject, error) {
-	p, err := require(ctx, auth.PermStackWrite)
+	p, err := require(ctx, "")
 	if err != nil {
 		return nil, err
 	}
-	s, _, err := h.loadStack(ctx, req.StackId)
+	s, _, err := h.loadStack(ctx, auth.PermStackWrite, req.StackId)
 	if err != nil {
 		return nil, err
 	}
@@ -406,13 +410,13 @@ func toAPIValidation(v compose.Validation) api.ValidationResult {
 }
 
 func (h *handlers) ValidateStack(ctx context.Context, req api.ValidateStackRequestObject) (api.ValidateStackResponseObject, error) {
-	if _, err := require(ctx, auth.PermStackWrite); err != nil {
+	if _, err := require(ctx, ""); err != nil {
 		return nil, err
 	}
 	if h.opts.Compose == nil {
 		return nil, errComposeMissing
 	}
-	s, _, err := h.loadStack(ctx, req.StackId)
+	s, _, err := h.loadStack(ctx, auth.PermStackRead, req.StackId)
 	if err != nil {
 		return nil, err
 	}
@@ -432,13 +436,13 @@ func (h *handlers) ValidateStack(ctx context.Context, req api.ValidateStackReque
 }
 
 func (h *handlers) PlanStack(ctx context.Context, req api.PlanStackRequestObject) (api.PlanStackResponseObject, error) {
-	if _, err := require(ctx, auth.PermStackDeploy); err != nil {
+	if _, err := require(ctx, ""); err != nil {
 		return nil, err
 	}
 	if h.opts.Compose == nil {
 		return nil, errComposeMissing
 	}
-	s, e, err := h.loadStack(ctx, req.StackId)
+	s, e, err := h.loadStack(ctx, auth.PermStackDeploy, req.StackId)
 	if err != nil {
 		return nil, err
 	}
@@ -514,14 +518,14 @@ func (h *handlers) startOperation(ctx context.Context, s store.Stack, kind strin
 }
 
 func (h *handlers) DeployStack(ctx context.Context, req api.DeployStackRequestObject) (api.DeployStackResponseObject, error) {
-	p, err := require(ctx, auth.PermStackDeploy)
+	p, err := require(ctx, "")
 	if err != nil {
 		return nil, err
 	}
 	if h.opts.Compose == nil {
 		return nil, errComposeMissing
 	}
-	s, e, err := h.loadStack(ctx, req.StackId)
+	s, e, err := h.loadStack(ctx, auth.PermStackDeploy, req.StackId)
 	if err != nil {
 		return nil, err
 	}
@@ -608,13 +612,13 @@ func (h *handlers) activeProject(ctx context.Context, s store.Stack) (compose.Pr
 }
 
 func (h *handlers) StackAction(ctx context.Context, req api.StackActionRequestObject) (api.StackActionResponseObject, error) {
-	if _, err := require(ctx, auth.PermStackDeploy); err != nil {
+	if _, err := require(ctx, ""); err != nil {
 		return nil, err
 	}
 	if h.opts.Compose == nil {
 		return nil, errComposeMissing
 	}
-	s, e, err := h.loadStack(ctx, req.StackId)
+	s, e, err := h.loadStack(ctx, auth.PermStackDeploy, req.StackId)
 	if err != nil {
 		return nil, err
 	}
@@ -664,10 +668,10 @@ func (h *handlers) StackAction(ctx context.Context, req api.StackActionRequestOb
 }
 
 func (h *handlers) ListStackOperations(ctx context.Context, req api.ListStackOperationsRequestObject) (api.ListStackOperationsResponseObject, error) {
-	if _, err := require(ctx, auth.PermStackRead); err != nil {
+	if _, err := require(ctx, ""); err != nil {
 		return nil, err
 	}
-	if _, _, err := h.loadStack(ctx, req.StackId); err != nil {
+	if _, _, err := h.loadStack(ctx, auth.PermStackRead, req.StackId); err != nil {
 		return nil, err
 	}
 	ops, err := h.opts.Store.ListStackOperations(ctx, req.StackId, 50)
@@ -682,7 +686,10 @@ func (h *handlers) ListStackOperations(ctx context.Context, req api.ListStackOpe
 }
 
 func (h *handlers) GetStackOperation(ctx context.Context, req api.GetStackOperationRequestObject) (api.GetStackOperationResponseObject, error) {
-	if _, err := require(ctx, auth.PermStackRead); err != nil {
+	if _, err := require(ctx, ""); err != nil {
+		return nil, err
+	}
+	if _, _, err := h.loadStack(ctx, auth.PermStackRead, req.StackId); err != nil {
 		return nil, err
 	}
 	o, err := h.opts.Store.GetStackOperation(ctx, req.StackId, req.OperationId)
@@ -701,10 +708,10 @@ func (h *handlers) GetStackOperation(ctx context.Context, req api.GetStackOperat
 }
 
 func (h *handlers) ListStackRevisions(ctx context.Context, req api.ListStackRevisionsRequestObject) (api.ListStackRevisionsResponseObject, error) {
-	if _, err := require(ctx, auth.PermStackRead); err != nil {
+	if _, err := require(ctx, ""); err != nil {
 		return nil, err
 	}
-	s, _, err := h.loadStack(ctx, req.StackId)
+	s, _, err := h.loadStack(ctx, auth.PermStackRead, req.StackId)
 	if err != nil {
 		return nil, err
 	}
@@ -721,10 +728,10 @@ func (h *handlers) ListStackRevisions(ctx context.Context, req api.ListStackRevi
 }
 
 func (h *handlers) GetStackRevision(ctx context.Context, req api.GetStackRevisionRequestObject) (api.GetStackRevisionResponseObject, error) {
-	if _, err := require(ctx, auth.PermStackRead); err != nil {
+	if _, err := require(ctx, ""); err != nil {
 		return nil, err
 	}
-	s, _, err := h.loadStack(ctx, req.StackId)
+	s, _, err := h.loadStack(ctx, auth.PermStackRead, req.StackId)
 	if err != nil {
 		return nil, err
 	}
@@ -738,10 +745,10 @@ func (h *handlers) GetStackRevision(ctx context.Context, req api.GetStackRevisio
 }
 
 func (h *handlers) DeleteStack(ctx context.Context, req api.DeleteStackRequestObject) (api.DeleteStackResponseObject, error) {
-	if _, err := require(ctx, auth.PermStackDeploy); err != nil {
+	if _, err := require(ctx, ""); err != nil {
 		return nil, err
 	}
-	s, e, err := h.loadStack(ctx, req.StackId)
+	s, e, err := h.loadStack(ctx, auth.PermStackDeploy, req.StackId)
 	if err != nil {
 		return nil, err
 	}
@@ -788,10 +795,10 @@ func lastLine(s string) string {
 }
 
 func (h *handlers) ListStackSecrets(ctx context.Context, req api.ListStackSecretsRequestObject) (api.ListStackSecretsResponseObject, error) {
-	if _, err := require(ctx, auth.PermStackRead); err != nil {
+	if _, err := require(ctx, ""); err != nil {
 		return nil, err
 	}
-	s, _, err := h.loadStack(ctx, req.StackId)
+	s, _, err := h.loadStack(ctx, auth.PermStackRead, req.StackId)
 	if err != nil {
 		return nil, err
 	}
@@ -807,14 +814,14 @@ func (h *handlers) ListStackSecrets(ctx context.Context, req api.ListStackSecret
 }
 
 func (h *handlers) SetStackSecret(ctx context.Context, req api.SetStackSecretRequestObject) (api.SetStackSecretResponseObject, error) {
-	p, err := require(ctx, auth.PermStackWrite)
+	p, err := require(ctx, "")
 	if err != nil {
 		return nil, err
 	}
 	if h.opts.Secrets == nil {
 		return nil, errStatus(http.StatusNotImplemented, "secrets_unavailable", "Kein Schlüssel für Secrets konfiguriert")
 	}
-	s, _, err := h.loadStack(ctx, req.StackId)
+	s, _, err := h.loadStack(ctx, auth.PermStackWrite, req.StackId)
 	if err != nil {
 		return nil, err
 	}
@@ -835,10 +842,10 @@ func (h *handlers) SetStackSecret(ctx context.Context, req api.SetStackSecretReq
 }
 
 func (h *handlers) DeleteStackSecret(ctx context.Context, req api.DeleteStackSecretRequestObject) (api.DeleteStackSecretResponseObject, error) {
-	if _, err := require(ctx, auth.PermStackWrite); err != nil {
+	if _, err := require(ctx, ""); err != nil {
 		return nil, err
 	}
-	s, _, err := h.loadStack(ctx, req.StackId)
+	s, _, err := h.loadStack(ctx, auth.PermStackWrite, req.StackId)
 	if err != nil {
 		return nil, err
 	}
@@ -854,10 +861,10 @@ func (h *handlers) DeleteStackSecret(ctx context.Context, req api.DeleteStackSec
 }
 
 func (h *handlers) RevealStackSecret(ctx context.Context, req api.RevealStackSecretRequestObject) (api.RevealStackSecretResponseObject, error) {
-	if _, err := require(ctx, auth.PermStackSecretsRead); err != nil {
+	if _, err := require(ctx, ""); err != nil {
 		return nil, err
 	}
-	s, _, err := h.loadStack(ctx, req.StackId)
+	s, _, err := h.loadStack(ctx, auth.PermStackSecretsRead, req.StackId)
 	if err != nil {
 		return nil, err
 	}

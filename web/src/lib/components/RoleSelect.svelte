@@ -20,5 +20,5 @@
 			<option value={r}>{roleLabel(r)}</option>
 		{/each}
 	</select>
-	<p id="{id}-hint" class="text-xs text-ink-faint">{hints[value]()}</p>
+	<p id="{id}-hint" class="text-xs text-ink-faint">{hints[value]?.() ?? ''}</p>
 </div>
