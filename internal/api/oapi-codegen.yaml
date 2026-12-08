@@ -5,3 +5,5 @@ generate:
   models: true
   embedded-spec: false
 output: api.gen.go
+compatibility:
+  always-prefix-enum-values: true

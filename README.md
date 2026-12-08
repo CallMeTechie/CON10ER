@@ -30,8 +30,17 @@ Go (Server und Agent) · SvelteKit 3 / Svelte 5 · Tailwind 4 · SQLite oder Pos
 
 ## Status
 
-Meilenstein **M0 (Fundament)**: Server mit Datenbank, Migrationen, Healthchecks, API-Grundgerüst und Weboberfläche.
-Funktionen zur Docker-Verwaltung folgen ab M1 – siehe [Roadmap](docs/konzept.md#12-roadmap-meilensteine).
+Meilenstein **M1 (Erster Nutzen)**: lokale Benutzer mit Sitzungen und vier eingebauten Rollen, Audit-Log mit Hash-Kette,
+lokaler Docker-Host, Container-Liste und -Aktionen, Live-Logs. Weitere Meilensteine siehe [Roadmap](docs/konzept.md#12-roadmap-meilensteine).
+
+### Schnellstart
+
+```bash
+DOCKER_GID=$(stat -c %g /var/run/docker.sock) docker compose -f deploy/docker-compose.yml up -d
+docker logs con10er 2>&1 | grep setup_token
+```
+
+Danach `http://localhost:8080` öffnen und mit dem Setup-Token den ersten Administrator anlegen.
 
 ## Entwicklung
 
@@ -63,9 +72,16 @@ Für die Arbeit an der Oberfläche mit Hot-Reload in einem zweiten Terminal `mak
 | `CON10ER_DB_DSN` | `<DATA_DIR>/con10er.db` | Verbindung; bei PostgreSQL Pflicht, z. B. `postgres://user:pass@host/db` |
 | `CON10ER_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 | `CON10ER_LOG_FORMAT` | `json` | `json` oder `text` |
+| `CON10ER_LOCAL_DOCKER` | `true` | Lokalen Docker-Host als Umgebung „local“ einbinden |
+| `CON10ER_DOCKER_HOST` | `unix:///var/run/docker.sock` | Adresse des lokalen Docker-Daemons |
+| `CON10ER_COOKIE_SECURE` | `auto` | `auto` (Secure-Flag bei HTTPS), `true` oder `false` |
+| `CON10ER_TRUSTED_PROXIES` | – | Kommagetrennte IPs/CIDRs von Reverse-Proxys, deren `X-Forwarded-For`/`-Proto` gelten |
+| `CON10ER_SESSION_IDLE` | `12h` | Sitzung endet nach dieser Zeit ohne Aktivität |
+| `CON10ER_SESSION_MAX_AGE` | `168h` | Sitzung endet spätestens nach dieser Zeit |
 
 ### Endpunkte
 
 - `GET /healthz`: Prozess lebt
 - `GET /readyz`: Datenbank erreichbar
-- `GET /api/v1/system/info`, `GET /api/v1/system/health`: siehe [`api/openapi.yaml`](api/openapi.yaml)
+- `/api/v1/...`: Anmeldung, Benutzer, Umgebungen, Container, Audit-Log – vollständig beschrieben in [`api/openapi.yaml`](api/openapi.yaml)
+- `GET /api/v1/environments/{envId}/containers/{containerId}/logs/stream`: Live-Logs per WebSocket

@@ -39,19 +39,19 @@ func (e AuditEventActorType) Valid() bool {
 
 // Defines values for AuditEventOutcome.
 const (
-	Denied  AuditEventOutcome = "denied"
-	Failure AuditEventOutcome = "failure"
-	Success AuditEventOutcome = "success"
+	AuditEventOutcomeDenied  AuditEventOutcome = "denied"
+	AuditEventOutcomeFailure AuditEventOutcome = "failure"
+	AuditEventOutcomeSuccess AuditEventOutcome = "success"
 )
 
 // Valid indicates whether the value is a known member of the AuditEventOutcome enum.
 func (e AuditEventOutcome) Valid() bool {
 	switch e {
-	case Denied:
+	case AuditEventOutcomeDenied:
 		return true
-	case Failure:
+	case AuditEventOutcomeFailure:
 		return true
-	case Success:
+	case AuditEventOutcomeSuccess:
 		return true
 	default:
 		return false
@@ -60,28 +60,28 @@ func (e AuditEventOutcome) Valid() bool {
 
 // Defines values for ContainerAction.
 const (
-	Kill    ContainerAction = "kill"
-	Pause   ContainerAction = "pause"
-	Restart ContainerAction = "restart"
-	Start   ContainerAction = "start"
-	Stop    ContainerAction = "stop"
-	Unpause ContainerAction = "unpause"
+	ContainerActionKill    ContainerAction = "kill"
+	ContainerActionPause   ContainerAction = "pause"
+	ContainerActionRestart ContainerAction = "restart"
+	ContainerActionStart   ContainerAction = "start"
+	ContainerActionStop    ContainerAction = "stop"
+	ContainerActionUnpause ContainerAction = "unpause"
 )
 
 // Valid indicates whether the value is a known member of the ContainerAction enum.
 func (e ContainerAction) Valid() bool {
 	switch e {
-	case Kill:
+	case ContainerActionKill:
 		return true
-	case Pause:
+	case ContainerActionPause:
 		return true
-	case Restart:
+	case ContainerActionRestart:
 		return true
-	case Start:
+	case ContainerActionStart:
 		return true
-	case Stop:
+	case ContainerActionStop:
 		return true
-	case Unpause:
+	case ContainerActionUnpause:
 		return true
 	default:
 		return false
@@ -90,22 +90,22 @@ func (e ContainerAction) Valid() bool {
 
 // Defines values for ContainerHealth.
 const (
-	Healthy   ContainerHealth = "healthy"
-	None      ContainerHealth = "none"
-	Starting  ContainerHealth = "starting"
-	Unhealthy ContainerHealth = "unhealthy"
+	ContainerHealthHealthy   ContainerHealth = "healthy"
+	ContainerHealthNone      ContainerHealth = "none"
+	ContainerHealthStarting  ContainerHealth = "starting"
+	ContainerHealthUnhealthy ContainerHealth = "unhealthy"
 )
 
 // Valid indicates whether the value is a known member of the ContainerHealth enum.
 func (e ContainerHealth) Valid() bool {
 	switch e {
-	case Healthy:
+	case ContainerHealthHealthy:
 		return true
-	case None:
+	case ContainerHealthNone:
 		return true
-	case Starting:
+	case ContainerHealthStarting:
 		return true
-	case Unhealthy:
+	case ContainerHealthUnhealthy:
 		return true
 	default:
 		return false
@@ -114,31 +114,31 @@ func (e ContainerHealth) Valid() bool {
 
 // Defines values for ContainerState.
 const (
-	Created    ContainerState = "created"
-	Dead       ContainerState = "dead"
-	Exited     ContainerState = "exited"
-	Paused     ContainerState = "paused"
-	Removing   ContainerState = "removing"
-	Restarting ContainerState = "restarting"
-	Running    ContainerState = "running"
+	ContainerStateCreated    ContainerState = "created"
+	ContainerStateDead       ContainerState = "dead"
+	ContainerStateExited     ContainerState = "exited"
+	ContainerStatePaused     ContainerState = "paused"
+	ContainerStateRemoving   ContainerState = "removing"
+	ContainerStateRestarting ContainerState = "restarting"
+	ContainerStateRunning    ContainerState = "running"
 )
 
 // Valid indicates whether the value is a known member of the ContainerState enum.
 func (e ContainerState) Valid() bool {
 	switch e {
-	case Created:
+	case ContainerStateCreated:
 		return true
-	case Dead:
+	case ContainerStateDead:
 		return true
-	case Exited:
+	case ContainerStateExited:
 		return true
-	case Paused:
+	case ContainerStatePaused:
 		return true
-	case Removing:
+	case ContainerStateRemoving:
 		return true
-	case Restarting:
+	case ContainerStateRestarting:
 		return true
-	case Running:
+	case ContainerStateRunning:
 		return true
 	default:
 		return false
@@ -147,13 +147,13 @@ func (e ContainerState) Valid() bool {
 
 // Defines values for EnvironmentKind.
 const (
-	Local EnvironmentKind = "local"
+	EnvironmentKindLocal EnvironmentKind = "local"
 )
 
 // Valid indicates whether the value is a known member of the EnvironmentKind enum.
 func (e EnvironmentKind) Valid() bool {
 	switch e {
-	case Local:
+	case EnvironmentKindLocal:
 		return true
 	default:
 		return false
@@ -162,16 +162,16 @@ func (e EnvironmentKind) Valid() bool {
 
 // Defines values for EnvironmentStatus.
 const (
-	Offline EnvironmentStatus = "offline"
-	Online  EnvironmentStatus = "online"
+	EnvironmentStatusOffline EnvironmentStatus = "offline"
+	EnvironmentStatusOnline  EnvironmentStatus = "online"
 )
 
 // Valid indicates whether the value is a known member of the EnvironmentStatus enum.
 func (e EnvironmentStatus) Valid() bool {
 	switch e {
-	case Offline:
+	case EnvironmentStatusOffline:
 		return true
-	case Online:
+	case EnvironmentStatusOnline:
 		return true
 	default:
 		return false
@@ -198,22 +198,22 @@ func (e HealthStatus) Valid() bool {
 
 // Defines values for Role.
 const (
-	Administrator Role = "administrator"
-	Auditor       Role = "auditor"
-	Operator      Role = "operator"
-	Viewer        Role = "viewer"
+	RoleAdministrator Role = "administrator"
+	RoleAuditor       Role = "auditor"
+	RoleOperator      Role = "operator"
+	RoleViewer        Role = "viewer"
 )
 
 // Valid indicates whether the value is a known member of the Role enum.
 func (e Role) Valid() bool {
 	switch e {
-	case Administrator:
+	case RoleAdministrator:
 		return true
-	case Auditor:
+	case RoleAuditor:
 		return true
-	case Operator:
+	case RoleOperator:
 		return true
-	case Viewer:
+	case RoleViewer:
 		return true
 	default:
 		return false
@@ -222,16 +222,16 @@ func (e Role) Valid() bool {
 
 // Defines values for SystemInfoDatabase.
 const (
-	Postgres SystemInfoDatabase = "postgres"
-	Sqlite   SystemInfoDatabase = "sqlite"
+	SystemInfoDatabasePostgres SystemInfoDatabase = "postgres"
+	SystemInfoDatabaseSqlite   SystemInfoDatabase = "sqlite"
 )
 
 // Valid indicates whether the value is a known member of the SystemInfoDatabase enum.
 func (e SystemInfoDatabase) Valid() bool {
 	switch e {
-	case Postgres:
+	case SystemInfoDatabasePostgres:
 		return true
-	case Sqlite:
+	case SystemInfoDatabaseSqlite:
 		return true
 	default:
 		return false

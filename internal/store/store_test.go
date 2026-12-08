@@ -60,12 +60,7 @@ func TestPostgres(t *testing.T) {
 	if dsn == "" {
 		t.Skip("CON10ER_TEST_POSTGRES_DSN not set")
 	}
-	db, err := Open(context.Background(), config.DriverPostgres, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	testMigrate(t, db)
+	testMigrate(t, freshPostgres(t, dsn))
 }
 
 func TestSQLiteDSN(t *testing.T) {

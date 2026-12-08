@@ -1,0 +1,179 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/callmetechie/con10er/internal/api"
+	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/store"
+)
+
+func (h *handlers) ListUsers(ctx context.Context, _ api.ListUsersRequestObject) (api.ListUsersResponseObject, error) {
+	if _, err := require(ctx, auth.PermUserManage); err != nil {
+		return nil, err
+	}
+	users, err := h.opts.Store.ListUsers(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make(api.ListUsers200JSONResponse, 0, len(users))
+	for _, u := range users {
+		out = append(out, toAPIUser(u))
+	}
+	return out, nil
+}
+
+func (h *handlers) CreateUser(ctx context.Context, req api.CreateUserRequestObject) (api.CreateUserResponseObject, error) {
+	if _, err := require(ctx, auth.PermUserManage); err != nil {
+		return nil, err
+	}
+	b := req.Body
+	u, err := h.opts.Auth.CreateUser(ctx, b.Username, deref(b.DisplayName), b.Password, string(b.Role))
+	if err != nil {
+		if msg, ok := validationMessage(err); ok {
+			if errors.Is(err, store.ErrConflict) {
+				return nil, errStatus(http.StatusConflict, "conflict", msg)
+			}
+			return nil, badRequest(msg)
+		}
+		return nil, err
+	}
+	h.audit(ctx, auditEntry{Action: "user.create", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+		Outcome: outcomeSuccess, Details: map[string]any{"role": u.Role}})
+	return api.CreateUser201JSONResponse(toAPIUser(u)), nil
+}
+
+func (h *handlers) GetUser(ctx context.Context, req api.GetUserRequestObject) (api.GetUserResponseObject, error) {
+	if _, err := require(ctx, auth.PermUserManage); err != nil {
+		return nil, err
+	}
+	u, err := h.opts.Store.GetUser(ctx, req.UserId)
+	if isStoreNotFound(err) {
+		return nil, errNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.GetUser200JSONResponse(toAPIUser(u)), nil
+}
+
+func (h *handlers) UpdateUser(ctx context.Context, req api.UpdateUserRequestObject) (api.UpdateUserResponseObject, error) {
+	p, err := require(ctx, auth.PermUserManage)
+	if err != nil {
+		return nil, err
+	}
+	u, err := h.opts.Store.GetUser(ctx, req.UserId)
+	if isStoreNotFound(err) {
+		return nil, errNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	b := req.Body
+	changes := map[string]any{}
+	endSessions := false
+	if b.DisplayName != nil && strings.TrimSpace(*b.DisplayName) != u.DisplayName {
+		u.DisplayName = strings.TrimSpace(*b.DisplayName)
+		if u.DisplayName == "" {
+			u.DisplayName = u.Username
+		}
+		changes["displayName"] = u.DisplayName
+	}
+	if b.Role != nil && string(*b.Role) != u.Role {
+		if !auth.ValidRole(string(*b.Role)) {
+			return nil, badRequest("Unbekannte Rolle")
+		}
+		if u.ID == p.User.ID {
+			return nil, errStatus(http.StatusConflict, "self_change", "Die eigene Rolle kann nicht geändert werden")
+		}
+		changes["role"] = map[string]string{"from": u.Role, "to": string(*b.Role)}
+		u.Role = string(*b.Role)
+	}
+	if b.Disabled != nil && *b.Disabled != u.Disabled {
+		if u.ID == p.User.ID && *b.Disabled {
+			return nil, errStatus(http.StatusConflict, "self_change", "Das eigene Konto kann nicht deaktiviert werden")
+		}
+		u.Disabled = *b.Disabled
+		changes["disabled"] = u.Disabled
+		endSessions = endSessions || u.Disabled
+	}
+	if err := h.keepAnAdmin(ctx, u); err != nil {
+		return nil, err
+	}
+	u.UpdatedAt = time.Now().UTC()
+	if b.Password != nil {
+		if err := h.opts.Auth.SetPassword(ctx, u, "", *b.Password); err != nil {
+			if msg, ok := validationMessage(err); ok {
+				return nil, badRequest(msg)
+			}
+			return nil, err
+		}
+		changes["password"] = "reset"
+		u, err = h.opts.Store.GetUser(ctx, u.ID)
+		if err != nil {
+			return nil, err
+		}
+	} else if err := h.opts.Store.UpdateUser(ctx, u); err != nil {
+		return nil, err
+	}
+	if endSessions {
+		if err := h.opts.Store.DeleteUserSessions(ctx, u.ID, ""); err != nil {
+			return nil, err
+		}
+	}
+	h.audit(ctx, auditEntry{Action: "user.update", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+		Outcome: outcomeSuccess, Details: changes})
+	return api.UpdateUser200JSONResponse(toAPIUser(u)), nil
+}
+
+// keepAnAdmin refuses changes that would leave no enabled administrator.
+func (h *handlers) keepAnAdmin(ctx context.Context, changed store.User) error {
+	before, err := h.opts.Store.GetUser(ctx, changed.ID)
+	if err != nil {
+		return err
+	}
+	wasAdmin := before.Role == auth.RoleAdministrator && !before.Disabled
+	isAdmin := changed.Role == auth.RoleAdministrator && !changed.Disabled
+	if !wasAdmin || isAdmin {
+		return nil
+	}
+	n, err := h.opts.Store.CountActiveRole(ctx, auth.RoleAdministrator)
+	if err != nil {
+		return err
+	}
+	if n <= 1 {
+		return errStatus(http.StatusConflict, "last_admin", "Es muss mindestens ein aktiver Administrator bleiben")
+	}
+	return nil
+}
+
+func (h *handlers) DeleteUser(ctx context.Context, req api.DeleteUserRequestObject) (api.DeleteUserResponseObject, error) {
+	p, err := require(ctx, auth.PermUserManage)
+	if err != nil {
+		return nil, err
+	}
+	if req.UserId == p.User.ID {
+		return nil, errStatus(http.StatusConflict, "self_change", "Das eigene Konto kann nicht gelöscht werden")
+	}
+	u, err := h.opts.Store.GetUser(ctx, req.UserId)
+	if isStoreNotFound(err) {
+		return nil, errNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	gone := u
+	gone.Disabled = true
+	if err := h.keepAnAdmin(ctx, gone); err != nil {
+		return nil, err
+	}
+	if err := h.opts.Store.DeleteUser(ctx, u.ID); err != nil {
+		return nil, err
+	}
+	h.audit(ctx, auditEntry{Action: "user.delete", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username, Outcome: outcomeSuccess})
+	return api.DeleteUser204Response{}, nil
+}

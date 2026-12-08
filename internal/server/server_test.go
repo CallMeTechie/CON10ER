@@ -74,7 +74,7 @@ func TestSystemInfo(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &info); err != nil {
 		t.Fatal(err)
 	}
-	if info.Name != "CON10ER" || info.Database != api.Sqlite || !info.StartedAt.Equal(time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)) {
+	if info.Name != "CON10ER" || info.Database != api.SystemInfoDatabaseSqlite || !info.StartedAt.Equal(time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)) {
 		t.Fatalf("unexpected info: %+v", info)
 	}
 	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {

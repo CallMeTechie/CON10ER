@@ -1,0 +1,137 @@
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"time"
+
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/google/uuid"
+
+	"github.com/callmetechie/con10er/internal/api"
+	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/store"
+)
+
+const (
+	outcomeSuccess = "success"
+	outcomeFailure = "failure"
+	outcomeDenied  = "denied"
+)
+
+type auditEntry struct {
+	Action        string
+	ResourceType  string
+	ResourceID    string
+	ResourceName  string
+	EnvironmentID string
+	Outcome       string
+	Details       map[string]any
+}
+
+// audit records an event with actor and source taken from the request context.
+// Failures to write the audit log are logged; the caller's action has already happened.
+func (h *handlers) audit(ctx context.Context, e auditEntry) {
+	if h.opts.Store == nil {
+		return
+	}
+	ri := reqFrom(ctx)
+	ev := store.AuditEvent{
+		ID: uuid.NewString(), At: time.Now(), ActorType: "anonymous", SourceIP: ri.meta.IP,
+		UserAgent: truncate(ri.meta.UserAgent, 256), Action: e.Action, ResourceType: e.ResourceType,
+		ResourceID: e.ResourceID, ResourceName: e.ResourceName, EnvironmentID: e.EnvironmentID,
+		Outcome: e.Outcome, RequestID: middleware.GetReqID(ctx),
+	}
+	if p, ok := principalFrom(ctx); ok {
+		ev.ActorType, ev.ActorID, ev.ActorName = "user", p.User.ID, p.User.Username
+	}
+	if len(e.Details) > 0 {
+		b, err := json.Marshal(e.Details)
+		if err == nil {
+			ev.Details = string(b)
+		}
+	}
+	// Use a context that survives a cancelled request: the action already happened.
+	wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if _, err := h.opts.Store.AppendAudit(wctx, ev); err != nil {
+		h.log.ErrorContext(ctx, "writing audit event failed", "error", err, "action", e.Action)
+	}
+}
+
+// AuditSystem records an event caused by the server itself.
+func AuditSystem(ctx context.Context, db *store.DB, action, resourceType, resourceID, resourceName string, details map[string]any) error {
+	ev := store.AuditEvent{ID: uuid.NewString(), At: time.Now(), ActorType: "system", ActorName: "system",
+		Action: action, ResourceType: resourceType, ResourceID: resourceID, ResourceName: resourceName, Outcome: outcomeSuccess}
+	if len(details) > 0 {
+		b, _ := json.Marshal(details)
+		ev.Details = string(b)
+	}
+	_, err := db.AppendAudit(ctx, ev)
+	return err
+}
+
+func toAPIAudit(e store.AuditEvent) api.AuditEvent {
+	out := api.AuditEvent{
+		Seq: e.Seq, Id: e.ID, At: e.At, ActorType: api.AuditEventActorType(e.ActorType), ActorName: e.ActorName,
+		Action: e.Action, ResourceType: e.ResourceType, Outcome: api.AuditEventOutcome(e.Outcome),
+		ActorId: nonEmpty(e.ActorID), SourceIp: nonEmpty(e.SourceIP), UserAgent: nonEmpty(e.UserAgent),
+		ResourceId: nonEmpty(e.ResourceID), ResourceName: nonEmpty(e.ResourceName),
+		EnvironmentId: nonEmpty(e.EnvironmentID), RequestId: nonEmpty(e.RequestID),
+	}
+	if e.Details != "" && e.Details != "{}" {
+		var d map[string]any
+		if json.Unmarshal([]byte(e.Details), &d) == nil {
+			out.Details = &d
+		}
+	}
+	return out
+}
+
+func nonEmpty(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+func (h *handlers) ListAuditEvents(ctx context.Context, req api.ListAuditEventsRequestObject) (api.ListAuditEventsResponseObject, error) {
+	if _, err := require(ctx, auth.PermAuditRead); err != nil {
+		return nil, err
+	}
+	limit := deref(req.Params.Limit)
+	if limit <= 0 || limit > 500 {
+		limit = 100
+	}
+	events, err := h.opts.Store.ListAudit(ctx, store.AuditFilter{
+		Limit: limit, BeforeSeq: deref(req.Params.Before), ActionPrefix: deref(req.Params.Action), Actor: deref(req.Params.Actor),
+	})
+	if err != nil {
+		return nil, err
+	}
+	page := api.AuditPage{Items: make([]api.AuditEvent, 0, len(events))}
+	for _, e := range events {
+		page.Items = append(page.Items, toAPIAudit(e))
+	}
+	if len(events) == limit {
+		page.NextBefore = ptr(events[len(events)-1].Seq)
+	}
+	return api.ListAuditEvents200JSONResponse(page), nil
+}
+
+func (h *handlers) VerifyAuditLog(ctx context.Context, _ api.VerifyAuditLogRequestObject) (api.VerifyAuditLogResponseObject, error) {
+	if _, err := require(ctx, auth.PermAuditRead); err != nil {
+		return nil, err
+	}
+	v, err := h.opts.Store.VerifyAudit(ctx)
+	if err != nil {
+		return nil, err
+	}
+	res := api.AuditVerification{Ok: v.OK, Checked: v.Checked}
+	if !v.OK {
+		res.BrokenAtSeq, res.Message = ptr(v.BrokenAtSeq), ptr(v.Reason)
+		h.log.ErrorContext(ctx, "audit log integrity check failed", "seq", v.BrokenAtSeq, "reason", v.Reason)
+	}
+	h.audit(ctx, auditEntry{Action: "audit.verify", Outcome: outcomeSuccess, Details: map[string]any{"ok": v.OK, "checked": v.Checked}})
+	return api.VerifyAuditLog200JSONResponse(res), nil
+}
