@@ -17,7 +17,30 @@ type ctxKey int
 const (
 	ctxPrincipal ctxKey = iota
 	ctxRequest
+	ctxActor
 )
+
+// actor acts without a signed-in principal, e.g. a webhook delivery or the
+// Git poller. It appears in audit events and as author of operations.
+type actor struct {
+	Type string // audit actor type: webhook or system
+	Name string
+}
+
+func withActor(ctx context.Context, a actor) context.Context {
+	return context.WithValue(ctx, ctxActor, a)
+}
+
+// actorName is the name recorded as author of drafts, revisions and operations.
+func actorName(ctx context.Context) string {
+	if p, ok := principalFrom(ctx); ok {
+		return p.User.Username
+	}
+	if a, ok := ctx.Value(ctxActor).(actor); ok {
+		return a.Name
+	}
+	return "system"
+}
 
 // principal is the signed-in user of a request.
 type principal struct {

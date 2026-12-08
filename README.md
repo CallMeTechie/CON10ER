@@ -32,7 +32,9 @@ Go (Server und Agent) · SvelteKit 3 / Svelte 5 · Tailwind 4 · SQLite oder Pos
 
 ## Status
 
-Meilenstein **M4 (Zugriffskontrolle)**: RBAC mit eigenen Rollen, Gruppen und Rollenbindungen pro Umgebung,
+Meilenstein **M5 (Git)**: Stacks aus Git-Repositories (HTTPS-Token oder SSH-Deploy-Key), manueller Abgleich mit
+Schutz lokaler Änderungen, „Abgleichen und deployen“, Webhooks (GitHub, GitLab, Gitea/Forgejo, generisch mit HMAC),
+Polling und Auto-Deploy (Backend; die Oberfläche folgt). Davor **M4 (Zugriffskontrolle)**: RBAC mit eigenen Rollen, Gruppen und Rollenbindungen pro Umgebung,
 Dienstkonten und API-Tokens, zweiter Faktor mit TOTP und WebAuthn/Passkeys (auch passwortlos), 2FA-Pflicht pro Rolle,
 abgesichertes **Host-Terminal** und optionale Härtung des Agenten gegen privilegierte Container. Davor
 **M3 (Stacks)**: Compose-Stacks mit Entwurf, Prüfung, Deploy-Vorschau, Revisionen, Rollback und
@@ -94,6 +96,40 @@ Host öffnet, und entfernt ihn nach der Sitzung. **Empfehlung:** statt `root` ei
 `CON10ER_AGENT_HOST_SHELL_USER=con10er-ops` setzen. Jede Sitzung wird immer aufgezeichnet – Eingaben und Ausgaben,
 unabhängig von `CON10ER_TERMINAL_RECORDING` – und mit Beginn und Ende im Audit-Log vermerkt.
 
+### Stacks aus Git
+
+1. **Zugangsdaten** (nur für private Repositories) unter `POST /api/v1/git-credentials` anlegen: `https` mit Token oder
+   Passwort, oder `ssh` mit privatem Schlüssel (ohne Passphrase) bzw. `"generateKey":true` – dann den gelieferten
+   `publicKey` beim Git-Host als Deploy-Key (nur lesend) eintragen. Host-Schlüssel lassen sich in `knownHosts`
+   festlegen (Zeilen aus `ssh-keyscan`); ohne sie wird jeder Host-Schlüssel akzeptiert. Secrets werden nie
+   zurückgegeben. Verwalten erfordert `git:manage` **global**.
+2. **Stack verbinden:** `PUT /api/v1/stacks/{stackId}/git` mit `repoUrl` (`https://…`, `ssh://…` oder `git@host:pfad`),
+   optional `ref` (Branch oder Tag, leer = Standard-Branch), `composePath` (Standard `compose.yaml`), `envPath`
+   (`.env` aus dem Repository; leer = die `.env` des Entwurfs bleibt lokal), `credentialId`, `autoDeploy`,
+   `pollIntervalSeconds` (0 = aus, sonst ab 60). Hosts in privaten Netzen werden abgelehnt (`private_host`), außer mit
+   `CON10ER_GIT_ALLOW_PRIVATE=true`. Zugangsdaten zuweisen (oder die URL eines Stacks mit Zugangsdaten ändern) braucht
+   `git:manage` global, damit niemand mit Rechten nur für eine Umgebung ein Token an einen fremden Host schicken kann.
+3. **Abgleichen:** `POST …/git/sync` holt den Stand und schreibt ihn in den Entwurf. Wurde der Entwurf seit dem letzten
+   Abgleich im Editor geändert, bleibt er unangetastet (409 `local_changes`, `pendingCommit` zeigt den neuen Stand);
+   `{"force":true}` überschreibt, `{"dryRun":true}` liefert nur den Inhalt für einen Vergleich. Beim ersten Abgleich wird
+   der Entwurf immer übernommen. `POST …/git/apply` gleicht ab und deployt (Revision mit Kommentar `Git <sha>`).
+   Stack-Secrets gelten wie bisher als `${NAME}`.
+4. **Webhook:** `POST …/git/webhook-secret` erzeugt das Secret (wird nur einmal angezeigt) und nennt die URL
+   `<CON10ER_PUBLIC_URL>/hooks/git/<stackId>`. Beim Git-Host als Inhaltstyp JSON eintragen: GitHub/Gitea/Forgejo
+   mit dem Secret als Signatur-Schlüssel, GitLab mit dem Secret als „Secret token“. Eigene Skripte signieren mit
+   `X-Con10er-Timestamp: <Unix-Sekunden>` und `X-Con10er-Signature: sha256=<HMAC-SHA256(secret, "<timestamp>.<body>")>`.
+   Pushes auf andere Branches/Tags werden ignoriert, Zustellungen nur einmal angenommen (Replay-Schutz), Aufrufe pro
+   Stack begrenzt. Ein angenommener Push gleicht den Entwurf ab und deployt mit `autoDeploy` sofort, sonst bleibt das
+   Deployen eine bewusste Freigabe.
+5. **Polling:** Der Server prüft alle 30 Sekunden, welche Stacks fällig sind, fragt nur den Stand des Refs ab
+   (ohne Download) und gleicht bei einem neuen Commit ab wie ein Webhook.
+
+Berechtigungen: `git:read` (Git-Quelle sehen, Namen der Zugangsdaten), `git:manage` (verbinden, abgleichen,
+Webhook-Secret; global zusätzlich Zugangsdaten). „Abgleichen und deployen“ braucht zusätzlich `stack:deploy`. Operator
+und Deployer haben beides, Viewer, Auditor und Assistent nur `git:read`. Alle Änderungen stehen im Audit-Log
+(`git.connect`, `git.configure`, `git.disconnect`, `git.sync`, `git.deploy`, `git.credential.*`, `git.webhook.*`;
+Webhook-Zustellungen mit Akteur `webhook`, Polling als `system`/`git-poll`).
+
 ## Entwicklung
 
 Voraussetzungen: Go (Version aus `go.mod`, wird automatisch geladen), Node.js 22, `make`.
@@ -140,6 +176,8 @@ Für die Arbeit an der Oberfläche mit Hot-Reload in einem zweiten Terminal `mak
 | `CON10ER_HOST_SHELL_MAX_SESSIONS` | `2` | Gleichzeitige Host-Terminals pro Host |
 | `CON10ER_HOST_SHELL_MAX_DURATION` | `60m` | Maximale Dauer einer Host-Terminal-Sitzung |
 | `CON10ER_HOST_SHELL_IDLE_TIMEOUT` | `15m` | Host-Terminal endet nach dieser Zeit ohne Eingabe |
+| `CON10ER_GIT_ALLOW_PRIVATE` | `false` | Git-Repositories auf Hosts in privaten, Loopback- oder Link-Local-Netzen erlauben (z. B. eigenes Gitea im LAN) |
+| `CON10ER_GIT_POLLING` | `true` | Git-Polling für Stacks mit `pollIntervalSeconds` > 0 ausführen |
 
 Agent (`con10er-agent`):
 
@@ -172,4 +210,8 @@ Agent (`con10er-agent`):
   `/api/v1/auth/webauthn/credentials…` (Schlüssel registrieren, umbenennen, löschen), `/api/v1/auth/tokens` (eigene Tokens)
 - Verwaltung: `/api/v1/permissions`, `/api/v1/roles`, `/api/v1/groups`, `/api/v1/role-bindings`,
   `/api/v1/service-accounts`, `/api/v1/api-tokens`
+- Git: `/api/v1/git-credentials`, `/api/v1/stacks/{stackId}/git` (+ `/sync`, `/apply`, `/webhook-secret`)
+- `POST /hooks/git/{stackId}`: Git-Webhooks (ohne Sitzung, Signaturprüfung; max. 1 MiB; Antworten `202`
+  `{"status":"accepted"}` bzw. `{"status":"ignored","reason":"ref|event|ping|deleted"}`, `401`, `404`, `409` Replay,
+  `413`, `429`)
 - `POST /agent/v1/enroll`, `GET /agent/v1/connect`: Registrierung und Tunnel der Agenten

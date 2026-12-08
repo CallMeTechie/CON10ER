@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CON10ER API
-  version: 0.5.0
+  version: 0.6.0
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
 
@@ -32,6 +32,17 @@ info:
     `CON10ER_HOST_SHELL_MAX_SESSIONS` sessions per host (`too_many_sessions`). Sessions are
     always recorded, including input.
 
+    Git webhooks are received outside this description at `POST /hooks/git/{stackId}` (no
+    session, no API token; body up to 1 MiB; rate-limited). Supported signatures: GitHub
+    (`X-Hub-Signature-256`), Gitea/Forgejo (`X-Gitea-Signature`/`X-Forgejo-Signature`),
+    GitLab (`X-Gitlab-Token` = secret) and a generic scheme (`X-Con10er-Timestamp` in Unix
+    seconds, `X-Con10er-Signature: sha256=<hex HMAC-SHA256 of "<timestamp>.<body>">`, optional
+    `X-Con10er-Delivery`). Answers: 202 `{"status":"accepted"}` or
+    `{"status":"ignored","reason":"ref|event|ping|deleted"}`, 401 bad signature, 404 unknown
+    stack or no webhook secret, 409 replayed delivery, 413 body too large, 429 rate limit.
+    Pushes to other branches/tags than the configured ref are ignored. Accepted deliveries
+    sync the draft and, with `autoDeploy`, deploy it in the background.
+
     Live log streaming is a WebSocket endpoint outside this description:
     `GET /api/v1/environments/{envId}/containers/{containerId}/logs/stream?tail=200&timestamps=true`
     sends one text message per log line as JSON `{"stream":"stdout|stderr","line":"..."}`.
@@ -54,6 +65,8 @@ tags:
     description: API tokens and service accounts
   - name: audit
     description: Audit log
+  - name: git
+    description: Git sources of stacks, credentials and webhooks
 security:
   - sessionCookie: []
   - bearerToken: []
@@ -1078,6 +1091,179 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SecretValue"
+  /git-credentials:
+    get:
+      operationId: listGitCredentials
+      tags: [git]
+      summary: Git credentials (secrets are never returned)
+      description: Needs `git:read` globally or `git:manage` (global or for an environment).
+      responses:
+        "200":
+          description: Credentials
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GitCredential"
+    post:
+      operationId: createGitCredential
+      tags: [git]
+      summary: Create a credential (HTTPS token or SSH key); needs global `git:manage`
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateGitCredentialRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GitCredential"
+  /git-credentials/{gitCredentialId}:
+    parameters:
+      - $ref: "#/components/parameters/GitCredentialId"
+    patch:
+      operationId: updateGitCredential
+      tags: [git]
+      summary: Rename a credential, replace its secret or pinned host keys; needs global `git:manage`
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateGitCredentialRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GitCredential"
+    delete:
+      operationId: deleteGitCredential
+      tags: [git]
+      summary: Delete a credential; fails with 409 `in_use` while stacks use it unless `force`
+      parameters:
+        - name: force
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "204":
+          description: Deleted
+  /stacks/{stackId}/git:
+    parameters:
+      - $ref: "#/components/parameters/StackId"
+    get:
+      operationId: getStackGit
+      tags: [git]
+      summary: Git source and sync state of a stack (404 if not connected)
+      responses:
+        "200":
+          description: Git source
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackGit"
+    put:
+      operationId: putStackGit
+      tags: [git]
+      summary: Connect a stack to a Git repository or change the configuration
+      description: |
+        Needs `git:manage` for the environment. Attaching a credential, or changing the
+        repository of a stack that uses one, needs `git:manage` globally. Repository hosts in
+        private, loopback or link-local networks are refused (`private_host`) unless the server
+        runs with `CON10ER_GIT_ALLOW_PRIVATE=true`. The draft is not changed: call
+        `POST /stacks/{stackId}/git/sync` afterwards.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PutStackGitRequest"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackGit"
+    delete:
+      operationId: deleteStackGit
+      tags: [git]
+      summary: Disconnect a stack from Git (draft and revisions stay)
+      responses:
+        "204":
+          description: Disconnected
+  /stacks/{stackId}/git/sync:
+    post:
+      operationId: syncStackGit
+      tags: [git]
+      summary: Fetch the repository now and update the draft
+      description: |
+        Fetches the configured ref and writes compose file (and `.env`, if `envPath` is set)
+        into the draft. If the draft was edited since the last sync (local changes), nothing is
+        written and the call fails with 409 `local_changes` unless `force` is set. With
+        `dryRun` only the fetched content is returned (for a diff).
+      parameters:
+        - $ref: "#/components/parameters/StackId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GitSyncRequest"
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GitSyncResult"
+  /stacks/{stackId}/git/apply:
+    post:
+      operationId: applyStackGit
+      tags: [git]
+      summary: Sync and deploy in one step (needs `git:manage` and `stack:deploy`)
+      parameters:
+        - $ref: "#/components/parameters/StackId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GitApplyRequest"
+      responses:
+        "202":
+          description: Synced, deploy started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GitApplyResult"
+  /stacks/{stackId}/git/webhook-secret:
+    parameters:
+      - $ref: "#/components/parameters/StackId"
+    post:
+      operationId: rotateStackGitWebhookSecret
+      tags: [git]
+      summary: Create or replace the webhook secret; the secret is shown only in this response
+      responses:
+        "200":
+          description: New secret and webhook URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GitWebhookSecret"
+    delete:
+      operationId: deleteStackGitWebhookSecret
+      tags: [git]
+      summary: Remove the webhook secret (the webhook endpoint then answers 404)
+      responses:
+        "204":
+          description: Removed
   /environments/{envId}/images:
     parameters:
       - $ref: "#/components/parameters/EnvId"
@@ -1764,6 +1950,12 @@ components:
         type: string
     StackId:
       name: stackId
+      in: path
+      required: true
+      schema:
+        type: string
+    GitCredentialId:
+      name: gitCredentialId
       in: path
       required: true
       schema:
@@ -2522,6 +2714,229 @@ components:
           type: string
         value:
           type: string
+    GitCredentialKind:
+      type: string
+      enum: [https, ssh]
+    GitCredential:
+      type: object
+      required: [id, name, kind, hasSecret, createdAt, updatedAt, createdBy, usedBy]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/GitCredentialKind"
+        username:
+          type: string
+        hasSecret:
+          type: boolean
+        publicKey:
+          type: string
+          description: SSH public key (authorized_keys format), to register as deploy key
+        fingerprint:
+          type: string
+          description: SHA256 fingerprint of the SSH public key
+        knownHosts:
+          type: string
+          description: Pinned SSH host keys; without them any host key is accepted
+        usedBy:
+          type: integer
+          description: Number of stacks using the credential
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateGitCredentialRequest:
+      type: object
+      required: [name, kind]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        kind:
+          $ref: "#/components/schemas/GitCredentialKind"
+        username:
+          type: string
+          description: "HTTPS: user name (default: git); SSH: login (default: git)"
+        secret:
+          type: string
+          description: "HTTPS: token or password; SSH: private key (PEM/OpenSSH, without passphrase). Write-only."
+        generateKey:
+          type: boolean
+          description: "SSH only: generate an Ed25519 key pair instead of passing `secret`"
+        knownHosts:
+          type: string
+          description: "SSH only: host keys to pin (known_hosts or authorized_keys lines)"
+    UpdateGitCredentialRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        username:
+          type: string
+        secret:
+          type: string
+          description: New token, password or private key (write-only)
+        generateKey:
+          type: boolean
+          description: "SSH only: replace the key with a newly generated Ed25519 key pair"
+        knownHosts:
+          type: string
+    StackGit:
+      type: object
+      required: [repoUrl, composePath, autoDeploy, pollIntervalSeconds, webhookConfigured, webhookUrl, localChanges, updatedAt]
+      properties:
+        repoUrl:
+          type: string
+        ref:
+          type: string
+          description: Branch or tag; empty means the default branch
+        composePath:
+          type: string
+        envPath:
+          type: string
+          description: Path of a .env file in the repository; empty keeps the .env of the draft
+        credentialId:
+          type: string
+        credentialName:
+          type: string
+        autoDeploy:
+          type: boolean
+        pollIntervalSeconds:
+          type: integer
+          description: 0 disables polling
+        webhookConfigured:
+          type: boolean
+        webhookUrl:
+          type: string
+        lastCommit:
+          type: string
+          description: Last commit seen on the remote
+        lastCommitMessage:
+          type: string
+        lastCheckedAt:
+          type: string
+          format: date-time
+        lastError:
+          type: string
+        pendingCommit:
+          type: string
+          description: Fetched commit that was not written into the draft because of local changes
+        syncedCommit:
+          type: string
+          description: Commit the draft was last written from
+        deployedCommit:
+          type: string
+          description: Commit of the last deploy started from Git
+        localChanges:
+          type: boolean
+          description: The draft was edited since the last sync
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+    PutStackGitRequest:
+      type: object
+      required: [repoUrl]
+      properties:
+        repoUrl:
+          type: string
+          description: "https://…, ssh://… or git@host:path"
+        ref:
+          type: string
+        composePath:
+          type: string
+          default: compose.yaml
+        envPath:
+          type: string
+        credentialId:
+          type: string
+          description: Empty or missing for public repositories
+        autoDeploy:
+          type: boolean
+          default: false
+        pollIntervalSeconds:
+          type: integer
+          description: 0 disables polling, otherwise at least 60
+          default: 0
+    GitSyncRequest:
+      type: object
+      properties:
+        force:
+          type: boolean
+          description: Overwrite local changes of the draft
+        dryRun:
+          type: boolean
+          description: Only fetch and return the content
+    GitSyncResult:
+      type: object
+      required: [commit, changed, updated, localChanges, compose, previousCompose, draftVersion]
+      properties:
+        commit:
+          type: string
+        message:
+          type: string
+        author:
+          type: string
+        committedAt:
+          type: string
+          format: date-time
+        changed:
+          type: boolean
+          description: The fetched content differs from the draft before the sync
+        updated:
+          type: boolean
+          description: The draft was written
+        localChanges:
+          type: boolean
+          description: The draft had been edited since the last sync
+        compose:
+          type: string
+          description: Fetched compose file
+        env:
+          type: string
+          description: Fetched .env (only with envPath)
+        previousCompose:
+          type: string
+          description: Draft before the sync
+        previousEnv:
+          type: string
+        draftVersion:
+          type: integer
+    GitApplyRequest:
+      type: object
+      properties:
+        force:
+          type: boolean
+          description: Overwrite local changes of the draft
+        pull:
+          type: boolean
+          description: Pull images before starting
+    GitApplyResult:
+      type: object
+      required: [sync, operation]
+      properties:
+        sync:
+          $ref: "#/components/schemas/GitSyncResult"
+        operation:
+          $ref: "#/components/schemas/StackOperation"
+    GitWebhookSecret:
+      type: object
+      required: [secret, url]
+      properties:
+        secret:
+          type: string
+          description: Shown only once
+        url:
+          type: string
+          description: Webhook URL to enter at the Git host
     ImageSummary:
       type: object
       required: [id, tags, sizeBytes, created, containers]
@@ -2814,8 +3229,8 @@ components:
           format: date-time
         actorType:
           type: string
-          enum: [user, system, anonymous, token, service]
-          description: "token: a user acting with an API token; service: a service account"
+          enum: [user, system, anonymous, token, service, webhook]
+          description: "token: a user acting with an API token; service: a service account; webhook: a Git webhook delivery"
         actorId:
           type: string
         actorName:

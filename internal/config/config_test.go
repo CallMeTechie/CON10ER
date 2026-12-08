@@ -108,3 +108,17 @@ func TestHostShellOptions(t *testing.T) {
 		t.Fatalf("invalid: %v", err)
 	}
 }
+
+func TestGitOptions(t *testing.T) {
+	c, err := loadServer(env(nil))
+	if err != nil || c.GitAllowPrivate || !c.GitPolling {
+		t.Fatalf("defaults: %+v %v", c, err)
+	}
+	c, err = loadServer(env(map[string]string{"CON10ER_GIT_ALLOW_PRIVATE": "true", "CON10ER_GIT_POLLING": "false"}))
+	if err != nil || !c.GitAllowPrivate || c.GitPolling {
+		t.Fatalf("overrides: %+v %v", c, err)
+	}
+	if _, err := loadServer(env(map[string]string{"CON10ER_GIT_ALLOW_PRIVATE": "maybe"})); err == nil || !strings.Contains(err.Error(), "CON10ER_GIT_ALLOW_PRIVATE") {
+		t.Fatalf("invalid: %v", err)
+	}
+}

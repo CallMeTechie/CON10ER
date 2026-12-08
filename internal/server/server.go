@@ -70,6 +70,18 @@ type Options struct {
 	Secrets *secrets.Box
 	// SocketDir holds per-agent Unix sockets for docker-compose.
 	SocketDir string
+
+	// Background bounds work that outlives requests (Git polling, webhook
+	// jobs); nil means context.Background().
+	Background context.Context
+	// GitPolling runs the Git poller until Background is cancelled.
+	GitPolling bool
+	// GitPollTick is how often the poller looks for due stacks (default 30s).
+	GitPollTick time.Duration
+	// GitAllowPrivate permits repositories in private networks.
+	GitAllowPrivate bool
+	// GitAllowFile permits file:// repositories (tests only).
+	GitAllowFile bool
 }
 
 // New returns the root HTTP handler.
@@ -95,12 +107,20 @@ func New(o Options) http.Handler {
 	})
 
 	o.HostShell = o.HostShell.withDefaults()
-	h := &handlers{opts: o, log: o.Logger, ops: &opRegistry{}, shells: map[string]int{}}
+	h := &handlers{opts: o, log: o.Logger, ops: &opRegistry{}, shells: map[string]int{}, git: newGitState(), bg: o.Background}
+	if h.bg == nil {
+		h.bg = context.Background()
+	}
+	if o.GitPolling && o.Store != nil {
+		go h.gitPoller(h.bg, o.GitPollTick)
+	}
 	cop := http.NewCrossOriginProtection()
 	if o.Hub != nil {
 		r.Post("/agent/v1/enroll", o.Hub.HandleEnroll)
 		r.Get("/agent/v1/connect", o.Hub.HandleConnect)
 	}
+	// Git webhooks authenticate by signature: no session, CSRF or token.
+	r.With(h.requestInfo).Post("/hooks/git/{stackId}", h.gitWebhook)
 	r.Route("/api/v1", func(ar chi.Router) {
 		ar.Use(h.requestInfo)
 		ar.Use(h.authenticate)
@@ -167,6 +187,9 @@ type handlers struct {
 
 	shellMu sync.Mutex
 	shells  map[string]int // open host terminals per environment
+
+	git *gitState
+	bg  context.Context // parent of background work
 }
 
 var _ api.StrictServerInterface = (*handlers)(nil)

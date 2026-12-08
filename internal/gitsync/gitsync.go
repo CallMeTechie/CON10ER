@@ -30,7 +30,9 @@ type Credential struct {
 	Kind     string // "https" (username + token) or "ssh" (private key)
 	Username string
 	Secret   string // token/password or PEM private key
-	// KnownHostKey optionally pins the SSH host key (authorized_keys format).
+	// KnownHostKey optionally pins the SSH host key: one or more lines in
+	// authorized_keys format ("ssh-ed25519 AAAA…") or known_hosts format
+	// ("host ssh-ed25519 AAAA…"). Any listed key is accepted.
 	KnownHostKey string
 }
 
@@ -96,7 +98,7 @@ func CleanPath(p string) (string, error) {
 	return c, nil
 }
 
-func auth(c *Credential, rawURL string) (transport.AuthMethod, error) {
+func auth(c *Credential) (transport.AuthMethod, error) {
 	if c == nil {
 		return nil, nil
 	}
@@ -116,12 +118,12 @@ func auth(c *Credential, rawURL string) (transport.AuthMethod, error) {
 		if err != nil {
 			return nil, fmt.Errorf("ssh key: %w", err)
 		}
-		if c.KnownHostKey != "" {
-			pk, _, _, _, err := ssh.ParseAuthorizedKey([]byte(c.KnownHostKey))
+		if strings.TrimSpace(c.KnownHostKey) != "" {
+			cb, err := HostKeyCallback(c.KnownHostKey)
 			if err != nil {
-				return nil, fmt.Errorf("known host key: %w", err)
+				return nil, err
 			}
-			keys.HostKeyCallback = ssh.FixedHostKey(pk)
+			keys.HostKeyCallback = cb
 		} else {
 			// Trust on first use is not available without state; accept and
 			// rely on the key-authenticated, encrypted channel. Pinning is
@@ -135,7 +137,7 @@ func auth(c *Credential, rawURL string) (transport.AuthMethod, error) {
 
 // Fetch clones the ref shallowly and reads the configured files.
 func Fetch(ctx context.Context, s Source) (Result, error) {
-	am, err := auth(s.Credential, s.URL)
+	am, err := auth(s.Credential)
 	if err != nil {
 		return Result{}, err
 	}

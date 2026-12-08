@@ -41,7 +41,10 @@ type env struct {
 
 const dockerSock = "/var/run/docker.sock"
 
-func newEnv(t *testing.T) *env {
+func newEnv(t *testing.T) *env { return newEnvWith(t, nil) }
+
+// newEnvWith lets a test adjust the server options.
+func newEnvWith(t *testing.T, mod func(*Options)) *env {
 	t.Helper()
 	ctx := context.Background()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -75,8 +78,12 @@ func newEnv(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	hub := NewHub(db, ca, reg, log)
-	h := New(Options{Logger: log, DB: db, DBDriver: "sqlite", Store: db, Auth: svc, Docker: reg, CookieSecure: "auto", StartedAt: time.Now(),
-		Hub: hub, Compose: testCompose(t), Secrets: box, SocketDir: t.TempDir(), TerminalRecordingDir: filepath.Join(t.TempDir(), "rec"), LocalStats: hoststats.NewSampler("/proc", t.TempDir())})
+	o := Options{Logger: log, DB: db, DBDriver: "sqlite", Store: db, Auth: svc, Docker: reg, CookieSecure: "auto", StartedAt: time.Now(),
+		Hub: hub, Compose: testCompose(t), Secrets: box, SocketDir: t.TempDir(), TerminalRecordingDir: filepath.Join(t.TempDir(), "rec"), LocalStats: hoststats.NewSampler("/proc", t.TempDir())}
+	if mod != nil {
+		mod(&o)
+	}
+	h := New(o)
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
 	return &env{t: t, srv: srv, db: db, auth: svc, envID: e.ID, token: setupToken(svc), hub: hub}

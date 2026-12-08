@@ -23,6 +23,7 @@ const (
 	AuditEventActorTypeSystem    AuditEventActorType = "system"
 	AuditEventActorTypeToken     AuditEventActorType = "token"
 	AuditEventActorTypeUser      AuditEventActorType = "user"
+	AuditEventActorTypeWebhook   AuditEventActorType = "webhook"
 )
 
 // Valid indicates whether the value is a known member of the AuditEventActorType enum.
@@ -37,6 +38,8 @@ func (e AuditEventActorType) Valid() bool {
 	case AuditEventActorTypeToken:
 		return true
 	case AuditEventActorTypeUser:
+		return true
+	case AuditEventActorTypeWebhook:
 		return true
 	default:
 		return false
@@ -208,6 +211,24 @@ func (e EnvironmentStatusCode) Valid() bool {
 	case EnvironmentStatusCodeDockerUnreachable:
 		return true
 	case EnvironmentStatusCodeNotConnected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GitCredentialKind.
+const (
+	GitCredentialKindHttps GitCredentialKind = "https"
+	GitCredentialKindSsh   GitCredentialKind = "ssh"
+)
+
+// Valid indicates whether the value is a known member of the GitCredentialKind enum.
+func (e GitCredentialKind) Valid() bool {
+	switch e {
+	case GitCredentialKindHttps:
+		return true
+	case GitCredentialKindSsh:
 		return true
 	default:
 		return false
@@ -529,7 +550,7 @@ type AuditEvent struct {
 	ActorId   *string `json:"actorId,omitempty"`
 	ActorName string  `json:"actorName"`
 
-	// ActorType token: a user acting with an API token; service: a service account
+	// ActorType token: a user acting with an API token; service: a service account; webhook: a Git webhook delivery
 	ActorType     AuditEventActorType `json:"actorType"`
 	At            time.Time           `json:"at"`
 	Details       *map[string]any     `json:"details,omitempty"`
@@ -545,7 +566,7 @@ type AuditEvent struct {
 	UserAgent     *string             `json:"userAgent,omitempty"`
 }
 
-// AuditEventActorType token: a user acting with an API token; service: a service account
+// AuditEventActorType token: a user acting with an API token; service: a service account; webhook: a Git webhook delivery
 type AuditEventActorType string
 
 // AuditEventOutcome defines model for AuditEvent.Outcome.
@@ -663,6 +684,23 @@ type ContainerSummary struct {
 // CreateEnvironmentRequest defines model for CreateEnvironmentRequest.
 type CreateEnvironmentRequest struct {
 	Name string `json:"name"`
+}
+
+// CreateGitCredentialRequest defines model for CreateGitCredentialRequest.
+type CreateGitCredentialRequest struct {
+	// GenerateKey SSH only: generate an Ed25519 key pair instead of passing `secret`
+	GenerateKey *bool             `json:"generateKey,omitempty"`
+	Kind        GitCredentialKind `json:"kind"`
+
+	// KnownHosts SSH only: host keys to pin (known_hosts or authorized_keys lines)
+	KnownHosts *string `json:"knownHosts,omitempty"`
+	Name       string  `json:"name"`
+
+	// Secret HTTPS: token or password; SSH: private key (PEM/OpenSSH, without passphrase). Write-only.
+	Secret *string `json:"secret,omitempty"`
+
+	// Username HTTPS: user name (default: git); SSH: login (default: git)
+	Username *string `json:"username,omitempty"`
 }
 
 // CreateRoleBindingRequest defines model for CreateRoleBindingRequest.
@@ -816,6 +854,94 @@ type Error struct {
 	Code      string  `json:"code"`
 	Message   string  `json:"message"`
 	RequestId *string `json:"requestId,omitempty"`
+}
+
+// GitApplyRequest defines model for GitApplyRequest.
+type GitApplyRequest struct {
+	// Force Overwrite local changes of the draft
+	Force *bool `json:"force,omitempty"`
+
+	// Pull Pull images before starting
+	Pull *bool `json:"pull,omitempty"`
+}
+
+// GitApplyResult defines model for GitApplyResult.
+type GitApplyResult struct {
+	Operation StackOperation `json:"operation"`
+	Sync      GitSyncResult  `json:"sync"`
+}
+
+// GitCredential defines model for GitCredential.
+type GitCredential struct {
+	CreatedAt time.Time `json:"createdAt"`
+	CreatedBy string    `json:"createdBy"`
+
+	// Fingerprint SHA256 fingerprint of the SSH public key
+	Fingerprint *string           `json:"fingerprint,omitempty"`
+	HasSecret   bool              `json:"hasSecret"`
+	Id          string            `json:"id"`
+	Kind        GitCredentialKind `json:"kind"`
+
+	// KnownHosts Pinned SSH host keys; without them any host key is accepted
+	KnownHosts *string `json:"knownHosts,omitempty"`
+	Name       string  `json:"name"`
+
+	// PublicKey SSH public key (authorized_keys format), to register as deploy key
+	PublicKey *string   `json:"publicKey,omitempty"`
+	UpdatedAt time.Time `json:"updatedAt"`
+
+	// UsedBy Number of stacks using the credential
+	UsedBy   int     `json:"usedBy"`
+	Username *string `json:"username,omitempty"`
+}
+
+// GitCredentialKind defines model for GitCredentialKind.
+type GitCredentialKind string
+
+// GitSyncRequest defines model for GitSyncRequest.
+type GitSyncRequest struct {
+	// DryRun Only fetch and return the content
+	DryRun *bool `json:"dryRun,omitempty"`
+
+	// Force Overwrite local changes of the draft
+	Force *bool `json:"force,omitempty"`
+}
+
+// GitSyncResult defines model for GitSyncResult.
+type GitSyncResult struct {
+	Author *string `json:"author,omitempty"`
+
+	// Changed The fetched content differs from the draft before the sync
+	Changed     bool       `json:"changed"`
+	Commit      string     `json:"commit"`
+	CommittedAt *time.Time `json:"committedAt,omitempty"`
+
+	// Compose Fetched compose file
+	Compose      string `json:"compose"`
+	DraftVersion int    `json:"draftVersion"`
+
+	// Env Fetched .env (only with envPath)
+	Env *string `json:"env,omitempty"`
+
+	// LocalChanges The draft had been edited since the last sync
+	LocalChanges bool    `json:"localChanges"`
+	Message      *string `json:"message,omitempty"`
+
+	// PreviousCompose Draft before the sync
+	PreviousCompose string  `json:"previousCompose"`
+	PreviousEnv     *string `json:"previousEnv,omitempty"`
+
+	// Updated The draft was written
+	Updated bool `json:"updated"`
+}
+
+// GitWebhookSecret defines model for GitWebhookSecret.
+type GitWebhookSecret struct {
+	// Secret Shown only once
+	Secret string `json:"secret"`
+
+	// Url Webhook URL to enter at the Git host
+	Url string `json:"url"`
 }
 
 // Group defines model for Group.
@@ -1024,6 +1150,23 @@ type PullImageResult struct {
 	Status string `json:"status"`
 }
 
+// PutStackGitRequest defines model for PutStackGitRequest.
+type PutStackGitRequest struct {
+	AutoDeploy  *bool   `json:"autoDeploy,omitempty"`
+	ComposePath *string `json:"composePath,omitempty"`
+
+	// CredentialId Empty or missing for public repositories
+	CredentialId *string `json:"credentialId,omitempty"`
+	EnvPath      *string `json:"envPath,omitempty"`
+
+	// PollIntervalSeconds 0 disables polling, otherwise at least 60
+	PollIntervalSeconds *int    `json:"pollIntervalSeconds,omitempty"`
+	Ref                 *string `json:"ref,omitempty"`
+
+	// RepoUrl https://…, ssh://… or git@host:path
+	RepoUrl string `json:"repoUrl"`
+}
+
 // RecoveryCodes defines model for RecoveryCodes.
 type RecoveryCodes struct {
 	Codes []string `json:"codes"`
@@ -1186,6 +1329,46 @@ type StackDraft struct {
 	Version int `json:"version"`
 }
 
+// StackGit defines model for StackGit.
+type StackGit struct {
+	AutoDeploy     bool    `json:"autoDeploy"`
+	ComposePath    string  `json:"composePath"`
+	CredentialId   *string `json:"credentialId,omitempty"`
+	CredentialName *string `json:"credentialName,omitempty"`
+
+	// DeployedCommit Commit of the last deploy started from Git
+	DeployedCommit *string `json:"deployedCommit,omitempty"`
+
+	// EnvPath Path of a .env file in the repository; empty keeps the .env of the draft
+	EnvPath       *string    `json:"envPath,omitempty"`
+	LastCheckedAt *time.Time `json:"lastCheckedAt,omitempty"`
+
+	// LastCommit Last commit seen on the remote
+	LastCommit        *string `json:"lastCommit,omitempty"`
+	LastCommitMessage *string `json:"lastCommitMessage,omitempty"`
+	LastError         *string `json:"lastError,omitempty"`
+
+	// LocalChanges The draft was edited since the last sync
+	LocalChanges bool `json:"localChanges"`
+
+	// PendingCommit Fetched commit that was not written into the draft because of local changes
+	PendingCommit *string `json:"pendingCommit,omitempty"`
+
+	// PollIntervalSeconds 0 disables polling
+	PollIntervalSeconds int `json:"pollIntervalSeconds"`
+
+	// Ref Branch or tag; empty means the default branch
+	Ref     *string `json:"ref,omitempty"`
+	RepoUrl string  `json:"repoUrl"`
+
+	// SyncedCommit Commit the draft was last written from
+	SyncedCommit      *string   `json:"syncedCommit,omitempty"`
+	UpdatedAt         time.Time `json:"updatedAt"`
+	UpdatedBy         *string   `json:"updatedBy,omitempty"`
+	WebhookConfigured bool      `json:"webhookConfigured"`
+	WebhookUrl        string    `json:"webhookUrl"`
+}
+
 // StackOperation defines model for StackOperation.
 type StackOperation struct {
 	FinishedAt *time.Time           `json:"finishedAt,omitempty"`
@@ -1324,6 +1507,18 @@ type UpdateEnvironmentRequest struct {
 	Name             *string `json:"name,omitempty"`
 }
 
+// UpdateGitCredentialRequest defines model for UpdateGitCredentialRequest.
+type UpdateGitCredentialRequest struct {
+	// GenerateKey SSH only: replace the key with a newly generated Ed25519 key pair
+	GenerateKey *bool   `json:"generateKey,omitempty"`
+	KnownHosts  *string `json:"knownHosts,omitempty"`
+	Name        *string `json:"name,omitempty"`
+
+	// Secret New token, password or private key (write-only)
+	Secret   *string `json:"secret,omitempty"`
+	Username *string `json:"username,omitempty"`
+}
+
 // UpdateGroupRequest defines model for UpdateGroupRequest.
 type UpdateGroupRequest struct {
 	Description *string `json:"description,omitempty"`
@@ -1459,6 +1654,9 @@ type CredentialId = string
 // EnvId defines model for EnvId.
 type EnvId = string
 
+// GitCredentialId defines model for GitCredentialId.
+type GitCredentialId = string
+
 // GroupId defines model for GroupId.
 type GroupId = string
 
@@ -1523,6 +1721,11 @@ type RemoveImageParams struct {
 
 // RemoveVolumeParams defines parameters for RemoveVolume.
 type RemoveVolumeParams struct {
+	Force *bool `form:"force,omitempty" json:"force,omitempty"`
+}
+
+// DeleteGitCredentialParams defines parameters for DeleteGitCredential.
+type DeleteGitCredentialParams struct {
 	Force *bool `form:"force,omitempty" json:"force,omitempty"`
 }
 
@@ -1599,6 +1802,12 @@ type PruneResourcesJSONRequestBody = PruneRequest
 // CreateStackJSONRequestBody defines body for CreateStack for application/json ContentType.
 type CreateStackJSONRequestBody = CreateStackRequest
 
+// CreateGitCredentialJSONRequestBody defines body for CreateGitCredential for application/json ContentType.
+type CreateGitCredentialJSONRequestBody = CreateGitCredentialRequest
+
+// UpdateGitCredentialJSONRequestBody defines body for UpdateGitCredential for application/json ContentType.
+type UpdateGitCredentialJSONRequestBody = UpdateGitCredentialRequest
+
 // CreateGroupJSONRequestBody defines body for CreateGroup for application/json ContentType.
 type CreateGroupJSONRequestBody = GroupRequest
 
@@ -1631,6 +1840,15 @@ type DeployStackJSONRequestBody = DeployRequest
 
 // SaveStackDraftJSONRequestBody defines body for SaveStackDraft for application/json ContentType.
 type SaveStackDraftJSONRequestBody = SaveDraftRequest
+
+// PutStackGitJSONRequestBody defines body for PutStackGit for application/json ContentType.
+type PutStackGitJSONRequestBody = PutStackGitRequest
+
+// ApplyStackGitJSONRequestBody defines body for ApplyStackGit for application/json ContentType.
+type ApplyStackGitJSONRequestBody = GitApplyRequest
+
+// SyncStackGitJSONRequestBody defines body for SyncStackGit for application/json ContentType.
+type SyncStackGitJSONRequestBody = GitSyncRequest
 
 // SetStackSecretJSONRequestBody defines body for SetStackSecret for application/json ContentType.
 type SetStackSecretJSONRequestBody = SetSecretRequest
@@ -1805,6 +2023,18 @@ type ServerInterface interface {
 	// RemoveVolume Remove a volume
 	// (DELETE /environments/{envId}/volumes/{volumeName})
 	RemoveVolume(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName string, params RemoveVolumeParams)
+	// ListGitCredentials Git credentials (secrets are never returned)
+	// (GET /git-credentials)
+	ListGitCredentials(w http.ResponseWriter, r *http.Request)
+	// CreateGitCredential Create a credential (HTTPS token or SSH key); needs global `git:manage`
+	// (POST /git-credentials)
+	CreateGitCredential(w http.ResponseWriter, r *http.Request)
+	// DeleteGitCredential Delete a credential; fails with 409 `in_use` while stacks use it unless `force`
+	// (DELETE /git-credentials/{gitCredentialId})
+	DeleteGitCredential(w http.ResponseWriter, r *http.Request, gitCredentialId GitCredentialId, params DeleteGitCredentialParams)
+	// UpdateGitCredential Rename a credential, replace its secret or pinned host keys; needs global `git:manage`
+	// (PATCH /git-credentials/{gitCredentialId})
+	UpdateGitCredential(w http.ResponseWriter, r *http.Request, gitCredentialId GitCredentialId)
 	// ListGroups Local groups with their members (permission user:manage)
 	// (GET /groups)
 	ListGroups(w http.ResponseWriter, r *http.Request)
@@ -1892,6 +2122,27 @@ type ServerInterface interface {
 	// SaveStackDraft Save the draft; fails with 409 if someone saved in between
 	// (PUT /stacks/{stackId}/draft)
 	SaveStackDraft(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// DeleteStackGit Disconnect a stack from Git (draft and revisions stay)
+	// (DELETE /stacks/{stackId}/git)
+	DeleteStackGit(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// GetStackGit Git source and sync state of a stack (404 if not connected)
+	// (GET /stacks/{stackId}/git)
+	GetStackGit(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// PutStackGit Connect a stack to a Git repository or change the configuration
+	// (PUT /stacks/{stackId}/git)
+	PutStackGit(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// ApplyStackGit Sync and deploy in one step (needs `git:manage` and `stack:deploy`)
+	// (POST /stacks/{stackId}/git/apply)
+	ApplyStackGit(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// SyncStackGit Fetch the repository now and update the draft
+	// (POST /stacks/{stackId}/git/sync)
+	SyncStackGit(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// DeleteStackGitWebhookSecret Remove the webhook secret (the webhook endpoint then answers 404)
+	// (DELETE /stacks/{stackId}/git/webhook-secret)
+	DeleteStackGitWebhookSecret(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// RotateStackGitWebhookSecret Create or replace the webhook secret; the secret is shown only in this response
+	// (POST /stacks/{stackId}/git/webhook-secret)
+	RotateStackGitWebhookSecret(w http.ResponseWriter, r *http.Request, stackId StackId)
 	// ListStackOperations Recent operations of a stack
 	// (GET /stacks/{stackId}/operations)
 	ListStackOperations(w http.ResponseWriter, r *http.Request, stackId StackId)
@@ -2272,6 +2523,30 @@ func (_ Unimplemented) RemoveVolume(w http.ResponseWriter, r *http.Request, envI
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListGitCredentials Git credentials (secrets are never returned)
+// (GET /git-credentials)
+func (_ Unimplemented) ListGitCredentials(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateGitCredential Create a credential (HTTPS token or SSH key); needs global `git:manage`
+// (POST /git-credentials)
+func (_ Unimplemented) CreateGitCredential(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteGitCredential Delete a credential; fails with 409 `in_use` while stacks use it unless `force`
+// (DELETE /git-credentials/{gitCredentialId})
+func (_ Unimplemented) DeleteGitCredential(w http.ResponseWriter, r *http.Request, gitCredentialId GitCredentialId, params DeleteGitCredentialParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateGitCredential Rename a credential, replace its secret or pinned host keys; needs global `git:manage`
+// (PATCH /git-credentials/{gitCredentialId})
+func (_ Unimplemented) UpdateGitCredential(w http.ResponseWriter, r *http.Request, gitCredentialId GitCredentialId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListGroups Local groups with their members (permission user:manage)
 // (GET /groups)
 func (_ Unimplemented) ListGroups(w http.ResponseWriter, r *http.Request) {
@@ -2443,6 +2718,48 @@ func (_ Unimplemented) DeployStack(w http.ResponseWriter, r *http.Request, stack
 // SaveStackDraft Save the draft; fails with 409 if someone saved in between
 // (PUT /stacks/{stackId}/draft)
 func (_ Unimplemented) SaveStackDraft(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteStackGit Disconnect a stack from Git (draft and revisions stay)
+// (DELETE /stacks/{stackId}/git)
+func (_ Unimplemented) DeleteStackGit(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetStackGit Git source and sync state of a stack (404 if not connected)
+// (GET /stacks/{stackId}/git)
+func (_ Unimplemented) GetStackGit(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PutStackGit Connect a stack to a Git repository or change the configuration
+// (PUT /stacks/{stackId}/git)
+func (_ Unimplemented) PutStackGit(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApplyStackGit Sync and deploy in one step (needs `git:manage` and `stack:deploy`)
+// (POST /stacks/{stackId}/git/apply)
+func (_ Unimplemented) ApplyStackGit(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SyncStackGit Fetch the repository now and update the draft
+// (POST /stacks/{stackId}/git/sync)
+func (_ Unimplemented) SyncStackGit(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteStackGitWebhookSecret Remove the webhook secret (the webhook endpoint then answers 404)
+// (DELETE /stacks/{stackId}/git/webhook-secret)
+func (_ Unimplemented) DeleteStackGitWebhookSecret(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RotateStackGitWebhookSecret Create or replace the webhook secret; the secret is shown only in this response
+// (POST /stacks/{stackId}/git/webhook-secret)
+func (_ Unimplemented) RotateStackGitWebhookSecret(w http.ResponseWriter, r *http.Request, stackId StackId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3860,6 +4177,102 @@ func (siw *ServerInterfaceWrapper) RemoveVolume(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// ListGitCredentials operation middleware
+func (siw *ServerInterfaceWrapper) ListGitCredentials(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListGitCredentials(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateGitCredential operation middleware
+func (siw *ServerInterfaceWrapper) CreateGitCredential(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateGitCredential(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteGitCredential operation middleware
+func (siw *ServerInterfaceWrapper) DeleteGitCredential(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "gitCredentialId" -------------
+	var gitCredentialId GitCredentialId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "gitCredentialId", chi.URLParam(r, "gitCredentialId"), &gitCredentialId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "gitCredentialId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteGitCredentialParams
+
+	// ------------- Optional query parameter "force" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "force", r.URL.Query(), &params.Force, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "force"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "force", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteGitCredential(w, r, gitCredentialId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateGitCredential operation middleware
+func (siw *ServerInterfaceWrapper) UpdateGitCredential(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "gitCredentialId" -------------
+	var gitCredentialId GitCredentialId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "gitCredentialId", chi.URLParam(r, "gitCredentialId"), &gitCredentialId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "gitCredentialId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateGitCredential(w, r, gitCredentialId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListGroups operation middleware
 func (siw *ServerInterfaceWrapper) ListGroups(w http.ResponseWriter, r *http.Request) {
 
@@ -4607,6 +5020,188 @@ func (siw *ServerInterfaceWrapper) SaveStackDraft(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SaveStackDraft(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteStackGit operation middleware
+func (siw *ServerInterfaceWrapper) DeleteStackGit(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteStackGit(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetStackGit operation middleware
+func (siw *ServerInterfaceWrapper) GetStackGit(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStackGit(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutStackGit operation middleware
+func (siw *ServerInterfaceWrapper) PutStackGit(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutStackGit(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApplyStackGit operation middleware
+func (siw *ServerInterfaceWrapper) ApplyStackGit(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApplyStackGit(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SyncStackGit operation middleware
+func (siw *ServerInterfaceWrapper) SyncStackGit(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SyncStackGit(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteStackGitWebhookSecret operation middleware
+func (siw *ServerInterfaceWrapper) DeleteStackGitWebhookSecret(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteStackGitWebhookSecret(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RotateStackGitWebhookSecret operation middleware
+func (siw *ServerInterfaceWrapper) RotateStackGitWebhookSecret(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RotateStackGitWebhookSecret(w, r, stackId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5413,6 +6008,39 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/stacks/{stackId}/secrets/{name}/reveal", wrapper.RevealStackSecret)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/git-credentials", wrapper.ListGitCredentials)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/git-credentials", wrapper.CreateGitCredential)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/git-credentials/{gitCredentialId}", wrapper.DeleteGitCredential)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/git-credentials/{gitCredentialId}", wrapper.UpdateGitCredential)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/stacks/{stackId}/git", wrapper.DeleteStackGit)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/stacks/{stackId}/git", wrapper.GetStackGit)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/stacks/{stackId}/git", wrapper.PutStackGit)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/git/sync", wrapper.SyncStackGit)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/git/apply", wrapper.ApplyStackGit)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/stacks/{stackId}/git/webhook-secret", wrapper.DeleteStackGitWebhookSecret)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/git/webhook-secret", wrapper.RotateStackGitWebhookSecret)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/environments/{envId}/images", wrapper.ListImages)
@@ -6639,6 +7267,89 @@ func (response RemoveVolume204Response) VisitRemoveVolumeResponse(w http.Respons
 	return nil
 }
 
+type ListGitCredentialsRequestObject struct {
+}
+
+type ListGitCredentialsResponseObject interface {
+	VisitListGitCredentialsResponse(w http.ResponseWriter) error
+}
+
+type ListGitCredentials200JSONResponse []GitCredential
+
+func (response ListGitCredentials200JSONResponse) VisitListGitCredentialsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateGitCredentialRequestObject struct {
+	Body *CreateGitCredentialJSONRequestBody
+}
+
+type CreateGitCredentialResponseObject interface {
+	VisitCreateGitCredentialResponse(w http.ResponseWriter) error
+}
+
+type CreateGitCredential201JSONResponse GitCredential
+
+func (response CreateGitCredential201JSONResponse) VisitCreateGitCredentialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteGitCredentialRequestObject struct {
+	GitCredentialId GitCredentialId `json:"gitCredentialId"`
+	Params          DeleteGitCredentialParams
+}
+
+type DeleteGitCredentialResponseObject interface {
+	VisitDeleteGitCredentialResponse(w http.ResponseWriter) error
+}
+
+type DeleteGitCredential204Response struct {
+}
+
+func (response DeleteGitCredential204Response) VisitDeleteGitCredentialResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateGitCredentialRequestObject struct {
+	GitCredentialId GitCredentialId `json:"gitCredentialId"`
+	Body            *UpdateGitCredentialJSONRequestBody
+}
+
+type UpdateGitCredentialResponseObject interface {
+	VisitUpdateGitCredentialResponse(w http.ResponseWriter) error
+}
+
+type UpdateGitCredential200JSONResponse GitCredential
+
+func (response UpdateGitCredential200JSONResponse) VisitUpdateGitCredentialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListGroupsRequestObject struct {
 }
 
@@ -7232,6 +7943,151 @@ type SaveStackDraftResponseObject interface {
 type SaveStackDraft200JSONResponse StackDraft
 
 func (response SaveStackDraft200JSONResponse) VisitSaveStackDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteStackGitRequestObject struct {
+	StackId StackId `json:"stackId"`
+}
+
+type DeleteStackGitResponseObject interface {
+	VisitDeleteStackGitResponse(w http.ResponseWriter) error
+}
+
+type DeleteStackGit204Response struct {
+}
+
+func (response DeleteStackGit204Response) VisitDeleteStackGitResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetStackGitRequestObject struct {
+	StackId StackId `json:"stackId"`
+}
+
+type GetStackGitResponseObject interface {
+	VisitGetStackGitResponse(w http.ResponseWriter) error
+}
+
+type GetStackGit200JSONResponse StackGit
+
+func (response GetStackGit200JSONResponse) VisitGetStackGitResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutStackGitRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Body    *PutStackGitJSONRequestBody
+}
+
+type PutStackGitResponseObject interface {
+	VisitPutStackGitResponse(w http.ResponseWriter) error
+}
+
+type PutStackGit200JSONResponse StackGit
+
+func (response PutStackGit200JSONResponse) VisitPutStackGitResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyStackGitRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Body    *ApplyStackGitJSONRequestBody
+}
+
+type ApplyStackGitResponseObject interface {
+	VisitApplyStackGitResponse(w http.ResponseWriter) error
+}
+
+type ApplyStackGit202JSONResponse GitApplyResult
+
+func (response ApplyStackGit202JSONResponse) VisitApplyStackGitResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SyncStackGitRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Body    *SyncStackGitJSONRequestBody
+}
+
+type SyncStackGitResponseObject interface {
+	VisitSyncStackGitResponse(w http.ResponseWriter) error
+}
+
+type SyncStackGit200JSONResponse GitSyncResult
+
+func (response SyncStackGit200JSONResponse) VisitSyncStackGitResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteStackGitWebhookSecretRequestObject struct {
+	StackId StackId `json:"stackId"`
+}
+
+type DeleteStackGitWebhookSecretResponseObject interface {
+	VisitDeleteStackGitWebhookSecretResponse(w http.ResponseWriter) error
+}
+
+type DeleteStackGitWebhookSecret204Response struct {
+}
+
+func (response DeleteStackGitWebhookSecret204Response) VisitDeleteStackGitWebhookSecretResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RotateStackGitWebhookSecretRequestObject struct {
+	StackId StackId `json:"stackId"`
+}
+
+type RotateStackGitWebhookSecretResponseObject interface {
+	VisitRotateStackGitWebhookSecretResponse(w http.ResponseWriter) error
+}
+
+type RotateStackGitWebhookSecret200JSONResponse GitWebhookSecret
+
+func (response RotateStackGitWebhookSecret200JSONResponse) VisitRotateStackGitWebhookSecretResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -7852,6 +8708,18 @@ type StrictServerInterface interface {
 	// RemoveVolume Remove a volume
 	// (DELETE /environments/{envId}/volumes/{volumeName})
 	RemoveVolume(ctx context.Context, request RemoveVolumeRequestObject) (RemoveVolumeResponseObject, error)
+	// ListGitCredentials Git credentials (secrets are never returned)
+	// (GET /git-credentials)
+	ListGitCredentials(ctx context.Context, request ListGitCredentialsRequestObject) (ListGitCredentialsResponseObject, error)
+	// CreateGitCredential Create a credential (HTTPS token or SSH key); needs global `git:manage`
+	// (POST /git-credentials)
+	CreateGitCredential(ctx context.Context, request CreateGitCredentialRequestObject) (CreateGitCredentialResponseObject, error)
+	// DeleteGitCredential Delete a credential; fails with 409 `in_use` while stacks use it unless `force`
+	// (DELETE /git-credentials/{gitCredentialId})
+	DeleteGitCredential(ctx context.Context, request DeleteGitCredentialRequestObject) (DeleteGitCredentialResponseObject, error)
+	// UpdateGitCredential Rename a credential, replace its secret or pinned host keys; needs global `git:manage`
+	// (PATCH /git-credentials/{gitCredentialId})
+	UpdateGitCredential(ctx context.Context, request UpdateGitCredentialRequestObject) (UpdateGitCredentialResponseObject, error)
 	// ListGroups Local groups with their members (permission user:manage)
 	// (GET /groups)
 	ListGroups(ctx context.Context, request ListGroupsRequestObject) (ListGroupsResponseObject, error)
@@ -7939,6 +8807,27 @@ type StrictServerInterface interface {
 	// SaveStackDraft Save the draft; fails with 409 if someone saved in between
 	// (PUT /stacks/{stackId}/draft)
 	SaveStackDraft(ctx context.Context, request SaveStackDraftRequestObject) (SaveStackDraftResponseObject, error)
+	// DeleteStackGit Disconnect a stack from Git (draft and revisions stay)
+	// (DELETE /stacks/{stackId}/git)
+	DeleteStackGit(ctx context.Context, request DeleteStackGitRequestObject) (DeleteStackGitResponseObject, error)
+	// GetStackGit Git source and sync state of a stack (404 if not connected)
+	// (GET /stacks/{stackId}/git)
+	GetStackGit(ctx context.Context, request GetStackGitRequestObject) (GetStackGitResponseObject, error)
+	// PutStackGit Connect a stack to a Git repository or change the configuration
+	// (PUT /stacks/{stackId}/git)
+	PutStackGit(ctx context.Context, request PutStackGitRequestObject) (PutStackGitResponseObject, error)
+	// ApplyStackGit Sync and deploy in one step (needs `git:manage` and `stack:deploy`)
+	// (POST /stacks/{stackId}/git/apply)
+	ApplyStackGit(ctx context.Context, request ApplyStackGitRequestObject) (ApplyStackGitResponseObject, error)
+	// SyncStackGit Fetch the repository now and update the draft
+	// (POST /stacks/{stackId}/git/sync)
+	SyncStackGit(ctx context.Context, request SyncStackGitRequestObject) (SyncStackGitResponseObject, error)
+	// DeleteStackGitWebhookSecret Remove the webhook secret (the webhook endpoint then answers 404)
+	// (DELETE /stacks/{stackId}/git/webhook-secret)
+	DeleteStackGitWebhookSecret(ctx context.Context, request DeleteStackGitWebhookSecretRequestObject) (DeleteStackGitWebhookSecretResponseObject, error)
+	// RotateStackGitWebhookSecret Create or replace the webhook secret; the secret is shown only in this response
+	// (POST /stacks/{stackId}/git/webhook-secret)
+	RotateStackGitWebhookSecret(ctx context.Context, request RotateStackGitWebhookSecretRequestObject) (RotateStackGitWebhookSecretResponseObject, error)
 	// ListStackOperations Recent operations of a stack
 	// (GET /stacks/{stackId}/operations)
 	ListStackOperations(ctx context.Context, request ListStackOperationsRequestObject) (ListStackOperationsResponseObject, error)
@@ -9499,6 +10388,121 @@ func (sh *strictHandler) RemoveVolume(w http.ResponseWriter, r *http.Request, en
 	}
 }
 
+// ListGitCredentials operation middleware
+func (sh *strictHandler) ListGitCredentials(w http.ResponseWriter, r *http.Request) {
+	var request ListGitCredentialsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListGitCredentials(ctx, request.(ListGitCredentialsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListGitCredentials")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListGitCredentialsResponseObject); ok {
+		if err := validResponse.VisitListGitCredentialsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateGitCredential operation middleware
+func (sh *strictHandler) CreateGitCredential(w http.ResponseWriter, r *http.Request) {
+	var request CreateGitCredentialRequestObject
+
+	var body CreateGitCredentialJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateGitCredential(ctx, request.(CreateGitCredentialRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateGitCredential")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateGitCredentialResponseObject); ok {
+		if err := validResponse.VisitCreateGitCredentialResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteGitCredential operation middleware
+func (sh *strictHandler) DeleteGitCredential(w http.ResponseWriter, r *http.Request, gitCredentialId GitCredentialId, params DeleteGitCredentialParams) {
+	var request DeleteGitCredentialRequestObject
+
+	request.GitCredentialId = gitCredentialId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteGitCredential(ctx, request.(DeleteGitCredentialRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteGitCredential")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteGitCredentialResponseObject); ok {
+		if err := validResponse.VisitDeleteGitCredentialResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateGitCredential operation middleware
+func (sh *strictHandler) UpdateGitCredential(w http.ResponseWriter, r *http.Request, gitCredentialId GitCredentialId) {
+	var request UpdateGitCredentialRequestObject
+
+	request.GitCredentialId = gitCredentialId
+
+	var body UpdateGitCredentialJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateGitCredential(ctx, request.(UpdateGitCredentialRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateGitCredential")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateGitCredentialResponseObject); ok {
+		if err := validResponse.VisitUpdateGitCredentialResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListGroups operation middleware
 func (sh *strictHandler) ListGroups(w http.ResponseWriter, r *http.Request) {
 	var request ListGroupsRequestObject
@@ -10315,6 +11319,215 @@ func (sh *strictHandler) SaveStackDraft(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SaveStackDraftResponseObject); ok {
 		if err := validResponse.VisitSaveStackDraftResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteStackGit operation middleware
+func (sh *strictHandler) DeleteStackGit(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request DeleteStackGitRequestObject
+
+	request.StackId = stackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteStackGit(ctx, request.(DeleteStackGitRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteStackGit")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteStackGitResponseObject); ok {
+		if err := validResponse.VisitDeleteStackGitResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetStackGit operation middleware
+func (sh *strictHandler) GetStackGit(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request GetStackGitRequestObject
+
+	request.StackId = stackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetStackGit(ctx, request.(GetStackGitRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetStackGit")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetStackGitResponseObject); ok {
+		if err := validResponse.VisitGetStackGitResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutStackGit operation middleware
+func (sh *strictHandler) PutStackGit(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request PutStackGitRequestObject
+
+	request.StackId = stackId
+
+	var body PutStackGitJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutStackGit(ctx, request.(PutStackGitRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutStackGit")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutStackGitResponseObject); ok {
+		if err := validResponse.VisitPutStackGitResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApplyStackGit operation middleware
+func (sh *strictHandler) ApplyStackGit(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request ApplyStackGitRequestObject
+
+	request.StackId = stackId
+
+	var body ApplyStackGitJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ApplyStackGit(ctx, request.(ApplyStackGitRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApplyStackGit")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApplyStackGitResponseObject); ok {
+		if err := validResponse.VisitApplyStackGitResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SyncStackGit operation middleware
+func (sh *strictHandler) SyncStackGit(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request SyncStackGitRequestObject
+
+	request.StackId = stackId
+
+	var body SyncStackGitJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SyncStackGit(ctx, request.(SyncStackGitRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SyncStackGit")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SyncStackGitResponseObject); ok {
+		if err := validResponse.VisitSyncStackGitResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteStackGitWebhookSecret operation middleware
+func (sh *strictHandler) DeleteStackGitWebhookSecret(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request DeleteStackGitWebhookSecretRequestObject
+
+	request.StackId = stackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteStackGitWebhookSecret(ctx, request.(DeleteStackGitWebhookSecretRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteStackGitWebhookSecret")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteStackGitWebhookSecretResponseObject); ok {
+		if err := validResponse.VisitDeleteStackGitWebhookSecretResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RotateStackGitWebhookSecret operation middleware
+func (sh *strictHandler) RotateStackGitWebhookSecret(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request RotateStackGitWebhookSecretRequestObject
+
+	request.StackId = stackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RotateStackGitWebhookSecret(ctx, request.(RotateStackGitWebhookSecretRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RotateStackGitWebhookSecret")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RotateStackGitWebhookSecretResponseObject); ok {
+		if err := validResponse.VisitRotateStackGitWebhookSecretResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

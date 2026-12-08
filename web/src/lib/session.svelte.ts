@@ -21,6 +21,8 @@ export type Permission =
 	| 'stack:write'
 	| 'stack:deploy'
 	| 'stack:secrets.read'
+	| 'git:read'
+	| 'git:manage'
 	| 'image:read'
 	| 'image:manage'
 	| 'network:read'

@@ -47,6 +47,8 @@ const (
 	PermTokenManage       = "token:manage"
 	PermSettingsManage    = "settings:manage"
 	PermHostShell         = "host:shell"
+	PermGitRead           = "git:read"
+	PermGitManage         = "git:manage"
 )
 
 // Permission scopes.
@@ -83,6 +85,8 @@ var Catalog = []PermissionInfo{
 	{PermStackWrite, "Stacks anlegen und bearbeiten, Secrets setzen", ScopeEnvironment},
 	{PermStackDeploy, "Stacks deployen, starten, stoppen und löschen", ScopeEnvironment},
 	{PermStackSecretsRead, "Werte von Stack-Secrets anzeigen", ScopeEnvironment},
+	{PermGitRead, "Git-Quellen von Stacks und Namen der Git-Zugangsdaten sehen", ScopeEnvironment},
+	{PermGitManage, "Stacks mit Git verbinden, abgleichen und Webhooks verwalten; global: Git-Zugangsdaten verwalten", ScopeEnvironment},
 	{PermImageRead, "Images sehen", ScopeEnvironment},
 	{PermImageManage, "Images laden und entfernen", ScopeEnvironment},
 	{PermNetworkRead, "Netzwerke sehen", ScopeEnvironment},
@@ -118,10 +122,11 @@ type BuiltinRole struct {
 }
 
 var (
-	readPerms = []string{PermEnvironmentRead, PermContainerRead, PermStackRead, PermImageRead, PermNetworkRead, PermVolumeRead}
-	opPerms   = []string{PermContainerLogs, PermContainerStart, PermContainerStop, PermContainerRestart, PermContainerKill,
+	readPerms = []string{PermEnvironmentRead, PermContainerRead, PermStackRead, PermImageRead, PermNetworkRead, PermVolumeRead,
+		PermGitRead}
+	opPerms = []string{PermContainerLogs, PermContainerStart, PermContainerStop, PermContainerRestart, PermContainerKill,
 		PermContainerPause, PermContainerRemove, PermContainerExec, PermStackWrite, PermStackDeploy, PermImageManage,
-		PermNetworkManage, PermVolumeManage}
+		PermNetworkManage, PermVolumeManage, PermGitManage}
 )
 
 // AdministratorPermissions returns every permission except host:shell.
@@ -141,11 +146,11 @@ func BuiltinRoles() []BuiltinRole {
 		{RoleAdministrator, "Alles inklusive Benutzer, Rollen und Einstellungen (ohne Host-Terminal)", AdministratorPermissions()},
 		{RoleOperator, "Hosts, Container und Stacks betreiben; keine Benutzerverwaltung", sorted(concat(readPerms, opPerms))},
 		{RoleDeployer, "Stacks bearbeiten und deployen, sonst nur lesen; kein Terminal", sorted(concat(readPerms,
-			[]string{PermContainerLogs, PermStackWrite, PermStackDeploy}))},
+			[]string{PermContainerLogs, PermStackWrite, PermStackDeploy, PermGitManage}))},
 		{RoleViewer, "Nur lesen, keine Secrets", sorted(concat(readPerms, []string{PermContainerLogs}))},
 		{RoleAuditor, "Audit-Log und Terminal-Aufzeichnungen, sonst nur lesen", sorted(concat(readPerms, []string{PermAuditRead}))},
-		{RoleAssistant, "Wie Operator, aber ohne Terminal und Secret-Werte; für Dienstkonten von KI-Assistenten",
-			sorted(slices.DeleteFunc(concat(readPerms, opPerms), func(p string) bool { return p == PermContainerExec }))},
+		{RoleAssistant, "Wie Operator, aber ohne Terminal, Secret-Werte und Git-Verwaltung; für Dienstkonten von KI-Assistenten",
+			sorted(slices.DeleteFunc(concat(readPerms, opPerms), func(p string) bool { return p == PermContainerExec || p == PermGitManage }))},
 	}
 }
 

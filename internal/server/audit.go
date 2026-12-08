@@ -42,6 +42,9 @@ func (h *handlers) audit(ctx context.Context, e auditEntry) {
 		ResourceID: e.ResourceID, ResourceName: e.ResourceName, EnvironmentID: e.EnvironmentID,
 		Outcome: e.Outcome, RequestID: middleware.GetReqID(ctx),
 	}
+	if a, ok := ctx.Value(ctxActor).(actor); ok {
+		ev.ActorType, ev.ActorName = a.Type, a.Name
+	}
 	if p, ok := principalFrom(ctx); ok {
 		ev.ActorType, ev.ActorID, ev.ActorName = "user", p.User.ID, p.User.Username
 		if p.Token != nil {
