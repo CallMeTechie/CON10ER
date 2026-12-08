@@ -25,12 +25,16 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
       -o /out/con10er-server ./cmd/con10er-server \
  && mkdir -p /out/data
 
+# Official, statically linked Docker Compose for stacks.
+FROM docker/compose-bin:v5.8.1 AS compose
+
 FROM gcr.io/distroless/static-debian12:nonroot
 LABEL org.opencontainers.image.title="CON10ER server" \
       org.opencontainers.image.description="Container management, simplified." \
       org.opencontainers.image.source="https://github.com/CallMeTechie/CON10ER" \
       io.con10er.role="server"
 COPY --from=build /out/con10er-server /usr/local/bin/con10er-server
+COPY --from=compose /docker-compose /usr/local/bin/docker-compose
 COPY --from=build --chown=nonroot:nonroot /out/data /data
 ENV CON10ER_DATA_DIR=/data \
     CON10ER_LISTEN=:8080

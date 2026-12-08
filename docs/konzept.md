@@ -147,6 +147,16 @@ Farben, Schriften (Montserrat für Überschriften, Inter für die Oberfläche) u
 - Variablen-Ebenen: global → Host → Stack; Secrets verschlüsselt, beim Deploy nur in den Agenten-Arbeitsordner geschrieben (Rechte 0600).
 - Übernahme bestehender Stacks („adopt“) anhand der Compose-Labels auf dem Host.
 
+**Umsetzung in M3:** Der Server führt das offizielle `docker-compose` aus (im Server-Image enthalten). Für entfernte
+Hosts stellt er pro Agent einen privaten Unix-Socket bereit, der über den Tunnel zur Docker-API des Hosts führt; so
+braucht der Agent keine eigene Compose-Logik. Dateien werden pro Vorgang in ein privates Temp-Verzeichnis geschrieben und
+danach gelöscht. **Secrets** liegen AES-256-GCM-verschlüsselt in der Datenbank und gehen ausschließlich als
+Umgebungsvariablen an den Compose-Prozess (Verwendung als `${NAME}`), nie auf die Platte; Werte werden in Ausgaben
+geschwärzt. Relative Pfade zeigen auf dem Ziel-Host auf `CON10ER_STACKS_HOST_DIR/<stack>`. Abweichungen vom Konzept
+in M3: ein gemeinsamer Entwurf pro Stack (mit Versionsprüfung) statt mehrerer Entwürfe pro Benutzer; Variablen nur auf
+Stack-Ebene (globale/Host-Ebene folgt); Builds (`build:`) werden nicht unterstützt; die Deploy-Vorschau nutzt
+`docker compose up --dry-run`.
+
 #### Stack-Editor (YAML direkt bearbeiten)
 
 - **Code-Editor** (CodeMirror 6) für `compose.yaml`, eigene Reiter für `.env` und Secrets; Zeilennummern, Syntaxfarben, Einrückungshilfe, Formatieren, Suchen/Ersetzen, Tastenkürzel (Speichern, Prüfen).

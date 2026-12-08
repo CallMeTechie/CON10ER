@@ -260,3 +260,74 @@ func TestAgentEnvironment(t *testing.T) {
 		}
 	})
 }
+
+func TestStacks(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *DB) {
+		ctx := context.Background()
+		now := time.Now().UTC().Truncate(time.Microsecond)
+		if err := db.CreateEnvironment(ctx, Environment{ID: "e1", Name: "local", Kind: EnvironmentLocal, CreatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+		s := Stack{ID: "s1", EnvironmentID: "e1", Name: "web", CreatedAt: now, CreatedBy: "admin", DraftCompose: "services: {}"}
+		if err := db.CreateStack(ctx, s); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.CreateStack(ctx, Stack{ID: "s2", EnvironmentID: "e1", Name: "web", CreatedAt: now, CreatedBy: "x"}); !errors.Is(err, ErrConflict) {
+			t.Fatalf("duplicate name: %v", err)
+		}
+		v, err := db.SaveStackDraft(ctx, "s1", "services: {a: {image: x}}", "A=1", 1, "bob", now)
+		if err != nil || v != 2 {
+			t.Fatalf("save: %d %v", v, err)
+		}
+		if _, err := db.SaveStackDraft(ctx, "s1", "x", "", 1, "eve", now); !errors.Is(err, ErrVersionConflict) {
+			t.Fatalf("stale save: %v", err)
+		}
+		rev, err := db.AddStackRevision(ctx, StackRevision{StackID: "s1", Compose: "c1", CreatedAt: now, CreatedBy: "bob"})
+		if err != nil || rev != 1 {
+			t.Fatalf("rev: %d %v", rev, err)
+		}
+		rev, _ = db.AddStackRevision(ctx, StackRevision{StackID: "s1", Compose: "c2", CreatedAt: now, CreatedBy: "bob"})
+		got, _ := db.GetStack(ctx, "s1")
+		if rev != 2 || got.ActiveRevision == nil || *got.ActiveRevision != 2 || got.DraftEnv != "A=1" {
+			t.Fatalf("stack: %+v", got)
+		}
+		if r, err := db.GetStackRevision(ctx, "s1", 1); err != nil || r.Compose != "c1" {
+			t.Fatalf("get rev: %+v %v", r, err)
+		}
+		if err := db.SetStackSecret(ctx, StackSecret{StackID: "s1", Name: "PW", Value: []byte{1, 2}, UpdatedAt: now, UpdatedBy: "bob"}); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.SetStackSecret(ctx, StackSecret{StackID: "s1", Name: "PW", Value: []byte{3}, UpdatedAt: now, UpdatedBy: "eve"}); err != nil {
+			t.Fatal(err)
+		}
+		sec, _ := db.ListStackSecrets(ctx, "s1")
+		if len(sec) != 1 || sec[0].UpdatedBy != "eve" || len(sec[0].Value) != 1 {
+			t.Fatalf("secrets: %+v", sec)
+		}
+		op := StackOperation{ID: "o1", StackID: "s1", Kind: "deploy", Status: "running", StartedAt: now, StartedBy: "bob"}
+		if err := db.CreateStackOperation(ctx, op); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.FailRunningOperations(ctx, now); err != nil {
+			t.Fatal(err)
+		}
+		o, err := db.GetStackOperation(ctx, "s1", "o1")
+		if err != nil || o.Status != "failed" || o.FinishedAt == nil {
+			t.Fatalf("op: %+v %v", o, err)
+		}
+		r2 := int64(2)
+		if err := db.FinishStackOperation(ctx, "o1", "succeeded", "ok", &r2, now); err != nil {
+			t.Fatal(err)
+		}
+		ops, _ := db.ListStackOperations(ctx, "s1", 10)
+		if len(ops) != 1 || ops[0].Revision == nil || ops[0].Log != "" {
+			t.Fatalf("ops: %+v", ops)
+		}
+		if err := db.DeleteEnvironment(ctx, "e1"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.GetStack(ctx, "s1"); !errors.Is(err, ErrNotFound) {
+			t.Fatalf("cascade: %v", err)
+		}
+	})
+}

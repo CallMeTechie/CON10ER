@@ -1,0 +1,320 @@
+// Package compose runs the Docker Compose CLI for stacks.
+//
+// The server keeps stack files in its database. For every command it writes
+// them into a private temporary directory, runs docker-compose against the
+// target host (local socket or the per-host socket of an agent tunnel) and
+// removes the directory again. Secrets never touch the disk: they are passed
+// as environment variables of the compose process and used through ${NAME}.
+package compose
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Project is what a command needs.
+type Project struct {
+	Name    string
+	Compose string
+	Env     string
+	Secrets map[string]string
+}
+
+// Runner executes docker-compose.
+type Runner struct {
+	// Binary is the docker-compose executable.
+	Binary string
+	// WorkDir holds temporary project directories (must be private).
+	WorkDir string
+	// HostDir is the directory on the target host that relative paths in
+	// Compose files resolve to: <HostDir>/<stack name>.
+	HostDir string
+	// Timeout bounds one command.
+	Timeout time.Duration
+}
+
+var nameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,62}$`)
+
+// ValidName reports whether n is usable as Compose project name.
+func ValidName(n string) bool { return nameRe.MatchString(n) }
+
+var envNameRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,127}$`)
+
+// ValidSecretName reports whether n can be used as variable name.
+func ValidSecretName(n string) bool { return envNameRe.MatchString(n) }
+
+// Find locates a docker-compose binary.
+func Find(configured string) (string, error) {
+	cands := []string{configured, "docker-compose", "/usr/local/bin/docker-compose",
+		"/usr/libexec/docker/cli-plugins/docker-compose", "/usr/local/lib/docker/cli-plugins/docker-compose"}
+	for _, c := range cands {
+		if c == "" {
+			continue
+		}
+		if p, err := exec.LookPath(c); err == nil {
+			return p, nil
+		}
+	}
+	return "", errors.New("docker-compose not found (set CON10ER_COMPOSE_BINARY)")
+}
+
+func (r *Runner) prepare(p Project) (dir string, args []string, err error) {
+	if !ValidName(p.Name) {
+		return "", nil, fmt.Errorf("invalid project name %q", p.Name)
+	}
+	if err := os.MkdirAll(r.WorkDir, 0o700); err != nil {
+		return "", nil, err
+	}
+	dir, err = os.MkdirTemp(r.WorkDir, p.Name+"-")
+	if err != nil {
+		return "", nil, err
+	}
+	if err := os.WriteFile(filepath.Join(dir, "compose.yaml"), []byte(p.Compose), 0o600); err != nil {
+		_ = os.RemoveAll(dir)
+		return "", nil, err
+	}
+	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(p.Env), 0o600); err != nil {
+		_ = os.RemoveAll(dir)
+		return "", nil, err
+	}
+	hostDir := r.HostDir
+	if hostDir == "" {
+		hostDir = "/opt/con10er/stacks"
+	}
+	args = []string{"--ansi", "never", "--progress", "plain", "-p", p.Name,
+		"-f", filepath.Join(dir, "compose.yaml"), "--env-file", filepath.Join(dir, ".env"),
+		"--project-directory", path.Join(hostDir, p.Name)}
+	return dir, args, nil
+}
+
+func (r *Runner) command(ctx context.Context, dockerHost string, p Project, dir string, args []string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, r.Binary, args...) //nolint:gosec // fixed binary, argument list
+	cmd.Dir = dir
+	env := []string{
+		"PATH=/usr/local/bin:/usr/bin:/bin",
+		"HOME=" + dir,
+		"DOCKER_CONFIG=" + filepath.Join(dir, ".docker"),
+		"COMPOSE_ANSI=never",
+	}
+	if dockerHost != "" {
+		env = append(env, "DOCKER_HOST="+dockerHost)
+	}
+	names := make([]string, 0, len(p.Secrets))
+	for k := range p.Secrets {
+		names = append(names, k)
+	}
+	sort.Strings(names)
+	for _, k := range names {
+		env = append(env, k+"="+p.Secrets[k])
+	}
+	cmd.Env = env
+	cmd.WaitDelay = 5 * time.Second
+	return cmd
+}
+
+// Run executes a compose subcommand (e.g. "up", "-d") against dockerHost and
+// streams combined output to out.
+func (r *Runner) Run(ctx context.Context, dockerHost string, p Project, out io.Writer, sub ...string) error {
+	dir, args, err := r.prepare(p)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
+	if r.Timeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, r.Timeout)
+		defer cancel()
+	}
+	cmd := r.command(ctx, dockerHost, p, dir, append(args, sub...))
+	w := &redactor{w: out, secrets: p.Secrets}
+	cmd.Stdout, cmd.Stderr = w, w
+	err = cmd.Run()
+	if ctx.Err() != nil {
+		return fmt.Errorf("compose timed out or was cancelled: %w", ctx.Err())
+	}
+	return err
+}
+
+// redactor replaces secret values in output.
+type redactor struct {
+	w       io.Writer
+	secrets map[string]string
+}
+
+func (r *redactor) Write(b []byte) (int, error) {
+	s := string(b)
+	for _, v := range r.secrets {
+		if len(v) >= 4 {
+			s = strings.ReplaceAll(s, v, "********")
+		}
+	}
+	if _, err := io.WriteString(r.w, s); err != nil {
+		return 0, err
+	}
+	return len(b), nil
+}
+
+// Issue is a validation finding.
+type Issue struct {
+	Severity string // error | warning
+	Message  string
+	Service  string
+	Line     int
+}
+
+// Validation is the result of Validate.
+type Validation struct {
+	Valid            bool
+	Issues           []Issue
+	Services         []string
+	MissingVariables []string
+}
+
+var (
+	missingVarRe = regexp.MustCompile(`\\?"([A-Za-z_][A-Za-z0-9_]*)\\?" variable is not set`)
+	lineRe       = regexp.MustCompile(`line (\d+)`)
+)
+
+// Validate runs "compose config" and checks the result for risky settings.
+func (r *Runner) Validate(ctx context.Context, p Project) (Validation, error) {
+	dir, args, err := r.prepare(p)
+	if err != nil {
+		return Validation{}, err
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	cmd := r.command(ctx, "", p, dir, append(args, "config", "--format", "json"))
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	runErr := cmd.Run()
+	if ctx.Err() != nil {
+		return Validation{}, ctx.Err()
+	}
+	v := Validation{Valid: runErr == nil}
+	seen := map[string]bool{}
+	for _, m := range missingVarRe.FindAllStringSubmatch(stderr.String(), -1) {
+		if !seen[m[1]] {
+			seen[m[1]] = true
+			v.MissingVariables = append(v.MissingVariables, m[1])
+			v.Issues = append(v.Issues, Issue{Severity: "warning", Message: "Variable " + m[1] + " ist nicht gesetzt (leerer Wert)"})
+		}
+	}
+	if runErr != nil {
+		msg := strings.TrimSpace(stderr.String())
+		var lines []string
+		for _, l := range strings.Split(msg, "\n") {
+			if l = strings.TrimSpace(l); l != "" && !missingVarRe.MatchString(l) {
+				lines = append(lines, l)
+			}
+		}
+		if len(lines) == 0 {
+			lines = []string{runErr.Error()}
+		}
+		for _, l := range lines {
+			l = strings.ReplaceAll(l, filepath.Join(dir, "compose.yaml"), "compose.yaml")
+			l = strings.ReplaceAll(l, dir+string(os.PathSeparator), "")
+			is := Issue{Severity: "error", Message: l}
+			if m := lineRe.FindStringSubmatch(l); m != nil {
+				is.Line, _ = strconv.Atoi(m[1])
+			}
+			v.Issues = append(v.Issues, is)
+		}
+		return v, nil
+	}
+	var cfg struct {
+		Services map[string]service `json:"services"`
+	}
+	if err := json.Unmarshal(stdout.Bytes(), &cfg); err != nil {
+		return v, fmt.Errorf("compose config output: %w", err)
+	}
+	for name := range cfg.Services {
+		v.Services = append(v.Services, name)
+	}
+	sort.Strings(v.Services)
+	for _, name := range v.Services {
+		for _, is := range cfg.Services[name].risks() {
+			is.Service = name
+			is.Line = serviceLine(p.Compose, name)
+			v.Issues = append(v.Issues, is)
+		}
+	}
+	return v, nil
+}
+
+type service struct {
+	Privileged  bool     `json:"privileged"`
+	NetworkMode string   `json:"network_mode"`
+	Pid         string   `json:"pid"`
+	CapAdd      []string `json:"cap_add"`
+	Volumes     []struct {
+		Type   string `json:"type"`
+		Source string `json:"source"`
+	} `json:"volumes"`
+	Ports []struct {
+		HostIP    string `json:"host_ip"`
+		Published string `json:"published"`
+	} `json:"ports"`
+}
+
+func (s service) risks() []Issue {
+	var out []Issue
+	warn := func(m string) { out = append(out, Issue{Severity: "warning", Message: m}) }
+	if s.Privileged {
+		warn("privileged: true gibt dem Container vollen Zugriff auf den Host")
+	}
+	if s.NetworkMode == "host" {
+		warn("network_mode: host umgeht die Netzwerk-Isolation")
+	}
+	if s.Pid == "host" {
+		warn("pid: host macht alle Prozesse des Hosts sichtbar")
+	}
+	for _, c := range s.CapAdd {
+		if c = strings.ToUpper(c); c == "ALL" || c == "SYS_ADMIN" || c == "CAP_SYS_ADMIN" {
+			warn("cap_add: " + c + " entspricht nahezu privileged")
+		}
+	}
+	for _, v := range s.Volumes {
+		if v.Type == "bind" && (strings.HasSuffix(v.Source, "/docker.sock") || v.Source == "/") {
+			warn("Bind-Mount " + v.Source + " gibt dem Container Kontrolle über den Host")
+		}
+	}
+	for _, p := range s.Ports {
+		if p.Published != "" && (p.HostIP == "" || p.HostIP == "0.0.0.0" || p.HostIP == "::") {
+			warn("Port " + p.Published + " ist auf allen Schnittstellen veröffentlicht (Bind-Adresse angeben, z. B. 127.0.0.1:" + p.Published + ")")
+		}
+	}
+	return out
+}
+
+// serviceLine finds the line of "  <name>:" below "services:" (best effort).
+func serviceLine(src, name string) int {
+	inServices := false
+	for i, l := range strings.Split(src, "\n") {
+		t := strings.TrimRight(l, " \r")
+		if t == "services:" {
+			inServices = true
+			continue
+		}
+		if inServices && len(t) > 0 && t[0] != ' ' && t[0] != '#' {
+			inServices = false
+		}
+		if inServices && strings.TrimSpace(t) == name+":" && strings.HasPrefix(t, " ") {
+			return i + 1
+		}
+	}
+	return 0
+}

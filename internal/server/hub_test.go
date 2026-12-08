@@ -98,6 +98,19 @@ func TestAgentTunnel(t *testing.T) {
 	if _, err := c.SwarmInspect(ctx, client.SwarmInspectOptions{}); err == nil {
 		t.Fatal("swarm call passed the allowlist")
 	}
+	sockHost, err := hub.DockerHostFor("e1", t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	sc, err := client.New(client.WithHost(sockHost))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := docker.Ping(ctx, sc); err != nil {
+		t.Fatalf("ping over agent socket: %v", err)
+	}
+	_ = sc.Close()
+	hub.CloseSockets()
 	st, err := hub.HostStats(ctx, "e1")
 	if err != nil || st.MemoryTotalBytes == 0 {
 		t.Fatalf("host stats: %+v %v", st, err)

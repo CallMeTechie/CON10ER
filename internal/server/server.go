@@ -16,8 +16,10 @@ import (
 
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/compose"
 	"github.com/callmetechie/con10er/internal/docker"
 	"github.com/callmetechie/con10er/internal/hoststats"
+	"github.com/callmetechie/con10er/internal/secrets"
 	"github.com/callmetechie/con10er/internal/store"
 	"github.com/callmetechie/con10er/internal/version"
 )
@@ -56,6 +58,12 @@ type Options struct {
 	LocalStats *hoststats.Sampler
 	// AgentImage is the image shown in enrollment commands.
 	AgentImage string
+	// Compose runs docker-compose for stacks (nil disables stacks).
+	Compose *compose.Runner
+	// Secrets encrypts stack secrets.
+	Secrets *secrets.Box
+	// SocketDir holds per-agent Unix sockets for docker-compose.
+	SocketDir string
 }
 
 // New returns the root HTTP handler.
@@ -80,7 +88,7 @@ func New(o Options) http.Handler {
 		_, _ = w.Write([]byte("ok\n"))
 	})
 
-	h := &handlers{opts: o, log: o.Logger}
+	h := &handlers{opts: o, log: o.Logger, ops: &opRegistry{}}
 	cop := http.NewCrossOriginProtection()
 	if o.Hub != nil {
 		r.Post("/agent/v1/enroll", o.Hub.HandleEnroll)
@@ -147,6 +155,7 @@ func ptr[T any](v T) *T { return &v }
 type handlers struct {
 	opts Options
 	log  *slog.Logger
+	ops  *opRegistry
 }
 
 var _ api.StrictServerInterface = (*handlers)(nil)
