@@ -36,6 +36,7 @@ type env struct {
 	auth  *auth.Service
 	envID string
 	token string
+	hub   *Hub
 }
 
 const dockerSock = "/var/run/docker.sock"
@@ -78,7 +79,7 @@ func newEnv(t *testing.T) *env {
 		Hub: hub, Compose: testCompose(t), Secrets: box, SocketDir: t.TempDir(), TerminalRecordingDir: filepath.Join(t.TempDir(), "rec"), LocalStats: hoststats.NewSampler("/proc", t.TempDir())})
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
-	return &env{t: t, srv: srv, db: db, auth: svc, envID: e.ID, token: setupToken(svc)}
+	return &env{t: t, srv: srv, db: db, auth: svc, envID: e.ID, token: setupToken(svc), hub: hub}
 }
 
 func setupToken(s *auth.Service) string { return s.PendingSetupToken() }

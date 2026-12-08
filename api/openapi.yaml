@@ -21,6 +21,17 @@ info:
     without it, the relying party ID and origin are derived from the request (`Host`
     header and scheme).
 
+    The host terminal is a WebSocket endpoint outside this description:
+    `GET /api/v1/environments/{envId}/host-shell?cols=80&rows=24`. It speaks the protocol of
+    the container terminal (browser → server: JSON `{"type":"input","data":"…"}` or
+    `{"type":"resize","cols":…,"rows":…}`; server → browser: binary output) and needs the
+    environment-scoped permission `host:shell`, a session (no API token), a second factor
+    confirmed within the last 5 minutes (`step_up_required`, `mfa_not_configured`), the
+    environment switch `hostShellEnabled` (`host_shell_disabled`) and an agent started with
+    `CON10ER_AGENT_HOST_SHELL=true` (`host_shell_unavailable`). At most
+    `CON10ER_HOST_SHELL_MAX_SESSIONS` sessions per host (`too_many_sessions`). Sessions are
+    always recorded, including input.
+
     Live log streaming is a WebSocket endpoint outside this description:
     `GET /api/v1/environments/{envId}/containers/{containerId}/logs/stream?tail=200&timestamps=true`
     sends one text message per log line as JSON `{"stream":"stdout|stderr","line":"..."}`.
@@ -2139,6 +2150,10 @@ components:
           format: date-time
         hostShellAvailable:
           type: boolean
+          description: The agent offers the host terminal (CON10ER_AGENT_HOST_SHELL=true); only known while connected
+        hostShellEnabled:
+          type: boolean
+          description: An administrator has switched the host terminal on for this environment
         statusMessage:
           type: string
         dockerVersion:
@@ -2171,6 +2186,11 @@ components:
           type: string
           minLength: 1
           maxLength: 64
+        hostShellEnabled:
+          type: boolean
+          description: |
+            Switch the host terminal on or off (needs `settings:manage`, only for agent
+            environments). Audited.
     Enrollment:
       type: object
       required: [token, expiresAt, serverUrl, caFingerprint, command]
@@ -2215,10 +2235,14 @@ components:
           format: date-time
     TerminalSession:
       type: object
-      required: [id, username, environmentId, containerId, containerName, command, startedAt, hasRecording]
+      required: [id, kind, username, environmentId, containerId, containerName, command, startedAt, hasRecording]
       properties:
         id:
           type: string
+        kind:
+          type: string
+          enum: [container, host]
+          description: container (exec in a container) or host (host terminal; containerId/containerName are empty)
         username:
           type: string
         environmentId:

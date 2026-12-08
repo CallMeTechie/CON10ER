@@ -412,6 +412,24 @@ func (e SystemInfoDatabase) Valid() bool {
 	}
 }
 
+// Defines values for TerminalSessionKind.
+const (
+	TerminalSessionKindContainer TerminalSessionKind = "container"
+	TerminalSessionKindHost      TerminalSessionKind = "host"
+)
+
+// Valid indicates whether the value is a known member of the TerminalSessionKind enum.
+func (e TerminalSessionKind) Valid() bool {
+	switch e {
+	case TerminalSessionKindContainer:
+		return true
+	case TerminalSessionKindHost:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UserKind.
 const (
 	UserKindService UserKind = "service"
@@ -730,23 +748,28 @@ type EnvVar struct {
 
 // Environment defines model for Environment.
 type Environment struct {
-	AgentVersion         *string           `json:"agentVersion,omitempty"`
-	ApiVersion           *string           `json:"apiVersion,omitempty"`
-	Architecture         *string           `json:"architecture,omitempty"`
-	CertificateExpiresAt *time.Time        `json:"certificateExpiresAt,omitempty"`
-	Containers           *ContainerCounts  `json:"containers,omitempty"`
-	Cpus                 *int              `json:"cpus,omitempty"`
-	DockerVersion        *string           `json:"dockerVersion,omitempty"`
-	HostShellAvailable   *bool             `json:"hostShellAvailable,omitempty"`
-	Hostname             *string           `json:"hostname,omitempty"`
-	Id                   string            `json:"id"`
-	Kind                 EnvironmentKind   `json:"kind"`
-	LastSeenAt           *time.Time        `json:"lastSeenAt,omitempty"`
-	MemoryBytes          *int64            `json:"memoryBytes,omitempty"`
-	Name                 string            `json:"name"`
-	Os                   *string           `json:"os,omitempty"`
-	Status               EnvironmentStatus `json:"status"`
-	StatusMessage        *string           `json:"statusMessage,omitempty"`
+	AgentVersion         *string          `json:"agentVersion,omitempty"`
+	ApiVersion           *string          `json:"apiVersion,omitempty"`
+	Architecture         *string          `json:"architecture,omitempty"`
+	CertificateExpiresAt *time.Time       `json:"certificateExpiresAt,omitempty"`
+	Containers           *ContainerCounts `json:"containers,omitempty"`
+	Cpus                 *int             `json:"cpus,omitempty"`
+	DockerVersion        *string          `json:"dockerVersion,omitempty"`
+
+	// HostShellAvailable The agent offers the host terminal (CON10ER_AGENT_HOST_SHELL=true); only known while connected
+	HostShellAvailable *bool `json:"hostShellAvailable,omitempty"`
+
+	// HostShellEnabled An administrator has switched the host terminal on for this environment
+	HostShellEnabled *bool             `json:"hostShellEnabled,omitempty"`
+	Hostname         *string           `json:"hostname,omitempty"`
+	Id               string            `json:"id"`
+	Kind             EnvironmentKind   `json:"kind"`
+	LastSeenAt       *time.Time        `json:"lastSeenAt,omitempty"`
+	MemoryBytes      *int64            `json:"memoryBytes,omitempty"`
+	Name             string            `json:"name"`
+	Os               *string           `json:"os,omitempty"`
+	Status           EnvironmentStatus `json:"status"`
+	StatusMessage    *string           `json:"statusMessage,omitempty"`
 }
 
 // EnvironmentKind defines model for Environment.Kind.
@@ -1237,9 +1260,15 @@ type TerminalSession struct {
 	ExitCode      *int       `json:"exitCode,omitempty"`
 	HasRecording  bool       `json:"hasRecording"`
 	Id            string     `json:"id"`
-	StartedAt     time.Time  `json:"startedAt"`
-	Username      string     `json:"username"`
+
+	// Kind container (exec in a container) or host (host terminal; containerId/containerName are empty)
+	Kind      TerminalSessionKind `json:"kind"`
+	StartedAt time.Time           `json:"startedAt"`
+	Username  string              `json:"username"`
 }
+
+// TerminalSessionKind container (exec in a container) or host (host terminal; containerId/containerName are empty)
+type TerminalSessionKind string
 
 // TotpCodeRequest defines model for TotpCodeRequest.
 type TotpCodeRequest struct {
@@ -1257,7 +1286,10 @@ type TotpEnrollment struct {
 
 // UpdateEnvironmentRequest defines model for UpdateEnvironmentRequest.
 type UpdateEnvironmentRequest struct {
-	Name *string `json:"name,omitempty"`
+	// HostShellEnabled Switch the host terminal on or off (needs `settings:manage`, only for agent
+	// environments). Audited.
+	HostShellEnabled *bool   `json:"hostShellEnabled,omitempty"`
+	Name             *string `json:"name,omitempty"`
 }
 
 // UpdateGroupRequest defines model for UpdateGroupRequest.

@@ -311,3 +311,13 @@ func TestWebAuthn(t *testing.T) {
 		t.Fatalf("password login without factors: %d", code)
 	}
 }
+
+// totpAt returns the code of secret at now+offset.
+func totpAt(t *testing.T, secret string, offset time.Duration) string {
+	t.Helper()
+	code, err := totp.GenerateCode(secret, time.Now().Add(offset))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return code
+}

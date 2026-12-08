@@ -72,6 +72,9 @@ func envNotFound(err error) error {
 func (h *handlers) describeEnvironment(ctx context.Context, e store.Environment) api.Environment {
 	out := api.Environment{Id: e.ID, Name: e.Name, Kind: api.EnvironmentKind(e.Kind), Status: api.EnvironmentStatusOffline,
 		LastSeenAt: e.LastSeenAt, CertificateExpiresAt: e.AgentCertExpiry}
+	if e.Kind == store.EnvironmentAgent {
+		out.HostShellEnabled = ptr(e.HostShellEnabled)
+	}
 	if e.Hostname != "" {
 		out.Hostname = ptr(e.Hostname)
 	}
@@ -158,12 +161,35 @@ func (h *handlers) CreateEnvironment(ctx context.Context, req api.CreateEnvironm
 }
 
 func (h *handlers) UpdateEnvironment(ctx context.Context, req api.UpdateEnvironmentRequestObject) (api.UpdateEnvironmentResponseObject, error) {
-	if _, err := require(ctx, auth.PermEnvironmentManage); err != nil {
-		return nil, err
+	if req.Body.Name != nil || req.Body.HostShellEnabled == nil {
+		if _, err := require(ctx, auth.PermEnvironmentManage); err != nil {
+			return nil, err
+		}
+	}
+	// The host terminal switch is an administrator setting.
+	if req.Body.HostShellEnabled != nil {
+		if _, err := require(ctx, auth.PermSettingsManage); err != nil {
+			return nil, err
+		}
 	}
 	e, err := h.opts.Store.GetEnvironment(ctx, req.EnvId)
 	if err != nil {
 		return nil, envNotFound(err)
+	}
+	if on := req.Body.HostShellEnabled; on != nil && *on != e.HostShellEnabled {
+		if e.Kind != store.EnvironmentAgent {
+			return nil, errStatus(http.StatusConflict, "host_shell_unavailable", "Die lokale Umgebung hat kein Host-Terminal")
+		}
+		if err := h.opts.Store.SetHostShellEnabled(ctx, e.ID, *on); err != nil {
+			return nil, envNotFound(err)
+		}
+		action := "environment.host_shell.disable"
+		if *on {
+			action = "environment.host_shell.enable"
+		}
+		h.audit(ctx, auditEntry{Action: action, ResourceType: "environment", ResourceID: e.ID, ResourceName: e.Name,
+			EnvironmentID: e.ID, Outcome: outcomeSuccess})
+		e.HostShellEnabled = *on
 	}
 	if req.Body.Name != nil {
 		name, err := validEnvName(*req.Body.Name)

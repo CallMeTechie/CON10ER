@@ -215,7 +215,11 @@ type recording struct {
 }
 
 func (h *handlers) openRecording(id string, cols, rows uint, start time.Time) *recording {
-	dir := h.opts.TerminalRecordingDir
+	return h.openRecordingIn(h.opts.TerminalRecordingDir, id, cols, rows, start)
+}
+
+// openRecordingIn starts a recording in dir; nil when dir is "" or on errors.
+func (h *handlers) openRecordingIn(dir, id string, cols, rows uint, start time.Time) *recording {
 	if dir == "" {
 		return nil
 	}
@@ -259,6 +263,13 @@ func (r *recording) output(b []byte) {
 	r.event("o", strings.ToValidUTF8(string(data[:cut]), "�"))
 }
 
+// input records what the user typed (host terminal).
+func (r *recording) input(data string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.event("i", strings.ToValidUTF8(data, "�"))
+}
+
 func (r *recording) resize(cols, rows uint) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -286,7 +297,7 @@ func (h *handlers) ListTerminalSessions(ctx context.Context, req api.ListTermina
 	}
 	out := make(api.ListTerminalSessions200JSONResponse, 0, len(list))
 	for _, t := range list {
-		out = append(out, api.TerminalSession{Id: t.ID, Username: t.Username, EnvironmentId: t.EnvironmentID, ContainerId: t.ContainerID,
+		out = append(out, api.TerminalSession{Id: t.ID, Kind: api.TerminalSessionKind(t.Kind), Username: t.Username, EnvironmentId: t.EnvironmentID, ContainerId: t.ContainerID,
 			ContainerName: t.ContainerName, Command: t.Command, StartedAt: t.StartedAt, EndedAt: t.EndedAt, ExitCode: t.ExitCode,
 			HasRecording: t.Recording != ""})
 	}
