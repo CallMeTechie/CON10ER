@@ -75,7 +75,12 @@
 		{ id: 'terminal', label: m.tab_terminal(), note: 'M2' }
 	]);
 
-	let tab = $state(page.url.searchParams.get('tab') === 'logs' ? 'logs' : 'overview');
+	const requestedTab = page.url.searchParams.get('tab');
+	let tab = $state(
+		(requestedTab === 'logs' && session.can('container:logs')) || requestedTab === 'terminal'
+			? requestedTab
+			: 'overview'
+	);
 
 	function onTab(id: string) {
 		const url = new URL(page.url.href);
@@ -145,7 +150,7 @@
 					{#if container.stack}<span>
 							{m.detail_stack()} <strong class="font-semibold text-ink">{container.stack}</strong>
 						</span>{/if}
-					<span>{container.status}</span>
+					{#if container.status !== container.state}<span>{container.status}</span>{/if}
 					{#if container.state === 'running' && container.startedAt}
 						<span>{m.detail_started({ when: formatRelative(container.startedAt) })}</span>
 					{/if}

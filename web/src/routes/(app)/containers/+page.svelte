@@ -126,6 +126,8 @@
 	const bulkActions = $derived(
 		(['start', 'restart', 'stop'] as const).filter((a) => session.can(actionPermission[a]))
 	);
+	/** Selection only makes sense when the user may run at least one bulk action. */
+	const selectable = $derived(bulkActions.length > 0);
 	const bulkIcons = { start: Play, restart: RotateCw, stop: Square };
 	const bulkLabels = { start: m.action_start, restart: m.action_restart, stop: m.action_stop };
 
@@ -206,7 +208,7 @@
 		</div>
 	</div>
 
-	{#if selectedVisible.length > 0 && bulkActions.length > 0}
+	{#if selectedVisible.length > 0 && selectable}
 		<div
 			class="on-dark flex flex-wrap items-center gap-3 rounded-[10px] bg-brand-anthracite px-4 py-2.5 text-sm text-brand-light"
 			role="region"
@@ -250,17 +252,19 @@
 				<caption class="sr-only">{m.containers_table_caption()}</caption>
 				<thead>
 					<tr>
-						<th scope="col" class="w-11">
-							<input
-								type="checkbox"
-								class="size-4 accent-brand-blue"
-								checked={allSelected}
-								indeterminate={selectedVisible.length > 0 && !allSelected}
-								disabled={visible.length === 0}
-								aria-label={m.containers_select_all()}
-								onchange={toggleAll}
-							/>
-						</th>
+						{#if selectable}
+							<th scope="col" class="w-11">
+								<input
+									type="checkbox"
+									class="size-4 accent-brand-blue"
+									checked={allSelected}
+									indeterminate={selectedVisible.length > 0 && !allSelected}
+									disabled={visible.length === 0}
+									aria-label={m.containers_select_all()}
+									onchange={toggleAll}
+								/>
+							</th>
+						{/if}
 						<th scope="col">{m.col_name()}</th>
 						<th scope="col">{m.col_stack()}</th>
 						<th scope="col">{m.col_image()}</th>
@@ -275,15 +279,17 @@
 					{#each visible as c (c.id)}
 						{@const ports = formatPorts(c.ports)}
 						<tr class={selected.has(c.id) ? 'bg-[#f3f7fe]' : ''}>
-							<td>
-								<input
-									type="checkbox"
-									class="size-4 accent-brand-blue"
-									checked={selected.has(c.id)}
-									aria-label={m.containers_select_one({ name: c.name })}
-									onchange={() => toggle(c.id)}
-								/>
-							</td>
+							{#if selectable}
+								<td>
+									<input
+										type="checkbox"
+										class="size-4 accent-brand-blue"
+										checked={selected.has(c.id)}
+										aria-label={m.containers_select_one({ name: c.name })}
+										onchange={() => toggle(c.id)}
+									/>
+								</td>
+							{/if}
 							<td class="max-w-72">
 								<div class="flex items-center gap-2">
 									<a
@@ -342,7 +348,7 @@
 						</tr>
 					{:else}
 						<tr>
-							<td colspan="9" class="py-10 text-center text-ink-muted">
+							<td colspan={selectable ? 9 : 8} class="py-10 text-center text-ink-muted">
 								{containers.length === 0 ? m.containers_empty() : m.containers_no_match()}
 							</td>
 						</tr>

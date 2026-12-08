@@ -5,9 +5,9 @@ import { loginUrl, session } from '#lib/session.svelte.ts';
 import type { LayoutLoad } from './$types';
 
 // Every page in this group needs a signed-in user.
-export const load: LayoutLoad = async ({ url }) => {
+export const load: LayoutLoad = async ({ url, fetch }) => {
 	try {
-		await session.ensure();
+		await session.ensure(fetch);
 	} catch (err) {
 		error(503, `${m.error_server_unreachable()} (${errorMessage(err)})`);
 	}

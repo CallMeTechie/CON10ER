@@ -31,20 +31,23 @@ class SessionStore {
 		return this.me?.permissions.includes(permission) ?? false;
 	}
 
-	/** Loads status and, when signed in, the current user. Cached after the first call. */
-	ensure(): Promise<void> {
-		this.#pending ??= this.refresh().catch((err) => {
+	/**
+	 * Loads status and, when signed in, the current user. Cached after the first call.
+	 * Pass the `fetch` of a load function when calling from one.
+	 */
+	ensure(fetchFn?: typeof fetch): Promise<void> {
+		this.#pending ??= this.refresh(fetchFn).catch((err) => {
 			this.#pending = undefined;
 			throw err;
 		});
 		return this.#pending;
 	}
 
-	async refresh(): Promise<void> {
-		const status = await call(api.GET('/auth/status'));
+	async refresh(fetchFn?: typeof fetch): Promise<void> {
+		const status = await call(api.GET('/auth/status', { fetch: fetchFn }));
 		let me: Me | undefined;
 		if (status.authenticated && !status.setupRequired) {
-			me = await call(api.GET('/auth/me'));
+			me = await call(api.GET('/auth/me', { fetch: fetchFn }));
 		}
 		this.status = status;
 		this.me = me;

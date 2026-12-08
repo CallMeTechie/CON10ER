@@ -5,9 +5,9 @@ import { safeNext, session } from '#lib/session.svelte.ts';
 import type { LayoutLoad } from './$types';
 
 // Sign-in and first setup: send the user where they belong if they are already done.
-export const load: LayoutLoad = async ({ url }) => {
+export const load: LayoutLoad = async ({ url, fetch }) => {
 	try {
-		await session.refresh();
+		await session.refresh(fetch);
 	} catch (err) {
 		error(503, `${m.error_server_unreachable()} (${errorMessage(err)})`);
 	}
