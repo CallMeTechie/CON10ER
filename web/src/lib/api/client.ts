@@ -25,7 +25,7 @@ export type AuditVerification = Schemas['AuditVerification'];
 export const API_BASE = '/api/v1';
 
 /** Endpoints that answer 401 as part of their normal flow; no redirect to the login page. */
-const NO_LOGIN_REDIRECT = ['/auth/status', '/auth/login', '/auth/setup'];
+const NO_LOGIN_REDIRECT = ['/auth/status', '/auth/login', '/auth/login/mfa', '/auth/setup'];
 
 /** Called when the server answers 401 for a protected endpoint (set by the session store). */
 let onUnauthorized: (() => void) | undefined;

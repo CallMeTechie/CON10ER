@@ -239,6 +239,37 @@ Weil eine Host-Shell volle Kontrolle über den Host bedeutet, ist sie **standard
 
 Das Hilfscontainer-Image ist dasselbe Agent-Image (anderer Befehl), damit keine weiteren Images nötig sind. Der KI-Assistent bekommt **niemals** Zugriff auf das Host-Terminal.
 
+**Umsetzung in M4:**
+
+- Nur die Container-Variante des Agenten. Der Agent bietet `GET /_agent/hostshell` (WebSocket über den Tunnel) nur
+  mit `CON10ER_AGENT_HOST_SHELL=true` an und meldet das in `/_agent/info`. Er startet einen Hilfscontainer mit
+  `--privileged --pid=host` und `nsenter -t 1 -m -u -i -n -p -- su -l <Benutzer>`, hängt sich mit TTY an und entfernt
+  ihn danach (auch bei Abbruch). Benutzer über `CON10ER_AGENT_HOST_SHELL_USER` (Standard `root`, empfohlen ist ein
+  eigener Wartungsbenutzer), Image über `CON10ER_AGENT_HOST_SHELL_IMAGE`.
+- Der Server-Endpunkt `GET /api/v1/environments/{envId}/host-shell` spricht dasselbe Protokoll wie das
+  Container-Terminal und reicht Ein- und Ausgaben zwischen Browser und Agent weiter. Geprüft werden in dieser
+  Reihenfolge: `host:shell` für genau diese Umgebung, Anmeldesitzung statt API-Token, Umgebung vom Typ Agent,
+  Server-Freischaltung `hostShellEnabled` (nur `settings:manage`, auditiert), zweiter Faktor vorhanden und höchstens
+  5 Minuten alt, Agent verbunden und bietet die Funktion an, freier Platz im Limit. Abweisungen werden auditiert.
+- Begrenzungen: `CON10ER_HOST_SHELL_MAX_SESSIONS` (2 pro Host), `CON10ER_HOST_SHELL_MAX_DURATION` (60 min),
+  `CON10ER_HOST_SHELL_IDLE_TIMEOUT` (15 min ohne Eingabe). Die Zählung gleichzeitiger Sitzungen liegt im Speicher des
+  Servers (bei mehreren Server-Instanzen gilt sie pro Instanz).
+- Aufzeichnung immer an (asciicast v2 mit `i`-, `o`- und `r`-Ereignissen), unabhängig von
+  `CON10ER_TERMINAL_RECORDING`; ohne schreibbare Aufzeichnung startet keine Sitzung. `terminal_sessions.kind`
+  unterscheidet `container` und `host`; Audit-Ereignisse `host.shell.start` und `host.shell.end`.
+
+**Abweichungen:** Hilfscontainer-Image ist `alpine:3.22` statt des Agent-Images (das Agent-Image enthält kein
+`nsenter`/`su`); die systemd-Variante mit PTY entfällt, weil es bisher nur den Agenten als Container gibt; Bindung an
+Host-Tags gibt es noch nicht (Tags fehlen), nur an einzelne Umgebungen. Das **Vier-Augen-Prinzip** ist noch nicht
+umgesetzt und folgt mit dem Freigabe-System (M9); ebenso die konfigurierbare Aufbewahrung der Aufzeichnungen und der
+Hinweis „Sitzung wird aufgezeichnet“ in der Oberfläche.
+
+**Härtung des Agenten (M4):** Mit `CON10ER_AGENT_DENY_PRIVILEGED=true` prüft der Agent den Rumpf von
+`POST /containers/create` und `POST /containers/{id}/exec` und antwortet mit 403 und Begründung bei `Privileged`,
+`PidMode`/`IpcMode`/`NetworkMode`/`UsernsMode` = `host`, `CapAdd` `ALL`/`SYS_ADMIN` sowie Bind-Mounts von `/`, des
+Docker-Sockets oder von `/run` bzw. `/var/run`. Der eigene Hilfscontainer des Host-Terminals ist davon nicht betroffen,
+weil der Agent ihn direkt beim Docker-Daemon anlegt und nicht über den Proxy.
+
 ### 4.12 KI-Assistent
 
 Ein Sprachmodell kann CON10ER bedienen – lesend, vorschlagend oder ausführend –, aber **nie mit mehr Rechten als ein Mensch in derselben Rolle** und nie ohne Spur im Audit-Log.
@@ -291,6 +322,35 @@ Ein Sprachmodell kann CON10ER bedienen – lesend, vorschlagend oder ausführend
 Leerlauf- und absolute Laufzeit, Liste aktiver Sitzungen mit „abmelden“. CSRF-Schutz über Origin-Prüfung + Token.
 2FA-Pflicht pro Rolle erzwingbar. Notfall-Admin-Zugang lokal, auch wenn OIDC/LDAP ausfällt.
 
+**Umsetzung in M4:**
+
+- **TOTP** nach RFC 6238 (SHA-1, 6 Stellen, 30 s, ±1 Zeitschritt); das Geheimnis liegt AES-256-GCM-verschlüsselt mit
+  `CON10ER_SECRET_KEY` in der Datenbank. Einrichtung in zwei Schritten (Geheimnis + `otpauth://`-URI, dann Bestätigung
+  mit einem Code); jeder Zeitschritt ist nur einmal verwendbar. Abschalten mit Passwort oder aktuellem Code.
+- **Wiederherstellungscodes:** 10 Stück, einmalig verwendbar, nur als SHA-256-Hash (pro Benutzer gesalzen)
+  gespeichert; werden beim ersten zweiten Faktor einmal angezeigt und lassen sich mit frischer 2FA neu erzeugen.
+- **Anmeldung:** Ist ein zweiter Faktor eingerichtet, antwortet `POST /auth/login` nach richtigem Passwort mit `202`
+  und setzt das Cookie `con10er_pending`; der Zwischenstand liegt 5 Minuten serverseitig (`auth_challenges`, nur der
+  Token-Hash). `POST /auth/login/mfa` schließt mit TOTP, Wiederherstellungscode oder WebAuthn ab. Höchstens 5 Versuche
+  pro Anmeldung; falsche Codes zählen außerdem zur Kontosperre.
+- **WebAuthn** (go-webauthn): mehrere Schlüssel pro Benutzer mit Name, Anlage- und Nutzungszeit; Registrierung
+  bevorzugt auffindbare Schlüssel (Passkeys). Passwortlose Anmeldung verlangt Benutzerverifikation und zählt zugleich
+  als zweiter Faktor. Zeremonie-Daten liegen 5 Minuten serverseitig. Relying-Party-ID und Origin kommen aus
+  `CON10ER_PUBLIC_URL`, sonst aus der Anfrage (`Host`, Schema); IP-Adressen sind als RP-ID nicht zulässig.
+- **Step-up:** Sitzungen speichern den Zeitpunkt der letzten 2FA-Bestätigung (`sessions.mfa_at`);
+  `POST /auth/mfa/verify` erneuert ihn. Host-Terminal, Wiederherstellungscodes, Löschen von Schlüsseln und – sofern
+  schon ein Faktor existiert – das Hinzufügen weiterer Faktoren verlangen eine Bestätigung der letzten 5 Minuten
+  (`step_up_required`).
+- **2FA-Pflicht** ist eine Eigenschaft der Rolle (`requireMfa`). Ohne eingerichteten Faktor sind nur die Kontoseiten
+  nutzbar (`mfa_setup_required`); Administratoren können die Faktoren eines Benutzers zurücksetzen (`resetMfa`, beendet
+  dessen Sitzungen).
+- **API-Tokens** (`c10t_…`, SHA-256-Hash gespeichert) gehören Benutzern oder Dienstkonten, haben optional Ablaufdatum
+  und Berechtigungs-Einschränkung (Schnittmenge mit den Rechten des Besitzers). Dienstkonten sind Benutzer der Art
+  `service` ohne Passwort. Kontoendpunkte (Passwort, 2FA, Sitzungen, eigene Tokens) akzeptieren nur Sitzungen.
+
+**Abweichungen:** Die Rotation der Sitzung bei Rechteänderung und ein zusätzliches CSRF-Token stehen noch aus (Schutz
+weiterhin über die Origin-Prüfung); OIDC und LDAP folgen in M10.
+
 ---
 
 ## 6. Autorisierung (RBAC)
@@ -327,6 +387,24 @@ Geltungsbereich = global | Umgebung | Umgebungs-Tag | Stack (Name/Muster)
 `network:{read,manage}` · `git:{read,manage}` · `backup:{read,manage,run,restore}` · `schedule:{read,manage}` ·
 `audit:{read,export}` · `user:manage` · `role:manage` · `settings:manage` · `token:manage` ·
 `host:shell` · `assistant:{use,manage}` · `approval:{decide,decide.destructive}`
+
+**Umsetzung in M4:**
+
+- Rollen (`roles`, `role_permissions`) sind über die API editierbar; die vordefinierten bleiben bestehen, nur
+  Administrator ist gegen Änderungen seiner Berechtigungen gesperrt. Die Rolle am Benutzer bleibt als globale
+  Bindung erhalten; zusätzliche **Rollenbindungen** (`role_bindings`) verbinden Benutzer oder Gruppen mit einer Rolle,
+  global oder für eine Umgebung. Dienstkonten sind Benutzer und werden wie diese gebunden.
+- Jede Berechtigung hat einen Geltungsbereich: global (z. B. `user:manage`, wirkt nur in globalen Bindungen), Umgebung
+  (wirkt global und pro Umgebung) oder nur Umgebung (`host:shell`; eine globale Bindung einer solchen Rolle wird
+  abgelehnt). Listen von Umgebungen werden nach `environment:read` gefiltert.
+- Rechteausweitung ist ausgeschlossen: Wer Rollen, Bindungen oder Tokens vergibt, kann nur Berechtigungen vergeben, die
+  er selbst hat.
+
+**Abweichungen:** Berechtigungen sind gröber als oben skizziert und folgen den vorhandenen Funktionen
+(`container:{read,logs,start,stop,restart,kill,pause,remove,exec}`, `stack:{read,write,deploy,secrets.read}`,
+`image:{read,manage}`, `network:{read,manage}`, `volume:{read,manage}`, `environment:{read,manage}`, `audit:read`,
+`user:manage`, `role:manage`, `token:manage`, `settings:manage`, `host:shell`). Geltungsbereiche „Umgebungs-Tag“ und
+„Stack“ fehlen noch; Gruppen sind lokal (OIDC/LDAP-Gruppen folgen in M10). Die Gruppentabelle heißt `user_groups`.
 
 ---
 
@@ -495,7 +573,7 @@ con10er/
 | **M11** | Release 1.0 | Härtung, Threat-Model, Doku, Upgrade-Pfad, signierte Images | Produktiv |
 
 Das Audit-Log wird ab M1 mitgeschrieben, damit spätere Module keine Lücken haben.
-Bis zum vollständigen RBAC (M4) hat jeder Benutzer genau eine der vordefinierten Rollen Administrator, Operator, Betrachter oder Auditor mit globalem Geltungsbereich; M4 überführt sie in Rollenbindungen.
+Bis zum vollständigen RBAC (M4) hat jeder Benutzer genau eine der vordefinierten Rollen Administrator, Operator, Betrachter oder Auditor mit globalem Geltungsbereich; seit M4 wirkt diese Rolle als globale Bindung, weitere Bindungen kommen hinzu.
 Ein lesender MCP-Server (nur Stufe „Lesen“) kann als Vorabversion schon nach M4 kommen, weil er nur Dienstkonten und Tokens braucht.
 
 ---

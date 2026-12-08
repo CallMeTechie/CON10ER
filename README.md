@@ -32,7 +32,10 @@ Go (Server und Agent) · SvelteKit 3 / Svelte 5 · Tailwind 4 · SQLite oder Pos
 
 ## Status
 
-Meilenstein **M3 (Stacks)**: Compose-Stacks mit Entwurf, Prüfung, Deploy-Vorschau, Revisionen, Rollback und
+Meilenstein **M4 (Zugriffskontrolle)**: RBAC mit eigenen Rollen, Gruppen und Rollenbindungen pro Umgebung,
+Dienstkonten und API-Tokens, zweiter Faktor mit TOTP und WebAuthn/Passkeys (auch passwortlos), 2FA-Pflicht pro Rolle,
+abgesichertes **Host-Terminal** und optionale Härtung des Agenten gegen privilegierte Container. Davor
+**M3 (Stacks)**: Compose-Stacks mit Entwurf, Prüfung, Deploy-Vorschau, Revisionen, Rollback und
 verschlüsselten Secrets; Listen für Images, Netzwerke und Volumes. Davor **M2 (Mehrere Hosts)**: zusätzlich zu M1 (Benutzer, Rollen, Audit-Log mit Hash-Kette, lokaler Docker-Host,
 Container-Aktionen, Live-Logs) lassen sich entfernte Docker-Hosts über `con10er-agent` anbinden. Dazu kommen Host- und
 Container-Statistiken sowie ein Web-Terminal in Containern mit Aufzeichnung. Weitere Meilensteine siehe [Roadmap](docs/konzept.md#12-roadmap-meilensteine).
@@ -53,6 +56,43 @@ Einmal-Token (15 Minuten gültig) und dem Fingerabdruck der internen CA. Diesen 
 Der Agent baut eine ausgehende Verbindung zum Server auf (WebSocket, darin gegenseitig geprüftes TLS 1.3). Auf dem
 Host muss kein Port geöffnet werden. Der Server muss für den Agenten unter `CON10ER_PUBLIC_URL` erreichbar sein.
 Der Agent reicht nur freigegebene Teile der Docker-API durch; Swarm, Plugins, Secrets und Configs sind gesperrt.
+Mit `CON10ER_AGENT_DENY_PRIVILEGED=true` weist er zusätzlich Container ab, die den Host übernehmen könnten
+(privilegiert, PID-/IPC-/Netzwerk-/User-Namespace des Hosts, `CapAdd` `ALL`/`SYS_ADMIN`, Einbinden von `/` oder des
+Docker-Sockets, privilegierte Exec-Sitzungen) und antwortet mit 403 und einer Begründung.
+
+### Zugriffskontrolle
+
+- **Rollen** sind Mengen von Berechtigungen (`GET /api/v1/permissions`); die vordefinierten Rollen lassen sich
+  ergänzen, eigene Rollen anlegen. **Rollenbindungen** verbinden Benutzer oder Gruppen mit einer Rolle, global oder für
+  eine Umgebung. Die Rolle am Benutzer wirkt wie eine globale Bindung.
+- **Dienstkonten** melden sich nur mit **API-Tokens** an (`Authorization: Bearer c10t_…`). Tokens haben ein optionales
+  Ablaufdatum und können auf einzelne Berechtigungen beschränkt werden; gespeichert wird nur ein Hash.
+- **Zweiter Faktor:** TOTP (Authenticator-App) und WebAuthn (Sicherheitsschlüssel, Passkeys; mehrere pro Benutzer),
+  dazu 10 Wiederherstellungscodes. Passkeys funktionieren auch ohne Passwort. Rollen mit „2FA erforderlich“ sperren
+  alles außer den Kontoseiten, bis ein zweiter Faktor eingerichtet ist (`mfa_setup_required`).
+- **WebAuthn** braucht einen Hostnamen (keine IP-Adresse). Die Relying-Party-ID ist der Hostname aus
+  `CON10ER_PUBLIC_URL`, die erlaubte Origin dessen Schema + Host + Port. Ohne `CON10ER_PUBLIC_URL` werden beide aus der
+  Anfrage abgeleitet (`Host`-Header, HTTPS über TLS oder `X-Forwarded-Proto` vertrauenswürdiger Proxys). Registrierte
+  Schlüssel gelten nur für diesen Hostnamen – bei einem späteren Wechsel müssen sie neu registriert werden.
+
+### Host-Terminal
+
+Eine Shell direkt auf einem entfernten Docker-Host. Sie ist standardmäßig aus und braucht **alles** davon:
+
+1. Der Agent wurde mit `CON10ER_AGENT_HOST_SHELL=true` gestartet (der Server kann das nicht aus der Ferne einschalten).
+2. Ein Administrator (`settings:manage`) schaltet sie für die Umgebung ein (`PATCH /api/v1/environments/{envId}` mit `{"hostShellEnabled":true}`;
+   wird im Audit-Log vermerkt). Die lokale Umgebung hat kein Host-Terminal.
+3. Der Benutzer hat `host:shell` über eine Rollenbindung **für diese Umgebung** (keine vordefinierte Rolle enthält es,
+   auch nicht Administrator; globale Bindungen wirken dafür nicht).
+4. Der zweite Faktor wurde in den letzten 5 Minuten bestätigt (Anmeldung oder `POST /api/v1/auth/mfa/verify`).
+   Benutzer ohne zweiten Faktor werden abgewiesen; API-Tokens ebenfalls.
+
+Der Agent startet dafür einen kurzlebigen Hilfscontainer (`--privileged --pid=host`, Image
+`CON10ER_AGENT_HOST_SHELL_IMAGE`), der mit `nsenter -t 1 -m -u -i -n -p -- su -l <Benutzer>` eine Login-Shell auf dem
+Host öffnet, und entfernt ihn nach der Sitzung. **Empfehlung:** statt `root` einen eigenen Wartungsbenutzer anlegen
+(z. B. `useradd -m -s /bin/bash con10er-ops`, Rechte über `sudo`-Regeln des Hosts) und
+`CON10ER_AGENT_HOST_SHELL_USER=con10er-ops` setzen. Jede Sitzung wird immer aufgezeichnet – Eingaben und Ausgaben,
+unabhängig von `CON10ER_TERMINAL_RECORDING` – und mit Beginn und Ende im Audit-Log vermerkt.
 
 ## Entwicklung
 
@@ -91,12 +131,15 @@ Für die Arbeit an der Oberfläche mit Hot-Reload in einem zweiten Terminal `mak
 | `CON10ER_SESSION_IDLE` | `12h` | Sitzung endet nach dieser Zeit ohne Aktivität |
 | `CON10ER_SESSION_MAX_AGE` | `168h` | Sitzung endet spätestens nach dieser Zeit |
 | `CON10ER_AGENTS` | `true` | Entfernte Hosts über `con10er-agent` zulassen |
-| `CON10ER_PUBLIC_URL` | – | Adresse, unter der Agenten den Server erreichen (z. B. `https://con10er.example.com`); ohne Angabe aus der Anfrage abgeleitet |
+| `CON10ER_PUBLIC_URL` | – | Adresse, unter der Agenten und Browser den Server erreichen (z. B. `https://con10er.example.com`); bestimmt auch die WebAuthn-Relying-Party; ohne Angabe aus der Anfrage abgeleitet |
 | `CON10ER_AGENT_IMAGE` | `ghcr.io/callmetechie/con10er-agent:latest` | Image im Registrierungsbefehl |
-| `CON10ER_SECRET_KEY` | – | Schlüssel (Base64, 32 Byte) für Stack-Secrets; ohne Angabe wird `<DATA_DIR>/secret.key` erzeugt – **mitsichern!** |
+| `CON10ER_SECRET_KEY` | – | Schlüssel (Base64, 32 Byte) für Stack-Secrets und TOTP-Geheimnisse; ohne Angabe wird `<DATA_DIR>/secret.key` erzeugt – **mitsichern!** |
 | `CON10ER_COMPOSE_BINARY` | Suche | Pfad zu `docker-compose` (im Image enthalten) |
 | `CON10ER_STACKS_HOST_DIR` | `/opt/con10er/stacks` | Relative Pfade in Compose-Dateien zeigen auf dem Ziel-Host auf `<dir>/<stack>` |
-| `CON10ER_TERMINAL_RECORDING` | `true` | Terminal-Sitzungen als asciicast unter `<DATA_DIR>/recordings` aufzeichnen |
+| `CON10ER_TERMINAL_RECORDING` | `true` | Container-Terminals als asciicast unter `<DATA_DIR>/recordings` aufzeichnen (Host-Terminals werden immer aufgezeichnet) |
+| `CON10ER_HOST_SHELL_MAX_SESSIONS` | `2` | Gleichzeitige Host-Terminals pro Host |
+| `CON10ER_HOST_SHELL_MAX_DURATION` | `60m` | Maximale Dauer einer Host-Terminal-Sitzung |
+| `CON10ER_HOST_SHELL_IDLE_TIMEOUT` | `15m` | Host-Terminal endet nach dieser Zeit ohne Eingabe |
 
 Agent (`con10er-agent`):
 
@@ -107,6 +150,10 @@ Agent (`con10er-agent`):
 | `CON10ER_CA_FINGERPRINT` | – | Erwarteter Fingerabdruck der Server-CA (empfohlen) |
 | `CON10ER_AGENT_DATA_DIR` | `/var/lib/con10er-agent` | Schlüssel und Zertifikat des Agenten |
 | `CON10ER_DOCKER_HOST` | `unix:///var/run/docker.sock` | Lokaler Docker-Daemon |
+| `CON10ER_AGENT_HOST_SHELL` | `false` | Host-Terminal anbieten (zusätzlich im Server freizuschalten) |
+| `CON10ER_AGENT_HOST_SHELL_IMAGE` | `alpine:3.22` | Image des Hilfscontainers (braucht `nsenter`); wird bei Bedarf geladen |
+| `CON10ER_AGENT_HOST_SHELL_USER` | `root` | Benutzer auf dem Host, als der sich das Host-Terminal anmeldet (Empfehlung: eigener Wartungsbenutzer) |
+| `CON10ER_AGENT_DENY_PRIVILEGED` | `false` | Privilegierte und hostnahe Container sowie privilegierte Exec-Sitzungen abweisen |
 
 ### Endpunkte
 
@@ -116,4 +163,13 @@ Agent (`con10er-agent`):
 - `GET /api/v1/environments/{envId}/containers/{containerId}/logs/stream`: Live-Logs per WebSocket
 - `GET /api/v1/environments/{envId}/containers/{containerId}/stats/stream`: Container-Statistiken per WebSocket (JSON, etwa einmal pro Sekunde)
 - `GET /api/v1/environments/{envId}/containers/{containerId}/exec`: Terminal per WebSocket (Ausgabe binär; Eingabe als JSON `{"type":"input","data":…}` bzw. `{"type":"resize","cols":…,"rows":…}`)
+- `GET /api/v1/environments/{envId}/host-shell`: Host-Terminal per WebSocket, gleiches Protokoll (Voraussetzungen siehe oben; Fehlercodes `host_shell_disabled`, `host_shell_unavailable`, `step_up_required`, `mfa_not_configured`, `too_many_sessions`)
+- Anmeldung mit zweitem Faktor: `POST /api/v1/auth/login` antwortet mit `202` und `{"mfaRequired":true,"methods":[…]}`
+  sowie einem kurzlebigen Cookie `con10er_pending` (5 Minuten); abgeschlossen wird mit `POST /api/v1/auth/login/mfa`
+  (`totp`, `recovery` oder `webauthn` nach `POST /api/v1/auth/login/webauthn/options`). Passwortlos:
+  `POST /api/v1/auth/passkey/options` und `POST /api/v1/auth/passkey/login`.
+- Konto: `/api/v1/auth/mfa…` (Status, TOTP einrichten/bestätigen/abschalten, Wiederherstellungscodes, Step-up),
+  `/api/v1/auth/webauthn/credentials…` (Schlüssel registrieren, umbenennen, löschen), `/api/v1/auth/tokens` (eigene Tokens)
+- Verwaltung: `/api/v1/permissions`, `/api/v1/roles`, `/api/v1/groups`, `/api/v1/role-bindings`,
+  `/api/v1/service-accounts`, `/api/v1/api-tokens`
 - `POST /agent/v1/enroll`, `GET /agent/v1/connect`: Registrierung und Tunnel der Agenten
