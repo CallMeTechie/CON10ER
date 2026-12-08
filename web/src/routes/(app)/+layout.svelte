@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import Notice from '#lib/components/Notice.svelte';
 	import Sidebar from '#lib/components/Sidebar.svelte';
+	import StepUpDialog from '#lib/components/StepUpDialog.svelte';
 	import Topbar from '#lib/components/Topbar.svelte';
+	import { session } from '#lib/session.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import type { LayoutProps } from './$types';
 
@@ -48,7 +51,21 @@
 	<div class="flex min-w-0 flex-1 flex-col">
 		<Topbar menuOpen={mobileNav} onmenu={() => (mobileNav = !mobileNav)} />
 		<main id="main" class="mx-auto w-full max-w-[1360px] flex-1 p-4 sm:p-6 lg:p-8" tabindex="-1">
+			{#if session.mfaSetupRequired}
+				<div class="mb-6">
+					<Notice kind="warning" title={m.mfa_setup_required_title()}>
+						{m.mfa_setup_required_text()}
+						{#if !page.url.pathname.startsWith('/account/security')}
+							<a href="/account/security" class="font-semibold text-brand-blue underline">
+								{m.mfa_setup_required_link()}
+							</a>
+						{/if}
+					</Notice>
+				</div>
+			{/if}
 			{@render children()}
 		</main>
 	</div>
 </div>
+
+<StepUpDialog />

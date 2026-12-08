@@ -74,6 +74,9 @@ func (h *handlers) UpdateUser(ctx context.Context, req api.UpdateUserRequestObje
 		return nil, err
 	}
 	b := req.Body
+	if b.ResetMfa != nil && *b.ResetMfa && u.ID == p.User.ID {
+		return nil, errStatus(http.StatusConflict, "self_change", "Die eigenen zweiten Faktoren werden unter „Konto“ verwaltet")
+	}
 	changes := map[string]any{}
 	endSessions := false
 	if b.DisplayName != nil && strings.TrimSpace(*b.DisplayName) != u.DisplayName {
@@ -123,9 +126,6 @@ func (h *handlers) UpdateUser(ctx context.Context, req api.UpdateUserRequestObje
 		return nil, err
 	}
 	if b.ResetMfa != nil && *b.ResetMfa {
-		if u.ID == p.User.ID {
-			return nil, errStatus(http.StatusConflict, "self_change", "Die eigenen zweiten Faktoren werden unter „Konto“ verwaltet")
-		}
 		if err := h.opts.Auth.ResetMFA(ctx, u); err != nil {
 			return nil, err
 		}

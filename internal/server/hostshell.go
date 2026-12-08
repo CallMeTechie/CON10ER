@@ -105,6 +105,12 @@ func (h *handlers) acquireShell(envID string) bool {
 	return true
 }
 
+func (h *handlers) shellSlotsFull(envID string) bool {
+	h.shellMu.Lock()
+	defer h.shellMu.Unlock()
+	return h.shells[envID] >= h.opts.HostShell.MaxSessions
+}
+
 func (h *handlers) releaseShell(envID string) {
 	h.shellMu.Lock()
 	defer h.shellMu.Unlock()
@@ -121,6 +127,16 @@ func (h *handlers) hostShell(w http.ResponseWriter, r *http.Request) {
 	p, e, err := h.checkHostShell(ctx, envID)
 	if err != nil {
 		h.writeAPIError(w, r, err)
+		return
+	}
+	if !strings.EqualFold(r.Header.Get("Upgrade"), "websocket") {
+		// Preflight without upgrade: all checks passed, nothing is started.
+		if h.shellSlotsFull(e.ID) {
+			h.writeAPIError(w, r, errStatus(http.StatusTooManyRequests, "too_many_sessions",
+				"Auf diesem Host sind bereits "+strconv.Itoa(h.opts.HostShell.MaxSessions)+" Host-Terminals offen"))
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 	if !h.acquireShell(e.ID) {

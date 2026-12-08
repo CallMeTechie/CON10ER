@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Plug, Unplug } from '@lucide/svelte';
 	import { onMount } from 'svelte';
-	import { apiSocketUrl, containerPath } from '#lib/ws.ts';
+	import { apiSocketUrl, containerPath, explainSocketFailure } from '#lib/ws.ts';
 	import { createTerminal, type TerminalHandle } from '#lib/terminal.ts';
 	import { m } from '#lib/i18n.ts';
 
@@ -43,16 +43,7 @@
 
 	/** Errors before the upgrade arrive as HTTP JSON; a WebSocket cannot read them. */
 	async function explainFailure(url: string): Promise<string> {
-		try {
-			const res = await fetch(url.replace(/^ws/, 'http'), { credentials: 'same-origin' });
-			const body: unknown = await res.json().catch(() => undefined);
-			if (body && typeof body === 'object' && 'message' in body) {
-				return String((body as { message: unknown }).message);
-			}
-		} catch {
-			// Fall through to the generic text.
-		}
-		return m.terminal_failed_generic();
+		return (await explainSocketFailure(url)).message ?? m.terminal_failed_generic();
 	}
 
 	function connect() {
