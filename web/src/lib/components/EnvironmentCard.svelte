@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { Cpu, MemoryStick, Server } from '@lucide/svelte';
+	import HostStatsPanel from './HostStatsPanel.svelte';
 	import StatusChip from './StatusChip.svelte';
-	import type { Environment } from '#lib/api/client.ts';
+	import type { Environment, HostStats } from '#lib/api/client.ts';
+	import { envKindLabel, envStatusLabel, envStatusTone } from '#lib/environments.ts';
 	import { formatBytes, m } from '#lib/i18n.ts';
 
-	let { env }: { env: Environment } = $props();
+	let { env, stats, statsFailed }: { env: Environment; stats?: HostStats; statsFailed?: string } =
+		$props();
 
 	const counts = $derived(env.containers);
 	const pct = (n: number) => (counts && counts.total > 0 ? (n / counts.total) * 100 : 0);
@@ -20,19 +23,18 @@
 			<div class="min-w-0">
 				<h3 id={titleId} class="truncate font-semibold">{env.name}</h3>
 				<p class="text-xs text-ink-faint">
-					{env.kind === 'local' ? m.env_kind_local() : env.kind}
+					{envKindLabel(env)}
 					{#if env.os}· {env.os}{/if}{#if env.architecture}/{env.architecture}{/if}
 				</p>
 			</div>
 		</div>
-		<StatusChip
-			tone={env.status === 'online' ? 'ok' : 'error'}
-			label={env.status === 'online' ? m.env_online() : m.env_offline()}
-		/>
+		<StatusChip tone={envStatusTone(env)} label={envStatusLabel(env)} />
 	</div>
 
 	{#if env.status !== 'online' && env.statusMessage}
-		<p class="text-sm text-danger-ink">{env.statusMessage}</p>
+		<p class="text-sm {env.status === 'pending' ? 'text-ink-muted' : 'text-danger-ink'}">
+			{env.statusMessage}
+		</p>
 	{/if}
 
 	<dl class="grid grid-cols-3 gap-4 text-sm">
@@ -53,6 +55,10 @@
 			<dd class="mt-1">{formatBytes(env.memoryBytes)}</dd>
 		</div>
 	</dl>
+
+	{#if env.status === 'online' && (stats || statsFailed !== undefined)}
+		<HostStatsPanel {stats} failed={statsFailed} />
+	{/if}
 
 	{#if counts}
 		<div class="flex flex-col gap-3">

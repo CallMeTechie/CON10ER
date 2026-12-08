@@ -2,6 +2,8 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Lock, Play, RotateCw, Square, TerminalSquare } from '@lucide/svelte';
+	import ContainerStats from '#lib/components/ContainerStats.svelte';
+	import ContainerTerminal from '#lib/components/ContainerTerminal.svelte';
 	import ContainerActionsMenu from '#lib/components/ContainerActionsMenu.svelte';
 	import ContainerOverview from '#lib/components/ContainerOverview.svelte';
 	import LogViewer from '#lib/components/LogViewer.svelte';
@@ -64,6 +66,7 @@
 	const refresh = usePolling(load, 5_000);
 
 	const canLogs = $derived(session.can('container:logs'));
+	const canExec = $derived(session.can('container:exec'));
 	const tabs: TabItem[] = $derived([
 		{ id: 'overview', label: m.tab_overview() },
 		{
@@ -72,12 +75,20 @@
 			disabled: !canLogs,
 			note: canLogs ? undefined : m.tab_no_permission()
 		},
-		{ id: 'terminal', label: m.tab_terminal(), note: 'M2' }
+		{ id: 'stats', label: m.tab_stats() },
+		{
+			id: 'terminal',
+			label: m.tab_terminal(),
+			disabled: !canExec,
+			note: canExec ? undefined : m.tab_no_permission()
+		}
 	]);
 
 	const requestedTab = page.url.searchParams.get('tab');
 	let tab = $state(
-		(requestedTab === 'logs' && session.can('container:logs')) || requestedTab === 'terminal'
+		(requestedTab === 'logs' && session.can('container:logs')) ||
+			(requestedTab === 'terminal' && session.can('container:exec')) ||
+			requestedTab === 'stats'
 			? requestedTab
 			: 'overview'
 	);
@@ -200,17 +211,31 @@
 			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="0">
 				<LogViewer {envId} containerId={container.id} name={container.name} />
 			</div>
+		{:else if tab === 'stats'}
+			{@const ids = tabIds('ct', 'stats')}
+			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="0">
+				<ContainerStats
+					{envId}
+					containerId={container.id}
+					running={container.state === 'running'}
+				/>
+			</div>
 		{:else}
 			{@const ids = tabIds('ct', 'terminal')}
-			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="0">
-				<div
-					class="on-dark grid min-h-60 place-items-center rounded-(--radius-card) bg-term p-8 text-center text-term-ink"
-				>
-					<div>
-						<TerminalSquare class="mx-auto size-8 text-brand-cyan" aria-hidden="true" />
-						<p class="mt-3 font-semibold">{m.terminal_soon()}</p>
+			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="-1">
+				{#if container.state === 'running'}
+					<ContainerTerminal {envId} containerId={container.id} name={container.name} />
+				{:else}
+					<div
+						class="on-dark grid min-h-60 place-items-center rounded-(--radius-card) bg-term p-8 text-center text-term-ink"
+					>
+						<div>
+							<TerminalSquare class="mx-auto size-8 text-brand-cyan" aria-hidden="true" />
+							<p class="mt-3 font-semibold">{m.terminal_not_running()}</p>
+							<p class="mt-1 text-sm text-term-muted">{m.terminal_not_running_hint()}</p>
+						</div>
 					</div>
-				</div>
+				{/if}
 			</div>
 		{/if}
 	</div>

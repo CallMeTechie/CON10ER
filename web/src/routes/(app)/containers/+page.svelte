@@ -29,6 +29,7 @@
 		stateTone,
 		type StateFilter
 	} from '#lib/containers.ts';
+	import { envStatusLabel } from '#lib/environments.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { formatDateTime, formatRelative, m } from '#lib/i18n.ts';
@@ -45,14 +46,20 @@
 	let removeTarget = $state<ContainerSummary | undefined>();
 	let removeOpen = $state(false);
 
-	const envId = $derived(page.url.searchParams.get('env') ?? environments?.[0]?.id ?? '');
+	const envId = $derived(
+		page.url.searchParams.get('env') ??
+			(environments?.find((e) => e.status === 'online') ?? environments?.[0])?.id ??
+			''
+	);
 	const env = $derived(environments?.find((e) => e.id === envId));
 
 	async function load() {
 		try {
-			environments ??= await call(api.GET('/environments'));
-			if (!envId) {
+			// The host list is refreshed too, so that hosts coming online become selectable.
+			environments = await call(api.GET('/environments'));
+			if (!envId || (env && env.status !== 'online')) {
 				containers = [];
+				failure = '';
 				return;
 			}
 			const list = await call(
@@ -171,12 +178,15 @@
 					onchange={(e) => pickEnv(e.currentTarget.value)}
 				>
 					{#each environments as e (e.id)}
-						<option value={e.id}>
-							{e.name}{e.status === 'offline' ? ` (${m.env_offline()})` : ''}
+						<option value={e.id} disabled={e.status !== 'online' && e.id !== envId}>
+							{e.name}{e.status !== 'online' ? ` (${envStatusLabel(e)})` : ''}
 						</option>
 					{/each}
 				</select>
 			</label>
+			{#if environments.some((e) => e.status !== 'online')}
+				<span class="text-xs text-ink-faint">{m.containers_host_unavailable_hint()}</span>
+			{/if}
 		{/if}
 		<label
 			class="flex h-10 w-full items-center gap-2 rounded-lg border border-line bg-card px-3 text-ink-faint focus-within:outline-2 focus-within:outline-brand-blue sm:w-72"
@@ -238,6 +248,15 @@
 				{m.bulk_clear()}
 			</button>
 		</div>
+	{/if}
+
+	{#if env && env.status !== 'online'}
+		<Notice kind="warning" title={m.containers_host_not_online({ name: env.name })}>
+			{env.statusMessage ?? ''}
+			<a href="/hosts" class="ml-1 font-semibold text-brand-blue underline">
+				{m.containers_to_hosts()}
+			</a>
+		</Notice>
 	{/if}
 
 	{#if failure}

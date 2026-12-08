@@ -1,0 +1,161 @@
+/*
+ * Static replacement for the <style> elements xterm.js injects at runtime, which the
+ * Content-Security-Policy (style-src 'self') blocks. Only used by the DOM renderer
+ * fallback and for the scrollbar; colours match terminalTheme in terminal.ts.
+ */
+.c10-term .xterm-rows {
+	pointer-events: none;
+	color: #cbd5e1;
+	font-family: 'JetBrains Mono', ui-monospace, monospace;
+	font-size: 13px;
+	font-kerning: none;
+	white-space: pre;
+}
+.c10-term .xterm-rows span {
+	display: inline-block;
+	height: 100%;
+	vertical-align: top;
+}
+.c10-term .xterm-rows .xterm-dim {
+	opacity: 0.5;
+}
+.c10-term span.xterm-bold {
+	font-weight: 700;
+}
+.c10-term span.xterm-italic {
+	font-style: italic;
+}
+.c10-term .xterm-rows .xterm-cursor.xterm-cursor-block {
+	background-color: #22c1f1;
+	color: #0b1220;
+}
+.c10-term .xterm-rows .xterm-cursor.xterm-cursor-outline {
+	outline: 1px solid #22c1f1;
+	outline-offset: -1px;
+}
+.c10-term .xterm-rows .xterm-cursor.xterm-cursor-bar {
+	box-shadow: 1px 0 0 #22c1f1 inset;
+}
+.c10-term .xterm-rows .xterm-cursor.xterm-cursor-underline {
+	border-bottom: 1px solid #22c1f1;
+	height: calc(100% - 1px);
+}
+.c10-term .xterm-selection {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 1;
+	pointer-events: none;
+}
+.c10-term .xterm-selection div {
+	position: absolute;
+	background-color: #2a4a86;
+}
+.c10-term .xterm-fg-257 {
+	color: #0b1220;
+}
+.c10-term .xterm-bg-257 {
+	background-color: #cbd5e1;
+}
+.c10-term .xterm-scrollable-element > .scrollbar > .slider {
+	background: rgb(148 163 184 / 0.35);
+}
+.c10-term .xterm-scrollable-element > .scrollbar > .slider:hover {
+	background: rgb(148 163 184 / 0.55);
+}
+.c10-term .xterm-fg-0 {
+	color: #1e293b;
+}
+.c10-term .xterm-bg-0 {
+	background-color: #1e293b;
+}
+.c10-term .xterm-fg-1 {
+	color: #f87171;
+}
+.c10-term .xterm-bg-1 {
+	background-color: #f87171;
+}
+.c10-term .xterm-fg-2 {
+	color: #4ade80;
+}
+.c10-term .xterm-bg-2 {
+	background-color: #4ade80;
+}
+.c10-term .xterm-fg-3 {
+	color: #fbbf24;
+}
+.c10-term .xterm-bg-3 {
+	background-color: #fbbf24;
+}
+.c10-term .xterm-fg-4 {
+	color: #60a5fa;
+}
+.c10-term .xterm-bg-4 {
+	background-color: #60a5fa;
+}
+.c10-term .xterm-fg-5 {
+	color: #c084fc;
+}
+.c10-term .xterm-bg-5 {
+	background-color: #c084fc;
+}
+.c10-term .xterm-fg-6 {
+	color: #22d3ee;
+}
+.c10-term .xterm-bg-6 {
+	background-color: #22d3ee;
+}
+.c10-term .xterm-fg-7 {
+	color: #e2e8f0;
+}
+.c10-term .xterm-bg-7 {
+	background-color: #e2e8f0;
+}
+.c10-term .xterm-fg-8 {
+	color: #64748b;
+}
+.c10-term .xterm-bg-8 {
+	background-color: #64748b;
+}
+.c10-term .xterm-fg-9 {
+	color: #fca5a5;
+}
+.c10-term .xterm-bg-9 {
+	background-color: #fca5a5;
+}
+.c10-term .xterm-fg-10 {
+	color: #86efac;
+}
+.c10-term .xterm-bg-10 {
+	background-color: #86efac;
+}
+.c10-term .xterm-fg-11 {
+	color: #fde68a;
+}
+.c10-term .xterm-bg-11 {
+	background-color: #fde68a;
+}
+.c10-term .xterm-fg-12 {
+	color: #93c5fd;
+}
+.c10-term .xterm-bg-12 {
+	background-color: #93c5fd;
+}
+.c10-term .xterm-fg-13 {
+	color: #d8b4fe;
+}
+.c10-term .xterm-bg-13 {
+	background-color: #d8b4fe;
+}
+.c10-term .xterm-fg-14 {
+	color: #67e8f9;
+}
+.c10-term .xterm-bg-14 {
+	background-color: #67e8f9;
+}
+.c10-term .xterm-fg-15 {
+	color: #ffffff;
+}
+.c10-term .xterm-bg-15 {
+	background-color: #ffffff;
+}
