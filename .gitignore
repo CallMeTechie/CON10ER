@@ -1,0 +1,15 @@
+/bin/
+/data/
+/dist/
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+!.env.example
+coverage.out
+.DS_Store
+
+# Web build copied into the Go binary by `make web`
+/internal/webui/dist/*
+!/internal/webui/dist/.gitkeep
