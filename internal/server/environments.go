@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -139,7 +140,7 @@ func (h *handlers) CreateEnvironment(ctx context.Context, req api.CreateEnvironm
 	}
 	e := store.Environment{ID: uuid.NewString(), Name: name, Kind: store.EnvironmentAgent, CreatedAt: time.Now()}
 	if err := h.opts.Store.CreateEnvironment(ctx, e); err != nil {
-		if err == store.ErrConflict {
+		if errors.Is(err, store.ErrConflict) {
 			return nil, errStatus(http.StatusConflict, "conflict", "Eine Umgebung mit diesem Namen existiert bereits")
 		}
 		return nil, err
@@ -166,7 +167,7 @@ func (h *handlers) UpdateEnvironment(ctx context.Context, req api.UpdateEnvironm
 			return nil, err
 		}
 		if err := h.opts.Store.RenameEnvironment(ctx, e.ID, name); err != nil {
-			if err == store.ErrConflict {
+			if errors.Is(err, store.ErrConflict) {
 				return nil, errStatus(http.StatusConflict, "conflict", "Eine Umgebung mit diesem Namen existiert bereits")
 			}
 			return nil, err

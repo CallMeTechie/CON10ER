@@ -56,7 +56,7 @@ type EnrollResponse struct {
 	CACertificate string `json:"caCertificate"`
 }
 
-// RenewRequest/Response travel over the tunnel (agent → server stream).
+// RenewRequest travels over the tunnel (agent → server stream).
 type RenewRequest struct {
 	CSR string `json:"csr"`
 }
@@ -146,7 +146,9 @@ func Enroll(ctx context.Context, cfg Config, token, caFingerprint string) (strin
 	return er.EnvironmentID, nil
 }
 
-func normFP(s string) string { return strings.ReplaceAll(strings.TrimPrefix(strings.ToLower(s), "sha256:"), ":", "") }
+func normFP(s string) string {
+	return strings.ReplaceAll(strings.TrimPrefix(strings.ToLower(s), "sha256:"), ":", "")
+}
 
 // Enrolled reports whether the data directory holds credentials.
 func Enrolled(dataDir string) bool {

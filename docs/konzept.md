@@ -330,6 +330,23 @@ Geltungsbereich = global | Umgebung | Umgebungs-Tag | Stack (Name/Muster)
 5. Heartbeat (15 s), automatischer Reconnect mit Backoff, Puffern von Events während kurzer Ausfälle.
 6. Versionierung: Agent meldet Protokollversion; Server lehnt inkompatible Agenten mit klarer Meldung ab.
 
+**Umsetzung in M2:**
+
+- Pfade: `POST /agent/v1/enroll` (Token + CSR → Zertifikat, CA) und `GET /agent/v1/connect` (WebSocket).
+- Die WebSocket-Verbindung kann von einem Reverse-Proxy terminiert werden. Darin läuft ein eigener **TLS-1.3-Handshake
+  mit gegenseitiger Prüfung** gegen die interne CA, erst darüber yamux. Damit bleibt die Agent-Authentifizierung
+  Ende-zu-Ende, auch wenn der Proxy das äußere TLS beendet.
+- Statt eigener Stream-Typen spricht der Server über jeden Stream schlicht HTTP/1.1: Der Agent ist ein
+  **Docker-API-Reverse-Proxy mit Allowlist** (Methode + Pfad, API-Versionspräfix entfernt, `..` verboten) und bietet
+  zusätzlich `/_agent/info` und `/_agent/stats`. So nutzt der Server für entfernte Hosts denselben offiziellen
+  Docker-Client wie lokal; Logs, Exec (HTTP-Upgrade) und Stats funktionieren ohne Sonderwege.
+- In die Gegenrichtung öffnet der Agent Streams zum Server, derzeit für die **Zertifikatserneuerung** (30 Tage vor
+  Ablauf; Agent-Zertifikate gelten 90 Tage, das Server-Zertifikat 30 Tage und wird automatisch neu ausgestellt).
+- Der Server akzeptiert nur das **zuletzt ausgestellte Zertifikat** einer Umgebung (Seriennummer in der Datenbank).
+  Neu-Registrierung oder Löschen des Hosts widerruft damit alte Zertifikate sofort.
+- Die Registrierung prüft optional den CA-Fingerabdruck (`CON10ER_CA_FINGERPRINT`); der Befehl aus der Oberfläche
+  enthält ihn immer.
+
 ---
 
 ## 8. Datenmodell (Kern)

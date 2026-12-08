@@ -220,14 +220,14 @@ func TestAgentEnvironment(t *testing.T) {
 		if err != nil || !e.EnrollPending {
 			t.Fatalf("pending: %+v %v", e, err)
 		}
-		if _, err := db.ConsumeEnrollToken(ctx, "h1", now.Add(2*time.Minute)); err != ErrNotFound {
+		if _, err := db.ConsumeEnrollToken(ctx, "h1", now.Add(2*time.Minute)); !errors.Is(err, ErrNotFound) {
 			t.Fatalf("expired token accepted: %v", err)
 		}
 		got, err := db.ConsumeEnrollToken(ctx, "h1", now)
 		if err != nil || got.ID != "e1" {
 			t.Fatalf("consume: %+v %v", got, err)
 		}
-		if _, err := db.ConsumeEnrollToken(ctx, "h1", now); err != ErrNotFound {
+		if _, err := db.ConsumeEnrollToken(ctx, "h1", now); !errors.Is(err, ErrNotFound) {
 			t.Fatalf("token reused: %v", err)
 		}
 		if err := db.SetAgentCertificate(ctx, "e1", "abc", now.Add(time.Hour)); err != nil {

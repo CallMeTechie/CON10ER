@@ -280,4 +280,3 @@ func HashEnrollToken(t string) string {
 	s := sha256.Sum256([]byte(t))
 	return hex.EncodeToString(s[:])
 }
-

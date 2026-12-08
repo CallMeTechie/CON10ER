@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -32,14 +31,6 @@ type terminalInput struct {
 	Data string `json:"data,omitempty"`
 	Cols uint   `json:"cols,omitempty"`
 	Rows uint   `json:"rows,omitempty"`
-}
-
-func httpErrorOf(err error) *httpError {
-	var he *httpError
-	if errors.As(err, &he) {
-		return he
-	}
-	return nil
 }
 
 func parseSize(v string, def, maxV uint) uint {
@@ -135,11 +126,14 @@ func (h *handlers) execTerminal(w http.ResponseWriter, r *http.Request) {
 	h.audit(r.Context(), auditEntry{Action: "container.exec", ResourceType: "container", ResourceID: ct.ID, ResourceName: name,
 		EnvironmentID: env.ID, Outcome: "success", Details: map[string]any{"terminalSession": ts.ID, "command": ts.Command, "user": user, "recorded": rec != nil}})
 
-	var wg sync.WaitGroup
-	wg.Add(1)
+	// Reading from the WebSocket must not use ctx: cancelling a read closes
+	// the connection, and we still want to send a proper close frame.
+	readCtx, readCancel := context.WithCancel(context.Background())
+	defer readCancel()
+	outDone := make(chan struct{})
+	inDone := make(chan struct{})
 	go func() { // container → browser
-		defer wg.Done()
-		defer cancel()
+		defer close(outDone)
 		buf := make([]byte, 32<<10)
 		for {
 			n, err := att.Reader.Read(buf)
@@ -160,9 +154,9 @@ func (h *handlers) execTerminal(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 	go func() { // browser → container
-		defer cancel()
+		defer close(inDone)
 		for {
-			_, data, err := conn.Read(ctx)
+			_, data, err := conn.Read(readCtx)
 			if err != nil {
 				return
 			}
@@ -185,9 +179,14 @@ func (h *handlers) execTerminal(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}()
-	<-ctx.Done()
+	browserGone := false
+	select {
+	case <-outDone:
+	case <-inDone:
+		browserGone = true
+	}
 	att.Close()
-	wg.Wait()
+	<-outDone
 
 	ictx, icancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer icancel()
@@ -200,7 +199,9 @@ func (h *handlers) execTerminal(w http.ResponseWriter, r *http.Request) {
 	if code != nil {
 		reason = fmt.Sprintf("exit %d", *code)
 	}
-	_ = conn.Close(websocket.StatusNormalClosure, reason)
+	if !browserGone {
+		_ = conn.Close(websocket.StatusNormalClosure, reason)
+	}
 }
 
 // recording writes an asciicast v2 file.
@@ -315,4 +316,3 @@ func (h *handlers) GetTerminalRecording(ctx context.Context, req api.GetTerminal
 	}
 	return nil, errStatus(http.StatusNotFound, "not_found", "Aufzeichnung nicht gefunden")
 }
-
