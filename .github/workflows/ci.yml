@@ -42,6 +42,8 @@ jobs:
         uses: golangci/golangci-lint-action@v8
         with:
           version: latest
+      - name: Pull test image for Docker integration tests
+        run: docker pull busybox:1.37
       - name: Test
         env:
           CON10ER_TEST_POSTGRES_DSN: postgres://con10er:con10er@localhost:5432/con10er_test?sslmode=disable
