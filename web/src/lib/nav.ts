@@ -28,11 +28,11 @@ export interface NavItem {
 export const primaryNav: NavItem[] = [
 	{ label: m.nav_dashboard, href: '/', icon: LayoutDashboard },
 	{ label: m.nav_containers, href: '/containers', icon: Container, permission: 'container:read' },
-	{ label: m.nav_stacks, href: '/stacks', icon: Layers, milestone: 'M3' },
+	{ label: m.nav_stacks, href: '/stacks', icon: Layers, permission: 'stack:read' },
 	{ label: m.nav_hosts, href: '/hosts', icon: Server, permission: 'environment:read' },
-	{ label: m.nav_images, href: '/images', icon: Boxes, milestone: 'M3' },
-	{ label: m.nav_networks, href: '/networks', icon: Network, milestone: 'M3' },
-	{ label: m.nav_volumes, href: '/volumes', icon: HardDrive, milestone: 'M3' }
+	{ label: m.nav_images, href: '/images', icon: Boxes, permission: 'image:read' },
+	{ label: m.nav_networks, href: '/networks', icon: Network, permission: 'network:read' },
+	{ label: m.nav_volumes, href: '/volumes', icon: HardDrive, permission: 'volume:read' }
 ];
 
 export const secondaryNav: NavItem[] = [

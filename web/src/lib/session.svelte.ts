@@ -17,6 +17,16 @@ export type Permission =
 	| 'container:exec'
 	| 'environment:read'
 	| 'environment:manage'
+	| 'stack:read'
+	| 'stack:write'
+	| 'stack:deploy'
+	| 'stack:secrets.read'
+	| 'image:read'
+	| 'image:manage'
+	| 'network:read'
+	| 'network:manage'
+	| 'volume:read'
+	| 'volume:manage'
 	| 'audit:read'
 	| 'user:manage';
 

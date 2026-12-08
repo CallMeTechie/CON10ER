@@ -7,8 +7,18 @@
 	import { envKindLabel, envStatusLabel, envStatusTone } from '#lib/environments.ts';
 	import { formatBytes, m } from '#lib/i18n.ts';
 
-	let { env, stats, statsFailed }: { env: Environment; stats?: HostStats; statsFailed?: string } =
-		$props();
+	let {
+		env,
+		stats,
+		statsFailed,
+		stacks
+	}: {
+		env: Environment;
+		stats?: HostStats;
+		statsFailed?: string;
+		/** Number of managed stacks on the host, when known. */
+		stacks?: number;
+	} = $props();
 
 	const counts = $derived(env.containers);
 	const pct = (n: number) => (counts && counts.total > 0 ? (n / counts.total) * 100 : 0);
@@ -94,6 +104,21 @@
 				<div class="bg-brand-cyan" style="width:{pct(counts.paused)}%"></div>
 				<div class="bg-dot-neutral" style="width:{pct(counts.stopped)}%"></div>
 			</div>
+		</div>
+	{/if}
+
+	{#if stacks !== undefined}
+		<div class="flex flex-wrap items-baseline justify-between gap-2 border-t border-line-soft pt-4">
+			<span class="label-caps">
+				{m.nav_stacks()}
+				<span class="ml-1 font-display text-[15px] text-ink normal-case">{stacks}</span>
+			</span>
+			<a
+				href="/stacks?env={encodeURIComponent(env.id)}"
+				class="text-sm font-semibold text-brand-blue hover:underline"
+			>
+				{m.env_show_stacks()}
+			</a>
 		</div>
 	{/if}
 </article>

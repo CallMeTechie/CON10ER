@@ -1,0 +1,9 @@
+import { error } from '@sveltejs/kit';
+import { m } from '#lib/i18n.ts';
+import { session } from '#lib/session.svelte.ts';
+import type { PageLoad } from './$types';
+
+export const load: PageLoad = async ({ parent }) => {
+	await parent();
+	if (!session.can('volume:read')) error(403, m.volumes_forbidden());
+};
