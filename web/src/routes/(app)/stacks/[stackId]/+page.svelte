@@ -4,6 +4,7 @@
 	import {
 		ArrowDownToLine,
 		EllipsisVertical,
+		GitBranch,
 		Play,
 		PowerOff,
 		Rocket,
@@ -20,6 +21,7 @@
 	import Spinner from '#lib/components/Spinner.svelte';
 	import StackDeployPanel from '#lib/components/StackDeployPanel.svelte';
 	import StackEditorPanel from '#lib/components/StackEditorPanel.svelte';
+	import StackGitPanel from '#lib/components/StackGitPanel.svelte';
 	import StackHistoryPanel from '#lib/components/StackHistoryPanel.svelte';
 	import StackSecretsPanel from '#lib/components/StackSecretsPanel.svelte';
 	import StackServicesPanel from '#lib/components/StackServicesPanel.svelte';
@@ -36,6 +38,7 @@
 		type StackOperation
 	} from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
+	import { canInEnvironment, type StackGit } from '#lib/git.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { operationKindLabel, stackStatusLabel, stackStatusTone } from '#lib/stacks.ts';
@@ -53,6 +56,9 @@
 	let dirty = $state(false);
 	let acting = $state(false);
 	let editorPanel: StackEditorPanel | undefined = $state();
+	/** Git source: null when not connected, undefined until loaded (or without git:read). */
+	let git = $state<StackGit | null | undefined>();
+	let gitFailure = $state('');
 
 	const listHref = $derived(
 		stack ? `/stacks?env=${encodeURIComponent(stack.environmentId)}` : '/stacks'
@@ -72,6 +78,7 @@
 			if (!activeOp && s.busy && s.lastOperation?.status === 'running') {
 				activeOp = s.lastOperation;
 			}
+			await loadGit(s.environmentId);
 			if (!environment || environment.id !== s.environmentId) {
 				environment = (await call(api.GET('/environments')).catch(() => [])).find(
 					(e) => e.id === s.environmentId
@@ -83,6 +90,21 @@
 		}
 	}
 
+	async function loadGit(envId: string) {
+		if (!canInEnvironment('git:read', envId)) return;
+		// Not connected stacks are only re-checked while the Git tab is open.
+		if (git === null && tab !== 'git') return;
+		try {
+			git = await call(api.GET('/stacks/{stackId}/git', { params: { path: { stackId } } }));
+			gitFailure = '';
+		} catch (err) {
+			if (err instanceof ApiFailure && err.code === 'not_connected') {
+				git = null;
+				gitFailure = '';
+			} else gitFailure = errorMessage(err);
+		}
+	}
+
 	const refresh = usePolling(load, 5_000);
 
 	const canWrite = $derived(session.can('stack:write'));
@@ -90,16 +112,20 @@
 	const canReveal = $derived(session.can('stack:secrets.read'));
 	const running = $derived(activeOp?.status === 'running');
 	const busy = $derived(!!stack?.busy || running || acting);
+	const envId = $derived(stack?.environmentId ?? '');
+	const canGitRead = $derived(!!envId && canInEnvironment('git:read', envId));
+	const canGitManage = $derived(!!envId && canInEnvironment('git:manage', envId));
 
 	// Tabs
 	const tabs: TabItem[] = $derived([
 		{ id: 'editor', label: m.stack_tab_editor() },
 		{ id: 'deploy', label: m.stack_tab_deploy() },
+		...(canGitRead ? [{ id: 'git', label: m.git_tab() }] : []),
 		{ id: 'services', label: m.stack_tab_services() },
 		{ id: 'secrets', label: m.stack_tab_secrets() },
 		{ id: 'history', label: m.stack_tab_history() }
 	]);
-	const tabIdsList = ['editor', 'deploy', 'services', 'secrets', 'history'];
+	const tabIdsList = ['editor', 'deploy', 'git', 'services', 'secrets', 'history'];
 	const requestedTab = page.url.searchParams.get('tab');
 	let tab = $state(requestedTab && tabIdsList.includes(requestedTab) ? requestedTab : 'editor');
 
@@ -252,6 +278,17 @@
 				<div class="flex flex-wrap items-center gap-3">
 					<h1 class="font-display text-[28px] leading-tight font-bold break-all">{stack.name}</h1>
 					<StatusChip tone={stackStatusTone(stack.status)} label={stackStatusLabel(stack.status)} />
+					{#if git}
+						<button
+							type="button"
+							class="inline-flex items-center gap-1.5 rounded-full bg-chip-info px-2.5 py-1 text-[11px] font-semibold tracking-wide uppercase"
+							title={git.repoUrl}
+							onclick={() => showTab('git')}
+						>
+							<GitBranch class="size-3.5" aria-hidden="true" />{m.git_badge()}
+							<span class="sr-only">: {git.repoUrl}</span>
+						</button>
+					{/if}
 					{#if stack.draft.differsFromActive && stack.activeRevision != null}
 						<span
 							class="rounded-full bg-chip-warn px-2.5 py-1 text-[11px] font-semibold tracking-wide uppercase"
@@ -347,6 +384,8 @@
 				{canWrite}
 				visible={tab === 'editor'}
 				bind:dirty
+				{git}
+				onshowgit={() => showTab('git')}
 				onsaved={(draft) => {
 					if (stack) stack = { ...stack, draft };
 				}}
@@ -362,6 +401,22 @@
 					{busy}
 					{dirty}
 					onsave={() => editorPanel?.save()}
+					onstarted={started}
+				/>
+			</div>
+		{:else if tab === 'git' && canGitRead}
+			{@const ids = tabIds('st', 'git')}
+			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="-1">
+				<StackGitPanel
+					{stack}
+					{git}
+					failure={gitFailure}
+					canManage={canGitManage}
+					canManageGlobal={session.can('git:manage')}
+					{canDeploy}
+					{busy}
+					{dirty}
+					onchanged={refresh}
 					onstarted={started}
 				/>
 			</div>

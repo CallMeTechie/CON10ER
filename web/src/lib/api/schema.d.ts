@@ -907,6 +907,135 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/git-credentials': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Git credentials (secrets are never returned)
+		 * @description Needs `git:read` globally or `git:manage` (global or for an environment).
+		 */
+		get: operations['listGitCredentials'];
+		put?: never;
+		/** Create a credential (HTTPS token or SSH key); needs global `git:manage` */
+		post: operations['createGitCredential'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/git-credentials/{gitCredentialId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				gitCredentialId: components['parameters']['GitCredentialId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Delete a credential; fails with 409 `in_use` while stacks use it unless `force` */
+		delete: operations['deleteGitCredential'];
+		options?: never;
+		head?: never;
+		/** Rename a credential, replace its secret or pinned host keys; needs global `git:manage` */
+		patch: operations['updateGitCredential'];
+		trace?: never;
+	};
+	'/stacks/{stackId}/git': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		/** Git source and sync state of a stack (404 if not connected) */
+		get: operations['getStackGit'];
+		/**
+		 * Connect a stack to a Git repository or change the configuration
+		 * @description Needs `git:manage` for the environment. Attaching a credential, or changing the
+		 *     repository of a stack that uses one, needs `git:manage` globally. Repository hosts in
+		 *     private, loopback or link-local networks are refused (`private_host`) unless the server
+		 *     runs with `CON10ER_GIT_ALLOW_PRIVATE=true`. The draft is not changed: call
+		 *     `POST /stacks/{stackId}/git/sync` afterwards.
+		 */
+		put: operations['putStackGit'];
+		post?: never;
+		/** Disconnect a stack from Git (draft and revisions stay) */
+		delete: operations['deleteStackGit'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/git/sync': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Fetch the repository now and update the draft
+		 * @description Fetches the configured ref and writes compose file (and `.env`, if `envPath` is set)
+		 *     into the draft. If the draft was edited since the last sync (local changes), nothing is
+		 *     written and the call fails with 409 `local_changes` unless `force` is set. With
+		 *     `dryRun` only the fetched content is returned (for a diff).
+		 */
+		post: operations['syncStackGit'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/git/apply': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Sync and deploy in one step (needs `git:manage` and `stack:deploy`) */
+		post: operations['applyStackGit'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/git/webhook-secret': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Create or replace the webhook secret; the secret is shown only in this response */
+		post: operations['rotateStackGitWebhookSecret'];
+		/** Remove the webhook secret (the webhook endpoint then answers 404) */
+		delete: operations['deleteStackGitWebhookSecret'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/environments/{envId}/images': {
 		parameters: {
 			query?: never;
@@ -1841,6 +1970,141 @@ export interface components {
 			name: string;
 			value: string;
 		};
+		/** @enum {string} */
+		GitCredentialKind: 'https' | 'ssh';
+		GitCredential: {
+			id: string;
+			name: string;
+			kind: components['schemas']['GitCredentialKind'];
+			username?: string;
+			hasSecret: boolean;
+			/** @description SSH public key (authorized_keys format), to register as deploy key */
+			publicKey?: string;
+			/** @description SHA256 fingerprint of the SSH public key */
+			fingerprint?: string;
+			/** @description Pinned SSH host keys; without them any host key is accepted */
+			knownHosts?: string;
+			/** @description Number of stacks using the credential */
+			usedBy: number;
+			createdBy: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			updatedAt: string;
+		};
+		CreateGitCredentialRequest: {
+			name: string;
+			kind: components['schemas']['GitCredentialKind'];
+			/** @description HTTPS: user name (default: git); SSH: login (default: git) */
+			username?: string;
+			/** @description HTTPS: token or password; SSH: private key (PEM/OpenSSH, without passphrase). Write-only. */
+			secret?: string;
+			/** @description SSH only: generate an Ed25519 key pair instead of passing `secret` */
+			generateKey?: boolean;
+			/** @description SSH only: host keys to pin (known_hosts or authorized_keys lines) */
+			knownHosts?: string;
+		};
+		UpdateGitCredentialRequest: {
+			name?: string;
+			username?: string;
+			/** @description New token, password or private key (write-only) */
+			secret?: string;
+			/** @description SSH only: replace the key with a newly generated Ed25519 key pair */
+			generateKey?: boolean;
+			knownHosts?: string;
+		};
+		StackGit: {
+			repoUrl: string;
+			/** @description Branch or tag; empty means the default branch */
+			ref?: string;
+			composePath: string;
+			/** @description Path of a .env file in the repository; empty keeps the .env of the draft */
+			envPath?: string;
+			credentialId?: string;
+			credentialName?: string;
+			autoDeploy: boolean;
+			/** @description 0 disables polling */
+			pollIntervalSeconds: number;
+			webhookConfigured: boolean;
+			webhookUrl: string;
+			/** @description Last commit seen on the remote */
+			lastCommit?: string;
+			lastCommitMessage?: string;
+			/** Format: date-time */
+			lastCheckedAt?: string;
+			lastError?: string;
+			/** @description Fetched commit that was not written into the draft because of local changes */
+			pendingCommit?: string;
+			/** @description Commit the draft was last written from */
+			syncedCommit?: string;
+			/** @description Commit of the last deploy started from Git */
+			deployedCommit?: string;
+			/** @description The draft was edited since the last sync */
+			localChanges: boolean;
+			/** Format: date-time */
+			updatedAt: string;
+			updatedBy?: string;
+		};
+		PutStackGitRequest: {
+			/** @description https://…, ssh://… or git@host:path */
+			repoUrl: string;
+			ref?: string;
+			/** @default compose.yaml */
+			composePath: string;
+			envPath?: string;
+			/** @description Empty or missing for public repositories */
+			credentialId?: string;
+			/** @default false */
+			autoDeploy: boolean;
+			/**
+			 * @description 0 disables polling, otherwise at least 60
+			 * @default 0
+			 */
+			pollIntervalSeconds: number;
+		};
+		GitSyncRequest: {
+			/** @description Overwrite local changes of the draft */
+			force?: boolean;
+			/** @description Only fetch and return the content */
+			dryRun?: boolean;
+		};
+		GitSyncResult: {
+			commit: string;
+			message?: string;
+			author?: string;
+			/** Format: date-time */
+			committedAt?: string;
+			/** @description The fetched content differs from the draft before the sync */
+			changed: boolean;
+			/** @description The draft was written */
+			updated: boolean;
+			/** @description The draft had been edited since the last sync */
+			localChanges: boolean;
+			/** @description Fetched compose file */
+			compose: string;
+			/** @description Fetched .env (only with envPath) */
+			env?: string;
+			/** @description Draft before the sync */
+			previousCompose: string;
+			previousEnv?: string;
+			draftVersion: number;
+		};
+		GitApplyRequest: {
+			/** @description Overwrite local changes of the draft */
+			force?: boolean;
+			/** @description Pull images before starting */
+			pull?: boolean;
+		};
+		GitApplyResult: {
+			sync: components['schemas']['GitSyncResult'];
+			operation: components['schemas']['StackOperation'];
+		};
+		GitWebhookSecret: {
+			/** @description Shown only once */
+			secret: string;
+			/** @description Webhook URL to enter at the Git host */
+			url: string;
+		};
 		ImageSummary: {
 			id: string;
 			tags: string[];
@@ -1992,10 +2256,10 @@ export interface components {
 			/** Format: date-time */
 			at: string;
 			/**
-			 * @description token: a user acting with an API token; service: a service account
+			 * @description token: a user acting with an API token; service: a service account; webhook: a Git webhook delivery
 			 * @enum {string}
 			 */
-			actorType: 'user' | 'system' | 'anonymous' | 'token' | 'service';
+			actorType: 'user' | 'system' | 'anonymous' | 'token' | 'service' | 'webhook';
 			actorId?: string;
 			actorName: string;
 			sourceIp?: string;
@@ -2181,6 +2445,7 @@ export interface components {
 		RoleName: string;
 		GroupId: string;
 		StackId: string;
+		GitCredentialId: string;
 	};
 	requestBodies: never;
 	headers: never;
@@ -3613,6 +3878,260 @@ export interface operations {
 				content: {
 					'application/json': components['schemas']['SecretValue'];
 				};
+			};
+		};
+	};
+	listGitCredentials: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Credentials */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GitCredential'][];
+				};
+			};
+		};
+	};
+	createGitCredential: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateGitCredentialRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GitCredential'];
+				};
+			};
+		};
+	};
+	deleteGitCredential: {
+		parameters: {
+			query?: {
+				force?: boolean;
+			};
+			header?: never;
+			path: {
+				gitCredentialId: components['parameters']['GitCredentialId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	updateGitCredential: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				gitCredentialId: components['parameters']['GitCredentialId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['UpdateGitCredentialRequest'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GitCredential'];
+				};
+			};
+		};
+	};
+	getStackGit: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Git source */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackGit'];
+				};
+			};
+		};
+	};
+	putStackGit: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['PutStackGitRequest'];
+			};
+		};
+		responses: {
+			/** @description Saved */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackGit'];
+				};
+			};
+		};
+	};
+	deleteStackGit: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Disconnected */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	syncStackGit: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['GitSyncRequest'];
+			};
+		};
+		responses: {
+			/** @description Result */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GitSyncResult'];
+				};
+			};
+		};
+	};
+	applyStackGit: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['GitApplyRequest'];
+			};
+		};
+		responses: {
+			/** @description Synced, deploy started */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GitApplyResult'];
+				};
+			};
+		};
+	};
+	rotateStackGitWebhookSecret: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description New secret and webhook URL */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GitWebhookSecret'];
+				};
+			};
+		};
+	};
+	deleteStackGitWebhookSecret: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronDown, ChevronRight, ShieldCheck } from '@lucide/svelte';
+	import { ChevronDown, ChevronRight, ShieldCheck, Webhook } from '@lucide/svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
@@ -136,6 +136,7 @@
 	function actor(e: AuditEvent): string {
 		if (e.actorType === 'system') return e.actorName || m.audit_actor_system();
 		if (e.actorType === 'anonymous') return e.actorName || m.audit_actor_anonymous();
+		if (e.actorType === 'webhook') return m.git_audit_actor_webhook();
 		return e.actorName;
 	}
 
@@ -281,6 +282,12 @@
 										<time datetime={e.at}>{formatDateTime(e.at)}</time>
 									</td>
 									<td>
+										{#if e.actorType === 'webhook'}
+											<Webhook
+												class="mr-1 inline size-3.5 align-[-2px] text-ink-muted"
+												aria-hidden="true"
+											/>
+										{/if}
 										{actor(e)}
 										{#if e.sourceIp}<span class="block text-xs text-ink-faint">
 												{e.sourceIp}

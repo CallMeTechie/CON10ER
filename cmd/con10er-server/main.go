@@ -163,6 +163,10 @@ func run(cfg config.Server, log *slog.Logger) error {
 			Compose:    runner,
 			Secrets:    box,
 			SocketDir:  socketDir,
+
+			Background:      ctx,
+			GitPolling:      cfg.GitPolling,
+			GitAllowPrivate: cfg.GitAllowPrivate,
 		}),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,

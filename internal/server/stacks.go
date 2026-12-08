@@ -477,9 +477,8 @@ func (h *handlers) PlanStack(ctx context.Context, req api.PlanStackRequestObject
 func (h *handlers) startOperation(ctx context.Context, s store.Stack, kind string, rev *int64,
 	fn func(ctx context.Context, log *liveOp) (*int64, error),
 ) (api.StackOperation, error) {
-	p, _ := principalFrom(ctx)
 	op := store.StackOperation{ID: uuid.NewString(), StackID: s.ID, Kind: kind, Status: "running", Revision: rev,
-		StartedAt: time.Now(), StartedBy: p.User.Username}
+		StartedAt: time.Now(), StartedBy: actorName(ctx)}
 	live, ok := h.ops.start(s.ID, op.ID)
 	if !ok {
 		return api.StackOperation{}, errStatus(http.StatusConflict, "busy", "Für diesen Stack läuft bereits ein Vorgang")
@@ -518,8 +517,7 @@ func (h *handlers) startOperation(ctx context.Context, s store.Stack, kind strin
 }
 
 func (h *handlers) DeployStack(ctx context.Context, req api.DeployStackRequestObject) (api.DeployStackResponseObject, error) {
-	p, err := require(ctx, "")
-	if err != nil {
+	if _, err := require(ctx, ""); err != nil {
 		return nil, err
 	}
 	if h.opts.Compose == nil {
@@ -529,41 +527,63 @@ func (h *handlers) DeployStack(ctx context.Context, req api.DeployStackRequestOb
 	if err != nil {
 		return nil, err
 	}
-	host, err := h.dockerHostFor(e)
-	if err != nil {
-		return nil, err
-	}
-	sec, _, err := h.stackSecrets(ctx, s.ID)
-	if err != nil {
-		return nil, err
-	}
-	kind, content, env, comment := "deploy", s.DraftCompose, s.DraftEnv, strings.TrimSpace(deref(req.Body.Comment))
-	var fromRev *int64
+	d := deployment{kind: "deploy", compose: s.DraftCompose, env: s.DraftEnv, comment: strings.TrimSpace(deref(req.Body.Comment)),
+		pull: deref(req.Body.Pull)}
 	if req.Body.Revision != nil {
 		r, err := h.opts.Store.GetStackRevision(ctx, s.ID, int64(*req.Body.Revision))
 		if err != nil {
 			return nil, errStatus(http.StatusNotFound, "not_found", "Revision nicht gefunden")
 		}
-		kind, content, env, fromRev = "rollback", r.Compose, r.Env, &r.Revision
-		if comment == "" {
-			comment = fmt.Sprintf("Rollback auf Revision %d", r.Revision)
+		d.kind, d.compose, d.env, d.fromRev = "rollback", r.Compose, r.Env, &r.Revision
+		if d.comment == "" {
+			d.comment = fmt.Sprintf("Rollback auf Revision %d", r.Revision)
 		}
 	}
-	v, err := h.opts.Compose.Validate(ctx, compose.Project{Name: s.Name, Compose: content, Env: env, Secrets: sec})
+	op, err := h.deploy(ctx, s, e, d)
 	if err != nil {
 		return nil, err
+	}
+	return api.DeployStack202JSONResponse(op), nil
+}
+
+// deployment describes what deploy runs.
+type deployment struct {
+	kind         string // deploy or rollback
+	compose, env string
+	comment      string
+	pull         bool
+	fromRev      *int64 // rollback: the draft is reset to this content
+}
+
+// deploy validates the content and starts "docker compose up" as a stack
+// operation. The author is the principal or actor of ctx.
+func (h *handlers) deploy(ctx context.Context, s store.Stack, e store.Environment, d deployment) (api.StackOperation, error) {
+	if h.opts.Compose == nil {
+		return api.StackOperation{}, errComposeMissing
+	}
+	host, err := h.dockerHostFor(e)
+	if err != nil {
+		return api.StackOperation{}, err
+	}
+	sec, _, err := h.stackSecrets(ctx, s.ID)
+	if err != nil {
+		return api.StackOperation{}, err
+	}
+	v, err := h.opts.Compose.Validate(ctx, compose.Project{Name: s.Name, Compose: d.compose, Env: d.env, Secrets: sec})
+	if err != nil {
+		return api.StackOperation{}, err
 	}
 	if !v.Valid {
 		msg := "Die Compose-Datei ist ungültig"
 		if len(v.Issues) > 0 {
 			msg += ": " + v.Issues[0].Message
 		}
-		return nil, errStatus(http.StatusUnprocessableEntity, "invalid_compose", msg)
+		return api.StackOperation{}, errStatus(http.StatusUnprocessableEntity, "invalid_compose", msg)
 	}
-	pull := deref(req.Body.Pull)
-	op, err := h.startOperation(ctx, s, kind, nil, func(bctx context.Context, log *liveOp) (*int64, error) {
-		proj := compose.Project{Name: s.Name, Compose: content, Env: env, Secrets: sec}
-		if pull {
+	by := actorName(ctx)
+	return h.startOperation(ctx, s, d.kind, nil, func(bctx context.Context, log *liveOp) (*int64, error) {
+		proj := compose.Project{Name: s.Name, Compose: d.compose, Env: d.env, Secrets: sec}
+		if d.pull {
 			_, _ = fmt.Fprintln(log, "$ docker compose pull")
 			if err := h.opts.Compose.Run(bctx, host, proj, log, "pull"); err != nil {
 				return nil, err
@@ -573,25 +593,21 @@ func (h *handlers) DeployStack(ctx context.Context, req api.DeployStackRequestOb
 		if err := h.opts.Compose.Run(bctx, host, proj, log, "up", "-d", "--remove-orphans"); err != nil {
 			return nil, err
 		}
-		rev, err := h.opts.Store.AddStackRevision(bctx, store.StackRevision{StackID: s.ID, Compose: content, Env: env,
-			Comment: comment, CreatedAt: time.Now(), CreatedBy: p.User.Username})
+		rev, err := h.opts.Store.AddStackRevision(bctx, store.StackRevision{StackID: s.ID, Compose: d.compose, Env: d.env,
+			Comment: d.comment, CreatedAt: time.Now(), CreatedBy: by})
 		if err != nil {
 			return nil, err
 		}
-		if fromRev != nil {
+		if d.fromRev != nil {
 			// The editor should show what is running now.
 			cur, err := h.opts.Store.GetStack(bctx, s.ID)
 			if err == nil {
-				_, _ = h.opts.Store.SaveStackDraft(bctx, s.ID, content, env, cur.DraftVersion, p.User.Username, time.Now())
+				_, _ = h.opts.Store.SaveStackDraft(bctx, s.ID, d.compose, d.env, cur.DraftVersion, by, time.Now())
 			}
 		}
 		_, _ = fmt.Fprintf(log, "\nRevision %d ist aktiv.\n", rev)
 		return &rev, nil
 	})
-	if err != nil {
-		return nil, err
-	}
-	return api.DeployStack202JSONResponse(op), nil
 }
 
 // activeProject returns the content compose commands should use.

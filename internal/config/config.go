@@ -80,6 +80,11 @@ type Server struct {
 	// SecretKey (base64, 32 bytes) encrypts stack secrets (CON10ER_SECRET_KEY);
 	// empty means <DataDir>/secret.key, created on first start.
 	SecretKey string `json:"-"`
+	// GitAllowPrivate permits Git repositories on hosts in private, loopback
+	// or link-local networks (CON10ER_GIT_ALLOW_PRIVATE, default false).
+	GitAllowPrivate bool
+	// GitPolling enables the Git poller (CON10ER_GIT_POLLING, default true).
+	GitPolling bool
 }
 
 // LoadServer reads the server configuration from the environment.
@@ -121,6 +126,12 @@ func loadServer(getenv func(string) string) (Server, error) {
 	}
 	if c.TerminalRecording, err = strconv.ParseBool(get("CON10ER_TERMINAL_RECORDING", "true")); err != nil {
 		errs = append(errs, fmt.Errorf("CON10ER_TERMINAL_RECORDING: %w", err))
+	}
+	if c.GitAllowPrivate, err = strconv.ParseBool(get("CON10ER_GIT_ALLOW_PRIVATE", "false")); err != nil {
+		errs = append(errs, fmt.Errorf("CON10ER_GIT_ALLOW_PRIVATE: %w", err))
+	}
+	if c.GitPolling, err = strconv.ParseBool(get("CON10ER_GIT_POLLING", "true")); err != nil {
+		errs = append(errs, fmt.Errorf("CON10ER_GIT_POLLING: %w", err))
 	}
 	if c.PublicURL != "" && !strings.HasPrefix(c.PublicURL, "https://") && !strings.HasPrefix(c.PublicURL, "http://") {
 		errs = append(errs, fmt.Errorf("CON10ER_PUBLIC_URL: must start with http:// or https://"))

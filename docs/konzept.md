@@ -176,6 +176,41 @@ Stack-Ebene (globale/Host-Ebene folgt); Builds (`build:`) werden nicht unterstü
 - Webhook-Endpunkte mit pro-Stack-Secret, Signaturprüfung, Replay-Schutz, Rate-Limit.
 - Git-Fehler, Merge-Konflikte und fehlgeschlagene Deploys → Benachrichtigung + Audit.
 
+**Umsetzung in M5 (Backend):**
+
+- Datenmodell: `git_credentials` (HTTPS-Token/Passwort oder SSH-Schlüssel, AES-256-GCM-verschlüsselt mit dem
+  Server-Schlüssel, öffentlicher Schlüssel und gepinnte Host-Schlüssel im Klartext) und `stack_git` (eine Git-Quelle
+  pro Stack mit Ref, Pfaden, Auto-Deploy, Polling-Intervall, verschlüsseltem Webhook-Secret und Sync-Zustand:
+  zuletzt gesehener, übernommener, deployter und wegen lokaler Änderungen zurückgehaltener Commit). Statt
+  `git_repositories`/`webhooks` als eigene Tabellen gehört die Quelle zum Stack; ein Repository für mehrere Stacks
+  wird pro Stack eingetragen.
+- Abruf mit go-git: flacher Klon in den Speicher, nur Compose-Datei und optional `.env` (je max. 512 KiB); Polling
+  fragt erst nur die Refs ab (wie `git ls-remote`) und lädt nur bei neuem Commit. SSH-Host-Schlüssel lassen sich
+  pinnen; ohne Pin wird jeder akzeptiert (Hinweis in der Oberfläche nötig). Schlüssel mit Passphrase werden nicht
+  unterstützt; SSH-Schlüssel kann der Server erzeugen (Ed25519).
+- **Lokale Abweichung:** Der Server merkt sich SHA-256 von Compose-Datei und `.env` des Entwurfs nach jedem Abgleich.
+  Weicht der Entwurf davon ab, überschreibt ein Abgleich ihn nicht (409 `local_changes`, automatische Auslöser
+  vermerken `pendingCommit` und einen Fehlertext); erst `force` überschreibt. Zurückschreiben als Commit/PR folgt
+  später. Die `.env` zählt nur, wenn sie aus dem Repository kommt (`envPath`); sonst bleibt sie lokal. Stack-Secrets
+  wirken unverändert als `${NAME}`.
+- **Freigabe:** Webhooks und Polling aktualisieren den Entwurf; deployt wird automatisch nur mit `autoDeploy`, sonst
+  bleibt es beim Hinweis „Entwurf weicht von aktiver Revision ab“ und einer bewussten Freigabe (Deploy bzw.
+  `POST …/git/apply`). Ein Auto-Deploy wird pro Commit einmal gestartet; scheitert er vor dem Start (z. B. ungültige
+  Compose-Datei, Stack belegt), versucht der Poller es beim nächsten fälligen Abruf erneut.
+- **Webhooks** unter `/hooks/git/{stackId}` außerhalb von `/api/v1` (keine Sitzung, kein CSRF-Schutz nötig):
+  Signaturprüfung (GitHub, Gitea/Forgejo, GitLab, generisch mit Zeitstempel), Replay-Schutz über die Delivery-ID
+  (24 h, im Speicher), Rate-Limit global und pro Stack, Antwort sofort mit 202, Arbeit im Hintergrund – pro Stack
+  läuft höchstens ein Git-Auftrag, weitere Zustellungen werden zu einem Nachlauf zusammengefasst. Unbekannte Stacks
+  und Stacks ohne Secret antworten gleich (404, mit einer Prüfung gegen ein Zufalls-Secret).
+- **SSRF:** Repository-Hosts, die auf private, Loopback-, Link-Local- oder CGNAT-Adressen auflösen, werden bei der
+  Konfiguration und vor jedem Abruf abgelehnt (`CON10ER_GIT_ALLOW_PRIVATE=true` erlaubt sie). Die Prüfung geschieht
+  vor dem Verbindungsaufbau; DNS-Rebinding zwischen Prüfung und Verbindung ist damit nicht ausgeschlossen (folgt mit
+  dem gemeinsamen Netzwerkschutz).
+- Berechtigungen `git:read` und `git:manage` (Geltungsbereich Umgebung); Zugangsdaten verwalten und einem Stack
+  zuweisen nur mit globalem `git:manage`. Vorhandene vordefinierte Rollen erhalten die neuen Rechte per Migration.
+- Noch offen: Benachrichtigungen (folgen mit dem Benachrichtigungs-Meilenstein), Oberfläche, Zurückschreiben von
+  Editor-Änderungen als Commit/PR, mehrere Compose-Dateien pro Stack.
+
 ### 4.5 Datei- & Volume-Browser
 
 - **Container-Dateien:** über Docker-Archive-API (`GET/PUT /containers/{id}/archive`) – kein Eingriff in den Container nötig.
@@ -378,7 +413,7 @@ Geltungsbereich = global | Umgebung | Umgebungs-Tag | Stack (Name/Muster)
 | **Deployer** | Stacks bearbeiten und deployen im zugewiesenen Bereich; kein Terminal |
 | **Betrachter** | Nur lesen, keine Secrets, keine Logs-Downloads |
 | **Auditor** | Audit-Log und Scan-Ergebnisse lesen und exportieren, Terminal-Aufzeichnungen abspielen |
-| **Assistent** (Vorlage) | Wie Operator, ohne Terminal und Secret-Werte; gedacht für Dienstkonten von KI-Assistenten |
+| **Assistent** (Vorlage) | Wie Operator, ohne Terminal, Secret-Werte und Git-Verwaltung; gedacht für Dienstkonten von KI-Assistenten |
 
 ### Beispielhafte Berechtigungen
 
@@ -448,7 +483,7 @@ Geltungsbereich = global | Umgebung | Umgebungs-Tag | Stack (Name/Muster)
 | `identity_providers` | OIDC-/LDAP-Konfiguration |
 | `environments`, `agent_certs` | Hosts, Agent-Zertifikate, Labels |
 | `stacks`, `stack_revisions`, `stack_variables` | Stack-Definition, Versionen, Variablen/Secrets |
-| `git_repositories`, `git_credentials`, `webhooks` | Git-Quellen und Webhook-Konfiguration |
+| `git_credentials`, `stack_git` | Git-Zugangsdaten, Git-Quelle und Webhook-Secret pro Stack (M5; ursprünglich `git_repositories`, `webhooks`) |
 | `deployments` | Deploy-Läufe mit Status, Log, Revision |
 | `backup_repositories`, `backup_policies`, `backup_runs`, `backup_snapshots` | restic-Ziele, Richtlinien, Läufe |
 | `scan_runs`, `vulnerabilities` | Scans und normalisierte Befunde |
