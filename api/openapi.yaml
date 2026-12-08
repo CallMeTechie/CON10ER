@@ -1,19 +1,39 @@
 openapi: 3.0.3
 info:
   title: CON10ER API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
+
+    Authentication uses a session cookie (`con10er_session`) set by `POST /auth/login`.
+    State-changing requests from browsers are checked for cross-origin use.
+
+    Live log streaming is a WebSocket endpoint outside this description:
+    `GET /api/v1/environments/{envId}/containers/{containerId}/logs/stream?tail=200&timestamps=true`
+    sends one text message per log line as JSON `{"stream":"stdout|stderr","line":"..."}`.
 servers:
   - url: /api/v1
 tags:
   - name: system
     description: Server status and metadata
+  - name: auth
+    description: Sign-in, sessions and the current user
+  - name: users
+    description: Local user management
+  - name: environments
+    description: Docker hosts
+  - name: containers
+    description: Containers on a Docker host
+  - name: audit
+    description: Audit log
+security:
+  - sessionCookie: []
 paths:
   /system/info:
     get:
       operationId: getSystemInfo
       tags: [system]
+      security: []
       summary: Server version and runtime information
       responses:
         "200":
@@ -28,6 +48,7 @@ paths:
     get:
       operationId: getSystemHealth
       tags: [system]
+      security: []
       summary: Health of the server and its dependencies
       responses:
         "200":
@@ -42,7 +63,406 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Health"
+  /auth/status:
+    get:
+      operationId: getAuthStatus
+      tags: [auth]
+      security: []
+      summary: Whether initial setup is required and whether the caller is signed in
+      responses:
+        "200":
+          description: Status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthStatus"
+  /auth/setup:
+    post:
+      operationId: setup
+      tags: [auth]
+      security: []
+      summary: Create the first administrator (only while no user exists)
+      description: |
+        Requires the one-time setup token that the server writes to its log on start
+        while no user exists.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetupRequest"
+      responses:
+        "201":
+          description: Administrator created and signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      security: []
+      summary: Sign in with username and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Signed in; the session cookie is set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: End the current session
+      responses:
+        "204":
+          description: Signed out
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: The signed-in user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+  /auth/me/password:
+    put:
+      operationId: changeOwnPassword
+      tags: [auth]
+      summary: Change the own password; ends all other sessions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+      responses:
+        "204":
+          description: Password changed
+  /auth/sessions:
+    get:
+      operationId: listOwnSessions
+      tags: [auth]
+      summary: Active sessions of the signed-in user
+      responses:
+        "200":
+          description: Sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Session"
+  /auth/sessions/{sessionId}:
+    delete:
+      operationId: revokeOwnSession
+      tags: [auth]
+      summary: End one of the own sessions
+      parameters:
+        - $ref: "#/components/parameters/SessionId"
+      responses:
+        "204":
+          description: Session ended
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: All local users
+      responses:
+        "200":
+          description: Users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create a local user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+  /users/{userId}:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: One user
+      responses:
+        "200":
+          description: User
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    patch:
+      operationId: updateUser
+      tags: [users]
+      summary: Change role, display name, status or password of a user
+      description: Disabling a user or setting a new password ends all of the user's sessions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRequest"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    delete:
+      operationId: deleteUser
+      tags: [users]
+      summary: Delete a user
+      responses:
+        "204":
+          description: Deleted
+  /environments:
+    get:
+      operationId: listEnvironments
+      tags: [environments]
+      summary: Docker hosts with their current status
+      responses:
+        "200":
+          description: Environments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Environment"
+  /environments/{envId}:
+    get:
+      operationId: getEnvironment
+      tags: [environments]
+      summary: One Docker host
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Environment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Environment"
+  /environments/{envId}/containers:
+    get:
+      operationId: listContainers
+      tags: [containers]
+      summary: Containers on a host
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - name: all
+          in: query
+          description: Include stopped containers
+          schema:
+            type: boolean
+            default: true
+      responses:
+        "200":
+          description: Containers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ContainerSummary"
+  /environments/{envId}/containers/{containerId}:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+      - $ref: "#/components/parameters/ContainerId"
+    get:
+      operationId: getContainer
+      tags: [containers]
+      summary: Details of a container
+      responses:
+        "200":
+          description: Container
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContainerDetail"
+    delete:
+      operationId: removeContainer
+      tags: [containers]
+      summary: Remove a container
+      parameters:
+        - name: force
+          in: query
+          description: Stop a running container before removing it
+          schema:
+            type: boolean
+            default: false
+        - name: volumes
+          in: query
+          description: Also remove anonymous volumes of the container
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "204":
+          description: Removed
+  /environments/{envId}/containers/{containerId}/actions/{action}:
+    post:
+      operationId: containerAction
+      tags: [containers]
+      summary: Start, stop, restart, kill, pause or unpause a container
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/ContainerId"
+        - name: action
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/ContainerAction"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContainerActionRequest"
+      responses:
+        "204":
+          description: Done
+  /environments/{envId}/containers/{containerId}/logs:
+    get:
+      operationId: getContainerLogs
+      tags: [containers]
+      summary: Download container logs as plain text
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/ContainerId"
+        - name: tail
+          in: query
+          description: Number of lines from the end, or "all"
+          schema:
+            type: string
+            default: "1000"
+        - name: since
+          in: query
+          description: Only lines after this time (RFC 3339 or Unix seconds)
+          schema:
+            type: string
+        - name: timestamps
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Log text
+          content:
+            text/plain:
+              schema:
+                type: string
+  /audit:
+    get:
+      operationId: listAuditEvents
+      tags: [audit]
+      summary: Audit events, newest first
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+        - name: before
+          in: query
+          description: Only events with a sequence number below this (for paging)
+          schema:
+            type: integer
+            format: int64
+        - name: action
+          in: query
+          description: Only events whose action starts with this text
+          schema:
+            type: string
+        - name: actor
+          in: query
+          description: Only events of this actor name
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditPage"
+  /audit/verify:
+    get:
+      operationId: verifyAuditLog
+      tags: [audit]
+      summary: Check the hash chain of the audit log
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditVerification"
 components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: con10er_session
+  parameters:
+    EnvId:
+      name: envId
+      in: path
+      required: true
+      schema:
+        type: string
+    ContainerId:
+      name: containerId
+      in: path
+      required: true
+      description: Container ID or name
+      schema:
+        type: string
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema:
+        type: string
   responses:
     Error:
       description: Error
@@ -107,4 +527,380 @@ components:
         message:
           type: string
         requestId:
+          type: string
+    AuthStatus:
+      type: object
+      required: [setupRequired, authenticated]
+      properties:
+        setupRequired:
+          type: boolean
+        authenticated:
+          type: boolean
+    SetupRequest:
+      type: object
+      required: [setupToken, username, password]
+      properties:
+        setupToken:
+          type: string
+        username:
+          type: string
+        displayName:
+          type: string
+        password:
+          type: string
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+    Role:
+      type: string
+      description: Built-in role. Fine-grained roles and scopes follow with full RBAC.
+      enum: [administrator, operator, viewer, auditor]
+    User:
+      type: object
+      required: [id, username, displayName, role, disabled, createdAt]
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        displayName:
+          type: string
+        role:
+          $ref: "#/components/schemas/Role"
+        disabled:
+          type: boolean
+        lastLoginAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+    Me:
+      type: object
+      required: [user, permissions]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        permissions:
+          type: array
+          items:
+            type: string
+          example: [container:read, container:logs]
+    CreateUserRequest:
+      type: object
+      required: [username, password, role]
+      properties:
+        username:
+          type: string
+        displayName:
+          type: string
+        password:
+          type: string
+        role:
+          $ref: "#/components/schemas/Role"
+    UpdateUserRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+        role:
+          $ref: "#/components/schemas/Role"
+        disabled:
+          type: boolean
+        password:
+          type: string
+    Session:
+      type: object
+      required: [id, createdAt, lastSeenAt, expiresAt, current]
+      properties:
+        id:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastSeenAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        ip:
+          type: string
+        userAgent:
+          type: string
+        current:
+          type: boolean
+    Environment:
+      type: object
+      required: [id, name, kind, status]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        kind:
+          type: string
+          enum: [local]
+        status:
+          type: string
+          enum: [online, offline]
+        statusMessage:
+          type: string
+        dockerVersion:
+          type: string
+        apiVersion:
+          type: string
+        os:
+          type: string
+        architecture:
+          type: string
+        cpus:
+          type: integer
+        memoryBytes:
+          type: integer
+          format: int64
+        containers:
+          $ref: "#/components/schemas/ContainerCounts"
+    ContainerCounts:
+      type: object
+      required: [total, running, paused, stopped]
+      properties:
+        total:
+          type: integer
+        running:
+          type: integer
+        paused:
+          type: integer
+        stopped:
+          type: integer
+    ContainerState:
+      type: string
+      enum: [created, running, paused, restarting, removing, exited, dead]
+    ContainerHealth:
+      type: string
+      enum: [none, starting, healthy, unhealthy]
+    PortMapping:
+      type: object
+      required: [privatePort, type]
+      properties:
+        ip:
+          type: string
+        privatePort:
+          type: integer
+        publicPort:
+          type: integer
+        type:
+          type: string
+    ContainerSummary:
+      type: object
+      required: [id, name, image, state, status, health, createdAt, ports, labels, protected]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        image:
+          type: string
+        state:
+          $ref: "#/components/schemas/ContainerState"
+        status:
+          type: string
+          description: Human-readable status from Docker, e.g. "Up 3 hours"
+        health:
+          $ref: "#/components/schemas/ContainerHealth"
+        createdAt:
+          type: string
+          format: date-time
+        ports:
+          type: array
+          items:
+            $ref: "#/components/schemas/PortMapping"
+        stack:
+          type: string
+          description: Compose project the container belongs to
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+        protected:
+          type: boolean
+          description: Part of CON10ER itself; stopping and removing are refused
+    Mount:
+      type: object
+      required: [type, destination, readOnly]
+      properties:
+        type:
+          type: string
+        name:
+          type: string
+        source:
+          type: string
+        destination:
+          type: string
+        readOnly:
+          type: boolean
+    NetworkAttachment:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        ipAddress:
+          type: string
+        gateway:
+          type: string
+        macAddress:
+          type: string
+    EnvVar:
+      type: object
+      required: [name, value, masked]
+      properties:
+        name:
+          type: string
+        value:
+          type: string
+        masked:
+          type: boolean
+          description: The value looks secret and is not shown
+    ContainerDetail:
+      allOf:
+        - $ref: "#/components/schemas/ContainerSummary"
+        - type: object
+          required: [command, env, mounts, networks, restartPolicy, restartCount, tty]
+          properties:
+            command:
+              type: array
+              items:
+                type: string
+            entrypoint:
+              type: array
+              items:
+                type: string
+            workingDir:
+              type: string
+            user:
+              type: string
+            hostname:
+              type: string
+            env:
+              type: array
+              items:
+                $ref: "#/components/schemas/EnvVar"
+            mounts:
+              type: array
+              items:
+                $ref: "#/components/schemas/Mount"
+            networks:
+              type: array
+              items:
+                $ref: "#/components/schemas/NetworkAttachment"
+            restartPolicy:
+              type: string
+            restartCount:
+              type: integer
+            startedAt:
+              type: string
+              format: date-time
+            finishedAt:
+              type: string
+              format: date-time
+            exitCode:
+              type: integer
+            tty:
+              type: boolean
+            privileged:
+              type: boolean
+    ContainerAction:
+      type: string
+      enum: [start, stop, restart, kill, pause, unpause]
+    ContainerActionRequest:
+      type: object
+      properties:
+        timeoutSeconds:
+          type: integer
+          minimum: 0
+          maximum: 3600
+          description: For stop and restart; time to wait before killing
+        signal:
+          type: string
+          description: For kill; default SIGKILL
+    AuditEvent:
+      type: object
+      required: [seq, id, at, actorType, actorName, action, resourceType, outcome]
+      properties:
+        seq:
+          type: integer
+          format: int64
+        id:
+          type: string
+        at:
+          type: string
+          format: date-time
+        actorType:
+          type: string
+          enum: [user, system, anonymous]
+        actorId:
+          type: string
+        actorName:
+          type: string
+        sourceIp:
+          type: string
+        userAgent:
+          type: string
+        action:
+          type: string
+          example: container.stop
+        resourceType:
+          type: string
+        resourceId:
+          type: string
+        resourceName:
+          type: string
+        environmentId:
+          type: string
+        outcome:
+          type: string
+          enum: [success, failure, denied]
+        details:
+          type: object
+          additionalProperties: true
+        requestId:
+          type: string
+    AuditPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditEvent"
+        nextBefore:
+          type: integer
+          format: int64
+    AuditVerification:
+      type: object
+      required: [ok, checked]
+      properties:
+        ok:
+          type: boolean
+        checked:
+          type: integer
+          format: int64
+        brokenAtSeq:
+          type: integer
+          format: int64
+        message:
           type: string
