@@ -1,0 +1,104 @@
+/**
+ * Labels and grouping for roles and permissions. The server's catalog
+ * (GET /permissions) is the source of truth; these only translate known names.
+ */
+import type { PermissionInfo } from '#lib/api/client.ts';
+import { m } from '#lib/i18n.ts';
+
+const permissionLabels: Record<string, () => string> = {
+	'environment:read': m.perm_environment_read,
+	'environment:manage': m.perm_environment_manage,
+	'container:read': m.perm_container_read,
+	'container:logs': m.perm_container_logs,
+	'container:start': m.perm_container_start,
+	'container:stop': m.perm_container_stop,
+	'container:restart': m.perm_container_restart,
+	'container:kill': m.perm_container_kill,
+	'container:pause': m.perm_container_pause,
+	'container:remove': m.perm_container_remove,
+	'container:exec': m.perm_container_exec,
+	'stack:read': m.perm_stack_read,
+	'stack:write': m.perm_stack_write,
+	'stack:deploy': m.perm_stack_deploy,
+	'stack:secrets.read': m.perm_stack_secrets_read,
+	'image:read': m.perm_image_read,
+	'image:manage': m.perm_image_manage,
+	'network:read': m.perm_network_read,
+	'network:manage': m.perm_network_manage,
+	'volume:read': m.perm_volume_read,
+	'volume:manage': m.perm_volume_manage,
+	'audit:read': m.perm_audit_read,
+	'user:manage': m.perm_user_manage,
+	'role:manage': m.perm_role_manage,
+	'token:manage': m.perm_token_manage,
+	'settings:manage': m.perm_settings_manage,
+	'host:shell': m.perm_host_shell
+};
+
+const groupLabels: Record<string, () => string> = {
+	environment: m.perm_group_environment,
+	container: m.perm_group_container,
+	stack: m.perm_group_stack,
+	image: m.perm_group_image,
+	network: m.perm_group_network,
+	volume: m.perm_group_volume,
+	audit: m.perm_group_audit,
+	user: m.perm_group_admin,
+	role: m.perm_group_admin,
+	token: m.perm_group_admin,
+	settings: m.perm_group_admin,
+	host: m.perm_group_host
+};
+
+/** Readable description of a permission; falls back to the server's text. */
+export function permissionLabel(name: string, fallback?: string): string {
+	return permissionLabels[name]?.() ?? fallback ?? name;
+}
+
+export function scopeLabel(scope: PermissionInfo['scope']): string {
+	switch (scope) {
+		case 'global':
+			return m.perm_scope_global();
+		case 'environment':
+			return m.perm_scope_environment();
+		case 'environmentOnly':
+			return m.perm_scope_environment_only();
+	}
+}
+
+export interface PermissionGroup {
+	label: string;
+	items: PermissionInfo[];
+}
+
+/** Groups the catalog by area, keeping the server's order. */
+export function groupPermissions(catalog: PermissionInfo[]): PermissionGroup[] {
+	const groups = new Map<string, PermissionGroup>();
+	for (const p of catalog) {
+		const resource = p.name.split(':')[0] ?? p.name;
+		const label = groupLabels[resource]?.() ?? resource;
+		let g = groups.get(label);
+		if (!g) {
+			g = { label, items: [] };
+			groups.set(label, g);
+		}
+		g.items.push(p);
+	}
+	return [...groups.values()];
+}
+
+const builtinRoleHints: Record<string, () => string> = {
+	administrator: m.role_administrator_hint,
+	operator: m.role_operator_hint,
+	deployer: m.role_deployer_hint,
+	viewer: m.role_viewer_hint,
+	auditor: m.role_auditor_hint,
+	assistant: m.role_assistant_hint
+};
+
+/** Description of a role: translated for built-in roles, as entered for custom roles. */
+export function roleDescription(role: { name: string; builtin?: boolean; description?: string }) {
+	const hint = builtinRoleHints[role.name];
+	if (role.builtin !== false && hint) return hint();
+	return role.description ?? '';
+}

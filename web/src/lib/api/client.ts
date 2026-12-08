@@ -40,17 +40,46 @@ export type ImageSummary = Schemas['ImageSummary'];
 export type NetworkSummary = Schemas['NetworkSummary'];
 export type VolumeSummary = Schemas['VolumeSummary'];
 export type PruneResult = Schemas['PruneResult'];
+export type MfaStatus = Schemas['MfaStatus'];
+export type MfaRequired = Schemas['MfaRequired'];
+export type SecondFactorMethod = Schemas['SecondFactorMethod'];
+export type TotpEnrollment = Schemas['TotpEnrollment'];
+export type WebAuthnCredential = Schemas['WebAuthnCredential'];
+export type PermissionInfo = Schemas['PermissionInfo'];
+export type RoleDefinition = Schemas['RoleDefinition'];
+export type Group = Schemas['Group'];
+export type GroupMember = Schemas['GroupMember'];
+export type RoleBinding = Schemas['RoleBinding'];
+export type SubjectType = Schemas['SubjectType'];
+export type ApiToken = Schemas['ApiToken'];
+export type ApiTokenCreated = Schemas['ApiTokenCreated'];
+export type CreateTokenRequest = Schemas['CreateTokenRequest'];
 
 export const API_BASE = '/api/v1';
 
 /** Endpoints that answer 401 as part of their normal flow; no redirect to the login page. */
-const NO_LOGIN_REDIRECT = ['/auth/status', '/auth/login', '/auth/login/mfa', '/auth/setup'];
+const NO_LOGIN_REDIRECT = [
+	'/auth/status',
+	'/auth/login',
+	'/auth/login/mfa',
+	'/auth/login/webauthn/options',
+	'/auth/passkey/options',
+	'/auth/passkey/login',
+	'/auth/setup'
+];
 
 /** Called when the server answers 401 for a protected endpoint (set by the session store). */
 let onUnauthorized: (() => void) | undefined;
 
 export function setUnauthorizedHandler(handler: () => void) {
 	onUnauthorized = handler;
+}
+
+/** Called when a role demands a second factor that is not set up yet (`mfa_setup_required`). */
+let onMfaSetupRequired: (() => void) | undefined;
+
+export function setMfaSetupRequiredHandler(handler: () => void) {
+	onMfaSetupRequired = handler;
 }
 
 const authMiddleware: Middleware = {
@@ -97,7 +126,10 @@ export async function call<T>(
 	}
 	const { data, error, response } = result;
 	if (response.ok) return data as T;
-	if (isApiError(error)) throw new ApiFailure(error.message, response.status, error.code);
+	if (isApiError(error)) {
+		if (error.code === 'mfa_setup_required') onMfaSetupRequired?.();
+		throw new ApiFailure(error.message, response.status, error.code);
+	}
 	throw new ApiFailure(fallbackMessage(response.status), response.status);
 }
 

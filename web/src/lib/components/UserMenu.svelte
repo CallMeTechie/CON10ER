@@ -1,5 +1,12 @@
 <script lang="ts">
-	import { ChevronDown, KeyRound, Languages, LogOut, MonitorSmartphone } from '@lucide/svelte';
+	import {
+		ChevronDown,
+		KeyRound,
+		Languages,
+		LogOut,
+		MonitorSmartphone,
+		ShieldCheck
+	} from '@lucide/svelte';
 	import Menu, { type MenuEntry } from './Menu.svelte';
 	import { session } from '#lib/session.svelte.ts';
 	import { getLocale, m, roleLabel, setLocale } from '#lib/i18n.ts';
@@ -15,6 +22,7 @@
 	);
 
 	const items: MenuEntry[] = $derived([
+		{ label: m.user_menu_security(), icon: ShieldCheck, href: '/account/security' },
 		{ label: m.user_menu_password(), icon: KeyRound, href: '/settings?tab=account#password' },
 		{
 			label: m.user_menu_sessions(),

@@ -50,7 +50,7 @@ export function formatBytes(bytes: number | undefined | null): string {
 	return `${formatNumber(v, v < 10 && i > 0 ? 1 : 0)} ${units[i]}`;
 }
 
-/** Display name of a built-in role. */
+/** Display name of a role: translated for built-in roles, the name for custom roles. */
 export function roleLabel(role: string): string {
 	switch (role) {
 		case 'administrator':
@@ -61,6 +61,10 @@ export function roleLabel(role: string): string {
 			return m.role_viewer();
 		case 'auditor':
 			return m.role_auditor();
+		case 'deployer':
+			return m.role_deployer();
+		case 'assistant':
+			return m.role_assistant();
 		default:
 			return role;
 	}
