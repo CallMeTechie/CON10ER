@@ -299,7 +299,55 @@ Geltungsbereich = global | Umgebung | Umgebungs-Tag | Stack (Name/Muster)
 
 ---
 
-## 10. Repository-Struktur
+## 10. Betrieb & Installation
+
+CON10ER läuft standardmäßig selbst in Containern. Ein Betrieb als Binary mit systemd bleibt möglich.
+
+| Teil | Als Container (Standard) | Alternativ |
+|---|---|---|
+| **con10er-server** | Ein Container mit Volume für Datenbank und Schlüssel (`/data`), Port 8080 (HTTP) bzw. 8443 (HTTPS). Mit eingebundenem Docker-Socket übernimmt der eingebaute Agent den lokalen Host. | Go-Binary + systemd, z. B. auf einer VM ohne Docker |
+| **con10er-agent** | Ein Container pro Docker-Host mit `/var/run/docker.sock` und dem Stack-Verzeichnis | Go-Binary + systemd direkt auf dem Host |
+
+Minimale Einzel-Installation:
+
+```yaml
+services:
+  con10er:
+    image: ghcr.io/callmetechie/con10er-server:latest
+    restart: unless-stopped
+    ports: ["8080:8080"]
+    volumes:
+      - con10er_data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /opt/con10er/stacks:/opt/con10er/stacks
+volumes:
+  con10er_data:
+```
+
+### 10.1 Selbstverwaltung
+
+1. **Selbstschutz:** Eigene Container und Stacks tragen das Label `io.con10er.role=server|agent`. Stoppen, Löschen, Neuerstellen und `prune` lassen sie aus oder verlangen eine ausdrückliche Bestätigung mit Warnung.
+2. **Selbst-Update:** Ein Container kann sich nicht selbst ersetzen. Ein kurzlebiger Helfer-Container (`con10er-updater`, gleiches Image, anderer Befehl) zieht das neue Image, stoppt den alten Container, startet den neuen mit identischer Konfiguration (Netzwerke, Volumes, Labels, Umgebungsvariablen), wartet auf den Healthcheck und rollt bei Fehlern zurück. Agenten werden vom Server auf dieselbe Weise aktualisiert.
+3. **Gleiche Pfade auf Host und im Container:** Compose-Stacks startet der Docker-Daemon des Hosts. Relative Bind-Mounts beziehen sich deshalb auf Host-Pfade. Das Stack-Verzeichnis muss im Container **unter demselben Pfad** eingebunden sein wie auf dem Host (Standard `/opt/con10er/stacks`). Der Agent prüft das beim Start und meldet Abweichungen.
+4. **Eigene Datensicherung:** Das Datenvolume des Servers (Datenbank, Schlüssel, Stack-Dateien) ist eine eingebaute Backup-Quelle und standardmäßig aktiv, sobald ein Backup-Ziel eingerichtet ist. Der Master-Key wird gesondert exportiert und nie im selben Backup abgelegt.
+
+### 10.2 Absicherung
+
+- Zugriff auf den Docker-Socket entspricht Root-Rechten auf dem Host. Der Agent nutzt deshalb nur eine Allowlist von Operationen (siehe Abschnitt 7).
+- Container laufen als Nicht-Root-Benutzer; der Socket-Zugriff erfolgt über die Gruppen-ID des Sockets (automatisch erkannt).
+- Unterstützt werden außerdem **Rootless Docker** und ein **Socket-Proxy** mit eingeschränkten Endpunkten (mit entsprechend reduziertem Funktionsumfang).
+- Read-only-Root-Dateisystem, `no-new-privileges`, keine zusätzlichen Capabilities.
+
+### 10.3 Images
+
+- `con10er-server` und `con10er-agent`, je für `amd64` und `arm64` (z. B. Raspberry Pi).
+- Schlanke Basis (distroless/Wolfi), signiert mit cosign, SBOM je Release, Veröffentlichung über GitHub Container Registry.
+- Der Agent bringt `docker` CLI mit Compose-Plugin und `restic` mit. Grype und Trivy startet er bei Bedarf als eigene Container.
+- Healthcheck-Endpunkte `/healthz` (lebt) und `/readyz` (bereit: DB erreichbar, Migrationen aktuell).
+
+---
+
+## 11. Repository-Struktur
 
 ```
 con10er/
@@ -307,6 +355,7 @@ con10er/
 ├── cmd/
 │   ├── con10er-server/
 │   └── con10er-agent/
+├── assets/brand/              # Logos (SVG)
 ├── internal/
 │   ├── server/                 # HTTP, Middleware, Handler (generiert + Implementierung)
 │   ├── auth/                   # local, totp, webauthn, oidc, ldap, sessions, tokens
@@ -325,7 +374,7 @@ con10er/
 
 ---
 
-## 11. Roadmap (Meilensteine)
+## 12. Roadmap (Meilensteine)
 
 | # | Meilenstein | Inhalt | Ergebnis |
 |---|---|---|---|
@@ -345,7 +394,7 @@ Das Audit-Log wird ab M1 mitgeschrieben, damit spätere Module keine Lücken hab
 
 ---
 
-## 12. Offene Entscheidungen
+## 13. Offene Entscheidungen
 
 1. **Was genau soll anders sein als bei Dockhand?** (Zielgruppe, Bedienkonzept, Mandantenfähigkeit, Integration in andere Produkte) – beeinflusst Prioritäten der Roadmap.
 2. **Lizenz- und Vertriebsmodell:** privat, Open Source (AGPL/Apache) oder kommerziell mit Lizenzprüfung (z. B. Editionen Community/Pro).
@@ -353,4 +402,3 @@ Das Audit-Log wird ab M1 mitgeschrieben, damit spätere Module keine Lücken hab
 4. **Weitere Orchestratoren:** nur Docker/Compose, oder später Swarm/Podman/Kubernetes? (Beeinflusst Abstraktion im Agenten.)
 5. **Datenbank-Standard:** SQLite als Default reicht für die meisten Installationen; PostgreSQL für HA (mehrere Server-Instanzen) ab wann?
 6. **Markenrecherche:** Name „CON10ER“ steht fest; vor öffentlichem Auftritt Marken- und Domainprüfung.
-7. **Logo-Variante:** Die Unterlagen zeigen zwei Bildmarken (gestapelte Container-Blöcke im Logo-Set, geschichtete blaue Ebenen in der Brand-Guideline). Eine davon als Hauptlogo festlegen (siehe [brand.md](brand.md)).

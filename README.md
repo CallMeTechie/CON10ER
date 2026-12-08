@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/brand/logo-tagline.svg" alt="CON10ER – Container management, simplified." width="520"></p>
+
 # CON10ER
 
 **Container management, simplified.**

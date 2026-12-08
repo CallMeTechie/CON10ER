@@ -53,12 +53,29 @@ Sie bringt Klarheit, Kontrolle und Einfachheit in den Betrieb von Containern, St
 
 **Nicht erlaubt:** verzerren, drehen, Farben außerhalb der Palette, Schatten/Effekte auf der Wortmarke, „10“ in anderer Farbe als Cyan (außer Monochrom).
 
-> **Offener Punkt – Bildmarke:** Das Logo-Set zeigt **gestapelte Container-Blöcke** (2 + 1, einer in Cyan),
-> die Brand-Guideline zeigt **geschichtete blaue Ebenen** (Stack-Symbol mit Verlauf).
-> Bitte eine Variante als verbindliches Hauptlogo festlegen. Bis dahin nutzt die Oberfläche die **Container-Blöcke** aus dem Logo-Set,
-> weil dort Schutzzone, Mindestgrößen und alle Farbvarianten definiert sind.
->
-> Für die Umsetzung werden **Vektordateien (SVG)** aller Varianten benötigt; die vorliegenden Dateien sind Rasterbilder.
+**Bildmarke (festgelegt am 08.12.2026):** die **gestapelten Container-Blöcke** aus dem Logo-Set –
+oben ein Container, darunter zwei; der Container unten rechts trägt die Akzentfarbe Cyan.
+Die geschichteten Ebenen aus der Brand-Guideline werden nicht verwendet.
+
+### Logo-Dateien (SVG)
+
+Alle Dateien liegen in [`assets/brand/`](../assets/brand/). Schrift ist in Pfade umgewandelt, es werden keine installierten Fonts benötigt.
+Erzeugt werden sie reproduzierbar mit [`scripts/brand/generate.py`](../scripts/brand/generate.py) (Montserrat ExtraBold, Inter Medium).
+
+| Datei | Inhalt | Hintergrund |
+|---|---|---|
+| `logo.svg` | Bildmarke + Wortmarke | hell |
+| `logo-tagline.svg` | Bildmarke + Wortmarke + Claim | hell |
+| `logo-white.svg` / `logo-white-tagline.svg` | dito in Weiß/Cyan | dunkel |
+| `logo-on-dark.svg` | Weiß/Cyan auf Anthrazit-Fläche | beliebig |
+| `logo-mono-black.svg` / `logo-mono-white.svg` | einfarbig | hell / dunkel |
+| `wordmark*.svg` | nur Wortmarke (Farbe, Weiß, Mono) | – |
+| `mark*.svg` | nur Bildmarke (Farbe, Weiß, Mono) | – |
+| `app-icon.svg` | App-Icon mit Bildmarke + „C10“ | – |
+| `app-icon-mark.svg` | App-Icon nur mit Bildmarke – für Favicon und Größen < 48 px | – |
+| `monogram.svg` / `monogram-white.svg` | „C10“ | hell / dunkel |
+
+Die Kachel des App-Icons nutzt einen dezenten Verlauf von `#18294A` nach Anthrazit `#101828`, angelehnt an das Navy im Logo-Set.
 
 ---
 
@@ -86,9 +103,9 @@ Sie bringt Klarheit, Kontrolle und Einfachheit in den Betrieb von Containern, St
 
 Im hellen Modus werden Cyan und Mint daher nur als Fläche, Rand oder Statuspunkt verwendet, Text darauf in Anthrazit.
 
-### Ergänzungen (in der Guideline nicht definiert – Vorschlag)
+### Ergänzungen (freigegeben am 08.12.2026)
 
-Für eine Docker-Oberfläche fehlen Warn- und Fehlerfarben. Vorschlag, abgestimmt auf die Palette:
+Für eine Docker-Oberfläche werden zusätzlich Warn- und Fehlerfarben genutzt, abgestimmt auf die Palette:
 
 | Name | Hex | Rolle |
 |---|---|---|
@@ -104,7 +121,7 @@ Für eine Docker-Oberfläche fehlen Warn- und Fehlerfarben. Vorschlag, abgestimm
 |---|---|---|
 | **Montserrat** (Display) | Überschriften, Claims, Markenkommunikation | Bold / SemiBold |
 | **Inter** (UI) | Benutzeroberfläche, Fließtext, Labels | Regular / Medium / SemiBold |
-| *Monospace (Ergänzung)* | Logs, Terminal, YAML-Editor, IDs | JetBrains Mono |
+| **JetBrains Mono** (Ergänzung) | Logs, Terminal, YAML-Editor, IDs | JetBrains Mono |
 
 Beide Schriften stehen unter der SIL Open Font License und werden **selbst gehostet** ausgeliefert (keine Google-Fonts-Einbindung, Datenschutz).
 
@@ -171,7 +188,7 @@ Aus dem UI-Beispiel der Guideline:
   --color-brand-light: #F8FAFC;
   --color-brand-mint: #2DD4BF;
 
-  /* Ergänzungen (Vorschlag) */
+  /* Ergänzungen */
   --color-status-warning: #F59E0B;
   --color-status-danger: #EF4444;
 
