@@ -81,15 +81,23 @@ type savedConf struct {
 
 // Config configures the agent.
 type Config struct {
-	ServerURL     string
-	DataDir       string
-	DockerHost    string
-	ProcDir       string
-	DiskPath      string
-	HostShell     bool
-	Logger        *slog.Logger
-	HTTPClient    *http.Client // for enrollment and the WebSocket; nil = default
-	ReconnectBase time.Duration
+	ServerURL  string
+	DataDir    string
+	DockerHost string
+	ProcDir    string
+	DiskPath   string
+	HostShell  bool
+	// HostShellImage is the helper image of the host terminal (default alpine:3.22).
+	HostShellImage string
+	// HostShellUser is the host account the terminal logs in as (default root).
+	HostShellUser string
+	// HostShellCommand replaces the nsenter command (tests only).
+	HostShellCommand []string
+	// DenyPrivileged rejects containers that could take over the host.
+	DenyPrivileged bool
+	Logger         *slog.Logger
+	HTTPClient     *http.Client // for enrollment and the WebSocket; nil = default
+	ReconnectBase  time.Duration
 }
 
 // Enroll exchanges a one-time token for a client certificate. If
@@ -205,7 +213,16 @@ func New(cfg Config) (*Agent, error) {
 	if cfg.ReconnectBase <= 0 {
 		cfg.ReconnectBase = time.Second
 	}
-	dp, err := dockerProxy(cfg.DockerHost)
+	if cfg.HostShellImage == "" {
+		cfg.HostShellImage = DefaultHostShellImage
+	}
+	if cfg.HostShellUser == "" {
+		cfg.HostShellUser = DefaultHostShellUser
+	}
+	if !ValidShellUser(cfg.HostShellUser) {
+		return nil, fmt.Errorf("invalid host shell user %q", cfg.HostShellUser)
+	}
+	dp, err := dockerProxy(cfg.DockerHost, cfg.DenyPrivileged)
 	if err != nil {
 		return nil, err
 	}
@@ -311,6 +328,7 @@ func (a *Agent) handler() http.Handler {
 		}
 		writeJSON(w, st)
 	})
+	mux.HandleFunc("GET "+HostShellPath, a.serveHostShell)
 	mux.Handle("/", a.docker)
 	return mux
 }

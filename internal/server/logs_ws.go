@@ -34,13 +34,11 @@ type logMessage struct {
 // JSON object with the stream name and one line of output.
 func (h *handlers) streamLogs(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	if _, err := require(ctx, auth.PermContainerLogs); err != nil {
-		var he *httpError
-		errors.As(err, &he)
-		writeError(w, r, he.Status, he.Code, he.Message)
+	envID, containerID := chi.URLParam(r, "envId"), chi.URLParam(r, "containerId")
+	if _, err := requireEnv(ctx, auth.PermContainerLogs, envID); err != nil {
+		h.writeAPIError(w, r, err)
 		return
 	}
-	envID, containerID := chi.URLParam(r, "envId"), chi.URLParam(r, "containerId")
 	c, _, err := h.engine(ctx, envID)
 	if err != nil {
 		h.writeAPIError(w, r, err)

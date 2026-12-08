@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { envStatusReason } from '#lib/environments.ts';
-	import { KeyRound, MoreHorizontal, Pencil, Server, Trash2 } from '@lucide/svelte';
+	import { KeyRound, MoreHorizontal, Pencil, Server, SquareTerminal, Trash2 } from '@lucide/svelte';
 	import HostStatsPanel from './HostStatsPanel.svelte';
 	import Menu, { type MenuEntry } from './Menu.svelte';
 	import StatusChip from './StatusChip.svelte';
 	import type { Environment, HostStats } from '#lib/api/client.ts';
+	import { session } from '#lib/session.svelte.ts';
 	import { daysUntil, envKindLabel, envStatusLabel, envStatusTone } from '#lib/environments.ts';
 	import { formatBytes, formatDateTime, formatRelative, m } from '#lib/i18n.ts';
 
@@ -15,7 +16,8 @@
 		canManage,
 		onenroll,
 		onrename,
-		ondelete
+		ondelete,
+		onhostshell
 	}: {
 		env: Environment;
 		stats?: HostStats;
@@ -24,7 +26,13 @@
 		onenroll: () => void;
 		onrename: () => void;
 		ondelete: () => void;
+		/** Switch the host terminal on or off (needs settings:manage). */
+		onhostshell?: (on: boolean) => void;
 	} = $props();
+
+	const canSwitchShell = $derived(session.can('settings:manage'));
+	const canOpenShell = $derived(session.canEnv('host:shell', env.id));
+	const showShell = $derived(env.kind === 'agent' && (canSwitchShell || !!env.hostShellEnabled));
 
 	const titleId = $props.id();
 	const isAgent = $derived(env.kind === 'agent');
@@ -144,6 +152,69 @@
 	{#if env.status === 'online'}
 		<section aria-label={m.hosts_stats_region({ name: env.name })}>
 			<HostStatsPanel {stats} failed={statsFailed} />
+		</section>
+	{/if}
+
+	{#if showShell}
+		<section
+			class="flex flex-col gap-3 rounded-lg border px-4 py-3
+				{env.hostShellEnabled ? 'border-status-warning/50 bg-chip-warn' : 'border-line bg-page'}"
+			aria-labelledby="{titleId}-shell"
+		>
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<div class="flex min-w-0 items-center gap-2">
+					<SquareTerminal class="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
+					<h3 id="{titleId}-shell" class="text-sm font-semibold">{m.host_shell_title()}</h3>
+					<StatusChip
+						small
+						tone={env.hostShellEnabled ? 'warn' : 'neutral'}
+						label={env.hostShellEnabled ? m.host_shell_on() : m.host_shell_off()}
+					/>
+				</div>
+				<div class="flex flex-wrap items-center gap-2">
+					{#if canSwitchShell && onhostshell}
+						<button
+							type="button"
+							role="switch"
+							aria-checked={!!env.hostShellEnabled}
+							aria-describedby="{titleId}-shell-agent"
+							class="btn btn-secondary btn-sm"
+							onclick={() => onhostshell(!env.hostShellEnabled)}
+						>
+							<span
+								class="relative inline-block h-4 w-7 rounded-full transition-colors {env.hostShellEnabled
+									? 'bg-status-warning'
+									: 'bg-dot-neutral'}"
+								aria-hidden="true"
+							>
+								<span
+									class="absolute top-0.5 size-3 rounded-full bg-white transition-all {env.hostShellEnabled
+										? 'left-3.5'
+										: 'left-0.5'}"
+								></span>
+							</span>
+							{m.host_shell_allow()}
+						</button>
+					{/if}
+					{#if env.hostShellEnabled && canOpenShell}
+						<a href="/hosts/{encodeURIComponent(env.id)}/terminal" class="btn btn-primary btn-sm">
+							<SquareTerminal class="size-3.5" aria-hidden="true" />{m.host_shell_open()}
+						</a>
+					{/if}
+				</div>
+			</div>
+			<p id="{titleId}-shell-agent" class="text-xs text-ink-muted">
+				{#if env.hostShellAvailable === true}
+					{m.host_shell_agent_yes()}
+				{:else if env.hostShellAvailable === false}
+					{m.host_shell_agent_no()}
+				{:else}
+					{m.host_shell_agent_unknown()}
+				{/if}
+				{#if env.hostShellEnabled && !canOpenShell}
+					{m.host_shell_binding_hint()}
+				{/if}
+			</p>
 		</section>
 	{/if}
 

@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
@@ -16,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/coder/websocket"
 	"github.com/hashicorp/yamux"
 
 	"github.com/callmetechie/con10er/internal/agent"
@@ -344,4 +346,17 @@ func (h *Hub) CloseSockets() {
 		_ = l.Close()
 		delete(h.socks, id)
 	}
+}
+
+// DialHostShell opens the host terminal WebSocket of an agent.
+func (h *Hub) DialHostShell(ctx context.Context, envID string, cols, rows uint) (*websocket.Conn, error) {
+	h.mu.RLock()
+	s := h.sessions[envID]
+	h.mu.RUnlock()
+	if s == nil || s.IsClosed() {
+		return nil, ErrAgentOffline
+	}
+	u := fmt.Sprintf("ws://%s%s?cols=%d&rows=%d", tunnel.AgentHost, agent.HostShellPath, cols, rows)
+	conn, _, err := websocket.Dial(ctx, u, &websocket.DialOptions{HTTPClient: tunnel.HTTPClient(s.Session)}) //nolint:bodyclose // closed by the library
+	return conn, err
 }

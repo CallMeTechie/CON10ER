@@ -65,7 +65,7 @@ func toContainerStats(s *container.StatsResponse) containerStats {
 // streamStats sends container statistics about once a second.
 func (h *handlers) streamStats(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	if _, err := require(ctx, auth.PermContainerRead); err != nil {
+	if _, err := requireEnv(ctx, auth.PermContainerRead, chi.URLParam(r, "envId")); err != nil {
 		h.writeAPIError(w, r, err)
 		return
 	}

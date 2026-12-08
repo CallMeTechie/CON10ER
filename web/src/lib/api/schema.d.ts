@@ -93,6 +93,265 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/auth/login/mfa': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Finish a pending sign-in with the second factor
+		 * @description After five wrong attempts the pending sign-in is discarded; wrong codes also count
+		 *     towards the account lockout.
+		 */
+		post: operations['completeLogin'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/login/webauthn/options': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** WebAuthn options for the second factor of a pending sign-in */
+		post: operations['beginLoginWebAuthn'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/passkey/options': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Start a passwordless sign-in with a passkey */
+		post: operations['beginPasskeyLogin'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/passkey/login': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Finish a passwordless sign-in with a passkey
+		 * @description A passkey with user verification also counts as second factor.
+		 */
+		post: operations['passkeyLogin'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/mfa': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Second factors of the signed-in user */
+		get: operations['getMfaStatus'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/mfa/verify': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Confirm the second factor again for the current session (step-up)
+		 * @description Sensitive actions (host terminal, changing second factors) need a second factor
+		 *     confirmed within the last 5 minutes.
+		 */
+		post: operations['stepUpMfa'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/mfa/webauthn/options': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** WebAuthn options for a step-up of the current session */
+		post: operations['beginStepUpWebAuthn'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/mfa/totp': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Start setting up an authenticator app (TOTP)
+		 * @description Returns a new secret and its otpauth:// URI (for a QR code). TOTP becomes active once
+		 *     `POST /auth/mfa/totp/confirm` accepts a code. If a second factor already exists, it
+		 *     must have been confirmed within the last 5 minutes.
+		 */
+		post: operations['beginTotp'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/mfa/totp/confirm': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Activate TOTP with a current code */
+		post: operations['confirmTotp'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/mfa/totp/disable': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Turn TOTP off (needs the password or a current code) */
+		post: operations['disableTotp'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/mfa/recovery-codes': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Replace all recovery codes (needs a fresh second factor) */
+		post: operations['regenerateRecoveryCodes'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/webauthn/credentials': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Own passkeys and security keys */
+		get: operations['listWebAuthnCredentials'];
+		put?: never;
+		/** Finish registering a passkey or security key */
+		post: operations['registerWebAuthnCredential'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/webauthn/credentials/options': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Start registering a passkey or security key
+		 * @description If a second factor already exists, it must have been confirmed within the last 5 minutes.
+		 */
+		post: operations['beginWebAuthnRegistration'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/webauthn/credentials/{credentialId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Remove a passkey or security key (needs a fresh second factor) */
+		delete: operations['deleteWebAuthnCredential'];
+		options?: never;
+		head?: never;
+		/** Rename a passkey or security key */
+		patch: operations['renameWebAuthnCredential'];
+		trace?: never;
+	};
 	'/auth/logout': {
 		parameters: {
 			query?: never;
@@ -820,6 +1079,333 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/permissions': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Every permission the server knows, with description and scope
+		 * @description `scope` tells where a permission takes effect: `global` only in global bindings,
+		 *     `environment` globally and per environment, `environmentOnly` only in
+		 *     environment-scoped bindings (`host:shell`).
+		 */
+		get: operations['listPermissions'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/roles': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Built-in and custom roles
+		 * @description Any signed-in user may read the roles (needed to show own rights).
+		 */
+		get: operations['listRoles'];
+		put?: never;
+		/** Create a custom role (permission role:manage) */
+		post: operations['createRole'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/roles/{roleName}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				roleName: components['parameters']['RoleName'];
+			};
+			cookie?: never;
+		};
+		/** One role */
+		get: operations['getRole'];
+		put?: never;
+		post?: never;
+		/**
+		 * Delete a custom role that nobody uses (permission role:manage)
+		 * @description Built-in roles cannot be deleted (`builtin_locked`); roles in use answer 409 `in_use`.
+		 */
+		delete: operations['deleteRole'];
+		options?: never;
+		head?: never;
+		/**
+		 * Change description, permissions or MFA requirement of a role (permission role:manage)
+		 * @description Built-in roles can be edited too. The permissions of `administrator` cannot be
+		 *     changed (error `builtin_locked`). `host:shell` in a role only takes effect through
+		 *     environment-scoped bindings. Changes apply to the next request of every holder.
+		 */
+		patch: operations['updateRole'];
+		trace?: never;
+	};
+	'/groups': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Local groups with their members (permission user:manage) */
+		get: operations['listGroups'];
+		put?: never;
+		/** Create a group (permission user:manage) */
+		post: operations['createGroup'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/groups/{groupId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				groupId: components['parameters']['GroupId'];
+			};
+			cookie?: never;
+		};
+		/** One group */
+		get: operations['getGroup'];
+		put?: never;
+		post?: never;
+		/** Delete a group together with its role bindings */
+		delete: operations['deleteGroup'];
+		options?: never;
+		head?: never;
+		/** Rename a group or change its description */
+		patch: operations['updateGroup'];
+		trace?: never;
+	};
+	'/groups/{groupId}/members/{userId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				groupId: components['parameters']['GroupId'];
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Add a user or service account to a group (idempotent) */
+		put: operations['addGroupMember'];
+		post?: never;
+		/** Remove a member from a group */
+		delete: operations['removeGroupMember'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/role-bindings': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Role bindings (permission role:manage) */
+		get: operations['listRoleBindings'];
+		put?: never;
+		/**
+		 * Grant a role to a user, service account or group, globally or for one environment (permission role:manage)
+		 * @description Without `environmentId` the binding is global. Roles that contain `host:shell`
+		 *     can only be bound to an environment (`global_not_allowed`). The caller must hold
+		 *     every global permission of the role (`escalation`).
+		 */
+		post: operations['createRoleBinding'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/role-bindings/{bindingId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Remove a role binding (permission role:manage) */
+		delete: operations['deleteRoleBinding'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/tokens': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** API tokens of the signed-in user */
+		get: operations['listOwnTokens'];
+		put?: never;
+		/**
+		 * Create an API token for the own account (session only)
+		 * @description The token value is returned once in `secret` and only its hash is stored.
+		 *     Requests authenticate with `Authorization: Bearer <secret>`. A token never has more
+		 *     rights than its owner; `permissions` restricts it further (intersection).
+		 */
+		post: operations['createOwnToken'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/tokens/{tokenId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Revoke one of the own API tokens */
+		delete: operations['revokeOwnToken'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api-tokens': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** All API tokens of all users and service accounts (permission token:manage) */
+		get: operations['listAllTokens'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api-tokens/{tokenId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Revoke any API token (permission token:manage) */
+		delete: operations['revokeToken'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/service-accounts': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Service accounts (permission token:manage) */
+		get: operations['listServiceAccounts'];
+		put?: never;
+		/**
+		 * Create a service account (permission token:manage)
+		 * @description Service accounts cannot sign in with a password; they use API tokens. The caller
+		 *     must hold every global permission of the chosen role (`escalation`). Further
+		 *     rights come from role bindings and group memberships like for users.
+		 */
+		post: operations['createServiceAccount'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/service-accounts/{userId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		/** One service account */
+		get: operations['getServiceAccount'];
+		put?: never;
+		post?: never;
+		/** Delete a service account with all its tokens and bindings */
+		delete: operations['deleteServiceAccount'];
+		options?: never;
+		head?: never;
+		/** Change display name, role or status of a service account */
+		patch: operations['updateServiceAccount'];
+		trace?: never;
+	};
+	'/service-accounts/{userId}/tokens': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		/** Tokens of a service account */
+		get: operations['listServiceAccountTokens'];
+		put?: never;
+		/** Create a token for a service account (shown once) */
+		post: operations['createServiceAccountToken'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/service-accounts/{userId}/tokens/{tokenId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Revoke a token of a service account */
+		delete: operations['revokeServiceAccountToken'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -874,15 +1460,22 @@ export interface components {
 			newPassword: string;
 		};
 		/**
-		 * @description Built-in role. Fine-grained roles and scopes follow with full RBAC.
+		 * @description Name of a role (see `GET /roles`). Built-in: administrator, operator, deployer,
+		 *     viewer, auditor, assistant; custom roles are possible.
+		 * @example operator
+		 */
+		Role: string;
+		/**
+		 * @description user: a person who signs in; service: a service account that only uses API tokens
 		 * @enum {string}
 		 */
-		Role: 'administrator' | 'operator' | 'viewer' | 'auditor';
+		UserKind: 'user' | 'service';
 		User: {
 			id: string;
 			username: string;
 			displayName: string;
 			role: components['schemas']['Role'];
+			kind: components['schemas']['UserKind'];
 			disabled: boolean;
 			/** Format: date-time */
 			lastLoginAt?: string;
@@ -892,12 +1485,111 @@ export interface components {
 		Me: {
 			user: components['schemas']['User'];
 			/**
+			 * @description Effective global permissions
 			 * @example [
 			 *       "container:read",
 			 *       "container:logs"
 			 *     ]
 			 */
 			permissions: string[];
+			/** @enum {string} */
+			authMethod?: 'session' | 'token';
+			/**
+			 * @description Effective permissions per environment, for environments where environment-scoped
+			 *     bindings add to the global set (global permissions are included).
+			 */
+			environmentPermissions?: {
+				[key: string]: string[];
+			};
+			mfa?: components['schemas']['MeMfa'];
+		};
+		MeMfa: {
+			/** @description A second factor is set up */
+			enabled: boolean;
+			/** @description One of the user's roles requires a second factor */
+			required: boolean;
+			/** @description Required but not set up yet; only account endpoints work */
+			setupRequired: boolean;
+			/**
+			 * Format: date-time
+			 * @description Last second-factor confirmation of this session
+			 */
+			verifiedAt?: string;
+		};
+		MfaRequired: {
+			mfaRequired: boolean;
+			methods: components['schemas']['SecondFactorMethod'][];
+		};
+		/** @enum {string} */
+		SecondFactorMethod: 'totp' | 'recovery' | 'webauthn';
+		SecondFactorRequest: {
+			method: components['schemas']['SecondFactorMethod'];
+			/** @description TOTP code or recovery code */
+			code?: string;
+			/** @description WebAuthn assertion (PublicKeyCredential as JSON) for method webauthn */
+			credential?: {
+				[key: string]: unknown;
+			};
+		};
+		WebAuthnOptions: {
+			/** @description PublicKeyCredentialCreationOptions or PublicKeyCredentialRequestOptions (binary values base64url-encoded) */
+			publicKey: {
+				[key: string]: unknown;
+			};
+		};
+		WebAuthnResponse: {
+			/** @description PublicKeyCredential as JSON (binary values base64url-encoded) */
+			credential: {
+				[key: string]: unknown;
+			};
+		};
+		RegisterWebAuthnRequest: {
+			name?: string;
+			/** @description PublicKeyCredential from navigator.credentials.create() as JSON */
+			credential: {
+				[key: string]: unknown;
+			};
+		};
+		RenameWebAuthnRequest: {
+			name: string;
+		};
+		WebAuthnCredential: {
+			id: string;
+			name: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			lastUsedAt?: string;
+		};
+		WebAuthnCredentialCreated: {
+			credential: components['schemas']['WebAuthnCredential'];
+			/** @description New recovery codes, only when this is the first second factor; shown once */
+			recoveryCodes?: string[];
+		};
+		MfaStatus: {
+			totpEnabled: boolean;
+			webauthnCredentials: number;
+			recoveryCodesRemaining: number;
+			required: boolean;
+			setupRequired: boolean;
+			/** Format: date-time */
+			verifiedAt?: string;
+		};
+		TotpEnrollment: {
+			/** @description Base32 secret for manual entry */
+			secret: string;
+			/** @description otpauth:// provisioning URI */
+			uri: string;
+		};
+		TotpCodeRequest: {
+			code: string;
+		};
+		DisableTotpRequest: {
+			password?: string;
+			code?: string;
+		};
+		RecoveryCodes: {
+			codes: string[];
 		};
 		CreateUserRequest: {
 			username: string;
@@ -910,6 +1602,8 @@ export interface components {
 			role?: components['schemas']['Role'];
 			disabled?: boolean;
 			password?: string;
+			/** @description Remove all second factors of the user (lost device) */
+			resetMfa?: boolean;
 		};
 		Session: {
 			id: string;
@@ -936,7 +1630,10 @@ export interface components {
 			lastSeenAt?: string;
 			/** Format: date-time */
 			certificateExpiresAt?: string;
+			/** @description The agent offers the host terminal (CON10ER_AGENT_HOST_SHELL=true); only known while connected */
 			hostShellAvailable?: boolean;
+			/** @description An administrator has switched the host terminal on for this environment */
+			hostShellEnabled?: boolean;
 			/** @description Human-readable (German) reason; use statusCode for translations */
 			statusMessage?: string;
 			/**
@@ -959,6 +1656,11 @@ export interface components {
 		};
 		UpdateEnvironmentRequest: {
 			name?: string;
+			/**
+			 * @description Switch the host terminal on or off (needs `settings:manage`, only for agent
+			 *     environments). Audited.
+			 */
+			hostShellEnabled?: boolean;
 		};
 		Enrollment: {
 			token: string;
@@ -987,6 +1689,11 @@ export interface components {
 		};
 		TerminalSession: {
 			id: string;
+			/**
+			 * @description container (exec in a container) or host (host terminal; containerId/containerName are empty)
+			 * @enum {string}
+			 */
+			kind: 'container' | 'host';
 			username: string;
 			environmentId: string;
 			containerId: string;
@@ -1284,8 +1991,11 @@ export interface components {
 			id: string;
 			/** Format: date-time */
 			at: string;
-			/** @enum {string} */
-			actorType: 'user' | 'system' | 'anonymous';
+			/**
+			 * @description token: a user acting with an API token; service: a service account
+			 * @enum {string}
+			 */
+			actorType: 'user' | 'system' | 'anonymous' | 'token' | 'service';
 			actorId?: string;
 			actorName: string;
 			sourceIp?: string;
@@ -1316,6 +2026,138 @@ export interface components {
 			brokenAtSeq?: number;
 			message?: string;
 		};
+		PermissionInfo: {
+			/** @example container:exec */
+			name: string;
+			description: string;
+			/** @enum {string} */
+			scope: 'global' | 'environment' | 'environmentOnly';
+		};
+		RoleDefinition: {
+			/** @description Identifier of the role (lowercase letters, digits, . _ -) */
+			name: string;
+			description: string;
+			builtin: boolean;
+			/** @description Users holding this role must set up a second factor before they can use anything but their account */
+			requireMfa: boolean;
+			permissions: string[];
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			updatedAt: string;
+		};
+		CreateRoleRequest: {
+			name: string;
+			description?: string;
+			permissions: string[];
+			requireMfa?: boolean;
+		};
+		UpdateRoleRequest: {
+			description?: string;
+			permissions?: string[];
+			requireMfa?: boolean;
+		};
+		/**
+		 * @description Service accounts are users of kind "service"
+		 * @enum {string}
+		 */
+		SubjectType: 'user' | 'group';
+		GroupMember: {
+			userId: string;
+			username: string;
+			displayName: string;
+			kind: components['schemas']['UserKind'];
+			/** Format: date-time */
+			addedAt: string;
+		};
+		Group: {
+			id: string;
+			name: string;
+			description: string;
+			members: components['schemas']['GroupMember'][];
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			updatedAt: string;
+		};
+		GroupRequest: {
+			name: string;
+			description?: string;
+		};
+		UpdateGroupRequest: {
+			name?: string;
+			description?: string;
+		};
+		RoleBinding: {
+			id: string;
+			subjectType: components['schemas']['SubjectType'];
+			subjectId: string;
+			/** @description Username or group name */
+			subjectName: string;
+			role: string;
+			/** @description Missing for global bindings */
+			environmentId?: string;
+			environmentName?: string;
+			/** Format: date-time */
+			createdAt: string;
+			createdBy: string;
+		};
+		CreateRoleBindingRequest: {
+			subjectType: components['schemas']['SubjectType'];
+			subjectId: string;
+			role: string;
+			/** @description Scope the binding to this environment; omit for a global binding */
+			environmentId?: string;
+		};
+		ApiToken: {
+			id: string;
+			name: string;
+			/**
+			 * @description First characters of the token, to recognise it
+			 * @example c10t_AbC123
+			 */
+			prefix: string;
+			ownerId: string;
+			ownerName: string;
+			ownerKind: components['schemas']['UserKind'];
+			/** @description Restriction of the token; empty means all permissions of the owner */
+			permissions: string[];
+			/** Format: date-time */
+			expiresAt?: string;
+			expired: boolean;
+			/** Format: date-time */
+			createdAt: string;
+			createdBy: string;
+			/** Format: date-time */
+			lastUsedAt?: string;
+			lastUsedIp?: string;
+		};
+		ApiTokenCreated: {
+			token: components['schemas']['ApiToken'];
+			/** @description The token value; shown only now */
+			secret: string;
+		};
+		CreateTokenRequest: {
+			name: string;
+			/**
+			 * Format: date-time
+			 * @description Omit for a token without expiry
+			 */
+			expiresAt?: string;
+			/** @description Restrict the token to these permissions (intersection with the owner's rights) */
+			permissions?: string[];
+		};
+		CreateServiceAccountRequest: {
+			/** @description Unique account name (same rules as usernames) */
+			name: string;
+			displayName?: string;
+			role: components['schemas']['Role'];
+		};
+		UpdateServiceAccountRequest: {
+			displayName?: string;
+			role?: components['schemas']['Role'];
+			disabled?: boolean;
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -1334,6 +2176,10 @@ export interface components {
 		ContainerId: string;
 		UserId: string;
 		SessionId: string;
+		CredentialId: string;
+		TokenId: string;
+		RoleName: string;
+		GroupId: string;
 		StackId: string;
 	};
 	requestBodies: never;
@@ -1456,6 +2302,367 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['User'];
+				};
+			};
+			/**
+			 * @description Password accepted, a second factor is required. A short-lived cookie
+			 *     (`con10er_pending`, 5 minutes) identifies the pending sign-in; finish it with
+			 *     `POST /auth/login/mfa`.
+			 */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MfaRequired'];
+				};
+			};
+		};
+	};
+	completeLogin: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SecondFactorRequest'];
+			};
+		};
+		responses: {
+			/** @description Signed in; the session cookie is set */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['User'];
+				};
+			};
+		};
+	};
+	beginLoginWebAuthn: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Options for navigator.credentials.get() */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['WebAuthnOptions'];
+				};
+			};
+		};
+	};
+	beginPasskeyLogin: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Options for navigator.credentials.get() (discoverable credential, user verification required) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['WebAuthnOptions'];
+				};
+			};
+		};
+	};
+	passkeyLogin: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['WebAuthnResponse'];
+			};
+		};
+		responses: {
+			/** @description Signed in; the session cookie is set */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['User'];
+				};
+			};
+		};
+	};
+	getMfaStatus: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Status */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MfaStatus'];
+				};
+			};
+		};
+	};
+	stepUpMfa: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SecondFactorRequest'];
+			};
+		};
+		responses: {
+			/** @description Confirmed */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MfaStatus'];
+				};
+			};
+		};
+	};
+	beginStepUpWebAuthn: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Options for navigator.credentials.get() */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['WebAuthnOptions'];
+				};
+			};
+		};
+	};
+	beginTotp: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Enrollment data */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TotpEnrollment'];
+				};
+			};
+		};
+	};
+	confirmTotp: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TotpCodeRequest'];
+			};
+		};
+		responses: {
+			/** @description Active. Recovery codes are returned once if none existed yet. */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RecoveryCodes'];
+				};
+			};
+		};
+	};
+	disableTotp: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DisableTotpRequest'];
+			};
+		};
+		responses: {
+			/** @description Disabled */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	regenerateRecoveryCodes: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The new codes; shown only once */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RecoveryCodes'];
+				};
+			};
+		};
+	};
+	listWebAuthnCredentials: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Credentials */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['WebAuthnCredential'][];
+				};
+			};
+		};
+	};
+	registerWebAuthnCredential: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['RegisterWebAuthnRequest'];
+			};
+		};
+		responses: {
+			/** @description Registered */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['WebAuthnCredentialCreated'];
+				};
+			};
+		};
+	};
+	beginWebAuthnRegistration: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Options for navigator.credentials.create() */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['WebAuthnOptions'];
+				};
+			};
+		};
+	};
+	deleteWebAuthnCredential: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				credentialId: components['parameters']['CredentialId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	renameWebAuthnCredential: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				credentialId: components['parameters']['CredentialId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['RenameWebAuthnRequest'];
+			};
+		};
+		responses: {
+			/** @description Renamed */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['WebAuthnCredential'];
 				};
 			};
 		};
@@ -2639,6 +3846,648 @@ export interface operations {
 				content: {
 					'application/json': components['schemas']['AuditVerification'];
 				};
+			};
+		};
+	};
+	listPermissions: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Permissions */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PermissionInfo'][];
+				};
+			};
+		};
+	};
+	listRoles: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Roles */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RoleDefinition'][];
+				};
+			};
+		};
+	};
+	createRole: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateRoleRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RoleDefinition'];
+				};
+			};
+		};
+	};
+	getRole: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				roleName: components['parameters']['RoleName'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Role */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RoleDefinition'];
+				};
+			};
+		};
+	};
+	deleteRole: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				roleName: components['parameters']['RoleName'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	updateRole: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				roleName: components['parameters']['RoleName'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['UpdateRoleRequest'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RoleDefinition'];
+				};
+			};
+		};
+	};
+	listGroups: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Groups */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Group'][];
+				};
+			};
+		};
+	};
+	createGroup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['GroupRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Group'];
+				};
+			};
+		};
+	};
+	getGroup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				groupId: components['parameters']['GroupId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Group */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Group'];
+				};
+			};
+		};
+	};
+	deleteGroup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				groupId: components['parameters']['GroupId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	updateGroup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				groupId: components['parameters']['GroupId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['UpdateGroupRequest'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Group'];
+				};
+			};
+		};
+	};
+	addGroupMember: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				groupId: components['parameters']['GroupId'];
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Group with the new member */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Group'];
+				};
+			};
+		};
+	};
+	removeGroupMember: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				groupId: components['parameters']['GroupId'];
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listRoleBindings: {
+		parameters: {
+			query?: {
+				subjectType?: components['schemas']['SubjectType'];
+				subjectId?: string;
+				/** @description Only bindings scoped to this environment */
+				environmentId?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Bindings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RoleBinding'][];
+				};
+			};
+		};
+	};
+	createRoleBinding: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateRoleBindingRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RoleBinding'];
+				};
+			};
+		};
+	};
+	deleteRoleBinding: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				bindingId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listOwnTokens: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Tokens */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiToken'][];
+				};
+			};
+		};
+	};
+	createOwnToken: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateTokenRequest'];
+			};
+		};
+		responses: {
+			/** @description Token created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiTokenCreated'];
+				};
+			};
+		};
+	};
+	revokeOwnToken: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				tokenId: components['parameters']['TokenId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Revoked */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listAllTokens: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Tokens */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiToken'][];
+				};
+			};
+		};
+	};
+	revokeToken: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				tokenId: components['parameters']['TokenId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Revoked */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listServiceAccounts: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Service accounts (users of kind "service") */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['User'][];
+				};
+			};
+		};
+	};
+	createServiceAccount: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateServiceAccountRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['User'];
+				};
+			};
+		};
+	};
+	getServiceAccount: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Service account */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['User'];
+				};
+			};
+		};
+	};
+	deleteServiceAccount: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	updateServiceAccount: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['UpdateServiceAccountRequest'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['User'];
+				};
+			};
+		};
+	};
+	listServiceAccountTokens: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Tokens */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiToken'][];
+				};
+			};
+		};
+	};
+	createServiceAccountToken: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateTokenRequest'];
+			};
+		};
+		responses: {
+			/** @description Token created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiTokenCreated'];
+				};
+			};
+		};
+	};
+	revokeServiceAccountToken: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+				tokenId: components['parameters']['TokenId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Revoked */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};

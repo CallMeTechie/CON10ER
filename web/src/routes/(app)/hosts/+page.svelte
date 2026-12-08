@@ -27,6 +27,10 @@
 	let deleteOpen = $state(false);
 	let deleteTarget = $state<Environment | undefined>();
 	let deleting = $state(false);
+	let shellTarget = $state<Environment | undefined>();
+	let shellOpen = $state(false);
+	let shellAck = $state(false);
+	let shellBusy = $state(false);
 
 	const canManage = $derived(session.can('environment:manage'));
 
@@ -90,6 +94,40 @@
 		deleteOpen = true;
 	}
 
+	async function setHostShell(env: Environment, on: boolean) {
+		shellBusy = true;
+		try {
+			await call(
+				api.PATCH('/environments/{envId}', {
+					params: { path: { envId: env.id } },
+					body: { hostShellEnabled: on }
+				})
+			);
+			toasts.success(
+				on
+					? m.host_shell_enabled_toast({ name: env.name })
+					: m.host_shell_disabled_toast({ name: env.name })
+			);
+			shellOpen = false;
+			await refresh();
+		} catch (err) {
+			toasts.error(m.host_shell_toggle_failed(), errorMessage(err));
+		} finally {
+			shellBusy = false;
+		}
+	}
+
+	/** Switching on needs an explicit confirmation; switching off is always safe. */
+	function toggleHostShell(env: Environment, on: boolean) {
+		if (!on) {
+			void setHostShell(env, false);
+			return;
+		}
+		shellTarget = env;
+		shellAck = false;
+		shellOpen = true;
+	}
+
 	async function confirmDelete() {
 		const env = deleteTarget;
 		if (!env) return;
@@ -140,12 +178,31 @@
 					onenroll={() => openEnroll(env)}
 					onrename={() => openRename(env)}
 					ondelete={() => openDelete(env)}
+					onhostshell={(on) => toggleHostShell(env, on)}
 				/>
 			{/each}
 		</div>
 		<p class="text-[13px] text-ink-muted">{m.hosts_auto_refresh()}</p>
 	{/if}
 </div>
+
+<ConfirmDialog
+	bind:open={shellOpen}
+	title={m.host_shell_enable_title({ name: shellTarget?.name ?? '' })}
+	confirmLabel={m.host_shell_enable_confirm()}
+	danger
+	busy={shellBusy || !shellAck}
+	onconfirm={() => shellTarget && setHostShell(shellTarget, true)}
+>
+	<div class="flex flex-col gap-3 text-sm">
+		<Notice kind="warning">{m.host_shell_enable_warning()}</Notice>
+		<p class="text-ink-muted">{m.host_shell_enable_conditions()}</p>
+		<label class="flex items-start gap-3">
+			<input type="checkbox" class="mt-0.5 size-4 accent-brand-blue" bind:checked={shellAck} />
+			<span class="font-medium">{m.host_shell_enable_ack()}</span>
+		</label>
+	</div>
+</ConfirmDialog>
 
 {#if canManage}
 	<AddHostDialog bind:open={addOpen} env={enrollTarget} onchange={() => refresh()} />

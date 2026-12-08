@@ -4,6 +4,7 @@
 	import Notice from './Notice.svelte';
 	import RecordingPlayer from './RecordingPlayer.svelte';
 	import Spinner from './Spinner.svelte';
+	import StatusChip from './StatusChip.svelte';
 	import {
 		API_BASE,
 		api,
@@ -25,6 +26,23 @@
 	let loading = $state(false);
 	let playing = $state<TerminalSession | undefined>();
 	let playerOpen = $state(false);
+	let kindFilter = $state<'' | 'container' | 'host'>('');
+	const filterId = $props.id();
+
+	const visible = $derived(
+		(sessions ?? []).filter((s) => !kindFilter || (s.kind ?? 'container') === kindFilter)
+	);
+
+	function isHost(s: TerminalSession): boolean {
+		return s.kind === 'host';
+	}
+
+	/** Name of what the session ran in: the container, or the host for host terminals. */
+	function target(s: TerminalSession): string {
+		return isHost(s)
+			? m.sessions_host_target({ name: envNames[s.environmentId] ?? s.environmentId.slice(0, 8) })
+			: s.containerName;
+	}
 
 	async function load() {
 		loading = true;
@@ -57,7 +75,10 @@
 
 	function fileName(s: TerminalSession): string {
 		const stamp = s.startedAt.replace(/[:.]/g, '-');
-		return `${s.containerName.replace(/[^\w.-]+/g, '_')}-${stamp}.cast`;
+		const base = isHost(s)
+			? `host-${envNames[s.environmentId] ?? s.environmentId}`
+			: s.containerName;
+		return `${base.replace(/[^\w.-]+/g, '_')}-${stamp}.cast`;
 	}
 
 	function play(s: TerminalSession) {
@@ -67,7 +88,19 @@
 </script>
 
 <div class="flex flex-col gap-4">
-	<p class="text-sm text-ink-muted">{m.sessions_intro()}</p>
+	<div class="flex flex-wrap items-end justify-between gap-3">
+		<p class="text-sm text-ink-muted">{m.sessions_intro()}</p>
+		<div class="flex flex-col gap-1">
+			<label for="{filterId}-kind" class="text-xs font-medium text-ink-muted">
+				{m.sessions_col_kind()}
+			</label>
+			<select id="{filterId}-kind" class="input h-10" bind:value={kindFilter}>
+				<option value="">{m.bindings_filter_all()}</option>
+				<option value="container">{m.sessions_kind_container()}</option>
+				<option value="host">{m.sessions_kind_host()}</option>
+			</select>
+		</div>
+	</div>
 
 	{#if failure}
 		<Notice kind="error" title={m.sessions_load_failed()}>{failure}</Notice>
@@ -82,6 +115,7 @@
 				<thead>
 					<tr>
 						<th scope="col">{m.sessions_col_started()}</th>
+						<th scope="col">{m.sessions_col_kind()}</th>
 						<th scope="col">{m.sessions_col_user()}</th>
 						<th scope="col">{m.sessions_col_host()}</th>
 						<th scope="col">{m.sessions_col_container()}</th>
@@ -92,24 +126,35 @@
 					</tr>
 				</thead>
 				<tbody>
-					{#each sessions as s (s.id)}
+					{#each visible as s (s.id)}
 						<tr>
 							<td class="whitespace-nowrap">
 								<time datetime={s.startedAt}>{formatDateTime(s.startedAt)}</time>
+							</td>
+							<td>
+								<StatusChip
+									small
+									tone={isHost(s) ? 'warn' : 'neutral'}
+									label={isHost(s) ? m.sessions_kind_host() : m.sessions_kind_container()}
+								/>
 							</td>
 							<td>{s.username}</td>
 							<td class="whitespace-nowrap">
 								{envNames[s.environmentId] ?? s.environmentId.slice(0, 8)}
 							</td>
 							<td>
-								<a
-									href="/containers/{encodeURIComponent(s.environmentId)}/{encodeURIComponent(
-										s.containerId
-									)}"
-									class="font-semibold text-ink hover:text-brand-blue hover:underline"
-								>
-									{s.containerName}
-								</a>
+								{#if isHost(s)}
+									<span class="text-ink-muted">{m.sessions_host_shell()}</span>
+								{:else}
+									<a
+										href="/containers/{encodeURIComponent(s.environmentId)}/{encodeURIComponent(
+											s.containerId
+										)}"
+										class="font-semibold text-ink hover:text-brand-blue hover:underline"
+									>
+										{s.containerName}
+									</a>
+								{/if}
 							</td>
 							<td class="max-w-48 truncate font-mono text-xs" title={s.command}>{s.command}</td>
 							<td class="font-mono text-xs whitespace-nowrap tabular-nums">{duration(s)}</td>
@@ -126,7 +171,7 @@
 										<button
 											type="button"
 											class="btn btn-ghost btn-sm px-2"
-											aria-label={m.sessions_play_label({ name: s.containerName })}
+											aria-label={m.sessions_play_label({ name: target(s) })}
 											onclick={() => play(s)}
 										>
 											<Play class="size-3.5" aria-hidden="true" />{m.sessions_play()}
@@ -135,7 +180,7 @@
 											class="btn btn-ghost btn-sm px-2"
 											href="{API_BASE}/terminal-sessions/{encodeURIComponent(s.id)}/recording"
 											download={fileName(s)}
-											aria-label={m.sessions_download_label({ name: s.containerName })}
+											aria-label={m.sessions_download_label({ name: target(s) })}
 										>
 											<Download class="size-3.5" aria-hidden="true" />{m.sessions_download()}
 										</a>
@@ -147,7 +192,7 @@
 						</tr>
 					{:else}
 						<tr>
-							<td colspan="8" class="py-10 text-center text-ink-muted">{m.sessions_empty()}</td>
+							<td colspan="9" class="py-10 text-center text-ink-muted">{m.sessions_empty()}</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -170,16 +215,13 @@
 
 <Modal
 	bind:open={playerOpen}
-	title={m.recording_title({ name: playing?.containerName ?? '' })}
+	title={m.recording_title({ name: playing ? target(playing) : '' })}
 	description={playing
 		? `${playing.username} · ${formatDateTime(playing.startedAt)} · ${playing.command}`
 		: undefined}
 	size="xl"
 >
 	{#if playing}
-		<RecordingPlayer
-			sessionId={playing.id}
-			title={m.recording_title({ name: playing.containerName })}
-		/>
+		<RecordingPlayer sessionId={playing.id} title={m.recording_title({ name: target(playing) })} />
 	{/if}
 </Modal>

@@ -89,3 +89,22 @@ func TestM1Options(t *testing.T) {
 		t.Fatalf("expected errors, got %v", err)
 	}
 }
+
+func TestHostShellOptions(t *testing.T) {
+	c, err := loadServer(env(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.HostShellMaxSessions != 2 || c.HostShellMaxDuration.Minutes() != 60 || c.HostShellIdleTimeout.Minutes() != 15 {
+		t.Fatalf("defaults: %d %v %v", c.HostShellMaxSessions, c.HostShellMaxDuration, c.HostShellIdleTimeout)
+	}
+	c, err = loadServer(env(map[string]string{"CON10ER_HOST_SHELL_MAX_SESSIONS": "1",
+		"CON10ER_HOST_SHELL_MAX_DURATION": "2h", "CON10ER_HOST_SHELL_IDLE_TIMEOUT": "5m"}))
+	if err != nil || c.HostShellMaxSessions != 1 || c.HostShellMaxDuration.Hours() != 2 || c.HostShellIdleTimeout.Minutes() != 5 {
+		t.Fatalf("overrides: %+v %v", c, err)
+	}
+	if _, err := loadServer(env(map[string]string{"CON10ER_HOST_SHELL_MAX_SESSIONS": "0", "CON10ER_HOST_SHELL_IDLE_TIMEOUT": "x"})); err == nil ||
+		!strings.Contains(err.Error(), "CON10ER_HOST_SHELL_MAX_SESSIONS") || !strings.Contains(err.Error(), "CON10ER_HOST_SHELL_IDLE_TIMEOUT") {
+		t.Fatalf("invalid: %v", err)
+	}
+}

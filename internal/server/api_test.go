@@ -36,6 +36,7 @@ type env struct {
 	auth  *auth.Service
 	envID string
 	token string
+	hub   *Hub
 }
 
 const dockerSock = "/var/run/docker.sock"
@@ -52,7 +53,8 @@ func newEnv(t *testing.T) *env {
 	if _, err := db.Migrate(ctx, log); err != nil {
 		t.Fatal(err)
 	}
-	svc, err := auth.NewService(auth.Options{DB: db, Logger: log, Argon2: auth.Argon2Params{Memory: 1024, Time: 1, Threads: 1}})
+	box := testBox(t)
+	svc, err := auth.NewService(auth.Options{DB: db, Logger: log, Argon2: auth.Argon2Params{Memory: 1024, Time: 1, Threads: 1}, Secrets: box})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,18 +76,19 @@ func newEnv(t *testing.T) *env {
 	}
 	hub := NewHub(db, ca, reg, log)
 	h := New(Options{Logger: log, DB: db, DBDriver: "sqlite", Store: db, Auth: svc, Docker: reg, CookieSecure: "auto", StartedAt: time.Now(),
-		Hub: hub, Compose: testCompose(t), Secrets: testBox(t), SocketDir: t.TempDir(), TerminalRecordingDir: filepath.Join(t.TempDir(), "rec"), LocalStats: hoststats.NewSampler("/proc", t.TempDir())})
+		Hub: hub, Compose: testCompose(t), Secrets: box, SocketDir: t.TempDir(), TerminalRecordingDir: filepath.Join(t.TempDir(), "rec"), LocalStats: hoststats.NewSampler("/proc", t.TempDir())})
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
-	return &env{t: t, srv: srv, db: db, auth: svc, envID: e.ID, token: setupToken(svc)}
+	return &env{t: t, srv: srv, db: db, auth: svc, envID: e.ID, token: setupToken(svc), hub: hub}
 }
 
 func setupToken(s *auth.Service) string { return s.PendingSetupToken() }
 
 type cl struct {
-	t *testing.T
-	e *env
-	h *http.Client
+	t      *testing.T
+	e      *env
+	h      *http.Client
+	bearer string // API token sent instead of cookies
 }
 
 func (e *env) client() *cl {
@@ -103,6 +106,9 @@ func (c *cl) do(method, path string, body any, out any) int {
 	req, _ := http.NewRequest(method, c.e.srv.URL+"/api/v1"+path, r)
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
+	}
+	if c.bearer != "" {
+		req.Header.Set("Authorization", "Bearer "+c.bearer)
 	}
 	res, err := c.h.Do(req)
 	if err != nil {
@@ -156,7 +162,7 @@ func TestAuthFlow(t *testing.T) {
 	}
 	admin := e.admin()
 	var me api.Me
-	if code := admin.do("GET", "/auth/me", nil, &me); code != 200 || me.User.Role != api.RoleAdministrator || len(me.Permissions) == 0 {
+	if code := admin.do("GET", "/auth/me", nil, &me); code != 200 || me.User.Role != auth.RoleAdministrator || len(me.Permissions) == 0 {
 		t.Fatalf("me: %d %+v", code, me)
 	}
 	if code := anon.do("POST", "/auth/setup", api.SetupRequest{SetupToken: e.token, Username: "x", Password: "admin password 1"}, nil); code != 409 {
@@ -226,8 +232,8 @@ func TestCrossOriginRejected(t *testing.T) {
 func TestPermissionsAndUsers(t *testing.T) {
 	e := newEnv(t)
 	admin := e.admin()
-	viewer := e.userWithRole(admin, "viewer", api.RoleViewer)
-	auditor := e.userWithRole(admin, "auditor", api.RoleAuditor)
+	viewer := e.userWithRole(admin, "viewer", auth.RoleViewer)
+	auditor := e.userWithRole(admin, "auditor", auth.RoleAuditor)
 
 	if code := viewer.do("GET", "/users", nil, nil); code != 403 {
 		t.Fatalf("viewer lists users: %d", code)
@@ -241,7 +247,7 @@ func TestPermissionsAndUsers(t *testing.T) {
 	if code := auditor.do("GET", "/audit", nil, nil); code != 200 {
 		t.Fatalf("auditor reads audit: %d", code)
 	}
-	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: "VIEWER", Password: "user password 12", Role: api.RoleViewer}, nil); code != 409 {
+	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: "VIEWER", Password: "user password 12", Role: auth.RoleViewer}, nil); code != 409 {
 		t.Fatalf("duplicate user: %d", code)
 	}
 
@@ -271,11 +277,11 @@ func TestPermissionsAndUsers(t *testing.T) {
 	if code := viewer.do("GET", "/auth/me", nil, nil); code != 401 {
 		t.Fatalf("disabled user still signed in: %d", code)
 	}
-	if code := admin.do("PATCH", "/users/"+viewerID, api.UpdateUserRequest{Role: ptr(api.RoleAdministrator), Disabled: ptr(false)}, nil); code != 200 {
+	if code := admin.do("PATCH", "/users/"+viewerID, api.UpdateUserRequest{Role: ptr(auth.RoleAdministrator), Disabled: ptr(false)}, nil); code != 200 {
 		t.Fatalf("promote: %d", code)
 	}
 	// Now there are two admins; demoting the other one is fine, the last one is protected.
-	if code := admin.do("PATCH", "/users/"+viewerID, api.UpdateUserRequest{Role: ptr(api.RoleViewer)}, nil); code != 200 {
+	if code := admin.do("PATCH", "/users/"+viewerID, api.UpdateUserRequest{Role: ptr(auth.RoleViewer)}, nil); code != 200 {
 		t.Fatalf("demote: %d", code)
 	}
 	if code := admin.do("DELETE", "/users/"+viewerID, nil, nil); code != 204 {

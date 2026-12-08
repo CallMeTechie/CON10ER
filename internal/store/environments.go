@@ -21,6 +21,8 @@ type Environment struct {
 	LastSeenAt      *time.Time
 	AgentVersion    string
 	Hostname        string
+	// HostShellEnabled allows the host terminal (agent environments only).
+	HostShellEnabled bool
 }
 
 // Environment kinds.
@@ -30,7 +32,7 @@ const (
 )
 
 const envColumns = `id, name, kind, docker_host, created_at, agent_cert_serial, agent_cert_expires_at,
-	enroll_token_hash IS NOT NULL, enroll_expires_at, last_seen_at, agent_version, hostname`
+	enroll_token_hash IS NOT NULL, enroll_expires_at, last_seen_at, agent_version, hostname, host_shell_enabled`
 
 func scanEnvironment(row interface{ Scan(...any) error }) (Environment, error) {
 	var (
@@ -39,7 +41,7 @@ func scanEnvironment(row interface{ Scan(...any) error }) (Environment, error) {
 		certExp, enrollExp, seen sql.NullInt64
 	)
 	err := row.Scan(&e.ID, &e.Name, &e.Kind, &e.DockerHost, &created, &e.AgentCertSerial, &certExp,
-		&e.EnrollPending, &enrollExp, &seen, &e.AgentVersion, &e.Hostname)
+		&e.EnrollPending, &enrollExp, &seen, &e.AgentVersion, &e.Hostname, &e.HostShellEnabled)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Environment{}, ErrNotFound
 	}
@@ -108,13 +110,18 @@ func (d *DB) RenameEnvironment(ctx context.Context, id, name string) error {
 	return mustAffect(res)
 }
 
-// DeleteEnvironment removes an environment.
+// DeleteEnvironment removes an environment and the role bindings scoped to it.
 func (d *DB) DeleteEnvironment(ctx context.Context, id string) error {
-	res, err := d.ExecContext(ctx, d.q(`DELETE FROM environments WHERE id = ?`), id)
-	if err != nil {
-		return err
-	}
-	return mustAffect(res)
+	return d.InTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, d.q(`DELETE FROM role_bindings WHERE environment_id = ?`), id); err != nil {
+			return err
+		}
+		res, err := tx.ExecContext(ctx, d.q(`DELETE FROM environments WHERE id = ?`), id)
+		if err != nil {
+			return err
+		}
+		return mustAffect(res)
+	})
 }
 
 // SetEnrollToken stores a hashed one-time enrollment token.
@@ -161,4 +168,13 @@ func (d *DB) TouchAgent(ctx context.Context, id string, at time.Time, version, h
 	_, err := d.ExecContext(ctx, d.q(`UPDATE environments SET last_seen_at = ?, agent_version = ?, hostname = ? WHERE id = ?`),
 		micros(at), version, hostname, id)
 	return err
+}
+
+// SetHostShellEnabled switches the host terminal of an environment.
+func (d *DB) SetHostShellEnabled(ctx context.Context, id string, on bool) error {
+	res, err := d.ExecContext(ctx, d.q(`UPDATE environments SET host_shell_enabled = ? WHERE id = ?`), on, id)
+	if err != nil {
+		return err
+	}
+	return mustAffect(res)
 }

@@ -8,7 +8,11 @@
 	let { onnavigate }: { onnavigate?: () => void } = $props();
 
 	const visible = (items: NavItem[]) =>
-		items.filter((i) => !i.permission || session.can(i.permission));
+		items.filter(
+			(i) =>
+				(!i.permission || session.can(i.permission)) &&
+				(!i.anyPermission || session.canAny(i.anyPermission))
+		);
 </script>
 
 <div class="on-dark flex h-full flex-col bg-nav px-3.5 pt-5 pb-4 text-nav-ink">

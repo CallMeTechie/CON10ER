@@ -19,7 +19,7 @@ import (
 var imageRefRe = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._:/@-]{0,254}$`)
 
 func (h *handlers) ListImages(ctx context.Context, req api.ListImagesRequestObject) (api.ListImagesResponseObject, error) {
-	if _, err := require(ctx, auth.PermImageRead); err != nil {
+	if _, err := requireEnv(ctx, auth.PermImageRead, req.EnvId); err != nil {
 		return nil, err
 	}
 	c, _, err := h.engine(ctx, req.EnvId)
@@ -54,7 +54,7 @@ func (h *handlers) ListImages(ctx context.Context, req api.ListImagesRequestObje
 }
 
 func (h *handlers) PullImage(ctx context.Context, req api.PullImageRequestObject) (api.PullImageResponseObject, error) {
-	if _, err := require(ctx, auth.PermImageManage); err != nil {
+	if _, err := requireEnv(ctx, auth.PermImageManage, req.EnvId); err != nil {
 		return nil, err
 	}
 	ref := strings.TrimSpace(req.Body.Image)
@@ -94,7 +94,7 @@ func (h *handlers) PullImage(ctx context.Context, req api.PullImageRequestObject
 }
 
 func (h *handlers) RemoveImage(ctx context.Context, req api.RemoveImageRequestObject) (api.RemoveImageResponseObject, error) {
-	if _, err := require(ctx, auth.PermImageManage); err != nil {
+	if _, err := requireEnv(ctx, auth.PermImageManage, req.EnvId); err != nil {
 		return nil, err
 	}
 	c, e, err := h.engine(ctx, req.EnvId)
@@ -127,7 +127,7 @@ func resourceError(err error, what string) error {
 var builtinNetworks = map[string]bool{"bridge": true, "host": true, "none": true}
 
 func (h *handlers) ListNetworks(ctx context.Context, req api.ListNetworksRequestObject) (api.ListNetworksResponseObject, error) {
-	if _, err := require(ctx, auth.PermNetworkRead); err != nil {
+	if _, err := requireEnv(ctx, auth.PermNetworkRead, req.EnvId); err != nil {
 		return nil, err
 	}
 	c, _, err := h.engine(ctx, req.EnvId)
@@ -169,7 +169,7 @@ func (h *handlers) ListNetworks(ctx context.Context, req api.ListNetworksRequest
 }
 
 func (h *handlers) RemoveNetwork(ctx context.Context, req api.RemoveNetworkRequestObject) (api.RemoveNetworkResponseObject, error) {
-	if _, err := require(ctx, auth.PermNetworkManage); err != nil {
+	if _, err := requireEnv(ctx, auth.PermNetworkManage, req.EnvId); err != nil {
 		return nil, err
 	}
 	c, e, err := h.engine(ctx, req.EnvId)
@@ -196,7 +196,7 @@ func (h *handlers) RemoveNetwork(ctx context.Context, req api.RemoveNetworkReque
 }
 
 func (h *handlers) ListVolumes(ctx context.Context, req api.ListVolumesRequestObject) (api.ListVolumesResponseObject, error) {
-	if _, err := require(ctx, auth.PermVolumeRead); err != nil {
+	if _, err := requireEnv(ctx, auth.PermVolumeRead, req.EnvId); err != nil {
 		return nil, err
 	}
 	c, _, err := h.engine(ctx, req.EnvId)
@@ -234,7 +234,7 @@ func (h *handlers) ListVolumes(ctx context.Context, req api.ListVolumesRequestOb
 }
 
 func (h *handlers) RemoveVolume(ctx context.Context, req api.RemoveVolumeRequestObject) (api.RemoveVolumeResponseObject, error) {
-	if _, err := require(ctx, auth.PermVolumeManage); err != nil {
+	if _, err := requireEnv(ctx, auth.PermVolumeManage, req.EnvId); err != nil {
 		return nil, err
 	}
 	c, e, err := h.engine(ctx, req.EnvId)
@@ -257,17 +257,17 @@ func (h *handlers) RemoveVolume(ctx context.Context, req api.RemoveVolumeRequest
 func (h *handlers) PruneResources(ctx context.Context, req api.PruneResourcesRequestObject) (api.PruneResourcesResponseObject, error) {
 	b := req.Body
 	if b.Images {
-		if _, err := require(ctx, auth.PermImageManage); err != nil {
+		if _, err := requireEnv(ctx, auth.PermImageManage, req.EnvId); err != nil {
 			return nil, err
 		}
 	}
 	if b.Networks {
-		if _, err := require(ctx, auth.PermNetworkManage); err != nil {
+		if _, err := requireEnv(ctx, auth.PermNetworkManage, req.EnvId); err != nil {
 			return nil, err
 		}
 	}
 	if b.Volumes {
-		if _, err := require(ctx, auth.PermVolumeManage); err != nil {
+		if _, err := requireEnv(ctx, auth.PermVolumeManage, req.EnvId); err != nil {
 			return nil, err
 		}
 	}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Monitor } from '@lucide/svelte';
+	import { Monitor, ShieldCheck } from '@lucide/svelte';
 	import Field from './Field.svelte';
 	import Notice from './Notice.svelte';
 	import Spinner from './Spinner.svelte';
@@ -107,6 +107,14 @@
 			<dt class="text-ink-muted">{m.field_role()}</dt>
 			<dd>{roleLabel(session.user?.role ?? '')}</dd>
 		</dl>
+		<div class="mt-5 flex flex-wrap items-center gap-3 border-t border-line-soft pt-4">
+			<p class="flex-1 text-sm text-ink-muted">
+				{session.me?.mfa?.enabled ? m.account_mfa_on() : m.account_mfa_off()}
+			</p>
+			<a href="/account/security" class="btn btn-secondary btn-sm">
+				<ShieldCheck class="size-3.5" aria-hidden="true" />{m.user_menu_security()}
+			</a>
+		</div>
 	</section>
 
 	<section class="card p-6" aria-labelledby="password">
