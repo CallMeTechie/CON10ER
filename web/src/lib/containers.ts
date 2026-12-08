@@ -105,11 +105,11 @@ export function matchesState(c: ContainerSummary, f: StateFilter): boolean {
 /** Permission each container action needs. */
 export const actionPermission: Record<ContainerAction | 'remove', Permission> = {
 	start: 'container:start',
-	unpause: 'container:start',
-	restart: 'container:stop',
 	stop: 'container:stop',
-	kill: 'container:stop',
-	pause: 'container:stop',
+	restart: 'container:restart',
+	kill: 'container:kill',
+	pause: 'container:pause',
+	unpause: 'container:pause',
 	remove: 'container:remove'
 };
 
