@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CON10ER API
-  version: 0.3.0
+  version: 0.4.0
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
 
@@ -493,6 +493,450 @@ paths:
             text/plain:
               schema:
                 type: string
+  /environments/{envId}/stacks:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+    get:
+      operationId: listStacks
+      tags: [stacks]
+      summary: Managed stacks and unmanaged Compose projects found on the host
+      responses:
+        "200":
+          description: Stacks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StackSummary"
+    post:
+      operationId: createStack
+      tags: [stacks]
+      summary: Create a stack (saved as draft, not deployed)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStackRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackDetail"
+  /stacks/{stackId}:
+    parameters:
+      - $ref: "#/components/parameters/StackId"
+    get:
+      operationId: getStack
+      tags: [stacks]
+      summary: Stack with draft, active revision and services
+      responses:
+        "200":
+          description: Stack
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackDetail"
+    delete:
+      operationId: deleteStack
+      tags: [stacks]
+      summary: Delete a stack (optionally run "down" first)
+      parameters:
+        - name: down
+          in: query
+          schema:
+            type: boolean
+            default: true
+        - name: volumes
+          in: query
+          description: Also remove named volumes (only with down)
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "204":
+          description: Deleted
+  /stacks/{stackId}/draft:
+    put:
+      operationId: saveStackDraft
+      tags: [stacks]
+      summary: Save the draft; fails with 409 if someone saved in between
+      parameters:
+        - $ref: "#/components/parameters/StackId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveDraftRequest"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackDraft"
+  /stacks/{stackId}/validate:
+    post:
+      operationId: validateStack
+      tags: [stacks]
+      summary: Validate Compose content and report security hints
+      parameters:
+        - $ref: "#/components/parameters/StackId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StackContent"
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationResult"
+  /stacks/{stackId}/plan:
+    post:
+      operationId: planStack
+      tags: [stacks]
+      summary: Dry run of the draft against the host
+      parameters:
+        - $ref: "#/components/parameters/StackId"
+      responses:
+        "200":
+          description: Plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackPlan"
+  /stacks/{stackId}/deploy:
+    post:
+      operationId: deployStack
+      tags: [stacks]
+      summary: Deploy the draft (or roll back to a revision); runs in the background
+      parameters:
+        - $ref: "#/components/parameters/StackId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeployRequest"
+      responses:
+        "202":
+          description: Started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackOperation"
+  /stacks/{stackId}/actions/{action}:
+    post:
+      operationId: stackAction
+      tags: [stacks]
+      summary: Run a Compose command on the deployed stack
+      parameters:
+        - $ref: "#/components/parameters/StackId"
+        - name: action
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/StackAction"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StackActionRequest"
+      responses:
+        "202":
+          description: Started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackOperation"
+  /stacks/{stackId}/operations:
+    get:
+      operationId: listStackOperations
+      tags: [stacks]
+      summary: Recent operations of a stack
+      parameters:
+        - $ref: "#/components/parameters/StackId"
+      responses:
+        "200":
+          description: Operations (newest first, without log)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StackOperation"
+  /stacks/{stackId}/operations/{operationId}:
+    get:
+      operationId: getStackOperation
+      tags: [stacks]
+      summary: One operation with its output so far
+      parameters:
+        - $ref: "#/components/parameters/StackId"
+        - name: operationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackOperation"
+  /stacks/{stackId}/revisions:
+    get:
+      operationId: listStackRevisions
+      tags: [stacks]
+      summary: Deployed revisions, newest first
+      parameters:
+        - $ref: "#/components/parameters/StackId"
+      responses:
+        "200":
+          description: Revisions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StackRevision"
+  /stacks/{stackId}/revisions/{revision}:
+    get:
+      operationId: getStackRevision
+      tags: [stacks]
+      summary: One revision with its content
+      parameters:
+        - $ref: "#/components/parameters/StackId"
+        - name: revision
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Revision
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackRevision"
+  /stacks/{stackId}/secrets:
+    get:
+      operationId: listStackSecrets
+      tags: [stacks]
+      summary: Secret names (values are never listed)
+      parameters:
+        - $ref: "#/components/parameters/StackId"
+      responses:
+        "200":
+          description: Secrets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StackSecret"
+  /stacks/{stackId}/secrets/{name}:
+    parameters:
+      - $ref: "#/components/parameters/StackId"
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      operationId: setStackSecret
+      tags: [stacks]
+      summary: Create or replace a secret (available as ${NAME} in Compose)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetSecretRequest"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackSecret"
+    delete:
+      operationId: deleteStackSecret
+      tags: [stacks]
+      summary: Delete a secret
+      responses:
+        "204":
+          description: Deleted
+  /stacks/{stackId}/secrets/{name}/reveal:
+    post:
+      operationId: revealStackSecret
+      tags: [stacks]
+      summary: Show a secret value (audited)
+      parameters:
+        - $ref: "#/components/parameters/StackId"
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Value
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecretValue"
+  /environments/{envId}/images:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+    get:
+      operationId: listImages
+      tags: [resources]
+      summary: Images on a host
+      responses:
+        "200":
+          description: Images
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ImageSummary"
+  /environments/{envId}/images/pull:
+    post:
+      operationId: pullImage
+      tags: [resources]
+      summary: Pull an image (waits until done)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PullImageRequest"
+      responses:
+        "200":
+          description: Pulled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PullImageResult"
+  /environments/{envId}/images/{imageId}:
+    delete:
+      operationId: removeImage
+      tags: [resources]
+      summary: Remove an image
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - name: imageId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: force
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "204":
+          description: Removed
+  /environments/{envId}/networks:
+    get:
+      operationId: listNetworks
+      tags: [resources]
+      summary: Networks on a host
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Networks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NetworkSummary"
+  /environments/{envId}/networks/{networkId}:
+    delete:
+      operationId: removeNetwork
+      tags: [resources]
+      summary: Remove a network
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - name: networkId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Removed
+  /environments/{envId}/volumes:
+    get:
+      operationId: listVolumes
+      tags: [resources]
+      summary: Volumes on a host
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Volumes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VolumeSummary"
+  /environments/{envId}/volumes/{volumeName}:
+    delete:
+      operationId: removeVolume
+      tags: [resources]
+      summary: Remove a volume
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - name: volumeName
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: force
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "204":
+          description: Removed
+  /environments/{envId}/prune:
+    post:
+      operationId: pruneResources
+      tags: [resources]
+      summary: Remove unused images, networks or volumes
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PruneRequest"
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PruneResult"
   /audit:
     get:
       operationId: listAuditEvents
@@ -569,6 +1013,12 @@ components:
         type: string
     SessionId:
       name: sessionId
+      in: path
+      required: true
+      schema:
+        type: string
+    StackId:
+      name: stackId
       in: path
       required: true
       schema:
@@ -884,6 +1334,375 @@ components:
           type: integer
         hasRecording:
           type: boolean
+    StackStatus:
+      type: string
+      description: running (all services up), partial, stopped, draft (never deployed), unmanaged
+      enum: [running, partial, stopped, draft, unmanaged]
+    StackSummary:
+      type: object
+      required: [name, environmentId, managed, status, services]
+      properties:
+        id:
+          type: string
+          description: Missing for unmanaged Compose projects
+        name:
+          type: string
+        environmentId:
+          type: string
+        managed:
+          type: boolean
+        status:
+          $ref: "#/components/schemas/StackStatus"
+        services:
+          $ref: "#/components/schemas/ContainerCounts"
+        activeRevision:
+          type: integer
+        deployedAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        lastOperation:
+          $ref: "#/components/schemas/StackOperation"
+    StackDraft:
+      type: object
+      required: [compose, env, version, updatedAt]
+      properties:
+        compose:
+          type: string
+        env:
+          type: string
+          description: Content of the .env file (not secret)
+        version:
+          type: integer
+          description: Increases on every save; send it back to detect concurrent edits
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+        differsFromActive:
+          type: boolean
+    StackService:
+      type: object
+      required: [name, containers]
+      properties:
+        name:
+          type: string
+        containers:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContainerSummary"
+    StackDetail:
+      allOf:
+        - $ref: "#/components/schemas/StackSummary"
+        - type: object
+          required: [draft, servicesDetail, secretNames]
+          properties:
+            draft:
+              $ref: "#/components/schemas/StackDraft"
+            servicesDetail:
+              type: array
+              items:
+                $ref: "#/components/schemas/StackService"
+            secretNames:
+              type: array
+              items:
+                type: string
+            busy:
+              type: boolean
+              description: An operation is running
+    CreateStackRequest:
+      type: object
+      required: [name, compose]
+      properties:
+        name:
+          type: string
+          description: Compose project name (lowercase letters, digits, - and _)
+        compose:
+          type: string
+        env:
+          type: string
+        adopt:
+          type: boolean
+          description: Take over an existing Compose project of this name
+    StackContent:
+      type: object
+      required: [compose]
+      properties:
+        compose:
+          type: string
+        env:
+          type: string
+    SaveDraftRequest:
+      type: object
+      required: [compose, version]
+      properties:
+        compose:
+          type: string
+        env:
+          type: string
+        version:
+          type: integer
+    ValidationIssue:
+      type: object
+      required: [severity, message]
+      properties:
+        severity:
+          type: string
+          enum: [error, warning]
+        message:
+          type: string
+        service:
+          type: string
+        line:
+          type: integer
+    ValidationResult:
+      type: object
+      required: [valid, issues, services]
+      properties:
+        valid:
+          type: boolean
+        issues:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValidationIssue"
+        services:
+          type: array
+          items:
+            type: string
+        missingVariables:
+          type: array
+          items:
+            type: string
+    StackPlan:
+      type: object
+      required: [valid, output, activeCompose, draftCompose]
+      properties:
+        valid:
+          type: boolean
+        output:
+          type: string
+          description: Output of "docker compose up --dry-run"
+        activeCompose:
+          type: string
+        draftCompose:
+          type: string
+        activeEnv:
+          type: string
+        draftEnv:
+          type: string
+    DeployRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          maxLength: 500
+        revision:
+          type: integer
+          description: Redeploy this revision instead of the draft (rollback)
+        pull:
+          type: boolean
+          default: false
+          description: Pull images before starting
+    StackAction:
+      type: string
+      enum: [down, stop, start, restart, pull]
+    StackActionRequest:
+      type: object
+      properties:
+        services:
+          type: array
+          items:
+            type: string
+        volumes:
+          type: boolean
+          description: With down, also remove named volumes
+    StackOperation:
+      type: object
+      required: [id, kind, status, startedAt, startedBy]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [deploy, rollback, down, stop, start, restart, pull]
+        status:
+          type: string
+          enum: [running, succeeded, failed]
+        revision:
+          type: integer
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        startedBy:
+          type: string
+        log:
+          type: string
+    StackRevision:
+      type: object
+      required: [revision, createdAt, createdBy]
+      properties:
+        revision:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+        comment:
+          type: string
+        active:
+          type: boolean
+        compose:
+          type: string
+        env:
+          type: string
+    StackSecret:
+      type: object
+      required: [name, updatedAt]
+      properties:
+        name:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+    SetSecretRequest:
+      type: object
+      required: [value]
+      properties:
+        value:
+          type: string
+          maxLength: 65536
+    SecretValue:
+      type: object
+      required: [name, value]
+      properties:
+        name:
+          type: string
+        value:
+          type: string
+    ImageSummary:
+      type: object
+      required: [id, tags, sizeBytes, created, containers]
+      properties:
+        id:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        digests:
+          type: array
+          items:
+            type: string
+        sizeBytes:
+          type: integer
+          format: int64
+        created:
+          type: string
+          format: date-time
+        containers:
+          type: integer
+          description: Containers using the image (-1 if unknown)
+        dangling:
+          type: boolean
+    PullImageRequest:
+      type: object
+      required: [image]
+      properties:
+        image:
+          type: string
+          description: Reference such as nginx:1.27 or ghcr.io/org/app@sha256:...
+    PullImageResult:
+      type: object
+      required: [image, status]
+      properties:
+        image:
+          type: string
+        status:
+          type: string
+    NetworkSummary:
+      type: object
+      required: [id, name, driver, scope, internal, containers, builtin]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        driver:
+          type: string
+        scope:
+          type: string
+        internal:
+          type: boolean
+        subnets:
+          type: array
+          items:
+            type: string
+        containers:
+          type: integer
+        builtin:
+          type: boolean
+          description: bridge, host and none cannot be removed
+        stack:
+          type: string
+        created:
+          type: string
+          format: date-time
+    VolumeSummary:
+      type: object
+      required: [name, driver, mountpoint, inUse]
+      properties:
+        name:
+          type: string
+        driver:
+          type: string
+        mountpoint:
+          type: string
+        created:
+          type: string
+          format: date-time
+        inUse:
+          type: boolean
+        stack:
+          type: string
+        sizeBytes:
+          type: integer
+          format: int64
+          description: Only when the host reports it (-1 otherwise)
+    PruneRequest:
+      type: object
+      required: [images, networks, volumes]
+      properties:
+        images:
+          type: boolean
+        allImages:
+          type: boolean
+          description: Also unused tagged images, not only dangling ones
+        networks:
+          type: boolean
+        volumes:
+          type: boolean
+    PruneResult:
+      type: object
+      required: [imagesDeleted, networksDeleted, volumesDeleted, spaceReclaimedBytes]
+      properties:
+        imagesDeleted:
+          type: integer
+        networksDeleted:
+          type: integer
+        volumesDeleted:
+          type: integer
+        spaceReclaimedBytes:
+          type: integer
+          format: int64
     ContainerCounts:
       type: object
       required: [total, running, paused, stopped]

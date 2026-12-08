@@ -1,0 +1,875 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/client"
+
+	"github.com/callmetechie/con10er/internal/api"
+	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/compose"
+	"github.com/callmetechie/con10er/internal/docker"
+	"github.com/callmetechie/con10er/internal/store"
+)
+
+const (
+	composeServiceLabel = "com.docker.compose.service"
+	maxStackFile        = 512 << 10
+	maxOpLog            = 1 << 20
+	opTimeout           = 30 * time.Minute
+)
+
+// opRegistry tracks running stack operations (one per stack).
+type opRegistry struct {
+	mu   sync.Mutex
+	live map[string]*liveOp // by stack ID
+}
+
+type liveOp struct {
+	id  string
+	mu  sync.Mutex
+	buf []byte
+}
+
+func (l *liveOp) Write(b []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.buf = append(l.buf, b...)
+	if len(l.buf) > maxOpLog {
+		l.buf = append([]byte("[…]\n"), l.buf[len(l.buf)-maxOpLog:]...)
+	}
+	return len(b), nil
+}
+
+func (l *liveOp) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return string(l.buf)
+}
+
+func (r *opRegistry) start(stackID, opID string) (*liveOp, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.live == nil {
+		r.live = map[string]*liveOp{}
+	}
+	if _, busy := r.live[stackID]; busy {
+		return nil, false
+	}
+	l := &liveOp{id: opID}
+	r.live[stackID] = l
+	return l, true
+}
+
+func (r *opRegistry) get(stackID string) *liveOp {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.live[stackID]
+}
+
+func (r *opRegistry) done(stackID string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.live, stackID)
+}
+
+var errComposeMissing = errStatus(http.StatusNotImplemented, "compose_unavailable", "docker-compose ist auf dem Server nicht verfügbar")
+
+func (h *handlers) loadStack(ctx context.Context, id string) (store.Stack, store.Environment, error) {
+	s, err := h.opts.Store.GetStack(ctx, id)
+	if err != nil {
+		if isStoreNotFound(err) {
+			return s, store.Environment{}, errStatus(http.StatusNotFound, "not_found", "Stack nicht gefunden")
+		}
+		return s, store.Environment{}, err
+	}
+	e, err := h.opts.Store.GetEnvironment(ctx, s.EnvironmentID)
+	return s, e, err
+}
+
+// dockerHostFor returns a DOCKER_HOST value for compose.
+func (h *handlers) dockerHostFor(e store.Environment) (string, error) {
+	switch e.Kind {
+	case store.EnvironmentLocal:
+		return e.DockerHost, nil
+	case store.EnvironmentAgent:
+		if h.opts.Hub == nil || !h.opts.Hub.Online(e.ID) {
+			return "", errStatus(http.StatusServiceUnavailable, "environment_unavailable", "Agent nicht verbunden")
+		}
+		return h.opts.Hub.DockerHostFor(e.ID, h.opts.SocketDir)
+	}
+	return "", errStatus(http.StatusConflict, "conflict", "Unbekannte Umgebungsart")
+}
+
+func (h *handlers) stackSecrets(ctx context.Context, stackID string) (map[string]string, []store.StackSecret, error) {
+	list, err := h.opts.Store.ListStackSecrets(ctx, stackID)
+	if err != nil {
+		return nil, nil, err
+	}
+	out := make(map[string]string, len(list))
+	for _, s := range list {
+		if h.opts.Secrets == nil {
+			return nil, nil, errors.New("secret key not configured")
+		}
+		v, err := h.opts.Secrets.Open(s.Value, stackID+"/"+s.Name)
+		if err != nil {
+			return nil, nil, fmt.Errorf("secret %s cannot be decrypted (wrong CON10ER_SECRET_KEY?): %w", s.Name, err)
+		}
+		out[s.Name] = string(v)
+	}
+	return out, list, nil
+}
+
+// projectContainers lists all containers of compose projects on a host.
+func (h *handlers) projectContainers(ctx context.Context, envID, project string) ([]container.Summary, error) {
+	c, err := h.opts.Docker.Get(envID)
+	if err != nil {
+		return nil, err
+	}
+	f := client.Filters{}
+	if project != "" {
+		f = f.Add("label", docker.ComposeProjectLabel+"="+project)
+	} else {
+		f = f.Add("label", docker.ComposeProjectLabel)
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	res, err := c.ContainerList(ctx, client.ContainerListOptions{All: true, Filters: f})
+	if err != nil {
+		return nil, err
+	}
+	return res.Items, nil
+}
+
+func countStates(cs []container.Summary) api.ContainerCounts {
+	var n api.ContainerCounts
+	for _, c := range cs {
+		n.Total++
+		switch c.State {
+		case container.StateRunning:
+			n.Running++
+		case container.StatePaused:
+			n.Paused++
+		default:
+			n.Stopped++
+		}
+	}
+	return n
+}
+
+func stackStatus(managed, deployed bool, n api.ContainerCounts) api.StackStatus {
+	switch {
+	case !managed:
+		return api.StackStatusUnmanaged
+	case n.Total == 0 && !deployed:
+		return api.StackStatusDraft
+	case n.Total > 0 && n.Running == n.Total:
+		return api.StackStatusRunning
+	case n.Running > 0:
+		return api.StackStatusPartial
+	}
+	return api.StackStatusStopped
+}
+
+func toAPIOperation(o store.StackOperation) api.StackOperation {
+	out := api.StackOperation{Id: o.ID, Kind: api.StackOperationKind(o.Kind), Status: api.StackOperationStatus(o.Status),
+		StartedAt: o.StartedAt, FinishedAt: o.FinishedAt, StartedBy: o.StartedBy}
+	if o.Revision != nil {
+		out.Revision = ptr(int(*o.Revision))
+	}
+	if o.Log != "" {
+		out.Log = ptr(o.Log)
+	}
+	return out
+}
+
+func (h *handlers) summary(ctx context.Context, s store.Stack, cs []container.Summary) api.StackSummary {
+	n := countStates(cs)
+	out := api.StackSummary{Id: ptr(s.ID), Name: s.Name, EnvironmentId: s.EnvironmentID, Managed: true,
+		Status: stackStatus(true, s.ActiveRevision != nil, n), Services: n, DeployedAt: s.DeployedAt, UpdatedAt: ptr(s.DraftUpdatedAt)}
+	if s.ActiveRevision != nil {
+		out.ActiveRevision = ptr(int(*s.ActiveRevision))
+	}
+	if ops, err := h.opts.Store.ListStackOperations(ctx, s.ID, 1); err == nil && len(ops) > 0 {
+		out.LastOperation = ptr(toAPIOperation(ops[0]))
+	}
+	return out
+}
+
+func (h *handlers) ListStacks(ctx context.Context, req api.ListStacksRequestObject) (api.ListStacksResponseObject, error) {
+	if _, err := require(ctx, auth.PermStackRead); err != nil {
+		return nil, err
+	}
+	if _, err := h.opts.Store.GetEnvironment(ctx, req.EnvId); err != nil {
+		return nil, envNotFound(err)
+	}
+	stacks, err := h.opts.Store.ListStacks(ctx, req.EnvId)
+	if err != nil {
+		return nil, err
+	}
+	byProject := map[string][]container.Summary{}
+	if cs, err := h.projectContainers(ctx, req.EnvId, ""); err == nil {
+		for _, c := range cs {
+			p := c.Labels[docker.ComposeProjectLabel]
+			byProject[p] = append(byProject[p], c)
+		}
+	}
+	out := api.ListStacks200JSONResponse{}
+	for _, s := range stacks {
+		out = append(out, h.summary(ctx, s, byProject[s.Name]))
+		delete(byProject, s.Name)
+	}
+	for p, cs := range byProject {
+		n := countStates(cs)
+		out = append(out, api.StackSummary{Name: p, EnvironmentId: req.EnvId, Managed: false, Status: api.StackStatusUnmanaged, Services: n})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out, nil
+}
+
+func (h *handlers) stackDetail(ctx context.Context, s store.Stack) (api.StackDetail, error) {
+	cs, _ := h.projectContainers(ctx, s.EnvironmentID, s.Name)
+	sum := h.summary(ctx, s, cs)
+	_, secrets, err := h.stackSecretsList(ctx, s.ID)
+	if err != nil {
+		return api.StackDetail{}, err
+	}
+	services := map[string][]api.ContainerSummary{}
+	for _, c := range cs {
+		svc := c.Labels[composeServiceLabel]
+		services[svc] = append(services[svc], toSummary(c))
+	}
+	names := make([]string, 0, len(services))
+	for n := range services {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	det := api.StackDetail{
+		Id: sum.Id, Name: sum.Name, EnvironmentId: sum.EnvironmentId, Managed: true, Status: sum.Status, Services: sum.Services,
+		ActiveRevision: sum.ActiveRevision, DeployedAt: sum.DeployedAt, UpdatedAt: sum.UpdatedAt, LastOperation: sum.LastOperation,
+		Draft: api.StackDraft{Compose: s.DraftCompose, Env: s.DraftEnv, Version: int(s.DraftVersion), UpdatedAt: s.DraftUpdatedAt,
+			UpdatedBy: nonEmpty(s.DraftUpdatedBy)},
+		ServicesDetail: make([]api.StackService, 0, len(names)), SecretNames: secrets,
+		Busy: ptr(h.ops.get(s.ID) != nil),
+	}
+	if s.ActiveRevision != nil {
+		if r, err := h.opts.Store.GetStackRevision(ctx, s.ID, *s.ActiveRevision); err == nil {
+			det.Draft.DiffersFromActive = ptr(r.Compose != s.DraftCompose || r.Env != s.DraftEnv)
+		}
+	} else {
+		det.Draft.DiffersFromActive = ptr(true)
+	}
+	for _, n := range names {
+		det.ServicesDetail = append(det.ServicesDetail, api.StackService{Name: n, Containers: services[n]})
+	}
+	return det, nil
+}
+
+func (h *handlers) stackSecretsList(ctx context.Context, stackID string) ([]store.StackSecret, []string, error) {
+	list, err := h.opts.Store.ListStackSecrets(ctx, stackID)
+	if err != nil {
+		return nil, nil, err
+	}
+	names := make([]string, 0, len(list))
+	for _, s := range list {
+		names = append(names, s.Name)
+	}
+	return list, names, nil
+}
+
+func checkStackContent(compose, env string) error {
+	if strings.TrimSpace(compose) == "" {
+		return badRequest("Die Compose-Datei ist leer")
+	}
+	if len(compose) > maxStackFile || len(env) > maxStackFile {
+		return badRequest("Datei ist zu groß (max. 512 KiB)")
+	}
+	return nil
+}
+
+func (h *handlers) CreateStack(ctx context.Context, req api.CreateStackRequestObject) (api.CreateStackResponseObject, error) {
+	p, err := require(ctx, auth.PermStackWrite)
+	if err != nil {
+		return nil, err
+	}
+	e, err := h.opts.Store.GetEnvironment(ctx, req.EnvId)
+	if err != nil {
+		return nil, envNotFound(err)
+	}
+	b := req.Body
+	if !compose.ValidName(b.Name) {
+		return nil, badRequest("Name: Kleinbuchstaben, Ziffern, - und _ (max. 63 Zeichen, beginnt mit Buchstabe oder Ziffer)")
+	}
+	env := deref(b.Env)
+	if err := checkStackContent(b.Compose, env); err != nil {
+		return nil, err
+	}
+	if !deref(b.Adopt) {
+		if cs, err := h.projectContainers(ctx, e.ID, b.Name); err == nil && len(cs) > 0 {
+			return nil, errStatus(http.StatusConflict, "project_exists",
+				"Auf dem Host läuft bereits ein Compose-Projekt mit diesem Namen – zum Übernehmen „adopt“ verwenden")
+		}
+	}
+	now := time.Now()
+	s := store.Stack{ID: uuid.NewString(), EnvironmentID: e.ID, Name: b.Name, CreatedAt: now, CreatedBy: p.User.Username,
+		DraftCompose: b.Compose, DraftEnv: env}
+	if err := h.opts.Store.CreateStack(ctx, s); err != nil {
+		if errors.Is(err, store.ErrConflict) {
+			return nil, errStatus(http.StatusConflict, "conflict", "Ein Stack mit diesem Namen existiert bereits auf diesem Host")
+		}
+		return nil, err
+	}
+	h.audit(ctx, auditEntry{Action: "stack.create", ResourceType: "stack", ResourceID: s.ID, ResourceName: s.Name, EnvironmentID: e.ID,
+		Outcome: "success", Details: map[string]any{"adopt": deref(b.Adopt)}})
+	s, _ = h.opts.Store.GetStack(ctx, s.ID)
+	det, err := h.stackDetail(ctx, s)
+	if err != nil {
+		return nil, err
+	}
+	return api.CreateStack201JSONResponse(det), nil
+}
+
+func (h *handlers) GetStack(ctx context.Context, req api.GetStackRequestObject) (api.GetStackResponseObject, error) {
+	if _, err := require(ctx, auth.PermStackRead); err != nil {
+		return nil, err
+	}
+	s, _, err := h.loadStack(ctx, req.StackId)
+	if err != nil {
+		return nil, err
+	}
+	det, err := h.stackDetail(ctx, s)
+	if err != nil {
+		return nil, err
+	}
+	return api.GetStack200JSONResponse(det), nil
+}
+
+func (h *handlers) SaveStackDraft(ctx context.Context, req api.SaveStackDraftRequestObject) (api.SaveStackDraftResponseObject, error) {
+	p, err := require(ctx, auth.PermStackWrite)
+	if err != nil {
+		return nil, err
+	}
+	s, _, err := h.loadStack(ctx, req.StackId)
+	if err != nil {
+		return nil, err
+	}
+	env := deref(req.Body.Env)
+	if err := checkStackContent(req.Body.Compose, env); err != nil {
+		return nil, err
+	}
+	now := time.Now()
+	v, err := h.opts.Store.SaveStackDraft(ctx, s.ID, req.Body.Compose, env, int64(req.Body.Version), p.User.Username, now)
+	if errors.Is(err, store.ErrVersionConflict) {
+		cur, _ := h.opts.Store.GetStack(ctx, s.ID)
+		return nil, errStatus(http.StatusConflict, "draft_conflict",
+			fmt.Sprintf("Der Entwurf wurde inzwischen von %s geändert (Version %d)", cur.DraftUpdatedBy, cur.DraftVersion))
+	}
+	if err != nil {
+		return nil, err
+	}
+	h.audit(ctx, auditEntry{Action: "stack.draft.save", ResourceType: "stack", ResourceID: s.ID, ResourceName: s.Name,
+		EnvironmentID: s.EnvironmentID, Outcome: "success", Details: map[string]any{"version": v}})
+	out := api.StackDraft{Compose: req.Body.Compose, Env: env, Version: int(v), UpdatedAt: now, UpdatedBy: ptr(p.User.Username)}
+	if s.ActiveRevision != nil {
+		if r, err := h.opts.Store.GetStackRevision(ctx, s.ID, *s.ActiveRevision); err == nil {
+			out.DiffersFromActive = ptr(r.Compose != out.Compose || r.Env != out.Env)
+		}
+	}
+	return api.SaveStackDraft200JSONResponse(out), nil
+}
+
+func toAPIValidation(v compose.Validation) api.ValidationResult {
+	out := api.ValidationResult{Valid: v.Valid, Issues: make([]api.ValidationIssue, 0, len(v.Issues)), Services: v.Services}
+	if out.Services == nil {
+		out.Services = []string{}
+	}
+	for _, is := range v.Issues {
+		ai := api.ValidationIssue{Severity: api.ValidationIssueSeverity(is.Severity), Message: is.Message, Service: nonEmpty(is.Service)}
+		if is.Line > 0 {
+			ai.Line = ptr(is.Line)
+		}
+		out.Issues = append(out.Issues, ai)
+	}
+	if len(v.MissingVariables) > 0 {
+		out.MissingVariables = &v.MissingVariables
+	}
+	return out
+}
+
+func (h *handlers) ValidateStack(ctx context.Context, req api.ValidateStackRequestObject) (api.ValidateStackResponseObject, error) {
+	if _, err := require(ctx, auth.PermStackRead); err != nil {
+		return nil, err
+	}
+	if h.opts.Compose == nil {
+		return nil, errComposeMissing
+	}
+	s, _, err := h.loadStack(ctx, req.StackId)
+	if err != nil {
+		return nil, err
+	}
+	env := deref(req.Body.Env)
+	if err := checkStackContent(req.Body.Compose, env); err != nil {
+		return nil, err
+	}
+	sec, _, err := h.stackSecrets(ctx, s.ID)
+	if err != nil {
+		return nil, err
+	}
+	v, err := h.opts.Compose.Validate(ctx, compose.Project{Name: s.Name, Compose: req.Body.Compose, Env: env, Secrets: sec})
+	if err != nil {
+		return nil, err
+	}
+	return api.ValidateStack200JSONResponse(toAPIValidation(v)), nil
+}
+
+func (h *handlers) PlanStack(ctx context.Context, req api.PlanStackRequestObject) (api.PlanStackResponseObject, error) {
+	if _, err := require(ctx, auth.PermStackDeploy); err != nil {
+		return nil, err
+	}
+	if h.opts.Compose == nil {
+		return nil, errComposeMissing
+	}
+	s, e, err := h.loadStack(ctx, req.StackId)
+	if err != nil {
+		return nil, err
+	}
+	host, err := h.dockerHostFor(e)
+	if err != nil {
+		return nil, err
+	}
+	sec, _, err := h.stackSecrets(ctx, s.ID)
+	if err != nil {
+		return nil, err
+	}
+	out := api.StackPlan{DraftCompose: s.DraftCompose, DraftEnv: ptr(s.DraftEnv)}
+	if s.ActiveRevision != nil {
+		if r, err := h.opts.Store.GetStackRevision(ctx, s.ID, *s.ActiveRevision); err == nil {
+			out.ActiveCompose, out.ActiveEnv = r.Compose, ptr(r.Env)
+		}
+	}
+	buf := &liveOp{}
+	pctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+	err = h.opts.Compose.Run(pctx, host, compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec},
+		buf, "up", "-d", "--dry-run", "--remove-orphans")
+	out.Valid = err == nil
+	out.Output = buf.String()
+	if err != nil && out.Output == "" {
+		out.Output = err.Error()
+	}
+	return api.PlanStack200JSONResponse(out), nil
+}
+
+// startOperation runs fn in the background and records the result.
+func (h *handlers) startOperation(ctx context.Context, s store.Stack, kind string, rev *int64,
+	fn func(ctx context.Context, log *liveOp) (*int64, error),
+) (api.StackOperation, error) {
+	p, _ := principalFrom(ctx)
+	op := store.StackOperation{ID: uuid.NewString(), StackID: s.ID, Kind: kind, Status: "running", Revision: rev,
+		StartedAt: time.Now(), StartedBy: p.User.Username}
+	live, ok := h.ops.start(s.ID, op.ID)
+	if !ok {
+		return api.StackOperation{}, errStatus(http.StatusConflict, "busy", "Für diesen Stack läuft bereits ein Vorgang")
+	}
+	if err := h.opts.Store.CreateStackOperation(ctx, op); err != nil {
+		h.ops.done(s.ID)
+		return api.StackOperation{}, err
+	}
+	auditCtx := context.WithoutCancel(ctx)
+	go func() { //nolint:gosec // G118: the operation must outlive the request that started it
+		defer h.ops.done(s.ID)
+		bctx, cancel := context.WithTimeout(context.Background(), opTimeout)
+		defer cancel()
+		newRev, err := fn(bctx, live)
+		status, outcome := "succeeded", "success"
+		if err != nil {
+			status, outcome = "failed", "failure"
+			_, _ = fmt.Fprintf(live, "\nFehler: %v\n", err)
+		}
+		if newRev == nil {
+			newRev = rev
+		}
+		fctx, fcancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer fcancel()
+		if err := h.opts.Store.FinishStackOperation(fctx, op.ID, status, live.String(), newRev, time.Now()); err != nil {
+			h.log.Error("finish stack operation", "err", err)
+		}
+		details := map[string]any{"operation": op.ID}
+		if newRev != nil {
+			details["revision"] = *newRev
+		}
+		h.audit(auditCtx, auditEntry{Action: "stack." + kind, ResourceType: "stack", ResourceID: s.ID, ResourceName: s.Name,
+			EnvironmentID: s.EnvironmentID, Outcome: outcome, Details: details})
+	}()
+	return toAPIOperation(op), nil
+}
+
+func (h *handlers) DeployStack(ctx context.Context, req api.DeployStackRequestObject) (api.DeployStackResponseObject, error) {
+	p, err := require(ctx, auth.PermStackDeploy)
+	if err != nil {
+		return nil, err
+	}
+	if h.opts.Compose == nil {
+		return nil, errComposeMissing
+	}
+	s, e, err := h.loadStack(ctx, req.StackId)
+	if err != nil {
+		return nil, err
+	}
+	host, err := h.dockerHostFor(e)
+	if err != nil {
+		return nil, err
+	}
+	sec, _, err := h.stackSecrets(ctx, s.ID)
+	if err != nil {
+		return nil, err
+	}
+	kind, content, env, comment := "deploy", s.DraftCompose, s.DraftEnv, strings.TrimSpace(deref(req.Body.Comment))
+	var fromRev *int64
+	if req.Body.Revision != nil {
+		r, err := h.opts.Store.GetStackRevision(ctx, s.ID, int64(*req.Body.Revision))
+		if err != nil {
+			return nil, errStatus(http.StatusNotFound, "not_found", "Revision nicht gefunden")
+		}
+		kind, content, env, fromRev = "rollback", r.Compose, r.Env, &r.Revision
+		if comment == "" {
+			comment = fmt.Sprintf("Rollback auf Revision %d", r.Revision)
+		}
+	}
+	v, err := h.opts.Compose.Validate(ctx, compose.Project{Name: s.Name, Compose: content, Env: env, Secrets: sec})
+	if err != nil {
+		return nil, err
+	}
+	if !v.Valid {
+		msg := "Die Compose-Datei ist ungültig"
+		if len(v.Issues) > 0 {
+			msg += ": " + v.Issues[0].Message
+		}
+		return nil, errStatus(http.StatusUnprocessableEntity, "invalid_compose", msg)
+	}
+	pull := deref(req.Body.Pull)
+	op, err := h.startOperation(ctx, s, kind, nil, func(bctx context.Context, log *liveOp) (*int64, error) {
+		proj := compose.Project{Name: s.Name, Compose: content, Env: env, Secrets: sec}
+		if pull {
+			_, _ = fmt.Fprintln(log, "$ docker compose pull")
+			if err := h.opts.Compose.Run(bctx, host, proj, log, "pull"); err != nil {
+				return nil, err
+			}
+		}
+		_, _ = fmt.Fprintln(log, "$ docker compose up -d --remove-orphans")
+		if err := h.opts.Compose.Run(bctx, host, proj, log, "up", "-d", "--remove-orphans"); err != nil {
+			return nil, err
+		}
+		rev, err := h.opts.Store.AddStackRevision(bctx, store.StackRevision{StackID: s.ID, Compose: content, Env: env,
+			Comment: comment, CreatedAt: time.Now(), CreatedBy: p.User.Username})
+		if err != nil {
+			return nil, err
+		}
+		if fromRev != nil {
+			// The editor should show what is running now.
+			cur, err := h.opts.Store.GetStack(bctx, s.ID)
+			if err == nil {
+				_, _ = h.opts.Store.SaveStackDraft(bctx, s.ID, content, env, cur.DraftVersion, p.User.Username, time.Now())
+			}
+		}
+		_, _ = fmt.Fprintf(log, "\nRevision %d ist aktiv.\n", rev)
+		return &rev, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return api.DeployStack202JSONResponse(op), nil
+}
+
+// activeProject returns the content compose commands should use.
+func (h *handlers) activeProject(ctx context.Context, s store.Stack) (compose.Project, error) {
+	sec, _, err := h.stackSecrets(ctx, s.ID)
+	if err != nil {
+		return compose.Project{}, err
+	}
+	p := compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec}
+	if s.ActiveRevision != nil {
+		r, err := h.opts.Store.GetStackRevision(ctx, s.ID, *s.ActiveRevision)
+		if err != nil {
+			return p, err
+		}
+		p.Compose, p.Env = r.Compose, r.Env
+	}
+	return p, nil
+}
+
+func (h *handlers) StackAction(ctx context.Context, req api.StackActionRequestObject) (api.StackActionResponseObject, error) {
+	if _, err := require(ctx, auth.PermStackDeploy); err != nil {
+		return nil, err
+	}
+	if h.opts.Compose == nil {
+		return nil, errComposeMissing
+	}
+	s, e, err := h.loadStack(ctx, req.StackId)
+	if err != nil {
+		return nil, err
+	}
+	host, err := h.dockerHostFor(e)
+	if err != nil {
+		return nil, err
+	}
+	proj, err := h.activeProject(ctx, s)
+	if err != nil {
+		return nil, err
+	}
+	var services []string
+	volumes := false
+	if req.Body != nil {
+		if req.Body.Services != nil {
+			services = *req.Body.Services
+		}
+		volumes = deref(req.Body.Volumes)
+	}
+	for _, svc := range services {
+		if !compose.ValidName(svc) && !compose.ValidSecretName(svc) {
+			return nil, badRequest("Ungültiger Dienstname: " + svc)
+		}
+	}
+	var args []string
+	switch req.Action {
+	case api.StackActionDown:
+		args = []string{"down", "--remove-orphans"}
+		if volumes {
+			args = append(args, "--volumes")
+		}
+		services = nil
+	case api.StackActionStop, api.StackActionStart, api.StackActionRestart, api.StackActionPull:
+		args = []string{string(req.Action)}
+	default:
+		return nil, badRequest("Unbekannte Aktion")
+	}
+	args = append(args, services...)
+	op, err := h.startOperation(ctx, s, string(req.Action), s.ActiveRevision, func(bctx context.Context, log *liveOp) (*int64, error) {
+		_, _ = fmt.Fprintf(log, "$ docker compose %s\n", strings.Join(args, " "))
+		return nil, h.opts.Compose.Run(bctx, host, proj, log, args...)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return api.StackAction202JSONResponse(op), nil
+}
+
+func (h *handlers) ListStackOperations(ctx context.Context, req api.ListStackOperationsRequestObject) (api.ListStackOperationsResponseObject, error) {
+	if _, err := require(ctx, auth.PermStackRead); err != nil {
+		return nil, err
+	}
+	if _, _, err := h.loadStack(ctx, req.StackId); err != nil {
+		return nil, err
+	}
+	ops, err := h.opts.Store.ListStackOperations(ctx, req.StackId, 50)
+	if err != nil {
+		return nil, err
+	}
+	out := make(api.ListStackOperations200JSONResponse, 0, len(ops))
+	for _, o := range ops {
+		out = append(out, toAPIOperation(o))
+	}
+	return out, nil
+}
+
+func (h *handlers) GetStackOperation(ctx context.Context, req api.GetStackOperationRequestObject) (api.GetStackOperationResponseObject, error) {
+	if _, err := require(ctx, auth.PermStackRead); err != nil {
+		return nil, err
+	}
+	o, err := h.opts.Store.GetStackOperation(ctx, req.StackId, req.OperationId)
+	if err != nil {
+		if isStoreNotFound(err) {
+			return nil, errStatus(http.StatusNotFound, "not_found", "Vorgang nicht gefunden")
+		}
+		return nil, err
+	}
+	if o.Status == "running" {
+		if l := h.ops.get(req.StackId); l != nil && l.id == o.ID {
+			o.Log = l.String()
+		}
+	}
+	return api.GetStackOperation200JSONResponse(toAPIOperation(o)), nil
+}
+
+func (h *handlers) ListStackRevisions(ctx context.Context, req api.ListStackRevisionsRequestObject) (api.ListStackRevisionsResponseObject, error) {
+	if _, err := require(ctx, auth.PermStackRead); err != nil {
+		return nil, err
+	}
+	s, _, err := h.loadStack(ctx, req.StackId)
+	if err != nil {
+		return nil, err
+	}
+	revs, err := h.opts.Store.ListStackRevisions(ctx, s.ID)
+	if err != nil {
+		return nil, err
+	}
+	out := make(api.ListStackRevisions200JSONResponse, 0, len(revs))
+	for _, r := range revs {
+		out = append(out, api.StackRevision{Revision: int(r.Revision), CreatedAt: r.CreatedAt, CreatedBy: r.CreatedBy,
+			Comment: nonEmpty(r.Comment), Active: ptr(s.ActiveRevision != nil && *s.ActiveRevision == r.Revision)})
+	}
+	return out, nil
+}
+
+func (h *handlers) GetStackRevision(ctx context.Context, req api.GetStackRevisionRequestObject) (api.GetStackRevisionResponseObject, error) {
+	if _, err := require(ctx, auth.PermStackRead); err != nil {
+		return nil, err
+	}
+	s, _, err := h.loadStack(ctx, req.StackId)
+	if err != nil {
+		return nil, err
+	}
+	r, err := h.opts.Store.GetStackRevision(ctx, s.ID, int64(req.Revision))
+	if err != nil {
+		return nil, errStatus(http.StatusNotFound, "not_found", "Revision nicht gefunden")
+	}
+	return api.GetStackRevision200JSONResponse{Revision: int(r.Revision), CreatedAt: r.CreatedAt, CreatedBy: r.CreatedBy,
+		Comment: nonEmpty(r.Comment), Compose: ptr(r.Compose), Env: ptr(r.Env),
+		Active: ptr(s.ActiveRevision != nil && *s.ActiveRevision == r.Revision)}, nil
+}
+
+func (h *handlers) DeleteStack(ctx context.Context, req api.DeleteStackRequestObject) (api.DeleteStackResponseObject, error) {
+	if _, err := require(ctx, auth.PermStackDeploy); err != nil {
+		return nil, err
+	}
+	s, e, err := h.loadStack(ctx, req.StackId)
+	if err != nil {
+		return nil, err
+	}
+	if h.ops.get(s.ID) != nil {
+		return nil, errStatus(http.StatusConflict, "busy", "Für diesen Stack läuft gerade ein Vorgang")
+	}
+	down := req.Params.Down == nil || *req.Params.Down
+	if down {
+		if h.opts.Compose == nil {
+			return nil, errComposeMissing
+		}
+		if cs, err := h.projectContainers(ctx, e.ID, s.Name); err != nil || len(cs) > 0 {
+			host, err := h.dockerHostFor(e)
+			if err != nil {
+				return nil, err
+			}
+			proj, err := h.activeProject(ctx, s)
+			if err != nil {
+				return nil, err
+			}
+			args := []string{"down", "--remove-orphans"}
+			if deref(req.Params.Volumes) {
+				args = append(args, "--volumes")
+			}
+			buf := &liveOp{}
+			dctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+			defer cancel()
+			if err := h.opts.Compose.Run(dctx, host, proj, buf, args...); err != nil {
+				return nil, errStatus(http.StatusBadGateway, "compose_failed", "docker compose down fehlgeschlagen: "+truncate(lastLine(buf.String()), 300))
+			}
+		}
+	}
+	if err := h.opts.Store.DeleteStack(ctx, s.ID); err != nil {
+		return nil, err
+	}
+	h.audit(ctx, auditEntry{Action: "stack.delete", ResourceType: "stack", ResourceID: s.ID, ResourceName: s.Name, EnvironmentID: e.ID,
+		Outcome: "success", Details: map[string]any{"down": down, "volumes": deref(req.Params.Volumes)}})
+	return api.DeleteStack204Response{}, nil
+}
+
+func lastLine(s string) string {
+	lines := strings.Split(strings.TrimSpace(s), "\n")
+	return lines[len(lines)-1]
+}
+
+func (h *handlers) ListStackSecrets(ctx context.Context, req api.ListStackSecretsRequestObject) (api.ListStackSecretsResponseObject, error) {
+	if _, err := require(ctx, auth.PermStackRead); err != nil {
+		return nil, err
+	}
+	s, _, err := h.loadStack(ctx, req.StackId)
+	if err != nil {
+		return nil, err
+	}
+	list, _, err := h.stackSecretsList(ctx, s.ID)
+	if err != nil {
+		return nil, err
+	}
+	out := make(api.ListStackSecrets200JSONResponse, 0, len(list))
+	for _, sec := range list {
+		out = append(out, api.StackSecret{Name: sec.Name, UpdatedAt: sec.UpdatedAt, UpdatedBy: nonEmpty(sec.UpdatedBy)})
+	}
+	return out, nil
+}
+
+func (h *handlers) SetStackSecret(ctx context.Context, req api.SetStackSecretRequestObject) (api.SetStackSecretResponseObject, error) {
+	p, err := require(ctx, auth.PermStackWrite)
+	if err != nil {
+		return nil, err
+	}
+	if h.opts.Secrets == nil {
+		return nil, errStatus(http.StatusNotImplemented, "secrets_unavailable", "Kein Schlüssel für Secrets konfiguriert")
+	}
+	s, _, err := h.loadStack(ctx, req.StackId)
+	if err != nil {
+		return nil, err
+	}
+	if !compose.ValidSecretName(req.Name) {
+		return nil, badRequest("Name: Buchstaben, Ziffern und _, beginnt nicht mit einer Ziffer")
+	}
+	if len(req.Body.Value) > 65536 {
+		return nil, badRequest("Wert ist zu lang")
+	}
+	now := time.Now()
+	if err := h.opts.Store.SetStackSecret(ctx, store.StackSecret{StackID: s.ID, Name: req.Name,
+		Value: h.opts.Secrets.Seal([]byte(req.Body.Value), s.ID+"/"+req.Name), UpdatedAt: now, UpdatedBy: p.User.Username}); err != nil {
+		return nil, err
+	}
+	h.audit(ctx, auditEntry{Action: "stack.secret.set", ResourceType: "stack", ResourceID: s.ID, ResourceName: s.Name,
+		EnvironmentID: s.EnvironmentID, Outcome: "success", Details: map[string]any{"secret": req.Name}})
+	return api.SetStackSecret200JSONResponse{Name: req.Name, UpdatedAt: now, UpdatedBy: ptr(p.User.Username)}, nil
+}
+
+func (h *handlers) DeleteStackSecret(ctx context.Context, req api.DeleteStackSecretRequestObject) (api.DeleteStackSecretResponseObject, error) {
+	if _, err := require(ctx, auth.PermStackWrite); err != nil {
+		return nil, err
+	}
+	s, _, err := h.loadStack(ctx, req.StackId)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.opts.Store.DeleteStackSecret(ctx, s.ID, req.Name); err != nil {
+		if isStoreNotFound(err) {
+			return nil, errStatus(http.StatusNotFound, "not_found", "Secret nicht gefunden")
+		}
+		return nil, err
+	}
+	h.audit(ctx, auditEntry{Action: "stack.secret.delete", ResourceType: "stack", ResourceID: s.ID, ResourceName: s.Name,
+		EnvironmentID: s.EnvironmentID, Outcome: "success", Details: map[string]any{"secret": req.Name}})
+	return api.DeleteStackSecret204Response{}, nil
+}
+
+func (h *handlers) RevealStackSecret(ctx context.Context, req api.RevealStackSecretRequestObject) (api.RevealStackSecretResponseObject, error) {
+	if _, err := require(ctx, auth.PermStackSecretsRead); err != nil {
+		return nil, err
+	}
+	s, _, err := h.loadStack(ctx, req.StackId)
+	if err != nil {
+		return nil, err
+	}
+	sec, _, err := h.stackSecrets(ctx, s.ID)
+	if err != nil {
+		return nil, err
+	}
+	v, ok := sec[req.Name]
+	if !ok {
+		return nil, errStatus(http.StatusNotFound, "not_found", "Secret nicht gefunden")
+	}
+	h.audit(ctx, auditEntry{Action: "stack.secret.reveal", ResourceType: "stack", ResourceID: s.ID, ResourceName: s.Name,
+		EnvironmentID: s.EnvironmentID, Outcome: "success", Details: map[string]any{"secret": req.Name}})
+	return api.RevealStackSecret200JSONResponse{Name: req.Name, Value: v}, nil
+}

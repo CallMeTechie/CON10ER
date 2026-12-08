@@ -250,6 +250,114 @@ func (e Role) Valid() bool {
 	}
 }
 
+// Defines values for StackAction.
+const (
+	StackActionDown    StackAction = "down"
+	StackActionPull    StackAction = "pull"
+	StackActionRestart StackAction = "restart"
+	StackActionStart   StackAction = "start"
+	StackActionStop    StackAction = "stop"
+)
+
+// Valid indicates whether the value is a known member of the StackAction enum.
+func (e StackAction) Valid() bool {
+	switch e {
+	case StackActionDown:
+		return true
+	case StackActionPull:
+		return true
+	case StackActionRestart:
+		return true
+	case StackActionStart:
+		return true
+	case StackActionStop:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackOperationKind.
+const (
+	StackOperationKindDeploy   StackOperationKind = "deploy"
+	StackOperationKindDown     StackOperationKind = "down"
+	StackOperationKindPull     StackOperationKind = "pull"
+	StackOperationKindRestart  StackOperationKind = "restart"
+	StackOperationKindRollback StackOperationKind = "rollback"
+	StackOperationKindStart    StackOperationKind = "start"
+	StackOperationKindStop     StackOperationKind = "stop"
+)
+
+// Valid indicates whether the value is a known member of the StackOperationKind enum.
+func (e StackOperationKind) Valid() bool {
+	switch e {
+	case StackOperationKindDeploy:
+		return true
+	case StackOperationKindDown:
+		return true
+	case StackOperationKindPull:
+		return true
+	case StackOperationKindRestart:
+		return true
+	case StackOperationKindRollback:
+		return true
+	case StackOperationKindStart:
+		return true
+	case StackOperationKindStop:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackOperationStatus.
+const (
+	StackOperationStatusFailed    StackOperationStatus = "failed"
+	StackOperationStatusRunning   StackOperationStatus = "running"
+	StackOperationStatusSucceeded StackOperationStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the StackOperationStatus enum.
+func (e StackOperationStatus) Valid() bool {
+	switch e {
+	case StackOperationStatusFailed:
+		return true
+	case StackOperationStatusRunning:
+		return true
+	case StackOperationStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackStatus.
+const (
+	StackStatusDraft     StackStatus = "draft"
+	StackStatusPartial   StackStatus = "partial"
+	StackStatusRunning   StackStatus = "running"
+	StackStatusStopped   StackStatus = "stopped"
+	StackStatusUnmanaged StackStatus = "unmanaged"
+)
+
+// Valid indicates whether the value is a known member of the StackStatus enum.
+func (e StackStatus) Valid() bool {
+	switch e {
+	case StackStatusDraft:
+		return true
+	case StackStatusPartial:
+		return true
+	case StackStatusRunning:
+		return true
+	case StackStatusStopped:
+		return true
+	case StackStatusUnmanaged:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SystemInfoDatabase.
 const (
 	SystemInfoDatabasePostgres SystemInfoDatabase = "postgres"
@@ -262,6 +370,24 @@ func (e SystemInfoDatabase) Valid() bool {
 	case SystemInfoDatabasePostgres:
 		return true
 	case SystemInfoDatabaseSqlite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ValidationIssueSeverity.
+const (
+	ValidationIssueSeverityError   ValidationIssueSeverity = "error"
+	ValidationIssueSeverityWarning ValidationIssueSeverity = "warning"
+)
+
+// Valid indicates whether the value is a known member of the ValidationIssueSeverity enum.
+func (e ValidationIssueSeverity) Valid() bool {
+	switch e {
+	case ValidationIssueSeverityError:
+		return true
+	case ValidationIssueSeverityWarning:
 		return true
 	default:
 		return false
@@ -409,6 +535,17 @@ type CreateEnvironmentRequest struct {
 	Name string `json:"name"`
 }
 
+// CreateStackRequest defines model for CreateStackRequest.
+type CreateStackRequest struct {
+	// Adopt Take over an existing Compose project of this name
+	Adopt   *bool   `json:"adopt,omitempty"`
+	Compose string  `json:"compose"`
+	Env     *string `json:"env,omitempty"`
+
+	// Name Compose project name (lowercase letters, digits, - and _)
+	Name string `json:"name"`
+}
+
 // CreateUserRequest defines model for CreateUserRequest.
 type CreateUserRequest struct {
 	DisplayName *string `json:"displayName,omitempty"`
@@ -417,6 +554,17 @@ type CreateUserRequest struct {
 	// Role Built-in role. Fine-grained roles and scopes follow with full RBAC.
 	Role     Role   `json:"role"`
 	Username string `json:"username"`
+}
+
+// DeployRequest defines model for DeployRequest.
+type DeployRequest struct {
+	Comment *string `json:"comment,omitempty"`
+
+	// Pull Pull images before starting
+	Pull *bool `json:"pull,omitempty"`
+
+	// Revision Redeploy this revision instead of the draft (rollback)
+	Revision *int `json:"revision,omitempty"`
 }
 
 // Enrollment defines model for Enrollment.
@@ -511,6 +659,18 @@ type HostStats struct {
 	UptimeSeconds    int64     `json:"uptimeSeconds"`
 }
 
+// ImageSummary defines model for ImageSummary.
+type ImageSummary struct {
+	// Containers Containers using the image (-1 if unknown)
+	Containers int       `json:"containers"`
+	Created    time.Time `json:"created"`
+	Dangling   *bool     `json:"dangling,omitempty"`
+	Digests    *[]string `json:"digests,omitempty"`
+	Id         string    `json:"id"`
+	SizeBytes  int64     `json:"sizeBytes"`
+	Tags       []string  `json:"tags"`
+}
+
 // LoginRequest defines model for LoginRequest.
 type LoginRequest struct {
 	Password string `json:"password"`
@@ -541,6 +701,21 @@ type NetworkAttachment struct {
 	Name       string  `json:"name"`
 }
 
+// NetworkSummary defines model for NetworkSummary.
+type NetworkSummary struct {
+	// Builtin bridge, host and none cannot be removed
+	Builtin    bool       `json:"builtin"`
+	Containers int        `json:"containers"`
+	Created    *time.Time `json:"created,omitempty"`
+	Driver     string     `json:"driver"`
+	Id         string     `json:"id"`
+	Internal   bool       `json:"internal"`
+	Name       string     `json:"name"`
+	Scope      string     `json:"scope"`
+	Stack      *string    `json:"stack,omitempty"`
+	Subnets    *[]string  `json:"subnets,omitempty"`
+}
+
 // PortMapping defines model for PortMapping.
 type PortMapping struct {
 	Ip          *string `json:"ip,omitempty"`
@@ -549,8 +724,50 @@ type PortMapping struct {
 	Type        string  `json:"type"`
 }
 
+// PruneRequest defines model for PruneRequest.
+type PruneRequest struct {
+	// AllImages Also unused tagged images, not only dangling ones
+	AllImages *bool `json:"allImages,omitempty"`
+	Images    bool  `json:"images"`
+	Networks  bool  `json:"networks"`
+	Volumes   bool  `json:"volumes"`
+}
+
+// PruneResult defines model for PruneResult.
+type PruneResult struct {
+	ImagesDeleted       int   `json:"imagesDeleted"`
+	NetworksDeleted     int   `json:"networksDeleted"`
+	SpaceReclaimedBytes int64 `json:"spaceReclaimedBytes"`
+	VolumesDeleted      int   `json:"volumesDeleted"`
+}
+
+// PullImageRequest defines model for PullImageRequest.
+type PullImageRequest struct {
+	// Image Reference such as nginx:1.27 or ghcr.io/org/app@sha256:...
+	Image string `json:"image"`
+}
+
+// PullImageResult defines model for PullImageResult.
+type PullImageResult struct {
+	Image  string `json:"image"`
+	Status string `json:"status"`
+}
+
 // Role Built-in role. Fine-grained roles and scopes follow with full RBAC.
 type Role string
+
+// SaveDraftRequest defines model for SaveDraftRequest.
+type SaveDraftRequest struct {
+	Compose string  `json:"compose"`
+	Env     *string `json:"env,omitempty"`
+	Version int     `json:"version"`
+}
+
+// SecretValue defines model for SecretValue.
+type SecretValue struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
+}
 
 // Session defines model for Session.
 type Session struct {
@@ -563,12 +780,147 @@ type Session struct {
 	UserAgent  *string   `json:"userAgent,omitempty"`
 }
 
+// SetSecretRequest defines model for SetSecretRequest.
+type SetSecretRequest struct {
+	Value string `json:"value"`
+}
+
 // SetupRequest defines model for SetupRequest.
 type SetupRequest struct {
 	DisplayName *string `json:"displayName,omitempty"`
 	Password    string  `json:"password"`
 	SetupToken  string  `json:"setupToken"`
 	Username    string  `json:"username"`
+}
+
+// StackAction defines model for StackAction.
+type StackAction string
+
+// StackActionRequest defines model for StackActionRequest.
+type StackActionRequest struct {
+	Services *[]string `json:"services,omitempty"`
+
+	// Volumes With down, also remove named volumes
+	Volumes *bool `json:"volumes,omitempty"`
+}
+
+// StackContent defines model for StackContent.
+type StackContent struct {
+	Compose string  `json:"compose"`
+	Env     *string `json:"env,omitempty"`
+}
+
+// StackDetail defines model for StackDetail.
+type StackDetail struct {
+	ActiveRevision *int `json:"activeRevision,omitempty"`
+
+	// Busy An operation is running
+	Busy          *bool      `json:"busy,omitempty"`
+	DeployedAt    *time.Time `json:"deployedAt,omitempty"`
+	Draft         StackDraft `json:"draft"`
+	EnvironmentId string     `json:"environmentId"`
+
+	// Id Missing for unmanaged Compose projects
+	Id             *string         `json:"id,omitempty"`
+	LastOperation  *StackOperation `json:"lastOperation,omitempty"`
+	Managed        bool            `json:"managed"`
+	Name           string          `json:"name"`
+	SecretNames    []string        `json:"secretNames"`
+	Services       ContainerCounts `json:"services"`
+	ServicesDetail []StackService  `json:"servicesDetail"`
+
+	// Status running (all services up), partial, stopped, draft (never deployed), unmanaged
+	Status    StackStatus `json:"status"`
+	UpdatedAt *time.Time  `json:"updatedAt,omitempty"`
+}
+
+// StackDraft defines model for StackDraft.
+type StackDraft struct {
+	Compose           string `json:"compose"`
+	DiffersFromActive *bool  `json:"differsFromActive,omitempty"`
+
+	// Env Content of the .env file (not secret)
+	Env       string    `json:"env"`
+	UpdatedAt time.Time `json:"updatedAt"`
+	UpdatedBy *string   `json:"updatedBy,omitempty"`
+
+	// Version Increases on every save; send it back to detect concurrent edits
+	Version int `json:"version"`
+}
+
+// StackOperation defines model for StackOperation.
+type StackOperation struct {
+	FinishedAt *time.Time           `json:"finishedAt,omitempty"`
+	Id         string               `json:"id"`
+	Kind       StackOperationKind   `json:"kind"`
+	Log        *string              `json:"log,omitempty"`
+	Revision   *int                 `json:"revision,omitempty"`
+	StartedAt  time.Time            `json:"startedAt"`
+	StartedBy  string               `json:"startedBy"`
+	Status     StackOperationStatus `json:"status"`
+}
+
+// StackOperationKind defines model for StackOperation.Kind.
+type StackOperationKind string
+
+// StackOperationStatus defines model for StackOperation.Status.
+type StackOperationStatus string
+
+// StackPlan defines model for StackPlan.
+type StackPlan struct {
+	ActiveCompose string  `json:"activeCompose"`
+	ActiveEnv     *string `json:"activeEnv,omitempty"`
+	DraftCompose  string  `json:"draftCompose"`
+	DraftEnv      *string `json:"draftEnv,omitempty"`
+
+	// Output Output of "docker compose up --dry-run"
+	Output string `json:"output"`
+	Valid  bool   `json:"valid"`
+}
+
+// StackRevision defines model for StackRevision.
+type StackRevision struct {
+	Active    *bool     `json:"active,omitempty"`
+	Comment   *string   `json:"comment,omitempty"`
+	Compose   *string   `json:"compose,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
+	CreatedBy string    `json:"createdBy"`
+	Env       *string   `json:"env,omitempty"`
+	Revision  int       `json:"revision"`
+}
+
+// StackSecret defines model for StackSecret.
+type StackSecret struct {
+	Name      string    `json:"name"`
+	UpdatedAt time.Time `json:"updatedAt"`
+	UpdatedBy *string   `json:"updatedBy,omitempty"`
+}
+
+// StackService defines model for StackService.
+type StackService struct {
+	Containers []ContainerSummary `json:"containers"`
+	Name       string             `json:"name"`
+}
+
+// StackStatus running (all services up), partial, stopped, draft (never deployed), unmanaged
+type StackStatus string
+
+// StackSummary defines model for StackSummary.
+type StackSummary struct {
+	ActiveRevision *int       `json:"activeRevision,omitempty"`
+	DeployedAt     *time.Time `json:"deployedAt,omitempty"`
+	EnvironmentId  string     `json:"environmentId"`
+
+	// Id Missing for unmanaged Compose projects
+	Id            *string         `json:"id,omitempty"`
+	LastOperation *StackOperation `json:"lastOperation,omitempty"`
+	Managed       bool            `json:"managed"`
+	Name          string          `json:"name"`
+	Services      ContainerCounts `json:"services"`
+
+	// Status running (all services up), partial, stopped, draft (never deployed), unmanaged
+	Status    StackStatus `json:"status"`
+	UpdatedAt *time.Time  `json:"updatedAt,omitempty"`
 }
 
 // SystemInfo defines model for SystemInfo.
@@ -631,6 +983,38 @@ type User struct {
 	Username string `json:"username"`
 }
 
+// ValidationIssue defines model for ValidationIssue.
+type ValidationIssue struct {
+	Line     *int                    `json:"line,omitempty"`
+	Message  string                  `json:"message"`
+	Service  *string                 `json:"service,omitempty"`
+	Severity ValidationIssueSeverity `json:"severity"`
+}
+
+// ValidationIssueSeverity defines model for ValidationIssue.Severity.
+type ValidationIssueSeverity string
+
+// ValidationResult defines model for ValidationResult.
+type ValidationResult struct {
+	Issues           []ValidationIssue `json:"issues"`
+	MissingVariables *[]string         `json:"missingVariables,omitempty"`
+	Services         []string          `json:"services"`
+	Valid            bool              `json:"valid"`
+}
+
+// VolumeSummary defines model for VolumeSummary.
+type VolumeSummary struct {
+	Created    *time.Time `json:"created,omitempty"`
+	Driver     string     `json:"driver"`
+	InUse      bool       `json:"inUse"`
+	Mountpoint string     `json:"mountpoint"`
+	Name       string     `json:"name"`
+
+	// SizeBytes Only when the host reports it (-1 otherwise)
+	SizeBytes *int64  `json:"sizeBytes,omitempty"`
+	Stack     *string `json:"stack,omitempty"`
+}
+
 // ContainerId defines model for ContainerId.
 type ContainerId = string
 
@@ -639,6 +1023,9 @@ type EnvId = string
 
 // SessionId defines model for SessionId.
 type SessionId = string
+
+// StackId defines model for StackId.
+type StackId = string
 
 // UserId defines model for UserId.
 type UserId = string
@@ -682,6 +1069,24 @@ type GetContainerLogsParams struct {
 	Timestamps *bool   `form:"timestamps,omitempty" json:"timestamps,omitempty"`
 }
 
+// RemoveImageParams defines parameters for RemoveImage.
+type RemoveImageParams struct {
+	Force *bool `form:"force,omitempty" json:"force,omitempty"`
+}
+
+// RemoveVolumeParams defines parameters for RemoveVolume.
+type RemoveVolumeParams struct {
+	Force *bool `form:"force,omitempty" json:"force,omitempty"`
+}
+
+// DeleteStackParams defines parameters for DeleteStack.
+type DeleteStackParams struct {
+	Down *bool `form:"down,omitempty" json:"down,omitempty"`
+
+	// Volumes Also remove named volumes (only with down)
+	Volumes *bool `form:"volumes,omitempty" json:"volumes,omitempty"`
+}
+
 // ListTerminalSessionsParams defines parameters for ListTerminalSessions.
 type ListTerminalSessionsParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
@@ -704,6 +1109,30 @@ type UpdateEnvironmentJSONRequestBody = UpdateEnvironmentRequest
 
 // ContainerActionJSONRequestBody defines body for ContainerAction for application/json ContentType.
 type ContainerActionJSONRequestBody = ContainerActionRequest
+
+// PullImageJSONRequestBody defines body for PullImage for application/json ContentType.
+type PullImageJSONRequestBody = PullImageRequest
+
+// PruneResourcesJSONRequestBody defines body for PruneResources for application/json ContentType.
+type PruneResourcesJSONRequestBody = PruneRequest
+
+// CreateStackJSONRequestBody defines body for CreateStack for application/json ContentType.
+type CreateStackJSONRequestBody = CreateStackRequest
+
+// StackActionJSONRequestBody defines body for StackAction for application/json ContentType.
+type StackActionJSONRequestBody = StackActionRequest
+
+// DeployStackJSONRequestBody defines body for DeployStack for application/json ContentType.
+type DeployStackJSONRequestBody = DeployRequest
+
+// SaveStackDraftJSONRequestBody defines body for SaveStackDraft for application/json ContentType.
+type SaveStackDraftJSONRequestBody = SaveDraftRequest
+
+// SetStackSecretJSONRequestBody defines body for SetStackSecret for application/json ContentType.
+type SetStackSecretJSONRequestBody = SetSecretRequest
+
+// ValidateStackJSONRequestBody defines body for ValidateStack for application/json ContentType.
+type ValidateStackJSONRequestBody = StackContent
 
 // CreateUserJSONRequestBody defines body for CreateUser for application/json ContentType.
 type CreateUserJSONRequestBody = CreateUserRequest
@@ -776,9 +1205,84 @@ type ServerInterface interface {
 	// CreateEnrollment Issue a one-time enrollment token (valid 15 minutes); replaces any earlier token
 	// (POST /environments/{envId}/enrollment)
 	CreateEnrollment(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// ListImages Images on a host
+	// (GET /environments/{envId}/images)
+	ListImages(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// PullImage Pull an image (waits until done)
+	// (POST /environments/{envId}/images/pull)
+	PullImage(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// RemoveImage Remove an image
+	// (DELETE /environments/{envId}/images/{imageId})
+	RemoveImage(w http.ResponseWriter, r *http.Request, envId EnvId, imageId string, params RemoveImageParams)
+	// ListNetworks Networks on a host
+	// (GET /environments/{envId}/networks)
+	ListNetworks(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// RemoveNetwork Remove a network
+	// (DELETE /environments/{envId}/networks/{networkId})
+	RemoveNetwork(w http.ResponseWriter, r *http.Request, envId EnvId, networkId string)
+	// PruneResources Remove unused images, networks or volumes
+	// (POST /environments/{envId}/prune)
+	PruneResources(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// ListStacks Managed stacks and unmanaged Compose projects found on the host
+	// (GET /environments/{envId}/stacks)
+	ListStacks(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// CreateStack Create a stack (saved as draft, not deployed)
+	// (POST /environments/{envId}/stacks)
+	CreateStack(w http.ResponseWriter, r *http.Request, envId EnvId)
 	// GetHostStats CPU, memory, disk and load of the host
 	// (GET /environments/{envId}/stats)
 	GetHostStats(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// ListVolumes Volumes on a host
+	// (GET /environments/{envId}/volumes)
+	ListVolumes(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// RemoveVolume Remove a volume
+	// (DELETE /environments/{envId}/volumes/{volumeName})
+	RemoveVolume(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName string, params RemoveVolumeParams)
+	// DeleteStack Delete a stack (optionally run "down" first)
+	// (DELETE /stacks/{stackId})
+	DeleteStack(w http.ResponseWriter, r *http.Request, stackId StackId, params DeleteStackParams)
+	// GetStack Stack with draft, active revision and services
+	// (GET /stacks/{stackId})
+	GetStack(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// StackAction Run a Compose command on the deployed stack
+	// (POST /stacks/{stackId}/actions/{action})
+	StackAction(w http.ResponseWriter, r *http.Request, stackId StackId, action StackAction)
+	// DeployStack Deploy the draft (or roll back to a revision); runs in the background
+	// (POST /stacks/{stackId}/deploy)
+	DeployStack(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// SaveStackDraft Save the draft; fails with 409 if someone saved in between
+	// (PUT /stacks/{stackId}/draft)
+	SaveStackDraft(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// ListStackOperations Recent operations of a stack
+	// (GET /stacks/{stackId}/operations)
+	ListStackOperations(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// GetStackOperation One operation with its output so far
+	// (GET /stacks/{stackId}/operations/{operationId})
+	GetStackOperation(w http.ResponseWriter, r *http.Request, stackId StackId, operationId string)
+	// PlanStack Dry run of the draft against the host
+	// (POST /stacks/{stackId}/plan)
+	PlanStack(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// ListStackRevisions Deployed revisions, newest first
+	// (GET /stacks/{stackId}/revisions)
+	ListStackRevisions(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// GetStackRevision One revision with its content
+	// (GET /stacks/{stackId}/revisions/{revision})
+	GetStackRevision(w http.ResponseWriter, r *http.Request, stackId StackId, revision int)
+	// ListStackSecrets Secret names (values are never listed)
+	// (GET /stacks/{stackId}/secrets)
+	ListStackSecrets(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// DeleteStackSecret Delete a secret
+	// (DELETE /stacks/{stackId}/secrets/{name})
+	DeleteStackSecret(w http.ResponseWriter, r *http.Request, stackId StackId, name string)
+	// SetStackSecret Create or replace a secret (available as ${NAME} in Compose)
+	// (PUT /stacks/{stackId}/secrets/{name})
+	SetStackSecret(w http.ResponseWriter, r *http.Request, stackId StackId, name string)
+	// RevealStackSecret Show a secret value (audited)
+	// (POST /stacks/{stackId}/secrets/{name}/reveal)
+	RevealStackSecret(w http.ResponseWriter, r *http.Request, stackId StackId, name string)
+	// ValidateStack Validate Compose content and report security hints
+	// (POST /stacks/{stackId}/validate)
+	ValidateStack(w http.ResponseWriter, r *http.Request, stackId StackId)
 	// GetSystemHealth Health of the server and its dependencies
 	// (GET /system/health)
 	GetSystemHealth(w http.ResponseWriter, r *http.Request)
@@ -937,9 +1441,159 @@ func (_ Unimplemented) CreateEnrollment(w http.ResponseWriter, r *http.Request, 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListImages Images on a host
+// (GET /environments/{envId}/images)
+func (_ Unimplemented) ListImages(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PullImage Pull an image (waits until done)
+// (POST /environments/{envId}/images/pull)
+func (_ Unimplemented) PullImage(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveImage Remove an image
+// (DELETE /environments/{envId}/images/{imageId})
+func (_ Unimplemented) RemoveImage(w http.ResponseWriter, r *http.Request, envId EnvId, imageId string, params RemoveImageParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListNetworks Networks on a host
+// (GET /environments/{envId}/networks)
+func (_ Unimplemented) ListNetworks(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveNetwork Remove a network
+// (DELETE /environments/{envId}/networks/{networkId})
+func (_ Unimplemented) RemoveNetwork(w http.ResponseWriter, r *http.Request, envId EnvId, networkId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PruneResources Remove unused images, networks or volumes
+// (POST /environments/{envId}/prune)
+func (_ Unimplemented) PruneResources(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListStacks Managed stacks and unmanaged Compose projects found on the host
+// (GET /environments/{envId}/stacks)
+func (_ Unimplemented) ListStacks(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateStack Create a stack (saved as draft, not deployed)
+// (POST /environments/{envId}/stacks)
+func (_ Unimplemented) CreateStack(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetHostStats CPU, memory, disk and load of the host
 // (GET /environments/{envId}/stats)
 func (_ Unimplemented) GetHostStats(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListVolumes Volumes on a host
+// (GET /environments/{envId}/volumes)
+func (_ Unimplemented) ListVolumes(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveVolume Remove a volume
+// (DELETE /environments/{envId}/volumes/{volumeName})
+func (_ Unimplemented) RemoveVolume(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName string, params RemoveVolumeParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteStack Delete a stack (optionally run "down" first)
+// (DELETE /stacks/{stackId})
+func (_ Unimplemented) DeleteStack(w http.ResponseWriter, r *http.Request, stackId StackId, params DeleteStackParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetStack Stack with draft, active revision and services
+// (GET /stacks/{stackId})
+func (_ Unimplemented) GetStack(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StackAction Run a Compose command on the deployed stack
+// (POST /stacks/{stackId}/actions/{action})
+func (_ Unimplemented) StackAction(w http.ResponseWriter, r *http.Request, stackId StackId, action StackAction) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeployStack Deploy the draft (or roll back to a revision); runs in the background
+// (POST /stacks/{stackId}/deploy)
+func (_ Unimplemented) DeployStack(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SaveStackDraft Save the draft; fails with 409 if someone saved in between
+// (PUT /stacks/{stackId}/draft)
+func (_ Unimplemented) SaveStackDraft(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListStackOperations Recent operations of a stack
+// (GET /stacks/{stackId}/operations)
+func (_ Unimplemented) ListStackOperations(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetStackOperation One operation with its output so far
+// (GET /stacks/{stackId}/operations/{operationId})
+func (_ Unimplemented) GetStackOperation(w http.ResponseWriter, r *http.Request, stackId StackId, operationId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PlanStack Dry run of the draft against the host
+// (POST /stacks/{stackId}/plan)
+func (_ Unimplemented) PlanStack(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListStackRevisions Deployed revisions, newest first
+// (GET /stacks/{stackId}/revisions)
+func (_ Unimplemented) ListStackRevisions(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetStackRevision One revision with its content
+// (GET /stacks/{stackId}/revisions/{revision})
+func (_ Unimplemented) GetStackRevision(w http.ResponseWriter, r *http.Request, stackId StackId, revision int) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListStackSecrets Secret names (values are never listed)
+// (GET /stacks/{stackId}/secrets)
+func (_ Unimplemented) ListStackSecrets(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteStackSecret Delete a secret
+// (DELETE /stacks/{stackId}/secrets/{name})
+func (_ Unimplemented) DeleteStackSecret(w http.ResponseWriter, r *http.Request, stackId StackId, name string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetStackSecret Create or replace a secret (available as ${NAME} in Compose)
+// (PUT /stacks/{stackId}/secrets/{name})
+func (_ Unimplemented) SetStackSecret(w http.ResponseWriter, r *http.Request, stackId StackId, name string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RevealStackSecret Show a secret value (audited)
+// (POST /stacks/{stackId}/secrets/{name}/reveal)
+func (_ Unimplemented) RevealStackSecret(w http.ResponseWriter, r *http.Request, stackId StackId, name string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ValidateStack Validate Compose content and report security hints
+// (POST /stacks/{stackId}/validate)
+func (_ Unimplemented) ValidateStack(w http.ResponseWriter, r *http.Request, stackId StackId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1610,6 +2264,248 @@ func (siw *ServerInterfaceWrapper) CreateEnrollment(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// ListImages operation middleware
+func (siw *ServerInterfaceWrapper) ListImages(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListImages(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PullImage operation middleware
+func (siw *ServerInterfaceWrapper) PullImage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PullImage(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveImage operation middleware
+func (siw *ServerInterfaceWrapper) RemoveImage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "imageId" -------------
+	var imageId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "imageId", chi.URLParam(r, "imageId"), &imageId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "imageId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RemoveImageParams
+
+	// ------------- Optional query parameter "force" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "force", r.URL.Query(), &params.Force, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "force"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "force", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveImage(w, r, envId, imageId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListNetworks operation middleware
+func (siw *ServerInterfaceWrapper) ListNetworks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListNetworks(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveNetwork operation middleware
+func (siw *ServerInterfaceWrapper) RemoveNetwork(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "networkId" -------------
+	var networkId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "networkId", chi.URLParam(r, "networkId"), &networkId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "networkId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveNetwork(w, r, envId, networkId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PruneResources operation middleware
+func (siw *ServerInterfaceWrapper) PruneResources(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PruneResources(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListStacks operation middleware
+func (siw *ServerInterfaceWrapper) ListStacks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListStacks(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateStack operation middleware
+func (siw *ServerInterfaceWrapper) CreateStack(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateStack(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetHostStats operation middleware
 func (siw *ServerInterfaceWrapper) GetHostStats(w http.ResponseWriter, r *http.Request) {
 
@@ -1627,6 +2523,556 @@ func (siw *ServerInterfaceWrapper) GetHostStats(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetHostStats(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListVolumes operation middleware
+func (siw *ServerInterfaceWrapper) ListVolumes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListVolumes(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveVolume operation middleware
+func (siw *ServerInterfaceWrapper) RemoveVolume(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "volumeName" -------------
+	var volumeName string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "volumeName", chi.URLParam(r, "volumeName"), &volumeName, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "volumeName", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RemoveVolumeParams
+
+	// ------------- Optional query parameter "force" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "force", r.URL.Query(), &params.Force, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "force"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "force", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveVolume(w, r, envId, volumeName, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteStack operation middleware
+func (siw *ServerInterfaceWrapper) DeleteStack(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteStackParams
+
+	// ------------- Optional query parameter "down" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "down", r.URL.Query(), &params.Down, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "down"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "down", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "volumes" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "volumes", r.URL.Query(), &params.Volumes, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "volumes"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "volumes", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteStack(w, r, stackId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetStack operation middleware
+func (siw *ServerInterfaceWrapper) GetStack(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStack(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StackAction operation middleware
+func (siw *ServerInterfaceWrapper) StackAction(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "action" -------------
+	var action StackAction
+
+	err = runtime.BindStyledParameterWithOptions("simple", "action", chi.URLParam(r, "action"), &action, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "action", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StackAction(w, r, stackId, action)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeployStack operation middleware
+func (siw *ServerInterfaceWrapper) DeployStack(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeployStack(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveStackDraft operation middleware
+func (siw *ServerInterfaceWrapper) SaveStackDraft(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveStackDraft(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListStackOperations operation middleware
+func (siw *ServerInterfaceWrapper) ListStackOperations(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListStackOperations(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetStackOperation operation middleware
+func (siw *ServerInterfaceWrapper) GetStackOperation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "operationId" -------------
+	var operationId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "operationId", chi.URLParam(r, "operationId"), &operationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "operationId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStackOperation(w, r, stackId, operationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PlanStack operation middleware
+func (siw *ServerInterfaceWrapper) PlanStack(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PlanStack(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListStackRevisions operation middleware
+func (siw *ServerInterfaceWrapper) ListStackRevisions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListStackRevisions(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetStackRevision operation middleware
+func (siw *ServerInterfaceWrapper) GetStackRevision(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "revision" -------------
+	var revision int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "revision", chi.URLParam(r, "revision"), &revision, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "revision", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStackRevision(w, r, stackId, revision)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListStackSecrets operation middleware
+func (siw *ServerInterfaceWrapper) ListStackSecrets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListStackSecrets(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteStackSecret operation middleware
+func (siw *ServerInterfaceWrapper) DeleteStackSecret(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "name" -------------
+	var name string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "name", chi.URLParam(r, "name"), &name, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "name", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteStackSecret(w, r, stackId, name)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetStackSecret operation middleware
+func (siw *ServerInterfaceWrapper) SetStackSecret(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "name" -------------
+	var name string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "name", chi.URLParam(r, "name"), &name, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "name", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetStackSecret(w, r, stackId, name)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevealStackSecret operation middleware
+func (siw *ServerInterfaceWrapper) RevealStackSecret(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "name" -------------
+	var name string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "name", chi.URLParam(r, "name"), &name, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "name", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevealStackSecret(w, r, stackId, name)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ValidateStack operation middleware
+func (siw *ServerInterfaceWrapper) ValidateStack(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ValidateStack(w, r, stackId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2029,6 +3475,81 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/environments/{envId}/containers/{containerId}/logs", wrapper.GetContainerLogs)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/stacks", wrapper.ListStacks)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/stacks", wrapper.CreateStack)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/stacks/{stackId}", wrapper.DeleteStack)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/stacks/{stackId}", wrapper.GetStack)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/stacks/{stackId}/draft", wrapper.SaveStackDraft)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/validate", wrapper.ValidateStack)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/plan", wrapper.PlanStack)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/deploy", wrapper.DeployStack)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/actions/{action}", wrapper.StackAction)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/stacks/{stackId}/operations", wrapper.ListStackOperations)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/stacks/{stackId}/operations/{operationId}", wrapper.GetStackOperation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/stacks/{stackId}/revisions", wrapper.ListStackRevisions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/stacks/{stackId}/revisions/{revision}", wrapper.GetStackRevision)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/stacks/{stackId}/secrets", wrapper.ListStackSecrets)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/stacks/{stackId}/secrets/{name}", wrapper.DeleteStackSecret)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/stacks/{stackId}/secrets/{name}", wrapper.SetStackSecret)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/secrets/{name}/reveal", wrapper.RevealStackSecret)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/images", wrapper.ListImages)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/images/pull", wrapper.PullImage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/environments/{envId}/images/{imageId}", wrapper.RemoveImage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/networks", wrapper.ListNetworks)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/environments/{envId}/networks/{networkId}", wrapper.RemoveNetwork)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/volumes", wrapper.ListVolumes)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/environments/{envId}/volumes/{volumeName}", wrapper.RemoveVolume)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/prune", wrapper.PruneResources)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/audit", wrapper.ListAuditEvents)
@@ -2469,6 +3990,176 @@ func (response CreateEnrollment201JSONResponse) VisitCreateEnrollmentResponse(w 
 	return err
 }
 
+type ListImagesRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type ListImagesResponseObject interface {
+	VisitListImagesResponse(w http.ResponseWriter) error
+}
+
+type ListImages200JSONResponse []ImageSummary
+
+func (response ListImages200JSONResponse) VisitListImagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PullImageRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *PullImageJSONRequestBody
+}
+
+type PullImageResponseObject interface {
+	VisitPullImageResponse(w http.ResponseWriter) error
+}
+
+type PullImage200JSONResponse PullImageResult
+
+func (response PullImage200JSONResponse) VisitPullImageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveImageRequestObject struct {
+	EnvId   EnvId  `json:"envId"`
+	ImageId string `json:"imageId"`
+	Params  RemoveImageParams
+}
+
+type RemoveImageResponseObject interface {
+	VisitRemoveImageResponse(w http.ResponseWriter) error
+}
+
+type RemoveImage204Response struct {
+}
+
+func (response RemoveImage204Response) VisitRemoveImageResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ListNetworksRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type ListNetworksResponseObject interface {
+	VisitListNetworksResponse(w http.ResponseWriter) error
+}
+
+type ListNetworks200JSONResponse []NetworkSummary
+
+func (response ListNetworks200JSONResponse) VisitListNetworksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveNetworkRequestObject struct {
+	EnvId     EnvId  `json:"envId"`
+	NetworkId string `json:"networkId"`
+}
+
+type RemoveNetworkResponseObject interface {
+	VisitRemoveNetworkResponse(w http.ResponseWriter) error
+}
+
+type RemoveNetwork204Response struct {
+}
+
+func (response RemoveNetwork204Response) VisitRemoveNetworkResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type PruneResourcesRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *PruneResourcesJSONRequestBody
+}
+
+type PruneResourcesResponseObject interface {
+	VisitPruneResourcesResponse(w http.ResponseWriter) error
+}
+
+type PruneResources200JSONResponse PruneResult
+
+func (response PruneResources200JSONResponse) VisitPruneResourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStacksRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type ListStacksResponseObject interface {
+	VisitListStacksResponse(w http.ResponseWriter) error
+}
+
+type ListStacks200JSONResponse []StackSummary
+
+func (response ListStacks200JSONResponse) VisitListStacksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateStackRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *CreateStackJSONRequestBody
+}
+
+type CreateStackResponseObject interface {
+	VisitCreateStackResponse(w http.ResponseWriter) error
+}
+
+type CreateStack201JSONResponse StackDetail
+
+func (response CreateStack201JSONResponse) VisitCreateStackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetHostStatsRequestObject struct {
 	EnvId EnvId `json:"envId"`
 }
@@ -2480,6 +4171,376 @@ type GetHostStatsResponseObject interface {
 type GetHostStats200JSONResponse HostStats
 
 func (response GetHostStats200JSONResponse) VisitGetHostStatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVolumesRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type ListVolumesResponseObject interface {
+	VisitListVolumesResponse(w http.ResponseWriter) error
+}
+
+type ListVolumes200JSONResponse []VolumeSummary
+
+func (response ListVolumes200JSONResponse) VisitListVolumesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveVolumeRequestObject struct {
+	EnvId      EnvId  `json:"envId"`
+	VolumeName string `json:"volumeName"`
+	Params     RemoveVolumeParams
+}
+
+type RemoveVolumeResponseObject interface {
+	VisitRemoveVolumeResponse(w http.ResponseWriter) error
+}
+
+type RemoveVolume204Response struct {
+}
+
+func (response RemoveVolume204Response) VisitRemoveVolumeResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteStackRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Params  DeleteStackParams
+}
+
+type DeleteStackResponseObject interface {
+	VisitDeleteStackResponse(w http.ResponseWriter) error
+}
+
+type DeleteStack204Response struct {
+}
+
+func (response DeleteStack204Response) VisitDeleteStackResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetStackRequestObject struct {
+	StackId StackId `json:"stackId"`
+}
+
+type GetStackResponseObject interface {
+	VisitGetStackResponse(w http.ResponseWriter) error
+}
+
+type GetStack200JSONResponse StackDetail
+
+func (response GetStack200JSONResponse) VisitGetStackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StackActionRequestObject struct {
+	StackId StackId     `json:"stackId"`
+	Action  StackAction `json:"action"`
+	Body    *StackActionJSONRequestBody
+}
+
+type StackActionResponseObject interface {
+	VisitStackActionResponse(w http.ResponseWriter) error
+}
+
+type StackAction202JSONResponse StackOperation
+
+func (response StackAction202JSONResponse) VisitStackActionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeployStackRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Body    *DeployStackJSONRequestBody
+}
+
+type DeployStackResponseObject interface {
+	VisitDeployStackResponse(w http.ResponseWriter) error
+}
+
+type DeployStack202JSONResponse StackOperation
+
+func (response DeployStack202JSONResponse) VisitDeployStackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveStackDraftRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Body    *SaveStackDraftJSONRequestBody
+}
+
+type SaveStackDraftResponseObject interface {
+	VisitSaveStackDraftResponse(w http.ResponseWriter) error
+}
+
+type SaveStackDraft200JSONResponse StackDraft
+
+func (response SaveStackDraft200JSONResponse) VisitSaveStackDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStackOperationsRequestObject struct {
+	StackId StackId `json:"stackId"`
+}
+
+type ListStackOperationsResponseObject interface {
+	VisitListStackOperationsResponse(w http.ResponseWriter) error
+}
+
+type ListStackOperations200JSONResponse []StackOperation
+
+func (response ListStackOperations200JSONResponse) VisitListStackOperationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStackOperationRequestObject struct {
+	StackId     StackId `json:"stackId"`
+	OperationId string  `json:"operationId"`
+}
+
+type GetStackOperationResponseObject interface {
+	VisitGetStackOperationResponse(w http.ResponseWriter) error
+}
+
+type GetStackOperation200JSONResponse StackOperation
+
+func (response GetStackOperation200JSONResponse) VisitGetStackOperationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PlanStackRequestObject struct {
+	StackId StackId `json:"stackId"`
+}
+
+type PlanStackResponseObject interface {
+	VisitPlanStackResponse(w http.ResponseWriter) error
+}
+
+type PlanStack200JSONResponse StackPlan
+
+func (response PlanStack200JSONResponse) VisitPlanStackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStackRevisionsRequestObject struct {
+	StackId StackId `json:"stackId"`
+}
+
+type ListStackRevisionsResponseObject interface {
+	VisitListStackRevisionsResponse(w http.ResponseWriter) error
+}
+
+type ListStackRevisions200JSONResponse []StackRevision
+
+func (response ListStackRevisions200JSONResponse) VisitListStackRevisionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStackRevisionRequestObject struct {
+	StackId  StackId `json:"stackId"`
+	Revision int     `json:"revision"`
+}
+
+type GetStackRevisionResponseObject interface {
+	VisitGetStackRevisionResponse(w http.ResponseWriter) error
+}
+
+type GetStackRevision200JSONResponse StackRevision
+
+func (response GetStackRevision200JSONResponse) VisitGetStackRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStackSecretsRequestObject struct {
+	StackId StackId `json:"stackId"`
+}
+
+type ListStackSecretsResponseObject interface {
+	VisitListStackSecretsResponse(w http.ResponseWriter) error
+}
+
+type ListStackSecrets200JSONResponse []StackSecret
+
+func (response ListStackSecrets200JSONResponse) VisitListStackSecretsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteStackSecretRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Name    string  `json:"name"`
+}
+
+type DeleteStackSecretResponseObject interface {
+	VisitDeleteStackSecretResponse(w http.ResponseWriter) error
+}
+
+type DeleteStackSecret204Response struct {
+}
+
+func (response DeleteStackSecret204Response) VisitDeleteStackSecretResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetStackSecretRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Name    string  `json:"name"`
+	Body    *SetStackSecretJSONRequestBody
+}
+
+type SetStackSecretResponseObject interface {
+	VisitSetStackSecretResponse(w http.ResponseWriter) error
+}
+
+type SetStackSecret200JSONResponse StackSecret
+
+func (response SetStackSecret200JSONResponse) VisitSetStackSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevealStackSecretRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Name    string  `json:"name"`
+}
+
+type RevealStackSecretResponseObject interface {
+	VisitRevealStackSecretResponse(w http.ResponseWriter) error
+}
+
+type RevealStackSecret200JSONResponse SecretValue
+
+func (response RevealStackSecret200JSONResponse) VisitRevealStackSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ValidateStackRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Body    *ValidateStackJSONRequestBody
+}
+
+type ValidateStackResponseObject interface {
+	VisitValidateStackResponse(w http.ResponseWriter) error
+}
+
+type ValidateStack200JSONResponse ValidationResult
+
+func (response ValidateStack200JSONResponse) VisitValidateStackResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -2783,9 +4844,84 @@ type StrictServerInterface interface {
 	// CreateEnrollment Issue a one-time enrollment token (valid 15 minutes); replaces any earlier token
 	// (POST /environments/{envId}/enrollment)
 	CreateEnrollment(ctx context.Context, request CreateEnrollmentRequestObject) (CreateEnrollmentResponseObject, error)
+	// ListImages Images on a host
+	// (GET /environments/{envId}/images)
+	ListImages(ctx context.Context, request ListImagesRequestObject) (ListImagesResponseObject, error)
+	// PullImage Pull an image (waits until done)
+	// (POST /environments/{envId}/images/pull)
+	PullImage(ctx context.Context, request PullImageRequestObject) (PullImageResponseObject, error)
+	// RemoveImage Remove an image
+	// (DELETE /environments/{envId}/images/{imageId})
+	RemoveImage(ctx context.Context, request RemoveImageRequestObject) (RemoveImageResponseObject, error)
+	// ListNetworks Networks on a host
+	// (GET /environments/{envId}/networks)
+	ListNetworks(ctx context.Context, request ListNetworksRequestObject) (ListNetworksResponseObject, error)
+	// RemoveNetwork Remove a network
+	// (DELETE /environments/{envId}/networks/{networkId})
+	RemoveNetwork(ctx context.Context, request RemoveNetworkRequestObject) (RemoveNetworkResponseObject, error)
+	// PruneResources Remove unused images, networks or volumes
+	// (POST /environments/{envId}/prune)
+	PruneResources(ctx context.Context, request PruneResourcesRequestObject) (PruneResourcesResponseObject, error)
+	// ListStacks Managed stacks and unmanaged Compose projects found on the host
+	// (GET /environments/{envId}/stacks)
+	ListStacks(ctx context.Context, request ListStacksRequestObject) (ListStacksResponseObject, error)
+	// CreateStack Create a stack (saved as draft, not deployed)
+	// (POST /environments/{envId}/stacks)
+	CreateStack(ctx context.Context, request CreateStackRequestObject) (CreateStackResponseObject, error)
 	// GetHostStats CPU, memory, disk and load of the host
 	// (GET /environments/{envId}/stats)
 	GetHostStats(ctx context.Context, request GetHostStatsRequestObject) (GetHostStatsResponseObject, error)
+	// ListVolumes Volumes on a host
+	// (GET /environments/{envId}/volumes)
+	ListVolumes(ctx context.Context, request ListVolumesRequestObject) (ListVolumesResponseObject, error)
+	// RemoveVolume Remove a volume
+	// (DELETE /environments/{envId}/volumes/{volumeName})
+	RemoveVolume(ctx context.Context, request RemoveVolumeRequestObject) (RemoveVolumeResponseObject, error)
+	// DeleteStack Delete a stack (optionally run "down" first)
+	// (DELETE /stacks/{stackId})
+	DeleteStack(ctx context.Context, request DeleteStackRequestObject) (DeleteStackResponseObject, error)
+	// GetStack Stack with draft, active revision and services
+	// (GET /stacks/{stackId})
+	GetStack(ctx context.Context, request GetStackRequestObject) (GetStackResponseObject, error)
+	// StackAction Run a Compose command on the deployed stack
+	// (POST /stacks/{stackId}/actions/{action})
+	StackAction(ctx context.Context, request StackActionRequestObject) (StackActionResponseObject, error)
+	// DeployStack Deploy the draft (or roll back to a revision); runs in the background
+	// (POST /stacks/{stackId}/deploy)
+	DeployStack(ctx context.Context, request DeployStackRequestObject) (DeployStackResponseObject, error)
+	// SaveStackDraft Save the draft; fails with 409 if someone saved in between
+	// (PUT /stacks/{stackId}/draft)
+	SaveStackDraft(ctx context.Context, request SaveStackDraftRequestObject) (SaveStackDraftResponseObject, error)
+	// ListStackOperations Recent operations of a stack
+	// (GET /stacks/{stackId}/operations)
+	ListStackOperations(ctx context.Context, request ListStackOperationsRequestObject) (ListStackOperationsResponseObject, error)
+	// GetStackOperation One operation with its output so far
+	// (GET /stacks/{stackId}/operations/{operationId})
+	GetStackOperation(ctx context.Context, request GetStackOperationRequestObject) (GetStackOperationResponseObject, error)
+	// PlanStack Dry run of the draft against the host
+	// (POST /stacks/{stackId}/plan)
+	PlanStack(ctx context.Context, request PlanStackRequestObject) (PlanStackResponseObject, error)
+	// ListStackRevisions Deployed revisions, newest first
+	// (GET /stacks/{stackId}/revisions)
+	ListStackRevisions(ctx context.Context, request ListStackRevisionsRequestObject) (ListStackRevisionsResponseObject, error)
+	// GetStackRevision One revision with its content
+	// (GET /stacks/{stackId}/revisions/{revision})
+	GetStackRevision(ctx context.Context, request GetStackRevisionRequestObject) (GetStackRevisionResponseObject, error)
+	// ListStackSecrets Secret names (values are never listed)
+	// (GET /stacks/{stackId}/secrets)
+	ListStackSecrets(ctx context.Context, request ListStackSecretsRequestObject) (ListStackSecretsResponseObject, error)
+	// DeleteStackSecret Delete a secret
+	// (DELETE /stacks/{stackId}/secrets/{name})
+	DeleteStackSecret(ctx context.Context, request DeleteStackSecretRequestObject) (DeleteStackSecretResponseObject, error)
+	// SetStackSecret Create or replace a secret (available as ${NAME} in Compose)
+	// (PUT /stacks/{stackId}/secrets/{name})
+	SetStackSecret(ctx context.Context, request SetStackSecretRequestObject) (SetStackSecretResponseObject, error)
+	// RevealStackSecret Show a secret value (audited)
+	// (POST /stacks/{stackId}/secrets/{name}/reveal)
+	RevealStackSecret(ctx context.Context, request RevealStackSecretRequestObject) (RevealStackSecretResponseObject, error)
+	// ValidateStack Validate Compose content and report security hints
+	// (POST /stacks/{stackId}/validate)
+	ValidateStack(ctx context.Context, request ValidateStackRequestObject) (ValidateStackResponseObject, error)
 	// GetSystemHealth Health of the server and its dependencies
 	// (GET /system/health)
 	GetSystemHealth(ctx context.Context, request GetSystemHealthRequestObject) (GetSystemHealthResponseObject, error)
@@ -3436,6 +5572,238 @@ func (sh *strictHandler) CreateEnrollment(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// ListImages operation middleware
+func (sh *strictHandler) ListImages(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request ListImagesRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListImages(ctx, request.(ListImagesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListImages")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListImagesResponseObject); ok {
+		if err := validResponse.VisitListImagesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PullImage operation middleware
+func (sh *strictHandler) PullImage(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request PullImageRequestObject
+
+	request.EnvId = envId
+
+	var body PullImageJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PullImage(ctx, request.(PullImageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PullImage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PullImageResponseObject); ok {
+		if err := validResponse.VisitPullImageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveImage operation middleware
+func (sh *strictHandler) RemoveImage(w http.ResponseWriter, r *http.Request, envId EnvId, imageId string, params RemoveImageParams) {
+	var request RemoveImageRequestObject
+
+	request.EnvId = envId
+	request.ImageId = imageId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveImage(ctx, request.(RemoveImageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveImage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveImageResponseObject); ok {
+		if err := validResponse.VisitRemoveImageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListNetworks operation middleware
+func (sh *strictHandler) ListNetworks(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request ListNetworksRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListNetworks(ctx, request.(ListNetworksRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListNetworks")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListNetworksResponseObject); ok {
+		if err := validResponse.VisitListNetworksResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveNetwork operation middleware
+func (sh *strictHandler) RemoveNetwork(w http.ResponseWriter, r *http.Request, envId EnvId, networkId string) {
+	var request RemoveNetworkRequestObject
+
+	request.EnvId = envId
+	request.NetworkId = networkId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveNetwork(ctx, request.(RemoveNetworkRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveNetwork")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveNetworkResponseObject); ok {
+		if err := validResponse.VisitRemoveNetworkResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PruneResources operation middleware
+func (sh *strictHandler) PruneResources(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request PruneResourcesRequestObject
+
+	request.EnvId = envId
+
+	var body PruneResourcesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PruneResources(ctx, request.(PruneResourcesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PruneResources")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PruneResourcesResponseObject); ok {
+		if err := validResponse.VisitPruneResourcesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListStacks operation middleware
+func (sh *strictHandler) ListStacks(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request ListStacksRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListStacks(ctx, request.(ListStacksRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListStacks")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListStacksResponseObject); ok {
+		if err := validResponse.VisitListStacksResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateStack operation middleware
+func (sh *strictHandler) CreateStack(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request CreateStackRequestObject
+
+	request.EnvId = envId
+
+	var body CreateStackJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateStack(ctx, request.(CreateStackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateStack")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateStackResponseObject); ok {
+		if err := validResponse.VisitCreateStackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetHostStats operation middleware
 func (sh *strictHandler) GetHostStats(w http.ResponseWriter, r *http.Request, envId EnvId) {
 	var request GetHostStatsRequestObject
@@ -3455,6 +5823,495 @@ func (sh *strictHandler) GetHostStats(w http.ResponseWriter, r *http.Request, en
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetHostStatsResponseObject); ok {
 		if err := validResponse.VisitGetHostStatsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListVolumes operation middleware
+func (sh *strictHandler) ListVolumes(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request ListVolumesRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListVolumes(ctx, request.(ListVolumesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListVolumes")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListVolumesResponseObject); ok {
+		if err := validResponse.VisitListVolumesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveVolume operation middleware
+func (sh *strictHandler) RemoveVolume(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName string, params RemoveVolumeParams) {
+	var request RemoveVolumeRequestObject
+
+	request.EnvId = envId
+	request.VolumeName = volumeName
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveVolume(ctx, request.(RemoveVolumeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveVolume")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveVolumeResponseObject); ok {
+		if err := validResponse.VisitRemoveVolumeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteStack operation middleware
+func (sh *strictHandler) DeleteStack(w http.ResponseWriter, r *http.Request, stackId StackId, params DeleteStackParams) {
+	var request DeleteStackRequestObject
+
+	request.StackId = stackId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteStack(ctx, request.(DeleteStackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteStack")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteStackResponseObject); ok {
+		if err := validResponse.VisitDeleteStackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetStack operation middleware
+func (sh *strictHandler) GetStack(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request GetStackRequestObject
+
+	request.StackId = stackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetStack(ctx, request.(GetStackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetStack")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetStackResponseObject); ok {
+		if err := validResponse.VisitGetStackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StackAction operation middleware
+func (sh *strictHandler) StackAction(w http.ResponseWriter, r *http.Request, stackId StackId, action StackAction) {
+	var request StackActionRequestObject
+
+	request.StackId = stackId
+	request.Action = action
+
+	var body StackActionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StackAction(ctx, request.(StackActionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StackAction")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StackActionResponseObject); ok {
+		if err := validResponse.VisitStackActionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeployStack operation middleware
+func (sh *strictHandler) DeployStack(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request DeployStackRequestObject
+
+	request.StackId = stackId
+
+	var body DeployStackJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeployStack(ctx, request.(DeployStackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeployStack")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeployStackResponseObject); ok {
+		if err := validResponse.VisitDeployStackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SaveStackDraft operation middleware
+func (sh *strictHandler) SaveStackDraft(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request SaveStackDraftRequestObject
+
+	request.StackId = stackId
+
+	var body SaveStackDraftJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SaveStackDraft(ctx, request.(SaveStackDraftRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SaveStackDraft")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SaveStackDraftResponseObject); ok {
+		if err := validResponse.VisitSaveStackDraftResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListStackOperations operation middleware
+func (sh *strictHandler) ListStackOperations(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request ListStackOperationsRequestObject
+
+	request.StackId = stackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListStackOperations(ctx, request.(ListStackOperationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListStackOperations")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListStackOperationsResponseObject); ok {
+		if err := validResponse.VisitListStackOperationsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetStackOperation operation middleware
+func (sh *strictHandler) GetStackOperation(w http.ResponseWriter, r *http.Request, stackId StackId, operationId string) {
+	var request GetStackOperationRequestObject
+
+	request.StackId = stackId
+	request.OperationId = operationId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetStackOperation(ctx, request.(GetStackOperationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetStackOperation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetStackOperationResponseObject); ok {
+		if err := validResponse.VisitGetStackOperationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PlanStack operation middleware
+func (sh *strictHandler) PlanStack(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request PlanStackRequestObject
+
+	request.StackId = stackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PlanStack(ctx, request.(PlanStackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PlanStack")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PlanStackResponseObject); ok {
+		if err := validResponse.VisitPlanStackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListStackRevisions operation middleware
+func (sh *strictHandler) ListStackRevisions(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request ListStackRevisionsRequestObject
+
+	request.StackId = stackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListStackRevisions(ctx, request.(ListStackRevisionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListStackRevisions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListStackRevisionsResponseObject); ok {
+		if err := validResponse.VisitListStackRevisionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetStackRevision operation middleware
+func (sh *strictHandler) GetStackRevision(w http.ResponseWriter, r *http.Request, stackId StackId, revision int) {
+	var request GetStackRevisionRequestObject
+
+	request.StackId = stackId
+	request.Revision = revision
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetStackRevision(ctx, request.(GetStackRevisionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetStackRevision")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetStackRevisionResponseObject); ok {
+		if err := validResponse.VisitGetStackRevisionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListStackSecrets operation middleware
+func (sh *strictHandler) ListStackSecrets(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request ListStackSecretsRequestObject
+
+	request.StackId = stackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListStackSecrets(ctx, request.(ListStackSecretsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListStackSecrets")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListStackSecretsResponseObject); ok {
+		if err := validResponse.VisitListStackSecretsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteStackSecret operation middleware
+func (sh *strictHandler) DeleteStackSecret(w http.ResponseWriter, r *http.Request, stackId StackId, name string) {
+	var request DeleteStackSecretRequestObject
+
+	request.StackId = stackId
+	request.Name = name
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteStackSecret(ctx, request.(DeleteStackSecretRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteStackSecret")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteStackSecretResponseObject); ok {
+		if err := validResponse.VisitDeleteStackSecretResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetStackSecret operation middleware
+func (sh *strictHandler) SetStackSecret(w http.ResponseWriter, r *http.Request, stackId StackId, name string) {
+	var request SetStackSecretRequestObject
+
+	request.StackId = stackId
+	request.Name = name
+
+	var body SetStackSecretJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetStackSecret(ctx, request.(SetStackSecretRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetStackSecret")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetStackSecretResponseObject); ok {
+		if err := validResponse.VisitSetStackSecretResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevealStackSecret operation middleware
+func (sh *strictHandler) RevealStackSecret(w http.ResponseWriter, r *http.Request, stackId StackId, name string) {
+	var request RevealStackSecretRequestObject
+
+	request.StackId = stackId
+	request.Name = name
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RevealStackSecret(ctx, request.(RevealStackSecretRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevealStackSecret")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevealStackSecretResponseObject); ok {
+		if err := validResponse.VisitRevealStackSecretResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ValidateStack operation middleware
+func (sh *strictHandler) ValidateStack(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request ValidateStackRequestObject
+
+	request.StackId = stackId
+
+	var body ValidateStackJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ValidateStack(ctx, request.(ValidateStackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ValidateStack")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ValidateStackResponseObject); ok {
+		if err := validResponse.VisitValidateStackResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

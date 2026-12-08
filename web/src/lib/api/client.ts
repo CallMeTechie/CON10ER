@@ -24,6 +24,22 @@ export type PortMapping = Schemas['PortMapping'];
 export type AuditEvent = Schemas['AuditEvent'];
 export type AuditPage = Schemas['AuditPage'];
 export type AuditVerification = Schemas['AuditVerification'];
+export type StackStatus = Schemas['StackStatus'];
+export type StackSummary = Schemas['StackSummary'];
+export type StackDetail = Schemas['StackDetail'];
+export type StackDraft = Schemas['StackDraft'];
+export type StackService = Schemas['StackService'];
+export type StackOperation = Schemas['StackOperation'];
+export type StackRevision = Schemas['StackRevision'];
+export type StackSecret = Schemas['StackSecret'];
+export type StackAction = Schemas['StackAction'];
+export type StackPlan = Schemas['StackPlan'];
+export type ValidationResult = Schemas['ValidationResult'];
+export type ValidationIssue = Schemas['ValidationIssue'];
+export type ImageSummary = Schemas['ImageSummary'];
+export type NetworkSummary = Schemas['NetworkSummary'];
+export type VolumeSummary = Schemas['VolumeSummary'];
+export type PruneResult = Schemas['PruneResult'];
 
 export const API_BASE = '/api/v1';
 

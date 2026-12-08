@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Container, ScrollText, Settings, ArrowRight } from '@lucide/svelte';
+	import { Container, Layers, ScrollText, Settings, ArrowRight } from '@lucide/svelte';
 	import EnvironmentCard from '#lib/components/EnvironmentCard.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -16,6 +16,8 @@
 	let environments = $state<Environment[] | undefined>();
 	let info = $state<SystemInfo | undefined>();
 	let failure = $state('');
+	/** Managed stacks per host (only with stack:read; cheap: one list per online host). */
+	let stackCounts = $state<Record<string, number>>({});
 
 	async function load() {
 		try {
@@ -26,6 +28,21 @@
 			environments = envs;
 			info = sys;
 			failure = '';
+			if (session.can('stack:read')) {
+				const online = envs.filter((e) => e.status === 'online');
+				const counts = await Promise.all(
+					online.map((e) =>
+						call(api.GET('/environments/{envId}/stacks', { params: { path: { envId: e.id } } }))
+							.then((list) => list.filter((s) => s.managed).length)
+							.catch(() => undefined)
+					)
+				);
+				const next: Record<string, number> = {};
+				online.forEach((e, i) => {
+					if (counts[i] !== undefined) next[e.id] = counts[i];
+				});
+				stackCounts = next;
+			}
 		} catch (err) {
 			failure = errorMessage(err);
 		}
@@ -71,6 +88,13 @@
 				hint: m.dashboard_link_containers_hint(),
 				icon: Container,
 				show: session.can('container:read')
+			},
+			{
+				href: '/stacks',
+				label: m.nav_stacks(),
+				hint: m.dashboard_link_stacks_hint(),
+				icon: Layers,
+				show: session.can('stack:read')
 			},
 			{
 				href: '/audit',
@@ -122,6 +146,7 @@
 						{env}
 						stats={hostStats.state.stats[env.id]}
 						statsFailed={hostStats.state.failed[env.id]}
+						stacks={stackCounts[env.id]}
 					/>
 				{/each}
 			</div>

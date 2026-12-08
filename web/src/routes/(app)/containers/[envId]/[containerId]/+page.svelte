@@ -32,6 +32,7 @@
 	} from '#lib/containers.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import { stackHref } from '#lib/stacks.ts';
 	import { formatRelative, m } from '#lib/i18n.ts';
 
 	const envId = $derived(page.params.envId ?? '');
@@ -43,9 +44,25 @@
 	let busy = $state(false);
 	let removeOpen = $state(false);
 
+	/** Link to the stack page when the container's Compose project is a managed stack. */
+	let stackLink = $state<string | undefined>();
+	let stackLookup = '';
+	$effect(() => {
+		const name = container?.stack;
+		const key = `${envId}/${name ?? ''}`;
+		if (!name || !session.can('stack:read') || key === stackLookup) return;
+		stackLookup = key;
+		call(api.GET('/environments/{envId}/stacks', { params: { path: { envId } } }))
+			.then((list) => {
+				const id = list.find((s) => s.managed && s.name === name)?.id;
+				stackLink = id ? stackHref(id) : undefined;
+			})
+			.catch(() => (stackLink = undefined));
+	});
+
 	useBreadcrumbs(() => [
 		{ label: m.nav_containers(), href: `/containers?env=${encodeURIComponent(envId)}` },
-		...(container?.stack ? [{ label: container.stack }] : []),
+		...(container?.stack ? [{ label: container.stack, href: stackLink }] : []),
 		{ label: container?.name ?? containerId }
 	]);
 
@@ -159,7 +176,14 @@
 				</div>
 				<div class="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-ink-muted">
 					{#if container.stack}<span>
-							{m.detail_stack()} <strong class="font-semibold text-ink">{container.stack}</strong>
+							{m.detail_stack()}
+							{#if stackLink}
+								<a href={stackLink} class="font-semibold text-brand-blue hover:underline">
+									{container.stack}
+								</a>
+							{:else}
+								<strong class="font-semibold text-ink">{container.stack}</strong>
+							{/if}
 						</span>{/if}
 					{#if container.status !== container.state}<span>{container.status}</span>{/if}
 					{#if container.state === 'running' && container.startedAt}

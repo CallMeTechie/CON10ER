@@ -61,6 +61,16 @@ type Server struct {
 	// TerminalRecording stores asciicast recordings of container terminals
 	// (CON10ER_TERMINAL_RECORDING, default true).
 	TerminalRecording bool
+
+	// ComposeBinary is the docker-compose executable (CON10ER_COMPOSE_BINARY);
+	// empty means search the usual places.
+	ComposeBinary string
+	// StacksHostDir is where relative paths in Compose files point to on the
+	// target host: <dir>/<stack> (CON10ER_STACKS_HOST_DIR).
+	StacksHostDir string
+	// SecretKey (base64, 32 bytes) encrypts stack secrets (CON10ER_SECRET_KEY);
+	// empty means <DataDir>/secret.key, created on first start.
+	SecretKey string `json:"-"`
 }
 
 // LoadServer reads the server configuration from the environment.
@@ -77,15 +87,18 @@ func loadServer(getenv func(string) string) (Server, error) {
 	}
 
 	c := Server{
-		ListenAddr:   get("CON10ER_LISTEN", ":8080"),
-		DataDir:      get("CON10ER_DATA_DIR", "./data"),
-		DBDriver:     strings.ToLower(get("CON10ER_DB_DRIVER", DriverSQLite)),
-		DBDSN:        get("CON10ER_DB_DSN", ""),
-		LogFormat:    strings.ToLower(get("CON10ER_LOG_FORMAT", "json")),
-		DockerHost:   get("CON10ER_DOCKER_HOST", "unix:///var/run/docker.sock"),
-		CookieSecure: strings.ToLower(get("CON10ER_COOKIE_SECURE", "auto")),
-		PublicURL:    strings.TrimRight(get("CON10ER_PUBLIC_URL", ""), "/"),
-		AgentImage:   get("CON10ER_AGENT_IMAGE", "ghcr.io/callmetechie/con10er-agent:latest"),
+		ListenAddr:    get("CON10ER_LISTEN", ":8080"),
+		DataDir:       get("CON10ER_DATA_DIR", "./data"),
+		DBDriver:      strings.ToLower(get("CON10ER_DB_DRIVER", DriverSQLite)),
+		DBDSN:         get("CON10ER_DB_DSN", ""),
+		LogFormat:     strings.ToLower(get("CON10ER_LOG_FORMAT", "json")),
+		DockerHost:    get("CON10ER_DOCKER_HOST", "unix:///var/run/docker.sock"),
+		CookieSecure:  strings.ToLower(get("CON10ER_COOKIE_SECURE", "auto")),
+		PublicURL:     strings.TrimRight(get("CON10ER_PUBLIC_URL", ""), "/"),
+		AgentImage:    get("CON10ER_AGENT_IMAGE", "ghcr.io/callmetechie/con10er-agent:latest"),
+		ComposeBinary: get("CON10ER_COMPOSE_BINARY", ""),
+		StacksHostDir: get("CON10ER_STACKS_HOST_DIR", "/opt/con10er/stacks"),
+		SecretKey:     getenv("CON10ER_SECRET_KEY"),
 	}
 
 	var errs []error

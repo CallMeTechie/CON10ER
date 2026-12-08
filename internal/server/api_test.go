@@ -74,7 +74,7 @@ func newEnv(t *testing.T) *env {
 	}
 	hub := NewHub(db, ca, reg, log)
 	h := New(Options{Logger: log, DB: db, DBDriver: "sqlite", Store: db, Auth: svc, Docker: reg, CookieSecure: "auto", StartedAt: time.Now(),
-		Hub: hub, TerminalRecordingDir: filepath.Join(t.TempDir(), "rec"), LocalStats: hoststats.NewSampler("/proc", t.TempDir())})
+		Hub: hub, Compose: testCompose(t), Secrets: testBox(t), SocketDir: t.TempDir(), TerminalRecordingDir: filepath.Join(t.TempDir(), "rec"), LocalStats: hoststats.NewSampler("/proc", t.TempDir())})
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
 	return &env{t: t, srv: srv, db: db, auth: svc, envID: e.ID, token: setupToken(svc)}

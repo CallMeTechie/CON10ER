@@ -15,11 +15,13 @@ import (
 	"time"
 
 	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/compose"
 	"github.com/callmetechie/con10er/internal/config"
 	"github.com/callmetechie/con10er/internal/docker"
 	"github.com/callmetechie/con10er/internal/hoststats"
 	"github.com/callmetechie/con10er/internal/logging"
 	"github.com/callmetechie/con10er/internal/pki"
+	"github.com/callmetechie/con10er/internal/secrets"
 	"github.com/callmetechie/con10er/internal/server"
 	"github.com/callmetechie/con10er/internal/store"
 	"github.com/callmetechie/con10er/internal/version"
@@ -105,6 +107,30 @@ func run(cfg config.Server, log *slog.Logger) error {
 		recordingDir = filepath.Join(cfg.DataDir, "recordings")
 	}
 
+	box, err := secrets.LoadOrCreate(cfg.SecretKey, cfg.DataDir)
+	if err != nil {
+		return fmt.Errorf("secret key: %w", err)
+	}
+	var runner *compose.Runner
+	if bin, err := compose.Find(cfg.ComposeBinary); err != nil {
+		log.Warn("stacks disabled", "error", err)
+	} else {
+		runner = &compose.Runner{Binary: bin, WorkDir: filepath.Join(cfg.DataDir, "work"), HostDir: cfg.StacksHostDir, Timeout: 30 * time.Minute}
+		_ = os.RemoveAll(runner.WorkDir) // leftovers of an interrupted run
+		log.Info("docker-compose found", "path", bin)
+	}
+	if err := db.FailRunningOperations(ctx, time.Now()); err != nil {
+		return err
+	}
+	socketDir, err := os.MkdirTemp("", "con10er-sock-")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.RemoveAll(socketDir) }()
+	if hub != nil {
+		defer hub.CloseSockets()
+	}
+
 	if err := server.AuditSystem(ctx, db, "system.start", "server", "", "con10er-server",
 		map[string]any{"version": version.Version}); err != nil {
 		log.Warn("writing audit event failed", "error", err)
@@ -129,6 +155,9 @@ func run(cfg config.Server, log *slog.Logger) error {
 			AgentImage:           cfg.AgentImage,
 			TerminalRecordingDir: recordingDir,
 			LocalStats:           localStats,
+			Compose:              runner,
+			Secrets:              box,
+			SocketDir:            socketDir,
 		}),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,

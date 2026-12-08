@@ -11,6 +11,8 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -37,6 +39,9 @@ type Hub struct {
 
 	certMu     sync.Mutex
 	serverCert tls.Certificate
+
+	sockMu sync.Mutex
+	socks  map[string]net.Listener
 
 	mu       sync.RWMutex
 	sessions map[string]*tunnel.ServerSession
@@ -279,4 +284,64 @@ func (h *Hub) HandleEnroll(w http.ResponseWriter, r *http.Request) {
 func HashEnrollToken(t string) string {
 	s := sha256.Sum256([]byte(t))
 	return hex.EncodeToString(s[:])
+}
+
+// DockerHostFor returns a unix:// address that reaches the Docker API of an
+// agent environment. The socket lives in a private directory of the server.
+func (h *Hub) DockerHostFor(envID, dir string) (string, error) {
+	h.sockMu.Lock()
+	defer h.sockMu.Unlock()
+	if h.socks == nil {
+		h.socks = map[string]net.Listener{}
+	}
+	if l, ok := h.socks[envID]; ok {
+		return "unix://" + l.Addr().String(), nil
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
+	path := filepath.Join(dir, "env-"+envID+".sock")
+	_ = os.Remove(path)
+	var lc net.ListenConfig
+	l, err := lc.Listen(context.Background(), "unix", path)
+	if err != nil {
+		return "", err
+	}
+	_ = os.Chmod(path, 0o600)
+	h.socks[envID] = l
+	go func() {
+		for {
+			c, err := l.Accept()
+			if err != nil {
+				return
+			}
+			go h.pipe(envID, c)
+		}
+	}()
+	return "unix://" + path, nil
+}
+
+func (h *Hub) pipe(envID string, c net.Conn) {
+	defer func() { _ = c.Close() }()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	up, err := h.Dial(ctx, envID)
+	cancel()
+	if err != nil {
+		return
+	}
+	defer func() { _ = up.Close() }()
+	done := make(chan struct{}, 2)
+	go func() { _, _ = io.Copy(up, c); done <- struct{}{} }()
+	go func() { _, _ = io.Copy(c, up); done <- struct{}{} }()
+	<-done
+}
+
+// CloseSockets stops all socket listeners.
+func (h *Hub) CloseSockets() {
+	h.sockMu.Lock()
+	defer h.sockMu.Unlock()
+	for id, l := range h.socks {
+		_ = l.Close()
+		delete(h.socks, id)
+	}
 }

@@ -24,18 +24,40 @@ const (
 	PermContainerRemove   = "container:remove"
 	PermContainerExec     = "container:exec"
 	PermEnvironmentManage = "environment:manage"
+	PermStackRead         = "stack:read"
+	PermStackWrite        = "stack:write"
+	PermStackDeploy       = "stack:deploy"
+	PermStackSecretsRead  = "stack:secrets.read"
+	PermImageRead         = "image:read"
+	PermImageManage       = "image:manage"
+	PermNetworkRead       = "network:read"
+	PermNetworkManage     = "network:manage"
+	PermVolumeRead        = "volume:read"
+	PermVolumeManage      = "volume:manage"
 	PermAuditRead         = "audit:read"
 	PermUserManage        = "user:manage"
 )
 
+var (
+	readPerms = []string{PermEnvironmentRead, PermContainerRead, PermStackRead, PermImageRead, PermNetworkRead, PermVolumeRead}
+	opPerms   = []string{PermContainerLogs, PermContainerStart, PermContainerStop, PermContainerRestart, PermContainerKill,
+		PermContainerPause, PermContainerRemove, PermContainerExec, PermStackWrite, PermStackDeploy, PermImageManage,
+		PermNetworkManage, PermVolumeManage}
+)
+
 var rolePermissions = map[string][]string{
-	RoleViewer:  {PermEnvironmentRead, PermContainerRead, PermContainerLogs},
-	RoleAuditor: {PermEnvironmentRead, PermContainerRead, PermAuditRead},
-	RoleOperator: {PermEnvironmentRead, PermContainerRead, PermContainerLogs, PermContainerStart, PermContainerStop,
-		PermContainerRestart, PermContainerKill, PermContainerPause, PermContainerRemove, PermContainerExec},
-	RoleAdministrator: {PermEnvironmentRead, PermContainerRead, PermContainerLogs, PermContainerStart, PermContainerStop,
-		PermContainerRestart, PermContainerKill, PermContainerPause, PermContainerRemove, PermContainerExec,
-		PermEnvironmentManage, PermAuditRead, PermUserManage},
+	RoleViewer:        concat(readPerms, []string{PermContainerLogs}),
+	RoleAuditor:       concat(readPerms, []string{PermAuditRead}),
+	RoleOperator:      concat(readPerms, opPerms),
+	RoleAdministrator: concat(readPerms, opPerms, []string{PermEnvironmentManage, PermStackSecretsRead, PermAuditRead, PermUserManage}),
+}
+
+func concat(lists ...[]string) []string {
+	var out []string
+	for _, l := range lists {
+		out = append(out, l...)
+	}
+	return out
 }
 
 // ValidRole reports whether r is a built-in role.

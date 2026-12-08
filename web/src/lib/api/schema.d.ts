@@ -400,6 +400,392 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/environments/{envId}/stacks': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		/** Managed stacks and unmanaged Compose projects found on the host */
+		get: operations['listStacks'];
+		put?: never;
+		/** Create a stack (saved as draft, not deployed) */
+		post: operations['createStack'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		/** Stack with draft, active revision and services */
+		get: operations['getStack'];
+		put?: never;
+		post?: never;
+		/** Delete a stack (optionally run "down" first) */
+		delete: operations['deleteStack'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/draft': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/** Save the draft; fails with 409 if someone saved in between */
+		put: operations['saveStackDraft'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/validate': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Validate Compose content and report security hints */
+		post: operations['validateStack'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/plan': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Dry run of the draft against the host */
+		post: operations['planStack'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/deploy': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Deploy the draft (or roll back to a revision); runs in the background */
+		post: operations['deployStack'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/actions/{action}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Run a Compose command on the deployed stack */
+		post: operations['stackAction'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/operations': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Recent operations of a stack */
+		get: operations['listStackOperations'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/operations/{operationId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** One operation with its output so far */
+		get: operations['getStackOperation'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/revisions': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Deployed revisions, newest first */
+		get: operations['listStackRevisions'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/revisions/{revision}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** One revision with its content */
+		get: operations['getStackRevision'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/secrets': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Secret names (values are never listed) */
+		get: operations['listStackSecrets'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/secrets/{name}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+				name: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Create or replace a secret (available as ${NAME} in Compose) */
+		put: operations['setStackSecret'];
+		post?: never;
+		/** Delete a secret */
+		delete: operations['deleteStackSecret'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/secrets/{name}/reveal': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Show a secret value (audited) */
+		post: operations['revealStackSecret'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/images': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		/** Images on a host */
+		get: operations['listImages'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/images/pull': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Pull an image (waits until done) */
+		post: operations['pullImage'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/images/{imageId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Remove an image */
+		delete: operations['removeImage'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/networks': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Networks on a host */
+		get: operations['listNetworks'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/networks/{networkId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Remove a network */
+		delete: operations['removeNetwork'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/volumes': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Volumes on a host */
+		get: operations['listVolumes'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/volumes/{volumeName}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Remove a volume */
+		delete: operations['removeVolume'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/prune': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Remove unused images, networks or volumes */
+		post: operations['pruneResources'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/audit': {
 		parameters: {
 			query?: never;
@@ -613,6 +999,203 @@ export interface components {
 			exitCode?: number;
 			hasRecording: boolean;
 		};
+		/**
+		 * @description running (all services up), partial, stopped, draft (never deployed), unmanaged
+		 * @enum {string}
+		 */
+		StackStatus: 'running' | 'partial' | 'stopped' | 'draft' | 'unmanaged';
+		StackSummary: {
+			/** @description Missing for unmanaged Compose projects */
+			id?: string;
+			name: string;
+			environmentId: string;
+			managed: boolean;
+			status: components['schemas']['StackStatus'];
+			services: components['schemas']['ContainerCounts'];
+			activeRevision?: number;
+			/** Format: date-time */
+			deployedAt?: string;
+			/** Format: date-time */
+			updatedAt?: string;
+			lastOperation?: components['schemas']['StackOperation'];
+		};
+		StackDraft: {
+			compose: string;
+			/** @description Content of the .env file (not secret) */
+			env: string;
+			/** @description Increases on every save; send it back to detect concurrent edits */
+			version: number;
+			/** Format: date-time */
+			updatedAt: string;
+			updatedBy?: string;
+			differsFromActive?: boolean;
+		};
+		StackService: {
+			name: string;
+			containers: components['schemas']['ContainerSummary'][];
+		};
+		StackDetail: components['schemas']['StackSummary'] & {
+			draft: components['schemas']['StackDraft'];
+			servicesDetail: components['schemas']['StackService'][];
+			secretNames: string[];
+			/** @description An operation is running */
+			busy?: boolean;
+		};
+		CreateStackRequest: {
+			/** @description Compose project name (lowercase letters, digits, - and _) */
+			name: string;
+			compose: string;
+			env?: string;
+			/** @description Take over an existing Compose project of this name */
+			adopt?: boolean;
+		};
+		StackContent: {
+			compose: string;
+			env?: string;
+		};
+		SaveDraftRequest: {
+			compose: string;
+			env?: string;
+			version: number;
+		};
+		ValidationIssue: {
+			/** @enum {string} */
+			severity: 'error' | 'warning';
+			message: string;
+			service?: string;
+			line?: number;
+		};
+		ValidationResult: {
+			valid: boolean;
+			issues: components['schemas']['ValidationIssue'][];
+			services: string[];
+			missingVariables?: string[];
+		};
+		StackPlan: {
+			valid: boolean;
+			/** @description Output of "docker compose up --dry-run" */
+			output: string;
+			activeCompose: string;
+			draftCompose: string;
+			activeEnv?: string;
+			draftEnv?: string;
+		};
+		DeployRequest: {
+			comment?: string;
+			/** @description Redeploy this revision instead of the draft (rollback) */
+			revision?: number;
+			/**
+			 * @description Pull images before starting
+			 * @default false
+			 */
+			pull: boolean;
+		};
+		/** @enum {string} */
+		StackAction: 'down' | 'stop' | 'start' | 'restart' | 'pull';
+		StackActionRequest: {
+			services?: string[];
+			/** @description With down, also remove named volumes */
+			volumes?: boolean;
+		};
+		StackOperation: {
+			id: string;
+			/** @enum {string} */
+			kind: 'deploy' | 'rollback' | 'down' | 'stop' | 'start' | 'restart' | 'pull';
+			/** @enum {string} */
+			status: 'running' | 'succeeded' | 'failed';
+			revision?: number;
+			/** Format: date-time */
+			startedAt: string;
+			/** Format: date-time */
+			finishedAt?: string;
+			startedBy: string;
+			log?: string;
+		};
+		StackRevision: {
+			revision: number;
+			/** Format: date-time */
+			createdAt: string;
+			createdBy: string;
+			comment?: string;
+			active?: boolean;
+			compose?: string;
+			env?: string;
+		};
+		StackSecret: {
+			name: string;
+			/** Format: date-time */
+			updatedAt: string;
+			updatedBy?: string;
+		};
+		SetSecretRequest: {
+			value: string;
+		};
+		SecretValue: {
+			name: string;
+			value: string;
+		};
+		ImageSummary: {
+			id: string;
+			tags: string[];
+			digests?: string[];
+			/** Format: int64 */
+			sizeBytes: number;
+			/** Format: date-time */
+			created: string;
+			/** @description Containers using the image (-1 if unknown) */
+			containers: number;
+			dangling?: boolean;
+		};
+		PullImageRequest: {
+			/** @description Reference such as nginx:1.27 or ghcr.io/org/app@sha256:... */
+			image: string;
+		};
+		PullImageResult: {
+			image: string;
+			status: string;
+		};
+		NetworkSummary: {
+			id: string;
+			name: string;
+			driver: string;
+			scope: string;
+			internal: boolean;
+			subnets?: string[];
+			containers: number;
+			/** @description bridge, host and none cannot be removed */
+			builtin: boolean;
+			stack?: string;
+			/** Format: date-time */
+			created?: string;
+		};
+		VolumeSummary: {
+			name: string;
+			driver: string;
+			mountpoint: string;
+			/** Format: date-time */
+			created?: string;
+			inUse: boolean;
+			stack?: string;
+			/**
+			 * Format: int64
+			 * @description Only when the host reports it (-1 otherwise)
+			 */
+			sizeBytes?: number;
+		};
+		PruneRequest: {
+			images: boolean;
+			/** @description Also unused tagged images, not only dangling ones */
+			allImages?: boolean;
+			networks: boolean;
+			volumes: boolean;
+		};
+		PruneResult: {
+			imagesDeleted: number;
+			networksDeleted: number;
+			volumesDeleted: number;
+			/** Format: int64 */
+			spaceReclaimedBytes: number;
+		};
 		ContainerCounts: {
 			total: number;
 			running: number;
@@ -751,6 +1334,7 @@ export interface components {
 		ContainerId: string;
 		UserId: string;
 		SessionId: string;
+		StackId: string;
 	};
 	requestBodies: never;
 	headers: never;
@@ -1417,6 +2001,595 @@ export interface operations {
 				};
 				content: {
 					'text/plain': string;
+				};
+			};
+		};
+	};
+	listStacks: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Stacks */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackSummary'][];
+				};
+			};
+		};
+	};
+	createStack: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateStackRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackDetail'];
+				};
+			};
+		};
+	};
+	getStack: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Stack */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackDetail'];
+				};
+			};
+		};
+	};
+	deleteStack: {
+		parameters: {
+			query?: {
+				down?: boolean;
+				/** @description Also remove named volumes (only with down) */
+				volumes?: boolean;
+			};
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	saveStackDraft: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SaveDraftRequest'];
+			};
+		};
+		responses: {
+			/** @description Saved */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackDraft'];
+				};
+			};
+		};
+	};
+	validateStack: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StackContent'];
+			};
+		};
+		responses: {
+			/** @description Result */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ValidationResult'];
+				};
+			};
+		};
+	};
+	planStack: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Plan */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackPlan'];
+				};
+			};
+		};
+	};
+	deployStack: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DeployRequest'];
+			};
+		};
+		responses: {
+			/** @description Started */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackOperation'];
+				};
+			};
+		};
+	};
+	stackAction: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+				action: components['schemas']['StackAction'];
+			};
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['StackActionRequest'];
+			};
+		};
+		responses: {
+			/** @description Started */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackOperation'];
+				};
+			};
+		};
+	};
+	listStackOperations: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Operations (newest first, without log) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackOperation'][];
+				};
+			};
+		};
+	};
+	getStackOperation: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+				operationId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Operation */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackOperation'];
+				};
+			};
+		};
+	};
+	listStackRevisions: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Revisions */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackRevision'][];
+				};
+			};
+		};
+	};
+	getStackRevision: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+				revision: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Revision */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackRevision'];
+				};
+			};
+		};
+	};
+	listStackSecrets: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Secrets */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackSecret'][];
+				};
+			};
+		};
+	};
+	setStackSecret: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+				name: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SetSecretRequest'];
+			};
+		};
+		responses: {
+			/** @description Saved */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackSecret'];
+				};
+			};
+		};
+	};
+	deleteStackSecret: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+				name: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	revealStackSecret: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+				name: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Value */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SecretValue'];
+				};
+			};
+		};
+	};
+	listImages: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Images */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ImageSummary'][];
+				};
+			};
+		};
+	};
+	pullImage: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['PullImageRequest'];
+			};
+		};
+		responses: {
+			/** @description Pulled */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PullImageResult'];
+				};
+			};
+		};
+	};
+	removeImage: {
+		parameters: {
+			query?: {
+				force?: boolean;
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				imageId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listNetworks: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Networks */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['NetworkSummary'][];
+				};
+			};
+		};
+	};
+	removeNetwork: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				networkId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listVolumes: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Volumes */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['VolumeSummary'][];
+				};
+			};
+		};
+	};
+	removeVolume: {
+		parameters: {
+			query?: {
+				force?: boolean;
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				volumeName: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	pruneResources: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['PruneRequest'];
+			};
+		};
+		responses: {
+			/** @description Result */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PruneResult'];
 				};
 			};
 		};
