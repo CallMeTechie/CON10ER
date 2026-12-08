@@ -1,9 +1,98 @@
-import createClient from 'openapi-fetch';
+import createClient, { type Middleware } from 'openapi-fetch';
+import { m } from '#lib/i18n.ts';
 import type { components, paths } from './schema';
 
-/** Typed client for the CON10ER API, generated from api/openapi.yaml. */
-export const api = createClient<paths>({ baseUrl: '/api/v1' });
+type Schemas = components['schemas'];
+export type SystemInfo = Schemas['SystemInfo'];
+export type Health = Schemas['Health'];
+export type ApiError = Schemas['Error'];
+export type AuthStatus = Schemas['AuthStatus'];
+export type User = Schemas['User'];
+export type Me = Schemas['Me'];
+export type Role = Schemas['Role'];
+export type Session = Schemas['Session'];
+export type Environment = Schemas['Environment'];
+export type ContainerSummary = Schemas['ContainerSummary'];
+export type ContainerDetail = Schemas['ContainerDetail'];
+export type ContainerState = Schemas['ContainerState'];
+export type ContainerHealth = Schemas['ContainerHealth'];
+export type ContainerAction = Schemas['ContainerAction'];
+export type PortMapping = Schemas['PortMapping'];
+export type AuditEvent = Schemas['AuditEvent'];
+export type AuditPage = Schemas['AuditPage'];
+export type AuditVerification = Schemas['AuditVerification'];
 
-export type SystemInfo = components['schemas']['SystemInfo'];
-export type Health = components['schemas']['Health'];
-export type ApiError = components['schemas']['Error'];
+export const API_BASE = '/api/v1';
+
+/** Endpoints that answer 401 as part of their normal flow; no redirect to the login page. */
+const NO_LOGIN_REDIRECT = ['/auth/status', '/auth/login', '/auth/setup'];
+
+/** Called when the server answers 401 for a protected endpoint (set by the session store). */
+let onUnauthorized: (() => void) | undefined;
+
+export function setUnauthorizedHandler(handler: () => void) {
+	onUnauthorized = handler;
+}
+
+const authMiddleware: Middleware = {
+	onResponse({ response, schemaPath }) {
+		if (response.status === 401 && !NO_LOGIN_REDIRECT.includes(schemaPath)) {
+			onUnauthorized?.();
+		}
+		return undefined;
+	}
+};
+
+/** Typed client for the CON10ER API, generated from api/openapi.yaml. */
+export const api = createClient<paths>({ baseUrl: API_BASE, credentials: 'same-origin' });
+api.use(authMiddleware);
+
+/** An API call that did not succeed; `message` is ready to show to the user. */
+export class ApiFailure extends Error {
+	constructor(
+		message: string,
+		readonly status: number,
+		readonly code?: string
+	) {
+		super(message);
+		this.name = 'ApiFailure';
+	}
+}
+
+function isApiError(v: unknown): v is ApiError {
+	return typeof v === 'object' && v !== null && typeof (v as ApiError).message === 'string';
+}
+
+/**
+ * Turns an openapi-fetch result into its data or throws an ApiFailure with the server's
+ * message from the `Error` schema (or a generic text when the body has none).
+ */
+export async function call<T>(
+	promise: Promise<{ data?: T; error?: unknown; response: Response }>
+): Promise<T> {
+	let result: { data?: T; error?: unknown; response: Response };
+	try {
+		result = await promise;
+	} catch {
+		throw new ApiFailure(m.error_network(), 0, 'network');
+	}
+	const { data, error, response } = result;
+	if (response.ok) return data as T;
+	if (isApiError(error)) throw new ApiFailure(error.message, response.status, error.code);
+	throw new ApiFailure(fallbackMessage(response.status), response.status);
+}
+
+function fallbackMessage(status: number): string {
+	if (status === 401) return m.error_unauthorized();
+	if (status === 403) return m.error_forbidden();
+	if (status === 404) return m.error_not_found();
+	if (status >= 500) return m.error_server({ status });
+	return m.error_generic({ status });
+}
+
+/** Text for any thrown value, for toasts and inline error messages. */
+export function errorMessage(err: unknown): string {
+	if (err instanceof ApiFailure) return err.message;
+	if (err instanceof Error && err.message) return err.message;
+	return m.error_unknown();
+}

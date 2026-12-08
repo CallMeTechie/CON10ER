@@ -1,4 +1,7 @@
-export { api } from './api/client';
-export type { SystemInfo, Health, ApiError } from './api/client';
+export { api, call, errorMessage, ApiFailure } from './api/client';
+export type * from './api/client';
 export { primaryNav, secondaryNav } from './nav';
 export type { NavItem } from './nav';
+export { session } from './session.svelte';
+export { toasts } from './toast.svelte';
+export { m } from './i18n';

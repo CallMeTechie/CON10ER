@@ -10,20 +10,54 @@
 /* CON10ER design tokens – see docs/brand.md */
 @theme {
 	--color-brand-blue: #1f4b99;
+	--color-brand-blue-dark: #163a78;
 	--color-brand-cyan: #22c1f1;
 	--color-brand-anthracite: #101828;
 	--color-brand-light: #f8fafc;
 	--color-brand-mint: #2dd4bf;
 	--color-status-warning: #f59e0b;
 	--color-status-danger: #ef4444;
+	--color-danger-strong: #dc2626;
+	/* Text colours with at least 4.5:1 on white for warning, error and success texts */
+	--color-warning-ink: #b45309;
+	--color-danger-ink: #b91c1c;
+	--color-success-ink: #0f766e;
 
-	/* Dark theme surfaces derived from Anthracite */
-	--color-surface: #101828;
-	--color-surface-raised: #162238;
-	--color-surface-overlay: #1c2a44;
-	--color-line: #24334f;
-	--color-ink: #f8fafc;
-	--color-ink-muted: #94a3b8;
+	/* Light content area */
+	--color-page: #f4f6fa;
+	--color-card: #ffffff;
+	--color-line: #e4e8f0;
+	--color-line-soft: #eef1f6;
+	--color-line-strong: #c9d4e8;
+	--color-ink: #101828;
+	--color-ink-muted: #4b5568;
+	--color-ink-faint: #5b6478;
+	--color-select: #eaf1fc;
+	--color-select-line: #9db7e3;
+
+	/* Status chip surfaces; text on them stays anthracite */
+	--color-chip-ok: #e6faf6;
+	--color-dot-ok: #14b8a6;
+	--color-chip-info: #e8f7fd;
+	--color-chip-warn: #fef4e2;
+	--color-chip-error: #fdecec;
+	--color-chip-neutral: #eef1f6;
+	--color-dot-neutral: #94a3b8;
+
+	/* Navy sidebar */
+	--color-nav: #101828;
+	--color-nav-raised: #162238;
+	--color-nav-line: #24334f;
+	--color-nav-accent-line: #2a4a86;
+	--color-nav-ink: #cbd5e1;
+	--color-nav-muted: #94a3b8;
+
+	/* Dark log and terminal panes */
+	--color-term: #0b1220;
+	--color-term-bar: #101828;
+	--color-term-line: #1e2a40;
+	--color-term-ink: #cbd5e1;
+	--color-term-muted: #7c8aa0;
 
 	--font-display: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
 	--font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
@@ -34,14 +68,142 @@
 
 @layer base {
 	html {
-		background: var(--color-surface);
+		background: var(--color-page);
 		color: var(--color-ink);
 		font-family: var(--font-sans);
 		-webkit-font-smoothing: antialiased;
 	}
 
 	:focus-visible {
-		outline: 2px solid var(--color-brand-cyan);
+		outline: 2px solid var(--color-brand-blue);
 		outline-offset: 2px;
+	}
+
+	/* On dark surfaces the cyan ring has the better contrast. */
+	.on-dark :focus-visible {
+		outline-color: var(--color-brand-cyan);
+	}
+
+	dialog::backdrop {
+		background: rgb(16 24 40 / 0.55);
+	}
+
+	button:not(:disabled) {
+		cursor: pointer;
+	}
+}
+
+@layer components {
+	.card {
+		background: var(--color-card);
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-card);
+	}
+
+	.btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		height: 2.5rem;
+		padding: 0 1rem;
+		border-radius: 0.5rem;
+		font-size: 0.875rem;
+		font-weight: 600;
+		white-space: nowrap;
+		transition:
+			background-color 120ms,
+			border-color 120ms;
+	}
+	.btn:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+	.btn-sm {
+		height: 2rem;
+		padding: 0 0.75rem;
+		font-size: 0.8125rem;
+	}
+	.btn-primary {
+		background: var(--color-brand-blue);
+		color: #fff;
+	}
+	.btn-primary:not(:disabled):hover {
+		background: var(--color-brand-blue-dark);
+	}
+	.btn-secondary {
+		background: #fff;
+		color: var(--color-brand-blue);
+		border: 1px solid var(--color-line-strong);
+	}
+	.btn-secondary:not(:disabled):hover {
+		background: var(--color-select);
+	}
+	.btn-ghost {
+		background: transparent;
+		color: var(--color-ink-muted);
+	}
+	.btn-ghost:not(:disabled):hover {
+		background: var(--color-line-soft);
+		color: var(--color-ink);
+	}
+	.btn-danger {
+		background: var(--color-danger-strong);
+		color: #fff;
+	}
+	.btn-danger:not(:disabled):hover {
+		background: #b91c1c;
+	}
+
+	.input {
+		height: 2.5rem;
+		width: 100%;
+		padding: 0 0.75rem;
+		border: 1px solid var(--color-line);
+		border-radius: 0.5rem;
+		background: #fff;
+		font-size: 0.875rem;
+		color: var(--color-ink);
+	}
+	.input:focus-visible {
+		outline: 2px solid var(--color-brand-blue);
+		outline-offset: 0;
+		border-color: var(--color-brand-blue);
+	}
+	.input[aria-invalid='true'] {
+		border-color: var(--color-status-danger);
+	}
+
+	.label-caps {
+		font-size: 0.6875rem;
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--color-ink-muted);
+	}
+
+	.data-table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 0.875rem;
+	}
+	.data-table th {
+		padding: 0.75rem 1rem;
+		text-align: left;
+		border-bottom: 1px solid var(--color-line);
+		font-size: 0.6875rem;
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--color-ink-muted);
+		white-space: nowrap;
+	}
+	.data-table td {
+		padding: 0.75rem 1rem;
+		border-bottom: 1px solid var(--color-line-soft);
+		vertical-align: middle;
+	}
+	.data-table tbody tr:last-child td {
+		border-bottom: 0;
 	}
 }

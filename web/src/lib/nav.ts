@@ -12,28 +12,32 @@ import {
 	Settings
 } from '@lucide/svelte';
 import type { Component } from 'svelte';
+import { m } from '#lib/i18n.ts';
+import type { Permission } from '#lib/session.svelte.ts';
 
 export interface NavItem {
-	label: string;
+	label: () => string;
 	href: string;
 	icon: Component;
 	/** Milestone that delivers the page; undefined means available now. */
 	milestone?: string;
+	/** Hidden for users without this permission. */
+	permission?: Permission;
 }
 
 export const primaryNav: NavItem[] = [
-	{ label: 'Dashboard', href: '/', icon: LayoutDashboard },
-	{ label: 'Container', href: '/containers', icon: Container, milestone: 'M1' },
-	{ label: 'Stacks', href: '/stacks', icon: Layers, milestone: 'M3' },
-	{ label: 'Hosts', href: '/hosts', icon: Server, milestone: 'M2' },
-	{ label: 'Images', href: '/images', icon: Boxes, milestone: 'M3' },
-	{ label: 'Netzwerke', href: '/networks', icon: Network, milestone: 'M3' },
-	{ label: 'Volumes', href: '/volumes', icon: HardDrive, milestone: 'M3' }
+	{ label: m.nav_dashboard, href: '/', icon: LayoutDashboard },
+	{ label: m.nav_containers, href: '/containers', icon: Container, permission: 'container:read' },
+	{ label: m.nav_stacks, href: '/stacks', icon: Layers, milestone: 'M3' },
+	{ label: m.nav_hosts, href: '/hosts', icon: Server, milestone: 'M2' },
+	{ label: m.nav_images, href: '/images', icon: Boxes, milestone: 'M3' },
+	{ label: m.nav_networks, href: '/networks', icon: Network, milestone: 'M3' },
+	{ label: m.nav_volumes, href: '/volumes', icon: HardDrive, milestone: 'M3' }
 ];
 
 export const secondaryNav: NavItem[] = [
-	{ label: 'Backups', href: '/backups', icon: Archive, milestone: 'M7' },
-	{ label: 'Zeitpläne', href: '/schedules', icon: CalendarClock, milestone: 'M6' },
-	{ label: 'Audit-Log', href: '/audit', icon: ScrollText, milestone: 'M1' },
-	{ label: 'Einstellungen', href: '/settings', icon: Settings, milestone: 'M1' }
+	{ label: m.nav_backups, href: '/backups', icon: Archive, milestone: 'M7' },
+	{ label: m.nav_schedules, href: '/schedules', icon: CalendarClock, milestone: 'M6' },
+	{ label: m.nav_audit, href: '/audit', icon: ScrollText, permission: 'audit:read' },
+	{ label: m.nav_settings, href: '/settings', icon: Settings }
 ];
