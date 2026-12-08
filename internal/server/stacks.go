@@ -416,7 +416,7 @@ func (h *handlers) ValidateStack(ctx context.Context, req api.ValidateStackReque
 	if h.opts.Compose == nil {
 		return nil, errComposeMissing
 	}
-	s, _, err := h.loadStack(ctx, auth.PermStackWrite, req.StackId)
+	s, _, err := h.loadStack(ctx, auth.PermStackRead, req.StackId)
 	if err != nil {
 		return nil, err
 	}

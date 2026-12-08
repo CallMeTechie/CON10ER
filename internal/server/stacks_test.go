@@ -147,7 +147,7 @@ func TestStacks(t *testing.T) {
 	}
 	admin.do("POST", "/stacks/"+id+"/deploy", api.DeployRequest{}, &op)
 	if o := waitOp(t, admin, id, op); o.Status != api.StackOperationStatusSucceeded || *o.Revision != 2 {
-		t.Fatalf("deploy 2: %+v", o)
+		t.Fatalf("deploy 2: %+v log=%s", o, deref(o.Log))
 	}
 	// Rollback to revision 1.
 	admin.do("POST", "/stacks/"+id+"/deploy", api.DeployRequest{Revision: ptr(1)}, &op)

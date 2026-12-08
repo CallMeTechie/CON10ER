@@ -84,11 +84,11 @@ func (h *handlers) describeEnvironment(ctx context.Context, e store.Environment)
 	if e.Kind == store.EnvironmentAgent {
 		if e.AgentCertSerial == "" {
 			out.Status = api.EnvironmentStatusPending
-			out.StatusMessage = ptr("wartet auf Agent-Registrierung")
+			out.StatusMessage, out.StatusCode = ptr("wartet auf Agent-Registrierung"), ptr(api.EnvironmentStatusCodeAwaitingEnrollment)
 			return out
 		}
 		if h.opts.Hub == nil || !h.opts.Hub.Online(e.ID) {
-			out.StatusMessage = ptr("Agent nicht verbunden")
+			out.StatusMessage, out.StatusCode = ptr("Agent nicht verbunden"), ptr(api.EnvironmentStatusCodeAgentDisconnected)
 			return out
 		}
 		if info, ok := h.opts.Hub.Info(e.ID); ok {
@@ -100,14 +100,14 @@ func (h *handlers) describeEnvironment(ctx context.Context, e store.Environment)
 	}
 	c, err := h.opts.Docker.Get(e.ID)
 	if err != nil {
-		out.StatusMessage = ptr("nicht verbunden")
+		out.StatusMessage, out.StatusCode = ptr("nicht verbunden"), ptr(api.EnvironmentStatusCodeNotConnected)
 		return out
 	}
 	ictx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 	res, err := c.Info(ictx, client.InfoOptions{})
 	if err != nil {
-		out.StatusMessage = ptr("Docker ist nicht erreichbar")
+		out.StatusMessage, out.StatusCode = ptr("Docker ist nicht erreichbar"), ptr(api.EnvironmentStatusCodeDockerUnreachable)
 		h.log.DebugContext(ctx, "environment unreachable", "env", e.ID, "error", err)
 		return out
 	}

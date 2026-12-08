@@ -4,6 +4,10 @@
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
+	import Tabs, { tabIds } from '#lib/components/Tabs.svelte';
+	import TerminalSessions from '#lib/components/TerminalSessions.svelte';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import {
 		api,
 		call,
@@ -16,6 +20,19 @@
 	import { formatDateTime, formatNumber, m } from '#lib/i18n.ts';
 
 	useBreadcrumbs(() => [{ label: m.nav_audit() }]);
+
+	let tab = $state(page.url.searchParams.get('tab') === 'sessions' ? 'sessions' : 'events');
+	const tabItems = $derived([
+		{ id: 'events', label: m.audit_tab_events() },
+		{ id: 'sessions', label: m.audit_tab_sessions() }
+	]);
+
+	function onTab(id: string) {
+		const url = new URL(page.url.href);
+		if (id === 'events') url.searchParams.delete('tab');
+		else url.searchParams.set('tab', id);
+		void goto(url, { replace: true, shallow: true });
+	}
 
 	const PAGE_SIZE = 100;
 
@@ -76,7 +93,7 @@
 
 	$effect(() => {
 		void applied;
-		void reload();
+		if (tab === 'events') void reload();
 	});
 
 	function applyFilters(e: SubmitEvent) {
@@ -146,141 +163,171 @@
 <div class="flex flex-col gap-5">
 	<PageHeader title={m.nav_audit()} subtitle={m.audit_subtitle()}>
 		{#snippet actions()}
-			<button type="button" class="btn btn-secondary" disabled={verifying} onclick={verify}>
-				<ShieldCheck class="size-4" aria-hidden="true" />
-				{verifying ? m.audit_verifying() : m.audit_verify()}
-			</button>
+			{#if tab === 'events'}
+				<button type="button" class="btn btn-secondary" disabled={verifying} onclick={verify}>
+					<ShieldCheck class="size-4" aria-hidden="true" />
+					{verifying ? m.audit_verifying() : m.audit_verify()}
+				</button>
+			{/if}
 		{/snippet}
 	</PageHeader>
 
-	{#if verification}
-		{#if verification.ok}
-			<Notice kind="success" title={m.audit_verify_ok()}>
-				{m.audit_verify_checked({ count: formatNumber(verification.checked) })}
-			</Notice>
-		{:else}
-			<Notice kind="error" title={m.audit_verify_broken()}>
-				{#if verification.brokenAtSeq != null}
-					{m.audit_verify_broken_at({ seq: verification.brokenAtSeq })}
-				{/if}
-				{verification.message ?? ''}
-				{m.audit_verify_checked({ count: formatNumber(verification.checked) })}
-			</Notice>
-		{/if}
-	{:else if verifyFailure}
-		<Notice kind="error" title={m.audit_verify_failed()}>{verifyFailure}</Notice>
-	{/if}
+	<Tabs
+		items={tabItems}
+		bind:value={tab}
+		prefix="audit"
+		label={m.audit_sections()}
+		onchange={onTab}
+	/>
 
-	<form class="flex flex-wrap items-end gap-3" onsubmit={applyFilters}>
-		<label class="flex flex-col gap-1.5 text-sm">
-			<span class="font-medium">{m.audit_filter_action()}</span>
-			<input
-				class="input w-56 font-mono"
-				placeholder={m.audit_filter_action_placeholder()}
-				bind:value={actionFilter}
-			/>
-		</label>
-		<label class="flex flex-col gap-1.5 text-sm">
-			<span class="font-medium">{m.audit_filter_actor()}</span>
-			<input class="input w-56" bind:value={actorFilter} />
-		</label>
-		<button type="submit" class="btn btn-primary">{m.common_apply_filter()}</button>
-		{#if applied.action || applied.actor}
-			<button type="button" class="btn btn-ghost" onclick={resetFilters}>
-				{m.common_reset_filter()}
-			</button>
-		{/if}
-	</form>
-
-	{#if failure}
-		<Notice kind="error" title={m.audit_load_failed()}>{failure}</Notice>
-	{/if}
-
-	<div class="card overflow-x-auto">
-		{#if !items}
-			<div class="p-6"><Spinner label={m.common_loading()} /></div>
-		{:else}
-			<table class="data-table min-w-[900px]">
-				<caption class="sr-only">{m.audit_table_caption()}</caption>
-				<thead>
-					<tr>
-						<th scope="col" class="w-10"><span class="sr-only">{m.audit_col_details()}</span></th>
-						<th scope="col">{m.audit_col_seq()}</th>
-						<th scope="col">{m.audit_col_time()}</th>
-						<th scope="col">{m.audit_col_actor()}</th>
-						<th scope="col">{m.audit_col_action()}</th>
-						<th scope="col">{m.audit_col_resource()}</th>
-						<th scope="col">{m.audit_col_outcome()}</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each items as e (e.seq)}
-						{@const open = expanded.has(e.seq)}
-						<tr>
-							<td>
-								<button
-									type="button"
-									class="btn-ghost grid size-7 place-items-center rounded-md"
-									aria-expanded={open}
-									aria-controls="audit-{e.seq}"
-									aria-label={m.audit_toggle_details({ seq: e.seq })}
-									onclick={() => toggle(e.seq)}
-								>
-									{#if open}
-										<ChevronDown class="size-4" aria-hidden="true" />
-									{:else}
-										<ChevronRight class="size-4" aria-hidden="true" />
-									{/if}
-								</button>
-							</td>
-							<td class="font-mono text-[13px] text-ink-muted tabular-nums">{e.seq}</td>
-							<td class="whitespace-nowrap">
-								<time datetime={e.at}>{formatDateTime(e.at)}</time>
-							</td>
-							<td>
-								{actor(e)}
-								{#if e.sourceIp}<span class="block text-xs text-ink-faint">{e.sourceIp}</span>{/if}
-							</td>
-							<td class="font-mono text-[13px]">{e.action}</td>
-							<td class="max-w-72 truncate" title={resource(e)}>{resource(e)}</td>
-							<td>
-								<StatusChip
-									small
-									tone={outcome[e.outcome].tone}
-									label={outcome[e.outcome].label()}
-								/>
-							</td>
-						</tr>
-						{#if open}
-							<tr id="audit-{e.seq}">
-								<td></td>
-								<td colspan="6" class="bg-page">
-									<pre
-										class="overflow-x-auto rounded-md bg-term p-3 font-mono text-xs leading-relaxed text-term-ink">{details(
-											e
-										)}</pre>
-								</td>
-							</tr>
+	{#if tab === 'sessions'}
+		{@const ids = tabIds('audit', 'sessions')}
+		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="-1">
+			<TerminalSessions />
+		</div>
+	{:else}
+		{@const ids = tabIds('audit', 'events')}
+		<div
+			id={ids.panel}
+			role="tabpanel"
+			aria-labelledby={ids.tab}
+			tabindex="-1"
+			class="flex flex-col gap-5"
+		>
+			{#if verification}
+				{#if verification.ok}
+					<Notice kind="success" title={m.audit_verify_ok()}>
+						{m.audit_verify_checked({ count: formatNumber(verification.checked) })}
+					</Notice>
+				{:else}
+					<Notice kind="error" title={m.audit_verify_broken()}>
+						{#if verification.brokenAtSeq != null}
+							{m.audit_verify_broken_at({ seq: verification.brokenAtSeq })}
 						{/if}
-					{:else}
-						<tr>
-							<td colspan="7" class="py-10 text-center text-ink-muted">{m.audit_empty()}</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-			{#if nextBefore != null}
-				<div class="flex justify-center border-t border-line p-3">
-					<button
-						type="button"
-						class="btn btn-secondary btn-sm"
-						disabled={loadingMore}
-						onclick={more}
-					>
-						{loadingMore ? m.common_loading() : m.audit_load_more()}
-					</button>
-				</div>
+						{verification.message ?? ''}
+						{m.audit_verify_checked({ count: formatNumber(verification.checked) })}
+					</Notice>
+				{/if}
+			{:else if verifyFailure}
+				<Notice kind="error" title={m.audit_verify_failed()}>{verifyFailure}</Notice>
 			{/if}
-		{/if}
-	</div>
+
+			<form class="flex flex-wrap items-end gap-3" onsubmit={applyFilters}>
+				<label class="flex flex-col gap-1.5 text-sm">
+					<span class="font-medium">{m.audit_filter_action()}</span>
+					<input
+						class="input w-56 font-mono"
+						placeholder={m.audit_filter_action_placeholder()}
+						bind:value={actionFilter}
+					/>
+				</label>
+				<label class="flex flex-col gap-1.5 text-sm">
+					<span class="font-medium">{m.audit_filter_actor()}</span>
+					<input class="input w-56" bind:value={actorFilter} />
+				</label>
+				<button type="submit" class="btn btn-primary">{m.common_apply_filter()}</button>
+				{#if applied.action || applied.actor}
+					<button type="button" class="btn btn-ghost" onclick={resetFilters}>
+						{m.common_reset_filter()}
+					</button>
+				{/if}
+			</form>
+
+			{#if failure}
+				<Notice kind="error" title={m.audit_load_failed()}>{failure}</Notice>
+			{/if}
+
+			<div class="card overflow-x-auto">
+				{#if !items}
+					<div class="p-6"><Spinner label={m.common_loading()} /></div>
+				{:else}
+					<table class="data-table min-w-[900px]">
+						<caption class="sr-only">{m.audit_table_caption()}</caption>
+						<thead>
+							<tr>
+								<th scope="col" class="w-10">
+									<span class="sr-only">{m.audit_col_details()}</span>
+								</th>
+								<th scope="col">{m.audit_col_seq()}</th>
+								<th scope="col">{m.audit_col_time()}</th>
+								<th scope="col">{m.audit_col_actor()}</th>
+								<th scope="col">{m.audit_col_action()}</th>
+								<th scope="col">{m.audit_col_resource()}</th>
+								<th scope="col">{m.audit_col_outcome()}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each items as e (e.seq)}
+								{@const open = expanded.has(e.seq)}
+								<tr>
+									<td>
+										<button
+											type="button"
+											class="btn-ghost grid size-7 place-items-center rounded-md"
+											aria-expanded={open}
+											aria-controls="audit-{e.seq}"
+											aria-label={m.audit_toggle_details({ seq: e.seq })}
+											onclick={() => toggle(e.seq)}
+										>
+											{#if open}
+												<ChevronDown class="size-4" aria-hidden="true" />
+											{:else}
+												<ChevronRight class="size-4" aria-hidden="true" />
+											{/if}
+										</button>
+									</td>
+									<td class="font-mono text-[13px] text-ink-muted tabular-nums">{e.seq}</td>
+									<td class="whitespace-nowrap">
+										<time datetime={e.at}>{formatDateTime(e.at)}</time>
+									</td>
+									<td>
+										{actor(e)}
+										{#if e.sourceIp}<span class="block text-xs text-ink-faint">
+												{e.sourceIp}
+											</span>{/if}
+									</td>
+									<td class="font-mono text-[13px]">{e.action}</td>
+									<td class="max-w-72 truncate" title={resource(e)}>{resource(e)}</td>
+									<td>
+										<StatusChip
+											small
+											tone={outcome[e.outcome].tone}
+											label={outcome[e.outcome].label()}
+										/>
+									</td>
+								</tr>
+								{#if open}
+									<tr id="audit-{e.seq}">
+										<td></td>
+										<td colspan="6" class="bg-page">
+											<pre
+												class="overflow-x-auto rounded-md bg-term p-3 font-mono text-xs leading-relaxed text-term-ink">{details(
+													e
+												)}</pre>
+										</td>
+									</tr>
+								{/if}
+							{:else}
+								<tr>
+									<td colspan="7" class="py-10 text-center text-ink-muted">{m.audit_empty()}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+					{#if nextBefore != null}
+						<div class="flex justify-center border-t border-line p-3">
+							<button
+								type="button"
+								class="btn btn-secondary btn-sm"
+								disabled={loadingMore}
+								onclick={more}
+							>
+								{loadingMore ? m.common_loading() : m.audit_load_more()}
+							</button>
+						</div>
+					{/if}
+				{/if}
+			</div>
+		</div>
+	{/if}
 </div>

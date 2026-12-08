@@ -1,11 +1,12 @@
 <script lang="ts">
-	import { Container, ScrollText, Settings, ArrowRight } from '@lucide/svelte';
+	import { Container, Layers, ScrollText, Settings, ArrowRight } from '@lucide/svelte';
 	import EnvironmentCard from '#lib/components/EnvironmentCard.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { api, call, errorMessage, type Environment, type SystemInfo } from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
+	import { useHostStats } from '#lib/hoststats.svelte.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { m } from '#lib/i18n.ts';
@@ -15,6 +16,8 @@
 	let environments = $state<Environment[] | undefined>();
 	let info = $state<SystemInfo | undefined>();
 	let failure = $state('');
+	/** Managed stacks per host (only with stack:read; cheap: one list per online host). */
+	let stackCounts = $state<Record<string, number>>({});
 
 	async function load() {
 		try {
@@ -25,12 +28,39 @@
 			environments = envs;
 			info = sys;
 			failure = '';
+			if (session.can('stack:read')) {
+				const online = envs.filter((e) => e.status === 'online');
+				const counts = await Promise.all(
+					online.map((e) =>
+						call(api.GET('/environments/{envId}/stacks', { params: { path: { envId: e.id } } }))
+							.then((list) => list.filter((s) => s.managed).length)
+							.catch(() => undefined)
+					)
+				);
+				const next: Record<string, number> = {};
+				online.forEach((e, i) => {
+					if (counts[i] !== undefined) next[e.id] = counts[i];
+				});
+				stackCounts = next;
+			}
 		} catch (err) {
 			failure = errorMessage(err);
 		}
 	}
 
 	usePolling(load, 15_000);
+
+	// Host statistics are cheap (one sample per host) and refresh more often than the list.
+	const hostStats = useHostStats(() =>
+		(environments ?? []).filter((e) => e.status === 'online').map((e) => e.id)
+	);
+	let statsPrimed = false;
+	$effect(() => {
+		if (environments && !statsPrimed) {
+			statsPrimed = true;
+			void hostStats.refresh();
+		}
+	});
 
 	const totals = $derived.by(() => {
 		const t = { total: 0, running: 0, online: 0 };
@@ -58,6 +88,13 @@
 				hint: m.dashboard_link_containers_hint(),
 				icon: Container,
 				show: session.can('container:read')
+			},
+			{
+				href: '/stacks',
+				label: m.nav_stacks(),
+				hint: m.dashboard_link_stacks_hint(),
+				icon: Layers,
+				show: session.can('stack:read')
 			},
 			{
 				href: '/audit',
@@ -105,7 +142,12 @@
 		{:else if environments}
 			<div class="grid gap-4 xl:grid-cols-2">
 				{#each environments as env (env.id)}
-					<EnvironmentCard {env} />
+					<EnvironmentCard
+						{env}
+						stats={hostStats.state.stats[env.id]}
+						statsFailed={hostStats.state.failed[env.id]}
+						stacks={stackCounts[env.id]}
+					/>
 				{/each}
 			</div>
 		{/if}
