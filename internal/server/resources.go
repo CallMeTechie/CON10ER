@@ -172,12 +172,16 @@ func (h *handlers) RemoveNetwork(ctx context.Context, req api.RemoveNetworkReque
 	if _, err := require(ctx, auth.PermNetworkManage); err != nil {
 		return nil, err
 	}
-	if builtinNetworks[req.NetworkId] {
-		return nil, errStatus(http.StatusConflict, "builtin", "Eingebaute Netzwerke können nicht gelöscht werden")
-	}
 	c, e, err := h.engine(ctx, req.EnvId)
 	if err != nil {
 		return nil, err
+	}
+	name := req.NetworkId
+	if res, ierr := c.NetworkInspect(ctx, req.NetworkId, client.NetworkInspectOptions{}); ierr == nil {
+		name = res.Network.Name
+	}
+	if builtinNetworks[req.NetworkId] || builtinNetworks[name] {
+		return nil, errStatus(http.StatusConflict, "builtin", "Eingebaute Netzwerke können nicht gelöscht werden")
 	}
 	_, err = c.NetworkRemove(ctx, req.NetworkId, client.NetworkRemoveOptions{})
 	outcome := "success"

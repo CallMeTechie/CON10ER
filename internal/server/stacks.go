@@ -406,7 +406,7 @@ func toAPIValidation(v compose.Validation) api.ValidationResult {
 }
 
 func (h *handlers) ValidateStack(ctx context.Context, req api.ValidateStackRequestObject) (api.ValidateStackResponseObject, error) {
-	if _, err := require(ctx, auth.PermStackWrite); err != nil {
+	if _, err := require(ctx, auth.PermStackRead); err != nil {
 		return nil, err
 	}
 	if h.opts.Compose == nil {
