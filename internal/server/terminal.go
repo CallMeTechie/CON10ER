@@ -58,12 +58,12 @@ func terminalCommand(q string) ([]string, error) {
 // Browser → server: JSON terminalInput. Server → browser: binary output.
 func (h *handlers) execTerminal(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	p, err := require(ctx, auth.PermContainerExec)
+	envID, containerID := chi.URLParam(r, "envId"), chi.URLParam(r, "containerId")
+	p, err := requireEnv(ctx, auth.PermContainerExec, envID)
 	if err != nil {
 		h.writeAPIError(w, r, err)
 		return
 	}
-	envID, containerID := chi.URLParam(r, "envId"), chi.URLParam(r, "containerId")
 	c, env, err := h.engine(ctx, envID)
 	if err != nil {
 		h.writeAPIError(w, r, err)

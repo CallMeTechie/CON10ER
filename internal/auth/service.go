@@ -146,8 +146,12 @@ func (s *Service) SetupRequired(ctx context.Context) (bool, error) {
 	return n == 0, err
 }
 
-// PrepareSetup creates a one-time setup token and logs it when no user exists.
+// PrepareSetup creates the built-in roles if needed, and a one-time setup
+// token that it logs when no user exists.
 func (s *Service) PrepareSetup(ctx context.Context) error {
+	if err := s.EnsureRoles(ctx); err != nil {
+		return err
+	}
 	required, err := s.SetupRequired(ctx)
 	if err != nil || !required {
 		return err
@@ -203,7 +207,9 @@ func (s *Service) newUser(ctx context.Context, username, displayName, password, 
 	if !ValidUsername(username) {
 		return store.User{}, ErrInvalidUsername
 	}
-	if !ValidRole(role) {
+	if ok, err := s.RoleExists(ctx, role); err != nil {
+		return store.User{}, err
+	} else if !ok {
 		return store.User{}, &PolicyError{Msg: fmt.Sprintf("Unbekannte Rolle %q", role)}
 	}
 	if err := CheckPasswordPolicy(password); err != nil {
@@ -219,7 +225,7 @@ func (s *Service) newUser(ctx context.Context, username, displayName, password, 
 	}
 	return store.User{
 		ID: uuid.NewString(), Username: username, DisplayName: strings.TrimSpace(displayName),
-		PasswordHash: hash, Role: role, CreatedAt: now, UpdatedAt: now,
+		PasswordHash: hash, Role: role, Kind: store.UserKindUser, CreatedAt: now, UpdatedAt: now,
 	}, nil
 }
 

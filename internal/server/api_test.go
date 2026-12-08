@@ -156,7 +156,7 @@ func TestAuthFlow(t *testing.T) {
 	}
 	admin := e.admin()
 	var me api.Me
-	if code := admin.do("GET", "/auth/me", nil, &me); code != 200 || me.User.Role != api.RoleAdministrator || len(me.Permissions) == 0 {
+	if code := admin.do("GET", "/auth/me", nil, &me); code != 200 || me.User.Role != auth.RoleAdministrator || len(me.Permissions) == 0 {
 		t.Fatalf("me: %d %+v", code, me)
 	}
 	if code := anon.do("POST", "/auth/setup", api.SetupRequest{SetupToken: e.token, Username: "x", Password: "admin password 1"}, nil); code != 409 {
@@ -226,8 +226,8 @@ func TestCrossOriginRejected(t *testing.T) {
 func TestPermissionsAndUsers(t *testing.T) {
 	e := newEnv(t)
 	admin := e.admin()
-	viewer := e.userWithRole(admin, "viewer", api.RoleViewer)
-	auditor := e.userWithRole(admin, "auditor", api.RoleAuditor)
+	viewer := e.userWithRole(admin, "viewer", auth.RoleViewer)
+	auditor := e.userWithRole(admin, "auditor", auth.RoleAuditor)
 
 	if code := viewer.do("GET", "/users", nil, nil); code != 403 {
 		t.Fatalf("viewer lists users: %d", code)
@@ -241,7 +241,7 @@ func TestPermissionsAndUsers(t *testing.T) {
 	if code := auditor.do("GET", "/audit", nil, nil); code != 200 {
 		t.Fatalf("auditor reads audit: %d", code)
 	}
-	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: "VIEWER", Password: "user password 12", Role: api.RoleViewer}, nil); code != 409 {
+	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: "VIEWER", Password: "user password 12", Role: auth.RoleViewer}, nil); code != 409 {
 		t.Fatalf("duplicate user: %d", code)
 	}
 
@@ -271,11 +271,11 @@ func TestPermissionsAndUsers(t *testing.T) {
 	if code := viewer.do("GET", "/auth/me", nil, nil); code != 401 {
 		t.Fatalf("disabled user still signed in: %d", code)
 	}
-	if code := admin.do("PATCH", "/users/"+viewerID, api.UpdateUserRequest{Role: ptr(api.RoleAdministrator), Disabled: ptr(false)}, nil); code != 200 {
+	if code := admin.do("PATCH", "/users/"+viewerID, api.UpdateUserRequest{Role: ptr(auth.RoleAdministrator), Disabled: ptr(false)}, nil); code != 200 {
 		t.Fatalf("promote: %d", code)
 	}
 	// Now there are two admins; demoting the other one is fine, the last one is protected.
-	if code := admin.do("PATCH", "/users/"+viewerID, api.UpdateUserRequest{Role: ptr(api.RoleViewer)}, nil); code != 200 {
+	if code := admin.do("PATCH", "/users/"+viewerID, api.UpdateUserRequest{Role: ptr(auth.RoleViewer)}, nil); code != 200 {
 		t.Fatalf("demote: %d", code)
 	}
 	if code := admin.do("DELETE", "/users/"+viewerID, nil, nil); code != 204 {

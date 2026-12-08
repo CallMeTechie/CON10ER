@@ -97,7 +97,7 @@ func toSummary(c container.Summary) api.ContainerSummary {
 }
 
 func (h *handlers) ListContainers(ctx context.Context, req api.ListContainersRequestObject) (api.ListContainersResponseObject, error) {
-	if _, err := require(ctx, auth.PermContainerRead); err != nil {
+	if _, err := requireEnv(ctx, auth.PermContainerRead, req.EnvId); err != nil {
 		return nil, err
 	}
 	c, _, err := h.engine(ctx, req.EnvId)
@@ -127,7 +127,7 @@ func parseDockerTime(s string) *time.Time {
 }
 
 func (h *handlers) GetContainer(ctx context.Context, req api.GetContainerRequestObject) (api.GetContainerResponseObject, error) {
-	if _, err := require(ctx, auth.PermContainerRead); err != nil {
+	if _, err := requireEnv(ctx, auth.PermContainerRead, req.EnvId); err != nil {
 		return nil, err
 	}
 	c, _, err := h.engine(ctx, req.EnvId)
@@ -270,7 +270,7 @@ func (h *handlers) ContainerAction(ctx context.Context, req api.ContainerActionR
 	if !ok {
 		return nil, badRequest("Unbekannte Aktion")
 	}
-	if _, err := require(ctx, perm); err != nil {
+	if _, err := requireEnv(ctx, perm, req.EnvId); err != nil {
 		return nil, err
 	}
 	c, env, err := h.engine(ctx, req.EnvId)
@@ -318,7 +318,7 @@ func (h *handlers) ContainerAction(ctx context.Context, req api.ContainerActionR
 }
 
 func (h *handlers) RemoveContainer(ctx context.Context, req api.RemoveContainerRequestObject) (api.RemoveContainerResponseObject, error) {
-	if _, err := require(ctx, auth.PermContainerRemove); err != nil {
+	if _, err := requireEnv(ctx, auth.PermContainerRemove, req.EnvId); err != nil {
 		return nil, err
 	}
 	c, env, err := h.engine(ctx, req.EnvId)
@@ -348,7 +348,7 @@ func (h *handlers) RemoveContainer(ctx context.Context, req api.RemoveContainerR
 }
 
 func (h *handlers) GetContainerLogs(ctx context.Context, req api.GetContainerLogsRequestObject) (api.GetContainerLogsResponseObject, error) {
-	if _, err := require(ctx, auth.PermContainerLogs); err != nil {
+	if _, err := requireEnv(ctx, auth.PermContainerLogs, req.EnvId); err != nil {
 		return nil, err
 	}
 	c, env, err := h.engine(ctx, req.EnvId)

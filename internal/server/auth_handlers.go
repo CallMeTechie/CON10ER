@@ -45,7 +45,13 @@ func (h *handlers) authenticate(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		ctx := context.WithValue(r.Context(), ctxPrincipal, &principal{User: u, Session: sess})
+		g, err := h.opts.Auth.Grants(r.Context(), u, nil)
+		if err != nil {
+			h.log.ErrorContext(r.Context(), "permission lookup failed", "error", err)
+			writeError(w, r, http.StatusInternalServerError, "internal", "internal server error")
+			return
+		}
+		ctx := context.WithValue(r.Context(), ctxPrincipal, &principal{User: u, Session: sess, Grants: g})
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
@@ -73,7 +79,7 @@ func (h *handlers) clearCookie(w http.ResponseWriter, secure bool) {
 
 func toAPIUser(u store.User) api.User {
 	return api.User{
-		Id: u.ID, Username: u.Username, DisplayName: u.DisplayName, Role: api.Role(u.Role),
+		Id: u.ID, Username: u.Username, DisplayName: u.DisplayName, Role: u.Role, Kind: api.UserKind(u.Kind),
 		Disabled: u.Disabled, LastLoginAt: u.LastLoginAt, CreatedAt: u.CreatedAt,
 	}
 }
@@ -134,7 +140,7 @@ func (h *handlers) Login(ctx context.Context, req api.LoginRequestObject) (api.L
 }
 
 func (h *handlers) Logout(ctx context.Context, _ api.LogoutRequestObject) (api.LogoutResponseObject, error) {
-	p, err := require(ctx, "")
+	p, err := requireAccount(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -148,15 +154,19 @@ func (h *handlers) Logout(ctx context.Context, _ api.LogoutRequestObject) (api.L
 }
 
 func (h *handlers) GetMe(ctx context.Context, _ api.GetMeRequestObject) (api.GetMeResponseObject, error) {
-	p, err := require(ctx, "")
+	p, err := requireAccount(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return api.GetMe200JSONResponse{User: toAPIUser(p.User), Permissions: auth.Permissions(p.User.Role)}, nil
+	me := api.Me{User: toAPIUser(p.User), Permissions: p.Grants.Global()}
+	if envs := p.Grants.Environments(); len(envs) > 0 {
+		me.EnvironmentPermissions = &envs
+	}
+	return api.GetMe200JSONResponse(me), nil
 }
 
 func (h *handlers) ChangeOwnPassword(ctx context.Context, req api.ChangeOwnPasswordRequestObject) (api.ChangeOwnPasswordResponseObject, error) {
-	p, err := require(ctx, "")
+	p, err := requireAccount(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +186,7 @@ func (h *handlers) ChangeOwnPassword(ctx context.Context, req api.ChangeOwnPassw
 }
 
 func (h *handlers) ListOwnSessions(ctx context.Context, _ api.ListOwnSessionsRequestObject) (api.ListOwnSessionsResponseObject, error) {
-	p, err := require(ctx, "")
+	p, err := requireAccount(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -195,7 +205,7 @@ func (h *handlers) ListOwnSessions(ctx context.Context, _ api.ListOwnSessionsReq
 }
 
 func (h *handlers) RevokeOwnSession(ctx context.Context, req api.RevokeOwnSessionRequestObject) (api.RevokeOwnSessionResponseObject, error) {
-	p, err := require(ctx, "")
+	p, err := requireAccount(ctx)
 	if err != nil {
 		return nil, err
 	}

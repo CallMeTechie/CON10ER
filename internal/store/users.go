@@ -15,6 +15,7 @@ type User struct {
 	DisplayName  string
 	PasswordHash string
 	Role         string
+	Kind         string // UserKindUser or UserKindService
 	Disabled     bool
 	FailedLogins int
 	LockedUntil  *time.Time
@@ -23,7 +24,13 @@ type User struct {
 	UpdatedAt    time.Time
 }
 
-const userColumns = `id, username, display_name, password_hash, role, disabled, failed_logins,
+// User kinds.
+const (
+	UserKindUser    = "user"
+	UserKindService = "service"
+)
+
+const userColumns = `id, username, display_name, password_hash, role, kind, disabled, failed_logins,
 	locked_until, last_login_at, created_at, updated_at`
 
 func scanUser(row interface{ Scan(...any) error }) (User, error) {
@@ -32,7 +39,7 @@ func scanUser(row interface{ Scan(...any) error }) (User, error) {
 		locked, lastLogin sql.NullInt64
 		created, updated  int64
 	)
-	err := row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.PasswordHash, &u.Role, &u.Disabled,
+	err := row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.PasswordHash, &u.Role, &u.Kind, &u.Disabled,
 		&u.FailedLogins, &locked, &lastLogin, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrNotFound
@@ -61,8 +68,8 @@ func (d *DB) CreateUser(ctx context.Context, u User) error {
 
 func (d *DB) createUser(ctx context.Context, x querier, u User) error {
 	_, err := x.ExecContext(ctx, d.q(`INSERT INTO users (`+userColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
-		u.ID, u.Username, u.DisplayName, u.PasswordHash, u.Role, u.Disabled, u.FailedLogins,
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		u.ID, u.Username, u.DisplayName, u.PasswordHash, u.Role, kindOrDefault(u.Kind), u.Disabled, u.FailedLogins,
 		nullMicros(u.LockedUntil), nullMicros(u.LastLoginAt), micros(u.CreatedAt), micros(u.UpdatedAt))
 	if isUniqueViolation(err) {
 		return ErrConflict
@@ -95,9 +102,16 @@ func (d *DB) GetUserByUsername(ctx context.Context, username string) (User, erro
 		strings.ToLower(username)))
 }
 
-// ListUsers returns all users ordered by username.
-func (d *DB) ListUsers(ctx context.Context) ([]User, error) {
-	rows, err := d.QueryContext(ctx, `SELECT `+userColumns+` FROM users ORDER BY lower(username)`)
+func kindOrDefault(k string) string {
+	if k == "" {
+		return UserKindUser
+	}
+	return k
+}
+
+// ListUsers returns all users of a kind ("" for all) ordered by username.
+func (d *DB) ListUsers(ctx context.Context, kind string) ([]User, error) {
+	rows, err := d.QueryContext(ctx, d.q(`SELECT `+userColumns+` FROM users WHERE kind = ? OR ? = '' ORDER BY lower(username)`), kind, kind)
 	if err != nil {
 		return nil, err
 	}
@@ -125,19 +139,25 @@ func (d *DB) UpdateUser(ctx context.Context, u User) error {
 	return mustAffect(res)
 }
 
-// DeleteUser removes a user and, through the foreign key, their sessions.
+// DeleteUser removes a user, their role bindings and, through foreign keys,
+// their sessions and group memberships.
 func (d *DB) DeleteUser(ctx context.Context, id string) error {
-	res, err := d.ExecContext(ctx, d.q(`DELETE FROM users WHERE id = ?`), id)
-	if err != nil {
-		return err
-	}
-	return mustAffect(res)
+	return d.InTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, d.q(`DELETE FROM role_bindings WHERE subject_type = ? AND subject_id = ?`), SubjectUser, id); err != nil {
+			return err
+		}
+		res, err := tx.ExecContext(ctx, d.q(`DELETE FROM users WHERE id = ?`), id)
+		if err != nil {
+			return err
+		}
+		return mustAffect(res)
+	})
 }
 
 // CountActiveRole returns the number of enabled users with the given role.
 func (d *DB) CountActiveRole(ctx context.Context, role string) (int, error) {
 	var n int
-	err := d.QueryRowContext(ctx, d.q(`SELECT COUNT(*) FROM users WHERE role = ? AND disabled = ?`), role, false).Scan(&n)
+	err := d.QueryRowContext(ctx, d.q(`SELECT COUNT(*) FROM users WHERE role = ? AND disabled = ? AND kind = ?`), role, false, UserKindUser).Scan(&n)
 	return n, err
 }
 

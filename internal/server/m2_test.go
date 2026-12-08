@@ -11,6 +11,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/callmetechie/con10er/internal/api"
+	"github.com/callmetechie/con10er/internal/auth"
 )
 
 func (c *cl) wsDial(t *testing.T, path string) (*websocket.Conn, int) {
@@ -38,7 +39,7 @@ func (c *cl) wsDial(t *testing.T, path string) (*websocket.Conn, int) {
 func TestEnvironmentManagement(t *testing.T) {
 	e := newEnv(t)
 	admin := e.admin()
-	viewer := e.userWithRole(admin, "viewer1", api.RoleViewer)
+	viewer := e.userWithRole(admin, "viewer1", auth.RoleViewer)
 
 	if code := viewer.do("POST", "/environments", api.CreateEnvironmentRequest{Name: "edge"}, nil); code != 403 {
 		t.Fatalf("viewer create: %d", code)
@@ -85,8 +86,8 @@ func TestTerminalAndStats(t *testing.T) {
 	dc := dockerClient(t)
 	e := newEnv(t)
 	admin := e.admin()
-	viewer := e.userWithRole(admin, "viewer2", api.RoleViewer)
-	auditor := e.userWithRole(admin, "auditor2", api.RoleAuditor)
+	viewer := e.userWithRole(admin, "viewer2", auth.RoleViewer)
+	auditor := e.userWithRole(admin, "auditor2", auth.RoleAuditor)
 	id := runBusybox(t, dc, "c10-term-"+strings.ReplaceAll(t.Name(), "/", "-"), nil, "sleep", "300")
 	base := "/environments/" + e.envID + "/containers/" + id
 

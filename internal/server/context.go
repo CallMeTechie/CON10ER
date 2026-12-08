@@ -23,6 +23,8 @@ const (
 type principal struct {
 	User    store.User
 	Session store.Session
+	// Grants are the effective permissions (roles, bindings, token scope).
+	Grants *auth.Grants
 }
 
 // reqInfo gives strict handlers access to the raw request and response.
@@ -67,13 +69,45 @@ var (
 
 func badRequest(msg string) error { return errStatus(http.StatusBadRequest, "bad_request", msg) }
 
-// require returns the principal if it holds perm.
-func require(ctx context.Context, perm string) (*principal, error) {
+var errMFASetupRequired = errStatus(http.StatusForbidden, "mfa_setup_required",
+	"Eine Ihrer Rollen verlangt einen zweiten Faktor. Bitte richten Sie zuerst TOTP oder einen Passkey ein.")
+
+// requireAccount returns the signed-in principal. It is meant for endpoints
+// that concern the own account and stay usable while a second factor still
+// has to be set up.
+func requireAccount(ctx context.Context) (*principal, error) {
 	p, ok := principalFrom(ctx)
 	if !ok {
 		return nil, errUnauthenticated
 	}
-	if perm != "" && !auth.Has(p.User.Role, perm) {
+	return p, nil
+}
+
+// require returns the principal if it holds perm globally. With perm ""
+// any signed-in user passes, unless a role demands a second factor that is
+// not set up yet.
+func require(ctx context.Context, perm string) (*principal, error) {
+	p, err := requireAccount(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if p.Grants.MFASetupRequired {
+		return nil, errMFASetupRequired
+	}
+	if perm != "" && !p.Grants.Has(perm) {
+		return nil, errForbidden
+	}
+	return p, nil
+}
+
+// requireEnv returns the principal if it holds perm for an environment,
+// globally or through an environment-scoped binding.
+func requireEnv(ctx context.Context, perm, envID string) (*principal, error) {
+	p, err := require(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	if !p.Grants.HasEnv(perm, envID) {
 		return nil, errForbidden
 	}
 	return p, nil

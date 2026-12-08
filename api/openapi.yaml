@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CON10ER API
-  version: 0.4.0
+  version: 0.5.0
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
 
@@ -24,6 +24,8 @@ tags:
     description: Docker hosts
   - name: containers
     description: Containers on a Docker host
+  - name: access
+    description: Roles, groups and role bindings (RBAC)
   - name: audit
     description: Audit log
 security:
@@ -985,6 +987,253 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuditVerification"
+  /permissions:
+    get:
+      operationId: listPermissions
+      tags: [access]
+      summary: Every permission the server knows, with description and scope
+      description: |
+        `scope` tells where a permission takes effect: `global` only in global bindings,
+        `environment` globally and per environment, `environmentOnly` only in
+        environment-scoped bindings (`host:shell`).
+      responses:
+        "200":
+          description: Permissions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PermissionInfo"
+  /roles:
+    get:
+      operationId: listRoles
+      tags: [access]
+      summary: Built-in and custom roles
+      description: Any signed-in user may read the roles (needed to show own rights).
+      responses:
+        "200":
+          description: Roles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RoleDefinition"
+    post:
+      operationId: createRole
+      tags: [access]
+      summary: Create a custom role (permission role:manage)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRoleRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleDefinition"
+  /roles/{roleName}:
+    parameters:
+      - $ref: "#/components/parameters/RoleName"
+    get:
+      operationId: getRole
+      tags: [access]
+      summary: One role
+      responses:
+        "200":
+          description: Role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleDefinition"
+    patch:
+      operationId: updateRole
+      tags: [access]
+      summary: Change description, permissions or MFA requirement of a role (permission role:manage)
+      description: |
+        Built-in roles can be edited too. The permissions of `administrator` cannot be
+        changed (error `builtin_locked`). `host:shell` in a role only takes effect through
+        environment-scoped bindings. Changes apply to the next request of every holder.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRoleRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleDefinition"
+    delete:
+      operationId: deleteRole
+      tags: [access]
+      summary: Delete a custom role that nobody uses (permission role:manage)
+      description: Built-in roles cannot be deleted (`builtin_locked`); roles in use answer 409 `in_use`.
+      responses:
+        "204":
+          description: Deleted
+  /groups:
+    get:
+      operationId: listGroups
+      tags: [access]
+      summary: Local groups with their members (permission user:manage)
+      responses:
+        "200":
+          description: Groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Group"
+    post:
+      operationId: createGroup
+      tags: [access]
+      summary: Create a group (permission user:manage)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GroupRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+  /groups/{groupId}:
+    parameters:
+      - $ref: "#/components/parameters/GroupId"
+    get:
+      operationId: getGroup
+      tags: [access]
+      summary: One group
+      responses:
+        "200":
+          description: Group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+    patch:
+      operationId: updateGroup
+      tags: [access]
+      summary: Rename a group or change its description
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateGroupRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+    delete:
+      operationId: deleteGroup
+      tags: [access]
+      summary: Delete a group together with its role bindings
+      responses:
+        "204":
+          description: Deleted
+  /groups/{groupId}/members/{userId}:
+    parameters:
+      - $ref: "#/components/parameters/GroupId"
+      - $ref: "#/components/parameters/UserId"
+    put:
+      operationId: addGroupMember
+      tags: [access]
+      summary: Add a user or service account to a group (idempotent)
+      responses:
+        "200":
+          description: Group with the new member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+    delete:
+      operationId: removeGroupMember
+      tags: [access]
+      summary: Remove a member from a group
+      responses:
+        "204":
+          description: Removed
+  /role-bindings:
+    get:
+      operationId: listRoleBindings
+      tags: [access]
+      summary: Role bindings (permission role:manage)
+      parameters:
+        - name: subjectType
+          in: query
+          schema:
+            $ref: "#/components/schemas/SubjectType"
+        - name: subjectId
+          in: query
+          schema:
+            type: string
+        - name: environmentId
+          in: query
+          description: Only bindings scoped to this environment
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Bindings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RoleBinding"
+    post:
+      operationId: createRoleBinding
+      tags: [access]
+      summary: Grant a role to a user, service account or group, globally or for one environment (permission role:manage)
+      description: |
+        Without `environmentId` the binding is global. Roles that contain `host:shell`
+        can only be bound to an environment (`global_not_allowed`). The caller must hold
+        every global permission of the role (`escalation`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRoleBindingRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleBinding"
+  /role-bindings/{bindingId}:
+    delete:
+      operationId: deleteRoleBinding
+      tags: [access]
+      summary: Remove a role binding (permission role:manage)
+      parameters:
+        - name: bindingId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Removed
 components:
   securitySchemes:
     sessionCookie:
@@ -1013,6 +1262,18 @@ components:
         type: string
     SessionId:
       name: sessionId
+      in: path
+      required: true
+      schema:
+        type: string
+    RoleName:
+      name: roleName
+      in: path
+      required: true
+      schema:
+        type: string
+    GroupId:
+      name: groupId
       in: path
       required: true
       schema:
@@ -1126,11 +1387,17 @@ components:
           type: string
     Role:
       type: string
-      description: Built-in role. Fine-grained roles and scopes follow with full RBAC.
-      enum: [administrator, operator, viewer, auditor]
+      description: |
+        Name of a role (see `GET /roles`). Built-in: administrator, operator, deployer,
+        viewer, auditor, assistant; custom roles are possible.
+      example: operator
+    UserKind:
+      type: string
+      enum: [user, service]
+      description: "user: a person who signs in; service: a service account that only uses API tokens"
     User:
       type: object
-      required: [id, username, displayName, role, disabled, createdAt]
+      required: [id, username, displayName, role, kind, disabled, createdAt]
       properties:
         id:
           type: string
@@ -1140,6 +1407,8 @@ components:
           type: string
         role:
           $ref: "#/components/schemas/Role"
+        kind:
+          $ref: "#/components/schemas/UserKind"
         disabled:
           type: boolean
         lastLoginAt:
@@ -1156,9 +1425,19 @@ components:
           $ref: "#/components/schemas/User"
         permissions:
           type: array
+          description: Effective global permissions
           items:
             type: string
           example: [container:read, container:logs]
+        environmentPermissions:
+          type: object
+          description: |
+            Effective permissions per environment, for environments where environment-scoped
+            bindings add to the global set (global permissions are included).
+          additionalProperties:
+            type: array
+            items:
+              type: string
     CreateUserRequest:
       type: object
       required: [username, password, role]
@@ -1928,3 +2207,165 @@ components:
           format: int64
         message:
           type: string
+    PermissionInfo:
+      type: object
+      required: [name, description, scope]
+      properties:
+        name:
+          type: string
+          example: container:exec
+        description:
+          type: string
+        scope:
+          type: string
+          enum: [global, environment, environmentOnly]
+    RoleDefinition:
+      type: object
+      required: [name, description, builtin, requireMfa, permissions, createdAt, updatedAt]
+      properties:
+        name:
+          type: string
+          description: Identifier of the role (lowercase letters, digits, . _ -)
+        description:
+          type: string
+        builtin:
+          type: boolean
+        requireMfa:
+          type: boolean
+          description: Users holding this role must set up a second factor before they can use anything but their account
+        permissions:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateRoleRequest:
+      type: object
+      required: [name, permissions]
+      properties:
+        name:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9._-]{0,63}$"
+        description:
+          type: string
+          maxLength: 500
+        permissions:
+          type: array
+          items:
+            type: string
+        requireMfa:
+          type: boolean
+    UpdateRoleRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          maxLength: 500
+        permissions:
+          type: array
+          items:
+            type: string
+        requireMfa:
+          type: boolean
+    SubjectType:
+      type: string
+      enum: [user, group]
+      description: Service accounts are users of kind "service"
+    GroupMember:
+      type: object
+      required: [userId, username, displayName, kind, addedAt]
+      properties:
+        userId:
+          type: string
+        username:
+          type: string
+        displayName:
+          type: string
+        kind:
+          $ref: "#/components/schemas/UserKind"
+        addedAt:
+          type: string
+          format: date-time
+    Group:
+      type: object
+      required: [id, name, description, members, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/GroupMember"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    GroupRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        description:
+          type: string
+          maxLength: 500
+    UpdateGroupRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        description:
+          type: string
+          maxLength: 500
+    RoleBinding:
+      type: object
+      required: [id, subjectType, subjectId, subjectName, role, createdAt, createdBy]
+      properties:
+        id:
+          type: string
+        subjectType:
+          $ref: "#/components/schemas/SubjectType"
+        subjectId:
+          type: string
+        subjectName:
+          type: string
+          description: Username or group name
+        role:
+          type: string
+        environmentId:
+          type: string
+          description: Missing for global bindings
+        environmentName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+    CreateRoleBindingRequest:
+      type: object
+      required: [subjectType, subjectId, role]
+      properties:
+        subjectType:
+          $ref: "#/components/schemas/SubjectType"
+        subjectId:
+          type: string
+        role:
+          type: string
+        environmentId:
+          type: string
+          description: Scope the binding to this environment; omit for a global binding

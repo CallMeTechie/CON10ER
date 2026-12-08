@@ -34,6 +34,9 @@ func newTestService(t *testing.T) (*Service, *store.DB, *clock) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := s.EnsureRoles(ctx); err != nil {
+		t.Fatal(err)
+	}
 	return s, db, c
 }
 

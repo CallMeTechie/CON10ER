@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -26,13 +27,16 @@ const EnrollTokenTTL = 15 * time.Minute
 const DefaultAgentImage = "ghcr.io/callmetechie/con10er-agent:latest"
 
 func (h *handlers) ListEnvironments(ctx context.Context, _ api.ListEnvironmentsRequestObject) (api.ListEnvironmentsResponseObject, error) {
-	if _, err := require(ctx, auth.PermEnvironmentRead); err != nil {
-		return nil, err
-	}
-	envs, err := h.opts.Store.ListEnvironments(ctx)
+	p, err := require(ctx, "")
 	if err != nil {
 		return nil, err
 	}
+	all, err := h.opts.Store.ListEnvironments(ctx)
+	if err != nil {
+		return nil, err
+	}
+	// Only environments the caller may read.
+	envs := slices.DeleteFunc(all, func(e store.Environment) bool { return !p.Grants.HasEnv(auth.PermEnvironmentRead, e.ID) })
 	out := make(api.ListEnvironments200JSONResponse, len(envs))
 	done := make(chan struct{})
 	for i, e := range envs {
@@ -48,7 +52,7 @@ func (h *handlers) ListEnvironments(ctx context.Context, _ api.ListEnvironmentsR
 }
 
 func (h *handlers) GetEnvironment(ctx context.Context, req api.GetEnvironmentRequestObject) (api.GetEnvironmentResponseObject, error) {
-	if _, err := require(ctx, auth.PermEnvironmentRead); err != nil {
+	if _, err := requireEnv(ctx, auth.PermEnvironmentRead, req.EnvId); err != nil {
 		return nil, err
 	}
 	e, err := h.opts.Store.GetEnvironment(ctx, req.EnvId)
@@ -256,7 +260,7 @@ func (h *handlers) publicURL(ctx context.Context) string {
 }
 
 func (h *handlers) GetHostStats(ctx context.Context, req api.GetHostStatsRequestObject) (api.GetHostStatsResponseObject, error) {
-	if _, err := require(ctx, auth.PermEnvironmentRead); err != nil {
+	if _, err := requireEnv(ctx, auth.PermEnvironmentRead, req.EnvId); err != nil {
 		return nil, err
 	}
 	e, err := h.opts.Store.GetEnvironment(ctx, req.EnvId)

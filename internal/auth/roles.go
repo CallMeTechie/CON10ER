@@ -1,14 +1,21 @@
 package auth
 
-import "slices"
+import (
+	"maps"
+	"regexp"
+	"slices"
+)
 
-// Built-in roles. Fine-grained, scoped RBAC follows in M4; until then every
-// user has exactly one of these roles with global scope.
+// Built-in roles. They are created at start (EnsureRoles) and can be edited
+// like custom roles, except that the administrator role always keeps every
+// permission (apart from host:shell).
 const (
 	RoleAdministrator = "administrator"
 	RoleOperator      = "operator"
+	RoleDeployer      = "deployer"
 	RoleViewer        = "viewer"
 	RoleAuditor       = "auditor"
+	RoleAssistant     = "assistant"
 )
 
 // Permissions.
@@ -36,7 +43,79 @@ const (
 	PermVolumeManage      = "volume:manage"
 	PermAuditRead         = "audit:read"
 	PermUserManage        = "user:manage"
+	PermRoleManage        = "role:manage"
+	PermTokenManage       = "token:manage"
+	PermSettingsManage    = "settings:manage"
+	PermHostShell         = "host:shell"
 )
+
+// Permission scopes.
+const (
+	// ScopeGlobal permissions only take effect in global bindings.
+	ScopeGlobal = "global"
+	// ScopeEnvironment permissions work globally and per environment.
+	ScopeEnvironment = "environment"
+	// ScopeEnvironmentOnly permissions only take effect in environment-scoped bindings.
+	ScopeEnvironmentOnly = "environmentOnly"
+)
+
+// PermissionInfo describes a permission for the API.
+type PermissionInfo struct {
+	Name        string
+	Description string
+	Scope       string
+}
+
+// Catalog lists every permission known to the server.
+var Catalog = []PermissionInfo{
+	{PermEnvironmentRead, "Umgebungen und Host-Statistiken sehen", ScopeEnvironment},
+	{PermEnvironmentManage, "Umgebungen anlegen, umbenennen, registrieren und entfernen", ScopeGlobal},
+	{PermContainerRead, "Container und ihre Statistiken sehen", ScopeEnvironment},
+	{PermContainerLogs, "Container-Logs lesen und herunterladen", ScopeEnvironment},
+	{PermContainerStart, "Container starten", ScopeEnvironment},
+	{PermContainerStop, "Container stoppen", ScopeEnvironment},
+	{PermContainerRestart, "Container neu starten", ScopeEnvironment},
+	{PermContainerKill, "Container hart beenden", ScopeEnvironment},
+	{PermContainerPause, "Container pausieren und fortsetzen", ScopeEnvironment},
+	{PermContainerRemove, "Container entfernen", ScopeEnvironment},
+	{PermContainerExec, "Terminal in Containern öffnen", ScopeEnvironment},
+	{PermStackRead, "Stacks, Revisionen und Vorgänge sehen", ScopeEnvironment},
+	{PermStackWrite, "Stacks anlegen und bearbeiten, Secrets setzen", ScopeEnvironment},
+	{PermStackDeploy, "Stacks deployen, starten, stoppen und löschen", ScopeEnvironment},
+	{PermStackSecretsRead, "Werte von Stack-Secrets anzeigen", ScopeEnvironment},
+	{PermImageRead, "Images sehen", ScopeEnvironment},
+	{PermImageManage, "Images laden und entfernen", ScopeEnvironment},
+	{PermNetworkRead, "Netzwerke sehen", ScopeEnvironment},
+	{PermNetworkManage, "Netzwerke entfernen", ScopeEnvironment},
+	{PermVolumeRead, "Volumes sehen", ScopeEnvironment},
+	{PermVolumeManage, "Volumes entfernen", ScopeEnvironment},
+	{PermAuditRead, "Audit-Log lesen und Terminal-Aufzeichnungen abspielen", ScopeGlobal},
+	{PermUserManage, "Benutzer und Gruppen verwalten", ScopeGlobal},
+	{PermRoleManage, "Rollen und Rollenbindungen verwalten", ScopeGlobal},
+	{PermTokenManage, "Dienstkonten und alle API-Tokens verwalten", ScopeGlobal},
+	{PermSettingsManage, "Sicherheitseinstellungen ändern, z. B. Host-Terminal freischalten", ScopeGlobal},
+	{PermHostShell, "Shell direkt auf dem Docker-Host öffnen (nur pro Umgebung bindbar)", ScopeEnvironmentOnly},
+}
+
+// KnownPermission reports whether p is in the catalog.
+func KnownPermission(p string) bool { return PermissionScope(p) != "" }
+
+// PermissionScope returns the scope of a permission ("" if unknown).
+func PermissionScope(p string) string {
+	for _, i := range Catalog {
+		if i.Name == p {
+			return i.Scope
+		}
+	}
+	return ""
+}
+
+// BuiltinRole is the default definition of a built-in role.
+type BuiltinRole struct {
+	Name        string
+	Description string
+	Permissions []string
+}
 
 var (
 	readPerms = []string{PermEnvironmentRead, PermContainerRead, PermStackRead, PermImageRead, PermNetworkRead, PermVolumeRead}
@@ -45,11 +124,34 @@ var (
 		PermNetworkManage, PermVolumeManage}
 )
 
-var rolePermissions = map[string][]string{
-	RoleViewer:        concat(readPerms, []string{PermContainerLogs}),
-	RoleAuditor:       concat(readPerms, []string{PermAuditRead}),
-	RoleOperator:      concat(readPerms, opPerms),
-	RoleAdministrator: concat(readPerms, opPerms, []string{PermEnvironmentManage, PermStackSecretsRead, PermAuditRead, PermUserManage}),
+// AdministratorPermissions returns every permission except host:shell.
+func AdministratorPermissions() []string {
+	var out []string
+	for _, i := range Catalog {
+		if i.Scope != ScopeEnvironmentOnly {
+			out = append(out, i.Name)
+		}
+	}
+	return sorted(out)
+}
+
+// BuiltinRoles returns the default definitions of the built-in roles.
+func BuiltinRoles() []BuiltinRole {
+	return []BuiltinRole{
+		{RoleAdministrator, "Alles inklusive Benutzer, Rollen und Einstellungen (ohne Host-Terminal)", AdministratorPermissions()},
+		{RoleOperator, "Hosts, Container und Stacks betreiben; keine Benutzerverwaltung", sorted(concat(readPerms, opPerms))},
+		{RoleDeployer, "Stacks bearbeiten und deployen, sonst nur lesen; kein Terminal", sorted(concat(readPerms,
+			[]string{PermContainerLogs, PermStackWrite, PermStackDeploy}))},
+		{RoleViewer, "Nur lesen, keine Secrets", sorted(concat(readPerms, []string{PermContainerLogs}))},
+		{RoleAuditor, "Audit-Log und Terminal-Aufzeichnungen, sonst nur lesen", sorted(concat(readPerms, []string{PermAuditRead}))},
+		{RoleAssistant, "Wie Operator, aber ohne Terminal und Secret-Werte; für Dienstkonten von KI-Assistenten",
+			sorted(slices.DeleteFunc(concat(readPerms, opPerms), func(p string) bool { return p == PermContainerExec }))},
+	}
+}
+
+// IsBuiltinRole reports whether name is a built-in role.
+func IsBuiltinRole(name string) bool {
+	return slices.ContainsFunc(BuiltinRoles(), func(r BuiltinRole) bool { return r.Name == name })
 }
 
 func concat(lists ...[]string) []string {
@@ -60,20 +162,125 @@ func concat(lists ...[]string) []string {
 	return out
 }
 
-// ValidRole reports whether r is a built-in role.
-func ValidRole(r string) bool {
-	_, ok := rolePermissions[r]
-	return ok
+func sorted(s []string) []string {
+	slices.Sort(s)
+	return slices.Compact(s)
 }
 
-// Permissions returns the sorted permissions of a role.
-func Permissions(role string) []string {
-	p := slices.Clone(rolePermissions[role])
-	slices.Sort(p)
-	return p
+var roleNameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
+
+// ValidRoleName reports whether n can name a role.
+func ValidRoleName(n string) bool { return roleNameRE.MatchString(n) }
+
+// Grants are the effective permissions of a principal.
+type Grants struct {
+	global map[string]bool
+	env    map[string]map[string]bool
+	// RequireMFA is set when any role of the user requires a second factor.
+	RequireMFA bool
+	// MFASetupRequired is set when RequireMFA holds but the user has no second factor yet.
+	MFASetupRequired bool
 }
 
-// Has reports whether role grants perm.
-func Has(role, perm string) bool {
-	return slices.Contains(rolePermissions[role], perm)
+// RoleSet maps role names to the data needed to compute grants.
+type RoleSet map[string]RoleData
+
+// RoleData is the part of a role needed to compute grants.
+type RoleData struct {
+	Permissions []string
+	RequireMFA  bool
+}
+
+// Binding is a role granted globally (EnvironmentID "") or for one environment.
+type Binding struct {
+	Role          string
+	EnvironmentID string
+}
+
+// ComputeGrants combines the global role and bindings of a user. Permissions
+// with ScopeEnvironmentOnly never apply globally, ScopeGlobal permissions
+// never apply per environment.
+func ComputeGrants(roles RoleSet, globalRole string, bindings []Binding) *Grants {
+	g := &Grants{global: map[string]bool{}, env: map[string]map[string]bool{}}
+	all := append([]Binding{{Role: globalRole}}, bindings...)
+	for _, b := range all {
+		r, ok := roles[b.Role]
+		if !ok {
+			continue
+		}
+		g.RequireMFA = g.RequireMFA || r.RequireMFA
+		for _, p := range r.Permissions {
+			scope := PermissionScope(p)
+			switch {
+			case b.EnvironmentID == "" && (scope == ScopeGlobal || scope == ScopeEnvironment):
+				g.global[p] = true
+			case b.EnvironmentID != "" && (scope == ScopeEnvironment || scope == ScopeEnvironmentOnly):
+				if g.env[b.EnvironmentID] == nil {
+					g.env[b.EnvironmentID] = map[string]bool{}
+				}
+				g.env[b.EnvironmentID][p] = true
+			}
+		}
+	}
+	return g
+}
+
+// Restrict limits the grants to the given permissions (an API token's scope).
+// An empty list leaves the grants unchanged.
+func (g *Grants) Restrict(perms []string) {
+	if len(perms) == 0 {
+		return
+	}
+	keep := func(m map[string]bool) {
+		for p := range m {
+			if !slices.Contains(perms, p) {
+				delete(m, p)
+			}
+		}
+	}
+	keep(g.global)
+	for _, m := range g.env {
+		keep(m)
+	}
+}
+
+// Has reports whether perm is granted globally.
+func (g *Grants) Has(perm string) bool { return g != nil && g.global[perm] }
+
+// HasEnv reports whether perm is granted for an environment, globally or by
+// an environment-scoped binding.
+func (g *Grants) HasEnv(perm, envID string) bool {
+	if g == nil {
+		return false
+	}
+	return g.global[perm] || g.env[envID][perm]
+}
+
+// Global returns the sorted global permissions.
+func (g *Grants) Global() []string {
+	return sorted(slices.Collect(maps.Keys(g.global)))
+}
+
+// Environments returns, per environment with scoped bindings, the sorted
+// permissions effective there (global ones included).
+func (g *Grants) Environments() map[string][]string {
+	out := map[string][]string{}
+	for id, m := range g.env {
+		set := maps.Clone(m)
+		maps.Copy(set, g.global)
+		out[id] = sorted(slices.Collect(maps.Keys(set)))
+	}
+	return out
+}
+
+// Covers reports whether the grants hold every permission in perms
+// globally. It stops users from handing out rights they do not hold.
+// host:shell is never global and is ignored here.
+func (g *Grants) Covers(perms []string) bool {
+	for _, p := range perms {
+		if PermissionScope(p) != ScopeEnvironmentOnly && !g.Has(p) {
+			return false
+		}
+	}
+	return true
 }

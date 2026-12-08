@@ -108,13 +108,18 @@ func (d *DB) RenameEnvironment(ctx context.Context, id, name string) error {
 	return mustAffect(res)
 }
 
-// DeleteEnvironment removes an environment.
+// DeleteEnvironment removes an environment and the role bindings scoped to it.
 func (d *DB) DeleteEnvironment(ctx context.Context, id string) error {
-	res, err := d.ExecContext(ctx, d.q(`DELETE FROM environments WHERE id = ?`), id)
-	if err != nil {
-		return err
-	}
-	return mustAffect(res)
+	return d.InTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, d.q(`DELETE FROM role_bindings WHERE environment_id = ?`), id); err != nil {
+			return err
+		}
+		res, err := tx.ExecContext(ctx, d.q(`DELETE FROM environments WHERE id = ?`), id)
+		if err != nil {
+			return err
+		}
+		return mustAffect(res)
+	})
 }
 
 // SetEnrollToken stores a hashed one-time enrollment token.
