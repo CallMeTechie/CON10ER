@@ -5,8 +5,17 @@ info:
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
 
-    Authentication uses a session cookie (`con10er_session`) set by `POST /auth/login`.
-    State-changing requests from browsers are checked for cross-origin use.
+    Authentication uses a session cookie (`con10er_session`) set by `POST /auth/login`,
+    or an API token in `Authorization: Bearer c10t_…` (see `/auth/tokens` and
+    `/service-accounts`). State-changing requests from browsers are checked for
+    cross-origin use. Account endpoints (password, second factor, sessions, own tokens)
+    only accept a session.
+
+    Errors are JSON objects `{code, message, requestId}`; `message` is in German and can
+    be shown to users. Besides the status, `code` tells what went wrong, e.g.
+    `forbidden`, `mfa_setup_required` (a role requires a second factor that is not set up
+    yet: only account endpoints work), `step_up_required` (confirm the second factor
+    again via `POST /auth/mfa/verify`).
 
     Live log streaming is a WebSocket endpoint outside this description:
     `GET /api/v1/environments/{envId}/containers/{containerId}/logs/stream?tail=200&timestamps=true`
@@ -26,10 +35,13 @@ tags:
     description: Containers on a Docker host
   - name: access
     description: Roles, groups and role bindings (RBAC)
+  - name: tokens
+    description: API tokens and service accounts
   - name: audit
     description: Audit log
 security:
   - sessionCookie: []
+  - bearerToken: []
 paths:
   /system/info:
     get:
@@ -1234,12 +1246,202 @@ paths:
       responses:
         "204":
           description: Removed
+  /auth/tokens:
+    get:
+      operationId: listOwnTokens
+      tags: [tokens]
+      summary: API tokens of the signed-in user
+      responses:
+        "200":
+          description: Tokens
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiToken"
+    post:
+      operationId: createOwnToken
+      tags: [tokens]
+      summary: Create an API token for the own account (session only)
+      description: |
+        The token value is returned once in `secret` and only its hash is stored.
+        Requests authenticate with `Authorization: Bearer <secret>`. A token never has more
+        rights than its owner; `permissions` restricts it further (intersection).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTokenRequest"
+      responses:
+        "201":
+          description: Token created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiTokenCreated"
+  /auth/tokens/{tokenId}:
+    delete:
+      operationId: revokeOwnToken
+      tags: [tokens]
+      summary: Revoke one of the own API tokens
+      parameters:
+        - $ref: "#/components/parameters/TokenId"
+      responses:
+        "204":
+          description: Revoked
+  /api-tokens:
+    get:
+      operationId: listAllTokens
+      tags: [tokens]
+      summary: All API tokens of all users and service accounts (permission token:manage)
+      responses:
+        "200":
+          description: Tokens
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiToken"
+  /api-tokens/{tokenId}:
+    delete:
+      operationId: revokeToken
+      tags: [tokens]
+      summary: Revoke any API token (permission token:manage)
+      parameters:
+        - $ref: "#/components/parameters/TokenId"
+      responses:
+        "204":
+          description: Revoked
+  /service-accounts:
+    get:
+      operationId: listServiceAccounts
+      tags: [tokens]
+      summary: Service accounts (permission token:manage)
+      responses:
+        "200":
+          description: Service accounts (users of kind "service")
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createServiceAccount
+      tags: [tokens]
+      summary: Create a service account (permission token:manage)
+      description: |
+        Service accounts cannot sign in with a password; they use API tokens. The caller
+        must hold every global permission of the chosen role (`escalation`). Further
+        rights come from role bindings and group memberships like for users.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateServiceAccountRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+  /service-accounts/{userId}:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    get:
+      operationId: getServiceAccount
+      tags: [tokens]
+      summary: One service account
+      responses:
+        "200":
+          description: Service account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    patch:
+      operationId: updateServiceAccount
+      tags: [tokens]
+      summary: Change display name, role or status of a service account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateServiceAccountRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    delete:
+      operationId: deleteServiceAccount
+      tags: [tokens]
+      summary: Delete a service account with all its tokens and bindings
+      responses:
+        "204":
+          description: Deleted
+  /service-accounts/{userId}/tokens:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    get:
+      operationId: listServiceAccountTokens
+      tags: [tokens]
+      summary: Tokens of a service account
+      responses:
+        "200":
+          description: Tokens
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiToken"
+    post:
+      operationId: createServiceAccountToken
+      tags: [tokens]
+      summary: Create a token for a service account (shown once)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTokenRequest"
+      responses:
+        "201":
+          description: Token created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiTokenCreated"
+  /service-accounts/{userId}/tokens/{tokenId}:
+    delete:
+      operationId: revokeServiceAccountToken
+      tags: [tokens]
+      summary: Revoke a token of a service account
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+        - $ref: "#/components/parameters/TokenId"
+      responses:
+        "204":
+          description: Revoked
 components:
   securitySchemes:
     sessionCookie:
       type: apiKey
       in: cookie
       name: con10er_session
+    bearerToken:
+      type: http
+      scheme: bearer
+      description: API token (`c10t_…`) of a user or service account
   parameters:
     EnvId:
       name: envId
@@ -1262,6 +1464,12 @@ components:
         type: string
     SessionId:
       name: sessionId
+      in: path
+      required: true
+      schema:
+        type: string
+    TokenId:
+      name: tokenId
       in: path
       required: true
       schema:
@@ -1429,6 +1637,9 @@ components:
           items:
             type: string
           example: [container:read, container:logs]
+        authMethod:
+          type: string
+          enum: [session, token]
         environmentPermissions:
           type: object
           description: |
@@ -2154,7 +2365,8 @@ components:
           format: date-time
         actorType:
           type: string
-          enum: [user, system, anonymous]
+          enum: [user, system, anonymous, token, service]
+          description: "token: a user acting with an API token; service: a service account"
         actorId:
           type: string
         actorName:
@@ -2369,3 +2581,87 @@ components:
         environmentId:
           type: string
           description: Scope the binding to this environment; omit for a global binding
+    ApiToken:
+      type: object
+      required: [id, name, prefix, ownerId, ownerName, ownerKind, permissions, createdAt, createdBy, expired]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        prefix:
+          type: string
+          description: First characters of the token, to recognise it
+          example: c10t_AbC123
+        ownerId:
+          type: string
+        ownerName:
+          type: string
+        ownerKind:
+          $ref: "#/components/schemas/UserKind"
+        permissions:
+          type: array
+          description: Restriction of the token; empty means all permissions of the owner
+          items:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+        expired:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+        lastUsedAt:
+          type: string
+          format: date-time
+        lastUsedIp:
+          type: string
+    ApiTokenCreated:
+      type: object
+      required: [token, secret]
+      properties:
+        token:
+          $ref: "#/components/schemas/ApiToken"
+        secret:
+          type: string
+          description: The token value; shown only now
+    CreateTokenRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        expiresAt:
+          type: string
+          format: date-time
+          description: Omit for a token without expiry
+        permissions:
+          type: array
+          description: Restrict the token to these permissions (intersection with the owner's rights)
+          items:
+            type: string
+    CreateServiceAccountRequest:
+      type: object
+      required: [name, role]
+      properties:
+        name:
+          type: string
+          description: Unique account name (same rules as usernames)
+        displayName:
+          type: string
+        role:
+          $ref: "#/components/schemas/Role"
+    UpdateServiceAccountRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+        role:
+          $ref: "#/components/schemas/Role"
+        disabled:
+          type: boolean

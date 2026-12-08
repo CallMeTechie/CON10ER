@@ -83,9 +83,10 @@ func newEnv(t *testing.T) *env {
 func setupToken(s *auth.Service) string { return s.PendingSetupToken() }
 
 type cl struct {
-	t *testing.T
-	e *env
-	h *http.Client
+	t      *testing.T
+	e      *env
+	h      *http.Client
+	bearer string // API token sent instead of cookies
 }
 
 func (e *env) client() *cl {
@@ -103,6 +104,9 @@ func (c *cl) do(method, path string, body any, out any) int {
 	req, _ := http.NewRequest(method, c.e.srv.URL+"/api/v1"+path, r)
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
+	}
+	if c.bearer != "" {
+		req.Header.Set("Authorization", "Bearer "+c.bearer)
 	}
 	res, err := c.h.Do(req)
 	if err != nil {

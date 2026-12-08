@@ -44,6 +44,16 @@ func (h *handlers) audit(ctx context.Context, e auditEntry) {
 	}
 	if p, ok := principalFrom(ctx); ok {
 		ev.ActorType, ev.ActorID, ev.ActorName = "user", p.User.ID, p.User.Username
+		if p.Token != nil {
+			ev.ActorType = "token"
+			if p.User.Kind == store.UserKindService {
+				ev.ActorType = "service"
+			}
+			if e.Details == nil {
+				e.Details = map[string]any{}
+			}
+			e.Details["tokenId"], e.Details["tokenName"] = p.Token.ID, p.Token.Name
+		}
 	}
 	if len(e.Details) > 0 {
 		b, err := json.Marshal(e.Details)

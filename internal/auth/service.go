@@ -244,7 +244,8 @@ func (s *Service) Login(ctx context.Context, username, password string, meta Cli
 		return store.User{}, "", ErrRateLimited
 	}
 	u, err := s.db.GetUserByUsername(ctx, strings.TrimSpace(username))
-	if errors.Is(err, store.ErrNotFound) || (err == nil && u.Disabled) {
+	// Service accounts have no password and only use API tokens.
+	if errors.Is(err, store.ErrNotFound) || (err == nil && (u.Disabled || u.Kind == store.UserKindService)) {
 		// Spend the same time as a real check so usernames cannot be probed.
 		_, _ = s.verify(ctx, password, s.dummyHash)
 		return store.User{}, "", ErrInvalidCredentials

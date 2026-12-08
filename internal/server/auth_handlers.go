@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/callmetechie/con10er/internal/api"
@@ -25,12 +26,36 @@ func (h *handlers) requestInfo(next http.Handler) http.Handler {
 	})
 }
 
-// authenticate resolves the session cookie, if any. Handlers decide whether
-// a principal is required.
+// authenticate resolves the API token or session cookie, if any. Handlers
+// decide whether a principal is required. A request with an invalid bearer
+// token is refused at once.
 func (h *handlers) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if h.opts.Auth == nil {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if authz := r.Header.Get("Authorization"); authz != "" {
+			scheme, raw, _ := strings.Cut(authz, " ")
+			if !strings.EqualFold(scheme, "Bearer") {
+				writeError(w, r, http.StatusUnauthorized, "invalid_token", "Nur Bearer-Tokens werden unterstützt")
+				return
+			}
+			u, tok, err := h.opts.Auth.AuthenticateToken(r.Context(), strings.TrimSpace(raw), reqFrom(r.Context()).meta.IP)
+			if err != nil {
+				if errors.Is(err, auth.ErrInvalidToken) {
+					writeError(w, r, http.StatusUnauthorized, "invalid_token", "API-Token ungültig, abgelaufen oder widerrufen")
+					return
+				}
+				h.log.ErrorContext(r.Context(), "token lookup failed", "error", err)
+				writeError(w, r, http.StatusInternalServerError, "internal", "internal server error")
+				return
+			}
+			h.serveAs(w, r, next, &principal{User: u, Token: &tok}, tok.Permissions)
+			return
+		}
 		c, err := r.Cookie(SessionCookie)
-		if err != nil || c.Value == "" || h.opts.Auth == nil {
+		if err != nil || c.Value == "" {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -45,15 +70,20 @@ func (h *handlers) authenticate(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		g, err := h.opts.Auth.Grants(r.Context(), u, nil)
-		if err != nil {
-			h.log.ErrorContext(r.Context(), "permission lookup failed", "error", err)
-			writeError(w, r, http.StatusInternalServerError, "internal", "internal server error")
-			return
-		}
-		ctx := context.WithValue(r.Context(), ctxPrincipal, &principal{User: u, Session: sess, Grants: g})
-		next.ServeHTTP(w, r.WithContext(ctx))
+		h.serveAs(w, r, next, &principal{User: u, Session: sess}, nil)
 	})
+}
+
+// serveAs computes the grants of p and continues with p as principal.
+func (h *handlers) serveAs(w http.ResponseWriter, r *http.Request, next http.Handler, p *principal, restrict []string) {
+	g, err := h.opts.Auth.Grants(r.Context(), p.User, restrict)
+	if err != nil {
+		h.log.ErrorContext(r.Context(), "permission lookup failed", "error", err)
+		writeError(w, r, http.StatusInternalServerError, "internal", "internal server error")
+		return
+	}
+	p.Grants = g
+	next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxPrincipal, p)))
 }
 
 func (h *handlers) setCookie(ri *reqInfo, token string) {
@@ -140,7 +170,7 @@ func (h *handlers) Login(ctx context.Context, req api.LoginRequestObject) (api.L
 }
 
 func (h *handlers) Logout(ctx context.Context, _ api.LogoutRequestObject) (api.LogoutResponseObject, error) {
-	p, err := requireAccount(ctx)
+	p, err := requireSession(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -158,7 +188,10 @@ func (h *handlers) GetMe(ctx context.Context, _ api.GetMeRequestObject) (api.Get
 	if err != nil {
 		return nil, err
 	}
-	me := api.Me{User: toAPIUser(p.User), Permissions: p.Grants.Global()}
+	me := api.Me{User: toAPIUser(p.User), Permissions: p.Grants.Global(), AuthMethod: ptr(api.MeAuthMethodSession)}
+	if p.Token != nil {
+		me.AuthMethod = ptr(api.MeAuthMethodToken)
+	}
 	if envs := p.Grants.Environments(); len(envs) > 0 {
 		me.EnvironmentPermissions = &envs
 	}
@@ -166,7 +199,7 @@ func (h *handlers) GetMe(ctx context.Context, _ api.GetMeRequestObject) (api.Get
 }
 
 func (h *handlers) ChangeOwnPassword(ctx context.Context, req api.ChangeOwnPasswordRequestObject) (api.ChangeOwnPasswordResponseObject, error) {
-	p, err := requireAccount(ctx)
+	p, err := requireSession(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -186,7 +219,7 @@ func (h *handlers) ChangeOwnPassword(ctx context.Context, req api.ChangeOwnPassw
 }
 
 func (h *handlers) ListOwnSessions(ctx context.Context, _ api.ListOwnSessionsRequestObject) (api.ListOwnSessionsResponseObject, error) {
-	p, err := requireAccount(ctx)
+	p, err := requireSession(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -205,7 +238,7 @@ func (h *handlers) ListOwnSessions(ctx context.Context, _ api.ListOwnSessionsReq
 }
 
 func (h *handlers) RevokeOwnSession(ctx context.Context, req api.RevokeOwnSessionRequestObject) (api.RevokeOwnSessionResponseObject, error) {
-	p, err := requireAccount(ctx)
+	p, err := requireSession(ctx)
 	if err != nil {
 		return nil, err
 	}

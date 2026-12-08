@@ -22,7 +22,9 @@ const (
 // principal is the signed-in user of a request.
 type principal struct {
 	User    store.User
-	Session store.Session
+	Session store.Session // zero when authenticated with an API token
+	// Token is set when the request carries an API token.
+	Token *store.APIToken
 	// Grants are the effective permissions (roles, bindings, token scope).
 	Grants *auth.Grants
 }
@@ -79,6 +81,20 @@ func requireAccount(ctx context.Context) (*principal, error) {
 	p, ok := principalFrom(ctx)
 	if !ok {
 		return nil, errUnauthenticated
+	}
+	return p, nil
+}
+
+var errSessionRequired = errStatus(http.StatusForbidden, "session_required", "Nur mit einer Anmeldesitzung möglich, nicht mit einem API-Token")
+
+// requireSession is requireAccount for endpoints that API tokens must not use.
+func requireSession(ctx context.Context) (*principal, error) {
+	p, err := requireAccount(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if p.Token != nil {
+		return nil, errSessionRequired
 	}
 	return p, nil
 }
