@@ -1,6 +1,6 @@
 # CON10ER – Konzept & Architektur
 
-> **CON10ER – Container management, simplified.** Stand: 08.12.2026, Entwurf v0.1.
+> **CON10ER – Container management, simplified.** Stand: 08.12.2026, Entwurf v0.2 (neu: KI-Assistent, Host-Terminal, ausführlicher Stack-Editor).
 > Ein selbst gehosteter Dienst zur Verwaltung von Docker-Hosts, Containern und Compose-Stacks.
 > Markenauftritt und Designvorgaben: [brand.md](brand.md).
 
@@ -10,7 +10,7 @@
 
 CON10ER ist eine Weboberfläche plus API, mit der ein Team **mehrere Docker-Hosts** zentral verwaltet:
 Container, Compose-Stacks, Git-Deployments, Terminal und Logs, Dateien und Volumes,
-Schwachstellen-Scans, Backups, Zeitpläne – abgesichert durch ein **feingranulares RBAC** und ein **lückenloses Audit-Log**.
+Schwachstellen-Scans, Backups, Zeitpläne und auf Wunsch ein KI-Assistent – abgesichert durch ein **feingranulares RBAC** und ein **lückenloses Audit-Log**.
 
 ### Leitprinzipien
 
@@ -73,7 +73,7 @@ flowchart LR
 
 | Komponente | Aufgabe |
 |---|---|
-| **con10er-server** | API, Auth, RBAC, Datenbank, Scheduler, Git-Sync, Webhooks, Audit, Benachrichtigungen. Liefert die Oberfläche als eingebettete statische Dateien aus (`embed.FS`). |
+| **con10er-server** | API, Auth, RBAC, Datenbank, Scheduler, Git-Sync, Webhooks, Audit, Benachrichtigungen, Freigaben und MCP-Endpunkt für KI-Assistenten. Liefert die Oberfläche als eingebettete statische Dateien aus (`embed.FS`). |
 | **con10er-agent** | Läuft auf jedem Docker-Host (als Container mit Socket-Mount oder als systemd-Dienst). Führt Docker-, Compose-, Datei-, Scan- und Backup-Operationen lokal aus. Baut die Verbindung zum Server selbst auf. |
 | **Lokaler Modus** | Für Einzel-Installationen enthält der Server einen eingebauten Agenten, der direkt auf `/var/run/docker.sock` geht. Gleicher Code-Pfad wie der Remote-Agent. |
 | **Web-UI** | SvelteKit 3 + Svelte 5, `adapter-static` (SPA), Tailwind 4, xterm.js, CodeMirror 6. Typisierter API-Client aus OpenAPI generiert. |
@@ -129,6 +129,7 @@ Farben, Schriften (Montserrat für Überschriften, Inter für die Oberfläche) u
 - Agent startet, erzeugt Schlüsselpaar, sendet CSR + Token → Server signiert Client-Zertifikat (interne CA, Laufzeit 90 Tage, automatische Rotation).
 - Status: online/offline, Agent-Version, Docker-Version, Ressourcen (CPU, RAM, Disk), Labels/Tags zur Gruppierung.
 - Agent-Updates aus der Oberfläche anstoßbar.
+- Optional ein **Host-Terminal** pro Host (siehe 4.11), standardmäßig aus.
 
 ### 4.2 Container
 
@@ -142,12 +143,20 @@ Farben, Schriften (Montserrat für Überschriften, Inter für die Oberfläche) u
 ### 4.3 Compose-Stacks
 
 - Stack = Compose-Datei(en) + `.env` + Secrets + Ziel-Host. Quelle: *lokal im Server gespeichert* oder *Git*.
-- Editor mit YAML-Validierung (compose-go) und Schema-Autovervollständigung.
-- **Deploy-Ablauf:** validieren → Diff gegenüber laufendem Zustand anzeigen → an Agent übertragen → `docker compose up -d` → Ergebnis + Log speichern.
-- **Deploy-Historie** mit Versionen und **Rollback** auf frühere Revision.
 - Aktionen: up, down, restart, pull, update (pull + up), Dienste einzeln neu starten.
 - Variablen-Ebenen: global → Host → Stack; Secrets verschlüsselt, beim Deploy nur in den Agenten-Arbeitsordner geschrieben (Rechte 0600).
 - Übernahme bestehender Stacks („adopt“) anhand der Compose-Labels auf dem Host.
+
+#### Stack-Editor (YAML direkt bearbeiten)
+
+- **Code-Editor** (CodeMirror 6) für `compose.yaml`, eigene Reiter für `.env` und Secrets; Zeilennummern, Syntaxfarben, Einrückungshilfe, Formatieren, Suchen/Ersetzen, Tastenkürzel (Speichern, Prüfen).
+- **Prüfung beim Tippen:** YAML-Syntax, Compose-Schema (compose-go), Autovervollständigung aus dem Schema, fehlende Variablen, Sicherheitshinweise direkt an der Zeile (`privileged`, Host-Netz, Socket-Mounts, `cap_add: ALL`, Ports ohne Bind-Adresse).
+- **Secrets im Editor:** Werte werden nie im YAML angezeigt, nur Verweise (`${NAME}`); Anzeigen eines Werts braucht `stack:secrets.read` und steht im Audit-Log.
+- **Speichern ≠ Deployen:** Speichern legt einen Entwurf an. Mehrere Entwürfe pro Benutzer möglich; gleichzeitiges Bearbeiten wird erkannt (Versionsprüfung, Hinweis „wurde inzwischen geändert“ mit Zusammenführen).
+- **Deploy-Vorschau:** validieren → Text-Diff gegenüber der aktiven Revision und **Plan** gegenüber dem laufenden Zustand (welche Dienste werden neu erstellt, neu gestartet, bleiben unverändert; geschätzte Ausfallzeit) → optional automatisches Backup betroffener Volumes → an Agent übertragen → `docker compose up -d` → Healthchecks abwarten → Ergebnis + Log speichern.
+- **Revisionen:** jede deployte Version mit Autor (Benutzer, Token, Assistent, Webhook), Zeitpunkt und Kommentar; Vergleich beliebiger Revisionen; **Rollback** mit einem Klick, optional automatisch bei fehlgeschlagenem Healthcheck.
+- **Grafische Ansicht** (lesend, später bearbeitbar): Dienste, Abhängigkeiten, Ports, Volumes und Netzwerke als Übersicht.
+- **Stacks aus Git:** Änderungen im Editor werden wahlweise als Commit (eigener Branch + Pull-/Merge-Request oder direkt) zurückgeschrieben oder als **lokale Abweichung** markiert, die beim nächsten Git-Sync sichtbar gemeldet und nicht still überschrieben wird.
 
 ### 4.4 Git-Deployments & Webhooks
 
@@ -199,6 +208,62 @@ Farben, Schriften (Montserrat für Überschriften, Inter für die Oberfläche) u
 
 E-Mail (SMTP), Webhook, ntfy, Gotify, Matrix/Slack/Discord/Teams. Regeln: Ereignistyp × Umgebung × Schweregrad → Kanal.
 
+### 4.11 Host-Terminal (optional)
+
+Eine Shell direkt auf dem Docker-Host, für Wartung, die nicht über Docker geht (Pakete, Speicherplatz, Netzwerk, Docker-Daemon selbst).
+Weil eine Host-Shell volle Kontrolle über den Host bedeutet, ist sie **standardmäßig aus** und doppelt abgesichert:
+
+1. **Freischaltung auf dem Host selbst:** Der Agent bietet die Funktion nur an, wenn sie lokal erlaubt ist (`CON10ER_AGENT_HOST_SHELL=true` bzw. Eintrag in der Agent-Konfiguration). Ein kompromittierter oder falsch bedienter Server kann sie also nicht aus der Ferne einschalten.
+2. **Freischaltung im Server:** pro Host in den Einstellungen, nur durch Administratoren, mit Audit-Eintrag.
+3. **Eigene Berechtigung `host:shell`**, in keiner vordefinierten Rolle enthalten (auch nicht Administrator); muss ausdrücklich pro Host oder Host-Tag gebunden werden.
+4. **Erneute Bestätigung beim Öffnen:** zweiter Faktor (WebAuthn/TOTP) nicht älter als 5 Minuten; optional **Vier-Augen-Prinzip** (zweite Person gibt die Sitzung frei).
+5. **Aufzeichnung immer an:** jede Sitzung wird als asciicast gespeichert (Eingaben und Ausgaben), im Audit-Log mit Beginn, Ende, Benutzer, Host, Quelle; Aufzeichnungen nur mit `audit:read` abspielbar, Aufbewahrung konfigurierbar.
+6. **Begrenzungen:** maximale Sitzungsdauer und Leerlauf-Timeout, gleichzeitige Sitzungen pro Host begrenzt, sichtbarer Hinweis „Sitzung wird aufgezeichnet“.
+
+**Umsetzung im Agenten:**
+
+| Agent läuft als | Shell entsteht durch |
+|---|---|
+| systemd-Dienst | PTY mit konfiguriertem Benutzer (Standard: eigener Wartungsbenutzer, nicht root; `sudo` nach Host-Regeln) |
+| Container | kurzlebiger Hilfscontainer mit `--pid=host --privileged`, der per `nsenter -t 1` in die Namensräume des Hosts wechselt und eine Login-Shell des konfigurierten Benutzers startet; wird nach Sitzungsende entfernt |
+
+Das Hilfscontainer-Image ist dasselbe Agent-Image (anderer Befehl), damit keine weiteren Images nötig sind. Der KI-Assistent bekommt **niemals** Zugriff auf das Host-Terminal.
+
+### 4.12 KI-Assistent
+
+Ein Sprachmodell kann CON10ER bedienen – lesend, vorschlagend oder ausführend –, aber **nie mit mehr Rechten als ein Mensch in derselben Rolle** und nie ohne Spur im Audit-Log.
+
+**Anbindung (eine oder mehrere):**
+
+| Weg | Für | Umsetzung |
+|---|---|---|
+| **MCP-Server** | Claude, Claude Code und andere MCP-fähige Clients | Endpunkt `/mcp` (Streamable HTTP), Anmeldung per OAuth 2.1 oder API-Token des Dienstkontos; Werkzeuge werden aus der OpenAPI-Beschreibung abgeleitet und gezielt freigegeben |
+| **Eingebauter Chat** | Bedienung direkt in der Oberfläche | Server spricht mit einem Modellanbieter (Anthropic, OpenAI-kompatible API) oder einem lokalen Modell (Ollama); Schlüssel verschlüsselt gespeichert |
+| **REST-API** | eigene Agenten, Automatisierung | normale API mit Token des Dienstkontos; gleiche Freigaberegeln |
+
+**Dienstkonto statt Benutzerrechten:** Jede Anbindung läuft über ein **Dienstkonto** (z. B. `svc-assistant`) mit RBAC-Rolle, Geltungsbereich (Umgebungen/Tags/Stacks), Ablaufdatum und Tageslimit für Aktionen. Im eingebauten Chat gilt zusätzlich: der Assistent darf nie mehr als der Benutzer, der den Chat führt (Schnittmenge beider Rechte).
+
+**Freigaben nach Risiko:** Jedes Werkzeug ist einer Stufe zugeordnet; die Stufen sind pro Anbindung einstellbar.
+
+| Stufe | Beispiele | Standard |
+|---|---|---|
+| Lesen | Container, Logs, Stacks, Scans, Metriken | automatisch |
+| Betrieb | starten, stoppen, neu starten, Backup anlegen | automatisch auf Staging, sonst Freigabe |
+| Ändern | Compose bearbeiten, deployen, Images aktualisieren | Freigabe nötig |
+| Zerstörend | löschen, Volumes leeren, Restore, Prune | Freigabe durch zwei Personen |
+| Gesperrt | Benutzer, Rollen, Einstellungen, Secret-Werte, Host-Terminal, Container-Terminal | nie |
+
+**Arbeitsweise:**
+
+- Der Assistent legt für ändernde Vorhaben einen **Plan** an (Schritte, Risikostufe je Schritt, betroffene Ressourcen, Diff, geschätzte Ausfallzeit). Freigeben lässt sich der ganze Plan, einzelne Schritte oder ein späterer Zeitpunkt (Wartungsfenster).
+- Freigaben erscheinen im Chat, in der Benachrichtigungsglocke und über die Benachrichtigungskanäle (4.10); sie laufen nach einer einstellbaren Zeit ab. Niemand kann eine eigene Anfrage freigeben; der Assistent kann nichts freigeben.
+- Schutzmechanismen pro Anbindung: automatisches Backup vor Änderungen, automatisches Rollback bei fehlgeschlagenem Healthcheck, Sperre außerhalb von Wartungsfenstern.
+- **Not-Aus:** sperrt das Dienstkonto sofort, bricht laufende Pläne ab und widerruft alle Tokens; Entsperren nur durch Administratoren.
+
+**Nachvollziehbarkeit:** Jeder Werkzeugaufruf (auch lesend) steht im Audit-Log mit Akteur `assistant:<konto>`, Anbindung, Sitzung, Plan-ID und – bei Freigaben – wer freigegeben hat. Unterhaltungen des eingebauten Chats werden mit Aufbewahrungsfrist gespeichert.
+
+**Sicherheit gegen Prompt-Injection:** Inhalte, die der Assistent liest (Logs, Dateien, Compose-Dateien, Git-Commits, Scan-Texte), gelten als nicht vertrauenswürdig. Deshalb entscheidet nie das Modell über Rechte: Rechte, Stufen und Freigaben prüft ausschließlich der Server. Secret-Werte werden dem Assistenten nie geliefert (nur Namen), Ausgaben werden auf bekannte Secret-Werte gefiltert.
+
 ---
 
 ## 5. Authentifizierung
@@ -225,7 +290,7 @@ Leerlauf- und absolute Laufzeit, Liste aktiver Sitzungen mit „abmelden“. CSR
 ```
 Berechtigung  = <ressource>:<aktion>          z. B. container:exec, stack:deploy, backup:restore
 Rolle         = Menge von Berechtigungen
-Bindung       = (Benutzer | Gruppe) × Rolle × Geltungsbereich
+Bindung       = (Benutzer | Gruppe | Dienstkonto) × Rolle × Geltungsbereich
 Geltungsbereich = global | Umgebung | Umgebungs-Tag | Stack (Name/Muster)
 ```
 
@@ -238,18 +303,20 @@ Geltungsbereich = global | Umgebung | Umgebungs-Tag | Stack (Name/Muster)
 
 | Rolle | Kurzbeschreibung |
 |---|---|
-| **Administrator** | Alles inkl. Benutzer, Rollen, Einstellungen |
+| **Administrator** | Alles inkl. Benutzer, Rollen, Einstellungen (außer `host:shell`, das immer einzeln gebunden wird) |
 | **Operator** | Hosts/Container/Stacks betreiben, Backups, Jobs; keine Benutzerverwaltung |
 | **Deployer** | Stacks bearbeiten und deployen im zugewiesenen Bereich; kein Terminal |
 | **Betrachter** | Nur lesen, keine Secrets, keine Logs-Downloads |
-| **Auditor** | Audit-Log und Scan-Ergebnisse lesen und exportieren |
+| **Auditor** | Audit-Log und Scan-Ergebnisse lesen und exportieren, Terminal-Aufzeichnungen abspielen |
+| **Assistent** (Vorlage) | Wie Operator, ohne Terminal und Secret-Werte; gedacht für Dienstkonten von KI-Assistenten |
 
 ### Beispielhafte Berechtigungen
 
 `environment:{read,create,update,delete,enroll}` · `container:{read,start,stop,remove,exec,logs,files.read,files.write}` ·
 `stack:{read,edit,deploy,delete,secrets.read}` · `image:{read,pull,remove,scan}` · `volume:{read,write,delete}` ·
 `network:{read,manage}` · `git:{read,manage}` · `backup:{read,manage,run,restore}` · `schedule:{read,manage}` ·
-`audit:{read,export}` · `user:manage` · `role:manage` · `settings:manage` · `token:manage`
+`audit:{read,export}` · `user:manage` · `role:manage` · `settings:manage` · `token:manage` ·
+`host:shell` · `assistant:{use,manage}` · `approval:{decide,decide.destructive}`
 
 ---
 
@@ -258,8 +325,8 @@ Geltungsbereich = global | Umgebung | Umgebungs-Tag | Stack (Name/Muster)
 1. Agent → Server: `wss://server/agent/connect` mit Client-Zertifikat (mTLS).
 2. Über die WebSocket-Verbindung läuft **yamux**; jeder Vorgang ist ein eigener Stream.
 3. Server öffnet Streams für Anfragen: `docker.request` (gefilterte Docker-API-Weiterleitung), `compose.run`,
-   `exec.attach`, `logs.follow`, `files.*`, `restic.*`, `scan.run`, `stats.subscribe`.
-4. **Allowlist im Agenten:** Nur bekannte Operationen; keine generische Shell auf dem Host.
+   `exec.attach`, `logs.follow`, `files.*`, `restic.*`, `scan.run`, `stats.subscribe`, `host.shell` (nur wenn lokal freigeschaltet).
+4. **Allowlist im Agenten:** Nur bekannte Operationen. Eine Shell auf dem Host gibt es nur über `host.shell`, und nur wenn der Host-Betreiber sie in der Agent-Konfiguration ausdrücklich erlaubt (siehe 4.11); der Agent meldet beim Verbinden, ob sie verfügbar ist.
 5. Heartbeat (15 s), automatischer Reconnect mit Backoff, Puffern von Events während kurzer Ausfälle.
 6. Versionierung: Agent meldet Protokollversion; Server lehnt inkompatible Agenten mit klarer Meldung ab.
 
@@ -282,6 +349,10 @@ Geltungsbereich = global | Umgebung | Umgebungs-Tag | Stack (Name/Muster)
 | `scan_runs`, `vulnerabilities` | Scans und normalisierte Befunde |
 | `schedules`, `jobs`, `job_runs` | Zeitpläne, Queue, Historie |
 | `notification_channels`, `notification_rules` | Benachrichtigungen |
+| `service_accounts` | Dienstkonten (u. a. für KI-Assistenten) |
+| `assistant_connections`, `assistant_policies`, `assistant_conversations` | Anbindungen (MCP, Chat, API), Stufen-Regeln, Chat-Verläufe |
+| `plans`, `plan_steps`, `approval_requests` | Vorhaben, Schritte, Freigaben mit Entscheidung und Ablauf |
+| `terminal_sessions` | Container- und Host-Terminal-Sitzungen mit Verweis auf die Aufzeichnung |
 | `audit_events` | Append-only mit Hash-Kette |
 | `settings` | Schlüssel/Wert, versioniert |
 
@@ -295,6 +366,8 @@ Geltungsbereich = global | Umgebung | Umgebungs-Tag | Stack (Name/Muster)
 - Rate-Limits: Login, Webhooks, API.
 - Warnungen bei riskanten Compose-Optionen (`privileged`, Host-Netz, Socket-Mounts, `cap_add: ALL`).
 - Abhängigkeits- und Image-Scans in der CI, reproduzierbare Builds, Lockfiles verpflichtend.
+- Host-Terminal nur mit lokaler Freischaltung im Agenten, eigener Berechtigung, frischem zweiten Faktor und Pflicht-Aufzeichnung (4.11).
+- KI-Assistent: Rechteprüfung ausschließlich im Server, gelesene Inhalte gelten als nicht vertrauenswürdig, keine Secret-Werte an Modelle, Not-Aus (4.12).
 - Threat-Model-Dokument vor 1.0; externer Pentest vor kommerziellem Einsatz.
 
 ---
@@ -364,6 +437,9 @@ con10er/
 │   ├── agenthub/               # Tunnel-Server, Stream-Routing
 │   ├── agent/                  # Agent-Logik (docker, compose, files, restic, scan)
 │   ├── stacks/  gitsync/  backups/  scans/  jobs/  notify/
+│   ├── approvals/              # Pläne, Freigaben, Risikostufen
+│   ├── assistant/  mcp/        # KI-Anbindung, MCP-Server
+│   ├── terminal/               # Container-/Host-Terminal, Aufzeichnung
 │   ├── store/                  # sqlc-Code, Migrationen (sqlite/, postgres/)
 │   └── crypto/
 ├── web/                        # SvelteKit-App
@@ -381,16 +457,18 @@ con10er/
 | **M0** | Fundament | Repo, CI (lint, test, build), OpenAPI-Pipeline, DB + Migrationen, Konfiguration, Logging, SPA-Grundgerüst | Leere App startet, Healthcheck |
 | **M1** | Erster Nutzen | Lokale Benutzer + Sitzungen, Audit-Grundgerüst, lokaler Socket, Container-Liste/Aktionen, Logs live | Einzelhost bedienbar |
 | **M2** | Multi-Host | Agent, Enrollment, mTLS-Tunnel, Host-Übersicht, Live-Stats, **Terminal** | Mehrere Hosts |
-| **M3** | Stacks | Compose-Editor, Validierung, Deploy, Historie, Rollback, Variablen/Secrets, Images/Netzwerke/Volumes-Listen | Stacks betreiben |
-| **M4** | Zugriffskontrolle | RBAC komplett, Gruppen, API-Tokens, TOTP, WebAuthn | Teamfähig |
-| **M5** | Git | Git-Quellen, Webhooks, Polling, Auto-Deploy/Freigabe | GitOps-light |
+| **M3** | Stacks | Stack-Editor (YAML, Prüfung, Entwürfe), Deploy-Vorschau mit Plan, Historie, Rollback, Variablen/Secrets, Images/Netzwerke/Volumes-Listen | Stacks betreiben |
+| **M4** | Zugriffskontrolle | RBAC komplett, Gruppen, Dienstkonten, API-Tokens, TOTP, WebAuthn, **Host-Terminal** (braucht `host:shell` und erneute 2FA) | Teamfähig |
+| **M5** | Git | Git-Quellen, Webhooks, Polling, Auto-Deploy/Freigabe, Editor-Änderungen als Commit/PR zurückschreiben | GitOps-light |
 | **M6** | Jobs & Scans | Job-Runner, Zeitpläne, Grype/Trivy, Image-Update-Prüfung, Benachrichtigungen | Automatisierung |
 | **M7** | Backups | restic-Ziele, Richtlinien, Hooks, Restore | Datensicherung |
 | **M8** | Dateien | Container- und Volume-Browser | Komfort |
-| **M9** | Enterprise-Login | OIDC, LDAP/AD, Gruppen-Sync, 2FA-Pflicht | Firmen-Einsatz |
-| **M10** | Release 1.0 | Härtung, Threat-Model, Doku, Upgrade-Pfad, signierte Images | Produktiv |
+| **M9** | KI-Assistent | Freigabe-System (Pläne, Stufen, Vier-Augen), MCP-Server, eingebauter Chat, Not-Aus | KI-gestützter Betrieb |
+| **M10** | Enterprise-Login | OIDC, LDAP/AD, Gruppen-Sync, 2FA-Pflicht | Firmen-Einsatz |
+| **M11** | Release 1.0 | Härtung, Threat-Model, Doku, Upgrade-Pfad, signierte Images | Produktiv |
 
 Das Audit-Log wird ab M1 mitgeschrieben, damit spätere Module keine Lücken haben.
+Ein lesender MCP-Server (nur Stufe „Lesen“) kann als Vorabversion schon nach M4 kommen, weil er nur Dienstkonten und Tokens braucht.
 
 ---
 
@@ -401,4 +479,6 @@ Das Audit-Log wird ab M1 mitgeschrieben, damit spätere Module keine Lücken hab
 3. **Mandantenfähigkeit:** Sollen mehrere Organisationen/Kunden strikt getrennt auf einer Instanz laufen? (Wenn ja: `tenant_id` von Anfang an im Datenmodell.)
 4. **Weitere Orchestratoren:** nur Docker/Compose, oder später Swarm/Podman/Kubernetes? (Beeinflusst Abstraktion im Agenten.)
 5. **Datenbank-Standard:** SQLite als Default reicht für die meisten Installationen; PostgreSQL für HA (mehrere Server-Instanzen) ab wann?
-6. **Markenrecherche:** Name „CON10ER“ steht fest; vor öffentlichem Auftritt Marken- und Domainprüfung.
+6. **KI-Assistent:** Welcher Modellanbieter ist im eingebauten Chat voreingestellt, und soll der Chat schon in 1.0 enthalten sein oder zunächst nur der MCP-Server?
+7. **Host-Terminal:** Sollen Host-Sitzungen standardmäßig eine Vier-Augen-Freigabe verlangen oder nur auf Wunsch?
+8. **Markenrecherche:** Name „CON10ER“ steht fest; vor öffentlichem Auftritt Marken- und Domainprüfung.

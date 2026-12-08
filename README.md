@@ -10,13 +10,15 @@ vom Homelab bis zur professionellen Umgebung.
 ## Geplanter Funktionsumfang
 
 - Container- und Compose-Stack-Verwaltung über mehrere Docker-Hosts (Agent mit ausgehender mTLS-Verbindung)
+- Stack-Editor zum direkten Bearbeiten von Compose-YAML mit Prüfung, Diff und Rollback
 - Git-Deployments mit Webhooks und Auto-Sync
-- Terminal und Live-Logs
+- Container-Terminal und Live-Logs, optional abgesichertes Host-Terminal
 - Datei- und Volume-Browser
 - Schwachstellen-Scans mit Grype und Trivy
 - Backups mit restic
 - Zeitpläne und Job-Automatisierung
 - Audit-Log mit Manipulationsschutz
+- KI-Assistent über MCP, eingebauten Chat oder API – mit eigener Rolle, Freigaben nach Risiko und Not-Aus
 - Anmeldung über lokale Benutzer, OIDC, LDAP, WebAuthn/Passkeys und TOTP, feingranulares RBAC
 
 ## Technik
