@@ -1,0 +1,283 @@
+package server
+
+import (
+	"context"
+	"crypto/sha256"
+	"crypto/tls"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"net"
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/hashicorp/yamux"
+
+	"github.com/callmetechie/con10er/internal/agent"
+	"github.com/callmetechie/con10er/internal/docker"
+	"github.com/callmetechie/con10er/internal/hoststats"
+	"github.com/callmetechie/con10er/internal/pki"
+	"github.com/callmetechie/con10er/internal/store"
+	"github.com/callmetechie/con10er/internal/tunnel"
+)
+
+// ErrAgentOffline is returned when an agent has no open tunnel.
+var ErrAgentOffline = errors.New("agent is not connected")
+
+// Hub keeps the tunnels of all connected agents.
+type Hub struct {
+	db       *store.DB
+	ca       *pki.CA
+	registry *docker.Registry
+	log      *slog.Logger
+	now      func() time.Time
+
+	certMu     sync.Mutex
+	serverCert tls.Certificate
+
+	mu       sync.RWMutex
+	sessions map[string]*tunnel.ServerSession
+	info     map[string]agent.Info
+}
+
+// NewHub creates a hub.
+func NewHub(db *store.DB, ca *pki.CA, reg *docker.Registry, log *slog.Logger) *Hub {
+	return &Hub{db: db, ca: ca, registry: reg, log: log, now: time.Now,
+		sessions: map[string]*tunnel.ServerSession{}, info: map[string]agent.Info{}}
+}
+
+func (h *Hub) certificate() (tls.Certificate, error) {
+	h.certMu.Lock()
+	defer h.certMu.Unlock()
+	if h.serverCert.Leaf != nil && time.Until(h.serverCert.Leaf.NotAfter) > 7*24*time.Hour {
+		return h.serverCert, nil
+	}
+	c, err := h.ca.ServerCertificate()
+	if err != nil {
+		return tls.Certificate{}, err
+	}
+	h.serverCert = c
+	return c, nil
+}
+
+// RegisterAgents creates Docker clients for all agent environments.
+func (h *Hub) RegisterAgents(ctx context.Context) error {
+	envs, err := h.db.ListEnvironments(ctx)
+	if err != nil {
+		return err
+	}
+	for _, e := range envs {
+		if e.Kind == store.EnvironmentAgent {
+			if err := h.Register(e.ID); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// Register creates the Docker client of one agent environment.
+func (h *Hub) Register(envID string) error {
+	return h.registry.AddRemote(envID, func(ctx context.Context) (net.Conn, error) { return h.Dial(ctx, envID) })
+}
+
+// Dial opens a stream to an agent.
+func (h *Hub) Dial(ctx context.Context, envID string) (net.Conn, error) {
+	h.mu.RLock()
+	s := h.sessions[envID]
+	h.mu.RUnlock()
+	if s == nil || s.IsClosed() {
+		return nil, ErrAgentOffline
+	}
+	return tunnel.StreamDialer(s.Session)(ctx, "", "")
+}
+
+// Online reports whether an agent is connected.
+func (h *Hub) Online(envID string) bool {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	s := h.sessions[envID]
+	return s != nil && !s.IsClosed()
+}
+
+// Info returns what the agent reported at connect.
+func (h *Hub) Info(envID string) (agent.Info, bool) {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	i, ok := h.info[envID]
+	return i, ok
+}
+
+// Disconnect closes the tunnel of an environment.
+func (h *Hub) Disconnect(envID string) {
+	h.mu.Lock()
+	s := h.sessions[envID]
+	delete(h.sessions, envID)
+	delete(h.info, envID)
+	h.mu.Unlock()
+	if s != nil {
+		_ = s.Close()
+	}
+}
+
+// HostStats asks the agent for its host statistics.
+func (h *Hub) HostStats(ctx context.Context, envID string) (hoststats.Stats, error) {
+	var st hoststats.Stats
+	err := h.agentGet(ctx, envID, agent.StatsPath, &st)
+	return st, err
+}
+
+func (h *Hub) agentGet(ctx context.Context, envID, path string, v any) error {
+	h.mu.RLock()
+	s := h.sessions[envID]
+	h.mu.RUnlock()
+	if s == nil || s.IsClosed() {
+		return ErrAgentOffline
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+tunnel.AgentHost+path, nil)
+	if err != nil {
+		return err
+	}
+	res, err := tunnel.HTTPClient(s.Session).Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		return errors.New("agent answered " + res.Status)
+	}
+	return json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(v)
+}
+
+// HandleConnect is the WebSocket endpoint agents dial.
+func (h *Hub) HandleConnect(w http.ResponseWriter, r *http.Request) {
+	cert, err := h.certificate()
+	if err != nil {
+		h.log.Error("server certificate", "err", err)
+		http.Error(w, "unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	sess, err := tunnel.Accept(w, r, h.ca, cert)
+	if err != nil {
+		h.log.Warn("agent connection rejected", "remote", r.RemoteAddr, "err", err)
+		return
+	}
+	ctx := context.WithoutCancel(r.Context())
+	env, err := h.db.GetEnvironment(ctx, sess.EnvironmentID)
+	if err != nil || env.Kind != store.EnvironmentAgent || env.AgentCertSerial != pki.SerialString(sess.Cert) {
+		h.log.Warn("agent certificate is not current", "env", sess.EnvironmentID, "err", err)
+		_ = sess.Close()
+		return
+	}
+	h.mu.Lock()
+	if old := h.sessions[env.ID]; old != nil {
+		_ = old.Close()
+	}
+	h.sessions[env.ID] = sess
+	h.mu.Unlock()
+
+	var info agent.Info
+	if err := h.agentGet(ctx, env.ID, agent.InfoPath, &info); err != nil {
+		h.log.Warn("agent info", "env", env.ID, "err", err)
+	}
+	if info.AgentVersion == "" {
+		info.AgentVersion = sess.AgentVersion
+	}
+	h.mu.Lock()
+	h.info[env.ID] = info
+	h.mu.Unlock()
+	if err := h.db.TouchAgent(ctx, env.ID, h.now(), info.AgentVersion, info.Hostname); err != nil {
+		h.log.Warn("touch agent", "err", err)
+	}
+	_ = AuditSystem(ctx, h.db, "agent.connect", "environment", env.ID, env.Name, map[string]any{
+		"remote": sess.RemoteAddr, "version": info.AgentVersion, "hostname": info.Hostname,
+	})
+	h.log.Info("agent connected", "env", env.ID, "name", env.Name, "version", info.AgentVersion)
+
+	go h.serveAgentStreams(ctx, env, sess)
+
+	<-sess.CloseChan()
+	h.mu.Lock()
+	if h.sessions[env.ID] == sess {
+		delete(h.sessions, env.ID)
+	}
+	h.mu.Unlock()
+	_ = h.db.TouchAgent(ctx, env.ID, h.now(), info.AgentVersion, info.Hostname)
+	_ = AuditSystem(ctx, h.db, "agent.disconnect", "environment", env.ID, env.Name, nil)
+	h.log.Info("agent disconnected", "env", env.ID)
+}
+
+// serveAgentStreams answers requests the agent sends to the server.
+func (h *Hub) serveAgentStreams(ctx context.Context, env store.Environment, sess *tunnel.ServerSession) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST "+agent.RenewPath, func(w http.ResponseWriter, r *http.Request) {
+		var req agent.RenewRequest
+		if err := json.NewDecoder(io.LimitReader(r.Body, 64<<10)).Decode(&req); err != nil {
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+		certPEM, cert, err := h.ca.SignAgentCSR([]byte(req.CSR), env.ID)
+		if err != nil {
+			http.Error(w, "invalid CSR", http.StatusBadRequest)
+			return
+		}
+		if err := h.db.SetAgentCertificate(ctx, env.ID, pki.SerialString(cert), cert.NotAfter); err != nil {
+			http.Error(w, "store", http.StatusInternalServerError)
+			return
+		}
+		_ = AuditSystem(ctx, h.db, "agent.certificate.renew", "environment", env.ID, env.Name,
+			map[string]any{"serial": pki.SerialString(cert), "notAfter": cert.NotAfter})
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(agent.RenewResponse{Certificate: string(certPEM)})
+	})
+	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 30 * time.Second}
+	_ = srv.Serve(yamuxListener{sess.Session})
+}
+
+type yamuxListener struct{ *yamux.Session }
+
+// HandleEnroll exchanges a one-time token for an agent certificate.
+func (h *Hub) HandleEnroll(w http.ResponseWriter, r *http.Request) {
+	var req agent.EnrollRequest
+	if err := json.NewDecoder(io.LimitReader(r.Body, 64<<10)).Decode(&req); err != nil || req.Token == "" {
+		http.Error(w, `{"code":"bad_request","message":"token and csr required"}`, http.StatusBadRequest)
+		return
+	}
+	ctx := r.Context()
+	env, err := h.db.ConsumeEnrollToken(ctx, HashEnrollToken(req.Token), h.now())
+	if err != nil {
+		h.log.Warn("enrollment with invalid token", "remote", r.RemoteAddr)
+		_ = AuditSystem(ctx, h.db, "agent.enroll", "environment", "", "", map[string]any{"outcome": "denied", "remote": r.RemoteAddr})
+		http.Error(w, `{"code":"invalid_token","message":"token unknown or expired"}`, http.StatusUnauthorized)
+		return
+	}
+	certPEM, cert, err := h.ca.SignAgentCSR([]byte(req.CSR), env.ID)
+	if err != nil {
+		http.Error(w, `{"code":"bad_request","message":"invalid csr"}`, http.StatusBadRequest)
+		return
+	}
+	if err := h.db.SetAgentCertificate(ctx, env.ID, pki.SerialString(cert), cert.NotAfter); err != nil {
+		http.Error(w, "store", http.StatusInternalServerError)
+		return
+	}
+	h.Disconnect(env.ID) // a re-enrolled host replaces the old connection
+	_ = AuditSystem(ctx, h.db, "agent.enroll", "environment", env.ID, env.Name, map[string]any{
+		"remote": r.RemoteAddr, "serial": pki.SerialString(cert), "notAfter": cert.NotAfter,
+	})
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(agent.EnrollResponse{
+		EnvironmentID: env.ID, Certificate: string(certPEM), CACertificate: string(h.ca.PEM),
+	})
+}
+
+// HashEnrollToken hashes an enrollment token for storage.
+func HashEnrollToken(t string) string {
+	s := sha256.Sum256([]byte(t))
+	return hex.EncodeToString(s[:])
+}
+

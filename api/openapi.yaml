@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CON10ER API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
 
@@ -259,13 +259,30 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Environment"
+    post:
+      operationId: createEnvironment
+      tags: [environments]
+      summary: Add a remote host (agent); enroll it afterwards
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEnvironmentRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Environment"
   /environments/{envId}:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
     get:
       operationId: getEnvironment
       tags: [environments]
       summary: One Docker host
-      parameters:
-        - $ref: "#/components/parameters/EnvId"
       responses:
         "200":
           description: Environment
@@ -273,6 +290,99 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Environment"
+    patch:
+      operationId: updateEnvironment
+      tags: [environments]
+      summary: Rename a host
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEnvironmentRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Environment"
+    delete:
+      operationId: deleteEnvironment
+      tags: [environments]
+      summary: Remove a remote host and revoke its agent certificate
+      responses:
+        "204":
+          description: Deleted
+  /environments/{envId}/enrollment:
+    post:
+      operationId: createEnrollment
+      tags: [environments]
+      summary: Issue a one-time enrollment token (valid 15 minutes)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "201":
+          description: Token and install command
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Enrollment"
+  /environments/{envId}/stats:
+    get:
+      operationId: getHostStats
+      tags: [environments]
+      summary: CPU, memory, disk and load of the host
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Host statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HostStats"
+  /terminal-sessions:
+    get:
+      operationId: listTerminalSessions
+      tags: [audit]
+      summary: Recent interactive terminal sessions
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+      responses:
+        "200":
+          description: Sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TerminalSession"
+  /terminal-sessions/{sessionId}/recording:
+    get:
+      operationId: getTerminalRecording
+      tags: [audit]
+      summary: Download an asciicast v2 recording
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Recording
+          content:
+            application/x-asciicast:
+              schema:
+                type: string
+                format: binary
   /environments/{envId}/containers:
     get:
       operationId: listContainers
@@ -653,10 +763,22 @@ components:
           type: string
         kind:
           type: string
-          enum: [local]
+          enum: [local, agent]
         status:
           type: string
-          enum: [online, offline]
+          enum: [online, offline, pending]
+        hostname:
+          type: string
+        agentVersion:
+          type: string
+        lastSeenAt:
+          type: string
+          format: date-time
+        certificateExpiresAt:
+          type: string
+          format: date-time
+        hostShellAvailable:
+          type: boolean
         statusMessage:
           type: string
         dockerVersion:
@@ -674,6 +796,89 @@ components:
           format: int64
         containers:
           $ref: "#/components/schemas/ContainerCounts"
+    CreateEnvironmentRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+    UpdateEnvironmentRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+    Enrollment:
+      type: object
+      required: [token, expiresAt, serverUrl, caFingerprint, command]
+      properties:
+        token:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        serverUrl:
+          type: string
+        caFingerprint:
+          type: string
+        command:
+          type: string
+          description: docker run command that installs and enrolls the agent
+    HostStats:
+      type: object
+      required: [cpuPercent, memoryTotalBytes, memoryUsedBytes, diskTotalBytes, diskUsedBytes, load1, uptimeSeconds, sampledAt]
+      properties:
+        cpuPercent:
+          type: number
+        memoryTotalBytes:
+          type: integer
+          format: int64
+        memoryUsedBytes:
+          type: integer
+          format: int64
+        diskTotalBytes:
+          type: integer
+          format: int64
+        diskUsedBytes:
+          type: integer
+          format: int64
+        load1:
+          type: number
+        uptimeSeconds:
+          type: integer
+          format: int64
+        sampledAt:
+          type: string
+          format: date-time
+    TerminalSession:
+      type: object
+      required: [id, username, environmentId, containerId, containerName, command, startedAt, hasRecording]
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        environmentId:
+          type: string
+        containerId:
+          type: string
+        containerName:
+          type: string
+        command:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: string
+          format: date-time
+        exitCode:
+          type: integer
+        hasRecording:
+          type: boolean
     ContainerCounts:
       type: object
       required: [total, running, paused, stopped]

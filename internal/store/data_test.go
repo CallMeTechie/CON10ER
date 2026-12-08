@@ -205,3 +205,58 @@ func TestEnvironments(t *testing.T) {
 		}
 	})
 }
+
+func TestAgentEnvironment(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *DB) {
+		ctx := context.Background()
+		now := time.Now().UTC().Truncate(time.Microsecond)
+		if err := db.CreateEnvironment(ctx, Environment{ID: "e1", Name: "edge", Kind: EnvironmentAgent, CreatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.SetEnrollToken(ctx, "e1", "h1", now.Add(time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+		e, err := db.GetEnvironment(ctx, "e1")
+		if err != nil || !e.EnrollPending {
+			t.Fatalf("pending: %+v %v", e, err)
+		}
+		if _, err := db.ConsumeEnrollToken(ctx, "h1", now.Add(2*time.Minute)); err != ErrNotFound {
+			t.Fatalf("expired token accepted: %v", err)
+		}
+		got, err := db.ConsumeEnrollToken(ctx, "h1", now)
+		if err != nil || got.ID != "e1" {
+			t.Fatalf("consume: %+v %v", got, err)
+		}
+		if _, err := db.ConsumeEnrollToken(ctx, "h1", now); err != ErrNotFound {
+			t.Fatalf("token reused: %v", err)
+		}
+		if err := db.SetAgentCertificate(ctx, "e1", "abc", now.Add(time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.TouchAgent(ctx, "e1", now, "1.0", "host1"); err != nil {
+			t.Fatal(err)
+		}
+		e, _ = db.GetEnvironment(ctx, "e1")
+		if e.AgentCertSerial != "abc" || e.Hostname != "host1" || e.LastSeenAt == nil || e.EnrollPending {
+			t.Fatalf("after connect: %+v", e)
+		}
+		if err := db.RenameEnvironment(ctx, "e1", "edge-2"); err != nil {
+			t.Fatal(err)
+		}
+		ts := TerminalSession{ID: "t1", UserID: "u", Username: "admin", EnvironmentID: "e1", ContainerID: "c", Command: "sh", StartedAt: now}
+		if err := db.CreateTerminalSession(ctx, ts); err != nil {
+			t.Fatal(err)
+		}
+		code := 0
+		if err := db.EndTerminalSession(ctx, "t1", now, &code); err != nil {
+			t.Fatal(err)
+		}
+		list, err := db.ListTerminalSessions(ctx, 10)
+		if err != nil || len(list) != 1 || list[0].ExitCode == nil {
+			t.Fatalf("terminal list: %+v %v", list, err)
+		}
+		if err := db.DeleteEnvironment(ctx, "e1"); err != nil {
+			t.Fatal(err)
+		}
+	})
+}

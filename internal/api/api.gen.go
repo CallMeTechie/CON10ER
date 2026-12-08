@@ -147,12 +147,15 @@ func (e ContainerState) Valid() bool {
 
 // Defines values for EnvironmentKind.
 const (
+	EnvironmentKindAgent EnvironmentKind = "agent"
 	EnvironmentKindLocal EnvironmentKind = "local"
 )
 
 // Valid indicates whether the value is a known member of the EnvironmentKind enum.
 func (e EnvironmentKind) Valid() bool {
 	switch e {
+	case EnvironmentKindAgent:
+		return true
 	case EnvironmentKindLocal:
 		return true
 	default:
@@ -164,6 +167,7 @@ func (e EnvironmentKind) Valid() bool {
 const (
 	EnvironmentStatusOffline EnvironmentStatus = "offline"
 	EnvironmentStatusOnline  EnvironmentStatus = "online"
+	EnvironmentStatusPending EnvironmentStatus = "pending"
 )
 
 // Valid indicates whether the value is a known member of the EnvironmentStatus enum.
@@ -172,6 +176,8 @@ func (e EnvironmentStatus) Valid() bool {
 	case EnvironmentStatusOffline:
 		return true
 	case EnvironmentStatusOnline:
+		return true
+	case EnvironmentStatusPending:
 		return true
 	default:
 		return false
@@ -374,6 +380,11 @@ type ContainerSummary struct {
 	Status string `json:"status"`
 }
 
+// CreateEnvironmentRequest defines model for CreateEnvironmentRequest.
+type CreateEnvironmentRequest struct {
+	Name string `json:"name"`
+}
+
 // CreateUserRequest defines model for CreateUserRequest.
 type CreateUserRequest struct {
 	DisplayName *string `json:"displayName,omitempty"`
@@ -382,6 +393,17 @@ type CreateUserRequest struct {
 	// Role Built-in role. Fine-grained roles and scopes follow with full RBAC.
 	Role     Role   `json:"role"`
 	Username string `json:"username"`
+}
+
+// Enrollment defines model for Enrollment.
+type Enrollment struct {
+	CaFingerprint string `json:"caFingerprint"`
+
+	// Command docker run command that installs and enrolls the agent
+	Command   string    `json:"command"`
+	ExpiresAt time.Time `json:"expiresAt"`
+	ServerUrl string    `json:"serverUrl"`
+	Token     string    `json:"token"`
 }
 
 // EnvVar defines model for EnvVar.
@@ -394,18 +416,23 @@ type EnvVar struct {
 
 // Environment defines model for Environment.
 type Environment struct {
-	ApiVersion    *string           `json:"apiVersion,omitempty"`
-	Architecture  *string           `json:"architecture,omitempty"`
-	Containers    *ContainerCounts  `json:"containers,omitempty"`
-	Cpus          *int              `json:"cpus,omitempty"`
-	DockerVersion *string           `json:"dockerVersion,omitempty"`
-	Id            string            `json:"id"`
-	Kind          EnvironmentKind   `json:"kind"`
-	MemoryBytes   *int64            `json:"memoryBytes,omitempty"`
-	Name          string            `json:"name"`
-	Os            *string           `json:"os,omitempty"`
-	Status        EnvironmentStatus `json:"status"`
-	StatusMessage *string           `json:"statusMessage,omitempty"`
+	AgentVersion         *string           `json:"agentVersion,omitempty"`
+	ApiVersion           *string           `json:"apiVersion,omitempty"`
+	Architecture         *string           `json:"architecture,omitempty"`
+	CertificateExpiresAt *time.Time        `json:"certificateExpiresAt,omitempty"`
+	Containers           *ContainerCounts  `json:"containers,omitempty"`
+	Cpus                 *int              `json:"cpus,omitempty"`
+	DockerVersion        *string           `json:"dockerVersion,omitempty"`
+	HostShellAvailable   *bool             `json:"hostShellAvailable,omitempty"`
+	Hostname             *string           `json:"hostname,omitempty"`
+	Id                   string            `json:"id"`
+	Kind                 EnvironmentKind   `json:"kind"`
+	LastSeenAt           *time.Time        `json:"lastSeenAt,omitempty"`
+	MemoryBytes          *int64            `json:"memoryBytes,omitempty"`
+	Name                 string            `json:"name"`
+	Os                   *string           `json:"os,omitempty"`
+	Status               EnvironmentStatus `json:"status"`
+	StatusMessage        *string           `json:"statusMessage,omitempty"`
 }
 
 // EnvironmentKind defines model for Environment.Kind.
@@ -439,6 +466,18 @@ type HealthCheck struct {
 
 // HealthStatus defines model for HealthStatus.
 type HealthStatus string
+
+// HostStats defines model for HostStats.
+type HostStats struct {
+	CpuPercent       float32   `json:"cpuPercent"`
+	DiskTotalBytes   int64     `json:"diskTotalBytes"`
+	DiskUsedBytes    int64     `json:"diskUsedBytes"`
+	Load1            float32   `json:"load1"`
+	MemoryTotalBytes int64     `json:"memoryTotalBytes"`
+	MemoryUsedBytes  int64     `json:"memoryUsedBytes"`
+	SampledAt        time.Time `json:"sampledAt"`
+	UptimeSeconds    int64     `json:"uptimeSeconds"`
+}
 
 // LoginRequest defines model for LoginRequest.
 type LoginRequest struct {
@@ -518,6 +557,25 @@ type SystemInfo struct {
 // SystemInfoDatabase defines model for SystemInfo.Database.
 type SystemInfoDatabase string
 
+// TerminalSession defines model for TerminalSession.
+type TerminalSession struct {
+	Command       string     `json:"command"`
+	ContainerId   string     `json:"containerId"`
+	ContainerName string     `json:"containerName"`
+	EndedAt       *time.Time `json:"endedAt,omitempty"`
+	EnvironmentId string     `json:"environmentId"`
+	ExitCode      *int       `json:"exitCode,omitempty"`
+	HasRecording  bool       `json:"hasRecording"`
+	Id            string     `json:"id"`
+	StartedAt     time.Time  `json:"startedAt"`
+	Username      string     `json:"username"`
+}
+
+// UpdateEnvironmentRequest defines model for UpdateEnvironmentRequest.
+type UpdateEnvironmentRequest struct {
+	Name *string `json:"name,omitempty"`
+}
+
 // UpdateUserRequest defines model for UpdateUserRequest.
 type UpdateUserRequest struct {
 	Disabled    *bool   `json:"disabled,omitempty"`
@@ -592,6 +650,11 @@ type GetContainerLogsParams struct {
 	Timestamps *bool   `form:"timestamps,omitempty" json:"timestamps,omitempty"`
 }
 
+// ListTerminalSessionsParams defines parameters for ListTerminalSessions.
+type ListTerminalSessionsParams struct {
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = LoginRequest
 
@@ -600,6 +663,12 @@ type ChangeOwnPasswordJSONRequestBody = ChangePasswordRequest
 
 // SetupJSONRequestBody defines body for Setup for application/json ContentType.
 type SetupJSONRequestBody = SetupRequest
+
+// CreateEnvironmentJSONRequestBody defines body for CreateEnvironment for application/json ContentType.
+type CreateEnvironmentJSONRequestBody = CreateEnvironmentRequest
+
+// UpdateEnvironmentJSONRequestBody defines body for UpdateEnvironment for application/json ContentType.
+type UpdateEnvironmentJSONRequestBody = UpdateEnvironmentRequest
 
 // ContainerActionJSONRequestBody defines body for ContainerAction for application/json ContentType.
 type ContainerActionJSONRequestBody = ContainerActionRequest
@@ -645,9 +714,18 @@ type ServerInterface interface {
 	// ListEnvironments Docker hosts with their current status
 	// (GET /environments)
 	ListEnvironments(w http.ResponseWriter, r *http.Request)
+	// CreateEnvironment Add a remote host (agent); enroll it afterwards
+	// (POST /environments)
+	CreateEnvironment(w http.ResponseWriter, r *http.Request)
+	// DeleteEnvironment Remove a remote host and revoke its agent certificate
+	// (DELETE /environments/{envId})
+	DeleteEnvironment(w http.ResponseWriter, r *http.Request, envId EnvId)
 	// GetEnvironment One Docker host
 	// (GET /environments/{envId})
 	GetEnvironment(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// UpdateEnvironment Rename a host
+	// (PATCH /environments/{envId})
+	UpdateEnvironment(w http.ResponseWriter, r *http.Request, envId EnvId)
 	// ListContainers Containers on a host
 	// (GET /environments/{envId}/containers)
 	ListContainers(w http.ResponseWriter, r *http.Request, envId EnvId, params ListContainersParams)
@@ -663,12 +741,24 @@ type ServerInterface interface {
 	// GetContainerLogs Download container logs as plain text
 	// (GET /environments/{envId}/containers/{containerId}/logs)
 	GetContainerLogs(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params GetContainerLogsParams)
+	// CreateEnrollment Issue a one-time enrollment token (valid 15 minutes)
+	// (POST /environments/{envId}/enrollment)
+	CreateEnrollment(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// GetHostStats CPU, memory, disk and load of the host
+	// (GET /environments/{envId}/stats)
+	GetHostStats(w http.ResponseWriter, r *http.Request, envId EnvId)
 	// GetSystemHealth Health of the server and its dependencies
 	// (GET /system/health)
 	GetSystemHealth(w http.ResponseWriter, r *http.Request)
 	// GetSystemInfo Server version and runtime information
 	// (GET /system/info)
 	GetSystemInfo(w http.ResponseWriter, r *http.Request)
+	// ListTerminalSessions Recent interactive terminal sessions
+	// (GET /terminal-sessions)
+	ListTerminalSessions(w http.ResponseWriter, r *http.Request, params ListTerminalSessionsParams)
+	// GetTerminalRecording Download an asciicast v2 recording
+	// (GET /terminal-sessions/{sessionId}/recording)
+	GetTerminalRecording(w http.ResponseWriter, r *http.Request, sessionId string)
 	// ListUsers All local users
 	// (GET /users)
 	ListUsers(w http.ResponseWriter, r *http.Request)
@@ -755,9 +845,27 @@ func (_ Unimplemented) ListEnvironments(w http.ResponseWriter, r *http.Request) 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// CreateEnvironment Add a remote host (agent); enroll it afterwards
+// (POST /environments)
+func (_ Unimplemented) CreateEnvironment(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteEnvironment Remove a remote host and revoke its agent certificate
+// (DELETE /environments/{envId})
+func (_ Unimplemented) DeleteEnvironment(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetEnvironment One Docker host
 // (GET /environments/{envId})
 func (_ Unimplemented) GetEnvironment(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateEnvironment Rename a host
+// (PATCH /environments/{envId})
+func (_ Unimplemented) UpdateEnvironment(w http.ResponseWriter, r *http.Request, envId EnvId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -791,6 +899,18 @@ func (_ Unimplemented) GetContainerLogs(w http.ResponseWriter, r *http.Request, 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// CreateEnrollment Issue a one-time enrollment token (valid 15 minutes)
+// (POST /environments/{envId}/enrollment)
+func (_ Unimplemented) CreateEnrollment(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetHostStats CPU, memory, disk and load of the host
+// (GET /environments/{envId}/stats)
+func (_ Unimplemented) GetHostStats(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetSystemHealth Health of the server and its dependencies
 // (GET /system/health)
 func (_ Unimplemented) GetSystemHealth(w http.ResponseWriter, r *http.Request) {
@@ -800,6 +920,18 @@ func (_ Unimplemented) GetSystemHealth(w http.ResponseWriter, r *http.Request) {
 // GetSystemInfo Server version and runtime information
 // (GET /system/info)
 func (_ Unimplemented) GetSystemInfo(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListTerminalSessions Recent interactive terminal sessions
+// (GET /terminal-sessions)
+func (_ Unimplemented) ListTerminalSessions(w http.ResponseWriter, r *http.Request, params ListTerminalSessionsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetTerminalRecording Download an asciicast v2 recording
+// (GET /terminal-sessions/{sessionId}/recording)
+func (_ Unimplemented) GetTerminalRecording(w http.ResponseWriter, r *http.Request, sessionId string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1066,6 +1198,46 @@ func (siw *ServerInterfaceWrapper) ListEnvironments(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// CreateEnvironment operation middleware
+func (siw *ServerInterfaceWrapper) CreateEnvironment(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateEnvironment(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteEnvironment operation middleware
+func (siw *ServerInterfaceWrapper) DeleteEnvironment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteEnvironment(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetEnvironment operation middleware
 func (siw *ServerInterfaceWrapper) GetEnvironment(w http.ResponseWriter, r *http.Request) {
 
@@ -1083,6 +1255,32 @@ func (siw *ServerInterfaceWrapper) GetEnvironment(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetEnvironment(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateEnvironment operation middleware
+func (siw *ServerInterfaceWrapper) UpdateEnvironment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateEnvironment(w, r, envId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1354,6 +1552,58 @@ func (siw *ServerInterfaceWrapper) GetContainerLogs(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// CreateEnrollment operation middleware
+func (siw *ServerInterfaceWrapper) CreateEnrollment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateEnrollment(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetHostStats operation middleware
+func (siw *ServerInterfaceWrapper) GetHostStats(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHostStats(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSystemHealth operation middleware
 func (siw *ServerInterfaceWrapper) GetSystemHealth(w http.ResponseWriter, r *http.Request) {
 
@@ -1373,6 +1623,65 @@ func (siw *ServerInterfaceWrapper) GetSystemInfo(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetSystemInfo(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListTerminalSessions operation middleware
+func (siw *ServerInterfaceWrapper) ListTerminalSessions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListTerminalSessionsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTerminalSessions(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTerminalRecording operation middleware
+func (siw *ServerInterfaceWrapper) GetTerminalRecording(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "sessionId" -------------
+	var sessionId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "sessionId", chi.URLParam(r, "sessionId"), &sessionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sessionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTerminalRecording(w, r, sessionId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1651,7 +1960,28 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/environments", wrapper.ListEnvironments)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments", wrapper.CreateEnvironment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/environments/{envId}", wrapper.DeleteEnvironment)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/environments/{envId}", wrapper.GetEnvironment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/environments/{envId}", wrapper.UpdateEnvironment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/enrollment", wrapper.CreateEnrollment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/stats", wrapper.GetHostStats)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/terminal-sessions", wrapper.ListTerminalSessions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/terminal-sessions/{sessionId}/recording", wrapper.GetTerminalRecording)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/environments/{envId}/containers", wrapper.ListContainers)
@@ -1898,6 +2228,44 @@ func (response ListEnvironments200JSONResponse) VisitListEnvironmentsResponse(w 
 	return err
 }
 
+type CreateEnvironmentRequestObject struct {
+	Body *CreateEnvironmentJSONRequestBody
+}
+
+type CreateEnvironmentResponseObject interface {
+	VisitCreateEnvironmentResponse(w http.ResponseWriter) error
+}
+
+type CreateEnvironment201JSONResponse Environment
+
+func (response CreateEnvironment201JSONResponse) VisitCreateEnvironmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteEnvironmentRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type DeleteEnvironmentResponseObject interface {
+	VisitDeleteEnvironmentResponse(w http.ResponseWriter) error
+}
+
+type DeleteEnvironment204Response struct {
+}
+
+func (response DeleteEnvironment204Response) VisitDeleteEnvironmentResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
 type GetEnvironmentRequestObject struct {
 	EnvId EnvId `json:"envId"`
 }
@@ -1909,6 +2277,29 @@ type GetEnvironmentResponseObject interface {
 type GetEnvironment200JSONResponse Environment
 
 func (response GetEnvironment200JSONResponse) VisitGetEnvironmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEnvironmentRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *UpdateEnvironmentJSONRequestBody
+}
+
+type UpdateEnvironmentResponseObject interface {
+	VisitUpdateEnvironmentResponse(w http.ResponseWriter) error
+}
+
+type UpdateEnvironment200JSONResponse Environment
+
+func (response UpdateEnvironment200JSONResponse) VisitUpdateEnvironmentResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -2024,6 +2415,50 @@ func (response GetContainerLogs200TextResponse) VisitGetContainerLogsResponse(w 
 	return err
 }
 
+type CreateEnrollmentRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type CreateEnrollmentResponseObject interface {
+	VisitCreateEnrollmentResponse(w http.ResponseWriter) error
+}
+
+type CreateEnrollment201JSONResponse Enrollment
+
+func (response CreateEnrollment201JSONResponse) VisitCreateEnrollmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHostStatsRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type GetHostStatsResponseObject interface {
+	VisitGetHostStatsResponse(w http.ResponseWriter) error
+}
+
+type GetHostStats200JSONResponse HostStats
+
+func (response GetHostStats200JSONResponse) VisitGetHostStatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSystemHealthRequestObject struct {
 }
 
@@ -2094,6 +2529,56 @@ func (response GetSystemInfodefaultJSONResponse) VisitGetSystemInfoResponse(w ht
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(response.StatusCode)
 	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTerminalSessionsRequestObject struct {
+	Params ListTerminalSessionsParams
+}
+
+type ListTerminalSessionsResponseObject interface {
+	VisitListTerminalSessionsResponse(w http.ResponseWriter) error
+}
+
+type ListTerminalSessions200JSONResponse []TerminalSession
+
+func (response ListTerminalSessions200JSONResponse) VisitListTerminalSessionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTerminalRecordingRequestObject struct {
+	SessionId string `json:"sessionId"`
+}
+
+type GetTerminalRecordingResponseObject interface {
+	VisitGetTerminalRecordingResponse(w http.ResponseWriter) error
+}
+
+type GetTerminalRecording200ApplicationxAsciicastResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetTerminalRecording200ApplicationxAsciicastResponse) VisitGetTerminalRecordingResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/x-asciicast")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
 	return err
 }
 
@@ -2236,9 +2721,18 @@ type StrictServerInterface interface {
 	// ListEnvironments Docker hosts with their current status
 	// (GET /environments)
 	ListEnvironments(ctx context.Context, request ListEnvironmentsRequestObject) (ListEnvironmentsResponseObject, error)
+	// CreateEnvironment Add a remote host (agent); enroll it afterwards
+	// (POST /environments)
+	CreateEnvironment(ctx context.Context, request CreateEnvironmentRequestObject) (CreateEnvironmentResponseObject, error)
+	// DeleteEnvironment Remove a remote host and revoke its agent certificate
+	// (DELETE /environments/{envId})
+	DeleteEnvironment(ctx context.Context, request DeleteEnvironmentRequestObject) (DeleteEnvironmentResponseObject, error)
 	// GetEnvironment One Docker host
 	// (GET /environments/{envId})
 	GetEnvironment(ctx context.Context, request GetEnvironmentRequestObject) (GetEnvironmentResponseObject, error)
+	// UpdateEnvironment Rename a host
+	// (PATCH /environments/{envId})
+	UpdateEnvironment(ctx context.Context, request UpdateEnvironmentRequestObject) (UpdateEnvironmentResponseObject, error)
 	// ListContainers Containers on a host
 	// (GET /environments/{envId}/containers)
 	ListContainers(ctx context.Context, request ListContainersRequestObject) (ListContainersResponseObject, error)
@@ -2254,12 +2748,24 @@ type StrictServerInterface interface {
 	// GetContainerLogs Download container logs as plain text
 	// (GET /environments/{envId}/containers/{containerId}/logs)
 	GetContainerLogs(ctx context.Context, request GetContainerLogsRequestObject) (GetContainerLogsResponseObject, error)
+	// CreateEnrollment Issue a one-time enrollment token (valid 15 minutes)
+	// (POST /environments/{envId}/enrollment)
+	CreateEnrollment(ctx context.Context, request CreateEnrollmentRequestObject) (CreateEnrollmentResponseObject, error)
+	// GetHostStats CPU, memory, disk and load of the host
+	// (GET /environments/{envId}/stats)
+	GetHostStats(ctx context.Context, request GetHostStatsRequestObject) (GetHostStatsResponseObject, error)
 	// GetSystemHealth Health of the server and its dependencies
 	// (GET /system/health)
 	GetSystemHealth(ctx context.Context, request GetSystemHealthRequestObject) (GetSystemHealthResponseObject, error)
 	// GetSystemInfo Server version and runtime information
 	// (GET /system/info)
 	GetSystemInfo(ctx context.Context, request GetSystemInfoRequestObject) (GetSystemInfoResponseObject, error)
+	// ListTerminalSessions Recent interactive terminal sessions
+	// (GET /terminal-sessions)
+	ListTerminalSessions(ctx context.Context, request ListTerminalSessionsRequestObject) (ListTerminalSessionsResponseObject, error)
+	// GetTerminalRecording Download an asciicast v2 recording
+	// (GET /terminal-sessions/{sessionId}/recording)
+	GetTerminalRecording(ctx context.Context, request GetTerminalRecordingRequestObject) (GetTerminalRecordingResponseObject, error)
 	// ListUsers All local users
 	// (GET /users)
 	ListUsers(ctx context.Context, request ListUsersRequestObject) (ListUsersResponseObject, error)
@@ -2608,6 +3114,63 @@ func (sh *strictHandler) ListEnvironments(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// CreateEnvironment operation middleware
+func (sh *strictHandler) CreateEnvironment(w http.ResponseWriter, r *http.Request) {
+	var request CreateEnvironmentRequestObject
+
+	var body CreateEnvironmentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateEnvironment(ctx, request.(CreateEnvironmentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateEnvironment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateEnvironmentResponseObject); ok {
+		if err := validResponse.VisitCreateEnvironmentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteEnvironment operation middleware
+func (sh *strictHandler) DeleteEnvironment(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request DeleteEnvironmentRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteEnvironment(ctx, request.(DeleteEnvironmentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteEnvironment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteEnvironmentResponseObject); ok {
+		if err := validResponse.VisitDeleteEnvironmentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetEnvironment operation middleware
 func (sh *strictHandler) GetEnvironment(w http.ResponseWriter, r *http.Request, envId EnvId) {
 	var request GetEnvironmentRequestObject
@@ -2627,6 +3190,39 @@ func (sh *strictHandler) GetEnvironment(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetEnvironmentResponseObject); ok {
 		if err := validResponse.VisitGetEnvironmentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateEnvironment operation middleware
+func (sh *strictHandler) UpdateEnvironment(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request UpdateEnvironmentRequestObject
+
+	request.EnvId = envId
+
+	var body UpdateEnvironmentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateEnvironment(ctx, request.(UpdateEnvironmentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateEnvironment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateEnvironmentResponseObject); ok {
+		if err := validResponse.VisitUpdateEnvironmentResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -2782,6 +3378,58 @@ func (sh *strictHandler) GetContainerLogs(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// CreateEnrollment operation middleware
+func (sh *strictHandler) CreateEnrollment(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request CreateEnrollmentRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateEnrollment(ctx, request.(CreateEnrollmentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateEnrollment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateEnrollmentResponseObject); ok {
+		if err := validResponse.VisitCreateEnrollmentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetHostStats operation middleware
+func (sh *strictHandler) GetHostStats(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request GetHostStatsRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetHostStats(ctx, request.(GetHostStatsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetHostStats")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetHostStatsResponseObject); ok {
+		if err := validResponse.VisitGetHostStatsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetSystemHealth operation middleware
 func (sh *strictHandler) GetSystemHealth(w http.ResponseWriter, r *http.Request) {
 	var request GetSystemHealthRequestObject
@@ -2823,6 +3471,58 @@ func (sh *strictHandler) GetSystemInfo(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetSystemInfoResponseObject); ok {
 		if err := validResponse.VisitGetSystemInfoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListTerminalSessions operation middleware
+func (sh *strictHandler) ListTerminalSessions(w http.ResponseWriter, r *http.Request, params ListTerminalSessionsParams) {
+	var request ListTerminalSessionsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListTerminalSessions(ctx, request.(ListTerminalSessionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListTerminalSessions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListTerminalSessionsResponseObject); ok {
+		if err := validResponse.VisitListTerminalSessionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTerminalRecording operation middleware
+func (sh *strictHandler) GetTerminalRecording(w http.ResponseWriter, r *http.Request, sessionId string) {
+	var request GetTerminalRecordingRequestObject
+
+	request.SessionId = sessionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetTerminalRecording(ctx, request.(GetTerminalRecordingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTerminalRecording")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTerminalRecordingResponseObject); ok {
+		if err := validResponse.VisitGetTerminalRecordingResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
