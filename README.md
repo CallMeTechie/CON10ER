@@ -21,7 +21,7 @@ vom Homelab bis zur professionellen Umgebung.
 
 ## Technik
 
-Go (Server und Agent) · SvelteKit 2 / Svelte 5 · SQLite oder PostgreSQL · OpenAPI 3.1
+Go (Server und Agent) · SvelteKit 3 / Svelte 5 · Tailwind 4 · SQLite oder PostgreSQL · OpenAPI
 
 ## Dokumentation
 
@@ -30,4 +30,42 @@ Go (Server und Agent) · SvelteKit 2 / Svelte 5 · SQLite oder PostgreSQL · Ope
 
 ## Status
 
-Konzeptphase – noch kein lauffähiger Code.
+Meilenstein **M0 (Fundament)**: Server mit Datenbank, Migrationen, Healthchecks, API-Grundgerüst und Weboberfläche.
+Funktionen zur Docker-Verwaltung folgen ab M1 – siehe [Roadmap](docs/konzept.md#12-roadmap-meilensteine).
+
+## Entwicklung
+
+Voraussetzungen: Go (Version aus `go.mod`, wird automatisch geladen), Node.js 22, `make`.
+
+```bash
+make web-deps   # einmalig: npm-Abhängigkeiten der Weboberfläche
+make web        # Weboberfläche bauen und in das Go-Binary einbetten
+make run        # Server starten: http://localhost:8080
+```
+
+Für die Arbeit an der Oberfläche mit Hot-Reload in einem zweiten Terminal `make dev-web` (Vite, leitet `/api` an `localhost:8080` weiter).
+
+| Befehl | Zweck |
+|---|---|
+| `make test` | Go-Tests (PostgreSQL-Test nur mit `CON10ER_TEST_POSTGRES_DSN`) |
+| `make lint` | `go vet`, golangci-lint, Prettier und svelte-check |
+| `make generate` | Go-Server-Code und TypeScript-Typen aus `api/openapi.yaml` erzeugen |
+| `make build` | `bin/con10er-server` und `bin/con10er-agent` bauen |
+| `make docker` | Container-Image bauen |
+
+### Konfiguration (Umgebungsvariablen)
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `CON10ER_LISTEN` | `:8080` | Adresse des HTTP-Servers |
+| `CON10ER_DATA_DIR` | `./data` (Image: `/data`) | Datenverzeichnis |
+| `CON10ER_DB_DRIVER` | `sqlite` | `sqlite` oder `postgres` |
+| `CON10ER_DB_DSN` | `<DATA_DIR>/con10er.db` | Verbindung; bei PostgreSQL Pflicht, z. B. `postgres://user:pass@host/db` |
+| `CON10ER_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
+| `CON10ER_LOG_FORMAT` | `json` | `json` oder `text` |
+
+### Endpunkte
+
+- `GET /healthz`: Prozess lebt
+- `GET /readyz`: Datenbank erreichbar
+- `GET /api/v1/system/info`, `GET /api/v1/system/health`: siehe [`api/openapi.yaml`](api/openapi.yaml)

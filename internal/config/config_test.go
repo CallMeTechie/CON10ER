@@ -1,0 +1,66 @@
+package config
+
+import (
+	"log/slog"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func env(m map[string]string) func(string) string {
+	return func(k string) string { return m[k] }
+}
+
+func TestDefaults(t *testing.T) {
+	c, err := loadServer(env(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.ListenAddr != ":8080" || c.DBDriver != DriverSQLite || c.LogFormat != "json" || c.LogLevel != slog.LevelInfo {
+		t.Fatalf("unexpected defaults: %+v", c)
+	}
+	if want := filepath.Join("data", "con10er.db"); c.DBDSN != want {
+		t.Fatalf("DBDSN = %q, want %q", c.DBDSN, want)
+	}
+}
+
+func TestOverrides(t *testing.T) {
+	c, err := loadServer(env(map[string]string{
+		"CON10ER_LISTEN":     "127.0.0.1:9000",
+		"CON10ER_DATA_DIR":   "/srv/c10",
+		"CON10ER_DB_DRIVER":  "Postgres",
+		"CON10ER_DB_DSN":     "postgres://u:p@db/c10",
+		"CON10ER_LOG_LEVEL":  "debug",
+		"CON10ER_LOG_FORMAT": "text",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.ListenAddr != "127.0.0.1:9000" || c.DBDriver != DriverPostgres || c.DBDSN != "postgres://u:p@db/c10" ||
+		c.LogLevel != slog.LevelDebug || c.LogFormat != "text" || c.DataDir != "/srv/c10" {
+		t.Fatalf("unexpected config: %+v", c)
+	}
+}
+
+func TestInvalid(t *testing.T) {
+	_, err := loadServer(env(map[string]string{
+		"CON10ER_DB_DRIVER":  "mysql",
+		"CON10ER_LOG_LEVEL":  "loud",
+		"CON10ER_LOG_FORMAT": "xml",
+	}))
+	if err == nil {
+		t.Fatal("expected error")
+	}
+	for _, want := range []string{"CON10ER_DB_DRIVER", "CON10ER_LOG_LEVEL", "CON10ER_LOG_FORMAT"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q does not mention %s", err, want)
+		}
+	}
+}
+
+func TestPostgresRequiresDSN(t *testing.T) {
+	_, err := loadServer(env(map[string]string{"CON10ER_DB_DRIVER": "postgres"}))
+	if err == nil || !strings.Contains(err.Error(), "CON10ER_DB_DSN") {
+		t.Fatalf("expected DSN error, got %v", err)
+	}
+}

@@ -1,0 +1,110 @@
+openapi: 3.0.3
+info:
+  title: CON10ER API
+  version: 0.1.0
+  description: |
+    API of the CON10ER server. Everything the web interface can do is available here.
+servers:
+  - url: /api/v1
+tags:
+  - name: system
+    description: Server status and metadata
+paths:
+  /system/info:
+    get:
+      operationId: getSystemInfo
+      tags: [system]
+      summary: Server version and runtime information
+      responses:
+        "200":
+          description: Server information
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemInfo"
+        default:
+          $ref: "#/components/responses/Error"
+  /system/health:
+    get:
+      operationId: getSystemHealth
+      tags: [system]
+      summary: Health of the server and its dependencies
+      responses:
+        "200":
+          description: All checks passed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "503":
+          description: At least one check failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+components:
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    SystemInfo:
+      type: object
+      required: [name, version, commit, buildDate, goVersion, database, startedAt]
+      properties:
+        name:
+          type: string
+          example: CON10ER
+        version:
+          type: string
+          example: 0.1.0
+        commit:
+          type: string
+        buildDate:
+          type: string
+        goVersion:
+          type: string
+        database:
+          type: string
+          enum: [sqlite, postgres]
+        startedAt:
+          type: string
+          format: date-time
+    Health:
+      type: object
+      required: [status, checks]
+      properties:
+        status:
+          $ref: "#/components/schemas/HealthStatus"
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/HealthCheck"
+    HealthStatus:
+      type: string
+      enum: [ok, error]
+    HealthCheck:
+      type: object
+      required: [name, status]
+      properties:
+        name:
+          type: string
+          example: database
+        status:
+          $ref: "#/components/schemas/HealthStatus"
+        message:
+          type: string
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: not_found
+        message:
+          type: string
+        requestId:
+          type: string

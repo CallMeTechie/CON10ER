@@ -1,0 +1,14 @@
+{
+	"name": "CON10ER",
+	"short_name": "CON10ER",
+	"description": "Container management, simplified.",
+	"start_url": "/",
+	"display": "standalone",
+	"background_color": "#101828",
+	"theme_color": "#101828",
+	"icons": [
+		{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+		{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+		{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+	]
+}

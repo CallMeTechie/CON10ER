@@ -16,7 +16,7 @@ Schwachstellen-Scans, Backups, Zeitpläne – abgesichert durch ein **feingranul
 
 1. **Agent statt offenem Docker-Socket.** Entfernte Hosts verbinden sich *ausgehend* per mTLS zum Server.
    Kein Docker-TCP-Port, keine eingehenden Firewall-Regeln auf den Hosts.
-2. **API-first.** Alles, was die Oberfläche kann, kann auch die API (OpenAPI 3.1 als Quelle der Wahrheit).
+2. **API-first.** Alles, was die Oberfläche kann, kann auch die API (OpenAPI 3.0 als Quelle der Wahrheit; 3.1 sobald `oapi-codegen` es vollständig unterstützt).
 3. **Sicher ab Werk.** Deny-by-default-RBAC, Secrets verschlüsselt, jede ändernde Aktion im Audit-Log.
 4. **Ein Binary pro Rolle.** `con10er-server` (inkl. eingebetteter Oberfläche) und `con10er-agent`. Keine Laufzeit-Abhängigkeiten außer Docker.
 5. **Klein starten, sauber erweitern.** Module mit klaren Schnittstellen; jedes Modul einzeln lieferbar.
@@ -76,7 +76,7 @@ flowchart LR
 | **con10er-server** | API, Auth, RBAC, Datenbank, Scheduler, Git-Sync, Webhooks, Audit, Benachrichtigungen. Liefert die Oberfläche als eingebettete statische Dateien aus (`embed.FS`). |
 | **con10er-agent** | Läuft auf jedem Docker-Host (als Container mit Socket-Mount oder als systemd-Dienst). Führt Docker-, Compose-, Datei-, Scan- und Backup-Operationen lokal aus. Baut die Verbindung zum Server selbst auf. |
 | **Lokaler Modus** | Für Einzel-Installationen enthält der Server einen eingebauten Agenten, der direkt auf `/var/run/docker.sock` geht. Gleicher Code-Pfad wie der Remote-Agent. |
-| **Web-UI** | SvelteKit 2 + Svelte 5, `adapter-static` (SPA), Tailwind 4, xterm.js, CodeMirror 6. Typisierter API-Client aus OpenAPI generiert. |
+| **Web-UI** | SvelteKit 3 + Svelte 5, `adapter-static` (SPA), Tailwind 4, xterm.js, CodeMirror 6. Typisierter API-Client aus OpenAPI generiert. |
 
 ### 2.2 Verbindungsarten zu Hosts
 
@@ -93,13 +93,13 @@ flowchart LR
 | Bereich | Wahl | Begründung |
 |---|---|---|
 | HTTP-Router | `go-chi/chi` | Schlank, Standard-`net/http`-kompatibel |
-| API-Vertrag | OpenAPI 3.1 + `oapi-codegen` (strict server) | Ein Vertrag für Go-Server und TS-Client |
+| API-Vertrag | OpenAPI 3.0 + `oapi-codegen` (strict server) | Ein Vertrag für Go-Server und TS-Client |
 | WebSocket | `coder/websocket` | Kontext-fähig, sauberes Close-Handling |
 | Multiplexing Agent | `hashicorp/yamux` über WSS | Viele parallele Streams (Logs, Exec, Stats) über eine Verbindung |
 | Docker | `github.com/docker/docker/client` (Apache-2.0) | Offizielles SDK |
 | Compose | `compose-spec/compose-go` zum Parsen/Validieren, Ausführung über `docker compose` CLI auf dem Agenten | Volle Compose-Kompatibilität ohne Nachbau |
 | Datenbank | SQLite (`modernc.org/sqlite`, CGO-frei) als Standard, PostgreSQL optional | Einfache Installation, skalierbar wenn nötig |
-| DB-Zugriff | `sqlc` + `goose`-Migrationen, Dialekt-Unterschiede in getrennten Query-Ordnern | Typsicher, kein ORM-Overhead |
+| DB-Zugriff | `goose`-Migrationen (je Dialekt ein Ordner, seit M0); `sqlc` für typsichere Queries ab M1 | Typsicher, kein ORM-Overhead |
 | Scheduler | `robfig/cron/v3` + eigener Job-Runner mit DB-Queue | Persistente Jobs, Retries, Sperren |
 | Git | `go-git/go-git` (Fallback: `git` CLI für exotische Auth) | Kein Shell-Out im Normalfall |
 | Auth | `go-webauthn/webauthn`, `pquerna/otp`, `coreos/go-oidc` + `x/oauth2`, `go-ldap/ldap/v3`, `x/crypto/argon2` | Etablierte Bibliotheken |
@@ -108,9 +108,9 @@ flowchart LR
 
 ### Frontend
 
-SvelteKit 2, Svelte 5 (Runes), TypeScript, Tailwind 4, eigenes Komponenten-Set auf Basis von `bits-ui`,
+SvelteKit 3, Svelte 5 (Runes), TypeScript, Tailwind 4, eigenes Komponenten-Set auf Basis von `bits-ui`,
 `openapi-typescript` + `openapi-fetch` für den API-Client, xterm.js (Terminal), CodeMirror 6 (YAML/ENV-Editor),
-Paraglide für i18n (Start: Deutsch + Englisch).
+Paraglide für i18n (Start: Deutsch + Englisch, Einführung mit M1).
 Farben, Schriften (Montserrat für Überschriften, Inter für die Oberfläche) und Abstände kommen als Design-Tokens aus [brand.md](brand.md).
 
 ### Auslieferung

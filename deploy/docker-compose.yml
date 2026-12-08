@@ -1,0 +1,18 @@
+# Minimal single-host installation (milestone M0: web interface and API only).
+# The Docker socket and the stack directory are mounted from M1 on, see docs/konzept.md section 10.
+services:
+  con10er:
+    image: ghcr.io/callmetechie/con10er-server:latest
+    container_name: con10er
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - con10er_data:/data
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+
+volumes:
+  con10er_data:
