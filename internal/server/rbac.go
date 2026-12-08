@@ -18,7 +18,7 @@ import (
 var errBuiltinLocked = errStatus(http.StatusConflict, "builtin_locked", "Die Berechtigungen der Rolle Administrator können nicht geändert werden")
 
 func (h *handlers) ListPermissions(ctx context.Context, _ api.ListPermissionsRequestObject) (api.ListPermissionsResponseObject, error) {
-	if _, err := require(ctx, ""); err != nil {
+	if _, err := requireAccount(ctx); err != nil {
 		return nil, err
 	}
 	out := make(api.ListPermissions200JSONResponse, 0, len(auth.Catalog))
