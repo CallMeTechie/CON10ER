@@ -1,0 +1,51 @@
+import { m } from '#lib/i18n.ts';
+import type { Environment } from '#lib/api/client.ts';
+import type { Tone } from '#lib/containers.ts';
+
+export function envStatusTone(e: Pick<Environment, 'status'>): Tone {
+	switch (e.status) {
+		case 'online':
+			return 'ok';
+		case 'pending':
+			return 'info';
+		default:
+			return 'error';
+	}
+}
+
+export function envStatusLabel(e: Pick<Environment, 'status'>): string {
+	switch (e.status) {
+		case 'online':
+			return m.env_online();
+		case 'pending':
+			return m.env_pending();
+		default:
+			return m.env_offline();
+	}
+}
+
+export function envKindLabel(e: Pick<Environment, 'kind'>): string {
+	return e.kind === 'local' ? m.env_kind_local() : m.env_kind_agent();
+}
+
+/** Share of `used` in `total` as 0–100, or undefined when the total is unknown. */
+export function percentOf(used: number, total: number): number | undefined {
+	if (!(total > 0)) return undefined;
+	return Math.min(100, Math.max(0, (used / total) * 100));
+}
+
+/** Tone of a utilisation bar: warn from 80 %, error from 95 %. */
+export function usageTone(pct: number | undefined): Tone {
+	if (pct == null) return 'neutral';
+	if (pct >= 95) return 'error';
+	if (pct >= 80) return 'warn';
+	return 'ok';
+}
+
+/** Days until a certificate expires; negative when it has expired. */
+export function daysUntil(value: string | undefined | null): number | undefined {
+	if (!value) return undefined;
+	const t = new Date(value).getTime();
+	if (Number.isNaN(t)) return undefined;
+	return Math.floor((t - Date.now()) / 86_400_000);
+}
