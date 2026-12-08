@@ -56,6 +56,18 @@ func (h *handlers) streamLogs(w http.ResponseWriter, r *http.Request) {
 		tail = "200"
 	}
 	timestamps := r.URL.Query().Get("timestamps") == "true"
+	// since lets a reconnecting client continue without a gap (RFC 3339 or Unix seconds).
+	since := ""
+	if v := r.URL.Query().Get("since"); v != "" {
+		if t, err := time.Parse(time.RFC3339Nano, v); err == nil {
+			since = strconv.FormatFloat(float64(t.UnixNano())/1e9, 'f', 9, 64)
+		} else if _, err := strconv.ParseFloat(v, 64); err == nil {
+			since = v
+		}
+		if since != "" {
+			tail = "all"
+		}
+	}
 
 	// websocket.Accept rejects cross-origin requests (Origin must match Host).
 	conn, err := websocket.Accept(w, r, nil)
@@ -66,7 +78,7 @@ func (h *handlers) streamLogs(w http.ResponseWriter, r *http.Request) {
 	ctx = conn.CloseRead(ctx)
 
 	rc, err := c.ContainerLogs(ctx, insp.Container.ID, client.ContainerLogsOptions{
-		ShowStdout: true, ShowStderr: true, Follow: true, Tail: tail, Timestamps: timestamps,
+		ShowStdout: true, ShowStderr: true, Follow: true, Tail: tail, Timestamps: timestamps, Since: since,
 	})
 	if err != nil {
 		_ = conn.Close(websocket.StatusInternalError, "logs unavailable")

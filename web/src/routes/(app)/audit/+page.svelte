@@ -1,0 +1,286 @@
+<script lang="ts">
+	import { ChevronDown, ChevronRight, ShieldCheck } from '@lucide/svelte';
+	import Notice from '#lib/components/Notice.svelte';
+	import PageHeader from '#lib/components/PageHeader.svelte';
+	import Spinner from '#lib/components/Spinner.svelte';
+	import StatusChip from '#lib/components/StatusChip.svelte';
+	import {
+		api,
+		call,
+		errorMessage,
+		type AuditEvent,
+		type AuditVerification
+	} from '#lib/api/client.ts';
+	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
+	import type { Tone } from '#lib/containers.ts';
+	import { formatDateTime, formatNumber, m } from '#lib/i18n.ts';
+
+	useBreadcrumbs(() => [{ label: m.nav_audit() }]);
+
+	const PAGE_SIZE = 100;
+
+	let items = $state<AuditEvent[] | undefined>();
+	let nextBefore = $state<number | undefined>();
+	let failure = $state('');
+	let loadingMore = $state(false);
+	let actionFilter = $state('');
+	let actorFilter = $state('');
+	let applied = $state({ action: '', actor: '' });
+	let expanded = $state<Set<number>>(new Set());
+	let verifying = $state(false);
+	let verification = $state<AuditVerification | undefined>();
+	let verifyFailure = $state('');
+
+	async function fetchPage(before?: number) {
+		return call(
+			api.GET('/audit', {
+				params: {
+					query: {
+						limit: PAGE_SIZE,
+						before,
+						action: applied.action || undefined,
+						actor: applied.actor || undefined
+					}
+				}
+			})
+		);
+	}
+
+	async function reload() {
+		items = undefined;
+		failure = '';
+		expanded = new Set();
+		try {
+			const page = await fetchPage();
+			items = page.items;
+			nextBefore = page.nextBefore;
+		} catch (err) {
+			failure = errorMessage(err);
+			items = [];
+		}
+	}
+
+	async function more() {
+		if (nextBefore == null) return;
+		loadingMore = true;
+		try {
+			const page = await fetchPage(nextBefore);
+			items = [...(items ?? []), ...page.items];
+			nextBefore = page.nextBefore;
+		} catch (err) {
+			failure = errorMessage(err);
+		} finally {
+			loadingMore = false;
+		}
+	}
+
+	$effect(() => {
+		void applied;
+		void reload();
+	});
+
+	function applyFilters(e: SubmitEvent) {
+		e.preventDefault();
+		applied = { action: actionFilter.trim(), actor: actorFilter.trim() };
+	}
+
+	function resetFilters() {
+		actionFilter = '';
+		actorFilter = '';
+		applied = { action: '', actor: '' };
+	}
+
+	function toggle(seq: number) {
+		const next = new Set(expanded);
+		if (next.has(seq)) next.delete(seq);
+		else next.add(seq);
+		expanded = next;
+	}
+
+	async function verify() {
+		verifying = true;
+		verifyFailure = '';
+		verification = undefined;
+		try {
+			verification = await call(api.GET('/audit/verify'));
+		} catch (err) {
+			verifyFailure = errorMessage(err);
+		} finally {
+			verifying = false;
+		}
+	}
+
+	const outcome: Record<AuditEvent['outcome'], { tone: Tone; label: () => string }> = {
+		success: { tone: 'ok', label: m.audit_outcome_success },
+		failure: { tone: 'error', label: m.audit_outcome_failure },
+		denied: { tone: 'warn', label: m.audit_outcome_denied }
+	};
+
+	function actor(e: AuditEvent): string {
+		if (e.actorType === 'system') return e.actorName || m.audit_actor_system();
+		if (e.actorType === 'anonymous') return e.actorName || m.audit_actor_anonymous();
+		return e.actorName;
+	}
+
+	function resource(e: AuditEvent): string {
+		const name = e.resourceName || e.resourceId;
+		return name ? `${e.resourceType}: ${name}` : e.resourceType;
+	}
+
+	function details(e: AuditEvent): string {
+		const extra = {
+			id: e.id,
+			requestId: e.requestId,
+			sourceIp: e.sourceIp,
+			userAgent: e.userAgent,
+			environmentId: e.environmentId,
+			resourceId: e.resourceId,
+			details: e.details
+		};
+		return JSON.stringify(extra, null, 2);
+	}
+</script>
+
+<svelte:head><title>{m.nav_audit()} · CON10ER</title></svelte:head>
+
+<div class="flex flex-col gap-5">
+	<PageHeader title={m.nav_audit()} subtitle={m.audit_subtitle()}>
+		{#snippet actions()}
+			<button type="button" class="btn btn-secondary" disabled={verifying} onclick={verify}>
+				<ShieldCheck class="size-4" aria-hidden="true" />
+				{verifying ? m.audit_verifying() : m.audit_verify()}
+			</button>
+		{/snippet}
+	</PageHeader>
+
+	{#if verification}
+		{#if verification.ok}
+			<Notice kind="success" title={m.audit_verify_ok()}>
+				{m.audit_verify_checked({ count: formatNumber(verification.checked) })}
+			</Notice>
+		{:else}
+			<Notice kind="error" title={m.audit_verify_broken()}>
+				{#if verification.brokenAtSeq != null}
+					{m.audit_verify_broken_at({ seq: verification.brokenAtSeq })}
+				{/if}
+				{verification.message ?? ''}
+				{m.audit_verify_checked({ count: formatNumber(verification.checked) })}
+			</Notice>
+		{/if}
+	{:else if verifyFailure}
+		<Notice kind="error" title={m.audit_verify_failed()}>{verifyFailure}</Notice>
+	{/if}
+
+	<form class="flex flex-wrap items-end gap-3" onsubmit={applyFilters}>
+		<label class="flex flex-col gap-1.5 text-sm">
+			<span class="font-medium">{m.audit_filter_action()}</span>
+			<input
+				class="input w-56 font-mono"
+				placeholder={m.audit_filter_action_placeholder()}
+				bind:value={actionFilter}
+			/>
+		</label>
+		<label class="flex flex-col gap-1.5 text-sm">
+			<span class="font-medium">{m.audit_filter_actor()}</span>
+			<input class="input w-56" bind:value={actorFilter} />
+		</label>
+		<button type="submit" class="btn btn-primary">{m.common_apply_filter()}</button>
+		{#if applied.action || applied.actor}
+			<button type="button" class="btn btn-ghost" onclick={resetFilters}>
+				{m.common_reset_filter()}
+			</button>
+		{/if}
+	</form>
+
+	{#if failure}
+		<Notice kind="error" title={m.audit_load_failed()}>{failure}</Notice>
+	{/if}
+
+	<div class="card overflow-x-auto">
+		{#if !items}
+			<div class="p-6"><Spinner label={m.common_loading()} /></div>
+		{:else}
+			<table class="data-table min-w-[900px]">
+				<caption class="sr-only">{m.audit_table_caption()}</caption>
+				<thead>
+					<tr>
+						<th scope="col" class="w-10"><span class="sr-only">{m.audit_col_details()}</span></th>
+						<th scope="col">{m.audit_col_seq()}</th>
+						<th scope="col">{m.audit_col_time()}</th>
+						<th scope="col">{m.audit_col_actor()}</th>
+						<th scope="col">{m.audit_col_action()}</th>
+						<th scope="col">{m.audit_col_resource()}</th>
+						<th scope="col">{m.audit_col_outcome()}</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each items as e (e.seq)}
+						{@const open = expanded.has(e.seq)}
+						<tr>
+							<td>
+								<button
+									type="button"
+									class="btn-ghost grid size-7 place-items-center rounded-md"
+									aria-expanded={open}
+									aria-controls="audit-{e.seq}"
+									aria-label={m.audit_toggle_details({ seq: e.seq })}
+									onclick={() => toggle(e.seq)}
+								>
+									{#if open}
+										<ChevronDown class="size-4" aria-hidden="true" />
+									{:else}
+										<ChevronRight class="size-4" aria-hidden="true" />
+									{/if}
+								</button>
+							</td>
+							<td class="font-mono text-[13px] text-ink-muted tabular-nums">{e.seq}</td>
+							<td class="whitespace-nowrap">
+								<time datetime={e.at}>{formatDateTime(e.at)}</time>
+							</td>
+							<td>
+								{actor(e)}
+								{#if e.sourceIp}<span class="block text-xs text-ink-faint">{e.sourceIp}</span>{/if}
+							</td>
+							<td class="font-mono text-[13px]">{e.action}</td>
+							<td class="max-w-72 truncate" title={resource(e)}>{resource(e)}</td>
+							<td>
+								<StatusChip
+									small
+									tone={outcome[e.outcome].tone}
+									label={outcome[e.outcome].label()}
+								/>
+							</td>
+						</tr>
+						{#if open}
+							<tr id="audit-{e.seq}">
+								<td></td>
+								<td colspan="6" class="bg-page">
+									<pre
+										class="overflow-x-auto rounded-md bg-term p-3 font-mono text-xs leading-relaxed text-term-ink">{details(
+											e
+										)}</pre>
+								</td>
+							</tr>
+						{/if}
+					{:else}
+						<tr>
+							<td colspan="7" class="py-10 text-center text-ink-muted">{m.audit_empty()}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+			{#if nextBefore != null}
+				<div class="flex justify-center border-t border-line p-3">
+					<button
+						type="button"
+						class="btn btn-secondary btn-sm"
+						disabled={loadingMore}
+						onclick={more}
+					>
+						{loadingMore ? m.common_loading() : m.audit_load_more()}
+					</button>
+				</div>
+			{/if}
+		{/if}
+	</div>
+</div>

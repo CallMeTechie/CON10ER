@@ -1,0 +1,54 @@
+<script lang="ts">
+	import { page } from '$app/state';
+	import Sidebar from '#lib/components/Sidebar.svelte';
+	import Topbar from '#lib/components/Topbar.svelte';
+	import { m } from '#lib/i18n.ts';
+	import type { LayoutProps } from './$types';
+
+	let { children }: LayoutProps = $props();
+
+	let mobileNav = $state(false);
+	let drawer: HTMLDialogElement | undefined = $state();
+
+	$effect(() => {
+		if (!drawer) return;
+		if (mobileNav && !drawer.open) drawer.showModal();
+		if (!mobileNav && drawer.open) drawer.close();
+	});
+
+	// Close the mobile navigation after every navigation.
+	$effect(() => {
+		void page.url.pathname;
+		mobileNav = false;
+	});
+</script>
+
+<a
+	href="#main"
+	class="sr-only z-50 rounded-md bg-brand-blue px-3 py-2 text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+>
+	{m.skip_to_content()}
+</a>
+
+<div class="flex min-h-screen bg-page">
+	<aside class="sticky top-0 hidden h-screen w-62 shrink-0 md:block">
+		<Sidebar />
+	</aside>
+
+	<dialog
+		bind:this={drawer}
+		id="mobile-nav"
+		class="m-0 h-full max-h-none w-72 max-w-[85vw] bg-nav p-0 md:hidden"
+		aria-label={m.nav_main_label()}
+		onclose={() => (mobileNav = false)}
+	>
+		<Sidebar onnavigate={() => (mobileNav = false)} />
+	</dialog>
+
+	<div class="flex min-w-0 flex-1 flex-col">
+		<Topbar menuOpen={mobileNav} onmenu={() => (mobileNav = !mobileNav)} />
+		<main id="main" class="mx-auto w-full max-w-[1360px] flex-1 p-4 sm:p-6 lg:p-8" tabindex="-1">
+			{@render children()}
+		</main>
+	</div>
+</div>

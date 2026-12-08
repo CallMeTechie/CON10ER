@@ -1,0 +1,155 @@
+<script lang="ts">
+	import { Pencil, Trash2, UserPlus } from '@lucide/svelte';
+	import ConfirmDialog from './ConfirmDialog.svelte';
+	import Notice from './Notice.svelte';
+	import Spinner from './Spinner.svelte';
+	import StatusChip from './StatusChip.svelte';
+	import UserDialog from './UserDialog.svelte';
+	import { api, call, errorMessage, type User } from '#lib/api/client.ts';
+	import { session } from '#lib/session.svelte.ts';
+	import { toasts } from '#lib/toast.svelte.ts';
+	import { formatDateTime, formatRelative, m, roleLabel } from '#lib/i18n.ts';
+
+	let users = $state<User[] | undefined>();
+	let failure = $state('');
+	let dialogOpen = $state(false);
+	let editing = $state<User | undefined>();
+	let deleteOpen = $state(false);
+	let deleting = $state<User | undefined>();
+	let busy = $state(false);
+
+	async function load() {
+		try {
+			users = (await call(api.GET('/users'))).sort((a, b) => a.username.localeCompare(b.username));
+			failure = '';
+		} catch (err) {
+			failure = errorMessage(err);
+		}
+	}
+
+	$effect(() => {
+		void load();
+	});
+
+	function create() {
+		editing = undefined;
+		dialogOpen = true;
+	}
+
+	function edit(u: User) {
+		editing = u;
+		dialogOpen = true;
+	}
+
+	function askDelete(u: User) {
+		deleting = u;
+		deleteOpen = true;
+	}
+
+	async function confirmDelete() {
+		if (!deleting) return;
+		busy = true;
+		try {
+			await call(api.DELETE('/users/{userId}', { params: { path: { userId: deleting.id } } }));
+			toasts.success(m.users_deleted({ name: deleting.username }));
+			deleteOpen = false;
+			await load();
+		} catch (err) {
+			toasts.error(m.users_delete_failed({ name: deleting.username }), errorMessage(err));
+		} finally {
+			busy = false;
+		}
+	}
+</script>
+
+<div class="flex flex-col gap-4">
+	<div class="flex flex-wrap items-center justify-between gap-3">
+		<p class="text-sm text-ink-muted">{m.users_intro()}</p>
+		<button type="button" class="btn btn-primary" onclick={create}>
+			<UserPlus class="size-4" aria-hidden="true" />{m.users_create()}
+		</button>
+	</div>
+
+	{#if failure}<Notice kind="error" title={m.users_load_failed()}>{failure}</Notice>{/if}
+
+	<div class="card overflow-x-auto">
+		{#if !users}
+			<div class="p-6"><Spinner label={m.common_loading()} /></div>
+		{:else}
+			<table class="data-table min-w-[760px]">
+				<caption class="sr-only">{m.users_table_caption()}</caption>
+				<thead>
+					<tr>
+						<th scope="col">{m.field_username()}</th>
+						<th scope="col">{m.field_display_name()}</th>
+						<th scope="col">{m.field_role()}</th>
+						<th scope="col">{m.users_col_status()}</th>
+						<th scope="col">{m.users_col_last_login()}</th>
+						<th scope="col"><span class="sr-only">{m.col_actions()}</span></th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each users as u (u.id)}
+						{@const self = u.id === session.user?.id}
+						<tr>
+							<td class="font-medium">
+								{u.username}
+								{#if self}<span class="ml-1 text-xs text-ink-faint">{m.users_you()}</span>{/if}
+							</td>
+							<td>{u.displayName || '–'}</td>
+							<td>{roleLabel(u.role)}</td>
+							<td>
+								<StatusChip
+									small
+									tone={u.disabled ? 'neutral' : 'ok'}
+									label={u.disabled ? m.users_status_disabled() : m.users_status_active()}
+								/>
+							</td>
+							<td class="whitespace-nowrap text-ink-muted">
+								{#if u.lastLoginAt}
+									<time datetime={u.lastLoginAt} title={formatDateTime(u.lastLoginAt)}>
+										{formatRelative(u.lastLoginAt)}
+									</time>
+								{:else}
+									{m.users_never()}
+								{/if}
+							</td>
+							<td class="text-right whitespace-nowrap">
+								<button
+									type="button"
+									class="btn-ghost inline-grid size-8 place-items-center rounded-md"
+									aria-label={m.users_edit_label({ name: u.username })}
+									onclick={() => edit(u)}
+								>
+									<Pencil class="size-4" aria-hidden="true" />
+								</button>
+								<button
+									type="button"
+									class="btn-ghost inline-grid size-8 place-items-center rounded-md text-danger-ink disabled:opacity-40"
+									aria-label={m.users_delete_label({ name: u.username })}
+									title={self ? m.users_cannot_delete_self() : undefined}
+									disabled={self}
+									onclick={() => askDelete(u)}
+								>
+									<Trash2 class="size-4" aria-hidden="true" />
+								</button>
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		{/if}
+	</div>
+</div>
+
+<UserDialog bind:open={dialogOpen} user={editing} onsaved={load} />
+
+<ConfirmDialog
+	bind:open={deleteOpen}
+	title={m.users_delete_title({ name: deleting?.username ?? '' })}
+	description={m.users_delete_description()}
+	confirmLabel={m.common_delete()}
+	danger
+	{busy}
+	onconfirm={confirmDelete}
+/>

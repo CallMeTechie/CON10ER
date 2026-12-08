@@ -4,3 +4,5 @@ build
 package-lock.json
 src/lib/assets
 static
+src/lib/paraglide
+project.inlang/cache

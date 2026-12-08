@@ -1,6 +1,7 @@
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
+import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { defineConfig } from 'vite';
 
 // The web interface is a single-page app embedded into con10er-server.
@@ -9,6 +10,14 @@ const apiTarget = process.env.CON10ER_API_URL ?? 'http://localhost:8080';
 
 export default defineConfig({
 	plugins: [
+		// i18n: messages/{de,en}.json are compiled to typed functions in src/lib/paraglide.
+		// No URL routing: the locale comes from localStorage, then the browser language.
+		paraglideVitePlugin({
+			project: './project.inlang',
+			outdir: './src/lib/paraglide',
+			strategy: ['localStorage', 'preferredLanguage', 'baseLocale'],
+			emitTsDeclarations: true
+		}),
 		tailwindcss(),
 		sveltekit({
 			compilerOptions: {

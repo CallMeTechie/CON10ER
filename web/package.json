@@ -11,11 +11,12 @@
 		"dev": "vite dev",
 		"build": "vite build",
 		"preview": "vite preview",
-		"prepare": "svelte-kit sync || echo ''",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+		"prepare": "svelte-kit sync && npm run i18n || echo ''",
+		"check": "npm run i18n && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
 		"format": "prettier --write .",
 		"lint": "prettier --check .",
-		"generate:api": "openapi-typescript ../api/openapi.yaml -o src/lib/api/schema.d.ts && prettier --write src/lib/api/schema.d.ts"
+		"generate:api": "openapi-typescript ../api/openapi.yaml -o src/lib/api/schema.d.ts && prettier --write src/lib/api/schema.d.ts",
+		"i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy localStorage preferredLanguage baseLocale --silent"
 	},
 	"dependencies": {
 		"@fontsource/inter": "^5.3.1",
@@ -24,6 +25,8 @@
 		"openapi-fetch": "^0.17.0"
 	},
 	"devDependencies": {
+		"@inlang/paraglide-js": "^3.5.0",
+		"@inlang/plugin-message-format": "^4.6.3",
 		"@lucide/svelte": "^1.89.0",
 		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.5.2",
