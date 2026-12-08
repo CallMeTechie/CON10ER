@@ -64,3 +64,11 @@ export function envStatusReason(env: { statusCode?: string; statusMessage?: stri
 	}
 	return env.statusMessage ?? '';
 }
+
+/** Host selected via `?env=`, else the first online host, else the first one. */
+export function selectedEnvId(
+	environments: Environment[] | undefined,
+	param: string | null
+): string {
+	return param ?? (environments?.find((e) => e.status === 'online') ?? environments?.[0])?.id ?? '';
+}
