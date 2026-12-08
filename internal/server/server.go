@@ -17,6 +17,7 @@ import (
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/docker"
+	"github.com/callmetechie/con10er/internal/hoststats"
 	"github.com/callmetechie/con10er/internal/store"
 	"github.com/callmetechie/con10er/internal/version"
 )
@@ -44,6 +45,17 @@ type Options struct {
 	CookieSecure string
 	// TrustedProxies may set X-Forwarded-For and X-Forwarded-Proto.
 	TrustedProxies []netip.Prefix
+
+	// Hub serves agent connections (nil disables remote environments).
+	Hub *Hub
+	// PublicURL is how agents reach the server; shown in enrollment commands.
+	PublicURL string
+	// TerminalRecordingDir stores asciicast recordings ("" disables recording).
+	TerminalRecordingDir string
+	// LocalStats samples the server's own host for the local environment.
+	LocalStats *hoststats.Sampler
+	// AgentImage is the image shown in enrollment commands.
+	AgentImage string
 }
 
 // New returns the root HTTP handler.
@@ -70,11 +82,17 @@ func New(o Options) http.Handler {
 
 	h := &handlers{opts: o, log: o.Logger}
 	cop := http.NewCrossOriginProtection()
+	if o.Hub != nil {
+		r.Post("/agent/v1/enroll", o.Hub.HandleEnroll)
+		r.Get("/agent/v1/connect", o.Hub.HandleConnect)
+	}
 	r.Route("/api/v1", func(ar chi.Router) {
 		ar.Use(h.requestInfo)
 		ar.Use(h.authenticate)
 		ar.Use(func(next http.Handler) http.Handler { return cop.Handler(next) })
 		ar.Get("/environments/{envId}/containers/{containerId}/logs/stream", h.streamLogs)
+		ar.Get("/environments/{envId}/containers/{containerId}/stats/stream", h.streamStats)
+		ar.Get("/environments/{envId}/containers/{containerId}/exec", h.execTerminal)
 		ar.NotFound(func(w http.ResponseWriter, r *http.Request) {
 			writeError(w, r, http.StatusNotFound, "not_found", "no such API endpoint")
 		})

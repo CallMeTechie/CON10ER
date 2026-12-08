@@ -230,7 +230,8 @@ export interface paths {
 		/** Docker hosts with their current status */
 		get: operations['listEnvironments'];
 		put?: never;
-		post?: never;
+		/** Add a remote host (agent); enroll it afterwards */
+		post: operations['createEnvironment'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -241,11 +242,83 @@ export interface paths {
 		parameters: {
 			query?: never;
 			header?: never;
-			path?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
 			cookie?: never;
 		};
 		/** One Docker host */
 		get: operations['getEnvironment'];
+		put?: never;
+		post?: never;
+		/** Remove a remote host and revoke its agent certificate */
+		delete: operations['deleteEnvironment'];
+		options?: never;
+		head?: never;
+		/** Rename a host */
+		patch: operations['updateEnvironment'];
+		trace?: never;
+	};
+	'/environments/{envId}/enrollment': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Issue a one-time enrollment token (valid 15 minutes); replaces any earlier token */
+		post: operations['createEnrollment'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/stats': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** CPU, memory, disk and load of the host */
+		get: operations['getHostStats'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/terminal-sessions': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Recent interactive terminal sessions */
+		get: operations['listTerminalSessions'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/terminal-sessions/{sessionId}/recording': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Download an asciicast v2 recording */
+		get: operations['getTerminalRecording'];
 		put?: never;
 		post?: never;
 		delete?: never;
@@ -468,10 +541,24 @@ export interface components {
 			id: string;
 			name: string;
 			/** @enum {string} */
-			kind: 'local';
+			kind: 'local' | 'agent';
 			/** @enum {string} */
-			status: 'online' | 'offline';
+			status: 'online' | 'offline' | 'pending';
+			hostname?: string;
+			agentVersion?: string;
+			/** Format: date-time */
+			lastSeenAt?: string;
+			/** Format: date-time */
+			certificateExpiresAt?: string;
+			hostShellAvailable?: boolean;
+			/** @description Human-readable (German) reason; use statusCode for translations */
 			statusMessage?: string;
+			/**
+			 * @description Machine-readable reason for offline/pending
+			 * @enum {string}
+			 */
+			statusCode?:
+				'awaiting_enrollment' | 'agent_disconnected' | 'not_connected' | 'docker_unreachable';
 			dockerVersion?: string;
 			apiVersion?: string;
 			os?: string;
@@ -480,6 +567,51 @@ export interface components {
 			/** Format: int64 */
 			memoryBytes?: number;
 			containers?: components['schemas']['ContainerCounts'];
+		};
+		CreateEnvironmentRequest: {
+			name: string;
+		};
+		UpdateEnvironmentRequest: {
+			name?: string;
+		};
+		Enrollment: {
+			token: string;
+			/** Format: date-time */
+			expiresAt: string;
+			serverUrl: string;
+			caFingerprint: string;
+			/** @description docker run command that installs and enrolls the agent */
+			command: string;
+		};
+		HostStats: {
+			cpuPercent: number;
+			/** Format: int64 */
+			memoryTotalBytes: number;
+			/** Format: int64 */
+			memoryUsedBytes: number;
+			/** Format: int64 */
+			diskTotalBytes: number;
+			/** Format: int64 */
+			diskUsedBytes: number;
+			load1: number;
+			/** Format: int64 */
+			uptimeSeconds: number;
+			/** Format: date-time */
+			sampledAt: string;
+		};
+		TerminalSession: {
+			id: string;
+			username: string;
+			environmentId: string;
+			containerId: string;
+			containerName: string;
+			command: string;
+			/** Format: date-time */
+			startedAt: string;
+			/** Format: date-time */
+			endedAt?: string;
+			exitCode?: number;
+			hasRecording: boolean;
 		};
 		ContainerCounts: {
 			total: number;
@@ -976,6 +1108,30 @@ export interface operations {
 			};
 		};
 	};
+	createEnvironment: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateEnvironmentRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Environment'];
+				};
+			};
+		};
+	};
 	getEnvironment: {
 		parameters: {
 			query?: never;
@@ -994,6 +1150,140 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['Environment'];
+				};
+			};
+		};
+	};
+	deleteEnvironment: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	updateEnvironment: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['UpdateEnvironmentRequest'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Environment'];
+				};
+			};
+		};
+	};
+	createEnrollment: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Token and install command */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Enrollment'];
+				};
+			};
+		};
+	};
+	getHostStats: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Host statistics */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['HostStats'];
+				};
+			};
+		};
+	};
+	listTerminalSessions: {
+		parameters: {
+			query?: {
+				limit?: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Sessions */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TerminalSession'][];
+				};
+			};
+		};
+	};
+	getTerminalRecording: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				sessionId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Recording */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/x-asciicast': string;
 				};
 			};
 		};

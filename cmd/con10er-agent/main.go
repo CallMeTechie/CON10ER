@@ -1,14 +1,22 @@
 // Command con10er-agent runs on each Docker host and connects to the server.
 //
-// Milestone M0 only provides the skeleton; enrollment and the mTLS tunnel
-// follow in M2 (see docs/konzept.md, section 7).
+// It enrolls once with a one-time token (CON10ER_ENROLL_TOKEN), keeps its
+// client certificate in CON10ER_AGENT_DATA_DIR and then holds an outbound
+// tunnel to the server open. No port has to be opened on the host.
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
+	"log/slog"
 	"os"
+	"os/signal"
+	"strconv"
+	"strings"
+	"syscall"
 
+	"github.com/callmetechie/con10er/internal/agent"
 	"github.com/callmetechie/con10er/internal/logging"
 	"github.com/callmetechie/con10er/internal/version"
 )
@@ -21,8 +29,56 @@ func main() {
 		return
 	}
 
-	log := logging.New(os.Stderr, "json", nil)
-	log.Error("con10er-agent is not functional yet: the server connection arrives in milestone M2",
-		"version", version.Version)
-	os.Exit(2)
+	var level slog.Level
+	_ = level.UnmarshalText([]byte(env("CON10ER_LOG_LEVEL", "info")))
+	log := logging.New(os.Stderr, env("CON10ER_LOG_FORMAT", "json"), &level)
+	if err := run(log); err != nil {
+		log.Error("agent stopped", "error", err)
+		os.Exit(1)
+	}
+}
+
+func env(k, def string) string {
+	if v := strings.TrimSpace(os.Getenv(k)); v != "" {
+		return v
+	}
+	return def
+}
+
+func run(log *slog.Logger) error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	hostShell, _ := strconv.ParseBool(env("CON10ER_AGENT_HOST_SHELL", "false"))
+	cfg := agent.Config{
+		DataDir:    env("CON10ER_AGENT_DATA_DIR", "/var/lib/con10er-agent"),
+		DockerHost: env("CON10ER_DOCKER_HOST", "unix:///var/run/docker.sock"),
+		ProcDir:    env("CON10ER_PROC_DIR", "/proc"),
+		DiskPath:   env("CON10ER_DISK_PATH", "/"),
+		HostShell:  hostShell,
+		Logger:     log,
+	}
+	cfg.ServerURL = strings.TrimRight(env("CON10ER_SERVER_URL", agent.SavedServerURL(cfg.DataDir)), "/")
+	if cfg.ServerURL == "" {
+		return fmt.Errorf("CON10ER_SERVER_URL is required")
+	}
+
+	if !agent.Enrolled(cfg.DataDir) {
+		token := os.Getenv("CON10ER_ENROLL_TOKEN")
+		if token == "" {
+			return fmt.Errorf("not enrolled: set CON10ER_ENROLL_TOKEN (create one under Hosts in the web interface)")
+		}
+		envID, err := agent.Enroll(ctx, cfg, token, os.Getenv("CON10ER_CA_FINGERPRINT"))
+		if err != nil {
+			return fmt.Errorf("enrollment: %w", err)
+		}
+		log.Info("enrolled", "environment", envID, "server", cfg.ServerURL)
+	}
+
+	a, err := agent.New(cfg)
+	if err != nil {
+		return err
+	}
+	log.Info("con10er-agent starting", "version", version.Version, "server", cfg.ServerURL)
+	return a.Run(ctx)
 }

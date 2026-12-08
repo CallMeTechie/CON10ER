@@ -32,8 +32,9 @@ Go (Server und Agent) · SvelteKit 3 / Svelte 5 · Tailwind 4 · SQLite oder Pos
 
 ## Status
 
-Meilenstein **M1 (Erster Nutzen)**: lokale Benutzer mit Sitzungen und vier eingebauten Rollen, Audit-Log mit Hash-Kette,
-lokaler Docker-Host, Container-Liste und -Aktionen, Live-Logs. Weitere Meilensteine siehe [Roadmap](docs/konzept.md#12-roadmap-meilensteine).
+Meilenstein **M2 (Mehrere Hosts)**: zusätzlich zu M1 (Benutzer, Rollen, Audit-Log mit Hash-Kette, lokaler Docker-Host,
+Container-Aktionen, Live-Logs) lassen sich entfernte Docker-Hosts über `con10er-agent` anbinden. Dazu kommen Host- und
+Container-Statistiken sowie ein Web-Terminal in Containern mit Aufzeichnung. Weitere Meilensteine siehe [Roadmap](docs/konzept.md#12-roadmap-meilensteine).
 
 ### Schnellstart
 
@@ -43,6 +44,14 @@ docker logs con10er 2>&1 | grep setup_token
 ```
 
 Danach `http://localhost:8080` öffnen und mit dem Setup-Token den ersten Administrator anlegen.
+
+### Weiteren Host anbinden
+
+Unter **Hosts → Host hinzufügen** einen Namen vergeben. CON10ER zeigt dann einen `docker run`-Befehl mit einem
+Einmal-Token (15 Minuten gültig) und dem Fingerabdruck der internen CA. Diesen Befehl auf dem neuen Host ausführen:
+Der Agent baut eine ausgehende Verbindung zum Server auf (WebSocket, darin gegenseitig geprüftes TLS 1.3). Auf dem
+Host muss kein Port geöffnet werden. Der Server muss für den Agenten unter `CON10ER_PUBLIC_URL` erreichbar sein.
+Der Agent reicht nur freigegebene Teile der Docker-API durch; Swarm, Plugins, Secrets und Configs sind gesperrt.
 
 ## Entwicklung
 
@@ -80,6 +89,20 @@ Für die Arbeit an der Oberfläche mit Hot-Reload in einem zweiten Terminal `mak
 | `CON10ER_TRUSTED_PROXIES` | – | Kommagetrennte IPs/CIDRs von Reverse-Proxys, deren `X-Forwarded-For`/`-Proto` gelten |
 | `CON10ER_SESSION_IDLE` | `12h` | Sitzung endet nach dieser Zeit ohne Aktivität |
 | `CON10ER_SESSION_MAX_AGE` | `168h` | Sitzung endet spätestens nach dieser Zeit |
+| `CON10ER_AGENTS` | `true` | Entfernte Hosts über `con10er-agent` zulassen |
+| `CON10ER_PUBLIC_URL` | – | Adresse, unter der Agenten den Server erreichen (z. B. `https://con10er.example.com`); ohne Angabe aus der Anfrage abgeleitet |
+| `CON10ER_AGENT_IMAGE` | `ghcr.io/callmetechie/con10er-agent:latest` | Image im Registrierungsbefehl |
+| `CON10ER_TERMINAL_RECORDING` | `true` | Terminal-Sitzungen als asciicast unter `<DATA_DIR>/recordings` aufzeichnen |
+
+Agent (`con10er-agent`):
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `CON10ER_SERVER_URL` | – | Adresse des Servers (nach der Registrierung gespeichert) |
+| `CON10ER_ENROLL_TOKEN` | – | Einmal-Token, nur für die erste Registrierung |
+| `CON10ER_CA_FINGERPRINT` | – | Erwarteter Fingerabdruck der Server-CA (empfohlen) |
+| `CON10ER_AGENT_DATA_DIR` | `/var/lib/con10er-agent` | Schlüssel und Zertifikat des Agenten |
+| `CON10ER_DOCKER_HOST` | `unix:///var/run/docker.sock` | Lokaler Docker-Daemon |
 
 ### Endpunkte
 
@@ -87,3 +110,6 @@ Für die Arbeit an der Oberfläche mit Hot-Reload in einem zweiten Terminal `mak
 - `GET /readyz`: Datenbank erreichbar
 - `/api/v1/...`: Anmeldung, Benutzer, Umgebungen, Container, Audit-Log – vollständig beschrieben in [`api/openapi.yaml`](api/openapi.yaml)
 - `GET /api/v1/environments/{envId}/containers/{containerId}/logs/stream`: Live-Logs per WebSocket
+- `GET /api/v1/environments/{envId}/containers/{containerId}/stats/stream`: Container-Statistiken per WebSocket (JSON, etwa einmal pro Sekunde)
+- `GET /api/v1/environments/{envId}/containers/{containerId}/exec`: Terminal per WebSocket (Ausgabe binär; Eingabe als JSON `{"type":"input","data":…}` bzw. `{"type":"resize","cols":…,"rows":…}`)
+- `POST /agent/v1/enroll`, `GET /agent/v1/connect`: Registrierung und Tunnel der Agenten

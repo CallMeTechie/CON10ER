@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"strings"
 	"sync"
 	"time"
@@ -51,6 +52,37 @@ func (r *Registry) AddLocal(envID, host string) error {
 	}
 	r.clients[envID] = c
 	return nil
+}
+
+// AddRemote registers an environment whose Docker API is reached through
+// dial (an agent tunnel). dial is called per connection, so a reconnecting
+// agent is picked up without re-registering.
+func (r *Registry) AddRemote(envID string, dial func(ctx context.Context) (net.Conn, error)) error {
+	c, err := client.New(
+		client.WithHost("tcp://agent.con10er.invalid:2375"),
+		client.WithDialContext(func(ctx context.Context, _, _ string) (net.Conn, error) { return dial(ctx) }),
+		client.WithUserAgent("con10er/"+version.Version),
+	)
+	if err != nil {
+		return err
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if old, ok := r.clients[envID]; ok {
+		_ = old.Close()
+	}
+	r.clients[envID] = c
+	return nil
+}
+
+// Remove drops the client of an environment.
+func (r *Registry) Remove(envID string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if c, ok := r.clients[envID]; ok {
+		_ = c.Close()
+		delete(r.clients, envID)
+	}
 }
 
 // Get returns the client of an environment.

@@ -6,6 +6,7 @@
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { api, call, errorMessage, type Environment, type SystemInfo } from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
+	import { useHostStats } from '#lib/hoststats.svelte.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { m } from '#lib/i18n.ts';
@@ -31,6 +32,18 @@
 	}
 
 	usePolling(load, 15_000);
+
+	// Host statistics are cheap (one sample per host) and refresh more often than the list.
+	const hostStats = useHostStats(() =>
+		(environments ?? []).filter((e) => e.status === 'online').map((e) => e.id)
+	);
+	let statsPrimed = false;
+	$effect(() => {
+		if (environments && !statsPrimed) {
+			statsPrimed = true;
+			void hostStats.refresh();
+		}
+	});
 
 	const totals = $derived.by(() => {
 		const t = { total: 0, running: 0, online: 0 };
@@ -105,7 +118,11 @@
 		{:else if environments}
 			<div class="grid gap-4 xl:grid-cols-2">
 				{#each environments as env (env.id)}
-					<EnvironmentCard {env} />
+					<EnvironmentCard
+						{env}
+						stats={hostStats.state.stats[env.id]}
+						statsFailed={hostStats.state.failed[env.id]}
+					/>
 				{/each}
 			</div>
 		{/if}

@@ -24,6 +24,8 @@ import (
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/config"
 	"github.com/callmetechie/con10er/internal/docker"
+	"github.com/callmetechie/con10er/internal/hoststats"
+	"github.com/callmetechie/con10er/internal/pki"
 	"github.com/callmetechie/con10er/internal/store"
 )
 
@@ -66,7 +68,13 @@ func newEnv(t *testing.T) *env {
 	if err := reg.AddLocal(e.ID, e.DockerHost); err != nil {
 		t.Fatal(err)
 	}
-	h := New(Options{Logger: log, DB: db, DBDriver: "sqlite", Store: db, Auth: svc, Docker: reg, CookieSecure: "auto", StartedAt: time.Now()})
+	ca, err := pki.LoadOrCreateCA(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	hub := NewHub(db, ca, reg, log)
+	h := New(Options{Logger: log, DB: db, DBDriver: "sqlite", Store: db, Auth: svc, Docker: reg, CookieSecure: "auto", StartedAt: time.Now(),
+		Hub: hub, TerminalRecordingDir: filepath.Join(t.TempDir(), "rec"), LocalStats: hoststats.NewSampler("/proc", t.TempDir())})
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
 	return &env{t: t, srv: srv, db: db, auth: svc, envID: e.ID, token: setupToken(svc)}

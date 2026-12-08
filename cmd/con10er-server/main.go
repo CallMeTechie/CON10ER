@@ -10,13 +10,16 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/config"
 	"github.com/callmetechie/con10er/internal/docker"
+	"github.com/callmetechie/con10er/internal/hoststats"
 	"github.com/callmetechie/con10er/internal/logging"
+	"github.com/callmetechie/con10er/internal/pki"
 	"github.com/callmetechie/con10er/internal/server"
 	"github.com/callmetechie/con10er/internal/store"
 	"github.com/callmetechie/con10er/internal/version"
@@ -83,6 +86,25 @@ func run(cfg config.Server, log *slog.Logger) error {
 			return err
 		}
 	}
+	var hub *server.Hub
+	if cfg.Agents {
+		ca, err := pki.LoadOrCreateCA(filepath.Join(cfg.DataDir, "pki"))
+		if err != nil {
+			return fmt.Errorf("internal CA: %w", err)
+		}
+		log.Info("internal CA ready", "fingerprint", ca.Fingerprint())
+		hub = server.NewHub(db, ca, registry, log)
+		if err := hub.RegisterAgents(ctx); err != nil {
+			return err
+		}
+	}
+	localStats := hoststats.NewSampler("/proc", cfg.DataDir)
+	go localStats.Run(ctx, 5*time.Second)
+	recordingDir := ""
+	if cfg.TerminalRecording {
+		recordingDir = filepath.Join(cfg.DataDir, "recordings")
+	}
+
 	if err := server.AuditSystem(ctx, db, "system.start", "server", "", "con10er-server",
 		map[string]any{"version": version.Version}); err != nil {
 		log.Warn("writing audit event failed", "error", err)
@@ -101,6 +123,12 @@ func run(cfg config.Server, log *slog.Logger) error {
 			Docker:         registry,
 			CookieSecure:   cfg.CookieSecure,
 			TrustedProxies: cfg.TrustedProxies,
+
+			Hub:                  hub,
+			PublicURL:            cfg.PublicURL,
+			AgentImage:           cfg.AgentImage,
+			TerminalRecordingDir: recordingDir,
+			LocalStats:           localStats,
 		}),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,

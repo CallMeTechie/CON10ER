@@ -1,0 +1,288 @@
+package server
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/moby/moby/client"
+
+	"github.com/callmetechie/con10er/internal/api"
+	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/hoststats"
+	"github.com/callmetechie/con10er/internal/store"
+)
+
+// EnrollTokenTTL is how long an enrollment token is valid.
+const EnrollTokenTTL = 15 * time.Minute
+
+// DefaultAgentImage is used in enrollment commands.
+const DefaultAgentImage = "ghcr.io/callmetechie/con10er-agent:latest"
+
+func (h *handlers) ListEnvironments(ctx context.Context, _ api.ListEnvironmentsRequestObject) (api.ListEnvironmentsResponseObject, error) {
+	if _, err := require(ctx, auth.PermEnvironmentRead); err != nil {
+		return nil, err
+	}
+	envs, err := h.opts.Store.ListEnvironments(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make(api.ListEnvironments200JSONResponse, len(envs))
+	done := make(chan struct{})
+	for i, e := range envs {
+		go func() {
+			out[i] = h.describeEnvironment(ctx, e)
+			done <- struct{}{}
+		}()
+	}
+	for range envs {
+		<-done
+	}
+	return out, nil
+}
+
+func (h *handlers) GetEnvironment(ctx context.Context, req api.GetEnvironmentRequestObject) (api.GetEnvironmentResponseObject, error) {
+	if _, err := require(ctx, auth.PermEnvironmentRead); err != nil {
+		return nil, err
+	}
+	e, err := h.opts.Store.GetEnvironment(ctx, req.EnvId)
+	if err != nil {
+		return nil, envNotFound(err)
+	}
+	return api.GetEnvironment200JSONResponse(h.describeEnvironment(ctx, e)), nil
+}
+
+func envNotFound(err error) error {
+	if isStoreNotFound(err) {
+		return errStatus(http.StatusNotFound, "not_found", "Umgebung nicht gefunden")
+	}
+	return err
+}
+
+func (h *handlers) describeEnvironment(ctx context.Context, e store.Environment) api.Environment {
+	out := api.Environment{Id: e.ID, Name: e.Name, Kind: api.EnvironmentKind(e.Kind), Status: api.EnvironmentStatusOffline,
+		LastSeenAt: e.LastSeenAt, CertificateExpiresAt: e.AgentCertExpiry}
+	if e.Hostname != "" {
+		out.Hostname = ptr(e.Hostname)
+	}
+	if e.AgentVersion != "" {
+		out.AgentVersion = ptr(e.AgentVersion)
+	}
+	if e.Kind == store.EnvironmentAgent {
+		if e.AgentCertSerial == "" {
+			out.Status = api.EnvironmentStatusPending
+			out.StatusMessage, out.StatusCode = ptr("wartet auf Agent-Registrierung"), ptr(api.EnvironmentStatusCodeAwaitingEnrollment)
+			return out
+		}
+		if h.opts.Hub == nil || !h.opts.Hub.Online(e.ID) {
+			out.StatusMessage, out.StatusCode = ptr("Agent nicht verbunden"), ptr(api.EnvironmentStatusCodeAgentDisconnected)
+			return out
+		}
+		if info, ok := h.opts.Hub.Info(e.ID); ok {
+			out.HostShellAvailable = ptr(info.HostShell)
+			if info.Hostname != "" {
+				out.Hostname = ptr(info.Hostname)
+			}
+		}
+	}
+	c, err := h.opts.Docker.Get(e.ID)
+	if err != nil {
+		out.StatusMessage, out.StatusCode = ptr("nicht verbunden"), ptr(api.EnvironmentStatusCodeNotConnected)
+		return out
+	}
+	ictx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	res, err := c.Info(ictx, client.InfoOptions{})
+	if err != nil {
+		out.StatusMessage, out.StatusCode = ptr("Docker ist nicht erreichbar"), ptr(api.EnvironmentStatusCodeDockerUnreachable)
+		h.log.DebugContext(ctx, "environment unreachable", "env", e.ID, "error", err)
+		return out
+	}
+	i := res.Info
+	out.Status = api.EnvironmentStatusOnline
+	out.DockerVersion, out.Os, out.Architecture = ptr(i.ServerVersion), ptr(i.OperatingSystem), ptr(i.Architecture)
+	out.ApiVersion = ptr(c.ClientVersion())
+	out.Cpus, out.MemoryBytes = ptr(i.NCPU), ptr(i.MemTotal)
+	if out.Hostname == nil && i.Name != "" {
+		out.Hostname = ptr(i.Name)
+	}
+	out.Containers = &api.ContainerCounts{
+		Total:   i.ContainersRunning + i.ContainersPaused + i.ContainersStopped,
+		Running: i.ContainersRunning, Paused: i.ContainersPaused, Stopped: i.ContainersStopped,
+	}
+	return out
+}
+
+func validEnvName(n string) (string, error) {
+	n = strings.TrimSpace(n)
+	if n == "" || len(n) > 64 || strings.ContainsAny(n, "\x00\n\r\t") {
+		return "", badRequest("Name muss 1–64 Zeichen lang sein")
+	}
+	return n, nil
+}
+
+func (h *handlers) CreateEnvironment(ctx context.Context, req api.CreateEnvironmentRequestObject) (api.CreateEnvironmentResponseObject, error) {
+	if _, err := require(ctx, auth.PermEnvironmentManage); err != nil {
+		return nil, err
+	}
+	if h.opts.Hub == nil {
+		return nil, errStatus(http.StatusNotImplemented, "agents_disabled", "Remote-Hosts sind deaktiviert")
+	}
+	name, err := validEnvName(req.Body.Name)
+	if err != nil {
+		return nil, err
+	}
+	e := store.Environment{ID: uuid.NewString(), Name: name, Kind: store.EnvironmentAgent, CreatedAt: time.Now()}
+	if err := h.opts.Store.CreateEnvironment(ctx, e); err != nil {
+		if errors.Is(err, store.ErrConflict) {
+			return nil, errStatus(http.StatusConflict, "conflict", "Eine Umgebung mit diesem Namen existiert bereits")
+		}
+		return nil, err
+	}
+	if err := h.opts.Hub.Register(e.ID); err != nil {
+		return nil, err
+	}
+	h.audit(ctx, auditEntry{Action: "environment.create", ResourceType: "environment", ResourceID: e.ID, ResourceName: e.Name, EnvironmentID: e.ID, Outcome: "success"})
+	e, _ = h.opts.Store.GetEnvironment(ctx, e.ID)
+	return api.CreateEnvironment201JSONResponse(h.describeEnvironment(ctx, e)), nil
+}
+
+func (h *handlers) UpdateEnvironment(ctx context.Context, req api.UpdateEnvironmentRequestObject) (api.UpdateEnvironmentResponseObject, error) {
+	if _, err := require(ctx, auth.PermEnvironmentManage); err != nil {
+		return nil, err
+	}
+	e, err := h.opts.Store.GetEnvironment(ctx, req.EnvId)
+	if err != nil {
+		return nil, envNotFound(err)
+	}
+	if req.Body.Name != nil {
+		name, err := validEnvName(*req.Body.Name)
+		if err != nil {
+			return nil, err
+		}
+		if err := h.opts.Store.RenameEnvironment(ctx, e.ID, name); err != nil {
+			if errors.Is(err, store.ErrConflict) {
+				return nil, errStatus(http.StatusConflict, "conflict", "Eine Umgebung mit diesem Namen existiert bereits")
+			}
+			return nil, err
+		}
+		h.audit(ctx, auditEntry{Action: "environment.update", ResourceType: "environment", ResourceID: e.ID, ResourceName: name,
+			EnvironmentID: e.ID, Outcome: "success", Details: map[string]any{"oldName": e.Name}})
+		e.Name = name
+	}
+	return api.UpdateEnvironment200JSONResponse(h.describeEnvironment(ctx, e)), nil
+}
+
+func (h *handlers) DeleteEnvironment(ctx context.Context, req api.DeleteEnvironmentRequestObject) (api.DeleteEnvironmentResponseObject, error) {
+	if _, err := require(ctx, auth.PermEnvironmentManage); err != nil {
+		return nil, err
+	}
+	e, err := h.opts.Store.GetEnvironment(ctx, req.EnvId)
+	if err != nil {
+		return nil, envNotFound(err)
+	}
+	if e.Kind == store.EnvironmentLocal {
+		return nil, errStatus(http.StatusConflict, "conflict", "Die lokale Umgebung wird über CON10ER_LOCAL_DOCKER gesteuert")
+	}
+	if err := h.opts.Store.DeleteEnvironment(ctx, e.ID); err != nil {
+		return nil, envNotFound(err)
+	}
+	if h.opts.Hub != nil {
+		h.opts.Hub.Disconnect(e.ID)
+	}
+	h.opts.Docker.Remove(e.ID)
+	h.audit(ctx, auditEntry{Action: "environment.delete", ResourceType: "environment", ResourceID: e.ID, ResourceName: e.Name, EnvironmentID: e.ID, Outcome: "success"})
+	return api.DeleteEnvironment204Response{}, nil
+}
+
+func (h *handlers) CreateEnrollment(ctx context.Context, req api.CreateEnrollmentRequestObject) (api.CreateEnrollmentResponseObject, error) {
+	if _, err := require(ctx, auth.PermEnvironmentManage); err != nil {
+		return nil, err
+	}
+	if h.opts.Hub == nil {
+		return nil, errStatus(http.StatusNotImplemented, "agents_disabled", "Remote-Hosts sind deaktiviert")
+	}
+	e, err := h.opts.Store.GetEnvironment(ctx, req.EnvId)
+	if err != nil {
+		return nil, envNotFound(err)
+	}
+	if e.Kind != store.EnvironmentAgent {
+		return nil, errStatus(http.StatusConflict, "conflict", "Nur Agent-Umgebungen werden registriert")
+	}
+	raw := make([]byte, 24)
+	_, _ = rand.Read(raw)
+	token := "c10e_" + base64.RawURLEncoding.EncodeToString(raw)
+	exp := time.Now().Add(EnrollTokenTTL).UTC().Truncate(time.Second)
+	if err := h.opts.Store.SetEnrollToken(ctx, e.ID, HashEnrollToken(token), exp); err != nil {
+		return nil, err
+	}
+	serverURL := h.publicURL(ctx)
+	fp := h.opts.Hub.ca.Fingerprint()
+	image := h.opts.AgentImage
+	if image == "" {
+		image = DefaultAgentImage
+	}
+	cmd := fmt.Sprintf(`docker run -d --name con10er-agent --restart unless-stopped \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v con10er-agent:/var/lib/con10er-agent \
+  -e CON10ER_SERVER_URL=%s \
+  -e CON10ER_ENROLL_TOKEN=%s \
+  -e CON10ER_CA_FINGERPRINT=%s \
+  %s`, serverURL, token, fp, image)
+	h.audit(ctx, auditEntry{Action: "environment.enrollment.create", ResourceType: "environment", ResourceID: e.ID, ResourceName: e.Name,
+		EnvironmentID: e.ID, Outcome: "success", Details: map[string]any{"expiresAt": exp}})
+	return api.CreateEnrollment201JSONResponse{Token: token, ExpiresAt: exp, ServerUrl: serverURL, CaFingerprint: fp, Command: cmd}, nil
+}
+
+func (h *handlers) publicURL(ctx context.Context) string {
+	if h.opts.PublicURL != "" {
+		return strings.TrimRight(h.opts.PublicURL, "/")
+	}
+	ri := reqFrom(ctx)
+	scheme := "http"
+	if ri.secure {
+		scheme = "https"
+	}
+	if ri.r != nil {
+		return scheme + "://" + ri.r.Host
+	}
+	return scheme + "://localhost"
+}
+
+func (h *handlers) GetHostStats(ctx context.Context, req api.GetHostStatsRequestObject) (api.GetHostStatsResponseObject, error) {
+	if _, err := require(ctx, auth.PermEnvironmentRead); err != nil {
+		return nil, err
+	}
+	e, err := h.opts.Store.GetEnvironment(ctx, req.EnvId)
+	if err != nil {
+		return nil, envNotFound(err)
+	}
+	var st hoststats.Stats
+	switch {
+	case e.Kind == store.EnvironmentLocal && h.opts.LocalStats != nil:
+		var ok bool
+		if st, ok = h.opts.LocalStats.Latest(); !ok {
+			if err := h.opts.LocalStats.Sample(); err != nil {
+				return nil, errStatus(http.StatusServiceUnavailable, "stats_unavailable", "Host-Statistiken nicht verfügbar")
+			}
+			st, _ = h.opts.LocalStats.Latest()
+		}
+	case e.Kind == store.EnvironmentAgent && h.opts.Hub != nil:
+		if st, err = h.opts.Hub.HostStats(ctx, e.ID); err != nil {
+			return nil, errStatus(http.StatusServiceUnavailable, "environment_unavailable", "Agent nicht verbunden")
+		}
+	default:
+		return nil, errStatus(http.StatusServiceUnavailable, "stats_unavailable", "Host-Statistiken nicht verfügbar")
+	}
+	return api.GetHostStats200JSONResponse{
+		CpuPercent: float32(st.CPUPercent), MemoryTotalBytes: int64(st.MemoryTotalBytes), MemoryUsedBytes: int64(st.MemoryUsedBytes), //nolint:gosec // byte counts fit
+		DiskTotalBytes: int64(st.DiskTotalBytes), DiskUsedBytes: int64(st.DiskUsedBytes), Load1: float32(st.Load1), //nolint:gosec // byte counts fit
+		UptimeSeconds: int64(st.UptimeSeconds), SampledAt: st.SampledAt, //nolint:gosec // seconds fit
+	}, nil
+}

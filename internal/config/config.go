@@ -50,6 +50,17 @@ type Server struct {
 	SessionIdle time.Duration
 	// SessionMaxAge ends sessions regardless of activity (CON10ER_SESSION_MAX_AGE, default 168h).
 	SessionMaxAge time.Duration
+
+	// Agents enables remote hosts via con10er-agent (CON10ER_AGENTS, default true).
+	Agents bool
+	// PublicURL is the address agents and browsers use to reach the server
+	// (CON10ER_PUBLIC_URL); empty means "derive from the request".
+	PublicURL string
+	// AgentImage is shown in enrollment commands (CON10ER_AGENT_IMAGE).
+	AgentImage string
+	// TerminalRecording stores asciicast recordings of container terminals
+	// (CON10ER_TERMINAL_RECORDING, default true).
+	TerminalRecording bool
 }
 
 // LoadServer reads the server configuration from the environment.
@@ -73,6 +84,8 @@ func loadServer(getenv func(string) string) (Server, error) {
 		LogFormat:    strings.ToLower(get("CON10ER_LOG_FORMAT", "json")),
 		DockerHost:   get("CON10ER_DOCKER_HOST", "unix:///var/run/docker.sock"),
 		CookieSecure: strings.ToLower(get("CON10ER_COOKIE_SECURE", "auto")),
+		PublicURL:    strings.TrimRight(get("CON10ER_PUBLIC_URL", ""), "/"),
+		AgentImage:   get("CON10ER_AGENT_IMAGE", "ghcr.io/callmetechie/con10er-agent:latest"),
 	}
 
 	var errs []error
@@ -80,6 +93,15 @@ func loadServer(getenv func(string) string) (Server, error) {
 	var err error
 	if c.LocalDocker, err = strconv.ParseBool(get("CON10ER_LOCAL_DOCKER", "true")); err != nil {
 		errs = append(errs, fmt.Errorf("CON10ER_LOCAL_DOCKER: %w", err))
+	}
+	if c.Agents, err = strconv.ParseBool(get("CON10ER_AGENTS", "true")); err != nil {
+		errs = append(errs, fmt.Errorf("CON10ER_AGENTS: %w", err))
+	}
+	if c.TerminalRecording, err = strconv.ParseBool(get("CON10ER_TERMINAL_RECORDING", "true")); err != nil {
+		errs = append(errs, fmt.Errorf("CON10ER_TERMINAL_RECORDING: %w", err))
+	}
+	if c.PublicURL != "" && !strings.HasPrefix(c.PublicURL, "https://") && !strings.HasPrefix(c.PublicURL, "http://") {
+		errs = append(errs, fmt.Errorf("CON10ER_PUBLIC_URL: must start with http:// or https://"))
 	}
 	switch c.CookieSecure {
 	case "auto", "true", "false":
