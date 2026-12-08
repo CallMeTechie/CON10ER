@@ -14,7 +14,9 @@ export type Permission =
 	| 'container:pause'
 	| 'container:remove'
 	| 'container:logs'
+	| 'container:exec'
 	| 'environment:read'
+	| 'environment:manage'
 	| 'audit:read'
 	| 'user:manage';
 

@@ -268,7 +268,7 @@ export interface paths {
 		};
 		get?: never;
 		put?: never;
-		/** Issue a one-time enrollment token (valid 15 minutes) */
+		/** Issue a one-time enrollment token (valid 15 minutes); replaces any earlier token */
 		post: operations['createEnrollment'];
 		delete?: never;
 		options?: never;
@@ -937,7 +937,14 @@ export interface components {
 			/** Format: date-time */
 			certificateExpiresAt?: string;
 			hostShellAvailable?: boolean;
+			/** @description Human-readable (German) reason; use statusCode for translations */
 			statusMessage?: string;
+			/**
+			 * @description Machine-readable reason for offline/pending
+			 * @enum {string}
+			 */
+			statusCode?:
+				'awaiting_enrollment' | 'agent_disconnected' | 'not_connected' | 'docker_unreachable';
 			dockerVersion?: string;
 			apiVersion?: string;
 			os?: string;
