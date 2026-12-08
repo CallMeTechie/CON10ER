@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { envStatusReason } from '#lib/environments.ts';
 	import { KeyRound, MoreHorizontal, Pencil, Server, Trash2 } from '@lucide/svelte';
 	import HostStatsPanel from './HostStatsPanel.svelte';
 	import Menu, { type MenuEntry } from './Menu.svelte';
@@ -84,7 +85,7 @@
 			{/if}
 		</div>
 	{:else if env.status !== 'online' && env.statusMessage}
-		<p class="text-sm text-danger-ink">{env.statusMessage}</p>
+		<p class="text-sm text-danger-ink">{envStatusReason(env)}</p>
 	{/if}
 
 	<dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">

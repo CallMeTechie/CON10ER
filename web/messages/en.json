@@ -462,5 +462,9 @@
 	"recording_pause": "Pause",
 	"recording_restart": "Restart",
 	"recording_speed": "Speed",
-	"recording_idle_note": "Pauses longer than {seconds} s are shortened."
+	"recording_idle_note": "Pauses longer than {seconds} s are shortened.",
+	"env_reason_awaiting_enrollment": "Waiting for agent enrollment",
+	"env_reason_agent_disconnected": "Agent not connected",
+	"env_reason_not_connected": "Not connected",
+	"env_reason_docker_unreachable": "Docker is not reachable"
 }

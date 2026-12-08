@@ -297,22 +297,16 @@ func (h *handlers) GetTerminalRecording(ctx context.Context, req api.GetTerminal
 	if _, err := require(ctx, auth.PermAuditRead); err != nil {
 		return nil, err
 	}
-	list, err := h.opts.Store.ListTerminalSessions(ctx, 500)
+	t, err := h.opts.Store.GetTerminalSession(ctx, req.SessionId)
+	if err != nil || t.Recording == "" {
+		return nil, errStatus(http.StatusNotFound, "not_found", "Aufzeichnung nicht gefunden")
+	}
+	f, err := os.Open(t.Recording)
 	if err != nil {
-		return nil, err
+		return nil, errStatus(http.StatusNotFound, "not_found", "Aufzeichnung nicht gefunden")
 	}
-	for _, t := range list {
-		if t.ID != req.SessionId || t.Recording == "" {
-			continue
-		}
-		f, err := os.Open(t.Recording)
-		if err != nil {
-			return nil, errStatus(http.StatusNotFound, "not_found", "Aufzeichnung nicht gefunden")
-		}
-		st, _ := f.Stat()
-		h.audit(ctx, auditEntry{Action: "terminal.recording.download", ResourceType: "terminal_session", ResourceID: t.ID,
-			ResourceName: t.ContainerName, EnvironmentID: t.EnvironmentID, Outcome: "success"})
-		return api.GetTerminalRecording200ApplicationxAsciicastResponse{Body: f, ContentLength: st.Size()}, nil
-	}
-	return nil, errStatus(http.StatusNotFound, "not_found", "Aufzeichnung nicht gefunden")
+	st, _ := f.Stat()
+	h.audit(ctx, auditEntry{Action: "terminal.recording.download", ResourceType: "terminal_session", ResourceID: t.ID,
+		ResourceName: t.ContainerName, EnvironmentID: t.EnvironmentID, Outcome: "success"})
+	return api.GetTerminalRecording200ApplicationxAsciicastResponse{Body: f, ContentLength: st.Size()}, nil
 }

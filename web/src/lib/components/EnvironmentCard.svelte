@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { envStatusReason } from '#lib/environments.ts';
 	import { Cpu, MemoryStick, Server } from '@lucide/svelte';
 	import HostStatsPanel from './HostStatsPanel.svelte';
 	import StatusChip from './StatusChip.svelte';
@@ -33,7 +34,7 @@
 
 	{#if env.status !== 'online' && env.statusMessage}
 		<p class="text-sm {env.status === 'pending' ? 'text-ink-muted' : 'text-danger-ink'}">
-			{env.statusMessage}
+			{envStatusReason(env)}
 		</p>
 	{/if}
 

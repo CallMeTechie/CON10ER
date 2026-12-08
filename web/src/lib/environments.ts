@@ -49,3 +49,18 @@ export function daysUntil(value: string | undefined | null): number | undefined 
 	if (Number.isNaN(t)) return undefined;
 	return Math.floor((t - Date.now()) / 86_400_000);
 }
+
+/** Translated reason why a host is not online. */
+export function envStatusReason(env: { statusCode?: string; statusMessage?: string }): string {
+	switch (env.statusCode) {
+		case 'awaiting_enrollment':
+			return m.env_reason_awaiting_enrollment();
+		case 'agent_disconnected':
+			return m.env_reason_agent_disconnected();
+		case 'not_connected':
+			return m.env_reason_not_connected();
+		case 'docker_unreachable':
+			return m.env_reason_docker_unreachable();
+	}
+	return env.statusMessage ?? '';
+}

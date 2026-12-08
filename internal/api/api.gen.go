@@ -184,6 +184,30 @@ func (e EnvironmentStatus) Valid() bool {
 	}
 }
 
+// Defines values for EnvironmentStatusCode.
+const (
+	EnvironmentStatusCodeAgentDisconnected  EnvironmentStatusCode = "agent_disconnected"
+	EnvironmentStatusCodeAwaitingEnrollment EnvironmentStatusCode = "awaiting_enrollment"
+	EnvironmentStatusCodeDockerUnreachable  EnvironmentStatusCode = "docker_unreachable"
+	EnvironmentStatusCodeNotConnected       EnvironmentStatusCode = "not_connected"
+)
+
+// Valid indicates whether the value is a known member of the EnvironmentStatusCode enum.
+func (e EnvironmentStatusCode) Valid() bool {
+	switch e {
+	case EnvironmentStatusCodeAgentDisconnected:
+		return true
+	case EnvironmentStatusCodeAwaitingEnrollment:
+		return true
+	case EnvironmentStatusCodeDockerUnreachable:
+		return true
+	case EnvironmentStatusCodeNotConnected:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HealthStatus.
 const (
 	HealthStatusError HealthStatus = "error"
@@ -432,7 +456,12 @@ type Environment struct {
 	Name                 string            `json:"name"`
 	Os                   *string           `json:"os,omitempty"`
 	Status               EnvironmentStatus `json:"status"`
-	StatusMessage        *string           `json:"statusMessage,omitempty"`
+
+	// StatusCode Machine-readable reason for offline/pending
+	StatusCode *EnvironmentStatusCode `json:"statusCode,omitempty"`
+
+	// StatusMessage Human-readable (German) reason; use statusCode for translations
+	StatusMessage *string `json:"statusMessage,omitempty"`
 }
 
 // EnvironmentKind defines model for Environment.Kind.
@@ -440,6 +469,9 @@ type EnvironmentKind string
 
 // EnvironmentStatus defines model for Environment.Status.
 type EnvironmentStatus string
+
+// EnvironmentStatusCode Machine-readable reason for offline/pending
+type EnvironmentStatusCode string
 
 // Error defines model for Error.
 type Error struct {
@@ -741,7 +773,7 @@ type ServerInterface interface {
 	// GetContainerLogs Download container logs as plain text
 	// (GET /environments/{envId}/containers/{containerId}/logs)
 	GetContainerLogs(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params GetContainerLogsParams)
-	// CreateEnrollment Issue a one-time enrollment token (valid 15 minutes)
+	// CreateEnrollment Issue a one-time enrollment token (valid 15 minutes); replaces any earlier token
 	// (POST /environments/{envId}/enrollment)
 	CreateEnrollment(w http.ResponseWriter, r *http.Request, envId EnvId)
 	// GetHostStats CPU, memory, disk and load of the host
@@ -899,7 +931,7 @@ func (_ Unimplemented) GetContainerLogs(w http.ResponseWriter, r *http.Request, 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// CreateEnrollment Issue a one-time enrollment token (valid 15 minutes)
+// CreateEnrollment Issue a one-time enrollment token (valid 15 minutes); replaces any earlier token
 // (POST /environments/{envId}/enrollment)
 func (_ Unimplemented) CreateEnrollment(w http.ResponseWriter, r *http.Request, envId EnvId) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -2748,7 +2780,7 @@ type StrictServerInterface interface {
 	// GetContainerLogs Download container logs as plain text
 	// (GET /environments/{envId}/containers/{containerId}/logs)
 	GetContainerLogs(ctx context.Context, request GetContainerLogsRequestObject) (GetContainerLogsResponseObject, error)
-	// CreateEnrollment Issue a one-time enrollment token (valid 15 minutes)
+	// CreateEnrollment Issue a one-time enrollment token (valid 15 minutes); replaces any earlier token
 	// (POST /environments/{envId}/enrollment)
 	CreateEnrollment(ctx context.Context, request CreateEnrollmentRequestObject) (CreateEnrollmentResponseObject, error)
 	// GetHostStats CPU, memory, disk and load of the host

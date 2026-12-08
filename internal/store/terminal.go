@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"time"
 )
 
@@ -71,4 +72,29 @@ func (d *DB) ListTerminalSessions(ctx context.Context, limit int) ([]TerminalSes
 		out = append(out, t)
 	}
 	return out, rows.Err()
+}
+
+// GetTerminalSession returns one session.
+func (d *DB) GetTerminalSession(ctx context.Context, id string) (TerminalSession, error) {
+	var (
+		t       TerminalSession
+		started int64
+		ended   sql.NullInt64
+		code    sql.NullInt64
+	)
+	err := d.QueryRowContext(ctx, d.q(`SELECT id, user_id, username, environment_id, container_id, container_name,
+		command, started_at, ended_at, exit_code, recording FROM terminal_sessions WHERE id = ?`), id).
+		Scan(&t.ID, &t.UserID, &t.Username, &t.EnvironmentID, &t.ContainerID, &t.ContainerName, &t.Command, &started, &ended, &code, &t.Recording)
+	if errors.Is(err, sql.ErrNoRows) {
+		return t, ErrNotFound
+	}
+	if err != nil {
+		return t, err
+	}
+	t.StartedAt, t.EndedAt = fromMicros(started), fromNullMicros(ended)
+	if code.Valid {
+		c := int(code.Int64)
+		t.ExitCode = &c
+	}
+	return t, nil
 }

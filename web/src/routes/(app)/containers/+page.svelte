@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { envStatusReason } from '#lib/environments.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Lock, Play, RotateCw, Search, Square } from '@lucide/svelte';
@@ -252,7 +253,7 @@
 
 	{#if env && env.status !== 'online'}
 		<Notice kind="warning" title={m.containers_host_not_online({ name: env.name })}>
-			{env.statusMessage ?? ''}
+			{envStatusReason(env)}
 			<a href="/hosts" class="ml-1 font-semibold text-brand-blue underline">
 				{m.containers_to_hosts()}
 			</a>

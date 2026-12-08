@@ -318,7 +318,7 @@ paths:
     post:
       operationId: createEnrollment
       tags: [environments]
-      summary: Issue a one-time enrollment token (valid 15 minutes)
+      summary: Issue a one-time enrollment token (valid 15 minutes); replaces any earlier token
       parameters:
         - $ref: "#/components/parameters/EnvId"
       responses:
@@ -781,6 +781,11 @@ components:
           type: boolean
         statusMessage:
           type: string
+          description: Human-readable (German) reason; use statusCode for translations
+        statusCode:
+          type: string
+          description: Machine-readable reason for offline/pending
+          enum: [awaiting_enrollment, agent_disconnected, not_connected, docker_unreachable]
         dockerVersion:
           type: string
         apiVersion:

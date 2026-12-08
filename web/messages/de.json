@@ -462,5 +462,9 @@
 	"recording_pause": "Pause",
 	"recording_restart": "Von vorn",
 	"recording_speed": "Tempo",
-	"recording_idle_note": "Pausen über {seconds} s werden verkürzt."
+	"recording_idle_note": "Pausen über {seconds} s werden verkürzt.",
+	"env_reason_awaiting_enrollment": "Wartet auf Agent-Registrierung",
+	"env_reason_agent_disconnected": "Agent nicht verbunden",
+	"env_reason_not_connected": "Nicht verbunden",
+	"env_reason_docker_unreachable": "Docker ist nicht erreichbar"
 }
