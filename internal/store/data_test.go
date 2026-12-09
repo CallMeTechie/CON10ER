@@ -41,6 +41,16 @@ func eachDB(t *testing.T, fn func(t *testing.T, db *DB)) {
 // freshPostgres creates an isolated schema and returns a migrated DB using it.
 func freshPostgres(t *testing.T, dsn string) *DB {
 	t.Helper()
+	db := emptyPostgres(t, dsn)
+	if _, err := db.Migrate(context.Background(), quiet); err != nil {
+		t.Fatal(err)
+	}
+	return db
+}
+
+// emptyPostgres creates an isolated schema and returns an unmigrated DB using it.
+func emptyPostgres(t *testing.T, dsn string) *DB {
+	t.Helper()
 	ctx := context.Background()
 	admin, err := Open(ctx, config.DriverPostgres, dsn)
 	if err != nil {
@@ -70,9 +80,6 @@ func freshPostgres(t *testing.T, dsn string) *DB {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	if _, err := db.Migrate(ctx, quiet); err != nil {
-		t.Fatal(err)
-	}
 	return db
 }
 

@@ -8,6 +8,7 @@ import (
 	"context"
 	"database/sql"
 	"embed"
+	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -20,6 +21,7 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib" // registers the "pgx" driver
 	"github.com/pressly/goose/v3"
+	"github.com/pressly/goose/v3/lock"
 	_ "modernc.org/sqlite" // registers the "sqlite" driver
 
 	"github.com/callmetechie/con10er/internal/config"
@@ -79,19 +81,83 @@ func Open(ctx context.Context, driver, dsn string) (*DB, error) {
 	return &DB{DB: db, Driver: driver}, nil
 }
 
-// Migrate applies all pending migrations and returns the resulting version.
-func (d *DB) Migrate(ctx context.Context, log *slog.Logger) (int64, error) {
+// ErrSchemaTooNew is returned by Migrate when the database was already
+// migrated by a newer CON10ER release. Downgrades are not supported: the
+// database has to be restored from the backup taken before the upgrade.
+var ErrSchemaTooNew = errors.New("database schema is newer than this release supports")
+
+// migrationLockPollSeconds and migrationLockAttempts bound how long a server
+// waits for another instance that migrates the same PostgreSQL database.
+const (
+	migrationLockPollSeconds = 1
+	migrationLockAttempts    = 300
+)
+
+// migrationProvider returns the goose provider for the dialect of d. On
+// PostgreSQL it holds an advisory lock while migrating, so several servers
+// starting at the same time do not migrate concurrently. SQLite serialises
+// writers on its own.
+func (d *DB) migrationProvider() (*goose.Provider, error) {
 	dialect, dir := goose.DialectSQLite3, "migrations/sqlite"
+	var opts []goose.ProviderOption
 	if d.Driver == config.DriverPostgres {
 		dialect, dir = goose.DialectPostgres, "migrations/postgres"
+		locker, err := lock.NewPostgresSessionLocker(lock.WithLockTimeout(migrationLockPollSeconds, migrationLockAttempts))
+		if err != nil {
+			return nil, err
+		}
+		opts = append(opts, goose.WithSessionLocker(locker))
 	}
 	fsys, err := fs.Sub(migrations, dir)
 	if err != nil {
+		return nil, err
+	}
+	p, err := goose.NewProvider(dialect, d.DB, fsys, opts...)
+	if err != nil {
+		return nil, fmt.Errorf("init migrations: %w", err)
+	}
+	return p, nil
+}
+
+// LatestSchemaVersion returns the newest migration this binary ships for
+// the dialect of d.
+func (d *DB) LatestSchemaVersion() (int64, error) {
+	p, err := d.migrationProvider()
+	if err != nil {
 		return 0, err
 	}
-	p, err := goose.NewProvider(dialect, d.DB, fsys)
+	return latestVersion(p), nil
+}
+
+func latestVersion(p *goose.Provider) int64 {
+	var latest int64
+	for _, s := range p.ListSources() {
+		latest = max(latest, s.Version)
+	}
+	return latest
+}
+
+// Migrate applies all pending migrations in order and returns the resulting
+// version. Every migration runs in its own transaction (goose's default),
+// so an interrupted upgrade stops at the last complete step and continues
+// on the next start. A database that is newer than this binary is refused
+// with ErrSchemaTooNew instead of being used.
+func (d *DB) Migrate(ctx context.Context, log *slog.Logger) (int64, error) {
+	p, err := d.migrationProvider()
 	if err != nil {
-		return 0, fmt.Errorf("init migrations: %w", err)
+		return 0, err
+	}
+	latest := latestVersion(p)
+	current, err := p.GetDBVersion(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("read schema version: %w", err)
+	}
+	if current > latest {
+		return 0, fmt.Errorf("%w: database is at version %d, this release knows up to %d; "+
+			"start the newer release again or restore the backup taken before the upgrade", ErrSchemaTooNew, current, latest)
+	}
+	if current < latest {
+		log.Info("migrating database", "from_version", current, "to_version", latest)
 	}
 	results, err := p.Up(ctx)
 	if err != nil {
