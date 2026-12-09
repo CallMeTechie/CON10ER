@@ -20,6 +20,7 @@ export type ContainerDetail = Schemas['ContainerDetail'];
 export type ContainerState = Schemas['ContainerState'];
 export type ContainerHealth = Schemas['ContainerHealth'];
 export type ContainerAction = Schemas['ContainerAction'];
+export type ContainerUsage = Schemas['ContainerUsage'];
 export type PortMapping = Schemas['PortMapping'];
 export type AuditEvent = Schemas['AuditEvent'];
 export type AuditPage = Schemas['AuditPage'];

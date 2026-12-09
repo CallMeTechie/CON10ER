@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { Lock, Play, RotateCw, Square, TerminalSquare } from '@lucide/svelte';
+	import { Lock, TerminalSquare } from '@lucide/svelte';
 	import ContainerStats from '#lib/components/ContainerStats.svelte';
 	import ContainerTerminal from '#lib/components/ContainerTerminal.svelte';
 	import ContainerActionsMenu from '#lib/components/ContainerActionsMenu.svelte';
+	import ContainerInspect from '#lib/components/ContainerInspect.svelte';
 	import ContainerOverview from '#lib/components/ContainerOverview.svelte';
 	import FileBrowser from '#lib/components/FileBrowser.svelte';
 	import LogViewer from '#lib/components/LogViewer.svelte';
@@ -22,7 +23,8 @@
 		type ContainerDetail
 	} from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
-	import { runAction } from '#lib/container-ops.ts';
+	import { ContainerStatsStream } from '#lib/container-stats.svelte.ts';
+	import { composeService, recreateServices, runAction } from '#lib/container-ops.ts';
 	import {
 		actionApplies,
 		actionLabel,
@@ -31,10 +33,12 @@
 		stateLabel,
 		stateTone
 	} from '#lib/containers.ts';
+	import { formatUptime } from '#lib/hoststats.svelte.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { stackHref } from '#lib/stacks.ts';
-	import { formatRelative, m } from '#lib/i18n.ts';
+	import { toasts } from '#lib/toast.svelte.ts';
+	import { formatBytes, formatNumber, formatRelative, m } from '#lib/i18n.ts';
 
 	const envId = $derived(page.params.envId ?? '');
 	const containerId = $derived(page.params.containerId ?? '');
@@ -43,10 +47,13 @@
 	let failure = $state('');
 	let notFound = $state(false);
 	let busy = $state(false);
+	let recreating = $state(false);
 	let removeOpen = $state(false);
+	let hostName = $state('');
 
-	/** Link to the stack page when the container's Compose project is a managed stack. */
-	let stackLink = $state<string | undefined>();
+	/** The managed stack the container's Compose project belongs to. */
+	let stackId = $state<string | undefined>();
+	const stackLink = $derived(stackId ? stackHref(stackId) : undefined);
 	let stackLookup = '';
 	$effect(() => {
 		const name = container?.stack;
@@ -54,11 +61,24 @@
 		if (!name || !session.can('stack:read') || key === stackLookup) return;
 		stackLookup = key;
 		call(api.GET('/environments/{envId}/stacks', { params: { path: { envId } } }))
-			.then((list) => {
-				const id = list.find((s) => s.managed && s.name === name)?.id;
-				stackLink = id ? stackHref(id) : undefined;
-			})
-			.catch(() => (stackLink = undefined));
+			.then((list) => (stackId = list.find((s) => s.managed && s.name === name)?.id))
+			.catch(() => (stackId = undefined));
+	});
+
+	$effect(() => {
+		const id = envId;
+		call(api.GET('/environments/{envId}', { params: { path: { envId: id } } }))
+			.then((e) => (hostName = e.name))
+			.catch(() => (hostName = ''));
+	});
+
+	/** "Explain errors" in the log pane needs a configured assistant the user may use. */
+	let assistantReady = $state(false);
+	$effect(() => {
+		if (!session.can('assistant:use')) return;
+		call(api.GET('/assistant/status'))
+			.then((st) => (assistantReady = st.enabled && st.chatConfigured))
+			.catch(() => (assistantReady = false));
 	});
 
 	useBreadcrumbs(() => [
@@ -83,6 +103,18 @@
 
 	const refresh = usePolling(load, 5_000);
 
+	// Live statistics feed the KPI tiles and the statistics tab.
+	const stats = new ContainerStatsStream();
+	let pageVisible = $state(typeof document === 'undefined' || !document.hidden);
+	const liveId = $derived(container?.id);
+	const running = $derived(container?.state === 'running');
+	$effect(() => {
+		const id = liveId;
+		if (!id) return;
+		stats.reset();
+		return stats.connect(envId, id, pageVisible && running);
+	});
+
 	const canLogs = $derived(session.can('container:logs'));
 	const canExec = $derived(session.can('container:exec'));
 	const canFiles = $derived(session.canEnv('file:read', envId));
@@ -90,32 +122,32 @@
 		{ id: 'overview', label: m.tab_overview() },
 		{
 			id: 'logs',
-			label: m.tab_logs(),
-			disabled: !canLogs,
-			note: canLogs ? undefined : m.tab_no_permission()
-		},
-		{ id: 'stats', label: m.tab_stats() },
-		{
-			id: 'terminal',
-			label: m.tab_terminal(),
-			disabled: !canExec,
-			note: canExec ? undefined : m.tab_no_permission()
+			label: canLogs || !canExec ? m.ctr_tab_logs_terminal() : m.tab_terminal(),
+			disabled: !canLogs && !canExec,
+			note: canLogs || canExec ? undefined : m.tab_no_permission()
 		},
 		{
 			id: 'files',
 			label: m.tab_files(),
 			disabled: !canFiles,
 			note: canFiles ? undefined : m.tab_no_permission()
-		}
+		},
+		{ id: 'env', label: m.ctr_tab_env() },
+		{ id: 'network', label: m.ctr_tab_network() },
+		{ id: 'stats', label: m.tab_stats() },
+		{ id: 'inspect', label: m.ctr_tab_inspect() }
 	]);
 
 	const requestedTab = page.url.searchParams.get('tab');
+	const initialTab = requestedTab === 'terminal' ? 'logs' : requestedTab;
 	let tab = $state(
-		(requestedTab === 'logs' && session.can('container:logs')) ||
-			(requestedTab === 'terminal' && session.can('container:exec')) ||
-			(requestedTab === 'files' && session.canEnv('file:read', page.params.envId ?? '')) ||
-			requestedTab === 'stats'
-			? requestedTab
+		(initialTab === 'logs' && (session.can('container:logs') || session.can('container:exec'))) ||
+			(initialTab === 'files' && session.canEnv('file:read', page.params.envId ?? '')) ||
+			initialTab === 'stats' ||
+			initialTab === 'env' ||
+			initialTab === 'network' ||
+			initialTab === 'inspect'
+			? initialTab
 			: 'overview'
 	);
 
@@ -141,7 +173,6 @@
 				)
 			: []
 	);
-	const primaryIcons = { start: Play, restart: RotateCw, stop: Square };
 
 	async function act(action: ContainerAction) {
 		if (!container) return;
@@ -150,9 +181,101 @@
 		busy = false;
 		await refresh();
 	}
+
+	/** Compose service of a container in a managed stack; recreating goes through Compose. */
+	const service = $derived(composeService(container?.labels));
+	const canRecreate = $derived(
+		!!stackId && !!service && !container?.protected && session.canEnv('stack:deploy', envId)
+	);
+
+	async function recreate() {
+		if (!container || !stackId || !service) return;
+		const { name, stack } = container;
+		recreating = true;
+		try {
+			const ok = await recreateServices(stackId, [service], false);
+			if (!ok) {
+				toasts.error(m.ctr_recreate_failed({ name }), m.op_failed_detail());
+				return;
+			}
+			toasts.success(m.ctr_recreate_done({ name }));
+			// The new container has a new ID: follow it.
+			const list = await call(
+				api.GET('/environments/{envId}/containers', { params: { path: { envId } } })
+			);
+			const next = list.find(
+				(c) =>
+					c.labels['com.docker.compose.project'] === stack &&
+					c.labels['com.docker.compose.service'] === service &&
+					c.name === name
+			);
+			if (next && next.id !== container.id) {
+				await goto(
+					`/containers/${encodeURIComponent(envId)}/${encodeURIComponent(next.id)}${page.url.search}`,
+					{ replace: true }
+				);
+			}
+			await refresh();
+		} catch (err) {
+			toasts.error(m.ctr_recreate_failed({ name }), errorMessage(err));
+		} finally {
+			recreating = false;
+		}
+	}
+
+	const uptimeUnits = $derived({ d: m.unit_days(), h: m.unit_hours(), min: m.unit_minutes() });
+	const uptime = $derived.by(() => {
+		if (!container?.startedAt || container.state !== 'running') return '';
+		const secs = (Date.now() - new Date(container.startedAt).getTime()) / 1000;
+		return secs > 0 ? formatUptime(secs, uptimeUnits) : '';
+	});
+
+	// KPI tiles
+	const last = $derived(running ? stats.last : undefined);
+	const pct = (n: number) => `${formatNumber(n, n < 10 ? 1 : 0)} %`;
+	const healthValue = $derived.by(() => {
+		switch (container?.health) {
+			case 'healthy':
+				return m.ctr_health_ok();
+			case 'unhealthy':
+				return m.ctr_health_failing();
+			case 'starting':
+				return m.ctr_health_starting();
+			default:
+				return '–';
+		}
+	});
 </script>
 
+<svelte:document onvisibilitychange={() => (pageVisible = !document.hidden)} />
+
 <svelte:head><title>{container?.name ?? containerId} · CON10ER</title></svelte:head>
+
+{#snippet kpi(label: string, value: string, sub?: string, tone?: string)}
+	<div class="rounded-(--radius-card) border border-line bg-card px-4 py-3.5">
+		<div class="text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase">{label}</div>
+		<div class="mt-1 font-display text-xl font-bold tabular-nums {tone ?? ''}">
+			{value}
+			{#if sub}<span class="font-sans text-[13px] font-normal text-ink-muted">{sub}</span>{/if}
+		</div>
+	</div>
+{/snippet}
+
+{#snippet terminalPane(c: ContainerDetail)}
+	{#if c.state === 'running'}
+		<ContainerTerminal {envId} containerId={c.id} name={c.name} defaultUser={c.user ?? ''} />
+	{:else}
+		<div
+			class="on-dark grid min-h-[560px] place-items-center rounded-(--radius-card) bg-term p-8 text-center text-term-ink"
+		>
+			<div>
+				<TerminalSquare class="mx-auto size-8 text-brand-cyan" aria-hidden="true" />
+				<p class="mt-3 font-semibold">{m.terminal_not_running()}</p>
+				<p class="mt-1 text-sm text-term-muted">{m.terminal_not_running_hint()}</p>
+			</div>
+		</div>
+	{/if}
+{/snippet}
 
 {#if !container}
 	{#if failure}
@@ -191,8 +314,9 @@
 						</span>
 					{/if}
 				</div>
-				<div class="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-ink-muted">
-					{#if container.stack}<span>
+				<div class="flex flex-wrap gap-x-[18px] gap-y-1 text-[13px] text-ink-muted">
+					{#if container.stack}
+						<span>
 							{m.detail_stack()}
 							{#if stackLink}
 								<a href={stackLink} class="font-semibold text-brand-blue hover:underline">
@@ -201,12 +325,15 @@
 							{:else}
 								<strong class="font-semibold text-ink">{container.stack}</strong>
 							{/if}
-						</span>{/if}
-					{#if container.status !== container.state}<span>{container.status}</span>{/if}
-					{#if container.state === 'running' && container.startedAt}
-						<span>{m.detail_started({ when: formatRelative(container.startedAt) })}</span>
+						</span>
 					{/if}
-					<span>{m.detail_restarts({ count: container.restartCount })}</span>
+					{#if hostName}<span>{m.stack_host()} {hostName}</span>{/if}
+					<span>
+						{uptime ? m.ctr_up_since({ uptime }) : container.status}
+						· {container.restartCount === 1
+							? m.ctr_restarts_one()
+							: m.ctr_restarts({ count: container.restartCount })}
+					</span>
 					<span class="font-mono">{container.image}</span>
 				</div>
 				{#if container.protected}
@@ -215,17 +342,26 @@
 			</div>
 			<div class="flex flex-wrap items-center gap-2">
 				{#each primary as a (a)}
-					{@const Icon = primaryIcons[a]}
 					<button
 						type="button"
 						class="btn btn-secondary h-[38px] text-ink"
-						disabled={busy}
+						disabled={busy || recreating}
 						onclick={() => act(a)}
 					>
-						<Icon class="size-4" aria-hidden="true" />
 						{actionLabel(a)}
 					</button>
 				{/each}
+				{#if canRecreate}
+					<button
+						type="button"
+						class="btn btn-secondary h-[38px] text-ink"
+						disabled={busy || recreating}
+						title={m.ctr_recreate_hint()}
+						onclick={recreate}
+					>
+						{recreating ? m.ctr_recreating() : m.ctr_recreate()}
+					</button>
+				{/if}
 				<ContainerActionsMenu
 					{envId}
 					{container}
@@ -242,6 +378,31 @@
 
 		<Tabs items={tabs} bind:value={tab} prefix="ct" label={m.detail_sections()} onchange={onTab} />
 
+		{#if tab !== 'stats'}
+			<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+				{@render kpi(m.stats_cpu(), last ? pct(last.cpu) : '–')}
+				{@render kpi(
+					m.ctr_kpi_memory(),
+					last ? formatBytes(last.memUsed) : '–',
+					last && last.memLimit > 0 ? `/ ${formatBytes(last.memLimit)}` : undefined
+				)}
+				{@render kpi(
+					m.ctr_kpi_network(),
+					last ? m.stats_rate({ value: formatBytes(Math.round(last.rxRate + last.txRate)) }) : '–'
+				)}
+				{@render kpi(
+					m.ctr_kpi_health(),
+					healthValue,
+					container.health === 'none'
+						? m.ctr_health_none()
+						: container.healthCheckedAt
+							? formatRelative(container.healthCheckedAt)
+							: undefined,
+					container.health === 'unhealthy' ? 'text-status-danger' : undefined
+				)}
+			</div>
+		{/if}
+
 		{#if tab === 'overview'}
 			{@const ids = tabIds('ct', 'overview')}
 			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="0">
@@ -249,17 +410,24 @@
 			</div>
 		{:else if tab === 'logs'}
 			{@const ids = tabIds('ct', 'logs')}
-			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="0">
-				<LogViewer {envId} containerId={container.id} name={container.name} />
-			</div>
-		{:else if tab === 'stats'}
-			{@const ids = tabIds('ct', 'stats')}
-			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="0">
-				<ContainerStats
-					{envId}
-					containerId={container.id}
-					running={container.state === 'running'}
-				/>
+			<div
+				id={ids.panel}
+				role="tabpanel"
+				aria-labelledby={ids.tab}
+				tabindex="-1"
+				class="grid gap-4 {canLogs && canExec ? 'xl:grid-cols-2' : ''}"
+			>
+				{#if canLogs}
+					<LogViewer
+						{envId}
+						containerId={container.id}
+						name={container.name}
+						assistant={assistantReady}
+					/>
+				{/if}
+				{#if canExec}
+					{@render terminalPane(container)}
+				{/if}
 			</div>
 		{:else if tab === 'files'}
 			{@const ids = tabIds('ct', 'files')}
@@ -270,22 +438,20 @@
 					onpathchange={onFilesPath}
 				/>
 			</div>
+		{:else if tab === 'env' || tab === 'network'}
+			{@const ids = tabIds('ct', tab)}
+			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="0">
+				<ContainerOverview {container} section={tab} />
+			</div>
+		{:else if tab === 'stats'}
+			{@const ids = tabIds('ct', 'stats')}
+			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="0">
+				<ContainerStats stream={stats} {running} />
+			</div>
 		{:else}
-			{@const ids = tabIds('ct', 'terminal')}
+			{@const ids = tabIds('ct', 'inspect')}
 			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="-1">
-				{#if container.state === 'running'}
-					<ContainerTerminal {envId} containerId={container.id} name={container.name} />
-				{:else}
-					<div
-						class="on-dark grid min-h-60 place-items-center rounded-(--radius-card) bg-term p-8 text-center text-term-ink"
-					>
-						<div>
-							<TerminalSquare class="mx-auto size-8 text-brand-cyan" aria-hidden="true" />
-							<p class="mt-3 font-semibold">{m.terminal_not_running()}</p>
-							<p class="mt-1 text-sm text-term-muted">{m.terminal_not_running_hint()}</p>
-						</div>
-					</div>
-				{/if}
+				<ContainerInspect {envId} containerId={container.id} name={container.name} />
 			</div>
 		{/if}
 	</div>

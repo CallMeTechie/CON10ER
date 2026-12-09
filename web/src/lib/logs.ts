@@ -1,12 +1,15 @@
 import { parseAnsi, stripAnsi, type AnsiSegment } from '#lib/ansi.ts';
 
 export type LogStream = 'stdout' | 'stderr';
+export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
 export interface LogLine {
 	id: number;
 	stream: LogStream;
 	/** Raw RFC 3339 timestamp from Docker, if timestamps were requested. */
 	ts?: string;
+	/** Severity found in the line ("INFO …", "[error]", "level=warn"), if any. */
+	level?: LogLevel;
 	segments: AnsiSegment[];
 	/** Plain text without escape sequences, lower-cased for filtering. */
 	search: string;
@@ -28,17 +31,68 @@ export function parseLogMessage(data: string): LogLine | undefined {
 	return makeLine(msg.stream === 'stderr' ? 'stderr' : 'stdout', msg.line);
 }
 
+const LEVELS: Record<string, LogLevel> = {
+	trace: 'debug',
+	debug: 'debug',
+	dbg: 'debug',
+	info: 'info',
+	notice: 'info',
+	warn: 'warn',
+	warning: 'warn',
+	err: 'error',
+	error: 'error',
+	fatal: 'error',
+	crit: 'error',
+	critical: 'error',
+	panic: 'error'
+};
+/** A leading level word, optionally in brackets: "INFO ", "[warn] ", "ERROR: ". */
+const LEADING_LEVEL = /^\[?([a-z]+)\]?:?(?:\s+|$)/i;
+/** level=error or "level":"error" anywhere in the line. */
+const KEYED_LEVEL = /\blevel"?\s*[=:]\s*"?([a-z]+)/i;
+
+/**
+ * Finds the line's severity. A leading level word is returned with the rest of
+ * the line, so that the viewer can show it in its own column.
+ */
+export function detectLevel(body: string): { level?: LogLevel; rest: string } {
+	const lead = LEADING_LEVEL.exec(body);
+	const word = lead?.[1]?.toLowerCase();
+	if (lead && word && LEVELS[word])
+		return { level: LEVELS[word], rest: body.slice(lead[0].length) };
+	const keyed = KEYED_LEVEL.exec(stripAnsi(body))?.[1]?.toLowerCase();
+	return { level: keyed ? LEVELS[keyed] : undefined, rest: body };
+}
+
 export function makeLine(stream: LogStream, raw: string): LogLine {
 	const text = raw.replace(/\r?\n$/, '');
 	const match = TIMESTAMP.exec(text);
 	const body = match ? text.slice(match[0].length) : text;
+	const { level, rest } = detectLevel(body);
 	return {
 		id: nextId++,
 		stream,
 		ts: match?.[1],
-		segments: parseAnsi(body),
+		level,
+		segments: parseAnsi(rest),
 		search: stripAnsi(body).toLowerCase()
 	};
+}
+
+/**
+ * Splits a filter into level=… terms and free text: "level=error timeout"
+ * keeps error lines that contain "timeout".
+ */
+export function parseLogFilter(filter: string): { levels: LogLevel[]; text: string } {
+	const levels: LogLevel[] = [];
+	const words: string[] = [];
+	for (const w of filter.trim().toLowerCase().split(/\s+/)) {
+		const lv = /^level[=:](\w+)$/.exec(w)?.[1];
+		const mapped = lv ? LEVELS[lv] : undefined;
+		if (mapped) levels.push(mapped);
+		else if (w) words.push(w);
+	}
+	return { levels, text: words.join(' ') };
 }
 
 /**

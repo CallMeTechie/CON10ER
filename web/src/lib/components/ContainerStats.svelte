@@ -1,87 +1,14 @@
 <script lang="ts">
 	import Sparkline from './Sparkline.svelte';
-	import {
-		MAX_SAMPLES,
-		parseStatsMessage,
-		statsStreamPath,
-		toSample,
-		type StatsMessage,
-		type StatsSample
-	} from '#lib/stats.ts';
-	import { apiSocketUrl } from '#lib/ws.ts';
+	import type { ContainerStatsStream } from '#lib/container-stats.svelte.ts';
+	import { MAX_SAMPLES } from '#lib/stats.ts';
 	import { formatBytes, formatNumber, m } from '#lib/i18n.ts';
 
-	let { envId, containerId, running }: { envId: string; containerId: string; running: boolean } =
-		$props();
+	let { stream, running }: { stream: ContainerStatsStream; running: boolean } = $props();
 
-	const MAX_BACKOFF_S = 30;
-
-	let samples = $state.raw<StatsSample[]>([]);
-	let status = $state<'connecting' | 'live' | 'waiting' | 'paused'>('connecting');
-	let retryIn = $state(0);
-	let visible = $state(typeof document === 'undefined' || document.visibilityState === 'visible');
-
-	$effect(() => {
-		const onVisibility = () => (visible = document.visibilityState === 'visible');
-		document.addEventListener('visibilitychange', onVisibility);
-		return () => document.removeEventListener('visibilitychange', onVisibility);
-	});
-
-	// One WebSocket while the tab is visible and the container runs; reconnects with backoff.
-	$effect(() => {
-		const env = envId;
-		const id = containerId;
-		if (!running) return;
-		if (!visible) {
-			status = 'paused';
-			return;
-		}
-		let ws: WebSocket | undefined;
-		let stopped = false;
-		let attempt = 0;
-		let prev: StatsMessage | undefined;
-		let retryTimer: ReturnType<typeof setTimeout> | undefined;
-		let countdown: ReturnType<typeof setInterval> | undefined;
-
-		const connect = () => {
-			status = 'connecting';
-			prev = undefined;
-			ws = new WebSocket(apiSocketUrl(statsStreamPath(env, id)));
-			ws.onmessage = (ev) => {
-				if (typeof ev.data !== 'string') return;
-				const msg = parseStatsMessage(ev.data);
-				if (!msg) return;
-				attempt = 0;
-				status = 'live';
-				const sample = toSample(msg, prev);
-				// The first message has no previous one for the rates; keep it only as reference.
-				if (prev) samples = [...samples, sample].slice(-MAX_SAMPLES);
-				prev = msg;
-			};
-			ws.onclose = () => {
-				ws = undefined;
-				if (stopped) return;
-				const delay = Math.min(MAX_BACKOFF_S, 2 ** attempt);
-				attempt++;
-				status = 'waiting';
-				retryIn = delay;
-				clearInterval(countdown);
-				countdown = setInterval(() => (retryIn = Math.max(0, retryIn - 1)), 1000);
-				retryTimer = setTimeout(() => {
-					clearInterval(countdown);
-					connect();
-				}, delay * 1000);
-			};
-		};
-
-		connect();
-		return () => {
-			stopped = true;
-			clearTimeout(retryTimer);
-			clearInterval(countdown);
-			ws?.close();
-		};
-	});
+	const samples = $derived(stream.samples);
+	const status = $derived(stream.status);
+	const retryIn = $derived(stream.retryIn);
 
 	const last = $derived(samples.at(-1));
 	const pct = (n: number) => `${formatNumber(n, n < 10 ? 1 : 0)} %`;
