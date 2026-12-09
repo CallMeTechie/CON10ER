@@ -34,6 +34,9 @@ Go (Server und Agent) · SvelteKit 3 / Svelte 5 · Tailwind 4 · SQLite oder Pos
 
 Umgesetzte Meilensteine (neueste zuerst):
 
+- **M9 (KI-Assistent)**: Freigabe-System (Pläne mit Schritten, Diff, Stufen, Vier-Augen-Prinzip, Ablauf), MCP-Server
+  unter `/mcp` für Claude und andere MCP-Clients, eingebauter Chat mit einer Anthropic-kompatiblen API und Not-Aus;
+  Oberflächen „Freigaben“, „KI-Assistent“ und Einstellungen → KI-Assistent.
 - **M10 (Enterprise-Login)**: Anmeldung über OpenID Connect (mehrere Anbieter, Authorization Code mit PKCE) und
   LDAP / Active Directory, Anlage von Konten bei der ersten Anmeldung, Gruppenzuordnung auf Rollen und lokale Gruppen
   bei jeder Anmeldung sowie eine serverweite 2FA-Pflicht.
@@ -328,6 +331,49 @@ Schlüssel gehen nur als Umgebungsvariablen hinein, nie als Argumente oder Label
 - Nicht enthalten: SFTP-Ziele (bräuchten SSH-Schlüssel und `known_hosts` im Container), Bind-Mounts von Stacks und die
   Sicherung der CON10ER-eigenen Datenbank (offen, siehe Konzept 4.7).
 
+### KI-Assistent
+
+Ein Sprachmodell kann CON10ER lesen und Änderungen **beantragen**, aber nie selbst ausführen: Ändernde Werkzeuge legen
+eine Freigabe-Anfrage an (Bereich „Freigaben“, Glocke oben rechts), die Menschen entscheiden. Erst dann führt der
+Server den Plan mit den aktuellen Rechten des Antragstellers aus. Regeln: keine Freigabe der eigenen Anfrage,
+Dienstkonten und API-Tokens geben nie frei, Entscheidende brauchen `approval:decide` und die Rechte jedes Schritts,
+Vier-Augen heißt zwei verschiedene Personen. Stufen (`change`: eine Freigabe, `critical`: zwei) und Ablaufzeit stehen
+unter Einstellungen → KI-Assistent. Shell, Exec, Dateischreiben und Secret-Werte gibt es für den Assistenten nicht;
+bekannte Secret-Werte werden in allen Ausgaben durch `[REDACTED]` ersetzt. Jeder Werkzeugaufruf steht im Audit-Log
+(Akteur `assistant:<konto>`).
+
+**MCP einrichten** (z. B. Claude Code oder Claude Desktop):
+
+1. Zugriff → Dienstkonten: Konto anlegen, am besten mit der Rolle `assistant`, und ein API-Token erzeugen.
+2. Client verbinden – das Token bestimmt, was der Client sehen und beantragen darf:
+
+```bash
+claude mcp add --transport http con10er https://con10er.example.com/mcp \
+  --header "Authorization: Bearer c10t_…"
+```
+
+Clients mit JSON-Konfiguration für Remote-MCP:
+
+```json
+{
+  "mcpServers": {
+    "con10er": {
+      "type": "http",
+      "url": "https://con10er.example.com/mcp",
+      "headers": { "Authorization": "Bearer c10t_…" }
+    }
+  }
+}
+```
+
+Nur Tokens von Dienstkonten werden angenommen (persönliche Tokens: 403). **Eingebauter Chat:** unter Einstellungen →
+KI-Assistent Basis-URL einer Anthropic-kompatiblen Messages-API (Standard `https://api.anthropic.com`), Modell
+(Pflichtfeld, z. B. ein aktuelles Modell des Anbieters) und API-Schlüssel eintragen (verschlüsselt gespeichert, nie zurückgegeben). Im Chat
+handelt der Assistent mit den Rechten des Benutzers, beschränkt auf die Rolle `assistant`. **Not-Aus** (Recht
+`settings:manage`): sperrt `/mcp`, den Chat und API-Tokens von Assistent-Konten sofort und bricht offene Anfragen des
+Assistenten ab. Rechte: `approval:decide`, `assistant:use` (Operator und Administrator), `assistant:manage`
+(Administrator).
+
 ## Entwicklung
 
 Voraussetzungen: Go (Version aus `go.mod`, wird automatisch geladen), Node.js 22, `make`.
@@ -396,6 +442,10 @@ Für die Arbeit an der Oberfläche mit Hot-Reload in einem zweiten Terminal `mak
 | `CON10ER_RESTIC_IMAGE` | `restic/restic:0.18.1` | Image, mit dem Backups auf den Hosts laufen (z. B. Spiegel im eigenen Registry) |
 | `CON10ER_BACKUP_ALLOW_PRIVATE` | `false` | S3- und REST-Backup-Ziele in privaten/Loopback-Netzen erlauben (z. B. MinIO im LAN) |
 | `CON10ER_BACKUP_ALLOW_HOSTS` | – | Immer erlaubte Backup-Ziele (Hostnamen, `*.lan`, IPs, CIDRs) |
+| `CON10ER_ASSISTANT_ALLOW_PRIVATE` | `false` | Modell-Anbieter des Chats in privaten/Loopback-Netzen erlauben (z. B. eigener Proxy im LAN) |
+| `CON10ER_ASSISTANT_ALLOW_HOSTS` | – | Immer erlaubte Modell-Anbieter (Hostnamen, `*.lan`, IPs, CIDRs) |
+| `CON10ER_MCP_RATE_LIMIT` | `120` | MCP-Anfragen pro Minute und Token |
+| `CON10ER_ASSISTANT_RETENTION_DAYS` | `90` | Chat-Unterhaltungen nach so vielen Tagen ohne Aktivität löschen (`0` = behalten) |
 
 Agent (`con10er-agent`):
 
@@ -437,6 +487,9 @@ Agent (`con10er-agent`):
   `/{id}/run`), `/api/v1/cron-preview`
 - Scans und Updates: `/api/v1/environments/{envId}/scans` (+ `/latest`), `/api/v1/scans` (+ `/{scanId}`),
   `/api/v1/environments/{envId}/image-updates` (+ `/check`)
+- KI-Assistent: `POST /mcp` (MCP, Streamable HTTP), `/api/v1/approvals` (+ `/summary`, `/{id}`, `/{id}/approve`,
+  `/{id}/reject`, `/{id}/cancel`), `/api/v1/assistant/status`, `/enabled`, `/settings`, `/tools`, `/conversations`
+  (+ `/{id}`, `/{id}/messages`)
 - Benachrichtigungen: `/api/v1/notification-events`, `/api/v1/notification-channels` (+ `/{id}`, `/{id}/test`),
   `/api/v1/notification-rules` (+ `/{id}`)
 - Backups: `/api/v1/backup-repositories` (+ `/{id}`, `/init`, `/test`, `/stats`, `/check`, `/prune`, `/snapshots`,

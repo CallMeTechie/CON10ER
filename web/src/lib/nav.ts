@@ -1,8 +1,10 @@
 import {
 	Archive,
 	Bell,
+	Bot,
 	Boxes,
 	CalendarClock,
+	ClipboardCheck,
 	Container,
 	HardDrive,
 	KeyRound,
@@ -18,7 +20,8 @@ import {
 } from '@lucide/svelte';
 import type { Component } from 'svelte';
 import { m } from '#lib/i18n.ts';
-import type { Permission } from '#lib/session.svelte.ts';
+import { canAnywhere } from '#lib/git.ts';
+import { session, type Permission } from '#lib/session.svelte.ts';
 
 export interface NavItem {
 	label: () => string;
@@ -32,6 +35,8 @@ export interface NavItem {
 	anyPermission?: Permission[];
 	/** Hidden for users without this permission globally or for at least one environment. */
 	envPermission?: Permission;
+	/** Hidden unless this returns true (checked in addition to the fields above). */
+	visible?: () => boolean;
 }
 
 export const primaryNav: NavItem[] = [
@@ -45,6 +50,14 @@ export const primaryNav: NavItem[] = [
 ];
 
 export const secondaryNav: NavItem[] = [
+	{
+		label: m.approval_nav,
+		href: '/approvals',
+		icon: ClipboardCheck,
+		visible: () =>
+			session.canAny(['assistant:use', 'assistant:manage']) || canAnywhere('approval:decide')
+	},
+	{ label: m.ai_nav, href: '/assistant', icon: Bot, permission: 'assistant:use' },
 	{ label: m.nav_backups, href: '/backups', icon: Archive, permission: 'backup:read' },
 	{ label: m.jobs_nav, href: '/jobs', icon: ListChecks, envPermission: 'job:read' },
 	{ label: m.nav_schedules, href: '/schedules', icon: CalendarClock, envPermission: 'job:read' },

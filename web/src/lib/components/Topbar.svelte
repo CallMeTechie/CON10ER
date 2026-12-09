@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { ChevronRight, Menu as MenuIcon } from '@lucide/svelte';
+	import ApprovalBell from './ApprovalBell.svelte';
 	import UserMenu from './UserMenu.svelte';
 	import { breadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { m } from '#lib/i18n.ts';
@@ -41,5 +42,6 @@
 			{/each}
 		</ol>
 	</nav>
+	<ApprovalBell />
 	<UserMenu />
 </header>

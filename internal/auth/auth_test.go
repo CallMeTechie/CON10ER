@@ -93,3 +93,44 @@ func TestGrantScopes(t *testing.T) {
 		t.Fatal("covers wrong")
 	}
 }
+
+func TestAssistantPermissions(t *testing.T) {
+	set := builtinSet()
+	has := func(role, perm string) bool { return ComputeGrants(set, role, nil).Has(perm) }
+	for _, p := range []string{PermApprovalDecide, PermAssistantUse, PermAssistantManage} {
+		if !has(RoleAdministrator, p) {
+			t.Errorf("admin lacks %s", p)
+		}
+		if has(RoleViewer, p) || has(RoleAuditor, p) || has(RoleDeployer, p) || has(RoleAssistant, p) {
+			t.Errorf("%s granted too widely", p)
+		}
+	}
+	if !has(RoleOperator, PermApprovalDecide) || !has(RoleOperator, PermAssistantUse) || has(RoleOperator, PermAssistantManage) {
+		t.Error("operator mapping wrong")
+	}
+}
+
+func TestGrantsIntersect(t *testing.T) {
+	set := builtinSet()
+	set["env-admin"] = RoleData{Permissions: []string{PermContainerExec, PermContainerStop, PermContainerRead}}
+	// A viewer who is admin-like in env e1 only.
+	user := ComputeGrants(set, RoleViewer, []Binding{{Role: "env-admin", EnvironmentID: "e1"}})
+	assistant := ComputeGrants(set, RoleAssistant, nil)
+	g := user.Intersect(assistant)
+	if !g.Has(PermContainerRead) || g.Has(PermContainerStop) {
+		t.Fatal("global intersection wrong")
+	}
+	if !g.HasEnv(PermContainerStop, "e1") || g.HasEnv(PermContainerStop, "e2") {
+		t.Fatal("env intersection wrong")
+	}
+	if g.HasEnv(PermContainerExec, "e1") {
+		t.Fatal("exec must not pass the assistant role")
+	}
+	if !g.HasAnyEnv(PermContainerStop) || g.HasAnyEnv(PermContainerExec) {
+		t.Fatal("HasAnyEnv wrong")
+	}
+	var nilG *Grants
+	if nilG.Intersect(g).Has(PermContainerRead) || nilG.HasAnyEnv(PermContainerRead) {
+		t.Fatal("nil grants")
+	}
+}
