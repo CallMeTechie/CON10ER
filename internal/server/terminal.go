@@ -33,6 +33,13 @@ type terminalInput struct {
 	Rows uint   `json:"rows,omitempty"`
 }
 
+// terminalHello is the first (text) message the browser receives.
+type terminalHello struct {
+	Type      string `json:"type"` // session
+	ID        string `json:"id"`
+	Recording bool   `json:"recording"`
+}
+
 func parseSize(v string, def, maxV uint) uint {
 	n, err := strconv.ParseUint(v, 10, 16)
 	if err != nil || n == 0 || uint(n) > maxV {
@@ -125,6 +132,11 @@ func (h *handlers) execTerminal(w http.ResponseWriter, r *http.Request) {
 	}
 	h.audit(r.Context(), auditEntry{Action: "container.exec", ResourceType: "container", ResourceID: ct.ID, ResourceName: name,
 		EnvironmentID: env.ID, Outcome: "success", Details: map[string]any{"terminalSession": ts.ID, "command": ts.Command, "user": user, "recorded": rec != nil}})
+
+	// One text frame tells the browser about the session before any output;
+	// terminal output itself is always sent as binary frames.
+	hello, _ := json.Marshal(terminalHello{Type: "session", ID: ts.ID, Recording: rec != nil})
+	_ = conn.Write(ctx, websocket.MessageText, hello)
 
 	// Reading from the WebSocket must not use ctx: cancelling a read closes
 	// the connection, and we still want to send a proper close frame.
