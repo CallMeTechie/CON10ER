@@ -23,6 +23,10 @@ type Environment struct {
 	Hostname        string
 	// HostShellEnabled allows the host terminal (agent environments only).
 	HostShellEnabled bool
+	// Scanner is the vulnerability scanner of the environment ("" = server default).
+	Scanner string
+	// ScanAfterDeploy scans the images of a stack after each successful deploy.
+	ScanAfterDeploy bool
 }
 
 // Environment kinds.
@@ -32,7 +36,8 @@ const (
 )
 
 const envColumns = `id, name, kind, docker_host, created_at, agent_cert_serial, agent_cert_expires_at,
-	enroll_token_hash IS NOT NULL, enroll_expires_at, last_seen_at, agent_version, hostname, host_shell_enabled`
+	enroll_token_hash IS NOT NULL, enroll_expires_at, last_seen_at, agent_version, hostname, host_shell_enabled,
+	scanner, scan_after_deploy`
 
 func scanEnvironment(row interface{ Scan(...any) error }) (Environment, error) {
 	var (
@@ -41,7 +46,7 @@ func scanEnvironment(row interface{ Scan(...any) error }) (Environment, error) {
 		certExp, enrollExp, seen sql.NullInt64
 	)
 	err := row.Scan(&e.ID, &e.Name, &e.Kind, &e.DockerHost, &created, &e.AgentCertSerial, &certExp,
-		&e.EnrollPending, &enrollExp, &seen, &e.AgentVersion, &e.Hostname, &e.HostShellEnabled)
+		&e.EnrollPending, &enrollExp, &seen, &e.AgentVersion, &e.Hostname, &e.HostShellEnabled, &e.Scanner, &e.ScanAfterDeploy)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Environment{}, ErrNotFound
 	}
@@ -173,6 +178,15 @@ func (d *DB) TouchAgent(ctx context.Context, id string, at time.Time, version, h
 // SetHostShellEnabled switches the host terminal of an environment.
 func (d *DB) SetHostShellEnabled(ctx context.Context, id string, on bool) error {
 	res, err := d.ExecContext(ctx, d.q(`UPDATE environments SET host_shell_enabled = ? WHERE id = ?`), on, id)
+	if err != nil {
+		return err
+	}
+	return mustAffect(res)
+}
+
+// SetScanSettings changes the scan settings of an environment.
+func (d *DB) SetScanSettings(ctx context.Context, id, scanner string, afterDeploy bool) error {
+	res, err := d.ExecContext(ctx, d.q(`UPDATE environments SET scanner = ?, scan_after_deploy = ? WHERE id = ?`), scanner, afterDeploy, id)
 	if err != nil {
 		return err
 	}

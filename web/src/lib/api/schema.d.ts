@@ -1535,6 +1535,384 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/job-types': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Job types the server can run, with the permissions needed to start them */
+		get: operations['listJobTypes'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/jobs': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Jobs, newest first (only environments with `job:read`) */
+		get: operations['listJobs'];
+		put?: never;
+		/**
+		 * Start a job now
+		 * @description Needs `job:manage` for the environment plus the permissions of the job type
+		 *     (`GET /job-types`). The job runs in the background; poll `GET /jobs/{jobId}`.
+		 */
+		post: operations['createJob'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/jobs/{jobId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** A job with all attempts and their logs (the running attempt's log is live) */
+		get: operations['getJob'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/jobs/{jobId}/cancel': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Cancel a queued or running job (409 `not_cancelable` once it finished) */
+		post: operations['cancelJob'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/schedules': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Schedules (only environments with `job:read`) */
+		get: operations['listSchedules'];
+		put?: never;
+		/** Create a schedule (needs `job:manage` and the permissions of the job type) */
+		post: operations['createSchedule'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/schedules/{scheduleId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				scheduleId: components['parameters']['ScheduleId'];
+			};
+			cookie?: never;
+		};
+		/** One schedule */
+		get: operations['getSchedule'];
+		/** Change a schedule (job type and environment stay) */
+		put: operations['updateSchedule'];
+		post?: never;
+		/** Delete a schedule (its jobs stay in the history) */
+		delete: operations['deleteSchedule'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/schedules/{scheduleId}/run': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Enqueue the schedule's job now (does not change the next regular run) */
+		post: operations['runSchedule'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/cron-preview': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Check a cron expression and show its description and next runs */
+		get: operations['previewCron'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/scans': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Scan a local image for vulnerabilities (needs `scan:run`)
+		 * @description Starts a `scan` job. The scanner (Grype or Trivy) runs as a container on the target host
+		 *     with the Docker socket mounted read-only; the image is read from the local daemon.
+		 *     Without `scanner` the environment's setting (or `CON10ER_SCANNER`) is used. Agents
+		 *     started with `CON10ER_AGENT_DENY_PRIVILEGED=true` refuse the socket mount; the job then
+		 *     fails with a clear message.
+		 */
+		post: operations['startScan'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/scans/latest': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Newest successful scan per image of an environment (for the images page) */
+		get: operations['listLatestScans'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scans': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Scan runs, newest first (only environments with `scan:read`) */
+		get: operations['listScans'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scans/{scanId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				scanId: components['parameters']['ScanId'];
+			};
+			cookie?: never;
+		};
+		/** A scan run with its findings (filtered and paged) */
+		get: operations['getScan'];
+		put?: never;
+		post?: never;
+		/** Delete a finished scan run (needs `scan:run`) */
+		delete: operations['deleteScan'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/image-updates': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Results of the last image update checks (needs `image:read`) */
+		get: operations['listImageUpdates'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/image-updates/check': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Start an image update check for all containers or one stack (needs `job:manage`) */
+		post: operations['checkImageUpdates'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/notification-events': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Events that can trigger notifications */
+		get: operations['listNotificationEvents'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/notification-channels': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Notification channels (needs `notification:read`; secrets are never returned) */
+		get: operations['listNotificationChannels'];
+		put?: never;
+		/**
+		 * Create a channel (needs `notification:manage`)
+		 * @description `config` holds the whole configuration of the kind, secrets included (e.g.
+		 *     `{"url":"https://…","secret":"…"}` for `webhook`). Secret fields are stored encrypted
+		 *     and never returned; `secretFields` tells which are set. HTTP destinations in private
+		 *     networks are refused at delivery unless `CON10ER_NOTIFY_ALLOW_PRIVATE=true` or the host
+		 *     is listed in `CON10ER_NOTIFY_ALLOW_HOSTS`.
+		 */
+		post: operations['createNotificationChannel'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/notification-channels/{channelId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				channelId: components['parameters']['ChannelId'];
+			};
+			cookie?: never;
+		};
+		/** One channel */
+		get: operations['getNotificationChannel'];
+		/** Change a channel; empty or missing secret fields keep their stored value */
+		put: operations['updateNotificationChannel'];
+		post?: never;
+		/** Delete a channel and its rules */
+		delete: operations['deleteNotificationChannel'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/notification-channels/{channelId}/test': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Send a test message through a channel now (also when it is disabled) */
+		post: operations['testNotificationChannel'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/notification-rules': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Routing rules (event × environment × minimum severity → channel) */
+		get: operations['listNotificationRules'];
+		put?: never;
+		/** Create a rule (needs `notification:manage`) */
+		post: operations['createNotificationRule'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/notification-rules/{ruleId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				ruleId: components['parameters']['RuleId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Change a rule */
+		put: operations['updateNotificationRule'];
+		post?: never;
+		/** Delete a rule */
+		delete: operations['deleteNotificationRule'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1763,6 +2141,13 @@ export interface components {
 			hostShellAvailable?: boolean;
 			/** @description An administrator has switched the host terminal on for this environment */
 			hostShellEnabled?: boolean;
+			/**
+			 * @description Scanner used for this environment (the server default if not set explicitly)
+			 * @enum {string}
+			 */
+			scanner?: 'grype' | 'trivy';
+			/** @description Scan the images of a stack after every successful deploy */
+			scanAfterDeploy?: boolean;
 			/** @description Human-readable (German) reason; use statusCode for translations */
 			statusMessage?: string;
 			/**
@@ -1790,6 +2175,13 @@ export interface components {
 			 *     environments). Audited.
 			 */
 			hostShellEnabled?: boolean;
+			/**
+			 * @description Vulnerability scanner of this environment ("" = server default `CON10ER_SCANNER`); needs `environment:manage`
+			 * @enum {string}
+			 */
+			scanner?: '' | 'grype' | 'trivy';
+			/** @description Scan the images of a stack after every successful deploy (needs `environment:manage`) */
+			scanAfterDeploy?: boolean;
 		};
 		Enrollment: {
 			token: string;
@@ -2422,6 +2814,311 @@ export interface components {
 			role?: components['schemas']['Role'];
 			disabled?: boolean;
 		};
+		/** @enum {string} */
+		JobStatus: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+		JobTypeInfo: {
+			/** @example scan */
+			name: string;
+			/** @description German description */
+			description: string;
+			/** @description Permissions needed (besides `job:manage`) for the environment to start it */
+			permissions: string[];
+		};
+		Job: {
+			id: string;
+			/** @description Job type: scan, image_update_check, system_prune, git_sync, stack_update, container_exec */
+			type: string;
+			environmentId: string;
+			/** @description Type-specific parameters (see CreateJobRequest) */
+			target: {
+				[key: string]: unknown;
+			};
+			status: components['schemas']['JobStatus'];
+			attempts: number;
+			maxAttempts: number;
+			/**
+			 * Format: date-time
+			 * @description Earliest start (later than createdAt while waiting for a retry)
+			 */
+			runAfter: string;
+			/** @description Jobs with the same key never run at the same time */
+			lockKey?: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			startedAt?: string;
+			/** Format: date-time */
+			finishedAt?: string;
+			/** @description User name, or `scheduler`/`system` for automatic jobs */
+			createdBy: string;
+			/** @description user, token, service or system */
+			actorType: string;
+			scheduleId?: string;
+			cancelRequested: boolean;
+			error?: string;
+			/** @description Type-specific result (JSON), set when the job succeeded */
+			result?: unknown;
+		};
+		JobRun: {
+			attempt: number;
+			status: components['schemas']['JobStatus'];
+			/** Format: date-time */
+			startedAt: string;
+			/** Format: date-time */
+			finishedAt?: string;
+			/** @description Output of the attempt (last 256 KiB, secrets removed) */
+			log: string;
+			error?: string;
+		};
+		JobDetail: {
+			job: components['schemas']['Job'];
+			runs: components['schemas']['JobRun'][];
+		};
+		JobPage: {
+			items: components['schemas']['Job'][];
+			/** Format: date-time */
+			nextBefore?: string;
+		};
+		CreateJobRequest: {
+			type: string;
+			environmentId: string;
+			/**
+			 * @description Parameters by type:
+			 *     - `scan`: `{"image":"nginx:1.27","scanner":"grype|trivy"}` or `{"allImages":true}`
+			 *     - `image_update_check`: `{}` (all containers) or `{"stackId":"…"}`
+			 *     - `system_prune`: `{"images":true,"allImages":false,"networks":true,"volumes":false,"containers":true}`
+			 *     - `git_sync`: `{"stackId":"…","deploy":false,"force":false}` (`deploy` also needs `stack:deploy`)
+			 *     - `stack_update`: `{"stackId":"…","force":false}` – pull and redeploy when an image update is available (`force`: always)
+			 *     - `container_exec`: `{"container":"name or ID","cmd":["sh","-c","…"],"user":"","workdir":"","env":["K=V"],"timeoutSeconds":300}`
+			 */
+			target?: {
+				[key: string]: unknown;
+			};
+			maxAttempts?: number;
+		};
+		Schedule: {
+			id: string;
+			name: string;
+			jobType: string;
+			environmentId: string;
+			target: {
+				[key: string]: unknown;
+			};
+			/** @example 30 3 * * * */
+			cron: string;
+			/** @example Europe/Berlin */
+			timezone: string;
+			/** @description Fixed random offset in [0, jitterSeconds) added to every run */
+			jitterSeconds: number;
+			enabled: boolean;
+			/** @description Plain-language description of the cron expression (German or English, see `lang`) */
+			description: string;
+			/** Format: date-time */
+			lastRunAt?: string;
+			/** Format: date-time */
+			nextRunAt?: string;
+			lastJobId?: string;
+			lastJobStatus?: components['schemas']['JobStatus'];
+			/** Format: date-time */
+			createdAt: string;
+			createdBy: string;
+			/** Format: date-time */
+			updatedAt: string;
+			updatedBy?: string;
+		};
+		CreateScheduleRequest: {
+			name: string;
+			jobType: string;
+			environmentId: string;
+			target?: {
+				[key: string]: unknown;
+			};
+			cron: string;
+			/** @description IANA time zone, default UTC */
+			timezone?: string;
+			jitterSeconds?: number;
+			/** @default true */
+			enabled: boolean;
+		};
+		UpdateScheduleRequest: {
+			name?: string;
+			target?: {
+				[key: string]: unknown;
+			};
+			cron?: string;
+			timezone?: string;
+			jitterSeconds?: number;
+			enabled?: boolean;
+		};
+		CronPreview: {
+			valid: boolean;
+			description?: string;
+			error?: string;
+			next: string[];
+		};
+		/** @enum {string} */
+		VulnerabilitySeverity: 'unknown' | 'negligible' | 'low' | 'medium' | 'high' | 'critical';
+		SeverityCounts: {
+			critical: number;
+			high: number;
+			medium: number;
+			low: number;
+			negligible: number;
+			unknown: number;
+		};
+		ScanSummary: {
+			total: number;
+			fixable: number;
+			bySeverity: components['schemas']['SeverityCounts'];
+			fixableBySeverity: components['schemas']['SeverityCounts'];
+		};
+		ScanRun: {
+			id: string;
+			environmentId: string;
+			/** @description Image reference as requested */
+			image: string;
+			imageId?: string;
+			imageDigest?: string;
+			/** @enum {string} */
+			scanner: 'grype' | 'trivy';
+			scannerImage?: string;
+			scannerVersion?: string;
+			/** @description Vulnerability database version or build time, if the scanner reports it */
+			dbVersion?: string;
+			/** @enum {string} */
+			status: 'running' | 'succeeded' | 'failed';
+			jobId?: string;
+			/** Format: date-time */
+			startedAt: string;
+			/** Format: date-time */
+			finishedAt?: string;
+			summary: components['schemas']['ScanSummary'];
+			error?: string;
+			createdBy?: string;
+		};
+		Vulnerability: {
+			/** @example CVE-2024-1234 */
+			vulnId: string;
+			pkgName: string;
+			pkgType: string;
+			installedVersion: string;
+			/** @description Fixed version(s), comma-separated; absent if no fix is known */
+			fixedVersion?: string;
+			severity: components['schemas']['VulnerabilitySeverity'];
+			title?: string;
+			url?: string;
+		};
+		ScanPage: {
+			items: components['schemas']['ScanRun'][];
+			total: number;
+		};
+		ScanDetail: {
+			run: components['schemas']['ScanRun'];
+			findings: components['schemas']['Vulnerability'][];
+			/** @description Number of findings matching the filter */
+			findingsTotal: number;
+		};
+		StartScanRequest: {
+			/** @description Local image (name, name:tag or ID) */
+			image: string;
+			/** @enum {string} */
+			scanner?: 'grype' | 'trivy';
+		};
+		ImageUpdate: {
+			environmentId: string;
+			/** @description Normalized image reference, e.g. docker.io/library/nginx:1.27 */
+			image: string;
+			imageId?: string;
+			localDigests: string[];
+			remoteDigest?: string;
+			/**
+			 * @description `unknown`: no repo digest locally (e.g. built on the host); `pinned`: referenced by digest
+			 * @enum {string}
+			 */
+			status: 'up-to-date' | 'update-available' | 'pinned' | 'unknown' | 'error';
+			error?: string;
+			/** Format: date-time */
+			checkedAt: string;
+		};
+		ImageUpdateCheckRequest: {
+			stackId?: string;
+		};
+		/** @enum {string} */
+		NotificationSeverity: 'info' | 'warning' | 'error' | 'critical';
+		NotificationEventInfo: {
+			/** @example job.failed */
+			name: string;
+			description: string;
+			severity: components['schemas']['NotificationSeverity'];
+		};
+		NotificationChannel: {
+			id: string;
+			name: string;
+			/** @enum {string} */
+			kind: 'discord' | 'email' | 'gotify' | 'matrix' | 'ntfy' | 'slack' | 'teams' | 'webhook';
+			/** @description Configuration without secret fields */
+			config: {
+				[key: string]: unknown;
+			};
+			/** @description Secret fields of the kind and whether a value is stored */
+			secretFields: {
+				[key: string]: boolean;
+			};
+			enabled: boolean;
+			/** Format: date-time */
+			lastDeliveryAt?: string;
+			/** @description Error of the last delivery (empty after a successful one) */
+			lastError?: string;
+			/** Format: date-time */
+			createdAt: string;
+			createdBy: string;
+			/** Format: date-time */
+			updatedAt: string;
+			updatedBy?: string;
+		};
+		NotificationChannelRequest: {
+			name: string;
+			/**
+			 * @description Cannot be changed on update
+			 * @enum {string}
+			 */
+			kind: 'discord' | 'email' | 'gotify' | 'matrix' | 'ntfy' | 'slack' | 'teams' | 'webhook';
+			/** @description Full configuration including secret fields */
+			config: {
+				[key: string]: unknown;
+			};
+			/** @default true */
+			enabled: boolean;
+			/** @description Optional secret fields to remove on update */
+			clearSecrets?: string[];
+		};
+		NotificationTestResult: {
+			ok: boolean;
+			error?: string;
+		};
+		NotificationRule: {
+			id: string;
+			channelId: string;
+			/** @description Event names or patterns: "*" or a prefix like "stack.*" */
+			events: string[];
+			/** @description Environment IDs; empty matches every environment and events without one */
+			environments: string[];
+			minSeverity?: components['schemas']['NotificationSeverity'];
+			enabled: boolean;
+			/** Format: date-time */
+			createdAt: string;
+			createdBy: string;
+			/** Format: date-time */
+			updatedAt: string;
+		};
+		NotificationRuleRequest: {
+			channelId: string;
+			events: string[];
+			environments?: string[];
+			minSeverity?: components['schemas']['NotificationSeverity'];
+			/** @default true */
+			enabled: boolean;
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -2446,6 +3143,15 @@ export interface components {
 		GroupId: string;
 		StackId: string;
 		GitCredentialId: string;
+		JobId: string;
+		ScheduleId: string;
+		ScanId: string;
+		ChannelId: string;
+		RuleId: string;
+		/** @description Language of descriptions (`de` or `en`); default from `Accept-Language` */
+		Lang: 'de' | 'en';
+		Limit: number;
+		Offset: number;
 	};
 	requestBodies: never;
 	headers: never;
@@ -5002,6 +5708,717 @@ export interface operations {
 		requestBody?: never;
 		responses: {
 			/** @description Revoked */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listJobTypes: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Job types */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['JobTypeInfo'][];
+				};
+			};
+		};
+	};
+	listJobs: {
+		parameters: {
+			query?: {
+				environmentId?: string;
+				type?: string;
+				status?: components['schemas']['JobStatus'];
+				scheduleId?: string;
+				/** @description Paging: only jobs created before this time (`nextBefore` of the previous page) */
+				before?: string;
+				limit?: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Page of jobs */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['JobPage'];
+				};
+			};
+		};
+	};
+	createJob: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateJobRequest'];
+			};
+		};
+		responses: {
+			/** @description Queued */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Job'];
+				};
+			};
+		};
+	};
+	getJob: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				jobId: components['parameters']['JobId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Job */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['JobDetail'];
+				};
+			};
+		};
+	};
+	cancelJob: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				jobId: components['parameters']['JobId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Cancelled or cancellation requested */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Job'];
+				};
+			};
+		};
+	};
+	listSchedules: {
+		parameters: {
+			query?: {
+				environmentId?: string;
+				/** @description Language of descriptions (`de` or `en`); default from `Accept-Language` */
+				lang?: components['parameters']['Lang'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Schedules */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Schedule'][];
+				};
+			};
+		};
+	};
+	createSchedule: {
+		parameters: {
+			query?: {
+				/** @description Language of descriptions (`de` or `en`); default from `Accept-Language` */
+				lang?: components['parameters']['Lang'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateScheduleRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Schedule'];
+				};
+			};
+		};
+	};
+	getSchedule: {
+		parameters: {
+			query?: {
+				/** @description Language of descriptions (`de` or `en`); default from `Accept-Language` */
+				lang?: components['parameters']['Lang'];
+			};
+			header?: never;
+			path: {
+				scheduleId: components['parameters']['ScheduleId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Schedule */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Schedule'];
+				};
+			};
+		};
+	};
+	updateSchedule: {
+		parameters: {
+			query?: {
+				/** @description Language of descriptions (`de` or `en`); default from `Accept-Language` */
+				lang?: components['parameters']['Lang'];
+			};
+			header?: never;
+			path: {
+				scheduleId: components['parameters']['ScheduleId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['UpdateScheduleRequest'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Schedule'];
+				};
+			};
+		};
+	};
+	deleteSchedule: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				scheduleId: components['parameters']['ScheduleId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	runSchedule: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				scheduleId: components['parameters']['ScheduleId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Queued */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Job'];
+				};
+			};
+		};
+	};
+	previewCron: {
+		parameters: {
+			query: {
+				cron: string;
+				timezone?: string;
+				count?: number;
+				/** @description Language of descriptions (`de` or `en`); default from `Accept-Language` */
+				lang?: components['parameters']['Lang'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Preview (also for invalid expressions, with `valid` false) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CronPreview'];
+				};
+			};
+		};
+	};
+	startScan: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StartScanRequest'];
+			};
+		};
+		responses: {
+			/** @description Scan job queued */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Job'];
+				};
+			};
+		};
+	};
+	listLatestScans: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Scan runs without findings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanRun'][];
+				};
+			};
+		};
+	};
+	listScans: {
+		parameters: {
+			query?: {
+				environmentId?: string;
+				image?: string;
+				status?: 'running' | 'succeeded' | 'failed';
+				limit?: components['parameters']['Limit'];
+				offset?: components['parameters']['Offset'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Page of scan runs */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanPage'];
+				};
+			};
+		};
+	};
+	getScan: {
+		parameters: {
+			query?: {
+				/** @description Minimum severity */
+				severity?: components['schemas']['VulnerabilitySeverity'];
+				/** @description Only findings with a known fixed version */
+				fixable?: boolean;
+				/** @description Search in vulnerability ID, package name and title */
+				q?: string;
+				limit?: components['parameters']['Limit'];
+				offset?: components['parameters']['Offset'];
+			};
+			header?: never;
+			path: {
+				scanId: components['parameters']['ScanId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Scan run and findings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanDetail'];
+				};
+			};
+		};
+	};
+	deleteScan: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				scanId: components['parameters']['ScanId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listImageUpdates: {
+		parameters: {
+			query?: {
+				/** @description Only images used by the containers of this stack */
+				stackId?: string;
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Check results */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ImageUpdate'][];
+				};
+			};
+		};
+	};
+	checkImageUpdates: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['ImageUpdateCheckRequest'];
+			};
+		};
+		responses: {
+			/** @description Check job queued */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Job'];
+				};
+			};
+		};
+	};
+	listNotificationEvents: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Events */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['NotificationEventInfo'][];
+				};
+			};
+		};
+	};
+	listNotificationChannels: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Channels */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['NotificationChannel'][];
+				};
+			};
+		};
+	};
+	createNotificationChannel: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['NotificationChannelRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['NotificationChannel'];
+				};
+			};
+		};
+	};
+	getNotificationChannel: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				channelId: components['parameters']['ChannelId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Channel */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['NotificationChannel'];
+				};
+			};
+		};
+	};
+	updateNotificationChannel: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				channelId: components['parameters']['ChannelId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['NotificationChannelRequest'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['NotificationChannel'];
+				};
+			};
+		};
+	};
+	deleteNotificationChannel: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				channelId: components['parameters']['ChannelId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	testNotificationChannel: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				channelId: components['parameters']['ChannelId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Outcome of the delivery */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['NotificationTestResult'];
+				};
+			};
+		};
+	};
+	listNotificationRules: {
+		parameters: {
+			query?: {
+				channelId?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Rules */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['NotificationRule'][];
+				};
+			};
+		};
+	};
+	createNotificationRule: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['NotificationRuleRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['NotificationRule'];
+				};
+			};
+		};
+	};
+	updateNotificationRule: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				ruleId: components['parameters']['RuleId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['NotificationRuleRequest'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['NotificationRule'];
+				};
+			};
+		};
+	};
+	deleteNotificationRule: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				ruleId: components['parameters']['RuleId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
 			204: {
 				headers: {
 					[name: string]: unknown;

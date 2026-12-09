@@ -172,6 +172,24 @@ func (e EnvironmentKind) Valid() bool {
 	}
 }
 
+// Defines values for EnvironmentScanner.
+const (
+	EnvironmentScannerGrype EnvironmentScanner = "grype"
+	EnvironmentScannerTrivy EnvironmentScanner = "trivy"
+)
+
+// Valid indicates whether the value is a known member of the EnvironmentScanner enum.
+func (e EnvironmentScanner) Valid() bool {
+	switch e {
+	case EnvironmentScannerGrype:
+		return true
+	case EnvironmentScannerTrivy:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EnvironmentStatus.
 const (
 	EnvironmentStatusOffline EnvironmentStatus = "offline"
@@ -253,6 +271,60 @@ func (e HealthStatus) Valid() bool {
 	}
 }
 
+// Defines values for ImageUpdateStatus.
+const (
+	ImageUpdateStatusError           ImageUpdateStatus = "error"
+	ImageUpdateStatusPinned          ImageUpdateStatus = "pinned"
+	ImageUpdateStatusUnknown         ImageUpdateStatus = "unknown"
+	ImageUpdateStatusUpToDate        ImageUpdateStatus = "up-to-date"
+	ImageUpdateStatusUpdateAvailable ImageUpdateStatus = "update-available"
+)
+
+// Valid indicates whether the value is a known member of the ImageUpdateStatus enum.
+func (e ImageUpdateStatus) Valid() bool {
+	switch e {
+	case ImageUpdateStatusError:
+		return true
+	case ImageUpdateStatusPinned:
+		return true
+	case ImageUpdateStatusUnknown:
+		return true
+	case ImageUpdateStatusUpToDate:
+		return true
+	case ImageUpdateStatusUpdateAvailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for JobStatus.
+const (
+	JobStatusCancelled JobStatus = "cancelled"
+	JobStatusFailed    JobStatus = "failed"
+	JobStatusQueued    JobStatus = "queued"
+	JobStatusRunning   JobStatus = "running"
+	JobStatusSucceeded JobStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the JobStatus enum.
+func (e JobStatus) Valid() bool {
+	switch e {
+	case JobStatusCancelled:
+		return true
+	case JobStatusFailed:
+		return true
+	case JobStatusQueued:
+		return true
+	case JobStatusRunning:
+		return true
+	case JobStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MeAuthMethod.
 const (
 	MeAuthMethodSession MeAuthMethod = "session"
@@ -265,6 +337,102 @@ func (e MeAuthMethod) Valid() bool {
 	case MeAuthMethodSession:
 		return true
 	case MeAuthMethodToken:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NotificationChannelKind.
+const (
+	NotificationChannelKindDiscord NotificationChannelKind = "discord"
+	NotificationChannelKindEmail   NotificationChannelKind = "email"
+	NotificationChannelKindGotify  NotificationChannelKind = "gotify"
+	NotificationChannelKindMatrix  NotificationChannelKind = "matrix"
+	NotificationChannelKindNtfy    NotificationChannelKind = "ntfy"
+	NotificationChannelKindSlack   NotificationChannelKind = "slack"
+	NotificationChannelKindTeams   NotificationChannelKind = "teams"
+	NotificationChannelKindWebhook NotificationChannelKind = "webhook"
+)
+
+// Valid indicates whether the value is a known member of the NotificationChannelKind enum.
+func (e NotificationChannelKind) Valid() bool {
+	switch e {
+	case NotificationChannelKindDiscord:
+		return true
+	case NotificationChannelKindEmail:
+		return true
+	case NotificationChannelKindGotify:
+		return true
+	case NotificationChannelKindMatrix:
+		return true
+	case NotificationChannelKindNtfy:
+		return true
+	case NotificationChannelKindSlack:
+		return true
+	case NotificationChannelKindTeams:
+		return true
+	case NotificationChannelKindWebhook:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NotificationChannelRequestKind.
+const (
+	NotificationChannelRequestKindDiscord NotificationChannelRequestKind = "discord"
+	NotificationChannelRequestKindEmail   NotificationChannelRequestKind = "email"
+	NotificationChannelRequestKindGotify  NotificationChannelRequestKind = "gotify"
+	NotificationChannelRequestKindMatrix  NotificationChannelRequestKind = "matrix"
+	NotificationChannelRequestKindNtfy    NotificationChannelRequestKind = "ntfy"
+	NotificationChannelRequestKindSlack   NotificationChannelRequestKind = "slack"
+	NotificationChannelRequestKindTeams   NotificationChannelRequestKind = "teams"
+	NotificationChannelRequestKindWebhook NotificationChannelRequestKind = "webhook"
+)
+
+// Valid indicates whether the value is a known member of the NotificationChannelRequestKind enum.
+func (e NotificationChannelRequestKind) Valid() bool {
+	switch e {
+	case NotificationChannelRequestKindDiscord:
+		return true
+	case NotificationChannelRequestKindEmail:
+		return true
+	case NotificationChannelRequestKindGotify:
+		return true
+	case NotificationChannelRequestKindMatrix:
+		return true
+	case NotificationChannelRequestKindNtfy:
+		return true
+	case NotificationChannelRequestKindSlack:
+		return true
+	case NotificationChannelRequestKindTeams:
+		return true
+	case NotificationChannelRequestKindWebhook:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NotificationSeverity.
+const (
+	NotificationSeverityCritical NotificationSeverity = "critical"
+	NotificationSeverityError    NotificationSeverity = "error"
+	NotificationSeverityInfo     NotificationSeverity = "info"
+	NotificationSeverityWarning  NotificationSeverity = "warning"
+)
+
+// Valid indicates whether the value is a known member of the NotificationSeverity enum.
+func (e NotificationSeverity) Valid() bool {
+	switch e {
+	case NotificationSeverityCritical:
+		return true
+	case NotificationSeverityError:
+		return true
+	case NotificationSeverityInfo:
+		return true
+	case NotificationSeverityWarning:
 		return true
 	default:
 		return false
@@ -286,6 +454,45 @@ func (e PermissionInfoScope) Valid() bool {
 	case PermissionInfoScopeEnvironmentOnly:
 		return true
 	case PermissionInfoScopeGlobal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanRunScanner.
+const (
+	ScanRunScannerGrype ScanRunScanner = "grype"
+	ScanRunScannerTrivy ScanRunScanner = "trivy"
+)
+
+// Valid indicates whether the value is a known member of the ScanRunScanner enum.
+func (e ScanRunScanner) Valid() bool {
+	switch e {
+	case ScanRunScannerGrype:
+		return true
+	case ScanRunScannerTrivy:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanRunStatus.
+const (
+	ScanRunStatusFailed    ScanRunStatus = "failed"
+	ScanRunStatusRunning   ScanRunStatus = "running"
+	ScanRunStatusSucceeded ScanRunStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the ScanRunStatus enum.
+func (e ScanRunStatus) Valid() bool {
+	switch e {
+	case ScanRunStatusFailed:
+		return true
+	case ScanRunStatusRunning:
+		return true
+	case ScanRunStatusSucceeded:
 		return true
 	default:
 		return false
@@ -421,6 +628,24 @@ func (e StackStatus) Valid() bool {
 	}
 }
 
+// Defines values for StartScanRequestScanner.
+const (
+	StartScanRequestScannerGrype StartScanRequestScanner = "grype"
+	StartScanRequestScannerTrivy StartScanRequestScanner = "trivy"
+)
+
+// Valid indicates whether the value is a known member of the StartScanRequestScanner enum.
+func (e StartScanRequestScanner) Valid() bool {
+	switch e {
+	case StartScanRequestScannerGrype:
+		return true
+	case StartScanRequestScannerTrivy:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SubjectType.
 const (
 	SubjectTypeGroup SubjectType = "group"
@@ -475,6 +700,27 @@ func (e TerminalSessionKind) Valid() bool {
 	}
 }
 
+// Defines values for UpdateEnvironmentRequestScanner.
+const (
+	UpdateEnvironmentRequestScannerEmpty UpdateEnvironmentRequestScanner = ""
+	UpdateEnvironmentRequestScannerGrype UpdateEnvironmentRequestScanner = "grype"
+	UpdateEnvironmentRequestScannerTrivy UpdateEnvironmentRequestScanner = "trivy"
+)
+
+// Valid indicates whether the value is a known member of the UpdateEnvironmentRequestScanner enum.
+func (e UpdateEnvironmentRequestScanner) Valid() bool {
+	switch e {
+	case UpdateEnvironmentRequestScannerEmpty:
+		return true
+	case UpdateEnvironmentRequestScannerGrype:
+		return true
+	case UpdateEnvironmentRequestScannerTrivy:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UserKind.
 const (
 	UserKindService UserKind = "service"
@@ -505,6 +751,165 @@ func (e ValidationIssueSeverity) Valid() bool {
 	case ValidationIssueSeverityError:
 		return true
 	case ValidationIssueSeverityWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VulnerabilitySeverity.
+const (
+	VulnerabilitySeverityCritical   VulnerabilitySeverity = "critical"
+	VulnerabilitySeverityHigh       VulnerabilitySeverity = "high"
+	VulnerabilitySeverityLow        VulnerabilitySeverity = "low"
+	VulnerabilitySeverityMedium     VulnerabilitySeverity = "medium"
+	VulnerabilitySeverityNegligible VulnerabilitySeverity = "negligible"
+	VulnerabilitySeverityUnknown    VulnerabilitySeverity = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the VulnerabilitySeverity enum.
+func (e VulnerabilitySeverity) Valid() bool {
+	switch e {
+	case VulnerabilitySeverityCritical:
+		return true
+	case VulnerabilitySeverityHigh:
+		return true
+	case VulnerabilitySeverityLow:
+		return true
+	case VulnerabilitySeverityMedium:
+		return true
+	case VulnerabilitySeverityNegligible:
+		return true
+	case VulnerabilitySeverityUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for Lang.
+const (
+	LangDe Lang = "de"
+	LangEn Lang = "en"
+)
+
+// Valid indicates whether the value is a known member of the Lang enum.
+func (e Lang) Valid() bool {
+	switch e {
+	case LangDe:
+		return true
+	case LangEn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PreviewCronParamsLang.
+const (
+	PreviewCronParamsLangDe PreviewCronParamsLang = "de"
+	PreviewCronParamsLangEn PreviewCronParamsLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the PreviewCronParamsLang enum.
+func (e PreviewCronParamsLang) Valid() bool {
+	switch e {
+	case PreviewCronParamsLangDe:
+		return true
+	case PreviewCronParamsLangEn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListScansParamsStatus.
+const (
+	ListScansParamsStatusFailed    ListScansParamsStatus = "failed"
+	ListScansParamsStatusRunning   ListScansParamsStatus = "running"
+	ListScansParamsStatusSucceeded ListScansParamsStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the ListScansParamsStatus enum.
+func (e ListScansParamsStatus) Valid() bool {
+	switch e {
+	case ListScansParamsStatusFailed:
+		return true
+	case ListScansParamsStatusRunning:
+		return true
+	case ListScansParamsStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListSchedulesParamsLang.
+const (
+	ListSchedulesParamsLangDe ListSchedulesParamsLang = "de"
+	ListSchedulesParamsLangEn ListSchedulesParamsLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the ListSchedulesParamsLang enum.
+func (e ListSchedulesParamsLang) Valid() bool {
+	switch e {
+	case ListSchedulesParamsLangDe:
+		return true
+	case ListSchedulesParamsLangEn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateScheduleParamsLang.
+const (
+	CreateScheduleParamsLangDe CreateScheduleParamsLang = "de"
+	CreateScheduleParamsLangEn CreateScheduleParamsLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the CreateScheduleParamsLang enum.
+func (e CreateScheduleParamsLang) Valid() bool {
+	switch e {
+	case CreateScheduleParamsLangDe:
+		return true
+	case CreateScheduleParamsLangEn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetScheduleParamsLang.
+const (
+	GetScheduleParamsLangDe GetScheduleParamsLang = "de"
+	GetScheduleParamsLangEn GetScheduleParamsLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the GetScheduleParamsLang enum.
+func (e GetScheduleParamsLang) Valid() bool {
+	switch e {
+	case GetScheduleParamsLangDe:
+		return true
+	case GetScheduleParamsLangEn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateScheduleParamsLang.
+const (
+	UpdateScheduleParamsLangDe UpdateScheduleParamsLang = "de"
+	UpdateScheduleParamsLangEn UpdateScheduleParamsLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the UpdateScheduleParamsLang enum.
+func (e UpdateScheduleParamsLang) Valid() bool {
+	switch e {
+	case UpdateScheduleParamsLangDe:
+		return true
+	case UpdateScheduleParamsLangEn:
 		return true
 	default:
 		return false
@@ -703,6 +1108,22 @@ type CreateGitCredentialRequest struct {
 	Username *string `json:"username,omitempty"`
 }
 
+// CreateJobRequest defines model for CreateJobRequest.
+type CreateJobRequest struct {
+	EnvironmentId string `json:"environmentId"`
+	MaxAttempts   *int   `json:"maxAttempts,omitempty"`
+
+	// Target Parameters by type:
+	// - `scan`: `{"image":"nginx:1.27","scanner":"grype|trivy"}` or `{"allImages":true}`
+	// - `image_update_check`: `{}` (all containers) or `{"stackId":"…"}`
+	// - `system_prune`: `{"images":true,"allImages":false,"networks":true,"volumes":false,"containers":true}`
+	// - `git_sync`: `{"stackId":"…","deploy":false,"force":false}` (`deploy` also needs `stack:deploy`)
+	// - `stack_update`: `{"stackId":"…","force":false}` – pull and redeploy when an image update is available (`force`: always)
+	// - `container_exec`: `{"container":"name or ID","cmd":["sh","-c","…"],"user":"","workdir":"","env":["K=V"],"timeoutSeconds":300}`
+	Target *map[string]any `json:"target,omitempty"`
+	Type   string          `json:"type"`
+}
+
 // CreateRoleBindingRequest defines model for CreateRoleBindingRequest.
 type CreateRoleBindingRequest struct {
 	// EnvironmentId Scope the binding to this environment; omit for a global binding
@@ -720,6 +1141,20 @@ type CreateRoleRequest struct {
 	Name        string   `json:"name"`
 	Permissions []string `json:"permissions"`
 	RequireMfa  *bool    `json:"requireMfa,omitempty"`
+}
+
+// CreateScheduleRequest defines model for CreateScheduleRequest.
+type CreateScheduleRequest struct {
+	Cron          string          `json:"cron"`
+	Enabled       *bool           `json:"enabled,omitempty"`
+	EnvironmentId string          `json:"environmentId"`
+	JitterSeconds *int            `json:"jitterSeconds,omitempty"`
+	JobType       string          `json:"jobType"`
+	Name          string          `json:"name"`
+	Target        *map[string]any `json:"target,omitempty"`
+
+	// Timezone IANA time zone, default UTC
+	Timezone *string `json:"timezone,omitempty"`
 }
 
 // CreateServiceAccountRequest defines model for CreateServiceAccountRequest.
@@ -772,6 +1207,14 @@ type CreateUserRequest struct {
 	Username string `json:"username"`
 }
 
+// CronPreview defines model for CronPreview.
+type CronPreview struct {
+	Description *string     `json:"description,omitempty"`
+	Error       *string     `json:"error,omitempty"`
+	Next        []time.Time `json:"next"`
+	Valid       bool        `json:"valid"`
+}
+
 // DeployRequest defines model for DeployRequest.
 type DeployRequest struct {
 	Comment *string `json:"comment,omitempty"`
@@ -822,15 +1265,21 @@ type Environment struct {
 	HostShellAvailable *bool `json:"hostShellAvailable,omitempty"`
 
 	// HostShellEnabled An administrator has switched the host terminal on for this environment
-	HostShellEnabled *bool             `json:"hostShellEnabled,omitempty"`
-	Hostname         *string           `json:"hostname,omitempty"`
-	Id               string            `json:"id"`
-	Kind             EnvironmentKind   `json:"kind"`
-	LastSeenAt       *time.Time        `json:"lastSeenAt,omitempty"`
-	MemoryBytes      *int64            `json:"memoryBytes,omitempty"`
-	Name             string            `json:"name"`
-	Os               *string           `json:"os,omitempty"`
-	Status           EnvironmentStatus `json:"status"`
+	HostShellEnabled *bool           `json:"hostShellEnabled,omitempty"`
+	Hostname         *string         `json:"hostname,omitempty"`
+	Id               string          `json:"id"`
+	Kind             EnvironmentKind `json:"kind"`
+	LastSeenAt       *time.Time      `json:"lastSeenAt,omitempty"`
+	MemoryBytes      *int64          `json:"memoryBytes,omitempty"`
+	Name             string          `json:"name"`
+	Os               *string         `json:"os,omitempty"`
+
+	// ScanAfterDeploy Scan the images of a stack after every successful deploy
+	ScanAfterDeploy *bool `json:"scanAfterDeploy,omitempty"`
+
+	// Scanner Scanner used for this environment (the server default if not set explicitly)
+	Scanner *EnvironmentScanner `json:"scanner,omitempty"`
+	Status  EnvironmentStatus   `json:"status"`
 
 	// StatusCode Machine-readable reason for offline/pending
 	StatusCode *EnvironmentStatusCode `json:"statusCode,omitempty"`
@@ -841,6 +1290,9 @@ type Environment struct {
 
 // EnvironmentKind defines model for Environment.Kind.
 type EnvironmentKind string
+
+// EnvironmentScanner Scanner used for this environment (the server default if not set explicitly)
+type EnvironmentScanner string
 
 // EnvironmentStatus defines model for Environment.Status.
 type EnvironmentStatus string
@@ -1013,6 +1465,104 @@ type ImageSummary struct {
 	Tags       []string  `json:"tags"`
 }
 
+// ImageUpdate defines model for ImageUpdate.
+type ImageUpdate struct {
+	CheckedAt     time.Time `json:"checkedAt"`
+	EnvironmentId string    `json:"environmentId"`
+	Error         *string   `json:"error,omitempty"`
+
+	// Image Normalized image reference, e.g. docker.io/library/nginx:1.27
+	Image        string   `json:"image"`
+	ImageId      *string  `json:"imageId,omitempty"`
+	LocalDigests []string `json:"localDigests"`
+	RemoteDigest *string  `json:"remoteDigest,omitempty"`
+
+	// Status `unknown`: no repo digest locally (e.g. built on the host); `pinned`: referenced by digest
+	Status ImageUpdateStatus `json:"status"`
+}
+
+// ImageUpdateStatus `unknown`: no repo digest locally (e.g. built on the host); `pinned`: referenced by digest
+type ImageUpdateStatus string
+
+// ImageUpdateCheckRequest defines model for ImageUpdateCheckRequest.
+type ImageUpdateCheckRequest struct {
+	StackId *string `json:"stackId,omitempty"`
+}
+
+// Job defines model for Job.
+type Job struct {
+	// ActorType user, token, service or system
+	ActorType       string    `json:"actorType"`
+	Attempts        int       `json:"attempts"`
+	CancelRequested bool      `json:"cancelRequested"`
+	CreatedAt       time.Time `json:"createdAt"`
+
+	// CreatedBy User name, or `scheduler`/`system` for automatic jobs
+	CreatedBy     string     `json:"createdBy"`
+	EnvironmentId string     `json:"environmentId"`
+	Error         *string    `json:"error,omitempty"`
+	FinishedAt    *time.Time `json:"finishedAt,omitempty"`
+	Id            string     `json:"id"`
+
+	// LockKey Jobs with the same key never run at the same time
+	LockKey     *string `json:"lockKey,omitempty"`
+	MaxAttempts int     `json:"maxAttempts"`
+
+	// Result Type-specific result (JSON), set when the job succeeded
+	Result any `json:"result,omitempty"`
+
+	// RunAfter Earliest start (later than createdAt while waiting for a retry)
+	RunAfter   time.Time  `json:"runAfter"`
+	ScheduleId *string    `json:"scheduleId,omitempty"`
+	StartedAt  *time.Time `json:"startedAt,omitempty"`
+	Status     JobStatus  `json:"status"`
+
+	// Target Type-specific parameters (see CreateJobRequest)
+	Target map[string]any `json:"target"`
+
+	// Type Job type: scan, image_update_check, system_prune, git_sync, stack_update, container_exec
+	Type string `json:"type"`
+}
+
+// JobDetail defines model for JobDetail.
+type JobDetail struct {
+	Job  Job      `json:"job"`
+	Runs []JobRun `json:"runs"`
+}
+
+// JobPage defines model for JobPage.
+type JobPage struct {
+	Items      []Job      `json:"items"`
+	NextBefore *time.Time `json:"nextBefore,omitempty"`
+}
+
+// JobRun defines model for JobRun.
+type JobRun struct {
+	Attempt    int        `json:"attempt"`
+	Error      *string    `json:"error,omitempty"`
+	FinishedAt *time.Time `json:"finishedAt,omitempty"`
+
+	// Log Output of the attempt (last 256 KiB, secrets removed)
+	Log       string    `json:"log"`
+	StartedAt time.Time `json:"startedAt"`
+	Status    JobStatus `json:"status"`
+}
+
+// JobStatus defines model for JobStatus.
+type JobStatus string
+
+// JobTypeInfo defines model for JobTypeInfo.
+type JobTypeInfo struct {
+	// Description German description
+	Description string `json:"description"`
+
+	// Name Example: scan
+	Name string `json:"name"`
+
+	// Permissions Permissions needed (besides `job:manage`) for the environment to start it
+	Permissions []string `json:"permissions"`
+}
+
 // LoginRequest defines model for LoginRequest.
 type LoginRequest struct {
 	Password string `json:"password"`
@@ -1099,6 +1649,91 @@ type NetworkSummary struct {
 	Scope      string     `json:"scope"`
 	Stack      *string    `json:"stack,omitempty"`
 	Subnets    *[]string  `json:"subnets,omitempty"`
+}
+
+// NotificationChannel defines model for NotificationChannel.
+type NotificationChannel struct {
+	// Config Configuration without secret fields
+	Config         map[string]any          `json:"config"`
+	CreatedAt      time.Time               `json:"createdAt"`
+	CreatedBy      string                  `json:"createdBy"`
+	Enabled        bool                    `json:"enabled"`
+	Id             string                  `json:"id"`
+	Kind           NotificationChannelKind `json:"kind"`
+	LastDeliveryAt *time.Time              `json:"lastDeliveryAt,omitempty"`
+
+	// LastError Error of the last delivery (empty after a successful one)
+	LastError *string `json:"lastError,omitempty"`
+	Name      string  `json:"name"`
+
+	// SecretFields Secret fields of the kind and whether a value is stored
+	SecretFields map[string]bool `json:"secretFields"`
+	UpdatedAt    time.Time       `json:"updatedAt"`
+	UpdatedBy    *string         `json:"updatedBy,omitempty"`
+}
+
+// NotificationChannelKind defines model for NotificationChannel.Kind.
+type NotificationChannelKind string
+
+// NotificationChannelRequest defines model for NotificationChannelRequest.
+type NotificationChannelRequest struct {
+	// ClearSecrets Optional secret fields to remove on update
+	ClearSecrets *[]string `json:"clearSecrets,omitempty"`
+
+	// Config Full configuration including secret fields
+	Config  map[string]any `json:"config"`
+	Enabled *bool          `json:"enabled,omitempty"`
+
+	// Kind Cannot be changed on update
+	Kind NotificationChannelRequestKind `json:"kind"`
+	Name string                         `json:"name"`
+}
+
+// NotificationChannelRequestKind Cannot be changed on update
+type NotificationChannelRequestKind string
+
+// NotificationEventInfo defines model for NotificationEventInfo.
+type NotificationEventInfo struct {
+	Description string `json:"description"`
+
+	// Name Example: job.failed
+	Name     string               `json:"name"`
+	Severity NotificationSeverity `json:"severity"`
+}
+
+// NotificationRule defines model for NotificationRule.
+type NotificationRule struct {
+	ChannelId string    `json:"channelId"`
+	CreatedAt time.Time `json:"createdAt"`
+	CreatedBy string    `json:"createdBy"`
+	Enabled   bool      `json:"enabled"`
+
+	// Environments Environment IDs; empty matches every environment and events without one
+	Environments []string `json:"environments"`
+
+	// Events Event names or patterns: "*" or a prefix like "stack.*"
+	Events      []string              `json:"events"`
+	Id          string                `json:"id"`
+	MinSeverity *NotificationSeverity `json:"minSeverity,omitempty"`
+	UpdatedAt   time.Time             `json:"updatedAt"`
+}
+
+// NotificationRuleRequest defines model for NotificationRuleRequest.
+type NotificationRuleRequest struct {
+	ChannelId    string                `json:"channelId"`
+	Enabled      *bool                 `json:"enabled,omitempty"`
+	Environments *[]string             `json:"environments,omitempty"`
+	Events       []string              `json:"events"`
+	MinSeverity  *NotificationSeverity `json:"minSeverity,omitempty"`
+}
+
+// NotificationSeverity defines model for NotificationSeverity.
+type NotificationSeverity string
+
+// NotificationTestResult defines model for NotificationTestResult.
+type NotificationTestResult struct {
+	Error *string `json:"error,omitempty"`
+	Ok    bool    `json:"ok"`
 }
 
 // PermissionInfo defines model for PermissionInfo.
@@ -1231,6 +1866,89 @@ type SaveDraftRequest struct {
 	Version int     `json:"version"`
 }
 
+// ScanDetail defines model for ScanDetail.
+type ScanDetail struct {
+	Findings []Vulnerability `json:"findings"`
+
+	// FindingsTotal Number of findings matching the filter
+	FindingsTotal int     `json:"findingsTotal"`
+	Run           ScanRun `json:"run"`
+}
+
+// ScanPage defines model for ScanPage.
+type ScanPage struct {
+	Items []ScanRun `json:"items"`
+	Total int       `json:"total"`
+}
+
+// ScanRun defines model for ScanRun.
+type ScanRun struct {
+	CreatedBy *string `json:"createdBy,omitempty"`
+
+	// DbVersion Vulnerability database version or build time, if the scanner reports it
+	DbVersion     *string    `json:"dbVersion,omitempty"`
+	EnvironmentId string     `json:"environmentId"`
+	Error         *string    `json:"error,omitempty"`
+	FinishedAt    *time.Time `json:"finishedAt,omitempty"`
+	Id            string     `json:"id"`
+
+	// Image Image reference as requested
+	Image          string         `json:"image"`
+	ImageDigest    *string        `json:"imageDigest,omitempty"`
+	ImageId        *string        `json:"imageId,omitempty"`
+	JobId          *string        `json:"jobId,omitempty"`
+	Scanner        ScanRunScanner `json:"scanner"`
+	ScannerImage   *string        `json:"scannerImage,omitempty"`
+	ScannerVersion *string        `json:"scannerVersion,omitempty"`
+	StartedAt      time.Time      `json:"startedAt"`
+	Status         ScanRunStatus  `json:"status"`
+	Summary        ScanSummary    `json:"summary"`
+}
+
+// ScanRunScanner defines model for ScanRun.Scanner.
+type ScanRunScanner string
+
+// ScanRunStatus defines model for ScanRun.Status.
+type ScanRunStatus string
+
+// ScanSummary defines model for ScanSummary.
+type ScanSummary struct {
+	BySeverity        SeverityCounts `json:"bySeverity"`
+	Fixable           int            `json:"fixable"`
+	FixableBySeverity SeverityCounts `json:"fixableBySeverity"`
+	Total             int            `json:"total"`
+}
+
+// Schedule defines model for Schedule.
+type Schedule struct {
+	CreatedAt time.Time `json:"createdAt"`
+	CreatedBy string    `json:"createdBy"`
+
+	// Cron Example: 30 3 * * *
+	Cron string `json:"cron"`
+
+	// Description Plain-language description of the cron expression (German or English, see `lang`)
+	Description   string `json:"description"`
+	Enabled       bool   `json:"enabled"`
+	EnvironmentId string `json:"environmentId"`
+	Id            string `json:"id"`
+
+	// JitterSeconds Fixed random offset in [0, jitterSeconds) added to every run
+	JitterSeconds int            `json:"jitterSeconds"`
+	JobType       string         `json:"jobType"`
+	LastJobId     *string        `json:"lastJobId,omitempty"`
+	LastJobStatus *JobStatus     `json:"lastJobStatus,omitempty"`
+	LastRunAt     *time.Time     `json:"lastRunAt,omitempty"`
+	Name          string         `json:"name"`
+	NextRunAt     *time.Time     `json:"nextRunAt,omitempty"`
+	Target        map[string]any `json:"target"`
+
+	// Timezone Example: Europe/Berlin
+	Timezone  string    `json:"timezone"`
+	UpdatedAt time.Time `json:"updatedAt"`
+	UpdatedBy *string   `json:"updatedBy,omitempty"`
+}
+
 // SecondFactorMethod defines model for SecondFactorMethod.
 type SecondFactorMethod string
 
@@ -1272,6 +1990,16 @@ type SetupRequest struct {
 	Password    string  `json:"password"`
 	SetupToken  string  `json:"setupToken"`
 	Username    string  `json:"username"`
+}
+
+// SeverityCounts defines model for SeverityCounts.
+type SeverityCounts struct {
+	Critical   int `json:"critical"`
+	High       int `json:"high"`
+	Low        int `json:"low"`
+	Medium     int `json:"medium"`
+	Negligible int `json:"negligible"`
+	Unknown    int `json:"unknown"`
 }
 
 // StackAction defines model for StackAction.
@@ -1444,6 +2172,16 @@ type StackSummary struct {
 	UpdatedAt *time.Time  `json:"updatedAt,omitempty"`
 }
 
+// StartScanRequest defines model for StartScanRequest.
+type StartScanRequest struct {
+	// Image Local image (name, name:tag or ID)
+	Image   string                   `json:"image"`
+	Scanner *StartScanRequestScanner `json:"scanner,omitempty"`
+}
+
+// StartScanRequestScanner defines model for StartScanRequest.Scanner.
+type StartScanRequestScanner string
+
 // SubjectType Service accounts are users of kind "service"
 type SubjectType string
 
@@ -1505,7 +2243,16 @@ type UpdateEnvironmentRequest struct {
 	// environments). Audited.
 	HostShellEnabled *bool   `json:"hostShellEnabled,omitempty"`
 	Name             *string `json:"name,omitempty"`
+
+	// ScanAfterDeploy Scan the images of a stack after every successful deploy (needs `environment:manage`)
+	ScanAfterDeploy *bool `json:"scanAfterDeploy,omitempty"`
+
+	// Scanner Vulnerability scanner of this environment ("" = server default `CON10ER_SCANNER`); needs `environment:manage`
+	Scanner *UpdateEnvironmentRequestScanner `json:"scanner,omitempty"`
 }
+
+// UpdateEnvironmentRequestScanner Vulnerability scanner of this environment ("" = server default `CON10ER_SCANNER`); needs `environment:manage`
+type UpdateEnvironmentRequestScanner string
 
 // UpdateGitCredentialRequest defines model for UpdateGitCredentialRequest.
 type UpdateGitCredentialRequest struct {
@@ -1530,6 +2277,16 @@ type UpdateRoleRequest struct {
 	Description *string   `json:"description,omitempty"`
 	Permissions *[]string `json:"permissions,omitempty"`
 	RequireMfa  *bool     `json:"requireMfa,omitempty"`
+}
+
+// UpdateScheduleRequest defines model for UpdateScheduleRequest.
+type UpdateScheduleRequest struct {
+	Cron          *string         `json:"cron,omitempty"`
+	Enabled       *bool           `json:"enabled,omitempty"`
+	JitterSeconds *int            `json:"jitterSeconds,omitempty"`
+	Name          *string         `json:"name,omitempty"`
+	Target        *map[string]any `json:"target,omitempty"`
+	Timezone      *string         `json:"timezone,omitempty"`
 }
 
 // UpdateServiceAccountRequest defines model for UpdateServiceAccountRequest.
@@ -1617,6 +2374,24 @@ type VolumeSummary struct {
 	Stack     *string `json:"stack,omitempty"`
 }
 
+// Vulnerability defines model for Vulnerability.
+type Vulnerability struct {
+	// FixedVersion Fixed version(s), comma-separated; absent if no fix is known
+	FixedVersion     *string               `json:"fixedVersion,omitempty"`
+	InstalledVersion string                `json:"installedVersion"`
+	PkgName          string                `json:"pkgName"`
+	PkgType          string                `json:"pkgType"`
+	Severity         VulnerabilitySeverity `json:"severity"`
+	Title            *string               `json:"title,omitempty"`
+	Url              *string               `json:"url,omitempty"`
+
+	// VulnId Example: CVE-2024-1234
+	VulnId string `json:"vulnId"`
+}
+
+// VulnerabilitySeverity defines model for VulnerabilitySeverity.
+type VulnerabilitySeverity string
+
 // WebAuthnCredential defines model for WebAuthnCredential.
 type WebAuthnCredential struct {
 	CreatedAt  time.Time  `json:"createdAt"`
@@ -1645,6 +2420,9 @@ type WebAuthnResponse struct {
 	Credential map[string]any `json:"credential"`
 }
 
+// ChannelId defines model for ChannelId.
+type ChannelId = string
+
 // ContainerId defines model for ContainerId.
 type ContainerId = string
 
@@ -1660,8 +2438,29 @@ type GitCredentialId = string
 // GroupId defines model for GroupId.
 type GroupId = string
 
+// JobId defines model for JobId.
+type JobId = string
+
+// Lang defines model for Lang.
+type Lang string
+
+// Limit defines model for Limit.
+type Limit = int
+
+// Offset defines model for Offset.
+type Offset = int
+
 // RoleName defines model for RoleName.
 type RoleName = string
+
+// RuleId defines model for RuleId.
+type RuleId = string
+
+// ScanId defines model for ScanId.
+type ScanId = string
+
+// ScheduleId defines model for ScheduleId.
+type ScheduleId = string
 
 // SessionId defines model for SessionId.
 type SessionId = string
@@ -1689,6 +2488,19 @@ type ListAuditEventsParams struct {
 	Actor *string `form:"actor,omitempty" json:"actor,omitempty"`
 }
 
+// PreviewCronParams defines parameters for PreviewCron.
+type PreviewCronParams struct {
+	Cron     string  `form:"cron" json:"cron"`
+	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty"`
+	Count    *int    `form:"count,omitempty" json:"count,omitempty"`
+
+	// Lang Language of descriptions (`de` or `en`); default from `Accept-Language`
+	Lang *PreviewCronParamsLang `form:"lang,omitempty" json:"lang,omitempty"`
+}
+
+// PreviewCronParamsLang defines parameters for PreviewCron.
+type PreviewCronParamsLang string
+
 // ListContainersParams defines parameters for ListContainers.
 type ListContainersParams struct {
 	// All Include stopped containers
@@ -1714,6 +2526,12 @@ type GetContainerLogsParams struct {
 	Timestamps *bool   `form:"timestamps,omitempty" json:"timestamps,omitempty"`
 }
 
+// ListImageUpdatesParams defines parameters for ListImageUpdates.
+type ListImageUpdatesParams struct {
+	// StackId Only images used by the containers of this stack
+	StackId *string `form:"stackId,omitempty" json:"stackId,omitempty"`
+}
+
 // RemoveImageParams defines parameters for RemoveImage.
 type RemoveImageParams struct {
 	Force *bool `form:"force,omitempty" json:"force,omitempty"`
@@ -1729,6 +2547,23 @@ type DeleteGitCredentialParams struct {
 	Force *bool `form:"force,omitempty" json:"force,omitempty"`
 }
 
+// ListJobsParams defines parameters for ListJobs.
+type ListJobsParams struct {
+	EnvironmentId *string    `form:"environmentId,omitempty" json:"environmentId,omitempty"`
+	Type          *string    `form:"type,omitempty" json:"type,omitempty"`
+	Status        *JobStatus `form:"status,omitempty" json:"status,omitempty"`
+	ScheduleId    *string    `form:"scheduleId,omitempty" json:"scheduleId,omitempty"`
+
+	// Before Paging: only jobs created before this time (`nextBefore` of the previous page)
+	Before *time.Time `form:"before,omitempty" json:"before,omitempty"`
+	Limit  *int       `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListNotificationRulesParams defines parameters for ListNotificationRules.
+type ListNotificationRulesParams struct {
+	ChannelId *string `form:"channelId,omitempty" json:"channelId,omitempty"`
+}
+
 // ListRoleBindingsParams defines parameters for ListRoleBindings.
 type ListRoleBindingsParams struct {
 	SubjectType *SubjectType `form:"subjectType,omitempty" json:"subjectType,omitempty"`
@@ -1737,6 +2572,70 @@ type ListRoleBindingsParams struct {
 	// EnvironmentId Only bindings scoped to this environment
 	EnvironmentId *string `form:"environmentId,omitempty" json:"environmentId,omitempty"`
 }
+
+// ListScansParams defines parameters for ListScans.
+type ListScansParams struct {
+	EnvironmentId *string                `form:"environmentId,omitempty" json:"environmentId,omitempty"`
+	Image         *string                `form:"image,omitempty" json:"image,omitempty"`
+	Status        *ListScansParamsStatus `form:"status,omitempty" json:"status,omitempty"`
+	Limit         *Limit                 `form:"limit,omitempty" json:"limit,omitempty"`
+	Offset        *Offset                `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
+// ListScansParamsStatus defines parameters for ListScans.
+type ListScansParamsStatus string
+
+// GetScanParams defines parameters for GetScan.
+type GetScanParams struct {
+	// Severity Minimum severity
+	Severity *VulnerabilitySeverity `form:"severity,omitempty" json:"severity,omitempty"`
+
+	// Fixable Only findings with a known fixed version
+	Fixable *bool `form:"fixable,omitempty" json:"fixable,omitempty"`
+
+	// Q Search in vulnerability ID, package name and title
+	Q      *string `form:"q,omitempty" json:"q,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Offset *Offset `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
+// ListSchedulesParams defines parameters for ListSchedules.
+type ListSchedulesParams struct {
+	EnvironmentId *string `form:"environmentId,omitempty" json:"environmentId,omitempty"`
+
+	// Lang Language of descriptions (`de` or `en`); default from `Accept-Language`
+	Lang *ListSchedulesParamsLang `form:"lang,omitempty" json:"lang,omitempty"`
+}
+
+// ListSchedulesParamsLang defines parameters for ListSchedules.
+type ListSchedulesParamsLang string
+
+// CreateScheduleParams defines parameters for CreateSchedule.
+type CreateScheduleParams struct {
+	// Lang Language of descriptions (`de` or `en`); default from `Accept-Language`
+	Lang *CreateScheduleParamsLang `form:"lang,omitempty" json:"lang,omitempty"`
+}
+
+// CreateScheduleParamsLang defines parameters for CreateSchedule.
+type CreateScheduleParamsLang string
+
+// GetScheduleParams defines parameters for GetSchedule.
+type GetScheduleParams struct {
+	// Lang Language of descriptions (`de` or `en`); default from `Accept-Language`
+	Lang *GetScheduleParamsLang `form:"lang,omitempty" json:"lang,omitempty"`
+}
+
+// GetScheduleParamsLang defines parameters for GetSchedule.
+type GetScheduleParamsLang string
+
+// UpdateScheduleParams defines parameters for UpdateSchedule.
+type UpdateScheduleParams struct {
+	// Lang Language of descriptions (`de` or `en`); default from `Accept-Language`
+	Lang *UpdateScheduleParamsLang `form:"lang,omitempty" json:"lang,omitempty"`
+}
+
+// UpdateScheduleParamsLang defines parameters for UpdateSchedule.
+type UpdateScheduleParamsLang string
 
 // DeleteStackParams defines parameters for DeleteStack.
 type DeleteStackParams struct {
@@ -1793,11 +2692,17 @@ type UpdateEnvironmentJSONRequestBody = UpdateEnvironmentRequest
 // ContainerActionJSONRequestBody defines body for ContainerAction for application/json ContentType.
 type ContainerActionJSONRequestBody = ContainerActionRequest
 
+// CheckImageUpdatesJSONRequestBody defines body for CheckImageUpdates for application/json ContentType.
+type CheckImageUpdatesJSONRequestBody = ImageUpdateCheckRequest
+
 // PullImageJSONRequestBody defines body for PullImage for application/json ContentType.
 type PullImageJSONRequestBody = PullImageRequest
 
 // PruneResourcesJSONRequestBody defines body for PruneResources for application/json ContentType.
 type PruneResourcesJSONRequestBody = PruneRequest
+
+// StartScanJSONRequestBody defines body for StartScan for application/json ContentType.
+type StartScanJSONRequestBody = StartScanRequest
 
 // CreateStackJSONRequestBody defines body for CreateStack for application/json ContentType.
 type CreateStackJSONRequestBody = CreateStackRequest
@@ -1814,6 +2719,21 @@ type CreateGroupJSONRequestBody = GroupRequest
 // UpdateGroupJSONRequestBody defines body for UpdateGroup for application/json ContentType.
 type UpdateGroupJSONRequestBody = UpdateGroupRequest
 
+// CreateJobJSONRequestBody defines body for CreateJob for application/json ContentType.
+type CreateJobJSONRequestBody = CreateJobRequest
+
+// CreateNotificationChannelJSONRequestBody defines body for CreateNotificationChannel for application/json ContentType.
+type CreateNotificationChannelJSONRequestBody = NotificationChannelRequest
+
+// UpdateNotificationChannelJSONRequestBody defines body for UpdateNotificationChannel for application/json ContentType.
+type UpdateNotificationChannelJSONRequestBody = NotificationChannelRequest
+
+// CreateNotificationRuleJSONRequestBody defines body for CreateNotificationRule for application/json ContentType.
+type CreateNotificationRuleJSONRequestBody = NotificationRuleRequest
+
+// UpdateNotificationRuleJSONRequestBody defines body for UpdateNotificationRule for application/json ContentType.
+type UpdateNotificationRuleJSONRequestBody = NotificationRuleRequest
+
 // CreateRoleBindingJSONRequestBody defines body for CreateRoleBinding for application/json ContentType.
 type CreateRoleBindingJSONRequestBody = CreateRoleBindingRequest
 
@@ -1822,6 +2742,12 @@ type CreateRoleJSONRequestBody = CreateRoleRequest
 
 // UpdateRoleJSONRequestBody defines body for UpdateRole for application/json ContentType.
 type UpdateRoleJSONRequestBody = UpdateRoleRequest
+
+// CreateScheduleJSONRequestBody defines body for CreateSchedule for application/json ContentType.
+type CreateScheduleJSONRequestBody = CreateScheduleRequest
+
+// UpdateScheduleJSONRequestBody defines body for UpdateSchedule for application/json ContentType.
+type UpdateScheduleJSONRequestBody = UpdateScheduleRequest
 
 // CreateServiceAccountJSONRequestBody defines body for CreateServiceAccount for application/json ContentType.
 type CreateServiceAccountJSONRequestBody = CreateServiceAccountRequest
@@ -1957,6 +2883,9 @@ type ServerInterface interface {
 	// RenameWebAuthnCredential Rename a passkey or security key
 	// (PATCH /auth/webauthn/credentials/{credentialId})
 	RenameWebAuthnCredential(w http.ResponseWriter, r *http.Request, credentialId CredentialId)
+	// PreviewCron Check a cron expression and show its description and next runs
+	// (GET /cron-preview)
+	PreviewCron(w http.ResponseWriter, r *http.Request, params PreviewCronParams)
 	// ListEnvironments Docker hosts with their current status
 	// (GET /environments)
 	ListEnvironments(w http.ResponseWriter, r *http.Request)
@@ -1990,6 +2919,12 @@ type ServerInterface interface {
 	// CreateEnrollment Issue a one-time enrollment token (valid 15 minutes); replaces any earlier token
 	// (POST /environments/{envId}/enrollment)
 	CreateEnrollment(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// ListImageUpdates Results of the last image update checks (needs `image:read`)
+	// (GET /environments/{envId}/image-updates)
+	ListImageUpdates(w http.ResponseWriter, r *http.Request, envId EnvId, params ListImageUpdatesParams)
+	// CheckImageUpdates Start an image update check for all containers or one stack (needs `job:manage`)
+	// (POST /environments/{envId}/image-updates/check)
+	CheckImageUpdates(w http.ResponseWriter, r *http.Request, envId EnvId)
 	// ListImages Images on a host
 	// (GET /environments/{envId}/images)
 	ListImages(w http.ResponseWriter, r *http.Request, envId EnvId)
@@ -2008,6 +2943,12 @@ type ServerInterface interface {
 	// PruneResources Remove unused images, networks or volumes
 	// (POST /environments/{envId}/prune)
 	PruneResources(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// StartScan Scan a local image for vulnerabilities (needs `scan:run`)
+	// (POST /environments/{envId}/scans)
+	StartScan(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// ListLatestScans Newest successful scan per image of an environment (for the images page)
+	// (GET /environments/{envId}/scans/latest)
+	ListLatestScans(w http.ResponseWriter, r *http.Request, envId EnvId)
 	// ListStacks Managed stacks and unmanaged Compose projects found on the host
 	// (GET /environments/{envId}/stacks)
 	ListStacks(w http.ResponseWriter, r *http.Request, envId EnvId)
@@ -2056,6 +2997,54 @@ type ServerInterface interface {
 	// AddGroupMember Add a user or service account to a group (idempotent)
 	// (PUT /groups/{groupId}/members/{userId})
 	AddGroupMember(w http.ResponseWriter, r *http.Request, groupId GroupId, userId UserId)
+	// ListJobTypes Job types the server can run, with the permissions needed to start them
+	// (GET /job-types)
+	ListJobTypes(w http.ResponseWriter, r *http.Request)
+	// ListJobs Jobs, newest first (only environments with `job:read`)
+	// (GET /jobs)
+	ListJobs(w http.ResponseWriter, r *http.Request, params ListJobsParams)
+	// CreateJob Start a job now
+	// (POST /jobs)
+	CreateJob(w http.ResponseWriter, r *http.Request)
+	// GetJob A job with all attempts and their logs (the running attempt's log is live)
+	// (GET /jobs/{jobId})
+	GetJob(w http.ResponseWriter, r *http.Request, jobId JobId)
+	// CancelJob Cancel a queued or running job (409 `not_cancelable` once it finished)
+	// (POST /jobs/{jobId}/cancel)
+	CancelJob(w http.ResponseWriter, r *http.Request, jobId JobId)
+	// ListNotificationChannels Notification channels (needs `notification:read`; secrets are never returned)
+	// (GET /notification-channels)
+	ListNotificationChannels(w http.ResponseWriter, r *http.Request)
+	// CreateNotificationChannel Create a channel (needs `notification:manage`)
+	// (POST /notification-channels)
+	CreateNotificationChannel(w http.ResponseWriter, r *http.Request)
+	// DeleteNotificationChannel Delete a channel and its rules
+	// (DELETE /notification-channels/{channelId})
+	DeleteNotificationChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId)
+	// GetNotificationChannel One channel
+	// (GET /notification-channels/{channelId})
+	GetNotificationChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId)
+	// UpdateNotificationChannel Change a channel; empty or missing secret fields keep their stored value
+	// (PUT /notification-channels/{channelId})
+	UpdateNotificationChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId)
+	// TestNotificationChannel Send a test message through a channel now (also when it is disabled)
+	// (POST /notification-channels/{channelId}/test)
+	TestNotificationChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId)
+	// ListNotificationEvents Events that can trigger notifications
+	// (GET /notification-events)
+	ListNotificationEvents(w http.ResponseWriter, r *http.Request)
+	// ListNotificationRules Routing rules (event × environment × minimum severity → channel)
+	// (GET /notification-rules)
+	ListNotificationRules(w http.ResponseWriter, r *http.Request, params ListNotificationRulesParams)
+	// CreateNotificationRule Create a rule (needs `notification:manage`)
+	// (POST /notification-rules)
+	CreateNotificationRule(w http.ResponseWriter, r *http.Request)
+	// DeleteNotificationRule Delete a rule
+	// (DELETE /notification-rules/{ruleId})
+	DeleteNotificationRule(w http.ResponseWriter, r *http.Request, ruleId RuleId)
+	// UpdateNotificationRule Change a rule
+	// (PUT /notification-rules/{ruleId})
+	UpdateNotificationRule(w http.ResponseWriter, r *http.Request, ruleId RuleId)
 	// ListPermissions Every permission the server knows, with description and scope
 	// (GET /permissions)
 	ListPermissions(w http.ResponseWriter, r *http.Request)
@@ -2083,6 +3072,33 @@ type ServerInterface interface {
 	// UpdateRole Change description, permissions or MFA requirement of a role (permission role:manage)
 	// (PATCH /roles/{roleName})
 	UpdateRole(w http.ResponseWriter, r *http.Request, roleName RoleName)
+	// ListScans Scan runs, newest first (only environments with `scan:read`)
+	// (GET /scans)
+	ListScans(w http.ResponseWriter, r *http.Request, params ListScansParams)
+	// DeleteScan Delete a finished scan run (needs `scan:run`)
+	// (DELETE /scans/{scanId})
+	DeleteScan(w http.ResponseWriter, r *http.Request, scanId ScanId)
+	// GetScan A scan run with its findings (filtered and paged)
+	// (GET /scans/{scanId})
+	GetScan(w http.ResponseWriter, r *http.Request, scanId ScanId, params GetScanParams)
+	// ListSchedules Schedules (only environments with `job:read`)
+	// (GET /schedules)
+	ListSchedules(w http.ResponseWriter, r *http.Request, params ListSchedulesParams)
+	// CreateSchedule Create a schedule (needs `job:manage` and the permissions of the job type)
+	// (POST /schedules)
+	CreateSchedule(w http.ResponseWriter, r *http.Request, params CreateScheduleParams)
+	// DeleteSchedule Delete a schedule (its jobs stay in the history)
+	// (DELETE /schedules/{scheduleId})
+	DeleteSchedule(w http.ResponseWriter, r *http.Request, scheduleId ScheduleId)
+	// GetSchedule One schedule
+	// (GET /schedules/{scheduleId})
+	GetSchedule(w http.ResponseWriter, r *http.Request, scheduleId ScheduleId, params GetScheduleParams)
+	// UpdateSchedule Change a schedule (job type and environment stay)
+	// (PUT /schedules/{scheduleId})
+	UpdateSchedule(w http.ResponseWriter, r *http.Request, scheduleId ScheduleId, params UpdateScheduleParams)
+	// RunSchedule Enqueue the schedule's job now (does not change the next regular run)
+	// (POST /schedules/{scheduleId}/run)
+	RunSchedule(w http.ResponseWriter, r *http.Request, scheduleId ScheduleId)
 	// ListServiceAccounts Service accounts (permission token:manage)
 	// (GET /service-accounts)
 	ListServiceAccounts(w http.ResponseWriter, r *http.Request)
@@ -2391,6 +3407,12 @@ func (_ Unimplemented) RenameWebAuthnCredential(w http.ResponseWriter, r *http.R
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// PreviewCron Check a cron expression and show its description and next runs
+// (GET /cron-preview)
+func (_ Unimplemented) PreviewCron(w http.ResponseWriter, r *http.Request, params PreviewCronParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListEnvironments Docker hosts with their current status
 // (GET /environments)
 func (_ Unimplemented) ListEnvironments(w http.ResponseWriter, r *http.Request) {
@@ -2457,6 +3479,18 @@ func (_ Unimplemented) CreateEnrollment(w http.ResponseWriter, r *http.Request, 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListImageUpdates Results of the last image update checks (needs `image:read`)
+// (GET /environments/{envId}/image-updates)
+func (_ Unimplemented) ListImageUpdates(w http.ResponseWriter, r *http.Request, envId EnvId, params ListImageUpdatesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckImageUpdates Start an image update check for all containers or one stack (needs `job:manage`)
+// (POST /environments/{envId}/image-updates/check)
+func (_ Unimplemented) CheckImageUpdates(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListImages Images on a host
 // (GET /environments/{envId}/images)
 func (_ Unimplemented) ListImages(w http.ResponseWriter, r *http.Request, envId EnvId) {
@@ -2490,6 +3524,18 @@ func (_ Unimplemented) RemoveNetwork(w http.ResponseWriter, r *http.Request, env
 // PruneResources Remove unused images, networks or volumes
 // (POST /environments/{envId}/prune)
 func (_ Unimplemented) PruneResources(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartScan Scan a local image for vulnerabilities (needs `scan:run`)
+// (POST /environments/{envId}/scans)
+func (_ Unimplemented) StartScan(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListLatestScans Newest successful scan per image of an environment (for the images page)
+// (GET /environments/{envId}/scans/latest)
+func (_ Unimplemented) ListLatestScans(w http.ResponseWriter, r *http.Request, envId EnvId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2589,6 +3635,102 @@ func (_ Unimplemented) AddGroupMember(w http.ResponseWriter, r *http.Request, gr
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListJobTypes Job types the server can run, with the permissions needed to start them
+// (GET /job-types)
+func (_ Unimplemented) ListJobTypes(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListJobs Jobs, newest first (only environments with `job:read`)
+// (GET /jobs)
+func (_ Unimplemented) ListJobs(w http.ResponseWriter, r *http.Request, params ListJobsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateJob Start a job now
+// (POST /jobs)
+func (_ Unimplemented) CreateJob(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetJob A job with all attempts and their logs (the running attempt's log is live)
+// (GET /jobs/{jobId})
+func (_ Unimplemented) GetJob(w http.ResponseWriter, r *http.Request, jobId JobId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CancelJob Cancel a queued or running job (409 `not_cancelable` once it finished)
+// (POST /jobs/{jobId}/cancel)
+func (_ Unimplemented) CancelJob(w http.ResponseWriter, r *http.Request, jobId JobId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListNotificationChannels Notification channels (needs `notification:read`; secrets are never returned)
+// (GET /notification-channels)
+func (_ Unimplemented) ListNotificationChannels(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateNotificationChannel Create a channel (needs `notification:manage`)
+// (POST /notification-channels)
+func (_ Unimplemented) CreateNotificationChannel(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteNotificationChannel Delete a channel and its rules
+// (DELETE /notification-channels/{channelId})
+func (_ Unimplemented) DeleteNotificationChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetNotificationChannel One channel
+// (GET /notification-channels/{channelId})
+func (_ Unimplemented) GetNotificationChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateNotificationChannel Change a channel; empty or missing secret fields keep their stored value
+// (PUT /notification-channels/{channelId})
+func (_ Unimplemented) UpdateNotificationChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// TestNotificationChannel Send a test message through a channel now (also when it is disabled)
+// (POST /notification-channels/{channelId}/test)
+func (_ Unimplemented) TestNotificationChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListNotificationEvents Events that can trigger notifications
+// (GET /notification-events)
+func (_ Unimplemented) ListNotificationEvents(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListNotificationRules Routing rules (event × environment × minimum severity → channel)
+// (GET /notification-rules)
+func (_ Unimplemented) ListNotificationRules(w http.ResponseWriter, r *http.Request, params ListNotificationRulesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateNotificationRule Create a rule (needs `notification:manage`)
+// (POST /notification-rules)
+func (_ Unimplemented) CreateNotificationRule(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteNotificationRule Delete a rule
+// (DELETE /notification-rules/{ruleId})
+func (_ Unimplemented) DeleteNotificationRule(w http.ResponseWriter, r *http.Request, ruleId RuleId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateNotificationRule Change a rule
+// (PUT /notification-rules/{ruleId})
+func (_ Unimplemented) UpdateNotificationRule(w http.ResponseWriter, r *http.Request, ruleId RuleId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListPermissions Every permission the server knows, with description and scope
 // (GET /permissions)
 func (_ Unimplemented) ListPermissions(w http.ResponseWriter, r *http.Request) {
@@ -2640,6 +3782,60 @@ func (_ Unimplemented) GetRole(w http.ResponseWriter, r *http.Request, roleName 
 // UpdateRole Change description, permissions or MFA requirement of a role (permission role:manage)
 // (PATCH /roles/{roleName})
 func (_ Unimplemented) UpdateRole(w http.ResponseWriter, r *http.Request, roleName RoleName) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListScans Scan runs, newest first (only environments with `scan:read`)
+// (GET /scans)
+func (_ Unimplemented) ListScans(w http.ResponseWriter, r *http.Request, params ListScansParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteScan Delete a finished scan run (needs `scan:run`)
+// (DELETE /scans/{scanId})
+func (_ Unimplemented) DeleteScan(w http.ResponseWriter, r *http.Request, scanId ScanId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetScan A scan run with its findings (filtered and paged)
+// (GET /scans/{scanId})
+func (_ Unimplemented) GetScan(w http.ResponseWriter, r *http.Request, scanId ScanId, params GetScanParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListSchedules Schedules (only environments with `job:read`)
+// (GET /schedules)
+func (_ Unimplemented) ListSchedules(w http.ResponseWriter, r *http.Request, params ListSchedulesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateSchedule Create a schedule (needs `job:manage` and the permissions of the job type)
+// (POST /schedules)
+func (_ Unimplemented) CreateSchedule(w http.ResponseWriter, r *http.Request, params CreateScheduleParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteSchedule Delete a schedule (its jobs stay in the history)
+// (DELETE /schedules/{scheduleId})
+func (_ Unimplemented) DeleteSchedule(w http.ResponseWriter, r *http.Request, scheduleId ScheduleId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetSchedule One schedule
+// (GET /schedules/{scheduleId})
+func (_ Unimplemented) GetSchedule(w http.ResponseWriter, r *http.Request, scheduleId ScheduleId, params GetScheduleParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateSchedule Change a schedule (job type and environment stay)
+// (PUT /schedules/{scheduleId})
+func (_ Unimplemented) UpdateSchedule(w http.ResponseWriter, r *http.Request, scheduleId ScheduleId, params UpdateScheduleParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RunSchedule Enqueue the schedule's job now (does not change the next regular run)
+// (POST /schedules/{scheduleId}/run)
+func (_ Unimplemented) RunSchedule(w http.ResponseWriter, r *http.Request, scheduleId ScheduleId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3438,6 +4634,78 @@ func (siw *ServerInterfaceWrapper) RenameWebAuthnCredential(w http.ResponseWrite
 	handler.ServeHTTP(w, r)
 }
 
+// PreviewCron operation middleware
+func (siw *ServerInterfaceWrapper) PreviewCron(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PreviewCronParams
+
+	// ------------- Required query parameter "cron" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "cron", r.URL.Query(), &params.Cron, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cron"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cron", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "timezone" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "timezone", r.URL.Query(), &params.Timezone, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "timezone"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "timezone", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "count" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "count", r.URL.Query(), &params.Count, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "count"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "count", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "lang" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lang", r.URL.Query(), &params.Lang, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lang"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lang", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewCron(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListEnvironments operation middleware
 func (siw *ServerInterfaceWrapper) ListEnvironments(w http.ResponseWriter, r *http.Request) {
 
@@ -3832,6 +5100,74 @@ func (siw *ServerInterfaceWrapper) CreateEnrollment(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// ListImageUpdates operation middleware
+func (siw *ServerInterfaceWrapper) ListImageUpdates(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListImageUpdatesParams
+
+	// ------------- Optional query parameter "stackId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "stackId", r.URL.Query(), &params.StackId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "stackId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListImageUpdates(w, r, envId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckImageUpdates operation middleware
+func (siw *ServerInterfaceWrapper) CheckImageUpdates(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckImageUpdates(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListImages operation middleware
 func (siw *ServerInterfaceWrapper) ListImages(w http.ResponseWriter, r *http.Request) {
 
@@ -4013,6 +5349,58 @@ func (siw *ServerInterfaceWrapper) PruneResources(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PruneResources(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartScan operation middleware
+func (siw *ServerInterfaceWrapper) StartScan(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartScan(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListLatestScans operation middleware
+func (siw *ServerInterfaceWrapper) ListLatestScans(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListLatestScans(w, r, envId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4449,6 +5837,429 @@ func (siw *ServerInterfaceWrapper) AddGroupMember(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// ListJobTypes operation middleware
+func (siw *ServerInterfaceWrapper) ListJobTypes(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListJobTypes(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListJobs operation middleware
+func (siw *ServerInterfaceWrapper) ListJobs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListJobsParams
+
+	// ------------- Optional query parameter "environmentId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "environmentId", r.URL.Query(), &params.EnvironmentId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "environmentId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "environmentId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "type", r.URL.Query(), &params.Type, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "scheduleId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scheduleId", r.URL.Query(), &params.ScheduleId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scheduleId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scheduleId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "before" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "before", r.URL.Query(), &params.Before, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "before"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "before", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListJobs(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateJob operation middleware
+func (siw *ServerInterfaceWrapper) CreateJob(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateJob(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetJob operation middleware
+func (siw *ServerInterfaceWrapper) GetJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId JobId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", chi.URLParam(r, "jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetJob(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CancelJob operation middleware
+func (siw *ServerInterfaceWrapper) CancelJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId JobId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", chi.URLParam(r, "jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelJob(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListNotificationChannels operation middleware
+func (siw *ServerInterfaceWrapper) ListNotificationChannels(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListNotificationChannels(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateNotificationChannel operation middleware
+func (siw *ServerInterfaceWrapper) CreateNotificationChannel(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateNotificationChannel(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteNotificationChannel operation middleware
+func (siw *ServerInterfaceWrapper) DeleteNotificationChannel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "channelId" -------------
+	var channelId ChannelId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "channelId", chi.URLParam(r, "channelId"), &channelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "channelId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteNotificationChannel(w, r, channelId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetNotificationChannel operation middleware
+func (siw *ServerInterfaceWrapper) GetNotificationChannel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "channelId" -------------
+	var channelId ChannelId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "channelId", chi.URLParam(r, "channelId"), &channelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "channelId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetNotificationChannel(w, r, channelId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateNotificationChannel operation middleware
+func (siw *ServerInterfaceWrapper) UpdateNotificationChannel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "channelId" -------------
+	var channelId ChannelId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "channelId", chi.URLParam(r, "channelId"), &channelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "channelId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateNotificationChannel(w, r, channelId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestNotificationChannel operation middleware
+func (siw *ServerInterfaceWrapper) TestNotificationChannel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "channelId" -------------
+	var channelId ChannelId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "channelId", chi.URLParam(r, "channelId"), &channelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "channelId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestNotificationChannel(w, r, channelId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListNotificationEvents operation middleware
+func (siw *ServerInterfaceWrapper) ListNotificationEvents(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListNotificationEvents(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListNotificationRules operation middleware
+func (siw *ServerInterfaceWrapper) ListNotificationRules(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListNotificationRulesParams
+
+	// ------------- Optional query parameter "channelId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "channelId", r.URL.Query(), &params.ChannelId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "channelId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "channelId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListNotificationRules(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateNotificationRule operation middleware
+func (siw *ServerInterfaceWrapper) CreateNotificationRule(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateNotificationRule(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteNotificationRule operation middleware
+func (siw *ServerInterfaceWrapper) DeleteNotificationRule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ruleId" -------------
+	var ruleId RuleId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ruleId", chi.URLParam(r, "ruleId"), &ruleId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ruleId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteNotificationRule(w, r, ruleId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateNotificationRule operation middleware
+func (siw *ServerInterfaceWrapper) UpdateNotificationRule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ruleId" -------------
+	var ruleId RuleId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ruleId", chi.URLParam(r, "ruleId"), &ruleId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ruleId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateNotificationRule(w, r, ruleId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPermissions operation middleware
 func (siw *ServerInterfaceWrapper) ListPermissions(w http.ResponseWriter, r *http.Request) {
 
@@ -4659,6 +6470,426 @@ func (siw *ServerInterfaceWrapper) UpdateRole(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateRole(w, r, roleName)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListScans operation middleware
+func (siw *ServerInterfaceWrapper) ListScans(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListScansParams
+
+	// ------------- Optional query parameter "environmentId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "environmentId", r.URL.Query(), &params.EnvironmentId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "environmentId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "environmentId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "image" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "image", r.URL.Query(), &params.Image, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "image"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "image", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListScans(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteScan operation middleware
+func (siw *ServerInterfaceWrapper) DeleteScan(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scanId" -------------
+	var scanId ScanId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scanId", chi.URLParam(r, "scanId"), &scanId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scanId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteScan(w, r, scanId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetScan operation middleware
+func (siw *ServerInterfaceWrapper) GetScan(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scanId" -------------
+	var scanId ScanId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scanId", chi.URLParam(r, "scanId"), &scanId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scanId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetScanParams
+
+	// ------------- Optional query parameter "severity" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "severity", r.URL.Query(), &params.Severity, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "severity"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "severity", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "fixable" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fixable", r.URL.Query(), &params.Fixable, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fixable"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fixable", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetScan(w, r, scanId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSchedules operation middleware
+func (siw *ServerInterfaceWrapper) ListSchedules(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListSchedulesParams
+
+	// ------------- Optional query parameter "environmentId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "environmentId", r.URL.Query(), &params.EnvironmentId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "environmentId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "environmentId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "lang" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lang", r.URL.Query(), &params.Lang, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lang"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lang", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSchedules(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSchedule operation middleware
+func (siw *ServerInterfaceWrapper) CreateSchedule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateScheduleParams
+
+	// ------------- Optional query parameter "lang" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lang", r.URL.Query(), &params.Lang, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lang"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lang", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSchedule(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteSchedule operation middleware
+func (siw *ServerInterfaceWrapper) DeleteSchedule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scheduleId" -------------
+	var scheduleId ScheduleId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scheduleId", chi.URLParam(r, "scheduleId"), &scheduleId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scheduleId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteSchedule(w, r, scheduleId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSchedule operation middleware
+func (siw *ServerInterfaceWrapper) GetSchedule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scheduleId" -------------
+	var scheduleId ScheduleId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scheduleId", chi.URLParam(r, "scheduleId"), &scheduleId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scheduleId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetScheduleParams
+
+	// ------------- Optional query parameter "lang" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lang", r.URL.Query(), &params.Lang, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lang"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lang", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSchedule(w, r, scheduleId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateSchedule operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSchedule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scheduleId" -------------
+	var scheduleId ScheduleId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scheduleId", chi.URLParam(r, "scheduleId"), &scheduleId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scheduleId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateScheduleParams
+
+	// ------------- Optional query parameter "lang" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lang", r.URL.Query(), &params.Lang, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lang"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lang", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateSchedule(w, r, scheduleId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RunSchedule operation middleware
+func (siw *ServerInterfaceWrapper) RunSchedule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scheduleId" -------------
+	var scheduleId ScheduleId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scheduleId", chi.URLParam(r, "scheduleId"), &scheduleId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scheduleId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RunSchedule(w, r, scheduleId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6159,6 +8390,96 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/service-accounts/{userId}/tokens/{tokenId}", wrapper.RevokeServiceAccountToken)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/job-types", wrapper.ListJobTypes)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/jobs", wrapper.ListJobs)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/jobs", wrapper.CreateJob)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/jobs/{jobId}", wrapper.GetJob)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/jobs/{jobId}/cancel", wrapper.CancelJob)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/schedules", wrapper.ListSchedules)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/schedules", wrapper.CreateSchedule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/schedules/{scheduleId}", wrapper.DeleteSchedule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/schedules/{scheduleId}", wrapper.GetSchedule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/schedules/{scheduleId}", wrapper.UpdateSchedule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/schedules/{scheduleId}/run", wrapper.RunSchedule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/cron-preview", wrapper.PreviewCron)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/scans", wrapper.StartScan)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/scans/latest", wrapper.ListLatestScans)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scans", wrapper.ListScans)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/scans/{scanId}", wrapper.DeleteScan)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scans/{scanId}", wrapper.GetScan)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/image-updates", wrapper.ListImageUpdates)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/image-updates/check", wrapper.CheckImageUpdates)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/notification-events", wrapper.ListNotificationEvents)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/notification-channels", wrapper.ListNotificationChannels)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/notification-channels", wrapper.CreateNotificationChannel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/notification-channels/{channelId}", wrapper.DeleteNotificationChannel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/notification-channels/{channelId}", wrapper.GetNotificationChannel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/notification-channels/{channelId}", wrapper.UpdateNotificationChannel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/notification-channels/{channelId}/test", wrapper.TestNotificationChannel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/notification-rules", wrapper.ListNotificationRules)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/notification-rules", wrapper.CreateNotificationRule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/notification-rules/{ruleId}", wrapper.DeleteNotificationRule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/notification-rules/{ruleId}", wrapper.UpdateNotificationRule)
+	})
 
 	return r
 }
@@ -6805,6 +9126,28 @@ func (response RenameWebAuthnCredential200JSONResponse) VisitRenameWebAuthnCrede
 	return err
 }
 
+type PreviewCronRequestObject struct {
+	Params PreviewCronParams
+}
+
+type PreviewCronResponseObject interface {
+	VisitPreviewCronResponse(w http.ResponseWriter) error
+}
+
+type PreviewCron200JSONResponse CronPreview
+
+func (response PreviewCron200JSONResponse) VisitPreviewCronResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListEnvironmentsRequestObject struct {
 }
 
@@ -7035,6 +9378,52 @@ func (response CreateEnrollment201JSONResponse) VisitCreateEnrollmentResponse(w 
 	return err
 }
 
+type ListImageUpdatesRequestObject struct {
+	EnvId  EnvId `json:"envId"`
+	Params ListImageUpdatesParams
+}
+
+type ListImageUpdatesResponseObject interface {
+	VisitListImageUpdatesResponse(w http.ResponseWriter) error
+}
+
+type ListImageUpdates200JSONResponse []ImageUpdate
+
+func (response ListImageUpdates200JSONResponse) VisitListImageUpdatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckImageUpdatesRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *CheckImageUpdatesJSONRequestBody
+}
+
+type CheckImageUpdatesResponseObject interface {
+	VisitCheckImageUpdatesResponse(w http.ResponseWriter) error
+}
+
+type CheckImageUpdates202JSONResponse Job
+
+func (response CheckImageUpdates202JSONResponse) VisitCheckImageUpdatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListImagesRequestObject struct {
 	EnvId EnvId `json:"envId"`
 }
@@ -7149,6 +9538,51 @@ type PruneResourcesResponseObject interface {
 type PruneResources200JSONResponse PruneResult
 
 func (response PruneResources200JSONResponse) VisitPruneResourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartScanRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *StartScanJSONRequestBody
+}
+
+type StartScanResponseObject interface {
+	VisitStartScanResponse(w http.ResponseWriter) error
+}
+
+type StartScan202JSONResponse Job
+
+func (response StartScan202JSONResponse) VisitStartScanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListLatestScansRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type ListLatestScansResponseObject interface {
+	VisitListLatestScansResponse(w http.ResponseWriter) error
+}
+
+type ListLatestScans200JSONResponse []ScanRun
+
+func (response ListLatestScans200JSONResponse) VisitListLatestScansResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -7494,6 +9928,345 @@ func (response AddGroupMember200JSONResponse) VisitAddGroupMemberResponse(w http
 	return err
 }
 
+type ListJobTypesRequestObject struct {
+}
+
+type ListJobTypesResponseObject interface {
+	VisitListJobTypesResponse(w http.ResponseWriter) error
+}
+
+type ListJobTypes200JSONResponse []JobTypeInfo
+
+func (response ListJobTypes200JSONResponse) VisitListJobTypesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListJobsRequestObject struct {
+	Params ListJobsParams
+}
+
+type ListJobsResponseObject interface {
+	VisitListJobsResponse(w http.ResponseWriter) error
+}
+
+type ListJobs200JSONResponse JobPage
+
+func (response ListJobs200JSONResponse) VisitListJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateJobRequestObject struct {
+	Body *CreateJobJSONRequestBody
+}
+
+type CreateJobResponseObject interface {
+	VisitCreateJobResponse(w http.ResponseWriter) error
+}
+
+type CreateJob202JSONResponse Job
+
+func (response CreateJob202JSONResponse) VisitCreateJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetJobRequestObject struct {
+	JobId JobId `json:"jobId"`
+}
+
+type GetJobResponseObject interface {
+	VisitGetJobResponse(w http.ResponseWriter) error
+}
+
+type GetJob200JSONResponse JobDetail
+
+func (response GetJob200JSONResponse) VisitGetJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelJobRequestObject struct {
+	JobId JobId `json:"jobId"`
+}
+
+type CancelJobResponseObject interface {
+	VisitCancelJobResponse(w http.ResponseWriter) error
+}
+
+type CancelJob200JSONResponse Job
+
+func (response CancelJob200JSONResponse) VisitCancelJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListNotificationChannelsRequestObject struct {
+}
+
+type ListNotificationChannelsResponseObject interface {
+	VisitListNotificationChannelsResponse(w http.ResponseWriter) error
+}
+
+type ListNotificationChannels200JSONResponse []NotificationChannel
+
+func (response ListNotificationChannels200JSONResponse) VisitListNotificationChannelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateNotificationChannelRequestObject struct {
+	Body *CreateNotificationChannelJSONRequestBody
+}
+
+type CreateNotificationChannelResponseObject interface {
+	VisitCreateNotificationChannelResponse(w http.ResponseWriter) error
+}
+
+type CreateNotificationChannel201JSONResponse NotificationChannel
+
+func (response CreateNotificationChannel201JSONResponse) VisitCreateNotificationChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteNotificationChannelRequestObject struct {
+	ChannelId ChannelId `json:"channelId"`
+}
+
+type DeleteNotificationChannelResponseObject interface {
+	VisitDeleteNotificationChannelResponse(w http.ResponseWriter) error
+}
+
+type DeleteNotificationChannel204Response struct {
+}
+
+func (response DeleteNotificationChannel204Response) VisitDeleteNotificationChannelResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetNotificationChannelRequestObject struct {
+	ChannelId ChannelId `json:"channelId"`
+}
+
+type GetNotificationChannelResponseObject interface {
+	VisitGetNotificationChannelResponse(w http.ResponseWriter) error
+}
+
+type GetNotificationChannel200JSONResponse NotificationChannel
+
+func (response GetNotificationChannel200JSONResponse) VisitGetNotificationChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateNotificationChannelRequestObject struct {
+	ChannelId ChannelId `json:"channelId"`
+	Body      *UpdateNotificationChannelJSONRequestBody
+}
+
+type UpdateNotificationChannelResponseObject interface {
+	VisitUpdateNotificationChannelResponse(w http.ResponseWriter) error
+}
+
+type UpdateNotificationChannel200JSONResponse NotificationChannel
+
+func (response UpdateNotificationChannel200JSONResponse) VisitUpdateNotificationChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestNotificationChannelRequestObject struct {
+	ChannelId ChannelId `json:"channelId"`
+}
+
+type TestNotificationChannelResponseObject interface {
+	VisitTestNotificationChannelResponse(w http.ResponseWriter) error
+}
+
+type TestNotificationChannel200JSONResponse NotificationTestResult
+
+func (response TestNotificationChannel200JSONResponse) VisitTestNotificationChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListNotificationEventsRequestObject struct {
+}
+
+type ListNotificationEventsResponseObject interface {
+	VisitListNotificationEventsResponse(w http.ResponseWriter) error
+}
+
+type ListNotificationEvents200JSONResponse []NotificationEventInfo
+
+func (response ListNotificationEvents200JSONResponse) VisitListNotificationEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListNotificationRulesRequestObject struct {
+	Params ListNotificationRulesParams
+}
+
+type ListNotificationRulesResponseObject interface {
+	VisitListNotificationRulesResponse(w http.ResponseWriter) error
+}
+
+type ListNotificationRules200JSONResponse []NotificationRule
+
+func (response ListNotificationRules200JSONResponse) VisitListNotificationRulesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateNotificationRuleRequestObject struct {
+	Body *CreateNotificationRuleJSONRequestBody
+}
+
+type CreateNotificationRuleResponseObject interface {
+	VisitCreateNotificationRuleResponse(w http.ResponseWriter) error
+}
+
+type CreateNotificationRule201JSONResponse NotificationRule
+
+func (response CreateNotificationRule201JSONResponse) VisitCreateNotificationRuleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteNotificationRuleRequestObject struct {
+	RuleId RuleId `json:"ruleId"`
+}
+
+type DeleteNotificationRuleResponseObject interface {
+	VisitDeleteNotificationRuleResponse(w http.ResponseWriter) error
+}
+
+type DeleteNotificationRule204Response struct {
+}
+
+func (response DeleteNotificationRule204Response) VisitDeleteNotificationRuleResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateNotificationRuleRequestObject struct {
+	RuleId RuleId `json:"ruleId"`
+	Body   *UpdateNotificationRuleJSONRequestBody
+}
+
+type UpdateNotificationRuleResponseObject interface {
+	VisitUpdateNotificationRuleResponse(w http.ResponseWriter) error
+}
+
+type UpdateNotificationRule200JSONResponse NotificationRule
+
+func (response UpdateNotificationRule200JSONResponse) VisitUpdateNotificationRuleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListPermissionsRequestObject struct {
 }
 
@@ -7675,6 +10448,197 @@ func (response UpdateRole200JSONResponse) VisitUpdateRoleResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListScansRequestObject struct {
+	Params ListScansParams
+}
+
+type ListScansResponseObject interface {
+	VisitListScansResponse(w http.ResponseWriter) error
+}
+
+type ListScans200JSONResponse ScanPage
+
+func (response ListScans200JSONResponse) VisitListScansResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteScanRequestObject struct {
+	ScanId ScanId `json:"scanId"`
+}
+
+type DeleteScanResponseObject interface {
+	VisitDeleteScanResponse(w http.ResponseWriter) error
+}
+
+type DeleteScan204Response struct {
+}
+
+func (response DeleteScan204Response) VisitDeleteScanResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetScanRequestObject struct {
+	ScanId ScanId `json:"scanId"`
+	Params GetScanParams
+}
+
+type GetScanResponseObject interface {
+	VisitGetScanResponse(w http.ResponseWriter) error
+}
+
+type GetScan200JSONResponse ScanDetail
+
+func (response GetScan200JSONResponse) VisitGetScanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSchedulesRequestObject struct {
+	Params ListSchedulesParams
+}
+
+type ListSchedulesResponseObject interface {
+	VisitListSchedulesResponse(w http.ResponseWriter) error
+}
+
+type ListSchedules200JSONResponse []Schedule
+
+func (response ListSchedules200JSONResponse) VisitListSchedulesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateScheduleRequestObject struct {
+	Params CreateScheduleParams
+	Body   *CreateScheduleJSONRequestBody
+}
+
+type CreateScheduleResponseObject interface {
+	VisitCreateScheduleResponse(w http.ResponseWriter) error
+}
+
+type CreateSchedule201JSONResponse Schedule
+
+func (response CreateSchedule201JSONResponse) VisitCreateScheduleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteScheduleRequestObject struct {
+	ScheduleId ScheduleId `json:"scheduleId"`
+}
+
+type DeleteScheduleResponseObject interface {
+	VisitDeleteScheduleResponse(w http.ResponseWriter) error
+}
+
+type DeleteSchedule204Response struct {
+}
+
+func (response DeleteSchedule204Response) VisitDeleteScheduleResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetScheduleRequestObject struct {
+	ScheduleId ScheduleId `json:"scheduleId"`
+	Params     GetScheduleParams
+}
+
+type GetScheduleResponseObject interface {
+	VisitGetScheduleResponse(w http.ResponseWriter) error
+}
+
+type GetSchedule200JSONResponse Schedule
+
+func (response GetSchedule200JSONResponse) VisitGetScheduleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateScheduleRequestObject struct {
+	ScheduleId ScheduleId `json:"scheduleId"`
+	Params     UpdateScheduleParams
+	Body       *UpdateScheduleJSONRequestBody
+}
+
+type UpdateScheduleResponseObject interface {
+	VisitUpdateScheduleResponse(w http.ResponseWriter) error
+}
+
+type UpdateSchedule200JSONResponse Schedule
+
+func (response UpdateSchedule200JSONResponse) VisitUpdateScheduleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunScheduleRequestObject struct {
+	ScheduleId ScheduleId `json:"scheduleId"`
+}
+
+type RunScheduleResponseObject interface {
+	VisitRunScheduleResponse(w http.ResponseWriter) error
+}
+
+type RunSchedule202JSONResponse Job
+
+func (response RunSchedule202JSONResponse) VisitRunScheduleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -8642,6 +11606,9 @@ type StrictServerInterface interface {
 	// RenameWebAuthnCredential Rename a passkey or security key
 	// (PATCH /auth/webauthn/credentials/{credentialId})
 	RenameWebAuthnCredential(ctx context.Context, request RenameWebAuthnCredentialRequestObject) (RenameWebAuthnCredentialResponseObject, error)
+	// PreviewCron Check a cron expression and show its description and next runs
+	// (GET /cron-preview)
+	PreviewCron(ctx context.Context, request PreviewCronRequestObject) (PreviewCronResponseObject, error)
 	// ListEnvironments Docker hosts with their current status
 	// (GET /environments)
 	ListEnvironments(ctx context.Context, request ListEnvironmentsRequestObject) (ListEnvironmentsResponseObject, error)
@@ -8675,6 +11642,12 @@ type StrictServerInterface interface {
 	// CreateEnrollment Issue a one-time enrollment token (valid 15 minutes); replaces any earlier token
 	// (POST /environments/{envId}/enrollment)
 	CreateEnrollment(ctx context.Context, request CreateEnrollmentRequestObject) (CreateEnrollmentResponseObject, error)
+	// ListImageUpdates Results of the last image update checks (needs `image:read`)
+	// (GET /environments/{envId}/image-updates)
+	ListImageUpdates(ctx context.Context, request ListImageUpdatesRequestObject) (ListImageUpdatesResponseObject, error)
+	// CheckImageUpdates Start an image update check for all containers or one stack (needs `job:manage`)
+	// (POST /environments/{envId}/image-updates/check)
+	CheckImageUpdates(ctx context.Context, request CheckImageUpdatesRequestObject) (CheckImageUpdatesResponseObject, error)
 	// ListImages Images on a host
 	// (GET /environments/{envId}/images)
 	ListImages(ctx context.Context, request ListImagesRequestObject) (ListImagesResponseObject, error)
@@ -8693,6 +11666,12 @@ type StrictServerInterface interface {
 	// PruneResources Remove unused images, networks or volumes
 	// (POST /environments/{envId}/prune)
 	PruneResources(ctx context.Context, request PruneResourcesRequestObject) (PruneResourcesResponseObject, error)
+	// StartScan Scan a local image for vulnerabilities (needs `scan:run`)
+	// (POST /environments/{envId}/scans)
+	StartScan(ctx context.Context, request StartScanRequestObject) (StartScanResponseObject, error)
+	// ListLatestScans Newest successful scan per image of an environment (for the images page)
+	// (GET /environments/{envId}/scans/latest)
+	ListLatestScans(ctx context.Context, request ListLatestScansRequestObject) (ListLatestScansResponseObject, error)
 	// ListStacks Managed stacks and unmanaged Compose projects found on the host
 	// (GET /environments/{envId}/stacks)
 	ListStacks(ctx context.Context, request ListStacksRequestObject) (ListStacksResponseObject, error)
@@ -8741,6 +11720,54 @@ type StrictServerInterface interface {
 	// AddGroupMember Add a user or service account to a group (idempotent)
 	// (PUT /groups/{groupId}/members/{userId})
 	AddGroupMember(ctx context.Context, request AddGroupMemberRequestObject) (AddGroupMemberResponseObject, error)
+	// ListJobTypes Job types the server can run, with the permissions needed to start them
+	// (GET /job-types)
+	ListJobTypes(ctx context.Context, request ListJobTypesRequestObject) (ListJobTypesResponseObject, error)
+	// ListJobs Jobs, newest first (only environments with `job:read`)
+	// (GET /jobs)
+	ListJobs(ctx context.Context, request ListJobsRequestObject) (ListJobsResponseObject, error)
+	// CreateJob Start a job now
+	// (POST /jobs)
+	CreateJob(ctx context.Context, request CreateJobRequestObject) (CreateJobResponseObject, error)
+	// GetJob A job with all attempts and their logs (the running attempt's log is live)
+	// (GET /jobs/{jobId})
+	GetJob(ctx context.Context, request GetJobRequestObject) (GetJobResponseObject, error)
+	// CancelJob Cancel a queued or running job (409 `not_cancelable` once it finished)
+	// (POST /jobs/{jobId}/cancel)
+	CancelJob(ctx context.Context, request CancelJobRequestObject) (CancelJobResponseObject, error)
+	// ListNotificationChannels Notification channels (needs `notification:read`; secrets are never returned)
+	// (GET /notification-channels)
+	ListNotificationChannels(ctx context.Context, request ListNotificationChannelsRequestObject) (ListNotificationChannelsResponseObject, error)
+	// CreateNotificationChannel Create a channel (needs `notification:manage`)
+	// (POST /notification-channels)
+	CreateNotificationChannel(ctx context.Context, request CreateNotificationChannelRequestObject) (CreateNotificationChannelResponseObject, error)
+	// DeleteNotificationChannel Delete a channel and its rules
+	// (DELETE /notification-channels/{channelId})
+	DeleteNotificationChannel(ctx context.Context, request DeleteNotificationChannelRequestObject) (DeleteNotificationChannelResponseObject, error)
+	// GetNotificationChannel One channel
+	// (GET /notification-channels/{channelId})
+	GetNotificationChannel(ctx context.Context, request GetNotificationChannelRequestObject) (GetNotificationChannelResponseObject, error)
+	// UpdateNotificationChannel Change a channel; empty or missing secret fields keep their stored value
+	// (PUT /notification-channels/{channelId})
+	UpdateNotificationChannel(ctx context.Context, request UpdateNotificationChannelRequestObject) (UpdateNotificationChannelResponseObject, error)
+	// TestNotificationChannel Send a test message through a channel now (also when it is disabled)
+	// (POST /notification-channels/{channelId}/test)
+	TestNotificationChannel(ctx context.Context, request TestNotificationChannelRequestObject) (TestNotificationChannelResponseObject, error)
+	// ListNotificationEvents Events that can trigger notifications
+	// (GET /notification-events)
+	ListNotificationEvents(ctx context.Context, request ListNotificationEventsRequestObject) (ListNotificationEventsResponseObject, error)
+	// ListNotificationRules Routing rules (event × environment × minimum severity → channel)
+	// (GET /notification-rules)
+	ListNotificationRules(ctx context.Context, request ListNotificationRulesRequestObject) (ListNotificationRulesResponseObject, error)
+	// CreateNotificationRule Create a rule (needs `notification:manage`)
+	// (POST /notification-rules)
+	CreateNotificationRule(ctx context.Context, request CreateNotificationRuleRequestObject) (CreateNotificationRuleResponseObject, error)
+	// DeleteNotificationRule Delete a rule
+	// (DELETE /notification-rules/{ruleId})
+	DeleteNotificationRule(ctx context.Context, request DeleteNotificationRuleRequestObject) (DeleteNotificationRuleResponseObject, error)
+	// UpdateNotificationRule Change a rule
+	// (PUT /notification-rules/{ruleId})
+	UpdateNotificationRule(ctx context.Context, request UpdateNotificationRuleRequestObject) (UpdateNotificationRuleResponseObject, error)
 	// ListPermissions Every permission the server knows, with description and scope
 	// (GET /permissions)
 	ListPermissions(ctx context.Context, request ListPermissionsRequestObject) (ListPermissionsResponseObject, error)
@@ -8768,6 +11795,33 @@ type StrictServerInterface interface {
 	// UpdateRole Change description, permissions or MFA requirement of a role (permission role:manage)
 	// (PATCH /roles/{roleName})
 	UpdateRole(ctx context.Context, request UpdateRoleRequestObject) (UpdateRoleResponseObject, error)
+	// ListScans Scan runs, newest first (only environments with `scan:read`)
+	// (GET /scans)
+	ListScans(ctx context.Context, request ListScansRequestObject) (ListScansResponseObject, error)
+	// DeleteScan Delete a finished scan run (needs `scan:run`)
+	// (DELETE /scans/{scanId})
+	DeleteScan(ctx context.Context, request DeleteScanRequestObject) (DeleteScanResponseObject, error)
+	// GetScan A scan run with its findings (filtered and paged)
+	// (GET /scans/{scanId})
+	GetScan(ctx context.Context, request GetScanRequestObject) (GetScanResponseObject, error)
+	// ListSchedules Schedules (only environments with `job:read`)
+	// (GET /schedules)
+	ListSchedules(ctx context.Context, request ListSchedulesRequestObject) (ListSchedulesResponseObject, error)
+	// CreateSchedule Create a schedule (needs `job:manage` and the permissions of the job type)
+	// (POST /schedules)
+	CreateSchedule(ctx context.Context, request CreateScheduleRequestObject) (CreateScheduleResponseObject, error)
+	// DeleteSchedule Delete a schedule (its jobs stay in the history)
+	// (DELETE /schedules/{scheduleId})
+	DeleteSchedule(ctx context.Context, request DeleteScheduleRequestObject) (DeleteScheduleResponseObject, error)
+	// GetSchedule One schedule
+	// (GET /schedules/{scheduleId})
+	GetSchedule(ctx context.Context, request GetScheduleRequestObject) (GetScheduleResponseObject, error)
+	// UpdateSchedule Change a schedule (job type and environment stay)
+	// (PUT /schedules/{scheduleId})
+	UpdateSchedule(ctx context.Context, request UpdateScheduleRequestObject) (UpdateScheduleResponseObject, error)
+	// RunSchedule Enqueue the schedule's job now (does not change the next regular run)
+	// (POST /schedules/{scheduleId}/run)
+	RunSchedule(ctx context.Context, request RunScheduleRequestObject) (RunScheduleResponseObject, error)
 	// ListServiceAccounts Service accounts (permission token:manage)
 	// (GET /service-accounts)
 	ListServiceAccounts(ctx context.Context, request ListServiceAccountsRequestObject) (ListServiceAccountsResponseObject, error)
@@ -9762,6 +12816,32 @@ func (sh *strictHandler) RenameWebAuthnCredential(w http.ResponseWriter, r *http
 	}
 }
 
+// PreviewCron operation middleware
+func (sh *strictHandler) PreviewCron(w http.ResponseWriter, r *http.Request, params PreviewCronParams) {
+	var request PreviewCronRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewCron(ctx, request.(PreviewCronRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewCron")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewCronResponseObject); ok {
+		if err := validResponse.VisitPreviewCronResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListEnvironments operation middleware
 func (sh *strictHandler) ListEnvironments(w http.ResponseWriter, r *http.Request) {
 	var request ListEnvironmentsRequestObject
@@ -10076,6 +13156,69 @@ func (sh *strictHandler) CreateEnrollment(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// ListImageUpdates operation middleware
+func (sh *strictHandler) ListImageUpdates(w http.ResponseWriter, r *http.Request, envId EnvId, params ListImageUpdatesParams) {
+	var request ListImageUpdatesRequestObject
+
+	request.EnvId = envId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListImageUpdates(ctx, request.(ListImageUpdatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListImageUpdates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListImageUpdatesResponseObject); ok {
+		if err := validResponse.VisitListImageUpdatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckImageUpdates operation middleware
+func (sh *strictHandler) CheckImageUpdates(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request CheckImageUpdatesRequestObject
+
+	request.EnvId = envId
+
+	var body CheckImageUpdatesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckImageUpdates(ctx, request.(CheckImageUpdatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckImageUpdates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckImageUpdatesResponseObject); ok {
+		if err := validResponse.VisitCheckImageUpdatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListImages operation middleware
 func (sh *strictHandler) ListImages(w http.ResponseWriter, r *http.Request, envId EnvId) {
 	var request ListImagesRequestObject
@@ -10242,6 +13385,65 @@ func (sh *strictHandler) PruneResources(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PruneResourcesResponseObject); ok {
 		if err := validResponse.VisitPruneResourcesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartScan operation middleware
+func (sh *strictHandler) StartScan(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request StartScanRequestObject
+
+	request.EnvId = envId
+
+	var body StartScanJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StartScan(ctx, request.(StartScanRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartScan")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartScanResponseObject); ok {
+		if err := validResponse.VisitStartScanResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListLatestScans operation middleware
+func (sh *strictHandler) ListLatestScans(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request ListLatestScansRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListLatestScans(ctx, request.(ListLatestScansRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListLatestScans")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListLatestScansResponseObject); ok {
+		if err := validResponse.VisitListLatestScansResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -10697,6 +13899,445 @@ func (sh *strictHandler) AddGroupMember(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// ListJobTypes operation middleware
+func (sh *strictHandler) ListJobTypes(w http.ResponseWriter, r *http.Request) {
+	var request ListJobTypesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListJobTypes(ctx, request.(ListJobTypesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListJobTypes")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListJobTypesResponseObject); ok {
+		if err := validResponse.VisitListJobTypesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListJobs operation middleware
+func (sh *strictHandler) ListJobs(w http.ResponseWriter, r *http.Request, params ListJobsParams) {
+	var request ListJobsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListJobs(ctx, request.(ListJobsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListJobs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListJobsResponseObject); ok {
+		if err := validResponse.VisitListJobsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateJob operation middleware
+func (sh *strictHandler) CreateJob(w http.ResponseWriter, r *http.Request) {
+	var request CreateJobRequestObject
+
+	var body CreateJobJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateJob(ctx, request.(CreateJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateJobResponseObject); ok {
+		if err := validResponse.VisitCreateJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetJob operation middleware
+func (sh *strictHandler) GetJob(w http.ResponseWriter, r *http.Request, jobId JobId) {
+	var request GetJobRequestObject
+
+	request.JobId = jobId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetJob(ctx, request.(GetJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetJobResponseObject); ok {
+		if err := validResponse.VisitGetJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CancelJob operation middleware
+func (sh *strictHandler) CancelJob(w http.ResponseWriter, r *http.Request, jobId JobId) {
+	var request CancelJobRequestObject
+
+	request.JobId = jobId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CancelJob(ctx, request.(CancelJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CancelJobResponseObject); ok {
+		if err := validResponse.VisitCancelJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListNotificationChannels operation middleware
+func (sh *strictHandler) ListNotificationChannels(w http.ResponseWriter, r *http.Request) {
+	var request ListNotificationChannelsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListNotificationChannels(ctx, request.(ListNotificationChannelsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListNotificationChannels")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListNotificationChannelsResponseObject); ok {
+		if err := validResponse.VisitListNotificationChannelsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateNotificationChannel operation middleware
+func (sh *strictHandler) CreateNotificationChannel(w http.ResponseWriter, r *http.Request) {
+	var request CreateNotificationChannelRequestObject
+
+	var body CreateNotificationChannelJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateNotificationChannel(ctx, request.(CreateNotificationChannelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateNotificationChannel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateNotificationChannelResponseObject); ok {
+		if err := validResponse.VisitCreateNotificationChannelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteNotificationChannel operation middleware
+func (sh *strictHandler) DeleteNotificationChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId) {
+	var request DeleteNotificationChannelRequestObject
+
+	request.ChannelId = channelId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteNotificationChannel(ctx, request.(DeleteNotificationChannelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteNotificationChannel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteNotificationChannelResponseObject); ok {
+		if err := validResponse.VisitDeleteNotificationChannelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetNotificationChannel operation middleware
+func (sh *strictHandler) GetNotificationChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId) {
+	var request GetNotificationChannelRequestObject
+
+	request.ChannelId = channelId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetNotificationChannel(ctx, request.(GetNotificationChannelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetNotificationChannel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetNotificationChannelResponseObject); ok {
+		if err := validResponse.VisitGetNotificationChannelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateNotificationChannel operation middleware
+func (sh *strictHandler) UpdateNotificationChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId) {
+	var request UpdateNotificationChannelRequestObject
+
+	request.ChannelId = channelId
+
+	var body UpdateNotificationChannelJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateNotificationChannel(ctx, request.(UpdateNotificationChannelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateNotificationChannel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateNotificationChannelResponseObject); ok {
+		if err := validResponse.VisitUpdateNotificationChannelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestNotificationChannel operation middleware
+func (sh *strictHandler) TestNotificationChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId) {
+	var request TestNotificationChannelRequestObject
+
+	request.ChannelId = channelId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestNotificationChannel(ctx, request.(TestNotificationChannelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestNotificationChannel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestNotificationChannelResponseObject); ok {
+		if err := validResponse.VisitTestNotificationChannelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListNotificationEvents operation middleware
+func (sh *strictHandler) ListNotificationEvents(w http.ResponseWriter, r *http.Request) {
+	var request ListNotificationEventsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListNotificationEvents(ctx, request.(ListNotificationEventsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListNotificationEvents")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListNotificationEventsResponseObject); ok {
+		if err := validResponse.VisitListNotificationEventsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListNotificationRules operation middleware
+func (sh *strictHandler) ListNotificationRules(w http.ResponseWriter, r *http.Request, params ListNotificationRulesParams) {
+	var request ListNotificationRulesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListNotificationRules(ctx, request.(ListNotificationRulesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListNotificationRules")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListNotificationRulesResponseObject); ok {
+		if err := validResponse.VisitListNotificationRulesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateNotificationRule operation middleware
+func (sh *strictHandler) CreateNotificationRule(w http.ResponseWriter, r *http.Request) {
+	var request CreateNotificationRuleRequestObject
+
+	var body CreateNotificationRuleJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateNotificationRule(ctx, request.(CreateNotificationRuleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateNotificationRule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateNotificationRuleResponseObject); ok {
+		if err := validResponse.VisitCreateNotificationRuleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteNotificationRule operation middleware
+func (sh *strictHandler) DeleteNotificationRule(w http.ResponseWriter, r *http.Request, ruleId RuleId) {
+	var request DeleteNotificationRuleRequestObject
+
+	request.RuleId = ruleId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteNotificationRule(ctx, request.(DeleteNotificationRuleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteNotificationRule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteNotificationRuleResponseObject); ok {
+		if err := validResponse.VisitDeleteNotificationRuleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateNotificationRule operation middleware
+func (sh *strictHandler) UpdateNotificationRule(w http.ResponseWriter, r *http.Request, ruleId RuleId) {
+	var request UpdateNotificationRuleRequestObject
+
+	request.RuleId = ruleId
+
+	var body UpdateNotificationRuleJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateNotificationRule(ctx, request.(UpdateNotificationRuleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateNotificationRule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateNotificationRuleResponseObject); ok {
+		if err := validResponse.VisitUpdateNotificationRuleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListPermissions operation middleware
 func (sh *strictHandler) ListPermissions(w http.ResponseWriter, r *http.Request) {
 	var request ListPermissionsRequestObject
@@ -10937,6 +14578,257 @@ func (sh *strictHandler) UpdateRole(w http.ResponseWriter, r *http.Request, role
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateRoleResponseObject); ok {
 		if err := validResponse.VisitUpdateRoleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListScans operation middleware
+func (sh *strictHandler) ListScans(w http.ResponseWriter, r *http.Request, params ListScansParams) {
+	var request ListScansRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListScans(ctx, request.(ListScansRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListScans")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListScansResponseObject); ok {
+		if err := validResponse.VisitListScansResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteScan operation middleware
+func (sh *strictHandler) DeleteScan(w http.ResponseWriter, r *http.Request, scanId ScanId) {
+	var request DeleteScanRequestObject
+
+	request.ScanId = scanId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteScan(ctx, request.(DeleteScanRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteScan")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteScanResponseObject); ok {
+		if err := validResponse.VisitDeleteScanResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetScan operation middleware
+func (sh *strictHandler) GetScan(w http.ResponseWriter, r *http.Request, scanId ScanId, params GetScanParams) {
+	var request GetScanRequestObject
+
+	request.ScanId = scanId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetScan(ctx, request.(GetScanRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetScan")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetScanResponseObject); ok {
+		if err := validResponse.VisitGetScanResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSchedules operation middleware
+func (sh *strictHandler) ListSchedules(w http.ResponseWriter, r *http.Request, params ListSchedulesParams) {
+	var request ListSchedulesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSchedules(ctx, request.(ListSchedulesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSchedules")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSchedulesResponseObject); ok {
+		if err := validResponse.VisitListSchedulesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSchedule operation middleware
+func (sh *strictHandler) CreateSchedule(w http.ResponseWriter, r *http.Request, params CreateScheduleParams) {
+	var request CreateScheduleRequestObject
+
+	request.Params = params
+
+	var body CreateScheduleJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateSchedule(ctx, request.(CreateScheduleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSchedule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateScheduleResponseObject); ok {
+		if err := validResponse.VisitCreateScheduleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteSchedule operation middleware
+func (sh *strictHandler) DeleteSchedule(w http.ResponseWriter, r *http.Request, scheduleId ScheduleId) {
+	var request DeleteScheduleRequestObject
+
+	request.ScheduleId = scheduleId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteSchedule(ctx, request.(DeleteScheduleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteSchedule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteScheduleResponseObject); ok {
+		if err := validResponse.VisitDeleteScheduleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSchedule operation middleware
+func (sh *strictHandler) GetSchedule(w http.ResponseWriter, r *http.Request, scheduleId ScheduleId, params GetScheduleParams) {
+	var request GetScheduleRequestObject
+
+	request.ScheduleId = scheduleId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSchedule(ctx, request.(GetScheduleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSchedule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetScheduleResponseObject); ok {
+		if err := validResponse.VisitGetScheduleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateSchedule operation middleware
+func (sh *strictHandler) UpdateSchedule(w http.ResponseWriter, r *http.Request, scheduleId ScheduleId, params UpdateScheduleParams) {
+	var request UpdateScheduleRequestObject
+
+	request.ScheduleId = scheduleId
+	request.Params = params
+
+	var body UpdateScheduleJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateSchedule(ctx, request.(UpdateScheduleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateSchedule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateScheduleResponseObject); ok {
+		if err := validResponse.VisitUpdateScheduleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RunSchedule operation middleware
+func (sh *strictHandler) RunSchedule(w http.ResponseWriter, r *http.Request, scheduleId ScheduleId) {
+	var request RunScheduleRequestObject
+
+	request.ScheduleId = scheduleId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RunSchedule(ctx, request.(RunScheduleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RunSchedule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RunScheduleResponseObject); ok {
+		if err := validResponse.VisitRunScheduleResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

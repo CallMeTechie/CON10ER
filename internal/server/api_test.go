@@ -30,6 +30,7 @@ import (
 )
 
 type env struct {
+	h     *handlers
 	t     *testing.T
 	srv   *httptest.Server
 	db    *store.DB
@@ -80,13 +81,29 @@ func newEnvWith(t *testing.T, mod func(*Options)) *env {
 	hub := NewHub(db, ca, reg, log)
 	o := Options{Logger: log, DB: db, DBDriver: "sqlite", Store: db, Auth: svc, Docker: reg, CookieSecure: "auto", StartedAt: time.Now(),
 		Hub: hub, Compose: testCompose(t), Secrets: box, SocketDir: t.TempDir(), TerminalRecordingDir: filepath.Join(t.TempDir(), "rec"), LocalStats: hoststats.NewSampler("/proc", t.TempDir())}
+	o.JobPollInterval, o.ScheduleTick = 200*time.Millisecond, time.Second
 	if mod != nil {
 		mod(&o)
 	}
-	h := New(o)
+	// Cancelled before waiting for the background loops, whatever context
+	// the test passed in.
+	parent := o.Background
+	if parent == nil {
+		parent = context.Background()
+	}
+	bg, cancel := context.WithCancel(parent)
+	o.Background = bg
+	hs, h := newServer(o)
 	srv := httptest.NewServer(h)
-	t.Cleanup(srv.Close)
-	return &env{t: t, srv: srv, db: db, auth: svc, envID: e.ID, token: setupToken(svc), hub: hub}
+	t.Cleanup(func() {
+		srv.Close()
+		cancel()
+		hs.loops.Wait()
+		if hs.notifier != nil {
+			hs.notifier.wg.Wait()
+		}
+	})
+	return &env{t: t, srv: srv, db: db, auth: svc, envID: e.ID, token: setupToken(svc), hub: hub, h: hs}
 }
 
 func setupToken(s *auth.Service) string { return s.PendingSetupToken() }

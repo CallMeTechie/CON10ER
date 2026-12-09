@@ -202,6 +202,10 @@ func (h *handlers) recordGitError(ctx context.Context, s store.Stack, g store.St
 		h.audit(ctx, auditEntry{Action: "git.sync", ResourceType: "stack", ResourceID: s.ID, ResourceName: s.Name,
 			EnvironmentID: s.EnvironmentID, Outcome: outcomeFailure, Details: map[string]any{"trigger": trigger, "error": msg}})
 	}
+	if msg != g.LastError {
+		h.notify(ctx, s.EnvironmentID, message{event: eventGitSyncFailed, severity: sevError,
+			title: fmt.Sprintf("Git-Abgleich von Stack %s fehlgeschlagen", s.Name), body: msg, link: "/stacks/" + s.ID})
+	}
 }
 
 type syncOpts struct {
@@ -531,17 +535,23 @@ func (h *handlers) ApplyStackGit(ctx context.Context, req api.ApplyStackGitReque
 
 // gitDeploy deploys the draft (just synced from commit) and records the commit.
 func (h *handlers) gitDeploy(ctx context.Context, stackID, commit string, pull bool, trigger string) (api.StackOperation, error) {
+	op, _, err := h.gitDeployWait(ctx, stackID, commit, pull, trigger)
+	return op, err
+}
+
+// gitDeployWait is gitDeploy returning the running operation.
+func (h *handlers) gitDeployWait(ctx context.Context, stackID, commit string, pull bool, trigger string) (api.StackOperation, *liveOp, error) {
 	s, err := h.opts.Store.GetStack(ctx, stackID)
 	if err != nil {
-		return api.StackOperation{}, err
+		return api.StackOperation{}, nil, err
 	}
 	e, err := h.opts.Store.GetEnvironment(ctx, s.EnvironmentID)
 	if err != nil {
-		return api.StackOperation{}, err
+		return api.StackOperation{}, nil, err
 	}
 	audit := auditEntry{Action: "git.deploy", ResourceType: "stack", ResourceID: s.ID, ResourceName: s.Name, EnvironmentID: s.EnvironmentID,
 		Details: map[string]any{"commit": commit, "trigger": trigger}}
-	op, err := h.deploy(ctx, s, e, deployment{kind: "deploy", compose: s.DraftCompose, env: s.DraftEnv, pull: pull,
+	op, live, err := h.deploy(ctx, s, e, deployment{kind: "deploy", compose: s.DraftCompose, env: s.DraftEnv, pull: pull,
 		comment: "Git " + shortSHA(commit)})
 	if err != nil {
 		// Automatic runs record the error (audited when it changes) instead.
@@ -549,14 +559,14 @@ func (h *handlers) gitDeploy(ctx context.Context, stackID, commit string, pull b
 			audit.Outcome, audit.Details["error"] = outcomeFailure, err.Error()
 			h.audit(ctx, audit)
 		}
-		return op, err
+		return op, nil, err
 	}
 	if err := h.opts.Store.SetStackGitDeployed(ctx, s.ID, commit); err != nil {
 		h.log.ErrorContext(ctx, "record git deploy", "error", err)
 	}
 	audit.Outcome, audit.Details["operation"] = outcomeSuccess, op.Id
 	h.audit(ctx, audit)
-	return op, nil
+	return op, live, nil
 }
 
 // gitAutomatic syncs after a webhook or a new commit found by polling and

@@ -14,12 +14,16 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/moby/moby/client"
 
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/compose"
 	"github.com/callmetechie/con10er/internal/docker"
 	"github.com/callmetechie/con10er/internal/hoststats"
+	"github.com/callmetechie/con10er/internal/jobs"
+	"github.com/callmetechie/con10er/internal/netguard"
+	"github.com/callmetechie/con10er/internal/scan"
 	"github.com/callmetechie/con10er/internal/secrets"
 	"github.com/callmetechie/con10er/internal/store"
 	"github.com/callmetechie/con10er/internal/version"
@@ -82,10 +86,47 @@ type Options struct {
 	GitAllowPrivate bool
 	// GitAllowFile permits file:// repositories (tests only).
 	GitAllowFile bool
+
+	// JobWorkers is the number of jobs run at the same time (default 4).
+	JobWorkers int
+	// JobPollInterval is how often the runner looks for due jobs besides
+	// being woken (default 5s).
+	JobPollInterval time.Duration
+	// ScheduleTick is the scheduler's longest sleep (default 15s).
+	ScheduleTick time.Duration
+	// JobsDisabled stops the runner, the scheduler and the cleanup; the
+	// API still lists jobs but refuses new ones.
+	JobsDisabled bool
+	// JobRetention deletes finished jobs older than this (0 keeps them).
+	JobRetention time.Duration
+	// ScanRetention deletes scan runs older than this; the newest
+	// successful run of each image is kept (0 keeps them).
+	ScanRetention time.Duration
+	// DefaultScanner is "grype" or "trivy" (default grype).
+	DefaultScanner string
+	// ScanGrypeImage and ScanTrivyImage override the scanner images.
+	ScanGrypeImage string
+	ScanTrivyImage string
+	// ScanEngine replaces the Docker scan engine (tests).
+	ScanEngine func(*client.Client) scan.Engine
+	// NotifyPolicy limits where notifications may be sent.
+	NotifyPolicy netguard.Policy
+	// RegistryPolicy limits which registries update checks may reach.
+	RegistryPolicy netguard.Policy
+	// RegistryPlainHTTP lists registry hosts (host[:port]) reached over http.
+	RegistryPlainHTTP []string
+	// RegistryClient replaces the registry HTTP client and RegistryPolicy
+	// (tests).
+	RegistryClient *http.Client
 }
 
 // New returns the root HTTP handler.
 func New(o Options) http.Handler {
+	_, r := newServer(o)
+	return r
+}
+
+func newServer(o Options) (*handlers, http.Handler) {
 	r := chi.NewRouter()
 	r.Use(requestID)
 	r.Use(requestLogger(o.Logger))
@@ -113,6 +154,11 @@ func New(o Options) http.Handler {
 	}
 	if o.GitPolling && o.Store != nil {
 		go h.gitPoller(h.bg, o.GitPollTick)
+	}
+	h.notifier = newNotifier(o)
+	h.startJobSystem()
+	if o.Hub != nil {
+		o.Hub.SetEventHandler(h.agentEvent)
 	}
 	cop := http.NewCrossOriginProtection()
 	if o.Hub != nil {
@@ -155,7 +201,7 @@ func New(o Options) http.Handler {
 	}))
 
 	r.Handle("/*", spaHandler(o.WebUI))
-	return r
+	return h, r
 }
 
 func ping(ctx context.Context, p Pinger) error {
@@ -190,6 +236,12 @@ type handlers struct {
 
 	git *gitState
 	bg  context.Context // parent of background work
+
+	kinds     map[string]jobKind
+	runner    *jobs.Runner
+	scheduler *jobs.Scheduler
+	notifier  *notifier
+	loops     sync.WaitGroup // background loops of the job system
 }
 
 var _ api.StrictServerInterface = (*handlers)(nil)
