@@ -692,7 +692,7 @@ Minimale Einzel-Installation:
 ```yaml
 services:
   con10er:
-    image: ghcr.io/callmetechie/con10er-server:latest
+    image: ghcr.io/callmetechie/con10er:1
     restart: unless-stopped
     ports: ["8080:8080"]
     volumes:
@@ -723,6 +723,15 @@ volumes:
 - Schlanke Basis (distroless/Wolfi), signiert mit cosign, SBOM je Release, Veröffentlichung über GitHub Container Registry.
 - Der Agent bringt `docker` CLI mit Compose-Plugin und `restic` mit. Grype und Trivy startet er bei Bedarf als eigene Container.
 - Healthcheck-Endpunkte `/healthz` (lebt) und `/readyz` (bereit: DB erreichbar, Migrationen aktuell).
+
+**Umsetzung in M11:** Images `ghcr.io/callmetechie/con10er` (Server) und `ghcr.io/callmetechie/con10er-agent`
+(distroless; der Agent bringt keine CLI-Werkzeuge mit, restic, Grype und Trivy laufen als eigene Container). Der
+Release-Workflow (`.github/workflows/release.yml`) signiert Images und Binaries keylos mit cosign, hängt eine
+SPDX-SBOM als Attestation an und erzeugt Build-Provenienz. Das Server-Image prüft sich per
+`con10er-server -healthcheck`. Migrationen laufen beim Start automatisch; ein Schema, das neuer ist als das Programm,
+verhindert den Start. Threat-Model und Betriebsdokumentation: `docs/threat-model.md`, `docs/installation.md` und die
+dort verlinkten Seiten. Noch offen gegenüber diesem Abschnitt: Selbst-Update (10.1), Port 8443/TLS im Server,
+Sicherung der eigenen Datenbank als eingebaute Backup-Quelle.
 
 ---
 

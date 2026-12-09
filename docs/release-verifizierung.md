@@ -1,0 +1,84 @@
+# Release-Verifizierung
+
+Jedes Release (Git-Tag `v*`) wird ausschließlich vom Workflow `.github/workflows/release.yml` gebaut und
+veröffentlicht. Dabei entstehen:
+
+- Multi-Arch-Images (`linux/amd64`, `linux/arm64`): `ghcr.io/callmetechie/con10er` und
+  `ghcr.io/callmetechie/con10er-agent`
+- eine **keylose cosign-Signatur** je Image (Sigstore; Identität ist der Release-Workflow über GitHub OIDC, es gibt
+  keinen langlebigen Signaturschlüssel)
+- eine **SBOM** (SPDX, erzeugt mit syft) als signierte cosign-Attestation je Image
+- eine **Build-Provenienz** (SLSA) als GitHub-Attestation, auch in der Registry abgelegt
+- Binaries `con10er-server_<version>_linux_<arch>` und `con10er-agent_<version>_linux_<arch>` mit `SHA256SUMS`,
+  Signatur-Bundles (`*.sigstore.json`) und Provenienz
+
+Benötigt werden [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) ≥ 2.4 und für die
+Provenienz die GitHub CLI (`gh`).
+
+## Images prüfen
+
+```bash
+VERSION=1.0.0
+IMAGE=ghcr.io/callmetechie/con10er:$VERSION   # bzw. …/con10er-agent:$VERSION
+
+cosign verify "$IMAGE" \
+  --certificate-identity "https://github.com/CallMeTechie/con10er/.github/workflows/release.yml@refs/tags/v$VERSION" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+Die Identität muss in Groß-/Kleinschreibung genau dem Repository-Namen auf GitHub entsprechen.
+
+Die Ausgabe nennt die geprüften Signaturen; ohne gültige Signatur endet `cosign` mit einem Fehler. Die Identität ist
+an den Workflow **und** den Tag gebunden – ein Image, das aus einem anderen Workflow oder Branch stammt, besteht die
+Prüfung nicht. Alle Releases auf einmal erlaubt
+`--certificate-identity-regexp '^https://github.com/CallMeTechie/con10er/\.github/workflows/release\.yml@refs/tags/v'`.
+
+Für den Betrieb den geprüften Digest verwenden, damit später kein anderes Image unter demselben Tag geladen wird:
+
+```bash
+docker buildx imagetools inspect "$IMAGE" --format '{{.Manifest.Digest}}'
+# image: ghcr.io/callmetechie/con10er@sha256:…
+```
+
+## SBOM
+
+```bash
+cosign verify-attestation "$IMAGE" --type spdxjson \
+  --certificate-identity "https://github.com/CallMeTechie/con10er/.github/workflows/release.yml@refs/tags/v$VERSION" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  | jq -r '.payload' | base64 -d | jq '.predicate' > con10er-sbom.spdx.json
+```
+
+Die SBOM lässt sich mit eigenen Werkzeugen auswerten, z. B. `grype sbom:con10er-sbom.spdx.json`. Die SPDX-Dateien
+liegen außerdem dem GitHub-Release bei.
+
+## Build-Provenienz
+
+```bash
+gh attestation verify "oci://$IMAGE" --repo CallMeTechie/con10er
+```
+
+Bestätigt, dass das Image aus diesem Repository, aus dem genannten Commit und vom Release-Workflow gebaut wurde.
+
+## Binaries prüfen
+
+```bash
+VERSION=1.0.0
+F=con10er-server_${VERSION}_linux_amd64
+gh release download "v$VERSION" --repo CallMeTechie/con10er -p "$F" -p "$F.sigstore.json" -p SHA256SUMS -p SHA256SUMS.sigstore.json
+
+cosign verify-blob "$F" --bundle "$F.sigstore.json" \
+  --certificate-identity "https://github.com/CallMeTechie/con10er/.github/workflows/release.yml@refs/tags/v$VERSION" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+sha256sum --check --ignore-missing SHA256SUMS
+gh attestation verify "$F" --repo CallMeTechie/con10er
+./"$F" -version
+```
+
+`-version` zeigt Version, Commit und Build-Datum; sie werden beim Bau per `-ldflags` in
+`internal/version` gesetzt und erscheinen auch in `GET /api/v1/system/info` und im Start-Log.
+
+## Richtlinie in Kubernetes oder Registries
+
+Wer Images vor dem Start automatisch prüfen lassen will (z. B. mit Sigstore policy-controller oder Kyverno), verwendet
+dieselbe Identität (`…/release.yml@refs/tags/v*`) und denselben Issuer wie oben.
