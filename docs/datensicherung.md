@@ -106,5 +106,5 @@ Schema bereits migriert.
 
 ## Wechsel zwischen SQLite und PostgreSQL
 
-Ein eingebautes Werkzeug zur Übertragung gibt es in 1.0 nicht. Die Schemas beider Datenbanken haben dieselben
+Ein eingebautes Werkzeug zur Übertragung gibt es noch nicht. Die Schemas beider Datenbanken haben dieselben
 Migrationsstände, eine Übertragung erfordert aber eigene Werkzeuge (z. B. `pgloader`) und ist nicht getestet.

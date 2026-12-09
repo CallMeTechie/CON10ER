@@ -1,6 +1,6 @@
 name: Release
 
-# Builds, signs and publishes a release for every version tag (v1.0.0, v1.1.0-rc.1, …):
+# Builds, signs and publishes a release for every version tag (v0.1.0, v0.2.0-rc.1, v1.0.0, …):
 #   - multi-arch images ghcr.io/callmetechie/con10er and ghcr.io/callmetechie/con10er-agent
 #   - keyless cosign signatures (Sigstore, GitHub OIDC identity of this workflow)
 #   - SBOM (SPDX, syft) as signed cosign attestation
@@ -71,7 +71,7 @@ jobs:
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
+            type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
           flavor: |
             latest=auto
 

@@ -18,7 +18,7 @@ Provenienz die GitHub CLI (`gh`).
 ## Images prüfen
 
 ```bash
-VERSION=1.0.0
+VERSION=0.1.0
 IMAGE=ghcr.io/callmetechie/con10er:$VERSION   # bzw. …/con10er-agent:$VERSION
 
 cosign verify "$IMAGE" \
@@ -63,7 +63,7 @@ Bestätigt, dass das Image aus diesem Repository, aus dem genannten Commit und v
 ## Binaries prüfen
 
 ```bash
-VERSION=1.0.0
+VERSION=0.1.0
 F=con10er-server_${VERSION}_linux_amd64
 gh release download "v$VERSION" --repo CallMeTechie/con10er -p "$F" -p "$F.sigstore.json" -p SHA256SUMS -p SHA256SUMS.sigstore.json
 

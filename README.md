@@ -46,12 +46,12 @@ Entwicklung:
 
 ## Status
 
-**Version 1.0** – produktiv einsetzbar. Signierte Images: `ghcr.io/callmetechie/con10er` und
+**Version 0.1** – erste Vorabversion; bis 1.0 sind inkompatible Änderungen möglich. Signierte Images: `ghcr.io/callmetechie/con10er` und
 `ghcr.io/callmetechie/con10er-agent` (`amd64`, `arm64`). Änderungen stehen im [Changelog](CHANGELOG.md).
 
 Umgesetzte Meilensteine (neueste zuerst):
 
-- **M11 (Release 1.0)**: Härtung (HSTS, Größenlimits für Anfragen, Ratenbegrenzung für Step-up, Passwortänderung und
+- **M11 (Release-Vorbereitung)**: Härtung (HSTS, Größenlimits für Anfragen, Ratenbegrenzung für Step-up, Passwortänderung und
   Agent-Registrierung, Healthcheck im Image, Start mit schreibgeschütztem Root-Dateisystem), sicherer Upgrade-Pfad
   (automatische Migrationen, Start-Sperre bei neuerem Schema), Threat-Model, Betriebsdokumentation und signierte
   Releases mit SBOM und Build-Provenienz.
