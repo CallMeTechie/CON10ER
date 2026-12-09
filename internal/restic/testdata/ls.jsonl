@@ -1,0 +1,4 @@
+{"time":"2026-01-02T03:04:05Z","tree":"aa11","paths":["/srv/data"],"hostname":"web1","id":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","short_id":"01234567","message_type":"snapshot","struct_type":"snapshot"}
+{"name":"data","type":"dir","path":"/srv/data","uid":0,"gid":0,"mode":2147484141,"permissions":"drwxr-xr-x","mtime":"2026-01-01T10:00:00Z","atime":"2026-01-01T10:00:00Z","ctime":"2026-01-01T10:00:00Z","message_type":"node","struct_type":"node"}
+{"name":"db.sql","type":"file","path":"/srv/data/db.sql","uid":999,"gid":999,"size":123456,"mode":420,"permissions":"-rw-r--r--","mtime":"2026-01-01T11:00:00Z","atime":"2026-01-01T11:00:00Z","ctime":"2026-01-01T11:00:00Z","message_type":"node","struct_type":"node"}
+{"name":"uploads","type":"dir","path":"/srv/data/uploads","uid":33,"gid":33,"mode":2147484141,"permissions":"drwxr-xr-x","mtime":"2026-01-01T12:00:00Z","atime":"2026-01-01T12:00:00Z","ctime":"2026-01-01T12:00:00Z","struct_type":"node"}

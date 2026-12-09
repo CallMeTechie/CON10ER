@@ -1,0 +1,2 @@
+{"message_type":"error","message":"pack 3a4b5c6d: not referenced in any index"}
+{"message_type":"summary","num_errors":1,"broken_packs":["3a4b5c6d"],"suggest_repair_index":true,"suggest_prune":false}
