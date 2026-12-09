@@ -37,17 +37,6 @@ func (h *handlers) fileRoutes(r chi.Router) {
 	r.Post("/environments/{envId}/volumes/{volumeName}/files/upload", h.fileUpload(files.KindVolume, "volumeName"))
 }
 
-// limitFileWrites bounds the JSON body of PUT …/files/content before the
-// strict server decodes it.
-func limitFileWrites(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/files/content") {
-			r.Body = http.MaxBytesReader(w, r.Body, maxWriteBody)
-		}
-		next.ServeHTTP(w, r)
-	})
-}
-
 // contentDisposition builds an attachment header with an ASCII fallback
 // name and the exact UTF-8 name per RFC 5987/6266.
 func contentDisposition(name string) string {

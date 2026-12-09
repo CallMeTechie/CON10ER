@@ -179,6 +179,9 @@ func (s *Service) DisableTOTP(ctx context.Context, u store.User, password, code 
 	if cur.Secret == "" {
 		return ErrNoSecondFactor
 	}
+	if !s.allowUser(u.ID) {
+		return ErrRateLimited
+	}
 	switch {
 	case password != "":
 		ok, err := s.verify(ctx, password, u.PasswordHash)
@@ -457,6 +460,10 @@ func (s *Service) CompleteLogin(ctx context.Context, pendingRaw string, f Second
 // StepUp verifies a second factor for an existing session and records the
 // time, which fresh-MFA checks rely on.
 func (s *Service) StepUp(ctx context.Context, u store.User, sess store.Session, f SecondFactor, rp RelyingParty) error {
+	// A taken-over session must not be able to guess the second factor.
+	if !s.allowUser(u.ID) {
+		return ErrRateLimited
+	}
 	var ceremony string
 	if f.Method == MethodWebAuthn {
 		c, err := s.db.GetChallenge(ctx, stepUpID(sess.ID), challengeStepUp, s.now().UTC())

@@ -14,6 +14,10 @@ import (
 	"github.com/callmetechie/con10er/internal/store"
 )
 
+// errRateLimited answers checks of secrets within a session (current
+// password, step-up second factor) that came too often.
+var errRateLimited = errStatus(http.StatusTooManyRequests, "rate_limited", "Zu viele Versuche, bitte kurz warten")
+
 // SessionCookie is the name of the session cookie.
 const SessionCookie = "con10er_session"
 
@@ -262,6 +266,8 @@ func (h *handlers) ChangeOwnPassword(ctx context.Context, req api.ChangeOwnPassw
 	}
 	err = h.opts.Auth.ChangePassword(ctx, p.User, p.Session.ID, req.Body.CurrentPassword, req.Body.NewPassword)
 	switch {
+	case errors.Is(err, auth.ErrRateLimited):
+		return nil, errRateLimited
 	case errors.Is(err, auth.ErrInvalidCredentials):
 		h.audit(ctx, auditEntry{Action: "user.password.change", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.Username, Outcome: outcomeFailure})
 		return nil, errStatus(http.StatusBadRequest, "invalid_password", "Das aktuelle Passwort ist falsch")

@@ -19,6 +19,7 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/hashicorp/yamux"
+	"golang.org/x/time/rate"
 
 	"github.com/callmetechie/con10er/internal/agent"
 	"github.com/callmetechie/con10er/internal/docker"
@@ -50,7 +51,18 @@ type Hub struct {
 	info     map[string]agent.Info
 
 	onEvent func(envID, name string, connected bool)
+
+	// enrollFailures throttles enrollments with unknown tokens. It is
+	// global, not per address: enrollment is rare, the endpoint needs no
+	// login, and behind a proxy all agents may share one address.
+	enrollFailures *rate.Limiter
 }
+
+// Enrollment attempts with invalid tokens: 20 at once, then one every 10 s.
+const (
+	enrollFailureBurst = 20
+	enrollFailureEvery = 10 * time.Second
+)
 
 // SetEventHandler sets a function called when an agent connects, or
 // disconnects without being replaced by a newer connection. Set it before
@@ -64,7 +76,8 @@ func (h *Hub) SetEventHandler(f func(envID, name string, connected bool)) {
 // NewHub creates a hub.
 func NewHub(db *store.DB, ca *pki.CA, reg *docker.Registry, log *slog.Logger) *Hub {
 	return &Hub{db: db, ca: ca, registry: reg, log: log, now: time.Now,
-		sessions: map[string]*tunnel.ServerSession{}, info: map[string]agent.Info{}}
+		sessions: map[string]*tunnel.ServerSession{}, info: map[string]agent.Info{},
+		enrollFailures: rate.NewLimiter(rate.Every(enrollFailureEvery), enrollFailureBurst)}
 }
 
 func (h *Hub) certificate() (tls.Certificate, error) {
@@ -270,6 +283,13 @@ type yamuxListener struct{ *yamux.Session }
 
 // HandleEnroll exchanges a one-time token for an agent certificate.
 func (h *Hub) HandleEnroll(w http.ResponseWriter, r *http.Request) {
+	// While invalid tokens arrive faster than the limit allows, every
+	// attempt is refused before the token is checked or audited.
+	if h.enrollFailures.Tokens() < 1 {
+		w.Header().Set("Retry-After", "10")
+		http.Error(w, `{"code":"rate_limited","message":"too many failed enrollments, try again later"}`, http.StatusTooManyRequests)
+		return
+	}
 	var req agent.EnrollRequest
 	if err := json.NewDecoder(io.LimitReader(r.Body, 64<<10)).Decode(&req); err != nil || req.Token == "" {
 		http.Error(w, `{"code":"bad_request","message":"token and csr required"}`, http.StatusBadRequest)
@@ -278,6 +298,7 @@ func (h *Hub) HandleEnroll(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	env, err := h.db.ConsumeEnrollToken(ctx, HashEnrollToken(req.Token), h.now())
 	if err != nil {
+		h.enrollFailures.Allow() // counts the failure
 		h.log.Warn("enrollment with invalid token", "remote", r.RemoteAddr)
 		_ = AuditSystem(ctx, h.db, "agent.enroll", "environment", "", "", map[string]any{"outcome": "denied", "remote": r.RemoteAddr})
 		http.Error(w, `{"code":"invalid_token","message":"token unknown or expired"}`, http.StatusUnauthorized)
