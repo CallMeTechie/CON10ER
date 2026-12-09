@@ -152,3 +152,22 @@ func TestFilesSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestJobOptions(t *testing.T) {
+	c, err := loadServer(env(nil))
+	if err != nil || !c.Jobs || c.JobWorkers != 4 || c.JobRetentionDays != 30 || c.ScanRetentionDays != 90 || c.Scanner != "grype" ||
+		c.NotifyAllowPrivate || c.RegistryAllowPrivate || c.NotifyAllowHosts != nil {
+		t.Fatalf("defaults: %+v %v", c, err)
+	}
+	c, err = loadServer(env(map[string]string{"CON10ER_JOBS": "false", "CON10ER_JOB_WORKERS": "8", "CON10ER_SCANNER": "Trivy",
+		"CON10ER_SCAN_RETENTION_DAYS": "0", "CON10ER_NOTIFY_ALLOW_PRIVATE": "true", "CON10ER_NOTIFY_ALLOW_HOSTS": " Gotify.lan , 10.0.0.0/8",
+		"CON10ER_REGISTRY_PLAIN_HTTP": "registry.lan:5000"}))
+	if err != nil || c.Jobs || c.JobWorkers != 8 || c.Scanner != "trivy" || c.ScanRetentionDays != 0 || !c.NotifyAllowPrivate ||
+		strings.Join(c.NotifyAllowHosts, "|") != "gotify.lan|10.0.0.0/8" || strings.Join(c.RegistryPlainHTTP, "|") != "registry.lan:5000" {
+		t.Fatalf("overrides: %+v %v", c, err)
+	}
+	if _, err := loadServer(env(map[string]string{"CON10ER_JOB_WORKERS": "0", "CON10ER_SCANNER": "clair"})); err == nil ||
+		!strings.Contains(err.Error(), "CON10ER_JOB_WORKERS") || !strings.Contains(err.Error(), "CON10ER_SCANNER") {
+		t.Fatalf("invalid: %v", err)
+	}
+}

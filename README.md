@@ -34,6 +34,10 @@ Go (Server und Agent) · SvelteKit 3 / Svelte 5 · Tailwind 4 · SQLite oder Pos
 
 Meilenstein **M8 (Dateien)**: Datei-Browser für Container und Volumes (Navigieren, Editor, Upload, Download als
 tar.gz, Ordner anlegen, Umbenennen und Löschen in Volumes). Davor **M5 (Git)**: Stacks aus Git-Repositories (HTTPS-Token oder SSH-Deploy-Key), manueller Abgleich mit
+Meilenstein **M6 (Jobs & Scans)**: persistente Job-Warteschlange mit Wiederholungen, Zeitplänen (Cron mit Zeitzone
+und Jitter), Schwachstellen-Scans mit Grype oder Trivy, Prüfung auf Image-Updates, Auto-Update von Stacks,
+geplantes Aufräumen und Befehle in Containern sowie Benachrichtigungen (Webhook, ntfy, Gotify, Slack, Discord, Teams,
+Matrix, E-Mail) mit Regeln (Backend; die Oberfläche folgt). Davor **M5 (Git)**: Stacks aus Git-Repositories (HTTPS-Token oder SSH-Deploy-Key), manueller Abgleich mit
 Schutz lokaler Änderungen, „Abgleichen und deployen“, Webhooks (GitHub, GitLab, Gitea/Forgejo, generisch mit HMAC),
 Polling und Auto-Deploy (Backend; die Oberfläche folgt). Davor **M4 (Zugriffskontrolle)**: RBAC mit eigenen Rollen, Gruppen und Rollenbindungen pro Umgebung,
 Dienstkonten und API-Tokens, zweiter Faktor mit TOTP und WebAuthn/Passkeys (auch passwortlos), 2FA-Pflicht pro Rolle,
@@ -160,6 +164,82 @@ und über Agenten.
   und Assistent haben keinen Dateizugriff, weil Dateien Secrets enthalten können. Administrator hat alles.
 - **Audit-Log:** `file.read` (Datei im Editor geöffnet), `file.download`, `file.write` (Pfad und Größe, nie der
   Inhalt), `file.upload`, `file.mkdir`, `file.rename`, `file.delete`, jeweils mit Ergebnis.
+### Jobs und Zeitpläne
+
+Länger laufende Arbeit läuft als **Job** in einer Warteschlange in der Datenbank. Sie übersteht Neustarts: Jobs, die
+beim Beenden des Servers liefen, werden beim nächsten Start als fehlgeschlagen markiert (nicht wiederholt).
+`CON10ER_JOB_WORKERS` Jobs laufen gleichzeitig (Standard 4); Jobs mit demselben Sperrschlüssel (z. B. derselbe Stack
+oder Scans desselben Hosts) laufen nacheinander. Fehler werden mit exponentiell wachsender Pause wiederholt
+(Versuche je Typ, `maxAttempts` bis 10); Fehler, die eine Wiederholung nicht behebt (Container fehlt, Exit-Code ≠ 0,
+lokale Änderungen im Entwurf, gesperrter privilegierter Container), beenden den Job sofort. Jeder Typ hat ein
+Zeitlimit. Wartende Jobs lassen sich abbrechen, laufende bekommen einen Abbruch-Wunsch und enden kurz darauf.
+
+| Typ | Ziel (`target`) | Zusätzliche Berechtigung |
+|---|---|---|
+| `scan` | `image`, `images` oder `allImages`, optional `scanner` | `scan:run` |
+| `image_update_check` | optional `stackId` | `image:read` |
+| `system_prune` | `containers`, `images` (+`allImages`), `networks`, `volumes` | je Auswahl `container:remove`, `image:manage`, `network:manage`, `volume:manage` |
+| `git_sync` | `stackId`, optional `deploy`, `force`, `pull` | `git:manage`, mit `deploy` auch `stack:deploy` |
+| `stack_update` | `stackId`, optional `force` | `stack:deploy` |
+| `container_exec` | `container`, `cmd` (Argumentliste, keine Shell), optional `user`, `workdir`, `timeoutSeconds` (1–3600, Standard 300) | `container:exec` |
+
+`stack_update` prüft die Images des Stacks in der Registry und deployt bei Updates die **aktive Revision** mit
+frisch geladenen Images (Kommentar „Auto-Update“); der Entwurf bleibt unberührt. `container_exec` speichert die Ausgabe
+(Ende bis 4 KiB im Ergebnis, bis 256 KiB im Protokoll des Versuchs); Umgebungsvariablen werden bewusst nicht
+unterstützt, damit keine Geheimnisse in der Job-Tabelle landen.
+
+**Zeitpläne** (`/api/v1/schedules`) starten einen Job-Typ nach einem Cron-Ausdruck (5 Felder oder `@daily`, `@hourly`
+…) in einer Zeitzone (Standard UTC). `jitterSeconds` verschiebt jeden Zeitplan um einen festen, aus seiner ID
+abgeleiteten Versatz, damit nicht alle zur selben Sekunde starten. Die Beschreibung („täglich um 03:00“) kommt auf
+Deutsch oder Englisch (`Accept-Language` oder `?lang=en`); `GET /api/v1/cron-preview?cron=…&timezone=…` prüft einen
+Ausdruck und nennt die nächsten Termine. War der Server zum Termin aus, läuft ein überfälliger Zeitplan nach dem Start
+**einmal** (kein Nachholen jedes verpassten Termins). Läuft der Job des letzten Termins noch, wird der Termin
+übersprungen. `POST /api/v1/schedules/{id}/run` startet sofort.
+
+Rechte: `job:read` (Jobs und Zeitpläne sehen), `job:manage` (anlegen, abbrechen, Zeitpläne verwalten) plus die
+Berechtigung des Typs (siehe oben) – auch beim Anlegen und Ändern eines Zeitplans. Geplante Läufe stehen im Audit-Log
+als `schedule.fire` mit Akteur `system`/`scheduler`; verändernde Jobs (Aufräumen, Git, Auto-Update, Befehle) und
+fehlgeschlagene Jobs zusätzlich als `job.finish`. Fertige Jobs werden nach `CON10ER_JOB_RETENTION_DAYS` gelöscht.
+
+### Schwachstellen-Scans
+
+`POST /api/v1/environments/{envId}/scans` mit `{"image":"nginx:1.27"}` scannt ein Image, das auf dem Host vorhanden ist,
+mit **Grype** (Standard) oder **Trivy**. Der Scanner läuft als kurzlebiger Container auf demselben Host (mit
+Docker-Socket, nur lesend; Datenbank-Cache in einem Volume `con10er-scan-cache-*`), das Image wird nicht übertragen.
+Reihenfolge der Scanner-Wahl: Anfrage → Einstellung der Umgebung (`PATCH /api/v1/environments/{envId}` mit
+`{"scanner":"trivy"}`) → `CON10ER_SCANNER`. Ergebnisse: `GET /api/v1/scans` (Filter Umgebung, Image, Status),
+`GET /api/v1/scans/{id}` mit Funden (Filter `severity` als Mindestschwere, `fixable`, Suche `q`, Seiten),
+`GET /api/v1/environments/{envId}/scans/latest` (neuester erfolgreicher Scan je Image). Mit
+`{"scanAfterDeploy":true}` an der Umgebung wird nach jedem erfolgreichen Deploy jedes Image des Stacks gescannt.
+Läuft der Agent mit `CON10ER_AGENT_DENY_PRIVILEGED=true`, weist er den Scanner-Container ab (Docker-Socket); der Scan
+scheitert dann sofort mit einem Hinweis darauf. Scans älter als `CON10ER_SCAN_RETENTION_DAYS` werden täglich gelöscht,
+der neueste erfolgreiche Scan jedes Images bleibt. Rechte: `scan:read`, `scan:run` (alle vordefinierten Rollen dürfen
+lesen; Operator und Assistent scannen).
+
+### Image-Updates
+
+`POST /api/v1/environments/{envId}/image-updates/check` (optional `{"stackId":…}`, braucht `job:manage`) startet einen
+Job, der für jedes von Containern genutzte Image den Digest in der Registry abfragt (nur `HEAD` auf das Manifest, ohne
+Download) und mit den `RepoDigests` des lokalen Images vergleicht. Ergebnisse unter
+`GET /api/v1/environments/{envId}/image-updates` (`up-to-date`, `update-available`, `pinned`, `unknown` bei lokal
+gebauten Images, `error`). Registries in privaten Netzen sind gesperrt, außer mit `CON10ER_REGISTRY_ALLOW_PRIVATE`
+oder `CON10ER_REGISTRY_ALLOW_HOSTS`; Registries ohne TLS in `CON10ER_REGISTRY_PLAIN_HTTP`. Für jeden neuen Digest geht
+höchstens eine Benachrichtigung `image.update_available` raus.
+
+### Benachrichtigungen
+
+**Kanäle** (`/api/v1/notification-channels`): `webhook`, `ntfy`, `gotify`, `slack`, `discord`, `teams`, `matrix`,
+`email`. Geheime Felder (Webhook-URLs mit Token, Passwörter, Tokens) werden verschlüsselt gespeichert und nie
+zurückgegeben; `secretFields` zeigt nur, welche gesetzt sind. Beim Ändern bleiben nicht mitgeschickte Secrets erhalten,
+`clearSecrets` entfernt sie. `POST …/{id}/test` schickt eine Testnachricht und liefert `{"ok":…, "error":…}`.
+**Regeln** (`/api/v1/notification-rules`) verbinden Ereignisse (auch `job.*` oder `*`), optional Umgebungen und eine
+Mindestschwere mit einem Kanal. Ereignisse (`GET /api/v1/notification-events`): `job.failed`, `scan.completed`,
+`image.update_available`, `stack.deploy.succeeded`, `stack.deploy.failed`, `git.sync.failed`, `agent.connected`,
+`agent.disconnected`, `auth.lockout`. Zustellungen laufen im Hintergrund; der letzte Fehler steht am Kanal
+(`lastError`, `lastDeliveryAt`). Webhooks mit `secret` tragen `X-Con10er-Timestamp` und
+`X-Con10er-Signature: sha256=<HMAC-SHA256(secret, "<timestamp>.<body>")>`. Ziele in privaten Netzen sind gesperrt,
+außer mit `CON10ER_NOTIFY_ALLOW_PRIVATE=true` oder einem Eintrag in `CON10ER_NOTIFY_ALLOW_HOSTS`. Rechte:
+`notification:read` (Operator), `notification:manage` (Administrator); beides global.
 
 ## Entwicklung
 
@@ -212,6 +292,18 @@ Für die Arbeit an der Oberfläche mit Hot-Reload in einem zweiten Terminal `mak
 | `CON10ER_FILES_READ_ONLY` | `false` | Datei-Browser nur lesend: Schreiben, Hochladen, Anlegen, Umbenennen und Löschen sind gesperrt |
 | `CON10ER_FILES_MAX_UPLOAD` | `512MiB` | Größte Upload-Anfrage des Datei-Browsers (Bytes oder mit `KiB`/`MiB`/`GiB`) |
 | `CON10ER_FILES_HELPER_IMAGE` | `busybox:1.37` | Image der Hilfscontainer für Volumes (braucht `rm` und `mv`); wird bei Bedarf geladen |
+| `CON10ER_JOBS` | `true` | Job-Runner, Zeitpläne und Aufräumen ausführen (`false`: Jobs lassen sich ansehen, aber nicht starten) |
+| `CON10ER_JOB_WORKERS` | `4` | Gleichzeitig laufende Jobs (1–64) |
+| `CON10ER_JOB_RETENTION_DAYS` | `30` | Fertige Jobs nach so vielen Tagen löschen (`0` = behalten) |
+| `CON10ER_SCANNER` | `grype` | Standard-Scanner: `grype` oder `trivy` |
+| `CON10ER_SCANNER_GRYPE_IMAGE` | `anchore/grype:v0.122.1` | Image des Grype-Scanners (z. B. Spiegel im eigenen Registry) |
+| `CON10ER_SCANNER_TRIVY_IMAGE` | `aquasec/trivy:0.77.0` | Image des Trivy-Scanners |
+| `CON10ER_SCAN_RETENTION_DAYS` | `90` | Scan-Ergebnisse nach so vielen Tagen löschen; der neueste je Image bleibt (`0` = behalten) |
+| `CON10ER_NOTIFY_ALLOW_PRIVATE` | `false` | Benachrichtigungen an Ziele in privaten/Loopback-Netzen erlauben |
+| `CON10ER_NOTIFY_ALLOW_HOSTS` | – | Kommagetrennte, immer erlaubte Ziele (Hostnamen, `*.lan`, IPs, CIDRs) |
+| `CON10ER_REGISTRY_ALLOW_PRIVATE` | `false` | Update-Prüfung gegen Registries in privaten Netzen erlauben |
+| `CON10ER_REGISTRY_ALLOW_HOSTS` | – | Immer erlaubte Registries (wie oben) |
+| `CON10ER_REGISTRY_PLAIN_HTTP` | – | Registries (`host[:port]`), die ohne TLS angesprochen werden |
 
 Agent (`con10er-agent`):
 
@@ -249,6 +341,12 @@ Agent (`con10er-agent`):
   (`GET` Liste, `DELETE` löschen, `/stat`, `/content` lesen/schreiben, `/mkdir`, `/rename`); außerhalb der
   OpenAPI-Beschreibung `GET …/files/download?path=` (Datei oder `.tar.gz`) und `POST …/files/upload?path=`
   (`multipart/form-data`, Felder `file`, optional davor `size`)
+- Jobs: `/api/v1/job-types`, `/api/v1/jobs` (+ `/{jobId}`, `/{jobId}/cancel`), `/api/v1/schedules` (+ `/{id}`,
+  `/{id}/run`), `/api/v1/cron-preview`
+- Scans und Updates: `/api/v1/environments/{envId}/scans` (+ `/latest`), `/api/v1/scans` (+ `/{scanId}`),
+  `/api/v1/environments/{envId}/image-updates` (+ `/check`)
+- Benachrichtigungen: `/api/v1/notification-events`, `/api/v1/notification-channels` (+ `/{id}`, `/{id}/test`),
+  `/api/v1/notification-rules` (+ `/{id}`)
 - `POST /hooks/git/{stackId}`: Git-Webhooks (ohne Sitzung, Signaturprüfung; max. 1 MiB; Antworten `202`
   `{"status":"accepted"}` bzw. `{"status":"ignored","reason":"ref|event|ping|deleted"}`, `401`, `404`, `409` Replay,
   `413`, `429`)

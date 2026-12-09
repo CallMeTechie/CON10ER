@@ -177,6 +177,7 @@ func (h *handlers) loginError(ctx context.Context, err error, name string) error
 	case errors.As(err, &locked):
 		h.audit(ctx, auditEntry{Action: "auth.login", ResourceType: "user", ResourceName: name,
 			Outcome: outcomeDenied, Details: map[string]any{"reason": "account locked"}})
+		h.lockoutEvent(ctx, name, locked.Until)
 		return errStatus(http.StatusTooManyRequests, "account_locked", "Konto vorübergehend gesperrt, bitte später erneut versuchen")
 	case errors.Is(err, auth.ErrRateLimited):
 		return errStatus(http.StatusTooManyRequests, "rate_limited", "Zu viele Anmeldeversuche, bitte kurz warten")

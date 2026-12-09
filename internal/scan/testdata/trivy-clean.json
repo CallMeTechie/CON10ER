@@ -1,0 +1,7 @@
+{
+  "SchemaVersion": 2,
+  "ArtifactName": "sha256:91ef0af61f39ece4d6710e465df5ed6ca12112358344fd51ae6a3b886634148b",
+  "ArtifactType": "container_image",
+  "Metadata": {"ImageID": "sha256:91ef0af61f39ece4d6710e465df5ed6ca12112358344fd51ae6a3b886634148b", "RepoDigests": []},
+  "Results": [{"Target": "alpine (alpine 3.20.3)", "Class": "os-pkgs", "Type": "alpine"}]
+}

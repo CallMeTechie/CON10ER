@@ -17,6 +17,7 @@ import (
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/hoststats"
+	"github.com/callmetechie/con10er/internal/scan"
 	"github.com/callmetechie/con10er/internal/store"
 )
 
@@ -71,7 +72,8 @@ func envNotFound(err error) error {
 
 func (h *handlers) describeEnvironment(ctx context.Context, e store.Environment) api.Environment {
 	out := api.Environment{Id: e.ID, Name: e.Name, Kind: api.EnvironmentKind(e.Kind), Status: api.EnvironmentStatusOffline,
-		LastSeenAt: e.LastSeenAt, CertificateExpiresAt: e.AgentCertExpiry}
+		LastSeenAt: e.LastSeenAt, CertificateExpiresAt: e.AgentCertExpiry,
+		Scanner: ptr(api.EnvironmentScanner(h.scannerFor("", e))), ScanAfterDeploy: ptr(e.ScanAfterDeploy)}
 	if e.Kind == store.EnvironmentAgent {
 		out.HostShellEnabled = ptr(e.HostShellEnabled)
 	}
@@ -161,7 +163,8 @@ func (h *handlers) CreateEnvironment(ctx context.Context, req api.CreateEnvironm
 }
 
 func (h *handlers) UpdateEnvironment(ctx context.Context, req api.UpdateEnvironmentRequestObject) (api.UpdateEnvironmentResponseObject, error) {
-	if req.Body.Name != nil || req.Body.HostShellEnabled == nil {
+	scanChange := req.Body.Scanner != nil || req.Body.ScanAfterDeploy != nil
+	if req.Body.Name != nil || scanChange || req.Body.HostShellEnabled == nil {
 		if _, err := require(ctx, auth.PermEnvironmentManage); err != nil {
 			return nil, err
 		}
@@ -205,6 +208,27 @@ func (h *handlers) UpdateEnvironment(ctx context.Context, req api.UpdateEnvironm
 		h.audit(ctx, auditEntry{Action: "environment.update", ResourceType: "environment", ResourceID: e.ID, ResourceName: name,
 			EnvironmentID: e.ID, Outcome: "success", Details: map[string]any{"oldName": e.Name}})
 		e.Name = name
+	}
+	if scanChange {
+		scanner, after := e.Scanner, e.ScanAfterDeploy
+		if req.Body.Scanner != nil {
+			scanner = string(*req.Body.Scanner)
+			if scanner != "" && scanner != scan.Grype && scanner != scan.Trivy {
+				return nil, badRequest("scanner muss grype, trivy oder leer sein")
+			}
+		}
+		if req.Body.ScanAfterDeploy != nil {
+			after = *req.Body.ScanAfterDeploy
+		}
+		if scanner != e.Scanner || after != e.ScanAfterDeploy {
+			if err := h.opts.Store.SetScanSettings(ctx, e.ID, scanner, after); err != nil {
+				return nil, envNotFound(err)
+			}
+			h.audit(ctx, auditEntry{Action: "environment.scan_settings", ResourceType: "environment", ResourceID: e.ID, ResourceName: e.Name,
+				EnvironmentID: e.ID, Outcome: outcomeSuccess, Details: map[string]any{"scanner": scanner, "scanAfterDeploy": after,
+					"oldScanner": e.Scanner, "oldScanAfterDeploy": e.ScanAfterDeploy}})
+			e.Scanner, e.ScanAfterDeploy = scanner, after
+		}
 	}
 	return api.UpdateEnvironment200JSONResponse(h.describeEnvironment(ctx, e)), nil
 }

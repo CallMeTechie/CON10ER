@@ -1,6 +1,7 @@
 <script lang="ts">
 	import logo from '#lib/assets/brand/logo-white.svg';
 	import NavLink from './NavLink.svelte';
+	import { canAnywhere } from '#lib/git.ts';
 	import { primaryNav, secondaryNav, type NavItem } from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { m } from '#lib/i18n.ts';
@@ -11,7 +12,8 @@
 		items.filter(
 			(i) =>
 				(!i.permission || session.can(i.permission)) &&
-				(!i.anyPermission || session.canAny(i.anyPermission))
+				(!i.anyPermission || session.canAny(i.anyPermission)) &&
+				(!i.envPermission || canAnywhere(i.envPermission))
 		);
 </script>
 

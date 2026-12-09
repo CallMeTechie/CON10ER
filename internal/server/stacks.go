@@ -38,6 +38,19 @@ type liveOp struct {
 	id  string
 	mu  sync.Mutex
 	buf []byte
+
+	done chan struct{} // closed when the operation finished
+	err  error         // outcome, valid after done
+}
+
+// wait blocks until the operation finished or ctx ends.
+func (l *liveOp) wait(ctx context.Context) error {
+	select {
+	case <-l.done:
+		return l.err
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 func (l *liveOp) Write(b []byte) (int, error) {
@@ -65,7 +78,7 @@ func (r *opRegistry) start(stackID, opID string) (*liveOp, bool) {
 	if _, busy := r.live[stackID]; busy {
 		return nil, false
 	}
-	l := &liveOp{id: opID}
+	l := &liveOp{id: opID, done: make(chan struct{})}
 	r.live[stackID] = l
 	return l, true
 }
@@ -473,26 +486,33 @@ func (h *handlers) PlanStack(ctx context.Context, req api.PlanStackRequestObject
 	return api.PlanStack200JSONResponse(out), nil
 }
 
-// startOperation runs fn in the background and records the result.
+// startOperation runs fn in the background and records the result. The
+// returned liveOp can be waited for.
 func (h *handlers) startOperation(ctx context.Context, s store.Stack, kind string, rev *int64,
 	fn func(ctx context.Context, log *liveOp) (*int64, error),
-) (api.StackOperation, error) {
+) (api.StackOperation, *liveOp, error) {
 	op := store.StackOperation{ID: uuid.NewString(), StackID: s.ID, Kind: kind, Status: "running", Revision: rev,
 		StartedAt: time.Now(), StartedBy: actorName(ctx)}
 	live, ok := h.ops.start(s.ID, op.ID)
 	if !ok {
-		return api.StackOperation{}, errStatus(http.StatusConflict, "busy", "Für diesen Stack läuft bereits ein Vorgang")
+		return api.StackOperation{}, nil, errStatus(http.StatusConflict, "busy", "Für diesen Stack läuft bereits ein Vorgang")
 	}
 	if err := h.opts.Store.CreateStackOperation(ctx, op); err != nil {
 		h.ops.done(s.ID)
-		return api.StackOperation{}, err
+		return api.StackOperation{}, nil, err
 	}
 	auditCtx := context.WithoutCancel(ctx)
 	go func() { //nolint:gosec // G118: the operation must outlive the request that started it
-		defer h.ops.done(s.ID)
+		var err error
+		defer func() {
+			live.err = err
+			h.ops.done(s.ID)
+			close(live.done)
+		}()
 		bctx, cancel := context.WithTimeout(context.Background(), opTimeout)
 		defer cancel()
-		newRev, err := fn(bctx, live)
+		var newRev *int64
+		newRev, err = fn(bctx, live)
 		status, outcome := "succeeded", "success"
 		if err != nil {
 			status, outcome = "failed", "failure"
@@ -512,8 +532,11 @@ func (h *handlers) startOperation(ctx context.Context, s store.Stack, kind strin
 		}
 		h.audit(auditCtx, auditEntry{Action: "stack." + kind, ResourceType: "stack", ResourceID: s.ID, ResourceName: s.Name,
 			EnvironmentID: s.EnvironmentID, Outcome: outcome, Details: details})
+		if kind == "deploy" || kind == "rollback" {
+			h.afterDeploy(auditCtx, s, err, live.String())
+		}
 	}()
-	return toAPIOperation(op), nil
+	return toAPIOperation(op), live, nil
 }
 
 func (h *handlers) DeployStack(ctx context.Context, req api.DeployStackRequestObject) (api.DeployStackResponseObject, error) {
@@ -539,7 +562,7 @@ func (h *handlers) DeployStack(ctx context.Context, req api.DeployStackRequestOb
 			d.comment = fmt.Sprintf("Rollback auf Revision %d", r.Revision)
 		}
 	}
-	op, err := h.deploy(ctx, s, e, d)
+	op, _, err := h.deploy(ctx, s, e, d)
 	if err != nil {
 		return nil, err
 	}
@@ -557,28 +580,28 @@ type deployment struct {
 
 // deploy validates the content and starts "docker compose up" as a stack
 // operation. The author is the principal or actor of ctx.
-func (h *handlers) deploy(ctx context.Context, s store.Stack, e store.Environment, d deployment) (api.StackOperation, error) {
+func (h *handlers) deploy(ctx context.Context, s store.Stack, e store.Environment, d deployment) (api.StackOperation, *liveOp, error) {
 	if h.opts.Compose == nil {
-		return api.StackOperation{}, errComposeMissing
+		return api.StackOperation{}, nil, errComposeMissing
 	}
 	host, err := h.dockerHostFor(e)
 	if err != nil {
-		return api.StackOperation{}, err
+		return api.StackOperation{}, nil, err
 	}
 	sec, _, err := h.stackSecrets(ctx, s.ID)
 	if err != nil {
-		return api.StackOperation{}, err
+		return api.StackOperation{}, nil, err
 	}
 	v, err := h.opts.Compose.Validate(ctx, compose.Project{Name: s.Name, Compose: d.compose, Env: d.env, Secrets: sec})
 	if err != nil {
-		return api.StackOperation{}, err
+		return api.StackOperation{}, nil, err
 	}
 	if !v.Valid {
 		msg := "Die Compose-Datei ist ungültig"
 		if len(v.Issues) > 0 {
 			msg += ": " + v.Issues[0].Message
 		}
-		return api.StackOperation{}, errStatus(http.StatusUnprocessableEntity, "invalid_compose", msg)
+		return api.StackOperation{}, nil, errStatus(http.StatusUnprocessableEntity, "invalid_compose", msg)
 	}
 	by := actorName(ctx)
 	return h.startOperation(ctx, s, d.kind, nil, func(bctx context.Context, log *liveOp) (*int64, error) {
@@ -673,7 +696,7 @@ func (h *handlers) StackAction(ctx context.Context, req api.StackActionRequestOb
 		return nil, badRequest("Unbekannte Aktion")
 	}
 	args = append(args, services...)
-	op, err := h.startOperation(ctx, s, string(req.Action), s.ActiveRevision, func(bctx context.Context, log *liveOp) (*int64, error) {
+	op, _, err := h.startOperation(ctx, s, string(req.Action), s.ActiveRevision, func(bctx context.Context, log *liveOp) (*int64, error) {
 		_, _ = fmt.Fprintf(log, "$ docker compose %s\n", strings.Join(args, " "))
 		return nil, h.opts.Compose.Run(bctx, host, proj, log, args...)
 	})

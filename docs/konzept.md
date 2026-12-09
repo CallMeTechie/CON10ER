@@ -294,6 +294,48 @@ Stack-Ebene (globale/Host-Ebene folgt); Builds (`build:`) werden nicht unterstü
 
 E-Mail (SMTP), Webhook, ntfy, Gotify, Matrix/Slack/Discord/Teams. Regeln: Ereignistyp × Umgebung × Schweregrad → Kanal.
 
+**Umsetzung in M6 (Backend; betrifft 4.6, 4.8 und 4.10):**
+
+- **Job-Runner** (`internal/jobs`): Warteschlange in `jobs` (Status, Versuche, `run_after`, Sperrschlüssel, Ergebnis
+  als JSON, Abbruch-Wunsch), ein Eintrag pro Versuch in `job_runs` (Status, Protokoll bis 256 KiB, Fehler). Ein
+  Verteiler holt fällige Jobs (Wecken beim Anlegen, sonst alle 5 s) und startet sie bis zur Worker-Grenze; Jobs mit
+  belegtem Sperrschlüssel bleiben liegen, bis der Schlüssel frei ist. Wiederholung mit Pause Basis·2^(n−1) bis
+  höchstens 30 min; Fehler, die als endgültig markiert sind, und Panics beenden sofort. Zeitlimit je Typ.
+  Beim Start werden laufende Jobs (und Scans) als fehlgeschlagen markiert, nicht neu gestartet – eine halbe
+  Ausführung (Deploy, Prune) noch einmal zu starten wäre riskanter als ein sichtbarer Fehler.
+- **Erweiterbar:** Typen registrieren sich mit `registerJobKind` (Name, Beschreibung, Berechtigungen abhängig vom Ziel,
+  Prüfung/Normalisierung des Ziels inklusive Sperrschlüssel, Handler, Zeitlimit, Versuche, Pause); intern liegt
+  darunter `jobs.Runner.Register(jobs.Type{…})`. M7 hängt `backup`, `backup_check`, `backup_prune` so an.
+  Job-Ziele enthalten keine Geheimnisse (Job-Tabelle und API zeigen sie im Klartext); Protokolle lassen sich mit
+  `Run.Redact` gegen bekannte Werte schützen.
+- **Zeitpläne:** `schedules` mit Cron, Zeitzone, Jitter (fester Versatz aus der ID), `next_run_at`, letztem Job. Der
+  Scheduler schläft bis zum nächsten Termin, höchstens 15 s, und wird bei Änderungen geweckt. Überfällige Termine
+  laufen nach einem Neustart einmal; der nächste Termin wird ab „jetzt“ berechnet (kein Nachholen). Läuft der Job
+  des letzten Termins noch, wird übersprungen. Wer einen Zeitplan anlegt oder ändert, braucht die Rechte des Job-Typs
+  für die Umgebung; ausgeführt wird später mit Akteur `system`/`scheduler`.
+- **Scans:** `scan_runs` (Image, Image-ID, Digest, Scanner und -Version, DB-Version, Zählwerte, Zusammenfassung als
+  JSON) und `vulnerabilities` (normalisierte Befunde mit Rang der Schwere für Filter). Der Scanner läuft als Container
+  über dieselbe Docker-Verbindung wie alles andere (beim Agenten über dessen Allowlist), der Datenbank-Cache liegt in
+  einem Volume. Pro Host läuft höchstens ein Scan-Job gleichzeitig. SBOM, Trends und Richtlinien folgen später.
+- **Image-Update-Prüfung:** `image_update_checks` (letztes Ergebnis je Umgebung und Image, inklusive des Digests, für
+  den zuletzt benachrichtigt wurde). Nur `HEAD` auf das Manifest; anonyme Token der Registry werden geholt,
+  gespeicherte Registry-Zugangsdaten gibt es noch nicht (private Registries liefern daher `error`).
+- **Benachrichtigungen:** `notification_channels` (öffentliche Einstellungen als JSON, geheime Felder AES-256-GCM-
+  verschlüsselt mit der Kanal-ID als zusätzlichen Daten, Liste der gesetzten Secret-Felder, letzter
+  Zustellzeitpunkt und -fehler) und `notification_rules` (Ereignismuster, Umgebungen, Mindestschwere). Ereignisse
+  werden asynchron verteilt (höchstens 8 Zustellungen gleichzeitig); jede Verbindung geht über den gemeinsamen
+  Netzwerkschutz (`internal/netguard`: Prüfung jeder aufgelösten Adresse beim Verbindungsaufbau, damit auch gegen
+  DNS-Rebinding).
+- Berechtigungen `job:read`, `job:manage`, `scan:read`, `scan:run` (Geltungsbereich Umgebung) und
+  `notification:read`, `notification:manage` (global). Bestehende vordefinierte Rollen erhalten sie per Migration.
+- **Abweichungen vom Konzept:** Keine eigene Tabelle für Zustellungen – das Ergebnis der letzten Zustellung steht am
+  Kanal, Fehler zusätzlich im Server-Log. Sperren und Worker-Grenze gelten pro Server-Prozess (mehrere Server gegen
+  eine Datenbank würden Jobs zwar nicht doppelt holen, Sperren aber nicht teilen). Auto-Update deployt die aktive
+  Revision mit frischen Images, nicht den Entwurf. `container_exec` nimmt nur eine Argumentliste ohne Shell und ohne
+  Umgebungsvariablen. Regeln für Umgebungen werden im Server ausgewertet (Umgebungs-IDs sind Texte).
+- Noch offen: Oberfläche, Registry-Zugangsdaten, SBOM, Scan-Richtlinien und Ausnahmen, Benachrichtigungs-Vorlagen,
+  verteilte Sperren für mehrere Server-Instanzen.
+
 ### 4.11 Host-Terminal (optional)
 
 Eine Shell direkt auf dem Docker-Host, für Wartung, die nicht über Docker geht (Pakete, Speicherplatz, Netzwerk, Docker-Daemon selbst).
@@ -528,8 +570,9 @@ Geltungsbereich = global | Umgebung | Umgebungs-Tag | Stack (Name/Muster)
 | `deployments` | Deploy-Läufe mit Status, Log, Revision |
 | `backup_repositories`, `backup_policies`, `backup_runs`, `backup_snapshots` | restic-Ziele, Richtlinien, Läufe |
 | `scan_runs`, `vulnerabilities` | Scans und normalisierte Befunde |
-| `schedules`, `jobs`, `job_runs` | Zeitpläne, Queue, Historie |
-| `notification_channels`, `notification_rules` | Benachrichtigungen |
+| `image_update_checks` | Letztes Ergebnis der Update-Prüfung je Umgebung und Image (M6) |
+| `schedules`, `jobs`, `job_runs` | Zeitpläne, Queue, Historie (ein Eintrag in `job_runs` pro Versuch) |
+| `notification_channels`, `notification_rules` | Benachrichtigungen (Zustellergebnis am Kanal statt eigener Tabelle, M6) |
 | `service_accounts` | Dienstkonten (u. a. für KI-Assistenten) |
 | `assistant_connections`, `assistant_policies`, `assistant_conversations` | Anbindungen (MCP, Chat, API), Stufen-Regeln, Chat-Verläufe |
 | `plans`, `plan_steps`, `approval_requests` | Vorhaben, Schritte, Freigaben mit Entscheidung und Ablauf |
