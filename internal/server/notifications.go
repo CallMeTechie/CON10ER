@@ -55,6 +55,8 @@ var notificationEvents = []eventInfo{
 	{eventGitSyncFailed, "Der Git-Abgleich eines Stacks ist fehlgeschlagen (neuer Fehler)", sevError},
 	{eventAgentConnected, "Ein Agent hat sich verbunden", sevInfo},
 	{eventAgentDisconnected, "Die Verbindung zu einem Agenten ist abgerissen", sevWarning},
+	{eventBackupSucceeded, "Eine Sicherung (Backup-Richtlinie) ist erfolgreich durchgelaufen", sevInfo},
+	{eventBackupFailed, "Eine Sicherung oder die Prüfung eines Backup-Ziels ist endgültig fehlgeschlagen", sevError},
 	{eventAuthLockout, "Ein Benutzerkonto wurde wegen zu vieler Fehlversuche vorübergehend gesperrt", sevWarning},
 }
 

@@ -18,11 +18,13 @@ import (
 
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/backup"
 	"github.com/callmetechie/con10er/internal/compose"
 	"github.com/callmetechie/con10er/internal/docker"
 	"github.com/callmetechie/con10er/internal/hoststats"
 	"github.com/callmetechie/con10er/internal/jobs"
 	"github.com/callmetechie/con10er/internal/netguard"
+	"github.com/callmetechie/con10er/internal/restic"
 	"github.com/callmetechie/con10er/internal/scan"
 	"github.com/callmetechie/con10er/internal/secrets"
 	"github.com/callmetechie/con10er/internal/store"
@@ -120,6 +122,19 @@ type Options struct {
 	// RegistryClient replaces the registry HTTP client and RegistryPolicy
 	// (tests).
 	RegistryClient *http.Client
+
+	// BackupImage is the restic image run on the hosts (default
+	// backup.DefaultImage).
+	BackupImage string
+	// BackupPolicy limits which S3 and REST hosts repositories may use.
+	BackupPolicy netguard.Policy
+	// BackupResolver resolves repository hosts for BackupPolicy (tests).
+	BackupResolver netguard.Resolver
+	// BackupExecutor replaces how restic runs (tests); it receives the
+	// container executor that would be used.
+	BackupExecutor func(c *client.Client, ex *backup.ContainerExecutor) restic.Executor
+	// BackupHost replaces the Docker operations of backup jobs (tests).
+	BackupHost func(c *client.Client) backup.Host
 }
 
 // New returns the root HTTP handler.

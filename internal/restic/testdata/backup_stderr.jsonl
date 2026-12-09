@@ -1,0 +1,3 @@
+{"message_type":"error","error":{"message":"failed to save /srv/data/locked: open /srv/data/locked: permission denied"},"during":"archival","item":"/srv/data/locked"}
+{"message_type":"error","error":"lstat /srv/data/gone: no such file or directory","during":"scan","item":"/srv/data/gone"}
+{"message_type":"exit_error","code":3,"message":"Warning: at least one source file could not be read"}

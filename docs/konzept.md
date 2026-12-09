@@ -276,6 +276,48 @@ Stack-Ebene (globale/Host-Ebene folgt); Builds (`build:`) werden nicht unterstü
 - **Restore:** Snapshot durchsuchen, einzelne Dateien oder ganzes Volume wiederherstellen – *in place* oder in neues Volume/Pfad.
 - Ausführung auf dem Agenten (Daten verlassen den Host nur Richtung Backup-Ziel, nicht über den Server).
 
+**Umsetzung in M7:**
+
+- **Ausführung:** restic läuft als kurzlebiger Helfer-Container (`CON10ER_RESTIC_IMAGE`, Standard
+  `restic/restic:0.18.1`, Label `io.con10er.helper=restic`) über den Docker-Client der Umgebung – lokal über den Socket,
+  entfernt über den Docker-Proxy des Agenten, der die nötigen Aufrufe (Create, Attach, Wait, Kill, Archiv-Upload,
+  Volumes, Image-Pull) ohnehin erlaubt. Es gibt keinen eigenen Agent-Befehl; die Daten fließen vom Host direkt zum Ziel.
+  `internal/restic` kennt dafür eine `Executor`-Schnittstelle (lokaler Prozess oder Container), `internal/backup` den
+  Container-Executor, Hooks und Tags. Volumes liegen schreibgeschützt unter `/data/<volume>`, ein lokales Ziel wird
+  unter seinem eigenen Pfad eingebunden, die Compose-Datei eines Stacks kommt per Archiv-Upload nach
+  `/stack/<name>/compose.yaml`, der Cache in das Volume `con10er-restic-cache`. Capabilities: alle entfernt, nur
+  `DAC_READ_SEARCH`/`DAC_OVERRIDE` (Restore zusätzlich `CHOWN`, `FOWNER`, `FSETID`); `no-new-privileges`, Log-Treiber
+  `none`. Geheimnisse nur als Umgebungsvariablen des Containers. Abbruch: `SIGINT`, nach 30 s `SIGKILL`, Container
+  wird immer entfernt. Läuft der Agent mit `CON10ER_AGENT_DENY_PRIVILEGED`, bleibt das erlaubt (kein privilegierter
+  Modus, kein Socket, kein `/`).
+- **Tabellen (Migration 00012):** `backup_repositories` (Art, öffentliche Konfiguration als JSON, Secrets und
+  Passwort getrennt verschlüsselt mit eigener AAD, optional gebundener Host, Status von Init/Prüfung),
+  `backup_policies` (Host, Ziel, Quellen, Tags, Ausschlüsse, Hooks, Aufbewahrung, letzter Lauf/Job/Snapshot) und
+  `backup_snapshots` (Cache der Snapshot-Liste je Ziel, aus Tags abgeleitet Richtlinie und Host). Eine eigene
+  `backup_runs`-Tabelle gibt es nicht: Läufe sind Jobs (`jobs`/`job_runs`) der Typen `backup`, `backup_check`,
+  `backup_prune` und `backup_restore`; Sperrschlüssel `backup-repo:<id>` bzw. `volume:<env>:<volume>`.
+- **Rechte:** `backup:read`, `backup:run`, `backup:manage`, `backup:restore` (alle auch pro Umgebung bindbar; Ziele
+  anlegen/ändern braucht `backup:manage` global, weil Ziele globale Objekte sind). Vordefiniert: Operator alle,
+  Betrachter/Auditor/Deployer lesen, Assistent liest und startet. Hooks in Richtlinien verlangen beim Anlegen
+  zusätzlich die Rechte der Aktion (`container:exec`, `container:stop`/`container:start`), damit `backup:manage` nicht
+  zum Umweg für Befehle in Containern wird. Jeder Restore wird auditiert (`backup.restore`).
+- **Ablauf einer Sicherung:** Quellen auflösen → Vorher-Hooks (Abbruch beim ersten Fehler) → `restic backup` mit Tags
+  `con10er`, `policy:<id>`, `env:<id>`, `volume:<name>`/`stack:<name>` und Umgebungsname als Host → Nachher-Hooks
+  laufen immer, von Hooks gestoppte Container werden immer wieder gestartet → `forget` mit der Aufbewahrung, beschränkt
+  auf `policy:<id>`, optional `--prune` → Snapshot-Cache neu lesen → Benachrichtigung `backup.succeeded` /
+  `backup.failed`. `forget` gruppiert wie restic nach Host und Pfaden; ändert sich die Volume-Liste eines Stacks,
+  beginnt eine neue Gruppe.
+- **Restore:** in ein neues Volume (bei Fehler wieder entfernt) oder in place nur mit `confirm`, optional mit Stoppen
+  der Container, die das Volume nutzen; `restic restore <id>:<sourcePath>` nach `/restore`, `includes` relativ dazu.
+- **SSRF:** S3-/REST-Hosts werden mit `netguard` geprüft (privat/Loopback/Link-Local gesperrt, außer
+  `CON10ER_BACKUP_ALLOW_PRIVATE` oder `CON10ER_BACKUP_ALLOW_HOSTS`). Das ist nur nach bestem Bemühen: Die Verbindung
+  baut restic auf dem Docker-Host auf, dessen DNS und Netz anders sein können als die des Servers.
+- **Abweichungen / offen:** SFTP fehlt (SSH-Schlüssel und `known_hosts` im Container); Bind-Mounts von Stacks werden
+  nicht gesichert; die **Sicherung der CON10ER-eigenen Datenbank** ist offen (bei SQLite bräuchte es einen
+  konsistenten Abzug per `VACUUM INTO` auf dem Server-Host, bei PostgreSQL `pg_dump` – beides passt nicht zum Modell
+  „restic auf dem Ziel-Host“ und folgt später). Wird der Ort eines Ziels geändert, bleibt sein Init-Status stehen, bis
+  ein Test ihn neu setzt. Migration 00012 folgt auf 00011 (M8); goose wendet Migrationen nur in Reihenfolge an.
+
 ### 4.8 Zeitpläne & Jobs
 
 - Einheitlicher **Job-Runner**: Jobtypen Backup, Check/Prune, Scan, Image-Update-Prüfung, Auto-Update, Git-Sync, System-Prune, eigene Befehle (`exec` in Container).
@@ -305,7 +347,7 @@ E-Mail (SMTP), Webhook, ntfy, Gotify, Matrix/Slack/Discord/Teams. Regeln: Ereign
   Ausführung (Deploy, Prune) noch einmal zu starten wäre riskanter als ein sichtbarer Fehler.
 - **Erweiterbar:** Typen registrieren sich mit `registerJobKind` (Name, Beschreibung, Berechtigungen abhängig vom Ziel,
   Prüfung/Normalisierung des Ziels inklusive Sperrschlüssel, Handler, Zeitlimit, Versuche, Pause); intern liegt
-  darunter `jobs.Runner.Register(jobs.Type{…})`. M7 hängt `backup`, `backup_check`, `backup_prune` so an.
+  darunter `jobs.Runner.Register(jobs.Type{…})`. M7 hängt `backup`, `backup_check`, `backup_prune`, `backup_restore` so an.
   Job-Ziele enthalten keine Geheimnisse (Job-Tabelle und API zeigen sie im Klartext); Protokolle lassen sich mit
   `Run.Redact` gegen bekannte Werte schützen.
 - **Zeitpläne:** `schedules` mit Cron, Zeitzone, Jitter (fester Versatz aus der ID), `next_run_at`, letztem Job. Der
@@ -568,7 +610,7 @@ Geltungsbereich = global | Umgebung | Umgebungs-Tag | Stack (Name/Muster)
 | `stacks`, `stack_revisions`, `stack_variables` | Stack-Definition, Versionen, Variablen/Secrets |
 | `git_credentials`, `stack_git` | Git-Zugangsdaten, Git-Quelle und Webhook-Secret pro Stack (M5; ursprünglich `git_repositories`, `webhooks`) |
 | `deployments` | Deploy-Läufe mit Status, Log, Revision |
-| `backup_repositories`, `backup_policies`, `backup_runs`, `backup_snapshots` | restic-Ziele, Richtlinien, Läufe |
+| `backup_repositories`, `backup_policies`, `backup_snapshots` | restic-Ziele, Richtlinien, Snapshot-Cache (Läufe sind Jobs) |
 | `scan_runs`, `vulnerabilities` | Scans und normalisierte Befunde |
 | `image_update_checks` | Letztes Ergebnis der Update-Prüfung je Umgebung und Image (M6) |
 | `schedules`, `jobs`, `job_runs` | Zeitpläne, Queue, Historie (ein Eintrag in `job_runs` pro Versuch) |

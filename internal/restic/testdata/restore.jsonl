@@ -1,0 +1,2 @@
+{"message_type":"status","seconds_elapsed":1,"percent_done":0.5,"total_files":2,"files_restored":1,"total_bytes":200,"bytes_restored":100}
+{"message_type":"summary","seconds_elapsed":2,"total_files":2,"files_restored":2,"files_skipped":0,"total_bytes":200,"bytes_restored":200}
