@@ -849,6 +849,38 @@ paths:
             text/plain:
               schema:
                 type: string
+  /environments/{envId}/containers/{containerId}/inspect:
+    get:
+      operationId: inspectContainer
+      tags: [containers]
+      summary: Raw Docker inspect data of a container (secret-looking environment values hidden)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/ContainerId"
+      responses:
+        "200":
+          description: Inspect data as returned by Docker
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /environments/{envId}/container-stats:
+    get:
+      operationId: listContainerStats
+      tags: [containers]
+      summary: Current CPU and memory usage of the running containers of a host
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: One sample per running container
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ContainerUsage"
   /environments/{envId}/containers/{containerId}/files:
     parameters:
       - $ref: "#/components/parameters/EnvId"
@@ -1104,8 +1136,15 @@ paths:
       operationId: planStack
       tags: [stacks]
       summary: Dry run of the draft against the host
+      description: Without a body the saved draft is planned; with a body the given (unsaved) content.
       parameters:
         - $ref: "#/components/parameters/StackId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StackContent"
       responses:
         "200":
           description: Plan
@@ -1365,7 +1404,7 @@ paths:
     get:
       operationId: getStackGit
       tags: [git]
-      summary: Git source and sync state of a stack (404 if not connected)
+      summary: Git source and sync state of a stack (404 if not connected; see StackDetail.gitConnected)
       responses:
         "200":
           description: Git source
@@ -4514,8 +4553,11 @@ components:
       allOf:
         - $ref: "#/components/schemas/StackSummary"
         - type: object
-          required: [draft, servicesDetail, secretNames]
+          required: [draft, servicesDetail, secretNames, gitConnected]
           properties:
+            gitConnected:
+              type: boolean
+              description: The stack has a Git source (details with GET /stacks/{stackId}/git)
             draft:
               $ref: "#/components/schemas/StackDraft"
             servicesDetail:
@@ -4609,6 +4651,34 @@ components:
           type: string
         draftEnv:
           type: string
+        services:
+          type: array
+          description: What the deploy does per service (from the dry run and the normalized configurations)
+          items:
+            $ref: "#/components/schemas/StackPlanService"
+    StackPlanService:
+      type: object
+      required: [name, action, changes]
+      properties:
+        name:
+          type: string
+        action:
+          type: string
+          enum: [create, recreate, restart, start, unchanged, remove]
+        changes:
+          type: array
+          description: Top-level Compose keys of the service that differ from the active revision
+          items:
+            type: string
+        imageFrom:
+          type: string
+        imageTo:
+          type: string
+        dependsOn:
+          type: array
+          description: Changed services this service depends on
+          items:
+            type: string
     DeployRequest:
       type: object
       properties:
@@ -4624,7 +4694,8 @@ components:
           description: Pull images before starting
     StackAction:
       type: string
-      enum: [down, stop, start, restart, pull]
+      description: recreate runs "up -d --force-recreate --no-deps" for the given services
+      enum: [down, stop, start, restart, pull, recreate]
     StackActionRequest:
       type: object
       properties:
@@ -4635,6 +4706,9 @@ components:
         volumes:
           type: boolean
           description: With down, also remove named volumes
+        pull:
+          type: boolean
+          description: With recreate, pull the images first
     StackOperation:
       type: object
       required: [id, kind, status, startedAt, startedBy]
@@ -4643,7 +4717,7 @@ components:
           type: string
         kind:
           type: string
-          enum: [deploy, rollback, down, stop, start, restart, pull]
+          enum: [deploy, rollback, down, stop, start, restart, pull, recreate]
         status:
           type: string
           enum: [running, succeeded, failed]
@@ -5191,6 +5265,24 @@ components:
               type: boolean
             privileged:
               type: boolean
+            healthCheckedAt:
+              type: string
+              format: date-time
+              description: End of the last health check
+    ContainerUsage:
+      type: object
+      required: [id, cpuPercent, memoryUsedBytes, memoryLimitBytes]
+      properties:
+        id:
+          type: string
+        cpuPercent:
+          type: number
+        memoryUsedBytes:
+          type: integer
+          format: int64
+        memoryLimitBytes:
+          type: integer
+          format: int64
     ContainerAction:
       type: string
       enum: [start, stop, restart, kill, pause, unpause]
