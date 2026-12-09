@@ -12,13 +12,16 @@
 		open = $bindable(false),
 		envId,
 		hostName,
-		adoptName
+		adoptName,
+		openTab
 	}: {
 		open?: boolean;
 		envId: string;
 		hostName: string;
 		/** Name of an unmanaged Compose project to take over. */
 		adoptName?: string;
+		/** Tab of the stack page to open after creating, e.g. "git". */
+		openTab?: string;
 	} = $props();
 
 	let name = $state('');
@@ -55,7 +58,10 @@
 			);
 			toasts.success(adopt ? m.stack_adopted({ name }) : m.stack_created({ name }));
 			open = false;
-			if (stack.id) await goto(stackHref(stack.id));
+			if (stack.id) {
+				const href = stackHref(stack.id);
+				await goto(openTab ? `${href}?tab=${encodeURIComponent(openTab)}` : href);
+			}
 		} catch (err) {
 			failure = errorMessage(err);
 		} finally {

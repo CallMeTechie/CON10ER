@@ -159,6 +159,9 @@ type Options struct {
 	// ApprovalTick is how often expired approval requests are closed
 	// (default 30s).
 	ApprovalTick time.Duration
+	// HostLoadInterval is how often the CPU and memory usage of the hosts
+	// is recorded for the dashboard (default 1 minute; negative disables).
+	HostLoadInterval time.Duration
 }
 
 // New returns the root HTTP handler.
@@ -208,6 +211,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.oidcCache = &oidc.Cache{}
 	h.idpClient = (&netguard.Dialer{Policy: o.IDPPolicy, Timeout: 10 * time.Second}).Client(idpTimeout)
 	h.startJobSystem()
+	h.startHostLoadSampler()
 	if o.Hub != nil {
 		o.Hub.SetEventHandler(h.agentEvent)
 	}
