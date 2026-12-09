@@ -4348,7 +4348,7 @@ export interface components {
 		AssistantStatus: {
 			/** @description false while the kill switch is active */
 			enabled: boolean;
-			/** @description A model provider with API key is set up */
+			/** @description A model provider with API key and a model name is set up */
 			chatConfigured: boolean;
 			/** @description Endpoint for MCP clients (Streamable HTTP) */
 			mcpUrl: string;

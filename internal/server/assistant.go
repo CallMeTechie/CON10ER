@@ -78,7 +78,7 @@ type assistantConfig struct {
 
 func defaultAssistantConfig() assistantConfig {
 	return assistantConfig{Levels: map[string]string{catChange: modeApproval, catCritical: modeFourEyes}, ExpiryMinutes: 30,
-		ProviderURL: assistant.DefaultBaseURL, Model: assistant.DefaultModel}
+		ProviderURL: assistant.DefaultBaseURL}
 }
 
 // assistantState serialises changes of the assistant settings.
@@ -192,7 +192,7 @@ func (h *handlers) assistantStatus(ctx context.Context) (api.AssistantStatus, er
 		return api.AssistantStatus{}, err
 	}
 	key, _, _ := h.opts.Store.GetSetting(ctx, settingAssistantKey)
-	st := api.AssistantStatus{Enabled: h.assistantEnabled(ctx), ChatConfigured: key != "", McpUrl: h.mcpURL(ctx),
+	st := api.AssistantStatus{Enabled: h.assistantEnabled(ctx), ChatConfigured: key != "" && cfg.Model != "", McpUrl: h.mcpURL(ctx),
 		Model: ptr(cfg.Model)}
 	if v, ok, _ := h.opts.Store.GetSetting(ctx, settingAssistantChanged); ok {
 		var c struct {
@@ -317,8 +317,8 @@ func (h *handlers) UpdateAssistantSettings(ctx context.Context, req api.UpdateAs
 	}
 	if b.Model != nil {
 		m := strings.TrimSpace(*b.Model)
-		if m == "" {
-			m = assistant.DefaultModel
+		if len(m) > 200 {
+			return nil, badRequest("Modellname ist zu lang")
 		}
 		cfg.Model = m
 		changed = append(changed, "model")

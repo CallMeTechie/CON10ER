@@ -6523,7 +6523,7 @@ components:
           description: false while the kill switch is active
         chatConfigured:
           type: boolean
-          description: A model provider with API key is set up
+          description: A model provider with API key and a model name is set up
         mcpUrl:
           type: string
           description: Endpoint for MCP clients (Streamable HTTP)

@@ -627,11 +627,12 @@ func TestChatWithFakeProvider(t *testing.T) {
 		t.Fatalf("status: %+v", st)
 	}
 	key := "sk-fake-key-123456"
+	model := "test-model"
 	if code := op.do("PUT", "/assistant/settings", api.AssistantSettingsUpdate{ApiKey: &key}, nil); code != 403 {
 		t.Fatalf("operator configures: %d", code)
 	}
 	var set api.AssistantSettings
-	if code := admin.do("PUT", "/assistant/settings", api.AssistantSettingsUpdate{ApiKey: &key, ProviderUrl: &prov.URL}, &set); code != 200 ||
+	if code := admin.do("PUT", "/assistant/settings", api.AssistantSettingsUpdate{ApiKey: &key, ProviderUrl: &prov.URL, Model: &model}, &set); code != 200 ||
 		!set.ApiKeySet {
 		t.Fatalf("settings: %d %+v", code, set)
 	}
@@ -729,7 +730,8 @@ func TestChatProviderError(t *testing.T) {
 	e := newEnvWith(t, func(o *Options) { o.AssistantPolicy = netguard.Policy{AllowPrivate: true} })
 	admin := e.admin()
 	key := "sk-wrong-key"
-	admin.do("PUT", "/assistant/settings", api.AssistantSettingsUpdate{ApiKey: &key, ProviderUrl: &prov.URL}, nil)
+	model := "test-model"
+	admin.do("PUT", "/assistant/settings", api.AssistantSettingsUpdate{ApiKey: &key, ProviderUrl: &prov.URL, Model: &model}, nil)
 	var conv api.Conversation
 	admin.do("POST", "/assistant/conversations", api.CreateConversationJSONRequestBody{}, &conv)
 	var er api.Error

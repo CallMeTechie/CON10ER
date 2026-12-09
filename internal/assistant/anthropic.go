@@ -12,9 +12,6 @@ import (
 	"time"
 )
 
-// DefaultModel is the model used when none is configured.
-const DefaultModel = "claude-sonnet-5-5"
-
 // DefaultBaseURL is the Anthropic API.
 const DefaultBaseURL = "https://api.anthropic.com"
 
@@ -91,7 +88,7 @@ func (c *Client) Create(ctx context.Context, system string, messages []Message, 
 	}
 	model := c.Model
 	if model == "" {
-		model = DefaultModel
+		return Response{}, errors.New("no model configured")
 	}
 	maxTokens := c.MaxTokens
 	if maxTokens <= 0 {

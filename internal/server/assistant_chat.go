@@ -27,7 +27,7 @@ const (
 
 var (
 	errAssistantNotConfigured = errStatus(http.StatusConflict, "assistant_not_configured",
-		"Für den Chat ist kein Modell-Anbieter eingerichtet (Einstellungen → KI-Assistent)")
+		"Für den Chat sind kein Modell-Anbieter oder kein Modell eingerichtet (Einstellungen → KI-Assistent)")
 	errConversationBusy = errStatus(http.StatusConflict, "busy", "In dieser Unterhaltung läuft bereits eine Antwort")
 )
 
@@ -168,12 +168,12 @@ func (h *handlers) SendChatMessage(ctx context.Context, req api.SendChatMessageR
 	if err != nil {
 		return nil, err
 	}
-	if key == "" {
-		return nil, errAssistantNotConfigured
-	}
 	cfg, err := h.assistantConfig(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if key == "" || cfg.Model == "" {
+		return nil, errAssistantNotConfigured
 	}
 	s := h.assistant
 	s.mu.Lock()

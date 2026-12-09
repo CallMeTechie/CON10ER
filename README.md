@@ -330,7 +330,7 @@ Clients mit JSON-Konfiguration für Remote-MCP:
 
 Nur Tokens von Dienstkonten werden angenommen (persönliche Tokens: 403). **Eingebauter Chat:** unter Einstellungen →
 KI-Assistent Basis-URL einer Anthropic-kompatiblen Messages-API (Standard `https://api.anthropic.com`), Modell
-(Standard `claude-sonnet-5-5`) und API-Schlüssel eintragen (verschlüsselt gespeichert, nie zurückgegeben). Im Chat
+(Pflichtfeld, z. B. ein aktuelles Modell des Anbieters) und API-Schlüssel eintragen (verschlüsselt gespeichert, nie zurückgegeben). Im Chat
 handelt der Assistent mit den Rechten des Benutzers, beschränkt auf die Rolle `assistant`. **Not-Aus** (Recht
 `settings:manage`): sperrt `/mcp`, den Chat und API-Tokens von Assistent-Konten sofort und bricht offene Anfragen des
 Assistenten ab. Rechte: `approval:decide`, `assistant:use` (Operator und Administrator), `assistant:manage`

@@ -1564,7 +1564,7 @@ type AssistantStatus struct {
 	ChangedAt *time.Time `json:"changedAt,omitempty"`
 	ChangedBy *string    `json:"changedBy,omitempty"`
 
-	// ChatConfigured A model provider with API key is set up
+	// ChatConfigured A model provider with API key and a model name is set up
 	ChatConfigured bool `json:"chatConfigured"`
 
 	// Enabled false while the kill switch is active
