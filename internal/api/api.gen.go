@@ -1119,7 +1119,7 @@ type CreateJobRequest struct {
 	// - `system_prune`: `{"images":true,"allImages":false,"networks":true,"volumes":false,"containers":true}`
 	// - `git_sync`: `{"stackId":"…","deploy":false,"force":false}` (`deploy` also needs `stack:deploy`)
 	// - `stack_update`: `{"stackId":"…","force":false}` – pull and redeploy when an image update is available (`force`: always)
-	// - `container_exec`: `{"container":"name or ID","cmd":["sh","-c","…"],"user":"","workdir":"","env":["K=V"],"timeoutSeconds":300}`
+	// - `container_exec`: `{"container":"name or ID","cmd":["sh","-c","…"],"user":"","workdir":"","timeoutSeconds":300}`
 	Target *map[string]any `json:"target,omitempty"`
 	Type   string          `json:"type"`
 }

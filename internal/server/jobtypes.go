@@ -211,7 +211,7 @@ func (h *handlers) checkImages(ctx context.Context, run *jobs.Run, envID, projec
 			chk.NotifiedDigest = chk.RemoteDigest
 			h.notify(ctx, envID, message{event: eventImageUpdateAvailable, severity: sevInfo, title: "Image-Update verfügbar: " + chk.ImageRef,
 				body: fmt.Sprintf("Für %s auf %s gibt es einen neueren Stand in der Registry (%s).", chk.ImageRef, e.Name, shortDigest(chk.RemoteDigest)),
-				link: "/hosts/" + envID + "/images"})
+				link: "/images?env=" + envID})
 		}
 		if err := h.opts.Store.PutImageUpdateCheck(ctx, chk); err != nil {
 			return nil, err

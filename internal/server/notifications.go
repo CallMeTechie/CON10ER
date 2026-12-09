@@ -202,11 +202,11 @@ func (h *handlers) agentEvent(envID, name string, connected bool) {
 	ctx := withActor(h.bg, actor{Type: "system", Name: "hub"})
 	if connected {
 		h.notify(ctx, envID, message{event: eventAgentConnected, severity: sevInfo, title: "Agent verbunden: " + name,
-			body: fmt.Sprintf("Der Agent der Umgebung %s ist verbunden.", name), link: "/hosts/" + envID})
+			body: fmt.Sprintf("Der Agent der Umgebung %s ist verbunden.", name), link: "/hosts"})
 		return
 	}
 	h.notify(ctx, envID, message{event: eventAgentDisconnected, severity: sevWarning, title: "Agent getrennt: " + name,
-		body: fmt.Sprintf("Die Verbindung zum Agenten der Umgebung %s ist abgerissen.", name), link: "/hosts/" + envID})
+		body: fmt.Sprintf("Die Verbindung zum Agenten der Umgebung %s ist abgerissen.", name), link: "/hosts"})
 }
 
 // lockoutEvent notifies once per account lock.
