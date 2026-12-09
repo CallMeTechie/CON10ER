@@ -1,7 +1,7 @@
 {
 	"name": "con10er-web",
 	"private": true,
-	"version": "0.0.0",
+	"version": "1.0.0",
 	"type": "module",
 	"imports": {
 		"#lib": "./src/lib/index.ts",
