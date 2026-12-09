@@ -97,6 +97,18 @@ Private, Loopback- und Link-Local-Adressen sind gesperrt, solange sie nicht ausd
 | `CON10ER_BACKUP_ALLOW_PRIVATE` | `false` | S3- und REST-Backup-Ziele in privaten Netzen erlauben (z. B. MinIO im LAN). |
 | `CON10ER_BACKUP_ALLOW_HOSTS` | – | Immer erlaubte Backup-Ziele (Liste). |
 
+### KI-Assistent
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `CON10ER_ASSISTANT_ALLOW_PRIVATE` | `false` | Modellanbieter in privaten Netzen erlauben (z. B. ein lokales Gateway). |
+| `CON10ER_ASSISTANT_ALLOW_HOSTS` | – | Immer erlaubte Modellanbieter (Liste). |
+| `CON10ER_MCP_RATE_LIMIT` | `120` | MCP-Anfragen pro Minute und API-Token (mindestens 1). |
+| `CON10ER_ASSISTANT_RETENTION_DAYS` | `90` | Chat-Unterhaltungen werden nach so vielen Tagen ohne Änderung gelöscht (`0` behält sie). |
+
+Anbieter-URL, Modell und API-Schlüssel werden in der Oberfläche unter Einstellungen → KI-Assistent eingetragen, nicht
+über Umgebungsvariablen.
+
 ### Kommandozeile
 
 | Aufruf | Wirkung |

@@ -319,6 +319,14 @@ func actorTypeOf(p *principal) string {
 	return "token"
 }
 
+// actorTypeFor is actorTypeOf, with "assistant" for work of the assistant.
+func actorTypeFor(ctx context.Context, p *principal) string {
+	if a, ok := assistantFrom(ctx); ok && a.Assistant {
+		return "assistant"
+	}
+	return actorTypeOf(p)
+}
+
 func rawTarget(m *map[string]any) json.RawMessage {
 	if m == nil {
 		return json.RawMessage("{}")
@@ -363,7 +371,7 @@ func (h *handlers) enqueueAs(ctx context.Context, p *principal, typ, envID strin
 		return store.Job{}, badRequest("maxAttempts: 1 bis 10")
 	}
 	j, err := h.runner.Enqueue(ctx, jobs.Spec{Type: typ, EnvironmentID: envID, Target: norm, LockKey: lock, MaxAttempts: maxAttempts,
-		ScheduleID: scheduleID, CreatedBy: p.User.Username, ActorType: actorTypeOf(p)})
+		ScheduleID: scheduleID, CreatedBy: p.User.Username, ActorType: actorTypeFor(ctx, p)})
 	if err != nil {
 		return store.Job{}, err
 	}

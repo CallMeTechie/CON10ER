@@ -16,9 +16,121 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// Defines values for ApprovalDecisionDecision.
+const (
+	ApprovalDecisionDecisionApprove ApprovalDecisionDecision = "approve"
+	ApprovalDecisionDecisionReject  ApprovalDecisionDecision = "reject"
+)
+
+// Valid indicates whether the value is a known member of the ApprovalDecisionDecision enum.
+func (e ApprovalDecisionDecision) Valid() bool {
+	switch e {
+	case ApprovalDecisionDecisionApprove:
+		return true
+	case ApprovalDecisionDecisionReject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApprovalLevel.
+const (
+	ApprovalLevelChange   ApprovalLevel = "change"
+	ApprovalLevelCritical ApprovalLevel = "critical"
+)
+
+// Valid indicates whether the value is a known member of the ApprovalLevel enum.
+func (e ApprovalLevel) Valid() bool {
+	switch e {
+	case ApprovalLevelChange:
+		return true
+	case ApprovalLevelCritical:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApprovalRequestActorKind.
+const (
+	ApprovalRequestActorKindAssistant ApprovalRequestActorKind = "assistant"
+	ApprovalRequestActorKindService   ApprovalRequestActorKind = "service"
+	ApprovalRequestActorKindUser      ApprovalRequestActorKind = "user"
+)
+
+// Valid indicates whether the value is a known member of the ApprovalRequestActorKind enum.
+func (e ApprovalRequestActorKind) Valid() bool {
+	switch e {
+	case ApprovalRequestActorKindAssistant:
+		return true
+	case ApprovalRequestActorKindService:
+		return true
+	case ApprovalRequestActorKindUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApprovalRequestConnection.
+const (
+	ApprovalRequestConnectionApi  ApprovalRequestConnection = "api"
+	ApprovalRequestConnectionChat ApprovalRequestConnection = "chat"
+	ApprovalRequestConnectionMcp  ApprovalRequestConnection = "mcp"
+)
+
+// Valid indicates whether the value is a known member of the ApprovalRequestConnection enum.
+func (e ApprovalRequestConnection) Valid() bool {
+	switch e {
+	case ApprovalRequestConnectionApi:
+		return true
+	case ApprovalRequestConnectionChat:
+		return true
+	case ApprovalRequestConnectionMcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApprovalStatus.
+const (
+	ApprovalStatusApproved  ApprovalStatus = "approved"
+	ApprovalStatusCancelled ApprovalStatus = "cancelled"
+	ApprovalStatusExecuted  ApprovalStatus = "executed"
+	ApprovalStatusExpired   ApprovalStatus = "expired"
+	ApprovalStatusFailed    ApprovalStatus = "failed"
+	ApprovalStatusPending   ApprovalStatus = "pending"
+	ApprovalStatusRejected  ApprovalStatus = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the ApprovalStatus enum.
+func (e ApprovalStatus) Valid() bool {
+	switch e {
+	case ApprovalStatusApproved:
+		return true
+	case ApprovalStatusCancelled:
+		return true
+	case ApprovalStatusExecuted:
+		return true
+	case ApprovalStatusExpired:
+		return true
+	case ApprovalStatusFailed:
+		return true
+	case ApprovalStatusPending:
+		return true
+	case ApprovalStatusRejected:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AuditEventActorType.
 const (
 	AuditEventActorTypeAnonymous AuditEventActorType = "anonymous"
+	AuditEventActorTypeAssistant AuditEventActorType = "assistant"
 	AuditEventActorTypeService   AuditEventActorType = "service"
 	AuditEventActorTypeSystem    AuditEventActorType = "system"
 	AuditEventActorTypeToken     AuditEventActorType = "token"
@@ -30,6 +142,8 @@ const (
 func (e AuditEventActorType) Valid() bool {
 	switch e {
 	case AuditEventActorTypeAnonymous:
+		return true
+	case AuditEventActorTypeAssistant:
 		return true
 	case AuditEventActorTypeService:
 		return true
@@ -217,6 +331,48 @@ func (e BackupSourceType) Valid() bool {
 	case BackupSourceTypeStack:
 		return true
 	case BackupSourceTypeVolume:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ChatBlockType.
+const (
+	ChatBlockTypeOther      ChatBlockType = "other"
+	ChatBlockTypeText       ChatBlockType = "text"
+	ChatBlockTypeToolResult ChatBlockType = "tool_result"
+	ChatBlockTypeToolUse    ChatBlockType = "tool_use"
+)
+
+// Valid indicates whether the value is a known member of the ChatBlockType enum.
+func (e ChatBlockType) Valid() bool {
+	switch e {
+	case ChatBlockTypeOther:
+		return true
+	case ChatBlockTypeText:
+		return true
+	case ChatBlockTypeToolResult:
+		return true
+	case ChatBlockTypeToolUse:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ChatMessageRole.
+const (
+	ChatMessageRoleAssistant ChatMessageRole = "assistant"
+	ChatMessageRoleUser      ChatMessageRole = "user"
+)
+
+// Valid indicates whether the value is a known member of the ChatMessageRole enum.
+func (e ChatMessageRole) Valid() bool {
+	switch e {
+	case ChatMessageRoleAssistant:
+		return true
+	case ChatMessageRoleUser:
 		return true
 	default:
 		return false
@@ -541,6 +697,24 @@ func (e JobStatus) Valid() bool {
 	}
 }
 
+// Defines values for LevelMode.
+const (
+	LevelModeApproval LevelMode = "approval"
+	LevelModeFourEyes LevelMode = "four_eyes"
+)
+
+// Valid indicates whether the value is a known member of the LevelMode enum.
+func (e LevelMode) Valid() bool {
+	switch e {
+	case LevelModeApproval:
+		return true
+	case LevelModeFourEyes:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MeAuthMethod.
 const (
 	MeAuthMethodSession MeAuthMethod = "session"
@@ -670,6 +844,33 @@ func (e PermissionInfoScope) Valid() bool {
 	case PermissionInfoScopeEnvironmentOnly:
 		return true
 	case PermissionInfoScopeGlobal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PlanStepStatus.
+const (
+	PlanStepStatusFailed    PlanStepStatus = "failed"
+	PlanStepStatusPending   PlanStepStatus = "pending"
+	PlanStepStatusRunning   PlanStepStatus = "running"
+	PlanStepStatusSkipped   PlanStepStatus = "skipped"
+	PlanStepStatusSucceeded PlanStepStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the PlanStepStatus enum.
+func (e PlanStepStatus) Valid() bool {
+	switch e {
+	case PlanStepStatusFailed:
+		return true
+	case PlanStepStatusPending:
+		return true
+	case PlanStepStatusRunning:
+		return true
+	case PlanStepStatusSkipped:
+		return true
+	case PlanStepStatusSucceeded:
 		return true
 	default:
 		return false
@@ -916,6 +1117,27 @@ func (e TerminalSessionKind) Valid() bool {
 	}
 }
 
+// Defines values for ToolCategory.
+const (
+	ToolCategoryChange   ToolCategory = "change"
+	ToolCategoryCritical ToolCategory = "critical"
+	ToolCategoryRead     ToolCategory = "read"
+)
+
+// Valid indicates whether the value is a known member of the ToolCategory enum.
+func (e ToolCategory) Valid() bool {
+	switch e {
+	case ToolCategoryChange:
+		return true
+	case ToolCategoryCritical:
+		return true
+	case ToolCategoryRead:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UpdateEnvironmentRequestScanner.
 const (
 	UpdateEnvironmentRequestScannerEmpty UpdateEnvironmentRequestScanner = ""
@@ -1015,6 +1237,42 @@ func (e Lang) Valid() bool {
 	case LangDe:
 		return true
 	case LangEn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListApprovalsParamsStatus.
+const (
+	ListApprovalsParamsStatusApproved  ListApprovalsParamsStatus = "approved"
+	ListApprovalsParamsStatusCancelled ListApprovalsParamsStatus = "cancelled"
+	ListApprovalsParamsStatusExecuted  ListApprovalsParamsStatus = "executed"
+	ListApprovalsParamsStatusExpired   ListApprovalsParamsStatus = "expired"
+	ListApprovalsParamsStatusFailed    ListApprovalsParamsStatus = "failed"
+	ListApprovalsParamsStatusOpen      ListApprovalsParamsStatus = "open"
+	ListApprovalsParamsStatusPending   ListApprovalsParamsStatus = "pending"
+	ListApprovalsParamsStatusRejected  ListApprovalsParamsStatus = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the ListApprovalsParamsStatus enum.
+func (e ListApprovalsParamsStatus) Valid() bool {
+	switch e {
+	case ListApprovalsParamsStatusApproved:
+		return true
+	case ListApprovalsParamsStatusCancelled:
+		return true
+	case ListApprovalsParamsStatusExecuted:
+		return true
+	case ListApprovalsParamsStatusExpired:
+		return true
+	case ListApprovalsParamsStatusFailed:
+		return true
+	case ListApprovalsParamsStatusOpen:
+		return true
+	case ListApprovalsParamsStatusPending:
+		return true
+	case ListApprovalsParamsStatusRejected:
 		return true
 	default:
 		return false
@@ -1254,11 +1512,145 @@ type ApiTokenCreated struct {
 	Token  ApiToken `json:"token"`
 }
 
+// ApprovalDecision defines model for ApprovalDecision.
+type ApprovalDecision struct {
+	At       time.Time                `json:"at"`
+	Comment  *string                  `json:"comment,omitempty"`
+	Decision ApprovalDecisionDecision `json:"decision"`
+	Username string                   `json:"username"`
+}
+
+// ApprovalDecisionDecision defines model for ApprovalDecision.Decision.
+type ApprovalDecisionDecision string
+
+// ApprovalDecisionRequest defines model for ApprovalDecisionRequest.
+type ApprovalDecisionRequest struct {
+	Comment *string `json:"comment,omitempty"`
+}
+
+// ApprovalLevel defines model for ApprovalLevel.
+type ApprovalLevel string
+
+// ApprovalRequest defines model for ApprovalRequest.
+type ApprovalRequest struct {
+	ActorKind     ApprovalRequestActorKind `json:"actorKind"`
+	ApprovalCount int                      `json:"approvalCount"`
+	CanCancel     bool                     `json:"canCancel"`
+
+	// CanDecide Whether the caller may approve or reject now
+	CanDecide bool `json:"canDecide"`
+
+	// CannotDecideReason Why not: own_request, already_decided, session_required, service_account, forbidden, not_pending
+	CannotDecideReason *string                   `json:"cannotDecideReason,omitempty"`
+	Connection         ApprovalRequestConnection `json:"connection"`
+	ConversationId     *string                   `json:"conversationId,omitempty"`
+	CreatedAt          time.Time                 `json:"createdAt"`
+	DecidedAt          *time.Time                `json:"decidedAt,omitempty"`
+	Decisions          []ApprovalDecision        `json:"decisions"`
+	Error              *string                   `json:"error,omitempty"`
+	ExecutedAt         *time.Time                `json:"executedAt,omitempty"`
+	ExpiresAt          time.Time                 `json:"expiresAt"`
+	Id                 string                    `json:"id"`
+	Level              ApprovalLevel             `json:"level"`
+	Reason             string                    `json:"reason"`
+	RequestedBy        string                    `json:"requestedBy"`
+
+	// RequiredApprovals 1, or 2 distinct people (four-eyes)
+	RequiredApprovals int `json:"requiredApprovals"`
+
+	// Status `approved`: enough approvals, the plan is being executed
+	Status ApprovalStatus `json:"status"`
+	Steps  []PlanStep     `json:"steps"`
+	Title  string         `json:"title"`
+}
+
+// ApprovalRequestActorKind defines model for ApprovalRequest.ActorKind.
+type ApprovalRequestActorKind string
+
+// ApprovalRequestConnection defines model for ApprovalRequest.Connection.
+type ApprovalRequestConnection string
+
+// ApprovalStatus `approved`: enough approvals, the plan is being executed
+type ApprovalStatus string
+
+// ApprovalSummary defines model for ApprovalSummary.
+type ApprovalSummary struct {
+	AssistantEnabled bool `json:"assistantEnabled"`
+
+	// MyPending The caller's own pending requests
+	MyPending int `json:"myPending"`
+
+	// PendingForMe Pending requests the caller may decide
+	PendingForMe int `json:"pendingForMe"`
+}
+
 // AssignmentSource `local` (assigned by an administrator) or `external:<provider id>` (group sync of an
 // identity provider; replaced at the user's next sign-in through it)
 //
 // Example: local
 type AssignmentSource = string
+
+// AssistantLevels defines model for AssistantLevels.
+type AssistantLevels struct {
+	// Change approval: one person; four_eyes: two distinct people
+	Change LevelMode `json:"change"`
+
+	// Critical approval: one person; four_eyes: two distinct people
+	Critical LevelMode `json:"critical"`
+}
+
+// AssistantSettings defines model for AssistantSettings.
+type AssistantSettings struct {
+	ApiKeySet     bool            `json:"apiKeySet"`
+	Enabled       bool            `json:"enabled"`
+	ExpiryMinutes int             `json:"expiryMinutes"`
+	Levels        AssistantLevels `json:"levels"`
+	Model         string          `json:"model"`
+
+	// ProviderUrl Base URL of an Anthropic-compatible Messages API
+	ProviderUrl string `json:"providerUrl"`
+}
+
+// AssistantSettingsUpdate defines model for AssistantSettingsUpdate.
+type AssistantSettingsUpdate struct {
+	// ApiKey Write-only; omitted or empty keeps the stored key
+	ApiKey        *string          `json:"apiKey,omitempty"`
+	ClearApiKey   *bool            `json:"clearApiKey,omitempty"`
+	ExpiryMinutes *int             `json:"expiryMinutes,omitempty"`
+	Levels        *AssistantLevels `json:"levels,omitempty"`
+	Model         *string          `json:"model,omitempty"`
+	ProviderUrl   *string          `json:"providerUrl,omitempty"`
+}
+
+// AssistantStatus defines model for AssistantStatus.
+type AssistantStatus struct {
+	ChangedAt *time.Time `json:"changedAt,omitempty"`
+	ChangedBy *string    `json:"changedBy,omitempty"`
+
+	// ChatConfigured A model provider with API key and a model name is set up
+	ChatConfigured bool `json:"chatConfigured"`
+
+	// Enabled false while the kill switch is active
+	Enabled bool `json:"enabled"`
+
+	// McpUrl Endpoint for MCP clients (Streamable HTTP)
+	McpUrl string  `json:"mcpUrl"`
+	Model  *string `json:"model,omitempty"`
+}
+
+// AssistantTool defines model for AssistantTool.
+type AssistantTool struct {
+	// Available Whether the caller holds the permission globally or for at least one environment
+	Available bool `json:"available"`
+
+	// Category `read` runs directly; `change` and `critical` only through an approved plan
+	Category    ToolCategory   `json:"category"`
+	Description string         `json:"description"`
+	InputSchema map[string]any `json:"inputSchema"`
+	Name        string         `json:"name"`
+	Permission  string         `json:"permission"`
+	Title       string         `json:"title"`
+}
 
 // AuditEvent defines model for AuditEvent.
 type AuditEvent struct {
@@ -1267,7 +1659,7 @@ type AuditEvent struct {
 	ActorId   *string `json:"actorId,omitempty"`
 	ActorName string  `json:"actorName"`
 
-	// ActorType token: a user acting with an API token; service: a service account; webhook: a Git webhook delivery
+	// ActorType token: a user acting with an API token; service: a service account; webhook: a Git webhook delivery; assistant: the KI-Assistent (MCP, chat) acting for a service account or user
 	ActorType     AuditEventActorType `json:"actorType"`
 	At            time.Time           `json:"at"`
 	Details       *map[string]any     `json:"details,omitempty"`
@@ -1283,7 +1675,7 @@ type AuditEvent struct {
 	UserAgent     *string             `json:"userAgent,omitempty"`
 }
 
-// AuditEventActorType token: a user acting with an API token; service: a service account; webhook: a Git webhook delivery
+// AuditEventActorType token: a user acting with an API token; service: a service account; webhook: a Git webhook delivery; assistant: the KI-Assistent (MCP, chat) acting for a service account or user
 type AuditEventActorType string
 
 // AuditEventOutcome defines model for AuditEvent.Outcome.
@@ -1641,6 +2033,35 @@ type ChangePasswordRequest struct {
 	NewPassword     string `json:"newPassword"`
 }
 
+// ChatBlock defines model for ChatBlock.
+type ChatBlock struct {
+	// ApprovalId Set when the tool call created an approval request
+	ApprovalId *string         `json:"approvalId,omitempty"`
+	Input      *map[string]any `json:"input,omitempty"`
+	IsError    *bool           `json:"isError,omitempty"`
+
+	// Output Tool output as given to the model (secret values filtered)
+	Output    *string       `json:"output,omitempty"`
+	Text      *string       `json:"text,omitempty"`
+	ToolName  *string       `json:"toolName,omitempty"`
+	ToolUseId *string       `json:"toolUseId,omitempty"`
+	Type      ChatBlockType `json:"type"`
+}
+
+// ChatBlockType defines model for ChatBlock.Type.
+type ChatBlockType string
+
+// ChatMessage defines model for ChatMessage.
+type ChatMessage struct {
+	Blocks    []ChatBlock     `json:"blocks"`
+	CreatedAt time.Time       `json:"createdAt"`
+	Role      ChatMessageRole `json:"role"`
+	Seq       int64           `json:"seq"`
+}
+
+// ChatMessageRole defines model for ChatMessage.Role.
+type ChatMessageRole string
+
 // ContainerAction defines model for ContainerAction.
 type ContainerAction string
 
@@ -1722,6 +2143,31 @@ type ContainerSummary struct {
 
 	// Status Human-readable status from Docker, e.g. "Up 3 hours"
 	Status string `json:"status"`
+}
+
+// Conversation defines model for Conversation.
+type Conversation struct {
+	CreatedAt time.Time `json:"createdAt"`
+	Id        string    `json:"id"`
+	Title     string    `json:"title"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+// ConversationDetail defines model for ConversationDetail.
+type ConversationDetail struct {
+	Busy      bool          `json:"busy"`
+	CreatedAt time.Time     `json:"createdAt"`
+	Id        string        `json:"id"`
+	Messages  []ChatMessage `json:"messages"`
+	Title     string        `json:"title"`
+	UpdatedAt time.Time     `json:"updatedAt"`
+}
+
+// CreateApprovalRequest defines model for CreateApprovalRequest.
+type CreateApprovalRequest struct {
+	Reason *string         `json:"reason,omitempty"`
+	Steps  []PlanStepInput `json:"steps"`
+	Title  string          `json:"title"`
 }
 
 // CreateEnvironmentRequest defines model for CreateEnvironmentRequest.
@@ -2329,7 +2775,7 @@ type ImageUpdateCheckRequest struct {
 
 // Job defines model for Job.
 type Job struct {
-	// ActorType user, token, service or system
+	// ActorType user, token, service, assistant or system
 	ActorType       string    `json:"actorType"`
 	Attempts        int       `json:"attempts"`
 	CancelRequested bool      `json:"cancelRequested"`
@@ -2442,6 +2888,9 @@ type LdapConfig struct {
 	UserFilter        *string `json:"userFilter,omitempty"`
 	UsernameAttribute *string `json:"usernameAttribute,omitempty"`
 }
+
+// LevelMode approval: one person; four_eyes: two distinct people
+type LevelMode string
 
 // LinkIdentityRequest defines model for LinkIdentityRequest.
 type LinkIdentityRequest struct {
@@ -2677,6 +3126,40 @@ type PermissionInfo struct {
 
 // PermissionInfoScope defines model for PermissionInfo.Scope.
 type PermissionInfoScope string
+
+// PlanStep defines model for PlanStep.
+type PlanStep struct {
+	Arguments map[string]any `json:"arguments"`
+
+	// Category `read` runs directly; `change` and `critical` only through an approved plan
+	Category ToolCategory `json:"category"`
+
+	// Diff Unified diff for stack changes (secret values filtered)
+	Diff            *string  `json:"diff,omitempty"`
+	EnvironmentId   *string  `json:"environmentId,omitempty"`
+	EnvironmentName *string  `json:"environmentName,omitempty"`
+	Error           *string  `json:"error,omitempty"`
+	Permissions     []string `json:"permissions"`
+
+	// Result Result of the step (JSON, secret values filtered)
+	Result any            `json:"result,omitempty"`
+	Status PlanStepStatus `json:"status"`
+
+	// Summary What the step does, written by the server (not by the requester)
+	Summary string `json:"summary"`
+	Tool    string `json:"tool"`
+}
+
+// PlanStepStatus defines model for PlanStep.Status.
+type PlanStepStatus string
+
+// PlanStepInput defines model for PlanStepInput.
+type PlanStepInput struct {
+	Arguments *map[string]any `json:"arguments,omitempty"`
+
+	// Tool Example: container_restart
+	Tool string `json:"tool"`
+}
 
 // PortMapping defines model for PortMapping.
 type PortMapping struct {
@@ -3165,6 +3648,9 @@ type TerminalSession struct {
 // TerminalSessionKind container (exec in a container) or host (host terminal; containerId/containerName are empty)
 type TerminalSessionKind string
 
+// ToolCategory `read` runs directly; `change` and `critical` only through an approved plan
+type ToolCategory string
+
 // TotpCodeRequest defines model for TotpCodeRequest.
 type TotpCodeRequest struct {
 	Code string `json:"code"`
@@ -3383,11 +3869,17 @@ type WebAuthnResponse struct {
 	Credential map[string]any `json:"credential"`
 }
 
+// ApprovalId defines model for ApprovalId.
+type ApprovalId = string
+
 // ChannelId defines model for ChannelId.
 type ChannelId = string
 
 // ContainerId defines model for ContainerId.
 type ContainerId = string
+
+// ConversationId defines model for ConversationId.
+type ConversationId = string
 
 // CredentialId defines model for CredentialId.
 type CredentialId = string
@@ -3454,6 +3946,34 @@ type UserId = string
 
 // VolumeName defines model for VolumeName.
 type VolumeName = string
+
+// ListApprovalsParams defines parameters for ListApprovals.
+type ListApprovalsParams struct {
+	// Status Only requests with this status; `open` means pending or approved (running)
+	Status *ListApprovalsParamsStatus `form:"status,omitempty" json:"status,omitempty"`
+
+	// Mine Only the caller's own requests
+	Mine  *bool `form:"mine,omitempty" json:"mine,omitempty"`
+	Limit *int  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListApprovalsParamsStatus defines parameters for ListApprovals.
+type ListApprovalsParamsStatus string
+
+// CreateConversationJSONBody defines body for CreateConversation for application/json ContentType.
+type CreateConversationJSONBody struct {
+	Title *string `json:"title,omitempty"`
+}
+
+// SendChatMessageJSONBody defines body for SendChatMessage for application/json ContentType.
+type SendChatMessageJSONBody struct {
+	Text string `json:"text"`
+}
+
+// SetAssistantEnabledJSONBody defines body for SetAssistantEnabled for application/json ContentType.
+type SetAssistantEnabledJSONBody struct {
+	Enabled bool `json:"enabled"`
+}
 
 // ListAuditEventsParams defines parameters for ListAuditEvents.
 type ListAuditEventsParams struct {
@@ -3742,6 +4262,27 @@ type ListTerminalSessionsParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// CreateApprovalJSONRequestBody defines body for CreateApproval for application/json ContentType.
+type CreateApprovalJSONRequestBody = CreateApprovalRequest
+
+// ApproveApprovalJSONRequestBody defines body for ApproveApproval for application/json ContentType.
+type ApproveApprovalJSONRequestBody = ApprovalDecisionRequest
+
+// RejectApprovalJSONRequestBody defines body for RejectApproval for application/json ContentType.
+type RejectApprovalJSONRequestBody = ApprovalDecisionRequest
+
+// CreateConversationJSONRequestBody defines body for CreateConversation for application/json ContentType.
+type CreateConversationJSONRequestBody CreateConversationJSONBody
+
+// SendChatMessageJSONRequestBody defines body for SendChatMessage for application/json ContentType.
+type SendChatMessageJSONRequestBody SendChatMessageJSONBody
+
+// SetAssistantEnabledJSONRequestBody defines body for SetAssistantEnabled for application/json ContentType.
+type SetAssistantEnabledJSONRequestBody SetAssistantEnabledJSONBody
+
+// UpdateAssistantSettingsJSONRequestBody defines body for UpdateAssistantSettings for application/json ContentType.
+type UpdateAssistantSettingsJSONRequestBody = AssistantSettingsUpdate
+
 // LdapLoginJSONRequestBody defines body for LdapLogin for application/json ContentType.
 type LdapLoginJSONRequestBody = LoginRequest
 
@@ -3957,6 +4498,57 @@ type ServerInterface interface {
 	// RevokeToken Revoke any API token (permission token:manage)
 	// (DELETE /api-tokens/{tokenId})
 	RevokeToken(w http.ResponseWriter, r *http.Request, tokenId TokenId)
+	// ListApprovals Approval requests the caller made or may decide (newest first)
+	// (GET /approvals)
+	ListApprovals(w http.ResponseWriter, r *http.Request, params ListApprovalsParams)
+	// CreateApproval Propose a plan of tool calls for approval
+	// (POST /approvals)
+	CreateApproval(w http.ResponseWriter, r *http.Request)
+	// GetApprovalSummary Counters for the notification bell and the state of the kill switch
+	// (GET /approvals/summary)
+	GetApprovalSummary(w http.ResponseWriter, r *http.Request)
+	// GetApproval One approval request with plan, decisions and results
+	// (GET /approvals/{approvalId})
+	GetApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId)
+	// ApproveApproval Approve a pending request (session only; never the requester, never a service account)
+	// (POST /approvals/{approvalId}/approve)
+	ApproveApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId)
+	// CancelApproval Withdraw an own pending request (or any, with `assistant:manage`)
+	// (POST /approvals/{approvalId}/cancel)
+	CancelApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId)
+	// RejectApproval Reject a pending request (same rules as approve; one rejection ends the request)
+	// (POST /approvals/{approvalId}/reject)
+	RejectApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId)
+	// ListConversations The caller's chat conversations (needs `assistant:use`)
+	// (GET /assistant/conversations)
+	ListConversations(w http.ResponseWriter, r *http.Request)
+	// CreateConversation Start a conversation
+	// (POST /assistant/conversations)
+	CreateConversation(w http.ResponseWriter, r *http.Request)
+	// DeleteConversation Delete a conversation
+	// (DELETE /assistant/conversations/{conversationId})
+	DeleteConversation(w http.ResponseWriter, r *http.Request, conversationId ConversationId)
+	// GetConversation A conversation with all messages
+	// (GET /assistant/conversations/{conversationId})
+	GetConversation(w http.ResponseWriter, r *http.Request, conversationId ConversationId)
+	// SendChatMessage Send a message and wait for the assistant's answer (tool calls included)
+	// (POST /assistant/conversations/{conversationId}/messages)
+	SendChatMessage(w http.ResponseWriter, r *http.Request, conversationId ConversationId)
+	// SetAssistantEnabled Kill switch (needs `settings:manage`)
+	// (PUT /assistant/enabled)
+	SetAssistantEnabled(w http.ResponseWriter, r *http.Request)
+	// GetAssistantSettings Settings of the assistant (needs `assistant:manage`; the API key is never returned)
+	// (GET /assistant/settings)
+	GetAssistantSettings(w http.ResponseWriter, r *http.Request)
+	// UpdateAssistantSettings Change the settings of the assistant (needs `assistant:manage`)
+	// (PUT /assistant/settings)
+	UpdateAssistantSettings(w http.ResponseWriter, r *http.Request)
+	// GetAssistantStatus Whether the assistant is switched on and the chat is set up
+	// (GET /assistant/status)
+	GetAssistantStatus(w http.ResponseWriter, r *http.Request)
+	// ListAssistantTools The tool catalog shared by the MCP server and the built-in chat
+	// (GET /assistant/tools)
+	ListAssistantTools(w http.ResponseWriter, r *http.Request)
 	// ListAuditEvents Audit events, newest first
 	// (GET /audit)
 	ListAuditEvents(w http.ResponseWriter, r *http.Request, params ListAuditEventsParams)
@@ -4541,6 +5133,108 @@ func (_ Unimplemented) ListAllTokens(w http.ResponseWriter, r *http.Request) {
 // RevokeToken Revoke any API token (permission token:manage)
 // (DELETE /api-tokens/{tokenId})
 func (_ Unimplemented) RevokeToken(w http.ResponseWriter, r *http.Request, tokenId TokenId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListApprovals Approval requests the caller made or may decide (newest first)
+// (GET /approvals)
+func (_ Unimplemented) ListApprovals(w http.ResponseWriter, r *http.Request, params ListApprovalsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateApproval Propose a plan of tool calls for approval
+// (POST /approvals)
+func (_ Unimplemented) CreateApproval(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetApprovalSummary Counters for the notification bell and the state of the kill switch
+// (GET /approvals/summary)
+func (_ Unimplemented) GetApprovalSummary(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetApproval One approval request with plan, decisions and results
+// (GET /approvals/{approvalId})
+func (_ Unimplemented) GetApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApproveApproval Approve a pending request (session only; never the requester, never a service account)
+// (POST /approvals/{approvalId}/approve)
+func (_ Unimplemented) ApproveApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CancelApproval Withdraw an own pending request (or any, with `assistant:manage`)
+// (POST /approvals/{approvalId}/cancel)
+func (_ Unimplemented) CancelApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RejectApproval Reject a pending request (same rules as approve; one rejection ends the request)
+// (POST /approvals/{approvalId}/reject)
+func (_ Unimplemented) RejectApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListConversations The caller's chat conversations (needs `assistant:use`)
+// (GET /assistant/conversations)
+func (_ Unimplemented) ListConversations(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateConversation Start a conversation
+// (POST /assistant/conversations)
+func (_ Unimplemented) CreateConversation(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteConversation Delete a conversation
+// (DELETE /assistant/conversations/{conversationId})
+func (_ Unimplemented) DeleteConversation(w http.ResponseWriter, r *http.Request, conversationId ConversationId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetConversation A conversation with all messages
+// (GET /assistant/conversations/{conversationId})
+func (_ Unimplemented) GetConversation(w http.ResponseWriter, r *http.Request, conversationId ConversationId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SendChatMessage Send a message and wait for the assistant's answer (tool calls included)
+// (POST /assistant/conversations/{conversationId}/messages)
+func (_ Unimplemented) SendChatMessage(w http.ResponseWriter, r *http.Request, conversationId ConversationId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetAssistantEnabled Kill switch (needs `settings:manage`)
+// (PUT /assistant/enabled)
+func (_ Unimplemented) SetAssistantEnabled(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAssistantSettings Settings of the assistant (needs `assistant:manage`; the API key is never returned)
+// (GET /assistant/settings)
+func (_ Unimplemented) GetAssistantSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateAssistantSettings Change the settings of the assistant (needs `assistant:manage`)
+// (PUT /assistant/settings)
+func (_ Unimplemented) UpdateAssistantSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAssistantStatus Whether the assistant is switched on and the chat is set up
+// (GET /assistant/status)
+func (_ Unimplemented) GetAssistantStatus(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListAssistantTools The tool catalog shared by the MCP server and the built-in chat
+// (GET /assistant/tools)
+func (_ Unimplemented) ListAssistantTools(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -5724,6 +6418,373 @@ func (siw *ServerInterfaceWrapper) RevokeToken(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RevokeToken(w, r, tokenId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListApprovals operation middleware
+func (siw *ServerInterfaceWrapper) ListApprovals(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListApprovalsParams
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "mine" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "mine", r.URL.Query(), &params.Mine, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "mine"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mine", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListApprovals(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateApproval operation middleware
+func (siw *ServerInterfaceWrapper) CreateApproval(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateApproval(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetApprovalSummary operation middleware
+func (siw *ServerInterfaceWrapper) GetApprovalSummary(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetApprovalSummary(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetApproval operation middleware
+func (siw *ServerInterfaceWrapper) GetApproval(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "approvalId" -------------
+	var approvalId ApprovalId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "approvalId", chi.URLParam(r, "approvalId"), &approvalId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "approvalId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetApproval(w, r, approvalId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApproveApproval operation middleware
+func (siw *ServerInterfaceWrapper) ApproveApproval(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "approvalId" -------------
+	var approvalId ApprovalId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "approvalId", chi.URLParam(r, "approvalId"), &approvalId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "approvalId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApproveApproval(w, r, approvalId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CancelApproval operation middleware
+func (siw *ServerInterfaceWrapper) CancelApproval(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "approvalId" -------------
+	var approvalId ApprovalId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "approvalId", chi.URLParam(r, "approvalId"), &approvalId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "approvalId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelApproval(w, r, approvalId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RejectApproval operation middleware
+func (siw *ServerInterfaceWrapper) RejectApproval(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "approvalId" -------------
+	var approvalId ApprovalId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "approvalId", chi.URLParam(r, "approvalId"), &approvalId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "approvalId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RejectApproval(w, r, approvalId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListConversations operation middleware
+func (siw *ServerInterfaceWrapper) ListConversations(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListConversations(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateConversation operation middleware
+func (siw *ServerInterfaceWrapper) CreateConversation(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateConversation(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteConversation operation middleware
+func (siw *ServerInterfaceWrapper) DeleteConversation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "conversationId" -------------
+	var conversationId ConversationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "conversationId", chi.URLParam(r, "conversationId"), &conversationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "conversationId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteConversation(w, r, conversationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetConversation operation middleware
+func (siw *ServerInterfaceWrapper) GetConversation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "conversationId" -------------
+	var conversationId ConversationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "conversationId", chi.URLParam(r, "conversationId"), &conversationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "conversationId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetConversation(w, r, conversationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SendChatMessage operation middleware
+func (siw *ServerInterfaceWrapper) SendChatMessage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "conversationId" -------------
+	var conversationId ConversationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "conversationId", chi.URLParam(r, "conversationId"), &conversationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "conversationId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendChatMessage(w, r, conversationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetAssistantEnabled operation middleware
+func (siw *ServerInterfaceWrapper) SetAssistantEnabled(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetAssistantEnabled(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAssistantSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetAssistantSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAssistantSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAssistantSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAssistantSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAssistantSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAssistantStatus operation middleware
+func (siw *ServerInterfaceWrapper) GetAssistantStatus(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAssistantStatus(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAssistantTools operation middleware
+func (siw *ServerInterfaceWrapper) ListAssistantTools(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAssistantTools(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -11364,15 +12425,6 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/auth/login", wrapper.Login)
 	})
 	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/auth/providers", wrapper.ListLoginProviders)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/auth/login/pending", wrapper.GetPendingLogin)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/auth/ldap/{providerId}/login", wrapper.LdapLogin)
-	})
-	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/auth/login/mfa", wrapper.CompleteLogin)
 	})
 	r.Group(func(r chi.Router) {
@@ -11449,15 +12501,6 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/users/{userId}", wrapper.UpdateUser)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/users/{userId}/identities", wrapper.ListUserIdentities)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/users/{userId}/identities", wrapper.LinkUserIdentity)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/users/{userId}/identities/{identityId}", wrapper.UnlinkUserIdentity)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/environments", wrapper.ListEnvironments)
@@ -11835,36 +12878,6 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Put(options.BaseURL+"/notification-rules/{ruleId}", wrapper.UpdateNotificationRule)
 	})
 	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/identity-providers", wrapper.ListIdentityProviders)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/identity-providers", wrapper.CreateIdentityProvider)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/identity-providers/{providerId}", wrapper.DeleteIdentityProvider)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/identity-providers/{providerId}", wrapper.GetIdentityProvider)
-	})
-	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/identity-providers/{providerId}", wrapper.UpdateIdentityProvider)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/identity-providers/{providerId}/test", wrapper.TestIdentityProvider)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/identity-providers/{providerId}/group-mappings", wrapper.ListGroupMappings)
-	})
-	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/identity-providers/{providerId}/group-mappings", wrapper.ReplaceGroupMappings)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/settings/auth", wrapper.GetAuthSettings)
-	})
-	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/settings/auth", wrapper.UpdateAuthSettings)
-	})
-	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/backup-repositories", wrapper.ListBackupRepositories)
 	})
 	r.Group(func(r chi.Router) {
@@ -11924,6 +12937,105 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/backup-policies/{policyId}/run", wrapper.RunBackupPolicy)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/approvals", wrapper.ListApprovals)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/approvals", wrapper.CreateApproval)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/approvals/summary", wrapper.GetApprovalSummary)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/approvals/{approvalId}", wrapper.GetApproval)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/approvals/{approvalId}/approve", wrapper.ApproveApproval)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/approvals/{approvalId}/reject", wrapper.RejectApproval)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/approvals/{approvalId}/cancel", wrapper.CancelApproval)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/assistant/tools", wrapper.ListAssistantTools)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/assistant/status", wrapper.GetAssistantStatus)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/assistant/enabled", wrapper.SetAssistantEnabled)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/assistant/settings", wrapper.GetAssistantSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/assistant/settings", wrapper.UpdateAssistantSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/assistant/conversations", wrapper.ListConversations)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/assistant/conversations", wrapper.CreateConversation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/assistant/conversations/{conversationId}", wrapper.DeleteConversation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/assistant/conversations/{conversationId}", wrapper.GetConversation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/assistant/conversations/{conversationId}/messages", wrapper.SendChatMessage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/auth/providers", wrapper.ListLoginProviders)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/auth/login/pending", wrapper.GetPendingLogin)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/auth/ldap/{providerId}/login", wrapper.LdapLogin)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/users/{userId}/identities", wrapper.ListUserIdentities)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/users/{userId}/identities", wrapper.LinkUserIdentity)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/users/{userId}/identities/{identityId}", wrapper.UnlinkUserIdentity)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/identity-providers", wrapper.ListIdentityProviders)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/identity-providers", wrapper.CreateIdentityProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/identity-providers/{providerId}", wrapper.DeleteIdentityProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/identity-providers/{providerId}", wrapper.GetIdentityProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/identity-providers/{providerId}", wrapper.UpdateIdentityProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/identity-providers/{providerId}/test", wrapper.TestIdentityProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/identity-providers/{providerId}/group-mappings", wrapper.ListGroupMappings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/identity-providers/{providerId}/group-mappings", wrapper.ReplaceGroupMappings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/settings/auth", wrapper.GetAuthSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/settings/auth", wrapper.UpdateAuthSettings)
+	})
 
 	return r
 }
@@ -11965,6 +13077,372 @@ type RevokeToken204Response struct {
 func (response RevokeToken204Response) VisitRevokeTokenResponse(w http.ResponseWriter) error {
 	w.WriteHeader(204)
 	return nil
+}
+
+type ListApprovalsRequestObject struct {
+	Params ListApprovalsParams
+}
+
+type ListApprovalsResponseObject interface {
+	VisitListApprovalsResponse(w http.ResponseWriter) error
+}
+
+type ListApprovals200JSONResponse []ApprovalRequest
+
+func (response ListApprovals200JSONResponse) VisitListApprovalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateApprovalRequestObject struct {
+	Body *CreateApprovalJSONRequestBody
+}
+
+type CreateApprovalResponseObject interface {
+	VisitCreateApprovalResponse(w http.ResponseWriter) error
+}
+
+type CreateApproval201JSONResponse ApprovalRequest
+
+func (response CreateApproval201JSONResponse) VisitCreateApprovalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApprovalSummaryRequestObject struct {
+}
+
+type GetApprovalSummaryResponseObject interface {
+	VisitGetApprovalSummaryResponse(w http.ResponseWriter) error
+}
+
+type GetApprovalSummary200JSONResponse ApprovalSummary
+
+func (response GetApprovalSummary200JSONResponse) VisitGetApprovalSummaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApprovalRequestObject struct {
+	ApprovalId ApprovalId `json:"approvalId"`
+}
+
+type GetApprovalResponseObject interface {
+	VisitGetApprovalResponse(w http.ResponseWriter) error
+}
+
+type GetApproval200JSONResponse ApprovalRequest
+
+func (response GetApproval200JSONResponse) VisitGetApprovalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveApprovalRequestObject struct {
+	ApprovalId ApprovalId `json:"approvalId"`
+	Body       *ApproveApprovalJSONRequestBody
+}
+
+type ApproveApprovalResponseObject interface {
+	VisitApproveApprovalResponse(w http.ResponseWriter) error
+}
+
+type ApproveApproval200JSONResponse ApprovalRequest
+
+func (response ApproveApproval200JSONResponse) VisitApproveApprovalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelApprovalRequestObject struct {
+	ApprovalId ApprovalId `json:"approvalId"`
+}
+
+type CancelApprovalResponseObject interface {
+	VisitCancelApprovalResponse(w http.ResponseWriter) error
+}
+
+type CancelApproval200JSONResponse ApprovalRequest
+
+func (response CancelApproval200JSONResponse) VisitCancelApprovalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RejectApprovalRequestObject struct {
+	ApprovalId ApprovalId `json:"approvalId"`
+	Body       *RejectApprovalJSONRequestBody
+}
+
+type RejectApprovalResponseObject interface {
+	VisitRejectApprovalResponse(w http.ResponseWriter) error
+}
+
+type RejectApproval200JSONResponse ApprovalRequest
+
+func (response RejectApproval200JSONResponse) VisitRejectApprovalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListConversationsRequestObject struct {
+}
+
+type ListConversationsResponseObject interface {
+	VisitListConversationsResponse(w http.ResponseWriter) error
+}
+
+type ListConversations200JSONResponse []Conversation
+
+func (response ListConversations200JSONResponse) VisitListConversationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateConversationRequestObject struct {
+	Body *CreateConversationJSONRequestBody
+}
+
+type CreateConversationResponseObject interface {
+	VisitCreateConversationResponse(w http.ResponseWriter) error
+}
+
+type CreateConversation201JSONResponse Conversation
+
+func (response CreateConversation201JSONResponse) VisitCreateConversationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteConversationRequestObject struct {
+	ConversationId ConversationId `json:"conversationId"`
+}
+
+type DeleteConversationResponseObject interface {
+	VisitDeleteConversationResponse(w http.ResponseWriter) error
+}
+
+type DeleteConversation204Response struct {
+}
+
+func (response DeleteConversation204Response) VisitDeleteConversationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetConversationRequestObject struct {
+	ConversationId ConversationId `json:"conversationId"`
+}
+
+type GetConversationResponseObject interface {
+	VisitGetConversationResponse(w http.ResponseWriter) error
+}
+
+type GetConversation200JSONResponse ConversationDetail
+
+func (response GetConversation200JSONResponse) VisitGetConversationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendChatMessageRequestObject struct {
+	ConversationId ConversationId `json:"conversationId"`
+	Body           *SendChatMessageJSONRequestBody
+}
+
+type SendChatMessageResponseObject interface {
+	VisitSendChatMessageResponse(w http.ResponseWriter) error
+}
+
+type SendChatMessage200JSONResponse []ChatMessage
+
+func (response SendChatMessage200JSONResponse) VisitSendChatMessageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAssistantEnabledRequestObject struct {
+	Body *SetAssistantEnabledJSONRequestBody
+}
+
+type SetAssistantEnabledResponseObject interface {
+	VisitSetAssistantEnabledResponse(w http.ResponseWriter) error
+}
+
+type SetAssistantEnabled200JSONResponse AssistantStatus
+
+func (response SetAssistantEnabled200JSONResponse) VisitSetAssistantEnabledResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssistantSettingsRequestObject struct {
+}
+
+type GetAssistantSettingsResponseObject interface {
+	VisitGetAssistantSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetAssistantSettings200JSONResponse AssistantSettings
+
+func (response GetAssistantSettings200JSONResponse) VisitGetAssistantSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAssistantSettingsRequestObject struct {
+	Body *UpdateAssistantSettingsJSONRequestBody
+}
+
+type UpdateAssistantSettingsResponseObject interface {
+	VisitUpdateAssistantSettingsResponse(w http.ResponseWriter) error
+}
+
+type UpdateAssistantSettings200JSONResponse AssistantSettings
+
+func (response UpdateAssistantSettings200JSONResponse) VisitUpdateAssistantSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssistantStatusRequestObject struct {
+}
+
+type GetAssistantStatusResponseObject interface {
+	VisitGetAssistantStatusResponse(w http.ResponseWriter) error
+}
+
+type GetAssistantStatus200JSONResponse AssistantStatus
+
+func (response GetAssistantStatus200JSONResponse) VisitGetAssistantStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssistantToolsRequestObject struct {
+}
+
+type ListAssistantToolsResponseObject interface {
+	VisitListAssistantToolsResponse(w http.ResponseWriter) error
+}
+
+type ListAssistantTools200JSONResponse []AssistantTool
+
+func (response ListAssistantTools200JSONResponse) VisitListAssistantToolsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type ListAuditEventsRequestObject struct {
@@ -16086,6 +17564,57 @@ type StrictServerInterface interface {
 	// RevokeToken Revoke any API token (permission token:manage)
 	// (DELETE /api-tokens/{tokenId})
 	RevokeToken(ctx context.Context, request RevokeTokenRequestObject) (RevokeTokenResponseObject, error)
+	// ListApprovals Approval requests the caller made or may decide (newest first)
+	// (GET /approvals)
+	ListApprovals(ctx context.Context, request ListApprovalsRequestObject) (ListApprovalsResponseObject, error)
+	// CreateApproval Propose a plan of tool calls for approval
+	// (POST /approvals)
+	CreateApproval(ctx context.Context, request CreateApprovalRequestObject) (CreateApprovalResponseObject, error)
+	// GetApprovalSummary Counters for the notification bell and the state of the kill switch
+	// (GET /approvals/summary)
+	GetApprovalSummary(ctx context.Context, request GetApprovalSummaryRequestObject) (GetApprovalSummaryResponseObject, error)
+	// GetApproval One approval request with plan, decisions and results
+	// (GET /approvals/{approvalId})
+	GetApproval(ctx context.Context, request GetApprovalRequestObject) (GetApprovalResponseObject, error)
+	// ApproveApproval Approve a pending request (session only; never the requester, never a service account)
+	// (POST /approvals/{approvalId}/approve)
+	ApproveApproval(ctx context.Context, request ApproveApprovalRequestObject) (ApproveApprovalResponseObject, error)
+	// CancelApproval Withdraw an own pending request (or any, with `assistant:manage`)
+	// (POST /approvals/{approvalId}/cancel)
+	CancelApproval(ctx context.Context, request CancelApprovalRequestObject) (CancelApprovalResponseObject, error)
+	// RejectApproval Reject a pending request (same rules as approve; one rejection ends the request)
+	// (POST /approvals/{approvalId}/reject)
+	RejectApproval(ctx context.Context, request RejectApprovalRequestObject) (RejectApprovalResponseObject, error)
+	// ListConversations The caller's chat conversations (needs `assistant:use`)
+	// (GET /assistant/conversations)
+	ListConversations(ctx context.Context, request ListConversationsRequestObject) (ListConversationsResponseObject, error)
+	// CreateConversation Start a conversation
+	// (POST /assistant/conversations)
+	CreateConversation(ctx context.Context, request CreateConversationRequestObject) (CreateConversationResponseObject, error)
+	// DeleteConversation Delete a conversation
+	// (DELETE /assistant/conversations/{conversationId})
+	DeleteConversation(ctx context.Context, request DeleteConversationRequestObject) (DeleteConversationResponseObject, error)
+	// GetConversation A conversation with all messages
+	// (GET /assistant/conversations/{conversationId})
+	GetConversation(ctx context.Context, request GetConversationRequestObject) (GetConversationResponseObject, error)
+	// SendChatMessage Send a message and wait for the assistant's answer (tool calls included)
+	// (POST /assistant/conversations/{conversationId}/messages)
+	SendChatMessage(ctx context.Context, request SendChatMessageRequestObject) (SendChatMessageResponseObject, error)
+	// SetAssistantEnabled Kill switch (needs `settings:manage`)
+	// (PUT /assistant/enabled)
+	SetAssistantEnabled(ctx context.Context, request SetAssistantEnabledRequestObject) (SetAssistantEnabledResponseObject, error)
+	// GetAssistantSettings Settings of the assistant (needs `assistant:manage`; the API key is never returned)
+	// (GET /assistant/settings)
+	GetAssistantSettings(ctx context.Context, request GetAssistantSettingsRequestObject) (GetAssistantSettingsResponseObject, error)
+	// UpdateAssistantSettings Change the settings of the assistant (needs `assistant:manage`)
+	// (PUT /assistant/settings)
+	UpdateAssistantSettings(ctx context.Context, request UpdateAssistantSettingsRequestObject) (UpdateAssistantSettingsResponseObject, error)
+	// GetAssistantStatus Whether the assistant is switched on and the chat is set up
+	// (GET /assistant/status)
+	GetAssistantStatus(ctx context.Context, request GetAssistantStatusRequestObject) (GetAssistantStatusResponseObject, error)
+	// ListAssistantTools The tool catalog shared by the MCP server and the built-in chat
+	// (GET /assistant/tools)
+	ListAssistantTools(ctx context.Context, request ListAssistantToolsRequestObject) (ListAssistantToolsResponseObject, error)
 	// ListAuditEvents Audit events, newest first
 	// (GET /audit)
 	ListAuditEvents(ctx context.Context, request ListAuditEventsRequestObject) (ListAuditEventsResponseObject, error)
@@ -16743,6 +18272,488 @@ func (sh *strictHandler) RevokeToken(w http.ResponseWriter, r *http.Request, tok
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RevokeTokenResponseObject); ok {
 		if err := validResponse.VisitRevokeTokenResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListApprovals operation middleware
+func (sh *strictHandler) ListApprovals(w http.ResponseWriter, r *http.Request, params ListApprovalsParams) {
+	var request ListApprovalsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListApprovals(ctx, request.(ListApprovalsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListApprovals")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListApprovalsResponseObject); ok {
+		if err := validResponse.VisitListApprovalsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateApproval operation middleware
+func (sh *strictHandler) CreateApproval(w http.ResponseWriter, r *http.Request) {
+	var request CreateApprovalRequestObject
+
+	var body CreateApprovalJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateApproval(ctx, request.(CreateApprovalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateApproval")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateApprovalResponseObject); ok {
+		if err := validResponse.VisitCreateApprovalResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetApprovalSummary operation middleware
+func (sh *strictHandler) GetApprovalSummary(w http.ResponseWriter, r *http.Request) {
+	var request GetApprovalSummaryRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetApprovalSummary(ctx, request.(GetApprovalSummaryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetApprovalSummary")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetApprovalSummaryResponseObject); ok {
+		if err := validResponse.VisitGetApprovalSummaryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetApproval operation middleware
+func (sh *strictHandler) GetApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
+	var request GetApprovalRequestObject
+
+	request.ApprovalId = approvalId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetApproval(ctx, request.(GetApprovalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetApproval")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetApprovalResponseObject); ok {
+		if err := validResponse.VisitGetApprovalResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApproveApproval operation middleware
+func (sh *strictHandler) ApproveApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
+	var request ApproveApprovalRequestObject
+
+	request.ApprovalId = approvalId
+
+	var body ApproveApprovalJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ApproveApproval(ctx, request.(ApproveApprovalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApproveApproval")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApproveApprovalResponseObject); ok {
+		if err := validResponse.VisitApproveApprovalResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CancelApproval operation middleware
+func (sh *strictHandler) CancelApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
+	var request CancelApprovalRequestObject
+
+	request.ApprovalId = approvalId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CancelApproval(ctx, request.(CancelApprovalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelApproval")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CancelApprovalResponseObject); ok {
+		if err := validResponse.VisitCancelApprovalResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RejectApproval operation middleware
+func (sh *strictHandler) RejectApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
+	var request RejectApprovalRequestObject
+
+	request.ApprovalId = approvalId
+
+	var body RejectApprovalJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RejectApproval(ctx, request.(RejectApprovalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RejectApproval")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RejectApprovalResponseObject); ok {
+		if err := validResponse.VisitRejectApprovalResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListConversations operation middleware
+func (sh *strictHandler) ListConversations(w http.ResponseWriter, r *http.Request) {
+	var request ListConversationsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListConversations(ctx, request.(ListConversationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListConversations")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListConversationsResponseObject); ok {
+		if err := validResponse.VisitListConversationsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateConversation operation middleware
+func (sh *strictHandler) CreateConversation(w http.ResponseWriter, r *http.Request) {
+	var request CreateConversationRequestObject
+
+	var body CreateConversationJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateConversation(ctx, request.(CreateConversationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateConversation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateConversationResponseObject); ok {
+		if err := validResponse.VisitCreateConversationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteConversation operation middleware
+func (sh *strictHandler) DeleteConversation(w http.ResponseWriter, r *http.Request, conversationId ConversationId) {
+	var request DeleteConversationRequestObject
+
+	request.ConversationId = conversationId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteConversation(ctx, request.(DeleteConversationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteConversation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteConversationResponseObject); ok {
+		if err := validResponse.VisitDeleteConversationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetConversation operation middleware
+func (sh *strictHandler) GetConversation(w http.ResponseWriter, r *http.Request, conversationId ConversationId) {
+	var request GetConversationRequestObject
+
+	request.ConversationId = conversationId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetConversation(ctx, request.(GetConversationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetConversation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetConversationResponseObject); ok {
+		if err := validResponse.VisitGetConversationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SendChatMessage operation middleware
+func (sh *strictHandler) SendChatMessage(w http.ResponseWriter, r *http.Request, conversationId ConversationId) {
+	var request SendChatMessageRequestObject
+
+	request.ConversationId = conversationId
+
+	var body SendChatMessageJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SendChatMessage(ctx, request.(SendChatMessageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SendChatMessage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SendChatMessageResponseObject); ok {
+		if err := validResponse.VisitSendChatMessageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetAssistantEnabled operation middleware
+func (sh *strictHandler) SetAssistantEnabled(w http.ResponseWriter, r *http.Request) {
+	var request SetAssistantEnabledRequestObject
+
+	var body SetAssistantEnabledJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetAssistantEnabled(ctx, request.(SetAssistantEnabledRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetAssistantEnabled")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetAssistantEnabledResponseObject); ok {
+		if err := validResponse.VisitSetAssistantEnabledResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAssistantSettings operation middleware
+func (sh *strictHandler) GetAssistantSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetAssistantSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAssistantSettings(ctx, request.(GetAssistantSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAssistantSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAssistantSettingsResponseObject); ok {
+		if err := validResponse.VisitGetAssistantSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAssistantSettings operation middleware
+func (sh *strictHandler) UpdateAssistantSettings(w http.ResponseWriter, r *http.Request) {
+	var request UpdateAssistantSettingsRequestObject
+
+	var body UpdateAssistantSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAssistantSettings(ctx, request.(UpdateAssistantSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAssistantSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAssistantSettingsResponseObject); ok {
+		if err := validResponse.VisitUpdateAssistantSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAssistantStatus operation middleware
+func (sh *strictHandler) GetAssistantStatus(w http.ResponseWriter, r *http.Request) {
+	var request GetAssistantStatusRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAssistantStatus(ctx, request.(GetAssistantStatusRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAssistantStatus")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAssistantStatusResponseObject); ok {
+		if err := validResponse.VisitGetAssistantStatusResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAssistantTools operation middleware
+func (sh *strictHandler) ListAssistantTools(w http.ResponseWriter, r *http.Request) {
+	var request ListAssistantToolsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAssistantTools(ctx, request.(ListAssistantToolsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAssistantTools")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAssistantToolsResponseObject); ok {
+		if err := validResponse.VisitListAssistantToolsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

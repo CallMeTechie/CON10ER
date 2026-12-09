@@ -142,16 +142,21 @@ Der Server (lokale Umgebung) bzw. der Agent hat vollen Zugriff auf die Docker En
 
 ### 4.8 KI-Modellanbieter (M9, optional)
 
-Der KI-Assistent wird in einem eigenen Zweig umgesetzt; die Dateiverweise ergänzt dieses Dokument mit dessen
-Zusammenführung. Grundlage ist Konzept 4.12:
+Grundlage ist Konzept 4.12; umgesetzt in `internal/server/assistant*.go`, `internal/server/approvals.go`,
+`internal/server/mcp.go`, `internal/mcp/` und `internal/assistant/`.
 
-| STRIDE | Bedrohung | Vorgesehene Gegenmaßnahme |
+| STRIDE | Bedrohung | Gegenmaßnahme im Code |
 |---|---|---|
-| E | Prompt-Injection über gelesene Inhalte (Logs, Dateien, Commits) steuert Aktionen | Rechte, Risikostufen und Freigaben prüft nur der Server; Modelle entscheiden nie über Rechte; ändernde Aktionen brauchen eine Freigabe durch Menschen |
-| E | Assistent hat mehr Rechte als der Benutzer | Dienstkonto mit eigener Rolle; im Chat Schnittmenge mit den Rechten des Benutzers; gesperrte Bereiche (Benutzer, Rollen, Secrets, Terminals) |
-| I | Geheimnisse gehen an den Modellanbieter | Secret-Werte werden nie geliefert (nur Namen); Ausgaben werden auf bekannte Geheimnisse gefiltert; Anbieter-Schlüssel verschlüsselt gespeichert |
-| R | Unklar, was der Assistent getan hat | Jeder Werkzeugaufruf im Audit-Log mit Akteur `assistant:<konto>` und Freigebendem |
-| D | Fehlverhalten im großen Stil | Not-Aus sperrt das Dienstkonto und widerruft Tokens |
+| E | Prompt-Injection über gelesene Inhalte (Logs, Dateien, Commits) steuert Aktionen | Ändernde Werkzeuge legen nur eine Freigabe-Anfrage an; Menschen entscheiden (`internal/server/approvals.go`). Niemand gibt eigene Anfragen frei, Dienstkonten und API-Tokens entscheiden nie, „Kritisch“ braucht zwei verschiedene Personen. Zusammenfassung und Diff jedes Schritts erzeugt der Server, nicht das Modell |
+| E | Assistent hat mehr Rechte als der Benutzer | MCP nimmt nur Tokens von Dienstkonten an (`internal/server/mcp.go`); im Chat gilt die Schnittmenge aus Benutzerrechten und Rolle `assistant`; bei der Ausführung werden die Rechte des Anfragenden erneut geprüft und jeder Schritt läuft durch den normalen Handler. Es gibt keine Werkzeuge für Shell, Exec, Dateischreiben oder Secret-Werte (`internal/server/assistant_tools.go`) |
+| I | Geheimnisse gehen an den Modellanbieter | Werkzeugausgaben werden um bekannte Secret-Werte bereinigt und begrenzt (`internal/assistant/redact.go`); Umgebungsvariablen von Containern werden geleert; der Anbieter-Schlüssel ist verschlüsselt gespeichert und wird nie ausgegeben |
+| S | Fremde Webseite ruft `/mcp` mit dem Browser des Benutzers auf | `Origin`-Prüfung, nur Bearer-Tokens, keine Cookies |
+| R | Unklar, was der Assistent getan hat | Audit mit Akteur-Typ `assistant`; jede Freigabe-Transition wird protokolliert, ausgeführte Schritte erneut über den jeweiligen Handler |
+| D | Fehlverhalten im großen Stil, Überlastung | Not-Aus (`PUT /assistant/enabled`): `/mcp` antwortet 503, Chat gesperrt, Tokens von Assistenten-Dienstkonten erhalten überall 503, offene Anfragen werden abgebrochen, laufende Pläne stoppen vor dem nächsten Schritt; Ratenbegrenzung pro Token (`CON10ER_MCP_RATE_LIMIT`); höchstens 8 Modellaufrufe pro Chat-Nachricht |
+| I | SSRF über die Anbieter-URL | Verbindungen über netguard; private Ziele nur mit `CON10ER_ASSISTANT_ALLOW_PRIVATE`/`…_ALLOW_HOSTS` |
+
+Restrisiken: Der Not-Aus widerruft keine Tokens (Wiedereinschalten stellt den Dienst wieder her); die Stufen gelten
+global, nicht pro Verbindung; MCP unterstützt kein OAuth.
 
 Daten, die dem Modell gezeigt werden (z. B. Logs), verlassen bei externen Anbietern die eigene Infrastruktur;
 Betreiber wählen den Anbieter (oder ein lokales Modell) bewusst.

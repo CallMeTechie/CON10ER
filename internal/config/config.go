@@ -143,6 +143,19 @@ type Server struct {
 	// BackupAllowHosts are always-allowed backup target hosts
 	// (CON10ER_BACKUP_ALLOW_HOSTS, comma separated hosts, IPs or CIDRs).
 	BackupAllowHosts []string
+	// AssistantAllowPrivate permits a chat model provider in a private
+	// network, e.g. a local gateway (CON10ER_ASSISTANT_ALLOW_PRIVATE,
+	// default false).
+	AssistantAllowPrivate bool
+	// AssistantAllowHosts are always-allowed provider hosts
+	// (CON10ER_ASSISTANT_ALLOW_HOSTS, comma separated hosts, IPs or CIDRs).
+	AssistantAllowHosts []string
+	// MCPRateLimit is the number of MCP requests per minute and API token
+	// (CON10ER_MCP_RATE_LIMIT, default 120).
+	MCPRateLimit int
+	// AssistantRetentionDays deletes chat conversations not used for this
+	// many days (CON10ER_ASSISTANT_RETENTION_DAYS, default 90, 0 keeps them).
+	AssistantRetentionDays int
 }
 
 func splitList(s string) []string {
@@ -245,6 +258,16 @@ func loadServer(getenv func(string) string) (Server, error) {
 		errs = append(errs, fmt.Errorf("CON10ER_BACKUP_ALLOW_PRIVATE: %w", err))
 	}
 	c.BackupAllowHosts = splitList(get("CON10ER_BACKUP_ALLOW_HOSTS", ""))
+	if c.AssistantAllowPrivate, err = strconv.ParseBool(get("CON10ER_ASSISTANT_ALLOW_PRIVATE", "false")); err != nil {
+		errs = append(errs, fmt.Errorf("CON10ER_ASSISTANT_ALLOW_PRIVATE: %w", err))
+	}
+	c.AssistantAllowHosts = splitList(get("CON10ER_ASSISTANT_ALLOW_HOSTS", ""))
+	if c.MCPRateLimit, err = strconv.Atoi(get("CON10ER_MCP_RATE_LIMIT", "120")); err != nil || c.MCPRateLimit < 1 {
+		errs = append(errs, fmt.Errorf("CON10ER_MCP_RATE_LIMIT: must be a number >= 1"))
+	}
+	if c.AssistantRetentionDays, err = strconv.Atoi(get("CON10ER_ASSISTANT_RETENTION_DAYS", "90")); err != nil || c.AssistantRetentionDays < 0 {
+		errs = append(errs, fmt.Errorf("CON10ER_ASSISTANT_RETENTION_DAYS: must be a number >= 0"))
+	}
 	if c.PublicURL != "" && !strings.HasPrefix(c.PublicURL, "https://") && !strings.HasPrefix(c.PublicURL, "http://") {
 		errs = append(errs, fmt.Errorf("CON10ER_PUBLIC_URL: must start with http:// or https://"))
 	}

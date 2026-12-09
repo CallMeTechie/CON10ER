@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CON10ER API
-  version: 0.10.0
+  version: 1.0.0
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
 
@@ -56,6 +56,19 @@ info:
     `not_linked` (no linked account and no JIT provisioning), `username_taken`, `group_denied`,
     `account_disabled`, `account_locked` or `rate_limited`.
 
+    The KI-Assistent speaks MCP (Model Context Protocol, Streamable HTTP, protocol versions
+    2025-03-26, 2025-06-18 and 2025-11-25) outside this description at `POST /mcp`: JSON-RPC 2.0
+    with `initialize`, `ping`, `tools/list`, `tools/call` and notifications; answers are plain
+    JSON (no SSE stream, no session id; `GET`/`DELETE` answer 405). Only API tokens of service
+    accounts are accepted (`Authorization: Bearer c10t_…`; 401 without/invalid, 403 for personal
+    tokens or cross-origin browser requests), with the account's permissions. 503 while the kill
+    switch is off (`PUT /assistant/enabled`), 429 above `CON10ER_MCP_RATE_LIMIT` requests per
+    minute and token. The tools are those of `GET /assistant/tools`: read tools answer directly;
+    change and critical tools only create an approval request (`/approvals`) that people decide.
+    Tool output never contains secret values (known values are replaced by `[REDACTED]`).
+    While the kill switch is off, API tokens of service accounts with the assistant role are
+    refused everywhere (503 `assistant_disabled`).
+
     Live log streaming is a WebSocket endpoint outside this description:
     `GET /api/v1/environments/{envId}/containers/{containerId}/logs/stream?tail=200&timestamps=true`
     sends one text message per log line as JSON `{"stream":"stdout|stderr","line":"..."}`.
@@ -105,10 +118,14 @@ tags:
     description: Vulnerability scans of images (Grype, Trivy)
   - name: notifications
     description: Notification channels and routing rules
-  - name: identity
-    description: External identity providers (OIDC, LDAP/AD), group mappings and sign-in policy
   - name: backups
     description: Backups with restic (targets, policies, snapshots, restore)
+  - name: approvals
+    description: Approval requests (plans of tool calls, four-eyes, expiry)
+  - name: assistant
+    description: KI-Assistent (tool catalog, kill switch, settings, built-in chat)
+  - name: identity
+    description: External identity providers (OIDC, LDAP/AD), group mappings and sign-in policy
 security:
   - sessionCookie: []
   - bearerToken: []
@@ -206,70 +223,6 @@ paths:
             Password accepted, a second factor is required. A short-lived cookie
             (`con10er_pending`, 5 minutes) identifies the pending sign-in; finish it with
             `POST /auth/login/mfa`.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MfaRequired"
-  /auth/providers:
-    get:
-      operationId: listLoginProviders
-      tags: [auth]
-      security: []
-      summary: Enabled identity providers for the sign-in page
-      responses:
-        "200":
-          description: Providers in display order
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/LoginProvider"
-  /auth/login/pending:
-    get:
-      operationId: getPendingLogin
-      tags: [auth]
-      security: []
-      summary: Second-factor methods of the pending sign-in
-      description: |
-        Used after a sign-in through an identity provider redirected to `/login?mfa=1`.
-        Answers 401 `mfa_expired` without a pending sign-in.
-      responses:
-        "200":
-          description: A pending sign-in waits for its second factor
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MfaRequired"
-  /auth/ldap/{providerId}/login:
-    post:
-      operationId: ldapLogin
-      tags: [auth]
-      security: []
-      summary: Sign in with directory (LDAP/AD) username and password
-      description: |
-        Same rate limit, lockout (of the linked local account) and error answers as
-        `POST /auth/login`; unknown users and wrong passwords are not distinguishable.
-        On first sign-in the account is created if the provider allows it (JIT); group
-        mappings are applied on every sign-in. Error codes besides those of `/auth/login`:
-        `not_linked`, `username_taken`, `idp_unavailable` (directory unreachable).
-      parameters:
-        - $ref: "#/components/parameters/ProviderId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/LoginRequest"
-      responses:
-        "200":
-          description: Signed in; the session cookie is set
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/User"
-        "202":
-          description: Directory password accepted, a second factor is required (see `/auth/login`)
           content:
             application/json:
               schema:
@@ -648,58 +601,6 @@ paths:
       responses:
         "204":
           description: Deleted
-  /users/{userId}/identities:
-    parameters:
-      - $ref: "#/components/parameters/UserId"
-    get:
-      operationId: listUserIdentities
-      tags: [users]
-      summary: External accounts linked to a user (needs `user:manage`)
-      responses:
-        "200":
-          description: Linked accounts
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/UserIdentity"
-    post:
-      operationId: linkUserIdentity
-      tags: [users]
-      summary: Link an external account to a user (needs `user:manage` and `settings:manage`)
-      description: |
-        Lets an existing account sign in through a provider without JIT provisioning.
-        `externalId` is `<issuer>|<subject>` for OIDC and the DN for LDAP. Accounts are never
-        linked automatically by username or e-mail address.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/LinkIdentityRequest"
-      responses:
-        "201":
-          description: Linked
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/UserIdentity"
-  /users/{userId}/identities/{identityId}:
-    parameters:
-      - $ref: "#/components/parameters/UserId"
-      - name: identityId
-        in: path
-        required: true
-        schema:
-          type: string
-    delete:
-      operationId: unlinkUserIdentity
-      tags: [users]
-      summary: Remove the link to an external account (needs `user:manage`)
-      responses:
-        "204":
-          description: Removed
   /environments:
     get:
       operationId: listEnvironments
@@ -2876,177 +2777,6 @@ paths:
       responses:
         "204":
           description: Deleted
-  /identity-providers:
-    get:
-      operationId: listIdentityProviders
-      tags: [identity]
-      summary: Identity providers (needs `settings:manage`; secrets are never returned)
-      responses:
-        "200":
-          description: Providers
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/IdentityProvider"
-    post:
-      operationId: createIdentityProvider
-      tags: [identity]
-      summary: Create an identity provider (needs `settings:manage`)
-      description: |
-        `oidc` or `ldap` must match `kind`. `secret` is the OIDC client secret or the LDAP bind
-        password; it is stored encrypted and never returned (`secretSet`). The default role must
-        not grant permissions the caller does not hold. Outbound connections (discovery, token,
-        JWKS, LDAP) to private networks are refused unless `CON10ER_IDP_ALLOW_PRIVATE=true` or the
-        host is listed in `CON10ER_IDP_ALLOW_HOSTS`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/IdentityProviderRequest"
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/IdentityProvider"
-  /identity-providers/{providerId}:
-    parameters:
-      - $ref: "#/components/parameters/ProviderId"
-    get:
-      operationId: getIdentityProvider
-      tags: [identity]
-      summary: One identity provider
-      responses:
-        "200":
-          description: Provider
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/IdentityProvider"
-    put:
-      operationId: updateIdentityProvider
-      tags: [identity]
-      summary: Change an identity provider; an empty or missing secret keeps the stored one
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/IdentityProviderRequest"
-      responses:
-        "200":
-          description: Updated
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/IdentityProvider"
-    delete:
-      operationId: deleteIdentityProvider
-      tags: [identity]
-      summary: Delete a provider with its account links, group mappings and synced assignments
-      description: Accounts created through the provider stay (without password they cannot sign in).
-      responses:
-        "204":
-          description: Deleted
-  /identity-providers/{providerId}/test:
-    post:
-      operationId: testIdentityProvider
-      tags: [identity]
-      summary: Check the stored configuration of a provider (also when disabled)
-      description: |
-        OIDC: discovery and endpoint checks. LDAP: connect, service bind and read of the user base
-        DN; with `username` and `password` a full directory sign-in is tried as well and the
-        identity with its groups, and the role bindings and local groups the group mappings would
-        assign, are reported. Nothing is stored and no account is created or linked.
-      parameters:
-        - $ref: "#/components/parameters/ProviderId"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/IdentityProviderTestRequest"
-      responses:
-        "200":
-          description: Outcome
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/IdentityProviderTestResult"
-  /identity-providers/{providerId}/group-mappings:
-    parameters:
-      - $ref: "#/components/parameters/ProviderId"
-    get:
-      operationId: listGroupMappings
-      tags: [identity]
-      summary: Group mappings of a provider
-      responses:
-        "200":
-          description: Mappings in evaluation order
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/GroupMapping"
-    put:
-      operationId: replaceGroupMappings
-      tags: [identity]
-      summary: Replace all group mappings of a provider (needs `settings:manage`)
-      description: |
-        Mapped roles must not grant permissions the caller does not hold (globally, or in the
-        environment of the mapping). Changes take effect at the next sign-in of each user.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ReplaceGroupMappingsRequest"
-      responses:
-        "200":
-          description: Stored mappings
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/GroupMapping"
-  /settings/auth:
-    get:
-      operationId: getAuthSettings
-      tags: [identity]
-      summary: Sign-in policy (needs `settings:manage`)
-      responses:
-        "200":
-          description: Settings
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AuthSettings"
-    put:
-      operationId: updateAuthSettings
-      tags: [identity]
-      summary: Change the sign-in policy (needs `settings:manage`)
-      description: |
-        A policy that would require a second factor from the caller is refused with 409
-        `own_mfa_missing` until the caller has set one up. Users without a second factor who fall
-        under the policy can only use account endpoints (`mfa_setup_required`).
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/AuthSettings"
-      responses:
-        "200":
-          description: Settings
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AuthSettings"
   /backup-repositories:
     get:
       operationId: listBackupRepositories
@@ -3435,6 +3165,598 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Job"
+  /approvals:
+    get:
+      operationId: listApprovals
+      tags: [approvals]
+      summary: Approval requests the caller made or may decide (newest first)
+      parameters:
+        - name: status
+          in: query
+          description: Only requests with this status; `open` means pending or approved (running)
+          schema:
+            type: string
+            enum: [open, pending, approved, rejected, expired, executed, failed, cancelled]
+        - name: mine
+          in: query
+          description: Only the caller's own requests
+          schema:
+            type: boolean
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+      responses:
+        "200":
+          description: Requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApprovalRequest"
+    post:
+      operationId: createApproval
+      tags: [approvals]
+      summary: Propose a plan of tool calls for approval
+      description: |
+        Every step names a tool of the catalog (`GET /assistant/tools`) of category `change` or
+        `critical`. The caller must hold the permissions of every step; the steps are executed
+        by the server with the caller's permissions once enough people approved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateApprovalRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalRequest"
+  /approvals/summary:
+    get:
+      operationId: getApprovalSummary
+      tags: [approvals]
+      summary: Counters for the notification bell and the state of the kill switch
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalSummary"
+  /approvals/{approvalId}:
+    get:
+      operationId: getApproval
+      tags: [approvals]
+      summary: One approval request with plan, decisions and results
+      parameters:
+        - $ref: "#/components/parameters/ApprovalId"
+      responses:
+        "200":
+          description: Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalRequest"
+  /approvals/{approvalId}/approve:
+    post:
+      operationId: approveApproval
+      tags: [approvals]
+      summary: Approve a pending request (session only; never the requester, never a service account)
+      description: |
+        Needs `approval:decide` and the permissions of every step for the step's environment.
+        Errors: `own_request`, `already_decided`, `not_pending`, `expired`, `session_required`,
+        `forbidden`. With enough approvals (1, or 2 distinct people for four-eyes) the plan is
+        executed right away.
+      parameters:
+        - $ref: "#/components/parameters/ApprovalId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalDecisionRequest"
+      responses:
+        "200":
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalRequest"
+  /approvals/{approvalId}/reject:
+    post:
+      operationId: rejectApproval
+      tags: [approvals]
+      summary: Reject a pending request (same rules as approve; one rejection ends the request)
+      parameters:
+        - $ref: "#/components/parameters/ApprovalId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalDecisionRequest"
+      responses:
+        "200":
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalRequest"
+  /approvals/{approvalId}/cancel:
+    post:
+      operationId: cancelApproval
+      tags: [approvals]
+      summary: Withdraw an own pending request (or any, with `assistant:manage`)
+      parameters:
+        - $ref: "#/components/parameters/ApprovalId"
+      responses:
+        "200":
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalRequest"
+  /assistant/tools:
+    get:
+      operationId: listAssistantTools
+      tags: [assistant]
+      summary: The tool catalog shared by the MCP server and the built-in chat
+      responses:
+        "200":
+          description: Tools
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AssistantTool"
+  /assistant/status:
+    get:
+      operationId: getAssistantStatus
+      tags: [assistant]
+      summary: Whether the assistant is switched on and the chat is set up
+      responses:
+        "200":
+          description: Status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantStatus"
+  /assistant/enabled:
+    put:
+      operationId: setAssistantEnabled
+      tags: [assistant]
+      summary: Kill switch (needs `settings:manage`)
+      description: |
+        Switching off blocks `/mcp`, the chat and API requests of service accounts with the role
+        `assistant`, cancels their pending approval requests and stops running plans of the
+        assistant before their next step.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled:
+                  type: boolean
+      responses:
+        "200":
+          description: New status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantStatus"
+  /assistant/settings:
+    get:
+      operationId: getAssistantSettings
+      tags: [assistant]
+      summary: Settings of the assistant (needs `assistant:manage`; the API key is never returned)
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantSettings"
+    put:
+      operationId: updateAssistantSettings
+      tags: [assistant]
+      summary: Change the settings of the assistant (needs `assistant:manage`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantSettingsUpdate"
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantSettings"
+  /assistant/conversations:
+    get:
+      operationId: listConversations
+      tags: [assistant]
+      summary: The caller's chat conversations (needs `assistant:use`)
+      responses:
+        "200":
+          description: Conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+    post:
+      operationId: createConversation
+      tags: [assistant]
+      summary: Start a conversation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 200
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+  /assistant/conversations/{conversationId}:
+    get:
+      operationId: getConversation
+      tags: [assistant]
+      summary: A conversation with all messages
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+      responses:
+        "200":
+          description: Conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationDetail"
+    delete:
+      operationId: deleteConversation
+      tags: [assistant]
+      summary: Delete a conversation
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+      responses:
+        "204":
+          description: Deleted
+  /assistant/conversations/{conversationId}/messages:
+    post:
+      operationId: sendChatMessage
+      tags: [assistant]
+      summary: Send a message and wait for the assistant's answer (tool calls included)
+      description: |
+        Session only. Errors: `assistant_disabled` (kill switch), `assistant_not_configured` (no
+        provider key), `busy` (a turn of this conversation is still running), `provider_error`.
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 20000
+      responses:
+        "200":
+          description: The new messages (the user's and the assistant's)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+  /auth/providers:
+    get:
+      operationId: listLoginProviders
+      tags: [auth]
+      security: []
+      summary: Enabled identity providers for the sign-in page
+      responses:
+        "200":
+          description: Providers in display order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LoginProvider"
+  /auth/login/pending:
+    get:
+      operationId: getPendingLogin
+      tags: [auth]
+      security: []
+      summary: Second-factor methods of the pending sign-in
+      description: |
+        Used after a sign-in through an identity provider redirected to `/login?mfa=1`.
+        Answers 401 `mfa_expired` without a pending sign-in.
+      responses:
+        "200":
+          description: A pending sign-in waits for its second factor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MfaRequired"
+  /auth/ldap/{providerId}/login:
+    post:
+      operationId: ldapLogin
+      tags: [auth]
+      security: []
+      summary: Sign in with directory (LDAP/AD) username and password
+      description: |
+        Same rate limit, lockout (of the linked local account) and error answers as
+        `POST /auth/login`; unknown users and wrong passwords are not distinguishable.
+        On first sign-in the account is created if the provider allows it (JIT); group
+        mappings are applied on every sign-in. Error codes besides those of `/auth/login`:
+        `not_linked`, `username_taken`, `idp_unavailable` (directory unreachable).
+      parameters:
+        - $ref: "#/components/parameters/ProviderId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Signed in; the session cookie is set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "202":
+          description: Directory password accepted, a second factor is required (see `/auth/login`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MfaRequired"
+  /users/{userId}/identities:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    get:
+      operationId: listUserIdentities
+      tags: [users]
+      summary: External accounts linked to a user (needs `user:manage`)
+      responses:
+        "200":
+          description: Linked accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserIdentity"
+    post:
+      operationId: linkUserIdentity
+      tags: [users]
+      summary: Link an external account to a user (needs `user:manage` and `settings:manage`)
+      description: |
+        Lets an existing account sign in through a provider without JIT provisioning.
+        `externalId` is `<issuer>|<subject>` for OIDC and the DN for LDAP. Accounts are never
+        linked automatically by username or e-mail address.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LinkIdentityRequest"
+      responses:
+        "201":
+          description: Linked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserIdentity"
+  /users/{userId}/identities/{identityId}:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+      - name: identityId
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      operationId: unlinkUserIdentity
+      tags: [users]
+      summary: Remove the link to an external account (needs `user:manage`)
+      responses:
+        "204":
+          description: Removed
+  /identity-providers:
+    get:
+      operationId: listIdentityProviders
+      tags: [identity]
+      summary: Identity providers (needs `settings:manage`; secrets are never returned)
+      responses:
+        "200":
+          description: Providers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/IdentityProvider"
+    post:
+      operationId: createIdentityProvider
+      tags: [identity]
+      summary: Create an identity provider (needs `settings:manage`)
+      description: |
+        `oidc` or `ldap` must match `kind`. `secret` is the OIDC client secret or the LDAP bind
+        password; it is stored encrypted and never returned (`secretSet`). The default role must
+        not grant permissions the caller does not hold. Outbound connections (discovery, token,
+        JWKS, LDAP) to private networks are refused unless `CON10ER_IDP_ALLOW_PRIVATE=true` or the
+        host is listed in `CON10ER_IDP_ALLOW_HOSTS`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IdentityProviderRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityProvider"
+  /identity-providers/{providerId}:
+    parameters:
+      - $ref: "#/components/parameters/ProviderId"
+    get:
+      operationId: getIdentityProvider
+      tags: [identity]
+      summary: One identity provider
+      responses:
+        "200":
+          description: Provider
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityProvider"
+    put:
+      operationId: updateIdentityProvider
+      tags: [identity]
+      summary: Change an identity provider; an empty or missing secret keeps the stored one
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IdentityProviderRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityProvider"
+    delete:
+      operationId: deleteIdentityProvider
+      tags: [identity]
+      summary: Delete a provider with its account links, group mappings and synced assignments
+      description: Accounts created through the provider stay (without password they cannot sign in).
+      responses:
+        "204":
+          description: Deleted
+  /identity-providers/{providerId}/test:
+    post:
+      operationId: testIdentityProvider
+      tags: [identity]
+      summary: Check the stored configuration of a provider (also when disabled)
+      description: |
+        OIDC: discovery and endpoint checks. LDAP: connect, service bind and read of the user base
+        DN; with `username` and `password` a full directory sign-in is tried as well and the
+        identity with its groups, and the role bindings and local groups the group mappings would
+        assign, are reported. Nothing is stored and no account is created or linked.
+      parameters:
+        - $ref: "#/components/parameters/ProviderId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IdentityProviderTestRequest"
+      responses:
+        "200":
+          description: Outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityProviderTestResult"
+  /identity-providers/{providerId}/group-mappings:
+    parameters:
+      - $ref: "#/components/parameters/ProviderId"
+    get:
+      operationId: listGroupMappings
+      tags: [identity]
+      summary: Group mappings of a provider
+      responses:
+        "200":
+          description: Mappings in evaluation order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GroupMapping"
+    put:
+      operationId: replaceGroupMappings
+      tags: [identity]
+      summary: Replace all group mappings of a provider (needs `settings:manage`)
+      description: |
+        Mapped roles must not grant permissions the caller does not hold (globally, or in the
+        environment of the mapping). Changes take effect at the next sign-in of each user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplaceGroupMappingsRequest"
+      responses:
+        "200":
+          description: Stored mappings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GroupMapping"
+  /settings/auth:
+    get:
+      operationId: getAuthSettings
+      tags: [identity]
+      summary: Sign-in policy (needs `settings:manage`)
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSettings"
+    put:
+      operationId: updateAuthSettings
+      tags: [identity]
+      summary: Change the sign-in policy (needs `settings:manage`)
+      description: |
+        A policy that would require a second factor from the caller is refused with 409
+        `own_mfa_missing` until the caller has set one up. Users without a second factor who fall
+        under the policy can only use account endpoints (`mfa_setup_required`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthSettings"
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSettings"
 components:
   securitySchemes:
     sessionCookie:
@@ -3446,6 +3768,37 @@ components:
       scheme: bearer
       description: API token (`c10t_…`) of a user or service account
   parameters:
+    ApprovalId:
+      name: approvalId
+      in: path
+      required: true
+      schema:
+        type: string
+    ConversationId:
+      name: conversationId
+      in: path
+      required: true
+      schema:
+        type: string
+    RepositoryId:
+      name: repositoryId
+      in: path
+      required: true
+      schema:
+        type: string
+    PolicyId:
+      name: policyId
+      in: path
+      required: true
+      schema:
+        type: string
+    SnapshotId:
+      name: snapshotId
+      in: path
+      required: true
+      description: Full or short snapshot ID
+      schema:
+        type: string
     EnvId:
       name: envId
       in: path
@@ -3544,12 +3897,6 @@ components:
       required: true
       schema:
         type: string
-    ProviderId:
-      name: providerId
-      in: path
-      required: true
-      schema:
-        type: string
     RuleId:
       name: ruleId
       in: path
@@ -3576,23 +3923,10 @@ components:
       schema:
         type: integer
         minimum: 0
-    RepositoryId:
-      name: repositoryId
+    ProviderId:
+      name: providerId
       in: path
       required: true
-      schema:
-        type: string
-    PolicyId:
-      name: policyId
-      in: path
-      required: true
-      schema:
-        type: string
-    SnapshotId:
-      name: snapshotId
-      in: path
-      required: true
-      description: Full or short snapshot ID
       schema:
         type: string
   responses:
@@ -3735,22 +4069,6 @@ components:
           description: Linked external accounts (only in `GET /users`)
           items:
             $ref: "#/components/schemas/IdentityRef"
-    AuthSource:
-      type: string
-      enum: [local, external]
-      description: |
-        local: created by an administrator or setup (password sign-in); external: created on
-        first sign-in through an identity provider, without password
-    IdentityRef:
-      type: object
-      required: [providerId, providerName, kind]
-      properties:
-        providerId:
-          type: string
-        providerName:
-          type: string
-        kind:
-          $ref: "#/components/schemas/IdentityProviderKind"
     Me:
       type: object
       required: [user, permissions]
@@ -4901,8 +5219,8 @@ components:
           format: date-time
         actorType:
           type: string
-          enum: [user, system, anonymous, token, service, webhook]
-          description: "token: a user acting with an API token; service: a service account; webhook: a Git webhook delivery"
+          enum: [user, system, anonymous, token, service, webhook, assistant]
+          description: "token: a user acting with an API token; service: a service account; webhook: a Git webhook delivery; assistant: the KI-Assistent (MCP, chat) acting for a service account or user"
         actorId:
           type: string
         actorName:
@@ -5040,12 +5358,6 @@ components:
           format: date-time
         source:
           $ref: "#/components/schemas/AssignmentSource"
-    AssignmentSource:
-      type: string
-      description: |
-        `local` (assigned by an administrator) or `external:<provider id>` (group sync of an
-        identity provider; replaced at the user's next sign-in through it)
-      example: local
     Group:
       type: object
       required: [id, name, description, members, createdAt, updatedAt]
@@ -5398,7 +5710,7 @@ components:
           description: User name, or `scheduler`/`system` for automatic jobs
         actorType:
           type: string
-          description: user, token, service or system
+          description: user, token, service, assistant or system
         scheduleId:
           type: string
         cancelRequested:
@@ -5874,319 +6186,6 @@ components:
         enabled:
           type: boolean
           default: true
-    LoginProvider:
-      type: object
-      required: [id, name, kind]
-      properties:
-        id:
-          type: string
-        name:
-          type: string
-        kind:
-          $ref: "#/components/schemas/IdentityProviderKind"
-    IdentityProviderKind:
-      type: string
-      enum: [oidc, ldap]
-    OidcConfig:
-      type: object
-      required: [issuer, clientId]
-      properties:
-        issuer:
-          type: string
-          description: Issuer URL; discovery reads `<issuer>/.well-known/openid-configuration`
-          example: https://sso.example.com/realms/main
-        clientId:
-          type: string
-        scopes:
-          type: array
-          description: 'Default: openid, profile, email ("openid" is always added)'
-          items:
-            type: string
-        usernameClaim:
-          type: string
-          description: "Default: preferred_username; dotted paths address nested claims"
-        emailClaim:
-          type: string
-          description: "Default: email"
-        nameClaim:
-          type: string
-          description: "Default: name"
-        groupsClaim:
-          type: string
-          description: 'Default: groups; "-" reads no groups'
-        allowedGroups:
-          type: array
-          description: Only members of one of these groups may sign in (empty allows everyone)
-          items:
-            type: string
-        allowInsecureHttp:
-          type: boolean
-          description: Allow a plain http issuer (development only)
-    LdapConfig:
-      type: object
-      required: [url, userBaseDn]
-      properties:
-        url:
-          type: string
-          example: ldaps://dc1.example.com
-        startTls:
-          type: boolean
-        allowPlaintext:
-          type: boolean
-          description: Allow ldap:// without StartTLS (passwords in clear text; lab setups only)
-        insecureSkipVerify:
-          type: boolean
-          description: Do not verify the server certificate (discouraged)
-        rootCas:
-          type: string
-          description: PEM bundle trusted instead of the system certificates
-        bindDn:
-          type: string
-          description: Service account; empty searches anonymously
-        userBaseDn:
-          type: string
-        userFilter:
-          type: string
-          description: "Must contain {username}. Default: (&(objectClass=person)(uid={username}))"
-        usernameAttribute:
-          type: string
-        emailAttribute:
-          type: string
-        nameAttribute:
-          type: string
-        groupBaseDn:
-          type: string
-          description: Enables the group search (unless useMemberOf)
-        groupFilter:
-          type: string
-          description: "May contain {dn} and {username}. Default: (&(objectClass=groupOfNames)(member={dn}))"
-        groupNameAttribute:
-          type: string
-        useMemberOf:
-          type: boolean
-          description: Read groups from the memberOf attribute of the user (Active Directory)
-        timeoutSeconds:
-          type: integer
-          minimum: 1
-          maximum: 120
-    IdentityProvider:
-      type: object
-      required: [id, name, kind, enabled, jitProvisioning, sortOrder, secretSet, createdAt, createdBy, updatedAt]
-      properties:
-        id:
-          type: string
-        name:
-          type: string
-        kind:
-          $ref: "#/components/schemas/IdentityProviderKind"
-        enabled:
-          type: boolean
-        jitProvisioning:
-          type: boolean
-          description: Create an account on first sign-in (with `defaultRole`)
-        defaultRole:
-          type: string
-          description: Global role of accounts created on first sign-in
-        sortOrder:
-          type: integer
-        oidc:
-          $ref: "#/components/schemas/OidcConfig"
-        ldap:
-          $ref: "#/components/schemas/LdapConfig"
-        secretSet:
-          type: boolean
-          description: Client secret (OIDC) or bind password (LDAP) is stored
-        callbackUrl:
-          type: string
-          description: Redirect URL to register at an OIDC provider
-        createdAt:
-          type: string
-          format: date-time
-        createdBy:
-          type: string
-        updatedAt:
-          type: string
-          format: date-time
-        updatedBy:
-          type: string
-    IdentityProviderRequest:
-      type: object
-      required: [name, kind]
-      properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 64
-        kind:
-          $ref: "#/components/schemas/IdentityProviderKind"
-        enabled:
-          type: boolean
-          default: true
-        jitProvisioning:
-          type: boolean
-        defaultRole:
-          type: string
-          description: Required with jitProvisioning
-        sortOrder:
-          type: integer
-        oidc:
-          $ref: "#/components/schemas/OidcConfig"
-        ldap:
-          $ref: "#/components/schemas/LdapConfig"
-        secret:
-          type: string
-          description: Client secret (OIDC) or bind password (LDAP); write-only, empty keeps the stored value
-        clearSecret:
-          type: boolean
-          description: Remove the stored secret
-    IdentityProviderTestRequest:
-      type: object
-      properties:
-        username:
-          type: string
-        password:
-          type: string
-    IdentityProviderTestResult:
-      type: object
-      required: [ok]
-      properties:
-        ok:
-          type: boolean
-        message:
-          type: string
-        error:
-          type: string
-        identity:
-          $ref: "#/components/schemas/ExternalIdentity"
-        bindings:
-          type: array
-          description: Role bindings the group mappings would grant
-          items:
-            $ref: "#/components/schemas/MappedBinding"
-        groups:
-          type: array
-          description: Names of the local groups the group mappings would assign
-          items:
-            type: string
-    ExternalIdentity:
-      type: object
-      required: [externalId, username, groups]
-      properties:
-        externalId:
-          type: string
-        username:
-          type: string
-        email:
-          type: string
-        name:
-          type: string
-        groups:
-          type: array
-          items:
-            type: string
-    MappedBinding:
-      type: object
-      required: [role]
-      properties:
-        role:
-          type: string
-        environmentId:
-          type: string
-        environmentName:
-          type: string
-    GroupMapping:
-      type: object
-      required: [id, externalGroup, ignoreCase]
-      properties:
-        id:
-          type: string
-        externalGroup:
-          type: string
-          description: "Group name or pattern: * any characters, ? one character, \\ escapes"
-        ignoreCase:
-          type: boolean
-        role:
-          type: string
-        environmentId:
-          type: string
-          description: Scope of the role; missing means global
-        environmentName:
-          type: string
-        localGroupId:
-          type: string
-        localGroupName:
-          type: string
-    GroupMappingInput:
-      type: object
-      required: [externalGroup]
-      properties:
-        externalGroup:
-          type: string
-          minLength: 1
-          maxLength: 256
-        ignoreCase:
-          type: boolean
-        role:
-          type: string
-        environmentId:
-          type: string
-        localGroupId:
-          type: string
-    ReplaceGroupMappingsRequest:
-      type: object
-      required: [mappings]
-      properties:
-        mappings:
-          type: array
-          maxItems: 200
-          items:
-            $ref: "#/components/schemas/GroupMappingInput"
-    AuthSettings:
-      type: object
-      required: [mfaPolicy]
-      properties:
-        mfaPolicy:
-          type: string
-          enum: [off, local, all]
-          description: |
-            Server-wide second-factor requirement in addition to the roles' `requireMfa`:
-            off, local (accounts with password sign-in) or all (every person account, including
-            accounts created through identity providers)
-    UserIdentity:
-      type: object
-      required: [id, providerId, providerName, providerKind, externalId, username, createdAt]
-      properties:
-        id:
-          type: string
-        providerId:
-          type: string
-        providerName:
-          type: string
-        providerKind:
-          $ref: "#/components/schemas/IdentityProviderKind"
-        externalId:
-          type: string
-        username:
-          type: string
-          description: Username last reported by the provider
-        email:
-          type: string
-        createdAt:
-          type: string
-          format: date-time
-        lastLoginAt:
-          type: string
-          format: date-time
-    LinkIdentityRequest:
-      type: object
-      required: [providerId, externalId]
-      properties:
-        providerId:
-          type: string
-        externalId:
-          type: string
-          minLength: 1
-          maxLength: 1024
     BackupRepositoryKind:
       type: string
       enum: [local, s3, b2, rest]
@@ -6652,3 +6651,663 @@ components:
           description: Only restore these paths (relative to sourcePath, e.g. `/conf/app.ini`)
           items:
             type: string
+    ApprovalStatus:
+      type: string
+      enum: [pending, approved, rejected, expired, executed, failed, cancelled]
+      description: "`approved`: enough approvals, the plan is being executed"
+    ApprovalLevel:
+      type: string
+      enum: [change, critical]
+    ToolCategory:
+      type: string
+      enum: [read, change, critical]
+      description: "`read` runs directly; `change` and `critical` only through an approved plan"
+    PlanStepInput:
+      type: object
+      required: [tool]
+      properties:
+        tool:
+          type: string
+          example: container_restart
+        arguments:
+          type: object
+          additionalProperties: true
+    CreateApprovalRequest:
+      type: object
+      required: [title, steps]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        reason:
+          type: string
+          maxLength: 4000
+        steps:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/PlanStepInput"
+    PlanStep:
+      type: object
+      required: [tool, summary, category, permissions, arguments, status]
+      properties:
+        tool:
+          type: string
+        summary:
+          type: string
+          description: What the step does, written by the server (not by the requester)
+        category:
+          $ref: "#/components/schemas/ToolCategory"
+        permissions:
+          type: array
+          items:
+            type: string
+        environmentId:
+          type: string
+        environmentName:
+          type: string
+        arguments:
+          type: object
+          additionalProperties: true
+        diff:
+          type: string
+          description: Unified diff for stack changes (secret values filtered)
+        status:
+          type: string
+          enum: [pending, running, succeeded, failed, skipped]
+        result:
+          description: Result of the step (JSON, secret values filtered)
+        error:
+          type: string
+    ApprovalDecision:
+      type: object
+      required: [username, decision, at]
+      properties:
+        username:
+          type: string
+        decision:
+          type: string
+          enum: [approve, reject]
+        comment:
+          type: string
+        at:
+          type: string
+          format: date-time
+    ApprovalDecisionRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          maxLength: 2000
+    ApprovalRequest:
+      type: object
+      required: [id, title, reason, status, level, requiredApprovals, approvalCount, requestedBy, actorKind, connection,
+        createdAt, expiresAt, steps, decisions, canDecide, canCancel]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        reason:
+          type: string
+        status:
+          $ref: "#/components/schemas/ApprovalStatus"
+        level:
+          $ref: "#/components/schemas/ApprovalLevel"
+        requiredApprovals:
+          type: integer
+          description: 1, or 2 distinct people (four-eyes)
+        approvalCount:
+          type: integer
+        requestedBy:
+          type: string
+        actorKind:
+          type: string
+          enum: [user, service, assistant]
+        connection:
+          type: string
+          enum: [api, mcp, chat]
+        conversationId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: string
+          format: date-time
+        executedAt:
+          type: string
+          format: date-time
+        error:
+          type: string
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlanStep"
+        decisions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApprovalDecision"
+        canDecide:
+          type: boolean
+          description: Whether the caller may approve or reject now
+        cannotDecideReason:
+          type: string
+          description: "Why not: own_request, already_decided, session_required, service_account, forbidden, not_pending"
+        canCancel:
+          type: boolean
+    ApprovalSummary:
+      type: object
+      required: [pendingForMe, myPending, assistantEnabled]
+      properties:
+        pendingForMe:
+          type: integer
+          description: Pending requests the caller may decide
+        myPending:
+          type: integer
+          description: The caller's own pending requests
+        assistantEnabled:
+          type: boolean
+    AssistantTool:
+      type: object
+      required: [name, title, description, category, permission, inputSchema, available]
+      properties:
+        name:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          $ref: "#/components/schemas/ToolCategory"
+        permission:
+          type: string
+        inputSchema:
+          type: object
+          additionalProperties: true
+        available:
+          type: boolean
+          description: Whether the caller holds the permission globally or for at least one environment
+    AssistantStatus:
+      type: object
+      required: [enabled, chatConfigured, mcpUrl]
+      properties:
+        enabled:
+          type: boolean
+          description: false while the kill switch is active
+        chatConfigured:
+          type: boolean
+          description: A model provider with API key and a model name is set up
+        mcpUrl:
+          type: string
+          description: Endpoint for MCP clients (Streamable HTTP)
+        model:
+          type: string
+        changedAt:
+          type: string
+          format: date-time
+        changedBy:
+          type: string
+    LevelMode:
+      type: string
+      enum: [approval, four_eyes]
+      description: "approval: one person; four_eyes: two distinct people"
+    AssistantSettings:
+      type: object
+      required: [enabled, levels, expiryMinutes, providerUrl, model, apiKeySet]
+      properties:
+        enabled:
+          type: boolean
+        levels:
+          $ref: "#/components/schemas/AssistantLevels"
+        expiryMinutes:
+          type: integer
+        providerUrl:
+          type: string
+          description: Base URL of an Anthropic-compatible Messages API
+        model:
+          type: string
+        apiKeySet:
+          type: boolean
+    AssistantLevels:
+      type: object
+      required: [change, critical]
+      properties:
+        change:
+          $ref: "#/components/schemas/LevelMode"
+        critical:
+          $ref: "#/components/schemas/LevelMode"
+    AssistantSettingsUpdate:
+      type: object
+      properties:
+        levels:
+          $ref: "#/components/schemas/AssistantLevels"
+        expiryMinutes:
+          type: integer
+          minimum: 5
+          maximum: 1440
+        providerUrl:
+          type: string
+        model:
+          type: string
+          maxLength: 200
+        apiKey:
+          type: string
+          description: Write-only; omitted or empty keeps the stored key
+        clearApiKey:
+          type: boolean
+    Conversation:
+      type: object
+      required: [id, title, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ConversationDetail:
+      type: object
+      required: [id, title, createdAt, updatedAt, messages, busy]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        busy:
+          type: boolean
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+    ChatMessage:
+      type: object
+      required: [seq, role, createdAt, blocks]
+      properties:
+        seq:
+          type: integer
+          format: int64
+        role:
+          type: string
+          enum: [user, assistant]
+        createdAt:
+          type: string
+          format: date-time
+        blocks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatBlock"
+    ChatBlock:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [text, tool_use, tool_result, other]
+        text:
+          type: string
+        toolUseId:
+          type: string
+        toolName:
+          type: string
+        input:
+          type: object
+          additionalProperties: true
+        output:
+          type: string
+          description: Tool output as given to the model (secret values filtered)
+        isError:
+          type: boolean
+        approvalId:
+          type: string
+          description: Set when the tool call created an approval request
+    AuthSource:
+      type: string
+      enum: [local, external]
+      description: |
+        local: created by an administrator or setup (password sign-in); external: created on
+        first sign-in through an identity provider, without password
+    IdentityRef:
+      type: object
+      required: [providerId, providerName, kind]
+      properties:
+        providerId:
+          type: string
+        providerName:
+          type: string
+        kind:
+          $ref: "#/components/schemas/IdentityProviderKind"
+    AssignmentSource:
+      type: string
+      description: |
+        `local` (assigned by an administrator) or `external:<provider id>` (group sync of an
+        identity provider; replaced at the user's next sign-in through it)
+      example: local
+    LoginProvider:
+      type: object
+      required: [id, name, kind]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/IdentityProviderKind"
+    IdentityProviderKind:
+      type: string
+      enum: [oidc, ldap]
+    OidcConfig:
+      type: object
+      required: [issuer, clientId]
+      properties:
+        issuer:
+          type: string
+          description: Issuer URL; discovery reads `<issuer>/.well-known/openid-configuration`
+          example: https://sso.example.com/realms/main
+        clientId:
+          type: string
+        scopes:
+          type: array
+          description: 'Default: openid, profile, email ("openid" is always added)'
+          items:
+            type: string
+        usernameClaim:
+          type: string
+          description: "Default: preferred_username; dotted paths address nested claims"
+        emailClaim:
+          type: string
+          description: "Default: email"
+        nameClaim:
+          type: string
+          description: "Default: name"
+        groupsClaim:
+          type: string
+          description: 'Default: groups; "-" reads no groups'
+        allowedGroups:
+          type: array
+          description: Only members of one of these groups may sign in (empty allows everyone)
+          items:
+            type: string
+        allowInsecureHttp:
+          type: boolean
+          description: Allow a plain http issuer (development only)
+    LdapConfig:
+      type: object
+      required: [url, userBaseDn]
+      properties:
+        url:
+          type: string
+          example: ldaps://dc1.example.com
+        startTls:
+          type: boolean
+        allowPlaintext:
+          type: boolean
+          description: Allow ldap:// without StartTLS (passwords in clear text; lab setups only)
+        insecureSkipVerify:
+          type: boolean
+          description: Do not verify the server certificate (discouraged)
+        rootCas:
+          type: string
+          description: PEM bundle trusted instead of the system certificates
+        bindDn:
+          type: string
+          description: Service account; empty searches anonymously
+        userBaseDn:
+          type: string
+        userFilter:
+          type: string
+          description: "Must contain {username}. Default: (&(objectClass=person)(uid={username}))"
+        usernameAttribute:
+          type: string
+        emailAttribute:
+          type: string
+        nameAttribute:
+          type: string
+        groupBaseDn:
+          type: string
+          description: Enables the group search (unless useMemberOf)
+        groupFilter:
+          type: string
+          description: "May contain {dn} and {username}. Default: (&(objectClass=groupOfNames)(member={dn}))"
+        groupNameAttribute:
+          type: string
+        useMemberOf:
+          type: boolean
+          description: Read groups from the memberOf attribute of the user (Active Directory)
+        timeoutSeconds:
+          type: integer
+          minimum: 1
+          maximum: 120
+    IdentityProvider:
+      type: object
+      required: [id, name, kind, enabled, jitProvisioning, sortOrder, secretSet, createdAt, createdBy, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/IdentityProviderKind"
+        enabled:
+          type: boolean
+        jitProvisioning:
+          type: boolean
+          description: Create an account on first sign-in (with `defaultRole`)
+        defaultRole:
+          type: string
+          description: Global role of accounts created on first sign-in
+        sortOrder:
+          type: integer
+        oidc:
+          $ref: "#/components/schemas/OidcConfig"
+        ldap:
+          $ref: "#/components/schemas/LdapConfig"
+        secretSet:
+          type: boolean
+          description: Client secret (OIDC) or bind password (LDAP) is stored
+        callbackUrl:
+          type: string
+          description: Redirect URL to register at an OIDC provider
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+    IdentityProviderRequest:
+      type: object
+      required: [name, kind]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        kind:
+          $ref: "#/components/schemas/IdentityProviderKind"
+        enabled:
+          type: boolean
+          default: true
+        jitProvisioning:
+          type: boolean
+        defaultRole:
+          type: string
+          description: Required with jitProvisioning
+        sortOrder:
+          type: integer
+        oidc:
+          $ref: "#/components/schemas/OidcConfig"
+        ldap:
+          $ref: "#/components/schemas/LdapConfig"
+        secret:
+          type: string
+          description: Client secret (OIDC) or bind password (LDAP); write-only, empty keeps the stored value
+        clearSecret:
+          type: boolean
+          description: Remove the stored secret
+    IdentityProviderTestRequest:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+    IdentityProviderTestResult:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+        error:
+          type: string
+        identity:
+          $ref: "#/components/schemas/ExternalIdentity"
+        bindings:
+          type: array
+          description: Role bindings the group mappings would grant
+          items:
+            $ref: "#/components/schemas/MappedBinding"
+        groups:
+          type: array
+          description: Names of the local groups the group mappings would assign
+          items:
+            type: string
+    ExternalIdentity:
+      type: object
+      required: [externalId, username, groups]
+      properties:
+        externalId:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+        groups:
+          type: array
+          items:
+            type: string
+    MappedBinding:
+      type: object
+      required: [role]
+      properties:
+        role:
+          type: string
+        environmentId:
+          type: string
+        environmentName:
+          type: string
+    GroupMapping:
+      type: object
+      required: [id, externalGroup, ignoreCase]
+      properties:
+        id:
+          type: string
+        externalGroup:
+          type: string
+          description: "Group name or pattern: * any characters, ? one character, \\ escapes"
+        ignoreCase:
+          type: boolean
+        role:
+          type: string
+        environmentId:
+          type: string
+          description: Scope of the role; missing means global
+        environmentName:
+          type: string
+        localGroupId:
+          type: string
+        localGroupName:
+          type: string
+    GroupMappingInput:
+      type: object
+      required: [externalGroup]
+      properties:
+        externalGroup:
+          type: string
+          minLength: 1
+          maxLength: 256
+        ignoreCase:
+          type: boolean
+        role:
+          type: string
+        environmentId:
+          type: string
+        localGroupId:
+          type: string
+    ReplaceGroupMappingsRequest:
+      type: object
+      required: [mappings]
+      properties:
+        mappings:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/GroupMappingInput"
+    AuthSettings:
+      type: object
+      required: [mfaPolicy]
+      properties:
+        mfaPolicy:
+          type: string
+          enum: [off, local, all]
+          description: |
+            Server-wide second-factor requirement in addition to the roles' `requireMfa`:
+            off, local (accounts with password sign-in) or all (every person account, including
+            accounts created through identity providers)
+    UserIdentity:
+      type: object
+      required: [id, providerId, providerName, providerKind, externalId, username, createdAt]
+      properties:
+        id:
+          type: string
+        providerId:
+          type: string
+        providerName:
+          type: string
+        providerKind:
+          $ref: "#/components/schemas/IdentityProviderKind"
+        externalId:
+          type: string
+        username:
+          type: string
+          description: Username last reported by the provider
+        email:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastLoginAt:
+          type: string
+          format: date-time
+    LinkIdentityRequest:
+      type: object
+      required: [providerId, externalId]
+      properties:
+        providerId:
+          type: string
+        externalId:
+          type: string
+          minLength: 1
+          maxLength: 1024
