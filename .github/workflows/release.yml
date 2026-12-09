@@ -194,24 +194,25 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       # Only the release assets: docker/build-push-action also uploads *.dockerbuild build records to the run.
+      # Separate directory: the checkout already has an assets/ folder (brand files).
       - name: Download SBOMs
         uses: actions/download-artifact@v4
         with:
           pattern: sbom-*
-          path: assets
+          path: release-assets
           merge-multiple: true
       - name: Download binaries
         uses: actions/download-artifact@v4
         with:
           name: binaries
-          path: assets
+          path: release-assets
       - name: Create release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           prerelease=""
           case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" assets/* \
+          gh release create "$GITHUB_REF_NAME" release-assets/* \
             --title "CON10ER ${GITHUB_REF_NAME#v}" \
             --notes "Änderungen: siehe [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/CHANGELOG.md). Signaturen prüfen: siehe [docs/release-verifizierung.md](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/docs/release-verifizierung.md)." \
             $prerelease
