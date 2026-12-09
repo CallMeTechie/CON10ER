@@ -2,6 +2,8 @@ package server
 
 import (
 	"context"
+	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -110,6 +112,9 @@ func TestStacks(t *testing.T) {
 	if code := admin.do("POST", "/stacks/"+id+"/plan", nil, &plan); code != 200 || !plan.Valid {
 		t.Fatalf("plan: %d %+v", code, plan)
 	}
+	if plan.Services == nil || len(*plan.Services) != 1 || (*plan.Services)[0].Action != api.StackPlanServiceActionCreate {
+		t.Fatalf("plan services before the first deploy: %+v", plan.Services)
+	}
 	var op api.StackOperation
 	if code := admin.do("POST", "/stacks/"+id+"/deploy", api.DeployRequest{Comment: ptr("first")}, &op); code != 202 {
 		t.Fatalf("deploy: %d", code)
@@ -144,6 +149,41 @@ func TestStacks(t *testing.T) {
 	}
 	if code := admin.do("PUT", "/stacks/"+id+"/draft", api.SaveDraftRequest{Compose: v1, Version: st.Draft.Version}, nil); code != 409 {
 		t.Fatalf("stale save: %d", code)
+	}
+	plan = api.StackPlan{}
+	if code := admin.do("POST", "/stacks/"+id+"/plan", nil, &plan); code != 200 || plan.Services == nil || len(*plan.Services) != 1 ||
+		(*plan.Services)[0].Action != api.StackPlanServiceActionRecreate || !slices.Equal((*plan.Services)[0].Changes, []string{"command"}) {
+		t.Fatalf("plan services after an edit: %d %+v", code, plan.Services)
+	}
+	// Unsaved content can be planned too: the active content changes nothing.
+	plan = api.StackPlan{}
+	if code := admin.do("POST", "/stacks/"+id+"/plan", api.StackContent{Compose: v1, Env: &envText}, &plan); code != 200 ||
+		plan.Services == nil || (*plan.Services)[0].Action != api.StackPlanServiceActionUnchanged || plan.DraftCompose != v1 {
+		t.Fatalf("plan of unsaved content: %d %+v", code, plan.Services)
+	}
+	// Inspect hides secret-looking values; usage covers the running container.
+	cid := st.ServicesDetail[0].Containers[0].Id
+	var raw map[string]any
+	if code := admin.do("GET", "/environments/"+e.envID+"/containers/"+cid+"/inspect", nil, &raw); code != 200 {
+		t.Fatalf("inspect: %d", code)
+	}
+	if b, _ := json.Marshal(raw); strings.Contains(string(b), "geheim-123") || !strings.Contains(string(b), "PASSWORD=") {
+		t.Fatalf("inspect env not masked: %s", b)
+	}
+	var usage []api.ContainerUsage
+	if code := viewer.do("GET", "/environments/"+e.envID+"/container-stats", nil, &usage); code != 200 ||
+		!slices.ContainsFunc(usage, func(u api.ContainerUsage) bool { return u.Id == cid }) {
+		t.Fatalf("container stats: %d %+v", code, usage)
+	}
+	// Recreating one service replaces its container.
+	admin.do("POST", "/stacks/"+id+"/actions/recreate", api.StackActionRequest{Services: &[]string{"app"}}, &op)
+	if o := waitOp(t, admin, id, op); o.Status != api.StackOperationStatusSucceeded || o.Kind != api.StackOperationKindRecreate {
+		t.Fatalf("recreate: %+v log=%s", o, deref(o.Log))
+	}
+	st = api.StackDetail{}
+	admin.do("GET", "/stacks/"+id, nil, &st)
+	if len(st.ServicesDetail) != 1 || st.ServicesDetail[0].Containers[0].Id == cid {
+		t.Fatalf("container not recreated: %+v", st.ServicesDetail)
 	}
 	admin.do("POST", "/stacks/"+id+"/deploy", api.DeployRequest{}, &op)
 	if o := waitOp(t, admin, id, op); o.Status != api.StackOperationStatusSucceeded || *o.Revision != 2 {

@@ -42,7 +42,7 @@ func TestValidate(t *testing.T) {
 	}
 	var priv, port bool
 	for _, is := range v.Issues {
-		if is.Service == "web" && strings.Contains(is.Message, "privileged") && is.Line == 2 {
+		if is.Service == "web" && strings.Contains(is.Message, "privileged") && is.Line == 4 {
 			priv = true
 		}
 		if is.Service == "web" && strings.Contains(is.Message, "8080") {

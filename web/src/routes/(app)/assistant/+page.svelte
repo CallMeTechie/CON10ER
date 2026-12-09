@@ -145,6 +145,17 @@
 		void loadConversation(selected);
 	});
 
+	// Other pages hand over a prepared question via ?prompt=; it is only put into the
+	// input field, never sent without the user.
+	$effect(() => {
+		const prompt = page.url.searchParams.get('prompt');
+		if (!prompt) return;
+		text = prompt.slice(0, 4000);
+		const url = new URL(page.url);
+		url.searchParams.delete('prompt');
+		void goto(url, { replaceState: true, keepFocus: true, noScroll: true }).then(() => input?.focus());
+	});
+
 	// Keep plans, open approvals and the activity fresh; tick the countdowns.
 	$effect(() => {
 		const clock = setInterval(() => (now = Date.now()), 1000);

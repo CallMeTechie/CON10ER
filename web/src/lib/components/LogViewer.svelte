@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowDownToLine, Download, Eraser, Pause, Play, Search } from '@lucide/svelte';
+	import { Download, Eraser, Search, Sparkles } from '@lucide/svelte';
 	import { tick } from 'svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { stripAnsi } from '#lib/ansi.ts';
@@ -7,14 +7,27 @@
 		ansiColorClass,
 		formatLogTime,
 		logStreamUrl,
+		parseLogFilter,
 		parseLogMessage,
 		timestampKey,
+		type LogLevel,
 		type LogLine
 	} from '#lib/logs.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 
-	let { envId, containerId, name }: { envId: string; containerId: string; name: string } = $props();
+	let {
+		envId,
+		containerId,
+		name,
+		assistant = false
+	}: {
+		envId: string;
+		containerId: string;
+		name: string;
+		/** Offer "explain errors with the assistant" (assistant set up and allowed). */
+		assistant?: boolean;
+	} = $props();
 
 	const MAX_LINES = 5000;
 	const MAX_BACKOFF_S = 30;
@@ -101,21 +114,22 @@
 		};
 	});
 
-	function togglePause() {
-		paused = !paused;
-		if (!paused && pending.length) {
-			lines = [...lines, ...pending].slice(-MAX_LINES);
-			pending = [];
-		}
-	}
-
 	function clear() {
 		lines = [];
 		pending = [];
 	}
 
-	const needle = $derived(filter.trim().toLowerCase());
-	const shown = $derived(needle ? lines.filter((l) => l.search.includes(needle)) : lines);
+	const parsed = $derived(parseLogFilter(filter));
+	const filtering = $derived(!!parsed.text || parsed.levels.length > 0);
+	const shown = $derived(
+		filtering
+			? lines.filter(
+					(l) =>
+						(!parsed.levels.length || (l.level && parsed.levels.includes(l.level))) &&
+						(!parsed.text || l.search.includes(parsed.text))
+				)
+			: lines
+	);
 
 	// Keep the newest line in view while following.
 	$effect(() => {
@@ -130,9 +144,20 @@
 		if (!atBottom && follow) follow = false;
 	}
 
+	/**
+	 * "Live folgen": on keeps the newest line in view and shows lines as they
+	 * arrive; off holds new lines back so that the view stays still.
+	 */
 	function toggleFollow() {
 		follow = !follow;
-		if (follow && pane) pane.scrollTop = pane.scrollHeight;
+		paused = !follow;
+		if (follow) {
+			if (pending.length) {
+				lines = [...lines, ...pending].slice(-MAX_LINES);
+				pending = [];
+			}
+			if (pane) pane.scrollTop = pane.scrollHeight;
+		}
 	}
 
 	async function download() {
@@ -163,68 +188,90 @@
 		}
 	}
 
-	const barButton =
-		'inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-semibold whitespace-nowrap';
+	const levelClass: Record<LogLevel, string> = {
+		debug: 'text-term-muted',
+		info: 'text-[#2dd4bf]',
+		warn: 'text-[#fbbf24]',
+		error: 'text-[#f87171]'
+	};
+	const levelLabel: Record<LogLevel, string> = {
+		debug: 'DEBUG',
+		info: 'INFO',
+		warn: 'WARN',
+		error: 'ERROR'
+	};
+	const hasLevels = $derived(lines.some((l) => l.level));
+
+	/** Prompt with the newest error lines, or the newest lines when none are errors. */
+	const explainHref = $derived.by(() => {
+		const errors = lines.filter((l) => l.level === 'error');
+		const pick = (errors.length ? errors : lines).slice(-12);
+		const text = pick
+			.map((l) => {
+				const body = l.segments.map((seg) => seg.text).join('');
+				return `${l.ts ? formatLogTime(l.ts) + ' ' : ''}${l.level ? levelLabel[l.level] + ' ' : ''}${body}`.slice(
+					0,
+					240
+				);
+			})
+			.join('\n');
+		return `/assistant?prompt=${encodeURIComponent(m.ctr_logs_explain_prompt({ name, lines: text }))}`;
+	});
+
+	const iconButton =
+		'grid size-[30px] shrink-0 place-items-center rounded-md border border-nav-line text-term-ink hover:bg-nav-raised disabled:opacity-50';
 </script>
 
 <section
-	class="on-dark flex h-[min(70vh,720px)] min-h-96 flex-col overflow-hidden rounded-(--radius-card) bg-term"
+	class="on-dark flex h-[min(72vh,640px)] min-h-[560px] flex-col overflow-hidden rounded-(--radius-card) bg-term"
 	aria-label={m.logs_region({ name })}
 >
 	<div
-		class="flex flex-wrap items-center gap-2 border-b border-term-line bg-term-bar px-3 py-2.5 text-[13px] text-term-ink"
+		class="flex items-center gap-2.5 border-b border-term-line bg-term-bar px-3 py-2.5 text-[13px] text-term-ink"
 	>
+		<h2 class="font-semibold text-[#f8fafc]">{m.ctr_logs_title()}</h2>
 		<label
-			class="flex h-8 min-w-48 flex-1 items-center gap-2 rounded-md bg-nav-raised px-2.5 text-nav-muted focus-within:outline-2 focus-within:outline-brand-cyan"
+			class="flex h-[30px] min-w-0 flex-1 items-center gap-1.5 rounded-md bg-nav-raised px-2.5 text-nav-muted focus-within:outline-2 focus-within:outline-brand-cyan"
 		>
 			<Search class="size-3.5 shrink-0" aria-hidden="true" />
 			<span class="sr-only">{m.logs_filter_label()}</span>
 			<input
 				type="search"
-				class="min-w-0 flex-1 bg-transparent text-[13px] text-brand-light outline-none placeholder:text-nav-muted"
-				placeholder={m.logs_filter_placeholder()}
+				class="min-w-0 flex-1 bg-transparent text-[13px] text-[#f8fafc] outline-none placeholder:text-nav-muted"
+				placeholder={hasLevels ? m.ctr_logs_filter_placeholder() : m.logs_filter_placeholder()}
 				bind:value={filter}
 			/>
 		</label>
 		<button
 			type="button"
-			class="{barButton} {paused
-				? 'border-status-warning/60 bg-status-warning/15 text-[#fde68a]'
-				: 'border-nav-line text-term-ink hover:bg-nav-raised'}"
-			aria-pressed={paused}
-			onclick={togglePause}
-		>
-			{#if paused}
-				<Play class="size-3.5" aria-hidden="true" />{m.logs_resume()}
-				{#if pending.length}<span class="tabular-nums">({pending.length})</span>{/if}
-			{:else}
-				<Pause class="size-3.5" aria-hidden="true" />{m.logs_pause()}
-			{/if}
-		</button>
-		<button
-			type="button"
-			class="{barButton} {follow
+			class="inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-semibold whitespace-nowrap
+				{follow
 				? 'border-nav-accent-line bg-brand-blue text-white'
 				: 'border-nav-line text-term-ink hover:bg-nav-raised'}"
 			aria-pressed={follow}
 			onclick={toggleFollow}
 		>
-			<ArrowDownToLine class="size-3.5" aria-hidden="true" />{m.logs_follow()}
+			{m.ctr_logs_follow()}
+			{#if pending.length}<span class="tabular-nums">(+{pending.length})</span>{/if}
 		</button>
 		<button
 			type="button"
-			class="{barButton} border-nav-line text-term-ink hover:bg-nav-raised"
+			class={iconButton}
+			title={m.logs_clear()}
+			aria-label={m.logs_clear()}
 			onclick={clear}
 		>
-			<Eraser class="size-3.5" aria-hidden="true" />{m.logs_clear()}
+			<Eraser class="size-3.5" aria-hidden="true" />
 		</button>
 		<button
 			type="button"
-			class="{barButton} border-nav-line text-term-ink hover:bg-nav-raised"
+			class={iconButton}
+			title={m.ctr_logs_download()}
+			aria-label={m.ctr_logs_download()}
 			disabled={downloading}
 			onclick={download}
 		>
-			<Download class="size-3.5" aria-hidden="true" />{m.logs_download()}
+			<Download class="size-3.5" aria-hidden="true" />
 		</button>
 	</div>
 
@@ -232,7 +279,7 @@
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div
 		bind:this={pane}
-		class="flex-1 overflow-auto px-3.5 py-3 font-mono text-[12.5px] leading-[1.7] text-term-ink"
+		class="flex-1 overflow-auto px-3.5 py-3 font-mono text-[12.5px] leading-[1.75] text-term-ink"
 		role="log"
 		aria-label={m.logs_lines_label()}
 		aria-live="off"
@@ -241,16 +288,22 @@
 	>
 		{#each shown as line (line.id)}
 			<div
-				class="-mx-3.5 flex gap-3 px-3.5 whitespace-pre-wrap
-					{line.stream === 'stderr' ? 'bg-status-danger/10 shadow-[inset_2px_0_0_#f87171]' : ''}"
+				class="-mx-3.5 flex gap-2 px-3.5 whitespace-pre-wrap
+					{line.level === 'error'
+					? 'bg-[rgba(239,68,68,0.12)]'
+					: line.stream === 'stderr' && !line.level
+						? 'shadow-[inset_2px_0_0_#f87171]'
+						: ''}"
 			>
 				{#if line.ts}
-					<span class="shrink-0 text-term-muted select-none" title={line.ts}>
+					<span class="shrink-0 text-[#64748b] select-none" title={line.ts}>
 						{formatLogTime(line.ts)}
 					</span>
 				{/if}
-				{#if line.stream === 'stderr'}
-					<span class="shrink-0 text-[#fca5a5] select-none">{m.logs_stderr()}</span>
+				{#if hasLevels}
+					<span class="w-[5ch] shrink-0 select-none {line.level ? levelClass[line.level] : ''}">
+						{line.level ? levelLabel[line.level] : ''}
+					</span>
 				{/if}
 				<span class="min-w-0 break-all">
 					{#each line.segments as seg, i (i)}<span
@@ -272,29 +325,38 @@
 	</div>
 
 	<div
-		class="flex flex-wrap items-center justify-between gap-2 border-t border-term-line px-3.5 py-2 text-xs text-nav-muted"
+		class="flex flex-wrap items-center justify-between gap-2 border-t border-term-line px-3.5 py-2.5 text-xs text-nav-muted"
 	>
 		<span role="status" class="flex items-center gap-2">
 			<span
-				class="size-2 rounded-full {status === 'live'
-					? 'bg-brand-mint'
+				class="size-[7px] rounded-full {status === 'live'
+					? paused
+						? 'bg-status-warning'
+						: 'bg-brand-mint'
 					: status === 'waiting'
 						? 'bg-status-warning'
 						: 'bg-brand-cyan'}"
 				aria-hidden="true"
 			></span>
-			{#if status === 'live'}
-				{paused ? m.logs_status_paused() : m.logs_status_live()}
-			{:else if status === 'waiting'}
+			{#if status === 'waiting'}
 				{m.logs_status_retry({ seconds: retryIn })}
-			{:else}
+			{:else if status === 'connecting'}
 				{m.logs_connecting()}
+			{:else}
+				<span class="tabular-nums">
+					{filtering
+						? m.ctr_logs_footer_filtered({ shown: shown.length, total: lines.length })
+						: m.ctr_logs_footer({ total: lines.length })}
+				</span>
 			{/if}
 		</span>
-		<span class="tabular-nums">
-			{needle
-				? m.logs_count_filtered({ shown: shown.length, total: lines.length })
-				: m.logs_count({ total: lines.length })}
-		</span>
+		{#if assistant && lines.length}
+			<a
+				href={explainHref}
+				class="inline-flex items-center gap-1.5 font-semibold text-[#7dd8f6] hover:text-white"
+			>
+				<Sparkles class="size-3.5" aria-hidden="true" />{m.ctr_logs_explain()}
+			</a>
+		{/if}
 	</div>
 </section>

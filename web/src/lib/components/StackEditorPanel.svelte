@@ -1,17 +1,10 @@
 <script lang="ts">
-	import {
-		CircleAlert,
-		CircleCheck,
-		Save,
-		Search,
-		ShieldCheck,
-		TriangleAlert
-	} from '@lucide/svelte';
+	import { Check, CircleAlert, Sparkles } from '@lucide/svelte';
 	import { untrack } from 'svelte';
 	import CodeEditor from './CodeEditor.svelte';
 	import Notice from './Notice.svelte';
 	import Spinner from './Spinner.svelte';
-	import Tabs, { tabIds, type TabItem } from './Tabs.svelte';
+	import StackPlanSummary from './StackPlanSummary.svelte';
 	import {
 		ApiFailure,
 		api,
@@ -19,30 +12,59 @@
 		errorMessage,
 		type StackDetail,
 		type StackDraft,
+		type StackPlan,
+		type StackRevision,
 		type ValidationResult
 	} from '#lib/api/client.ts';
 	import type { EditorIssue } from '#lib/codemirror.ts';
+	import { FormatError, formatYaml, referencedVariables } from '#lib/compose-outline.ts';
 	import type { StackGit } from '#lib/git.ts';
+	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { formatDateTime, formatRelative, m } from '#lib/i18n.ts';
 
 	let {
 		stack,
+		file,
 		canWrite,
+		canDeploy,
 		visible,
+		busy,
+		reloadKey,
 		dirty = $bindable(false),
+		compose = $bindable(''),
+		env = $bindable(''),
+		plan = $bindable(),
+		validation = $bindable(),
 		onsaved,
 		onshowsecrets,
+		onshowhistory,
+		onrollback,
 		git,
 		onshowgit
 	}: {
 		stack: StackDetail;
+		/** File shown in the editor. */
+		file: 'compose' | 'env';
 		canWrite: boolean;
+		canDeploy: boolean;
 		/** The panel stays mounted while hidden, so undo history and cursor survive tab changes. */
 		visible: boolean;
+		/** An operation runs for the stack. */
+		busy: boolean;
+		/** Changes after operations, to reload the revisions. */
+		reloadKey: number;
 		dirty?: boolean;
+		/** Current editor contents. */
+		compose?: string;
+		env?: string;
+		/** Prediction of the deploy for the current contents. */
+		plan?: StackPlan;
+		validation?: ValidationResult;
 		onsaved: (draft: StackDraft) => void;
 		onshowsecrets: () => void;
+		onshowhistory: () => void;
+		onrollback: (revision: StackRevision) => void;
 		/** Git source of the stack, if connected. */
 		git?: StackGit | null;
 		onshowgit?: () => void;
@@ -58,21 +80,25 @@
 			version: stack.draft.version
 		}))
 	);
-	let compose = $state(untrack(() => stack.draft.compose));
-	let env = $state(untrack(() => stack.draft.env));
-	let file = $state<'compose' | 'env'>('compose');
+	compose = untrack(() => stack.draft.compose);
+	env = untrack(() => stack.draft.env);
 	let saving = $state(false);
 	let conflict = $state('');
 	let saveFailure = $state('');
 	let remoteChanged = $state(false);
 
-	let validation = $state<ValidationResult | undefined>();
 	let validating = $state(false);
 	let validationFailure = $state('');
 	/** The shown result belongs to an older text; a new check is scheduled. */
 	let stale = $state(false);
 	let validateSeq = 0;
 	let validateTimer: ReturnType<typeof setTimeout> | undefined;
+
+	let planning = $state(false);
+	let planFailure = $state('');
+	let planSeq = 0;
+
+	let cursor = $state({ line: 1, column: 1 });
 
 	let composeEditor: CodeEditor | undefined = $state();
 	let envEditor: CodeEditor | undefined = $state();
@@ -102,8 +128,10 @@
 		});
 	});
 
-	export async function save(force = false) {
-		if (!canWrite || saving || (!dirty && !force)) return;
+	/** Saves the editor contents; true if they are saved afterwards. */
+	export async function save(force = false): Promise<boolean> {
+		if (!canWrite || saving) return false;
+		if (!dirty && !force) return true;
 		saving = true;
 		saveFailure = '';
 		const content = { compose, env };
@@ -119,15 +147,40 @@
 			remoteChanged = false;
 			toasts.success(m.editor_saved({ version: draft.version }));
 			onsaved(draft);
+			return compose === content.compose && env === content.env;
 		} catch (err) {
 			if (err instanceof ApiFailure && err.code === 'draft_conflict') {
 				conflict = err.message;
 			} else {
 				saveFailure = errorMessage(err);
 			}
+			return false;
 		} finally {
 			saving = false;
 		}
+	}
+
+	/** Drops unsaved changes and shows the saved draft again. */
+	export function discard() {
+		loadDraft({ compose: base.compose, env: base.env, version: base.version });
+	}
+
+	/** Re-indents compose.yaml (keeps comments; undoable). */
+	export function format() {
+		try {
+			const out = formatYaml(compose);
+			if (out !== compose) composeEditor?.replaceDoc(out);
+		} catch (err) {
+			toasts.error(
+				m.stk_format_failed(),
+				err instanceof FormatError ? err.message : errorMessage(err)
+			);
+		}
+	}
+
+	/** Validates and predicts the deploy now. */
+	export function check() {
+		void validate();
 	}
 
 	/** Discard local changes and load what the server has now. */
@@ -153,14 +206,13 @@
 	}
 
 	function scheduleValidate(delay = 800) {
-		if (!canWrite) return;
 		clearTimeout(validateTimer);
 		validateTimer = setTimeout(() => void validate(), delay);
 	}
 
 	async function validate() {
-		if (!canWrite || !compose.trim()) return;
 		clearTimeout(validateTimer);
+		if (!compose.trim()) return;
 		const seq = ++validateSeq;
 		validating = true;
 		const checked = { compose, env };
@@ -168,7 +220,7 @@
 			const result = await call(
 				api.POST('/stacks/{stackId}/validate', {
 					params: { path: { stackId } },
-					body: { compose, env }
+					body: checked
 				})
 			);
 			if (seq !== validateSeq) return;
@@ -179,10 +231,31 @@
 				.filter((i) => i.line != null)
 				.map((i) => ({ line: i.line!, severity: i.severity, message: i.message }));
 			composeEditor?.setIssues(issues);
+			if (result.valid) void predict(checked);
+			else plan = undefined;
 		} catch (err) {
 			if (seq === validateSeq) validationFailure = errorMessage(err);
 		} finally {
 			if (seq === validateSeq) validating = false;
+		}
+	}
+
+	/** Dry run of the given contents (needs the deploy permission). */
+	async function predict(content: { compose: string; env: string }) {
+		if (!canDeploy) return;
+		const seq = ++planSeq;
+		planning = true;
+		try {
+			const result = await call(
+				api.POST('/stacks/{stackId}/plan', { params: { path: { stackId } }, body: content })
+			);
+			if (seq !== planSeq) return;
+			plan = result;
+			planFailure = '';
+		} catch (err) {
+			if (seq === planSeq) planFailure = errorMessage(err);
+		} finally {
+			if (seq === planSeq) planning = false;
 		}
 	}
 
@@ -210,7 +283,6 @@
 	}
 
 	function jumpTo(line: number) {
-		file = 'compose';
 		// Wait until the compose editor is visible before moving the cursor there.
 		requestAnimationFrame(() => composeEditor?.gotoLine(line));
 	}
@@ -223,19 +295,82 @@
 		}
 	}
 
-	const fileTabs: TabItem[] = $derived([
-		{ id: 'compose', label: 'compose.yaml' },
-		{ id: 'env', label: '.env' }
-	]);
+	// Revisions and the content of the active one (baseline of the change marks).
+	let revisions = $state<StackRevision[] | undefined>();
+	let revisionsFailure = $state('');
+	let baselineRev: number | undefined;
 
-	const composeIds = tabIds('file', 'compose');
-	const envIds = tabIds('file', 'env');
+	$effect(() => {
+		void reloadKey;
+		const active = stack.activeRevision;
+		const id = stackId;
+		untrack(() => void loadRevisions(id, active));
+	});
 
-	const errors = $derived(validation?.issues.filter((i) => i.severity === 'error').length ?? 0);
-	const warnings = $derived(validation?.issues.filter((i) => i.severity === 'warning').length ?? 0);
+	async function loadRevisions(id: string, active: number | null | undefined) {
+		try {
+			revisions = await call(
+				api.GET('/stacks/{stackId}/revisions', { params: { path: { stackId: id } } })
+			);
+			revisionsFailure = '';
+		} catch (err) {
+			revisionsFailure = errorMessage(err);
+		}
+		if (active == null) {
+			baselineRev = undefined;
+			composeEditor?.setBaseline(undefined);
+			envEditor?.setBaseline(undefined);
+			return;
+		}
+		if (baselineRev === active) return;
+		try {
+			const r = await call(
+				api.GET('/stacks/{stackId}/revisions/{revision}', {
+					params: { path: { stackId: id, revision: active } }
+				})
+			);
+			baselineRev = active;
+			composeEditor?.setBaseline(r.compose ?? '');
+			envEditor?.setBaseline(r.env ?? '');
+		} catch {
+			// Without the baseline the editor simply shows no change marks.
+		}
+	}
+
+	// Assistant: only offered when it is switched on and set up for chats.
+	let assistantReady = $state(false);
+	$effect(() => {
+		if (!session.can('assistant:use')) return;
+		call(api.GET('/assistant/status'))
+			.then((st) => (assistantReady = st.enabled && st.chatConfigured))
+			.catch(() => (assistantReady = false));
+	});
+	const assistantHref = $derived(
+		`/assistant?prompt=${encodeURIComponent(m.stk_assistant_prompt({ name: stack.name }))}`
+	);
+
+	const errors = $derived(validation?.issues.filter((i) => i.severity === 'error') ?? []);
+	const warnings = $derived(
+		validation?.issues.filter((i) => i.severity === 'warning' && i.service) ?? []
+	);
+	const variables = $derived(referencedVariables(compose));
+	const missing = $derived(validation?.missingVariables ?? []);
+
+	/** "privileged: true gibt …" → code part and the rest. */
+	function splitMessage(msg: string): [string, string] {
+		const match = /^([a-z_]+: \S+) (.*)$/.exec(msg);
+		return match ? [match[1] ?? '', match[2] ?? ''] : ['', msg];
+	}
+
+	const shownRevisions = $derived((revisions ?? []).slice(0, 4));
+	const fileName = $derived(file === 'compose' ? 'compose.yaml' : '.env');
 </script>
 
 <svelte:window onkeydown={onWindowKeydown} />
+
+{#snippet dot(color: string)}
+	<span class="mt-[5px] size-2 shrink-0 rounded-full {color}" aria-hidden="true"></span>
+{/snippet}
 
 <div class="flex flex-col gap-4">
 	{#if !canWrite}
@@ -284,178 +419,248 @@
 		<Notice kind="error" title={m.editor_save_failed()}>{saveFailure}</Notice>
 	{/if}
 
-	<div class="flex flex-wrap items-center gap-2">
-		<div class="min-w-60 flex-1">
-			<Tabs items={fileTabs} bind:value={file} prefix="file" label={m.editor_files()} />
-		</div>
-		<span class="text-[13px] text-ink-muted" role="status">
-			{#if dirty}
-				<span class="inline-flex items-center gap-1.5 font-semibold text-warning-ink">
-					<span class="size-2 rounded-full bg-status-warning" aria-hidden="true"></span>
-					{m.editor_unsaved()}
-				</span>
-			{:else}
-				<span title={formatDateTime(stack.draft.updatedAt)}>
-					{m.editor_saved_state({
-						version: base.version,
-						when: formatRelative(stack.draft.updatedAt),
-						user: stack.draft.updatedBy ?? '–'
-					})}
-				</span>
-			{/if}
-		</span>
-		<button
-			type="button"
-			class="btn btn-ghost btn-sm"
-			onclick={() => (file === 'compose' ? composeEditor : envEditor)?.openSearch()}
+	<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1.75fr)_minmax(300px,1fr)]">
+		<section
+			class="card flex min-w-0 flex-col overflow-hidden"
+			aria-label={m.stk_editor_region({ file: fileName })}
 		>
-			<Search class="size-3.5" aria-hidden="true" />{m.editor_search()}
-		</button>
-		{#if canWrite}
-			<button
-				type="button"
-				class="btn btn-secondary btn-sm"
-				disabled={validating}
-				onclick={validate}
-			>
-				<ShieldCheck class="size-3.5" aria-hidden="true" />{m.editor_validate()}
-			</button>
-			<button
-				type="button"
-				class="btn btn-primary btn-sm"
-				disabled={!dirty || saving}
-				onclick={() => save()}
-				aria-keyshortcuts="Control+S Meta+S"
-			>
-				<Save class="size-3.5" aria-hidden="true" />{m.common_save()}
-			</button>
-		{/if}
-	</div>
-
-	<div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
-		<div class="flex min-w-0 flex-col gap-2">
 			<div
-				id={composeIds.panel}
-				role="tabpanel"
-				aria-labelledby={composeIds.tab}
-				class={file === 'compose' ? '' : 'hidden'}
+				class="flex flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-line px-3.5 py-2.5 text-[13px] text-ink-muted"
 			>
+				<span class="font-mono font-medium text-ink">{fileName}</span>
+				<span class="inline-flex items-center gap-1.5 font-semibold" role="status">
+					{#if validating && !validation}
+						<Spinner />{m.stk_checking()}
+					{:else if validationFailure}
+						<CircleAlert class="size-3.5 text-danger-ink" aria-hidden="true" />
+						<span class="text-danger-ink">{m.stk_check_failed()}</span>
+					{:else if validation && !validation.valid}
+						<CircleAlert class="size-3.5 text-danger-ink" aria-hidden="true" />
+						<span class="text-danger-ink">
+							{errors[0]?.line != null
+								? m.stk_invalid_line({ line: errors[0].line })
+								: m.editor_invalid()}
+						</span>
+					{:else if validation}
+						<Check class="size-3.5 text-success-ink" strokeWidth={2.4} aria-hidden="true" />
+						<span class="text-success-ink">{m.stk_valid_spec()}</span>
+						{#if stale || validating}<span class="sr-only">{m.editor_validation_stale()}</span>{/if}
+					{/if}
+				</span>
+				<span class="flex-1"></span>
+				{#if file === 'compose' && canWrite}
+					<button
+						type="button"
+						class="h-7 rounded-md border border-line bg-card px-2.5 text-xs font-medium text-ink hover:bg-line-soft"
+						onclick={format}
+					>
+						{m.stk_format()}
+					</button>
+				{/if}
+				{#if assistantReady}
+					<a
+						href={assistantHref}
+						class="inline-flex h-7 items-center gap-1.5 rounded-md border border-[#a5e3f8] bg-chip-info px-2.5 text-xs font-semibold text-ink hover:bg-[#d6f1fb]"
+					>
+						<Sparkles
+							class="size-3.5 text-brand-blue"
+							aria-hidden="true"
+						/>{m.stk_assistant_suggest()}
+					</a>
+				{/if}
+			</div>
+			<div class={file === 'compose' ? '' : 'hidden'}>
 				<CodeEditor
 					bind:this={composeEditor}
 					doc={compose}
 					language="yaml"
 					readOnly={!canWrite}
 					label={m.editor_compose_label()}
+					frameless
 					onchange={onComposeChange}
 					onsave={() => save()}
+					oncheck={check}
+					oncursor={(line, column) => (cursor = { line, column })}
 				/>
 			</div>
-			<div
-				id={envIds.panel}
-				role="tabpanel"
-				aria-labelledby={envIds.tab}
-				class={file === 'env' ? '' : 'hidden'}
-			>
+			<div class={file === 'env' ? '' : 'hidden'}>
 				<CodeEditor
 					bind:this={envEditor}
 					doc={env}
 					language="text"
 					readOnly={!canWrite}
 					label={m.editor_env_label()}
+					frameless
 					onchange={onEnvChange}
 					onsave={() => save()}
+					oncheck={check}
+					oncursor={(line, column) => (cursor = { line, column })}
 				/>
-				<p class="mt-2 text-xs text-ink-faint">{m.editor_env_hint()}</p>
 			</div>
-			<p class="text-xs text-ink-faint">{m.editor_keyboard_hint()}</p>
-		</div>
-
-		<section class="card flex flex-col self-start" aria-labelledby="validation-heading">
-			<div class="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
-				<h2 id="validation-heading" class="font-semibold">{m.editor_validation()}</h2>
-				{#if validating}<Spinner />{/if}
-			</div>
-			<div class="flex flex-col gap-3 px-4 py-3 text-sm" aria-live="polite">
-				{#if !canWrite}
-					<p class="text-ink-muted">{m.editor_validation_needs_write()}</p>
-				{:else if validationFailure}
-					<p class="text-danger-ink">{validationFailure}</p>
-				{:else if !validation}
-					<p class="text-ink-muted">{m.editor_validation_pending()}</p>
-				{:else}
-					{#if stale}
-						<p class="text-xs text-ink-faint">{m.editor_validation_stale()}</p>
-					{/if}
-					<p class="flex items-center gap-2 font-medium">
-						{#if validation.valid}
-							<CircleCheck class="size-4 text-success-ink" aria-hidden="true" />
-							{m.editor_valid({ services: validation.services.length })}
-						{:else}
-							<CircleAlert class="size-4 text-danger-ink" aria-hidden="true" />
-							{m.editor_invalid()}
-						{/if}
-					</p>
-					{#if errors || warnings}
-						<p class="text-xs text-ink-muted">
-							{m.editor_issue_counts({ errors, warnings })}
-						</p>
-					{/if}
-					{#if validation.issues.length}
-						<ul class="flex flex-col gap-1.5">
-							{#each validation.issues as issue, i (i)}
-								<li>
-									<button
-										type="button"
-										class="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-line-soft disabled:cursor-default disabled:hover:bg-transparent"
-										disabled={issue.line == null}
-										onclick={() => issue.line != null && jumpTo(issue.line)}
-									>
-										{#if issue.severity === 'error'}
-											<CircleAlert
-												class="mt-0.5 size-4 shrink-0 text-danger-ink"
-												aria-hidden="true"
-											/>
-											<span class="sr-only">{m.editor_severity_error()}:</span>
-										{:else}
-											<TriangleAlert
-												class="mt-0.5 size-4 shrink-0 text-warning-ink"
-												aria-hidden="true"
-											/>
-											<span class="sr-only">{m.editor_severity_warning()}:</span>
-										{/if}
-										<span class="min-w-0 flex-1">
-											<span class="block break-words">{issue.message}</span>
-											<span class="block text-xs text-ink-faint">
-												{#if issue.service}{m.editor_issue_service({ service: issue.service })}{/if}
-												{#if issue.service && issue.line != null}
-													·
-												{/if}
-												{#if issue.line != null}{m.editor_issue_line({ line: issue.line })}{/if}
-											</span>
-										</span>
-									</button>
-								</li>
-							{/each}
-						</ul>
-					{/if}
-					{#if validation.missingVariables?.length}
-						<div class="rounded-md border border-status-warning/50 bg-chip-warn px-3 py-2">
-							<p class="font-medium">{m.editor_missing_vars()}</p>
-							<p class="mt-1 font-mono text-xs break-all">
-								{validation.missingVariables.join(', ')}
-							</p>
-							<p class="mt-1.5 text-xs text-ink-muted">{m.editor_missing_vars_hint()}</p>
-							<button
-								type="button"
-								class="mt-2 text-xs font-semibold text-brand-blue underline"
-								onclick={onshowsecrets}
-							>
-								{m.editor_to_secrets()}
-							</button>
-						</div>
-					{/if}
-				{/if}
+			<div
+				class="flex flex-wrap gap-x-[18px] gap-y-1 border-t border-line px-3.5 py-2 text-xs text-ink-faint"
+			>
+				<span>{m.stk_cursor({ line: cursor.line, column: cursor.column })}</span>
+				<span>{file === 'compose' ? m.stk_file_yaml() : m.stk_file_env()}</span>
+				<span class="ml-auto" title={m.editor_keyboard_hint()}>{m.stk_shortcuts()}</span>
 			</div>
 		</section>
+
+		<aside class="flex min-w-0 flex-col gap-4">
+			<section class="card flex flex-col gap-3 p-[18px]" aria-labelledby="stk-check-h">
+				<div class="flex items-center justify-between gap-2">
+					<h2 id="stk-check-h" class="font-display text-base font-bold">
+						{m.editor_validation()}
+					</h2>
+					{#if validating}<Spinner />{/if}
+				</div>
+				<div class="flex flex-col gap-3 text-[13px] leading-normal" aria-live="polite">
+					{#if validationFailure}
+						<p class="text-danger-ink">{validationFailure}</p>
+					{:else if !validation}
+						<p class="text-ink-muted">{m.editor_validation_pending()}</p>
+					{:else}
+						{#if validation.valid}
+							<div class="flex items-start gap-2.5">
+								{@render dot('bg-dot-ok')}<span>{m.stk_check_valid()}</span>
+							</div>
+						{/if}
+						{#each errors as issue, i (i)}
+							<button
+								type="button"
+								class="flex items-start gap-2.5 rounded-lg border border-status-danger/40 bg-chip-error p-2.5 text-left disabled:cursor-default"
+								disabled={issue.line == null}
+								onclick={() => issue.line != null && jumpTo(issue.line)}
+							>
+								{@render dot('bg-status-danger')}
+								<span class="min-w-0 break-words">
+									<span class="sr-only">{m.editor_severity_error()}:</span>
+									{#if issue.line != null}<b>{m.stk_line({ line: issue.line })}</b>{/if}
+									{issue.message}
+								</span>
+							</button>
+						{/each}
+						{#if variables.length}
+							{#if missing.length === 0}
+								<div class="flex items-start gap-2.5">
+									{@render dot('bg-dot-ok')}
+									<span class="min-w-0 break-words">
+										{m.stk_check_vars_set({ names: variables.join(', ') })}
+									</span>
+								</div>
+							{:else}
+								<div class="flex items-start gap-2.5">
+									{@render dot('bg-status-warning')}
+									<span class="min-w-0 break-words">
+										{m.stk_check_vars_missing({ names: missing.join(', ') })}
+										<button
+											type="button"
+											class="ml-1 font-semibold text-brand-blue hover:underline"
+											onclick={onshowsecrets}
+										>
+											{m.editor_to_secrets()}
+										</button>
+									</span>
+								</div>
+							{/if}
+						{/if}
+						{#each warnings as issue, i (i)}
+							{@const [code, rest] = splitMessage(issue.message)}
+							<button
+								type="button"
+								class="flex items-start gap-2.5 rounded-lg border border-[#f6ddb0] bg-[#fffaf0] p-2.5 text-left hover:border-status-warning disabled:cursor-default"
+								disabled={issue.line == null}
+								onclick={() => issue.line != null && jumpTo(issue.line)}
+							>
+								{@render dot('bg-status-warning')}
+								<span class="min-w-0 break-words">
+									<span class="sr-only">{m.editor_severity_warning()}:</span>
+									{#if issue.line != null}<b>{m.stk_line({ line: issue.line })}</b>{/if}
+									{#if code}<code class="font-mono">{code}</code>{/if}
+									{rest}
+									<span class="text-ink-muted">
+										({m.editor_issue_service({ service: issue.service ?? '' })})
+									</span>
+								</span>
+							</button>
+						{/each}
+						{#if validation.valid && warnings.length === 0}
+							<div class="flex items-start gap-2.5">
+								{@render dot('bg-dot-ok')}<span>{m.stk_check_no_warnings()}</span>
+							</div>
+						{/if}
+					{/if}
+				</div>
+			</section>
+
+			<section class="card flex flex-col gap-2.5 p-[18px]" aria-labelledby="stk-plan-h">
+				<div class="flex items-center justify-between gap-2">
+					<h2 id="stk-plan-h" class="font-display text-base font-bold">{m.stk_plan_title()}</h2>
+					{#if planning}<Spinner />{/if}
+				</div>
+				<div class="flex flex-col gap-2.5" aria-live="polite">
+					{#if !canDeploy}
+						<p class="text-[13px] text-ink-muted">{m.stk_plan_needs_deploy()}</p>
+					{:else if planFailure}
+						<p class="text-[13px] text-danger-ink">{m.stk_plan_failed({ error: planFailure })}</p>
+					{:else if validation && !validation.valid}
+						<p class="text-[13px] text-ink-muted">{m.stk_plan_invalid()}</p>
+					{:else if plan}
+						<StackPlanSummary {plan} activeRevision={stack.activeRevision} />
+					{:else}
+						<p class="text-[13px] text-ink-muted">
+							{planning ? m.stk_plan_running() : m.stk_plan_pending()}
+						</p>
+					{/if}
+				</div>
+			</section>
+
+			<section class="card flex flex-col gap-2.5 p-[18px]" aria-labelledby="stk-rev-h">
+				<div class="flex items-center justify-between gap-2">
+					<h2 id="stk-rev-h" class="font-display text-base font-bold">{m.stk_revisions()}</h2>
+					{#if (revisions?.length ?? 0) > shownRevisions.length}
+						<button
+							type="button"
+							class="text-[13px] font-semibold text-brand-blue hover:underline"
+							onclick={onshowhistory}
+						>
+							{m.stk_revisions_all({ count: revisions?.length ?? 0 })}
+						</button>
+					{/if}
+				</div>
+				{#if revisionsFailure}
+					<p class="text-[13px] text-danger-ink">{revisionsFailure}</p>
+				{:else if !revisions}
+					<Spinner />
+				{:else if revisions.length === 0}
+					<p class="text-[13px] text-ink-muted">{m.stk_revisions_none()}</p>
+				{:else}
+					<ul class="flex flex-col gap-2.5">
+						{#each shownRevisions as r (r.revision)}
+							<li class="flex items-baseline justify-between gap-3 text-[13px]">
+								<span class="shrink-0 {r.active ? 'font-semibold' : ''}" title={r.comment}>
+									{r.active ? `#${r.revision} · ${m.stk_revision_active()}` : `#${r.revision}`}
+								</span>
+								<span class="min-w-0 text-right text-ink-muted">
+									<span title={formatDateTime(r.createdAt)}>
+										{r.createdBy} · {formatRelative(r.createdAt)}
+									</span>
+									{#if !r.active && canDeploy}
+										<button
+											type="button"
+											class="ml-1 font-semibold text-brand-blue hover:underline disabled:opacity-50"
+											disabled={busy}
+											onclick={() => onrollback(r)}
+										>
+											{m.stk_rollback()}
+										</button>
+									{/if}
+								</span>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</section>
+		</aside>
 	</div>
 </div>

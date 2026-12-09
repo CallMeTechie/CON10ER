@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -278,6 +279,11 @@ func (h *handlers) stackDetail(ctx context.Context, s store.Stack) (api.StackDet
 		ServicesDetail: make([]api.StackService, 0, len(names)), SecretNames: secrets,
 		Busy: ptr(h.ops.get(s.ID) != nil),
 	}
+	if _, err := h.opts.Store.GetStackGit(ctx, s.ID); err == nil {
+		det.GitConnected = true
+	} else if !isStoreNotFound(err) {
+		return api.StackDetail{}, err
+	}
 	if s.ActiveRevision != nil {
 		if r, err := h.opts.Store.GetStackRevision(ctx, s.ID, *s.ActiveRevision); err == nil {
 			det.Draft.DiffersFromActive = ptr(r.Compose != s.DraftCompose || r.Env != s.DraftEnv)
@@ -467,6 +473,13 @@ func (h *handlers) PlanStack(ctx context.Context, req api.PlanStackRequestObject
 	if err != nil {
 		return nil, err
 	}
+	if req.Body != nil {
+		env := deref(req.Body.Env)
+		if err := checkStackContent(req.Body.Compose, env); err != nil {
+			return nil, err
+		}
+		s.DraftCompose, s.DraftEnv = req.Body.Compose, env
+	}
 	out := api.StackPlan{DraftCompose: s.DraftCompose, DraftEnv: ptr(s.DraftEnv)}
 	if s.ActiveRevision != nil {
 		if r, err := h.opts.Store.GetStackRevision(ctx, s.ID, *s.ActiveRevision); err == nil {
@@ -483,7 +496,40 @@ func (h *handlers) PlanStack(ctx context.Context, req api.PlanStackRequestObject
 	if err != nil && out.Output == "" {
 		out.Output = err.Error()
 	}
+	if services := h.planServices(ctx, s, sec, out); services != nil {
+		out.Services = &services
+	}
 	return api.PlanStack200JSONResponse(out), nil
+}
+
+// planServices explains the dry run per service. It returns nil if the draft
+// cannot be read (the dry run output then shows why).
+func (h *handlers) planServices(ctx context.Context, s store.Stack, sec map[string]string, plan api.StackPlan) []api.StackPlanService {
+	draft, err := h.opts.Compose.Services(ctx, compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec})
+	if err != nil {
+		return nil
+	}
+	var active map[string]json.RawMessage
+	if plan.ActiveCompose != "" {
+		active, _ = h.opts.Compose.Services(ctx, compose.Project{Name: s.Name, Compose: plan.ActiveCompose, Env: deref(plan.ActiveEnv), Secrets: sec})
+	}
+	known := map[string]string{}
+	if cs, err := h.projectContainers(ctx, s.EnvironmentID, s.Name); err == nil {
+		for _, c := range cs {
+			known[docker.ContainerName(c.Names)] = c.Labels[composeServiceLabel]
+		}
+	}
+	plans := compose.PlanServices(s.Name, plan.Output, known, active, draft)
+	out := make([]api.StackPlanService, 0, len(plans))
+	for _, p := range plans {
+		ps := api.StackPlanService{Name: p.Name, Action: api.StackPlanServiceAction(p.Action), Changes: p.Changes,
+			ImageFrom: nonEmpty(p.ImageFrom), ImageTo: nonEmpty(p.ImageTo)}
+		if len(p.DependsOn) > 0 {
+			ps.DependsOn = &p.DependsOn
+		}
+		out = append(out, ps)
+	}
+	return out
 }
 
 // startOperation runs fn in the background and records the result. The
@@ -670,12 +716,12 @@ func (h *handlers) StackAction(ctx context.Context, req api.StackActionRequestOb
 		return nil, err
 	}
 	var services []string
-	volumes := false
+	volumes, pull := false, false
 	if req.Body != nil {
 		if req.Body.Services != nil {
 			services = *req.Body.Services
 		}
-		volumes = deref(req.Body.Volumes)
+		volumes, pull = deref(req.Body.Volumes), deref(req.Body.Pull)
 	}
 	for _, svc := range services {
 		if !compose.ValidName(svc) && !compose.ValidSecretName(svc) {
@@ -692,6 +738,14 @@ func (h *handlers) StackAction(ctx context.Context, req api.StackActionRequestOb
 		services = nil
 	case api.StackActionStop, api.StackActionStart, api.StackActionRestart, api.StackActionPull:
 		args = []string{string(req.Action)}
+	case api.StackActionRecreate:
+		if s.ActiveRevision == nil {
+			return nil, errStatus(http.StatusConflict, "not_deployed", "Der Stack wurde noch nicht deployt")
+		}
+		args = []string{"up", "-d", "--force-recreate", "--no-deps"}
+		if pull {
+			args = append(args, "--pull", "always")
+		}
 	default:
 		return nil, badRequest("Unbekannte Aktion")
 	}

@@ -2,11 +2,14 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
+	"math"
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/moby/moby/api/pkg/stdcopy"
@@ -182,6 +185,9 @@ func toDetail(in container.InspectResponse) api.ContainerDetail {
 		}
 		if st.Health != nil && st.Health.Status != "" {
 			d.Health = api.ContainerHealth(st.Health.Status)
+			if n := len(st.Health.Log); n > 0 && st.Health.Log[n-1] != nil && !st.Health.Log[n-1].End.IsZero() {
+				d.HealthCheckedAt = ptr(st.Health.Log[n-1].End.UTC())
+			}
 		}
 		d.Status = string(st.Status)
 	}
@@ -423,4 +429,102 @@ func safeFilename(s string) string {
 		}
 		return '_'
 	}, s)
+}
+
+// InspectContainer returns Docker's inspect data. Values of environment
+// variables that look secret are hidden, as in GetContainer.
+func (h *handlers) InspectContainer(ctx context.Context, req api.InspectContainerRequestObject) (api.InspectContainerResponseObject, error) {
+	if _, err := requireEnv(ctx, auth.PermContainerRead, req.EnvId); err != nil {
+		return nil, err
+	}
+	c, _, err := h.engine(ctx, req.EnvId)
+	if err != nil {
+		return nil, err
+	}
+	res, err := c.ContainerInspect(ctx, req.ContainerId, client.ContainerInspectOptions{})
+	if err != nil {
+		return nil, dockerError(err)
+	}
+	var out map[string]any
+	if err := json.Unmarshal(res.Raw, &out); err != nil {
+		return nil, err
+	}
+	maskInspectEnv(out)
+	return api.InspectContainer200JSONResponse(out), nil
+}
+
+// maskInspectEnv hides secret-looking values in Config.Env ("NAME=value").
+func maskInspectEnv(raw map[string]any) {
+	cfg, _ := raw["Config"].(map[string]any)
+	if cfg == nil {
+		return
+	}
+	env, _ := cfg["Env"].([]any)
+	for i, v := range env {
+		kv, ok := v.(string)
+		if !ok {
+			continue
+		}
+		if name, _ := docker.SplitEnv(kv); docker.LooksSecret(name) {
+			env[i] = name + "=" + maskedValue
+		}
+	}
+}
+
+// maskedValue replaces hidden values in raw data.
+const maskedValue = "••••"
+
+// statsConcurrency bounds parallel stats requests per host.
+const statsConcurrency = 8
+
+// ListContainerStats samples CPU and memory of all running containers. Docker
+// needs about a second per sample (it measures CPU over an interval), so the
+// containers are sampled in parallel.
+func (h *handlers) ListContainerStats(ctx context.Context, req api.ListContainerStatsRequestObject) (api.ListContainerStatsResponseObject, error) {
+	if _, err := requireEnv(ctx, auth.PermContainerRead, req.EnvId); err != nil {
+		return nil, err
+	}
+	c, _, err := h.engine(ctx, req.EnvId)
+	if err != nil {
+		return nil, err
+	}
+	res, err := c.ContainerList(ctx, client.ContainerListOptions{})
+	if err != nil {
+		return nil, dockerError(err)
+	}
+	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	out := make([]api.ContainerUsage, len(res.Items))
+	ok := make([]bool, len(res.Items))
+	sem := make(chan struct{}, statsConcurrency)
+	var wg sync.WaitGroup
+	for i, item := range res.Items {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			sr, err := c.ContainerStats(ctx, item.ID, client.ContainerStatsOptions{IncludePreviousSample: true})
+			if err != nil {
+				return
+			}
+			defer func() { _ = sr.Body.Close() }()
+			var st container.StatsResponse
+			if err := json.NewDecoder(sr.Body).Decode(&st); err != nil {
+				return
+			}
+			cs := toContainerStats(&st)
+			out[i] = api.ContainerUsage{Id: item.ID, CpuPercent: float32(cs.CPUPercent),
+				MemoryUsedBytes: int64(min(cs.MemoryUsed, math.MaxInt64)), MemoryLimitBytes: int64(min(cs.MemoryLimit, math.MaxInt64))}
+			ok[i] = true
+		}()
+	}
+	wg.Wait()
+	list := make(api.ListContainerStats200JSONResponse, 0, len(out))
+	for i, u := range out {
+		if ok[i] {
+			list = append(list, u)
+		}
+	}
+	return list, nil
 }

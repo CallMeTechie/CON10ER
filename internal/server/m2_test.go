@@ -109,6 +109,7 @@ func TestTerminalAndStats(t *testing.T) {
 	send(terminalInput{Type: "resize", Cols: 120, Rows: 40})
 	send(terminalInput{Type: "input", Data: "echo hello-$((6*7))\n"})
 	var out strings.Builder
+	var hello terminalHello
 	for !strings.Contains(out.String(), "hello-42") {
 		typ, data, err := ws.Read(ctx)
 		if err != nil {
@@ -116,7 +117,12 @@ func TestTerminalAndStats(t *testing.T) {
 		}
 		if typ == websocket.MessageBinary {
 			out.Write(data)
+		} else if hello.Type == "" {
+			_ = json.Unmarshal(data, &hello)
 		}
+	}
+	if hello.Type != "session" || hello.ID == "" || !hello.Recording {
+		t.Fatalf("hello: %+v", hello)
 	}
 	send(terminalInput{Type: "input", Data: "exit 3\n"})
 	for {

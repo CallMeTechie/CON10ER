@@ -13,10 +13,22 @@ import { basicSetup } from 'codemirror';
 import { indentWithTab } from '@codemirror/commands';
 import { json } from '@codemirror/lang-json';
 import { yaml } from '@codemirror/lang-yaml';
+import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { lintGutter, setDiagnostics, type Diagnostic } from '@codemirror/lint';
 import { openSearchPanel } from '@codemirror/search';
-import { Compartment, EditorSelection, EditorState, type Extension } from '@codemirror/state';
-import { EditorView, keymap } from '@codemirror/view';
+import {
+	Compartment,
+	EditorSelection,
+	EditorState,
+	RangeSetBuilder,
+	StateEffect,
+	StateField,
+	type Extension,
+	type Text
+} from '@codemirror/state';
+import { Decoration, EditorView, WidgetType, keymap, type DecorationSet } from '@codemirror/view';
+import { tags } from '@lezer/highlight';
+import { diffLines } from 'diff';
 import { getLocale, m } from '#lib/i18n.ts';
 
 export interface EditorIssue {
@@ -36,6 +48,10 @@ export interface CodeEditorOptions {
 	label: string;
 	onChange: (doc: string) => void;
 	onSave: () => void;
+	/** Cursor position (1-based line and column) after every move. */
+	onCursor?: (line: number, column: number) => void;
+	/** Mod-Enter. */
+	onCheck?: () => void;
 }
 
 export interface CodeEditorHandle {
@@ -43,6 +59,10 @@ export interface CodeEditorHandle {
 	/** Replaces the content and clears the undo history (e.g. after reloading). */
 	setDoc(doc: string): void;
 	setIssues(issues: EditorIssue[]): void;
+	/** Highlights changes against this text (added green, removed red and struck through). */
+	setBaseline(text: string | undefined): void;
+	/** Replaces the content as one undoable change (e.g. formatting). */
+	replaceDoc(doc: string): void;
 	gotoLine(line: number): void;
 	openSearch(): void;
 	setReadOnly(readOnly: boolean): void;
@@ -87,14 +107,25 @@ function phrases(): Extension {
 const theme = EditorView.theme({
 	'&': { height: '100%', fontSize: '13px', backgroundColor: '#ffffff' },
 	'&.cm-focused': { outline: 'none' },
-	'.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.6' },
+	'.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.85' },
+	'.cm-content': { padding: '12px 0' },
+	'.cm-line': { padding: '0 14px' },
 	'.cm-gutters': {
 		backgroundColor: '#f8fafc',
-		color: '#5b6478',
-		borderRight: '1px solid #e4e8f0'
+		color: '#94a3b8',
+		borderRight: '1px solid #eef1f6'
 	},
+	'.cm-lineNumbers .cm-gutterElement': { padding: '0 10px 0 14px', minWidth: '28px' },
 	'.cm-activeLine': { backgroundColor: '#f3f7fe' },
 	'.cm-activeLineGutter': { backgroundColor: '#eaf1fc', color: '#101828' },
+	// The current line is only marked while the editor has the focus.
+	'&:not(.cm-focused) .cm-activeLine, &:not(.cm-focused) .cm-activeLineGutter': {
+		backgroundColor: 'transparent',
+		color: 'inherit'
+	},
+	// Fold markers appear when the pointer is over the gutter.
+	'.cm-foldGutter .cm-gutterElement': { opacity: '0', transition: 'opacity 120ms' },
+	'.cm-gutters:hover .cm-foldGutter .cm-gutterElement': { opacity: '1' },
 	'.cm-panels': { backgroundColor: '#f8fafc', color: '#101828' },
 	'.cm-panels.cm-panels-top': { borderBottom: '1px solid #e4e8f0' },
 	'.cm-panels.cm-panels-bottom': { borderTop: '1px solid #e4e8f0' },
@@ -123,8 +154,127 @@ const theme = EditorView.theme({
 		fontWeight: '600'
 	},
 	'.cm-tooltip': { fontFamily: 'var(--font-sans)', fontSize: '13px' },
-	'.cm-selectionMatch': { backgroundColor: '#dbeafe' }
+	'.cm-selectionMatch': { backgroundColor: '#dbeafe' },
+	'.cm-diff-add': { backgroundColor: '#e6faf6' },
+	'.cm-diff-del': { backgroundColor: '#fdecec', padding: '0 14px' },
+	'.cm-diff-del-line': { color: '#b91c1c', textDecoration: 'line-through', whiteSpace: 'pre' },
+	'.cm-warn-line': { backgroundColor: '#fffaf0' }
 });
+
+/** Colours of the design (keys blue, values teal, comments grey). */
+const highlight = HighlightStyle.define([
+	{ tag: [tags.definition(tags.propertyName), tags.propertyName], color: '#1f4b99' },
+	{ tag: [tags.string, tags.content, tags.number, tags.bool, tags.atom], color: '#0f766e' },
+	{ tag: [tags.lineComment, tags.comment], color: '#94a3b8' },
+	{ tag: [tags.meta, tags.keyword], color: '#4b5568' }
+]);
+
+// Diff against a baseline ------------------------------------------------------------------
+
+const setBaselineEffect = StateEffect.define<string | null>();
+
+class RemovedLines extends WidgetType {
+	constructor(readonly lines: string[]) {
+		super();
+	}
+	eq(other: RemovedLines) {
+		return other.lines.join('\n') === this.lines.join('\n');
+	}
+	toDOM() {
+		const box = document.createElement('div');
+		box.className = 'cm-diff-del';
+		box.setAttribute('aria-label', m.stk_cm_removed_lines({ count: this.lines.length }));
+		for (const l of this.lines) {
+			const row = document.createElement('div');
+			row.className = 'cm-diff-del-line';
+			row.textContent = l || ' ';
+			box.append(row);
+		}
+		return box;
+	}
+	ignoreEvent() {
+		return true;
+	}
+}
+
+const addedLine = Decoration.line({ class: 'cm-diff-add' });
+
+function diffDecorations(baseline: string, doc: Text): DecorationSet {
+	const builder = new RangeSetBuilder<Decoration>();
+	const current = doc.toString();
+	if (baseline === current) return Decoration.none;
+	let line = 1;
+	for (const part of diffLines(baseline, current)) {
+		const lines = part.value.replace(/\n$/, '').split('\n');
+		const n = part.count ?? lines.length;
+		if (part.removed) {
+			const at = line <= doc.lines ? doc.line(line).from : doc.length;
+			builder.add(
+				at,
+				at,
+				Decoration.widget({
+					widget: new RemovedLines(lines),
+					block: true,
+					side: line <= doc.lines ? -1 : 1
+				})
+			);
+			continue;
+		}
+		if (part.added) {
+			for (let i = 0; i < n && line + i <= doc.lines; i++) {
+				const l = doc.line(line + i);
+				builder.add(l.from, l.from, addedLine);
+			}
+		}
+		line += n;
+	}
+	return builder.finish();
+}
+
+const diffField = StateField.define<{ baseline: string | null; deco: DecorationSet }>({
+	create: () => ({ baseline: null, deco: Decoration.none }),
+	update(value, tr) {
+		let baseline = value.baseline;
+		for (const e of tr.effects) if (e.is(setBaselineEffect)) baseline = e.value;
+		if (baseline === value.baseline && !tr.docChanged) return value;
+		return {
+			baseline,
+			deco: baseline == null ? Decoration.none : diffDecorations(baseline, tr.state.doc)
+		};
+	},
+	provide: (f) => EditorView.decorations.from(f, (v) => v.deco)
+});
+
+// Lines with warnings ----------------------------------------------------------------------
+
+const setWarnLinesEffect = StateEffect.define<number[]>();
+const warnLine = Decoration.line({ class: 'cm-warn-line' });
+
+const warnField = StateField.define<DecorationSet>({
+	create: () => Decoration.none,
+	update(deco, tr) {
+		deco = deco.map(tr.changes);
+		for (const e of tr.effects) {
+			if (!e.is(setWarnLinesEffect)) continue;
+			const builder = new RangeSetBuilder<Decoration>();
+			const doc = tr.state.doc;
+			for (const n of [...new Set(e.value)].sort((a, b) => a - b)) {
+				if (n >= 1 && n <= doc.lines) builder.add(doc.line(n).from, doc.line(n).from, warnLine);
+			}
+			deco = builder.finish();
+		}
+		return deco;
+	},
+	provide: (f) => EditorView.decorations.from(f)
+});
+
+/** Range of the value after "key:" on a line, else the whole line. */
+function valueRange(text: string, from: number): { from: number; to: number } {
+	const match = /^(\s*(?:-\s+)?[^\s:#][^:#]*:\s+)(\S.*?)\s*(?:#.*)?$/.exec(text);
+	if (!match) return { from, to: from + text.length };
+	const key = match[1] ?? '';
+	return { from: from + key.length, to: from + key.length + (match[2] ?? '').length };
+}
 
 export function createCodeEditor(parent: HTMLElement, o: CodeEditorOptions): CodeEditorHandle {
 	const readOnly = new Compartment();
@@ -141,18 +291,37 @@ export function createCodeEditor(parent: HTMLElement, o: CodeEditorOptions): Cod
 					return true;
 				}
 			},
+			{
+				key: 'Mod-Enter',
+				preventDefault: true,
+				run: () => {
+					if (!o.onCheck) return false;
+					o.onCheck();
+					return true;
+				}
+			},
 			indentWithTab
 		]),
 		o.language === 'yaml' ? yaml() : o.language === 'json' ? json() : [],
 		lintGutter(),
 		phrases(),
 		theme,
+		syntaxHighlighting(highlight),
+		indentUnit.of('  '),
+		diffField,
+		warnField,
 		readOnly.of(EditorState.readOnly.of(isReadOnly)),
 		EditorView.contentAttributes.of({ 'aria-label': o.label }),
 		EditorView.updateListener.of((u) => {
 			if (u.docChanged) o.onChange(u.state.doc.toString());
+			if (o.onCursor && (u.docChanged || u.selectionSet)) {
+				const head = u.state.selection.main.head;
+				const line = u.state.doc.lineAt(head);
+				o.onCursor(line.number, head - line.from + 1);
+			}
 		})
 	];
+	let baseline: string | null = null;
 
 	const root = parent.shadowRoot ?? parent.attachShadow({ mode: 'open' });
 	root.replaceChildren();
@@ -166,16 +335,32 @@ export function createCodeEditor(parent: HTMLElement, o: CodeEditorOptions): Cod
 		getDoc: () => view.state.doc.toString(),
 		setDoc(doc) {
 			view.setState(EditorState.create({ doc, extensions: extensions() }));
+			if (baseline != null) view.dispatch({ effects: setBaselineEffect.of(baseline) });
 		},
 		setIssues(issues) {
 			const doc = view.state.doc;
-			const diagnostics: Diagnostic[] = issues
-				.filter((i) => i.line >= 1)
-				.map((i) => {
-					const line = doc.line(Math.min(i.line, doc.lines));
-					return { from: line.from, to: line.to, severity: i.severity, message: i.message };
-				});
+			const placed = issues.filter((i) => i.line >= 1);
+			const diagnostics: Diagnostic[] = placed.map((i) => {
+				const line = doc.line(Math.min(i.line, doc.lines));
+				const range =
+					i.severity === 'warning'
+						? valueRange(line.text, line.from)
+						: { from: line.from, to: line.to };
+				return { ...range, severity: i.severity, message: i.message };
+			});
 			view.dispatch(setDiagnostics(view.state, diagnostics));
+			view.dispatch({
+				effects: setWarnLinesEffect.of(
+					placed.filter((i) => i.severity === 'warning').map((i) => Math.min(i.line, doc.lines))
+				)
+			});
+		},
+		setBaseline(text) {
+			baseline = text ?? null;
+			view.dispatch({ effects: setBaselineEffect.of(baseline) });
+		},
+		replaceDoc(doc) {
+			view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: doc } });
 		},
 		gotoLine(n) {
 			const doc = view.state.doc;

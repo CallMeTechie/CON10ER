@@ -73,3 +73,35 @@ export async function removeContainer(
 		return false;
 	}
 }
+
+/** Compose labels that tie a container to a stack service. */
+export function composeService(labels: Record<string, string> | undefined): string | undefined {
+	return labels?.['com.docker.compose.service'] || undefined;
+}
+
+/**
+ * Recreates stack services through Compose (optionally pulling newer images)
+ * and waits for the operation to finish. Returns whether it succeeded.
+ */
+export async function recreateServices(
+	stackId: string,
+	services: string[],
+	pull: boolean
+): Promise<boolean> {
+	let op = await call(
+		api.POST('/stacks/{stackId}/actions/{action}', {
+			params: { path: { stackId, action: 'recreate' } },
+			body: { services, pull }
+		})
+	);
+	const deadline = Date.now() + 10 * 60_000;
+	while (op.status === 'running' && Date.now() < deadline) {
+		await new Promise((r) => setTimeout(r, 1000));
+		op = await call(
+			api.GET('/stacks/{stackId}/operations/{operationId}', {
+				params: { path: { stackId, operationId: op.id } }
+			})
+		);
+	}
+	return op.status === 'succeeded';
+}

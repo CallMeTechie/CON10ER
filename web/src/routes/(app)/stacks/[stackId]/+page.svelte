@@ -4,10 +4,8 @@
 	import {
 		ArrowDownToLine,
 		EllipsisVertical,
-		GitBranch,
 		Play,
 		PowerOff,
-		Rocket,
 		RotateCw,
 		Square,
 		Trash2
@@ -19,12 +17,12 @@
 	import Notice from '#lib/components/Notice.svelte';
 	import OperationView from '#lib/components/OperationView.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
-	import StackDeployPanel from '#lib/components/StackDeployPanel.svelte';
+	import StackDeployDialog from '#lib/components/StackDeployDialog.svelte';
 	import StackEditorPanel from '#lib/components/StackEditorPanel.svelte';
 	import StackGitPanel from '#lib/components/StackGitPanel.svelte';
+	import StackGraphPanel from '#lib/components/StackGraphPanel.svelte';
 	import StackHistoryPanel from '#lib/components/StackHistoryPanel.svelte';
 	import StackSecretsPanel from '#lib/components/StackSecretsPanel.svelte';
-	import StackServicesPanel from '#lib/components/StackServicesPanel.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
 	import Tabs, { tabIds, type TabItem } from '#lib/components/Tabs.svelte';
 	import {
@@ -35,9 +33,13 @@
 		type Environment,
 		type StackAction,
 		type StackDetail,
-		type StackOperation
+		type StackOperation,
+		type StackPlan,
+		type StackRevision,
+		type ValidationResult
 	} from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
+	import { envNames } from '#lib/compose-outline.ts';
 	import { canInEnvironment, type StackGit } from '#lib/git.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -56,6 +58,10 @@
 	let dirty = $state(false);
 	let acting = $state(false);
 	let editorPanel: StackEditorPanel | undefined = $state();
+	let compose = $state('');
+	let env = $state('');
+	let plan = $state<StackPlan | undefined>();
+	let validation = $state<ValidationResult | undefined>();
 	/** Git source: null when not connected, undefined until loaded (or without git:read). */
 	let git = $state<StackGit | null | undefined>();
 	let gitFailure = $state('');
@@ -66,7 +72,8 @@
 
 	useBreadcrumbs(() => [
 		{ label: m.nav_stacks(), href: listHref },
-		{ label: stack?.name ?? stackId }
+		{ label: stack?.name ?? stackId },
+		...(stack ? [{ label: m.stk_crumb_edit() }] : [])
 	]);
 
 	async function load() {
@@ -78,7 +85,7 @@
 			if (!activeOp && s.busy && s.lastOperation?.status === 'running') {
 				activeOp = s.lastOperation;
 			}
-			await loadGit(s.environmentId);
+			await loadGit(s);
 			if (!environment || environment.id !== s.environmentId) {
 				environment = (await call(api.GET('/environments')).catch(() => [])).find(
 					(e) => e.id === s.environmentId
@@ -90,10 +97,14 @@
 		}
 	}
 
-	async function loadGit(envId: string) {
-		if (!canInEnvironment('git:read', envId)) return;
-		// Not connected stacks are only re-checked while the Git tab is open.
-		if (git === null && tab !== 'git') return;
+	async function loadGit(s: StackDetail) {
+		// Stacks without a Git source have nothing to fetch.
+		if (!s.gitConnected) {
+			git = null;
+			gitFailure = '';
+			return;
+		}
+		if (!canInEnvironment('git:read', s.environmentId)) return;
 		try {
 			git = await call(api.GET('/stacks/{stackId}/git', { params: { path: { stackId } } }));
 			gitFailure = '';
@@ -116,24 +127,35 @@
 	const canGitRead = $derived(!!envId && canInEnvironment('git:read', envId));
 	const canGitManage = $derived(!!envId && canInEnvironment('git:manage', envId));
 
-	// Tabs
-	const tabs: TabItem[] = $derived([
-		{ id: 'editor', label: m.stack_tab_editor() },
-		{ id: 'deploy', label: m.stack_tab_deploy() },
-		...(canGitRead ? [{ id: 'git', label: m.git_tab() }] : []),
-		{ id: 'services', label: m.stack_tab_services() },
-		{ id: 'secrets', label: m.stack_tab_secrets() },
-		{ id: 'history', label: m.stack_tab_history() }
-	]);
-	const tabIdsList = ['editor', 'deploy', 'git', 'services', 'secrets', 'history'];
-	const requestedTab = page.url.searchParams.get('tab');
-	let tab = $state(requestedTab && tabIdsList.includes(requestedTab) ? requestedTab : 'editor');
+	// Tabs: the files, then secrets, the graphical overview and the history.
+	const tabIdsList = ['compose', 'env', 'secrets', 'graph', 'history', 'git'];
+	/** Tab names of earlier versions, so old links still land in the right place. */
+	const legacyTabs: Record<string, string> = {
+		editor: 'compose',
+		deploy: 'compose',
+		services: 'graph'
+	};
+	const requestedTab = page.url.searchParams.get('tab') ?? '';
+	const wantedTab = legacyTabs[requestedTab] ?? requestedTab;
+	let tab = $state(tabIdsList.includes(wantedTab) ? wantedTab : 'compose');
 
-	const editorIds = tabIds('st', 'editor');
+	const tabs: TabItem[] = $derived([
+		{ id: 'compose', label: 'compose.yaml' },
+		{ id: 'env', label: '.env', count: envNames(env).length },
+		{ id: 'secrets', label: m.stack_tab_secrets(), count: stack?.secretNames.length ?? 0 },
+		{ id: 'graph', label: m.stk_tab_graph() },
+		{ id: 'history', label: m.stk_tab_history() },
+		...(canGitRead && (stack?.gitConnected || tab === 'git')
+			? [{ id: 'git', label: m.git_tab() }]
+			: [])
+	]);
+
+	const editorVisible = $derived(tab === 'compose' || tab === 'env');
+	const editorIds = $derived(tabIds('st', tab === 'env' ? 'env' : 'compose'));
 
 	function onTab(id: string) {
 		const url = new URL(page.url.href);
-		if (id === 'editor') url.searchParams.delete('tab');
+		if (id === 'compose') url.searchParams.delete('tab');
 		else url.searchParams.set('tab', id);
 		void goto(url, { replace: true, shallow: true });
 	}
@@ -181,28 +203,34 @@
 		stop: m.action_stop,
 		restart: m.action_restart,
 		pull: m.stack_action_pull,
-		down: m.stack_action_down
+		down: m.stack_action_down,
+		recreate: m.stk_op_recreate
 	};
 
 	const status = $derived(stack?.status);
 	const deployed = $derived((stack?.services.total ?? 0) > 0);
-	const primary = $derived.by(() => {
-		if (!canDeploy || !stack || stack.activeRevision == null) return [] as StackAction[];
-		const out: StackAction[] = [];
-		if (status === 'stopped' || status === 'partial') out.push('start');
-		if (status === 'running' || status === 'partial') out.push('restart', 'stop');
-		return out;
-	});
-	const primaryIcons = { start: Play, restart: RotateCw, stop: Square, pull: Play, down: Play };
 
 	let downOpen = $state(false);
 	let downVolumes = $state(false);
 	let deleteOpen = $state(false);
+	let deployOpen = $state(false);
+	let discardOpen = $state(false);
 
 	const menuItems = $derived.by(() => {
 		const list: MenuEntry[] = [];
 		if (!canDeploy || !stack) return list;
 		const deployedOnce = stack.activeRevision != null;
+		const lifecycle: [StackAction, typeof Play][] = [];
+		if (deployedOnce && (status === 'stopped' || status === 'partial')) {
+			lifecycle.push(['start', Play]);
+		}
+		if (status === 'running' || status === 'partial') {
+			lifecycle.push(['restart', RotateCw], ['stop', Square]);
+		}
+		for (const [a, icon] of lifecycle) {
+			list.push({ label: actionLabels[a](), icon, disabled: busy, onselect: () => void action(a) });
+		}
+		if (lifecycle.length) list.push('separator');
 		list.push({
 			label: m.stack_action_pull(),
 			icon: ArrowDownToLine,
@@ -235,6 +263,40 @@
 		await action('down', { volumes: downVolumes });
 	}
 
+	function openDeploy() {
+		editorPanel?.check();
+		deployOpen = true;
+	}
+
+	function onKeydown(e: KeyboardEvent) {
+		if (!editorVisible || e.defaultPrevented) return;
+		if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+			e.preventDefault();
+			editorPanel?.check();
+		}
+	}
+
+	// Rollback from the revisions card
+	let rollbackTarget = $state<StackRevision | undefined>();
+	let rollbackOpen = $state(false);
+
+	async function rollback() {
+		if (!rollbackTarget) return;
+		const rev = rollbackTarget.revision;
+		rollbackOpen = false;
+		try {
+			const op = await call(
+				api.POST('/stacks/{stackId}/deploy', {
+					params: { path: { stackId } },
+					body: { revision: rev, pull: false }
+				})
+			);
+			started(op);
+		} catch (err) {
+			toasts.error(m.stk_rollback_failed({ rev }), errorMessage(err));
+		}
+	}
+
 	// Unsaved editor changes: ask before leaving the page.
 	let leaveOpen = $state(false);
 	let leaveTarget: URL | undefined;
@@ -261,6 +323,7 @@
 </script>
 
 <svelte:head><title>{stack?.name ?? m.nav_stacks()} · CON10ER</title></svelte:head>
+<svelte:window onkeydown={onKeydown} />
 
 {#if !stack}
 	{#if failure}
@@ -272,78 +335,106 @@
 		<Spinner label={m.common_loading()} />
 	{/if}
 {:else}
-	<div class="flex flex-col gap-5">
+	<div class="flex flex-col gap-[18px]">
 		<div class="flex flex-wrap items-start justify-between gap-4">
 			<div class="flex min-w-0 flex-col gap-2">
 				<div class="flex flex-wrap items-center gap-3">
 					<h1 class="font-display text-[28px] leading-tight font-bold break-all">{stack.name}</h1>
-					<StatusChip tone={stackStatusTone(stack.status)} label={stackStatusLabel(stack.status)} />
-					{#if git}
-						<button
-							type="button"
-							class="inline-flex items-center gap-1.5 rounded-full bg-chip-info px-2.5 py-1 text-[11px] font-semibold tracking-wide uppercase"
-							title={git.repoUrl}
-							onclick={() => showTab('git')}
-						>
-							<GitBranch class="size-3.5" aria-hidden="true" />{m.git_badge()}
-							<span class="sr-only">: {git.repoUrl}</span>
-						</button>
-					{/if}
-					{#if stack.draft.differsFromActive && stack.activeRevision != null}
+					{#if dirty}
 						<span
-							class="rounded-full bg-chip-warn px-2.5 py-1 text-[11px] font-semibold tracking-wide uppercase"
+							class="rounded-full bg-chip-warn px-2.5 py-1 text-xs font-semibold text-[#92400e]"
+							role="status"
 						>
-							{m.stack_draft_differs()}
+							{m.editor_unsaved()}
 						</span>
+					{:else if stack.draft.differsFromActive && stack.activeRevision != null}
+						<span
+							class="rounded-full bg-chip-warn px-2.5 py-1 text-xs font-semibold text-[#92400e]"
+						>
+							{m.stk_not_deployed_changes()}
+						</span>
+					{:else}
+						<StatusChip
+							tone={stackStatusTone(stack.status)}
+							label={stackStatusLabel(stack.status)}
+						/>
 					{/if}
 				</div>
-				<div class="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-ink-muted">
+				<div class="flex flex-wrap gap-x-[18px] gap-y-1 text-[13px] text-ink-muted">
+					<span>{m.stack_host()} {environment?.name ?? stack.environmentId}</span>
 					<span>
-						{m.stack_host()}
-						<strong class="font-semibold text-ink">
-							{environment?.name ?? stack.environmentId}
-						</strong>
+						{#if stack.activeRevision != null}
+							{m.stk_meta_revision({ rev: stack.activeRevision })}
+							{#if stack.deployedAt}
+								<span title={formatDateTime(stack.deployedAt)}>
+									· {m.stk_meta_deployed({ when: formatRelative(stack.deployedAt) })}
+								</span>
+							{/if}
+						{:else}
+							{m.stk_meta_never_deployed()}
+						{/if}
 					</span>
 					<span>
-						{m.stack_revision()}
-						<strong class="font-semibold text-ink">
-							{stack.activeRevision != null ? `#${stack.activeRevision}` : '–'}
-						</strong>
-					</span>
-					{#if stack.deployedAt}
-						<span title={formatDateTime(stack.deployedAt)}>
-							{m.stack_deployed_when({ when: formatRelative(stack.deployedAt) })}
-						</span>
-					{/if}
-					<span>
-						{m.stacks_counts({ running: stack.services.running, total: stack.services.total })}
+						{#if stack.gitConnected}
+							{m.stk_meta_source_git()}
+							{#if git}
+								·
+								<button
+									type="button"
+									class="font-semibold text-brand-blue hover:underline"
+									title={git.repoUrl}
+									onclick={() => showTab('git')}
+								>
+									{git.ref || git.repoUrl}
+								</button>
+							{/if}
+						{:else}
+							{m.stk_meta_source_local()}
+							{#if canGitManage}
+								·
+								<button
+									type="button"
+									class="font-semibold text-brand-blue hover:underline"
+									onclick={() => showTab('git')}
+								>
+									{m.stk_meta_connect_git()}
+								</button>
+							{/if}
+						{/if}
 					</span>
 				</div>
 			</div>
 			<div class="flex flex-wrap items-center gap-2">
-				{#each primary as a (a)}
-					{@const Icon = primaryIcons[a]}
+				{#if canWrite}
 					<button
 						type="button"
-						class="btn btn-secondary h-[38px] text-ink"
-						disabled={busy}
-						onclick={() => action(a)}
+						class="btn btn-ghost"
+						disabled={!dirty}
+						onclick={() => (discardOpen = true)}
 					>
-						<Icon class="size-4" aria-hidden="true" />{actionLabels[a]()}
+						{m.stk_discard()}
 					</button>
-				{/each}
-				{#if canDeploy}
 					<button
 						type="button"
-						class="btn btn-primary h-[38px]"
-						disabled={busy}
-						onclick={() => showTab('deploy')}
+						class="btn btn-secondary"
+						disabled={!dirty}
+						onclick={() => editorPanel?.save()}
+						aria-keyshortcuts="Control+S Meta+S"
 					>
-						<Rocket class="size-4" aria-hidden="true" />{m.deploy_button()}
+						{m.common_save()}
+					</button>
+				{/if}
+				{#if canDeploy}
+					<button type="button" class="btn btn-primary" disabled={busy} onclick={openDeploy}>
+						{m.stk_check_and_deploy()}
 					</button>
 				{/if}
 				{#if menuItems.length}
-					<Menu label={m.stack_more_actions({ name: stack.name })} items={menuItems}>
+					<Menu
+						label={m.stack_more_actions({ name: stack.name })}
+						items={menuItems}
+						triggerClass="btn btn-secondary size-10 p-0 text-ink-muted"
+					>
 						{#snippet trigger()}
 							<EllipsisVertical class="size-[18px]" aria-hidden="true" />
 						{/snippet}
@@ -369,40 +460,46 @@
 			/>
 		{/if}
 
-		<Tabs items={tabs} bind:value={tab} prefix="st" label={m.stack_sections()} onchange={onTab} />
+		<Tabs items={tabs} bind:value={tab} prefix="st" label={m.stk_views()} onchange={onTab} />
 
 		<!-- The editor stays mounted so unsaved text, undo history and cursor survive tab changes. -->
 		<div
 			id={editorIds.panel}
 			role="tabpanel"
 			aria-labelledby={editorIds.tab}
-			class={tab === 'editor' ? '' : 'hidden'}
+			class={editorVisible ? '' : 'hidden'}
 		>
 			<StackEditorPanel
 				bind:this={editorPanel}
 				{stack}
+				file={tab === 'env' ? 'env' : 'compose'}
 				{canWrite}
-				visible={tab === 'editor'}
+				{canDeploy}
+				{busy}
+				reloadKey={historyKey}
+				visible={editorVisible}
 				bind:dirty
+				bind:compose
+				bind:env
+				bind:plan
+				bind:validation
 				{git}
 				onshowgit={() => showTab('git')}
 				onsaved={(draft) => {
 					if (stack) stack = { ...stack, draft };
 				}}
 				onshowsecrets={() => showTab('secrets')}
+				onshowhistory={() => showTab('history')}
+				onrollback={(r) => {
+					rollbackTarget = r;
+					rollbackOpen = true;
+				}}
 			/>
 		</div>
-		{#if tab === 'deploy'}
-			{@const ids = tabIds('st', 'deploy')}
+		{#if tab === 'graph'}
+			{@const ids = tabIds('st', 'graph')}
 			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="-1">
-				<StackDeployPanel
-					{stack}
-					{canDeploy}
-					{busy}
-					{dirty}
-					onsave={() => editorPanel?.save()}
-					onstarted={started}
-				/>
+				<StackGraphPanel {stack} {compose} {canDeploy} {busy} onstarted={started} />
 			</div>
 		{:else if tab === 'git' && canGitRead}
 			{@const ids = tabIds('st', 'git')}
@@ -419,11 +516,6 @@
 					onchanged={refresh}
 					onstarted={started}
 				/>
-			</div>
-		{:else if tab === 'services'}
-			{@const ids = tabIds('st', 'services')}
-			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="-1">
-				<StackServicesPanel {stack} {canDeploy} {busy} onstarted={started} />
 			</div>
 		{:else if tab === 'secrets'}
 			{@const ids = tabIds('st', 'secrets')}
@@ -446,6 +538,40 @@
 			</div>
 		{/if}
 	</div>
+
+	<StackDeployDialog
+		bind:open={deployOpen}
+		{stack}
+		{dirty}
+		{plan}
+		{validation}
+		{busy}
+		onsave={async () => (await editorPanel?.save()) ?? false}
+		onstarted={(op) => {
+			started(op);
+			historyKey++;
+		}}
+	/>
+
+	<ConfirmDialog
+		bind:open={discardOpen}
+		title={m.stk_discard_title()}
+		description={m.stk_discard_description()}
+		confirmLabel={m.stk_discard()}
+		danger
+		onconfirm={() => {
+			discardOpen = false;
+			editorPanel?.discard();
+		}}
+	/>
+
+	<ConfirmDialog
+		bind:open={rollbackOpen}
+		title={m.stk_rollback_title({ rev: rollbackTarget?.revision ?? 0 })}
+		description={m.stk_rollback_description()}
+		confirmLabel={m.stk_rollback()}
+		onconfirm={rollback}
+	/>
 
 	<ConfirmDialog
 		bind:open={downOpen}

@@ -981,11 +981,12 @@ func (e SecondFactorMethod) Valid() bool {
 
 // Defines values for StackAction.
 const (
-	StackActionDown    StackAction = "down"
-	StackActionPull    StackAction = "pull"
-	StackActionRestart StackAction = "restart"
-	StackActionStart   StackAction = "start"
-	StackActionStop    StackAction = "stop"
+	StackActionDown     StackAction = "down"
+	StackActionPull     StackAction = "pull"
+	StackActionRecreate StackAction = "recreate"
+	StackActionRestart  StackAction = "restart"
+	StackActionStart    StackAction = "start"
+	StackActionStop     StackAction = "stop"
 )
 
 // Valid indicates whether the value is a known member of the StackAction enum.
@@ -994,6 +995,8 @@ func (e StackAction) Valid() bool {
 	case StackActionDown:
 		return true
 	case StackActionPull:
+		return true
+	case StackActionRecreate:
 		return true
 	case StackActionRestart:
 		return true
@@ -1011,6 +1014,7 @@ const (
 	StackOperationKindDeploy   StackOperationKind = "deploy"
 	StackOperationKindDown     StackOperationKind = "down"
 	StackOperationKindPull     StackOperationKind = "pull"
+	StackOperationKindRecreate StackOperationKind = "recreate"
 	StackOperationKindRestart  StackOperationKind = "restart"
 	StackOperationKindRollback StackOperationKind = "rollback"
 	StackOperationKindStart    StackOperationKind = "start"
@@ -1025,6 +1029,8 @@ func (e StackOperationKind) Valid() bool {
 	case StackOperationKindDown:
 		return true
 	case StackOperationKindPull:
+		return true
+	case StackOperationKindRecreate:
 		return true
 	case StackOperationKindRestart:
 		return true
@@ -1054,6 +1060,36 @@ func (e StackOperationStatus) Valid() bool {
 	case StackOperationStatusRunning:
 		return true
 	case StackOperationStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackPlanServiceAction.
+const (
+	StackPlanServiceActionCreate    StackPlanServiceAction = "create"
+	StackPlanServiceActionRecreate  StackPlanServiceAction = "recreate"
+	StackPlanServiceActionRemove    StackPlanServiceAction = "remove"
+	StackPlanServiceActionRestart   StackPlanServiceAction = "restart"
+	StackPlanServiceActionStart     StackPlanServiceAction = "start"
+	StackPlanServiceActionUnchanged StackPlanServiceAction = "unchanged"
+)
+
+// Valid indicates whether the value is a known member of the StackPlanServiceAction enum.
+func (e StackPlanServiceAction) Valid() bool {
+	switch e {
+	case StackPlanServiceActionCreate:
+		return true
+	case StackPlanServiceActionRecreate:
+		return true
+	case StackPlanServiceActionRemove:
+		return true
+	case StackPlanServiceActionRestart:
+		return true
+	case StackPlanServiceActionStart:
+		return true
+	case StackPlanServiceActionUnchanged:
 		return true
 	default:
 		return false
@@ -2147,22 +2183,25 @@ type ContainerCounts struct {
 
 // ContainerDetail defines model for ContainerDetail.
 type ContainerDetail struct {
-	Command    []string            `json:"command"`
-	CreatedAt  time.Time           `json:"createdAt"`
-	Entrypoint *[]string           `json:"entrypoint,omitempty"`
-	Env        []EnvVar            `json:"env"`
-	ExitCode   *int                `json:"exitCode,omitempty"`
-	FinishedAt *time.Time          `json:"finishedAt,omitempty"`
-	Health     ContainerHealth     `json:"health"`
-	Hostname   *string             `json:"hostname,omitempty"`
-	Id         string              `json:"id"`
-	Image      string              `json:"image"`
-	Labels     map[string]string   `json:"labels"`
-	Mounts     []Mount             `json:"mounts"`
-	Name       string              `json:"name"`
-	Networks   []NetworkAttachment `json:"networks"`
-	Ports      []PortMapping       `json:"ports"`
-	Privileged *bool               `json:"privileged,omitempty"`
+	Command    []string        `json:"command"`
+	CreatedAt  time.Time       `json:"createdAt"`
+	Entrypoint *[]string       `json:"entrypoint,omitempty"`
+	Env        []EnvVar        `json:"env"`
+	ExitCode   *int            `json:"exitCode,omitempty"`
+	FinishedAt *time.Time      `json:"finishedAt,omitempty"`
+	Health     ContainerHealth `json:"health"`
+
+	// HealthCheckedAt End of the last health check
+	HealthCheckedAt *time.Time          `json:"healthCheckedAt,omitempty"`
+	Hostname        *string             `json:"hostname,omitempty"`
+	Id              string              `json:"id"`
+	Image           string              `json:"image"`
+	Labels          map[string]string   `json:"labels"`
+	Mounts          []Mount             `json:"mounts"`
+	Name            string              `json:"name"`
+	Networks        []NetworkAttachment `json:"networks"`
+	Ports           []PortMapping       `json:"ports"`
+	Privileged      *bool               `json:"privileged,omitempty"`
 
 	// Protected Part of CON10ER itself; stopping and removing are refused
 	Protected     bool   `json:"protected"`
@@ -2206,6 +2245,14 @@ type ContainerSummary struct {
 
 	// Status Human-readable status from Docker, e.g. "Up 3 hours"
 	Status string `json:"status"`
+}
+
+// ContainerUsage defines model for ContainerUsage.
+type ContainerUsage struct {
+	CpuPercent       float32 `json:"cpuPercent"`
+	Id               string  `json:"id"`
+	MemoryLimitBytes int64   `json:"memoryLimitBytes"`
+	MemoryUsedBytes  int64   `json:"memoryUsedBytes"`
 }
 
 // Conversation defines model for Conversation.
@@ -3522,11 +3569,13 @@ type SeverityCounts struct {
 	Unknown    int `json:"unknown"`
 }
 
-// StackAction defines model for StackAction.
+// StackAction recreate runs "up -d --force-recreate --no-deps" for the given services
 type StackAction string
 
 // StackActionRequest defines model for StackActionRequest.
 type StackActionRequest struct {
+	// Pull With recreate, pull the images first
+	Pull     *bool     `json:"pull,omitempty"`
 	Services *[]string `json:"services,omitempty"`
 
 	// Volumes With down, also remove named volumes
@@ -3548,6 +3597,9 @@ type StackDetail struct {
 	DeployedAt    *time.Time `json:"deployedAt,omitempty"`
 	Draft         StackDraft `json:"draft"`
 	EnvironmentId string     `json:"environmentId"`
+
+	// GitConnected The stack has a Git source (details with GET /stacks/{stackId}/git)
+	GitConnected bool `json:"gitConnected"`
 
 	// Id Missing for unmanaged Compose projects
 	Id             *string         `json:"id,omitempty"`
@@ -3663,8 +3715,28 @@ type StackPlan struct {
 
 	// Output Output of "docker compose up --dry-run"
 	Output string `json:"output"`
-	Valid  bool   `json:"valid"`
+
+	// Services What the deploy does per service (from the dry run and the normalized configurations)
+	Services *[]StackPlanService `json:"services,omitempty"`
+	Valid    bool                `json:"valid"`
 }
+
+// StackPlanService defines model for StackPlanService.
+type StackPlanService struct {
+	Action StackPlanServiceAction `json:"action"`
+
+	// Changes Top-level Compose keys of the service that differ from the active revision
+	Changes []string `json:"changes"`
+
+	// DependsOn Changed services this service depends on
+	DependsOn *[]string `json:"dependsOn,omitempty"`
+	ImageFrom *string   `json:"imageFrom,omitempty"`
+	ImageTo   *string   `json:"imageTo,omitempty"`
+	Name      string    `json:"name"`
+}
+
+// StackPlanServiceAction defines model for StackPlanService.Action.
+type StackPlanServiceAction string
 
 // StackRevision defines model for StackRevision.
 type StackRevision struct {
@@ -4603,6 +4675,9 @@ type ApplyStackGitJSONRequestBody = GitApplyRequest
 // SyncStackGitJSONRequestBody defines body for SyncStackGit for application/json ContentType.
 type SyncStackGitJSONRequestBody = GitSyncRequest
 
+// PlanStackJSONRequestBody defines body for PlanStack for application/json ContentType.
+type PlanStackJSONRequestBody = StackContent
+
 // SetStackSecretJSONRequestBody defines body for SetStackSecret for application/json ContentType.
 type SetStackSecretJSONRequestBody = SetSecretRequest
 
@@ -4860,6 +4935,9 @@ type ServerInterface interface {
 	// UpdateEnvironment Rename a host
 	// (PATCH /environments/{envId})
 	UpdateEnvironment(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// ListContainerStats Current CPU and memory usage of the running containers of a host
+	// (GET /environments/{envId}/container-stats)
+	ListContainerStats(w http.ResponseWriter, r *http.Request, envId EnvId)
 	// ListContainers Containers on a host
 	// (GET /environments/{envId}/containers)
 	ListContainers(w http.ResponseWriter, r *http.Request, envId EnvId, params ListContainersParams)
@@ -4893,6 +4971,9 @@ type ServerInterface interface {
 	// StatContainerFile Describe a file system object in a container (symlinks are not followed)
 	// (GET /environments/{envId}/containers/{containerId}/files/stat)
 	StatContainerFile(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params StatContainerFileParams)
+	// InspectContainer Raw Docker inspect data of a container (secret-looking environment values hidden)
+	// (GET /environments/{envId}/containers/{containerId}/inspect)
+	InspectContainer(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId)
 	// GetContainerLogs Download container logs as plain text
 	// (GET /environments/{envId}/containers/{containerId}/logs)
 	GetContainerLogs(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params GetContainerLogsParams)
@@ -5172,7 +5253,7 @@ type ServerInterface interface {
 	// DeleteStackGit Disconnect a stack from Git (draft and revisions stay)
 	// (DELETE /stacks/{stackId}/git)
 	DeleteStackGit(w http.ResponseWriter, r *http.Request, stackId StackId)
-	// GetStackGit Git source and sync state of a stack (404 if not connected)
+	// GetStackGit Git source and sync state of a stack (404 if not connected; see StackDetail.gitConnected)
 	// (GET /stacks/{stackId}/git)
 	GetStackGit(w http.ResponseWriter, r *http.Request, stackId StackId)
 	// PutStackGit Connect a stack to a Git repository or change the configuration
@@ -5741,6 +5822,12 @@ func (_ Unimplemented) UpdateEnvironment(w http.ResponseWriter, r *http.Request,
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListContainerStats Current CPU and memory usage of the running containers of a host
+// (GET /environments/{envId}/container-stats)
+func (_ Unimplemented) ListContainerStats(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListContainers Containers on a host
 // (GET /environments/{envId}/containers)
 func (_ Unimplemented) ListContainers(w http.ResponseWriter, r *http.Request, envId EnvId, params ListContainersParams) {
@@ -5804,6 +5891,12 @@ func (_ Unimplemented) RenameContainerFile(w http.ResponseWriter, r *http.Reques
 // StatContainerFile Describe a file system object in a container (symlinks are not followed)
 // (GET /environments/{envId}/containers/{containerId}/files/stat)
 func (_ Unimplemented) StatContainerFile(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params StatContainerFileParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// InspectContainer Raw Docker inspect data of a container (secret-looking environment values hidden)
+// (GET /environments/{envId}/containers/{containerId}/inspect)
+func (_ Unimplemented) InspectContainer(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -6365,7 +6458,7 @@ func (_ Unimplemented) DeleteStackGit(w http.ResponseWriter, r *http.Request, st
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// GetStackGit Git source and sync state of a stack (404 if not connected)
+// GetStackGit Git source and sync state of a stack (404 if not connected; see StackDetail.gitConnected)
 // (GET /stacks/{stackId}/git)
 func (_ Unimplemented) GetStackGit(w http.ResponseWriter, r *http.Request, stackId StackId) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -8472,6 +8565,32 @@ func (siw *ServerInterfaceWrapper) UpdateEnvironment(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ListContainerStats operation middleware
+func (siw *ServerInterfaceWrapper) ListContainerStats(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListContainerStats(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListContainers operation middleware
 func (siw *ServerInterfaceWrapper) ListContainers(w http.ResponseWriter, r *http.Request) {
 
@@ -8970,6 +9089,41 @@ func (siw *ServerInterfaceWrapper) StatContainerFile(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.StatContainerFile(w, r, envId, containerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// InspectContainer operation middleware
+func (siw *ServerInterfaceWrapper) InspectContainer(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "containerId" -------------
+	var containerId ContainerId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "containerId", chi.URLParam(r, "containerId"), &containerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "containerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.InspectContainer(w, r, envId, containerId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -12793,6 +12947,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/environments/{envId}/containers/{containerId}/logs", wrapper.GetContainerLogs)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/containers/{containerId}/inspect", wrapper.InspectContainer)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/container-stats", wrapper.ListContainerStats)
+	})
+	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/environments/{envId}/containers/{containerId}/files", wrapper.DeleteContainerFile)
 	})
 	r.Group(func(r chi.Router) {
@@ -15018,6 +15178,28 @@ func (response UpdateEnvironment200JSONResponse) VisitUpdateEnvironmentResponse(
 	return err
 }
 
+type ListContainerStatsRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type ListContainerStatsResponseObject interface {
+	VisitListContainerStatsResponse(w http.ResponseWriter) error
+}
+
+type ListContainerStats200JSONResponse []ContainerUsage
+
+func (response ListContainerStats200JSONResponse) VisitListContainerStatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListContainersRequestObject struct {
 	EnvId  EnvId `json:"envId"`
 	Params ListContainersParams
@@ -15252,6 +15434,29 @@ type StatContainerFileResponseObject interface {
 type StatContainerFile200JSONResponse FileEntry
 
 func (response StatContainerFile200JSONResponse) VisitStatContainerFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type InspectContainerRequestObject struct {
+	EnvId       EnvId       `json:"envId"`
+	ContainerId ContainerId `json:"containerId"`
+}
+
+type InspectContainerResponseObject interface {
+	VisitInspectContainerResponse(w http.ResponseWriter) error
+}
+
+type InspectContainer200JSONResponse map[string]any
+
+func (response InspectContainer200JSONResponse) VisitInspectContainerResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -17415,6 +17620,7 @@ func (response GetStackOperation200JSONResponse) VisitGetStackOperationResponse(
 
 type PlanStackRequestObject struct {
 	StackId StackId `json:"stackId"`
+	Body    *PlanStackJSONRequestBody
 }
 
 type PlanStackResponseObject interface {
@@ -18120,6 +18326,9 @@ type StrictServerInterface interface {
 	// UpdateEnvironment Rename a host
 	// (PATCH /environments/{envId})
 	UpdateEnvironment(ctx context.Context, request UpdateEnvironmentRequestObject) (UpdateEnvironmentResponseObject, error)
+	// ListContainerStats Current CPU and memory usage of the running containers of a host
+	// (GET /environments/{envId}/container-stats)
+	ListContainerStats(ctx context.Context, request ListContainerStatsRequestObject) (ListContainerStatsResponseObject, error)
 	// ListContainers Containers on a host
 	// (GET /environments/{envId}/containers)
 	ListContainers(ctx context.Context, request ListContainersRequestObject) (ListContainersResponseObject, error)
@@ -18153,6 +18362,9 @@ type StrictServerInterface interface {
 	// StatContainerFile Describe a file system object in a container (symlinks are not followed)
 	// (GET /environments/{envId}/containers/{containerId}/files/stat)
 	StatContainerFile(ctx context.Context, request StatContainerFileRequestObject) (StatContainerFileResponseObject, error)
+	// InspectContainer Raw Docker inspect data of a container (secret-looking environment values hidden)
+	// (GET /environments/{envId}/containers/{containerId}/inspect)
+	InspectContainer(ctx context.Context, request InspectContainerRequestObject) (InspectContainerResponseObject, error)
 	// GetContainerLogs Download container logs as plain text
 	// (GET /environments/{envId}/containers/{containerId}/logs)
 	GetContainerLogs(ctx context.Context, request GetContainerLogsRequestObject) (GetContainerLogsResponseObject, error)
@@ -18432,7 +18644,7 @@ type StrictServerInterface interface {
 	// DeleteStackGit Disconnect a stack from Git (draft and revisions stay)
 	// (DELETE /stacks/{stackId}/git)
 	DeleteStackGit(ctx context.Context, request DeleteStackGitRequestObject) (DeleteStackGitResponseObject, error)
-	// GetStackGit Git source and sync state of a stack (404 if not connected)
+	// GetStackGit Git source and sync state of a stack (404 if not connected; see StackDetail.gitConnected)
 	// (GET /stacks/{stackId}/git)
 	GetStackGit(ctx context.Context, request GetStackGitRequestObject) (GetStackGitResponseObject, error)
 	// PutStackGit Connect a stack to a Git repository or change the configuration
@@ -20806,6 +21018,32 @@ func (sh *strictHandler) UpdateEnvironment(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// ListContainerStats operation middleware
+func (sh *strictHandler) ListContainerStats(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request ListContainerStatsRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListContainerStats(ctx, request.(ListContainerStatsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListContainerStats")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListContainerStatsResponseObject); ok {
+		if err := validResponse.VisitListContainerStatsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListContainers operation middleware
 func (sh *strictHandler) ListContainers(w http.ResponseWriter, r *http.Request, envId EnvId, params ListContainersParams) {
 	var request ListContainersRequestObject
@@ -21133,6 +21371,33 @@ func (sh *strictHandler) StatContainerFile(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(StatContainerFileResponseObject); ok {
 		if err := validResponse.VisitStatContainerFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// InspectContainer operation middleware
+func (sh *strictHandler) InspectContainer(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId) {
+	var request InspectContainerRequestObject
+
+	request.EnvId = envId
+	request.ContainerId = containerId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.InspectContainer(ctx, request.(InspectContainerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "InspectContainer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(InspectContainerResponseObject); ok {
+		if err := validResponse.VisitInspectContainerResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -24027,6 +24292,16 @@ func (sh *strictHandler) PlanStack(w http.ResponseWriter, r *http.Request, stack
 	var request PlanStackRequestObject
 
 	request.StackId = stackId
+
+	var body PlanStackJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.PlanStack(ctx, request.(PlanStackRequestObject))

@@ -12,7 +12,10 @@
 		readOnly,
 		label,
 		onchange,
-		onsave
+		onsave,
+		oncursor,
+		oncheck,
+		frameless = false
 	}: {
 		/** Initial content; later changes go through `setDoc`. */
 		doc: string;
@@ -21,6 +24,11 @@
 		label: string;
 		onchange: (doc: string) => void;
 		onsave: () => void;
+		oncursor?: (line: number, column: number) => void;
+		/** Mod-Enter. */
+		oncheck?: () => void;
+		/** Without own border and radius, for editors inside a card. */
+		frameless?: boolean;
 	} = $props();
 
 	let host: HTMLDivElement | undefined = $state();
@@ -28,6 +36,7 @@
 	let failure = $state('');
 	let pendingIssues: EditorIssue[] = [];
 	let pendingDoc: string | undefined;
+	let pendingBaseline: string | undefined;
 
 	// CodeMirror is loaded on first use; it stays out of the main bundle.
 	$effect(() => {
@@ -44,9 +53,12 @@
 					...initial,
 					doc: pendingDoc ?? initial.doc,
 					onChange: (d) => onchange(d),
-					onSave: () => onsave()
+					onSave: () => onsave(),
+					onCursor: (l, c) => oncursor?.(l, c),
+					onCheck: oncheck ? () => oncheck?.() : undefined
 				});
 				handle.setIssues(pendingIssues);
+				if (pendingBaseline != null) handle.setBaseline(pendingBaseline);
 				editor = handle;
 			})
 			.catch((err) => (failure = errorMessage(err)));
@@ -71,6 +83,17 @@
 		editor?.setIssues(issues);
 	}
 
+	export function setBaseline(text: string | undefined) {
+		pendingBaseline = text;
+		editor?.setBaseline(text);
+	}
+
+	/** Replaces the content as one undoable change. */
+	export function replaceDoc(text: string) {
+		if (editor) editor.replaceDoc(text);
+		else pendingDoc = text;
+	}
+
 	export function gotoLine(line: number) {
 		editor?.gotoLine(line);
 	}
@@ -88,7 +111,9 @@
 	<Notice kind="error" title={m.editor_load_failed()}>{failure}</Notice>
 {/if}
 <div
-	class="relative h-[min(65vh,640px)] min-h-80 overflow-hidden rounded-lg border border-line bg-card focus-within:outline-2 focus-within:outline-brand-blue"
+	class="relative overflow-hidden bg-card {frameless
+		? 'h-[min(70vh,720px)] min-h-[28rem] focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-brand-blue'
+		: 'h-[min(65vh,640px)] min-h-80 rounded-lg border border-line focus-within:outline-2 focus-within:outline-brand-blue'}"
 >
 	{#if !editor && !failure}
 		<div class="absolute inset-0 grid place-items-center">

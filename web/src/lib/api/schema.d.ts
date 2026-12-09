@@ -659,6 +659,40 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/environments/{envId}/containers/{containerId}/inspect': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Raw Docker inspect data of a container (secret-looking environment values hidden) */
+		get: operations['inspectContainer'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/container-stats': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Current CPU and memory usage of the running containers of a host */
+		get: operations['listContainerStats'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/environments/{envId}/containers/{containerId}/files': {
 		parameters: {
 			query?: never;
@@ -868,7 +902,10 @@ export interface paths {
 		};
 		get?: never;
 		put?: never;
-		/** Dry run of the draft against the host */
+		/**
+		 * Dry run of the draft against the host
+		 * @description Without a body the saved draft is planned; with a body the given (unsaved) content.
+		 */
 		post: operations['planStack'];
 		delete?: never;
 		options?: never;
@@ -1083,7 +1120,7 @@ export interface paths {
 			};
 			cookie?: never;
 		};
-		/** Git source and sync state of a stack (404 if not connected) */
+		/** Git source and sync state of a stack (404 if not connected; see StackDetail.gitConnected) */
 		get: operations['getStackGit'];
 		/**
 		 * Connect a stack to a Git repository or change the configuration
@@ -3333,6 +3370,8 @@ export interface components {
 			containers: components['schemas']['ContainerSummary'][];
 		};
 		StackDetail: components['schemas']['StackSummary'] & {
+			/** @description The stack has a Git source (details with GET /stacks/{stackId}/git) */
+			gitConnected: boolean;
 			draft: components['schemas']['StackDraft'];
 			servicesDetail: components['schemas']['StackService'][];
 			secretNames: string[];
@@ -3377,6 +3416,19 @@ export interface components {
 			draftCompose: string;
 			activeEnv?: string;
 			draftEnv?: string;
+			/** @description What the deploy does per service (from the dry run and the normalized configurations) */
+			services?: components['schemas']['StackPlanService'][];
+		};
+		StackPlanService: {
+			name: string;
+			/** @enum {string} */
+			action: 'create' | 'recreate' | 'restart' | 'start' | 'unchanged' | 'remove';
+			/** @description Top-level Compose keys of the service that differ from the active revision */
+			changes: string[];
+			imageFrom?: string;
+			imageTo?: string;
+			/** @description Changed services this service depends on */
+			dependsOn?: string[];
 		};
 		DeployRequest: {
 			comment?: string;
@@ -3388,17 +3440,22 @@ export interface components {
 			 */
 			pull: boolean;
 		};
-		/** @enum {string} */
-		StackAction: 'down' | 'stop' | 'start' | 'restart' | 'pull';
+		/**
+		 * @description recreate runs "up -d --force-recreate --no-deps" for the given services
+		 * @enum {string}
+		 */
+		StackAction: 'down' | 'stop' | 'start' | 'restart' | 'pull' | 'recreate';
 		StackActionRequest: {
 			services?: string[];
 			/** @description With down, also remove named volumes */
 			volumes?: boolean;
+			/** @description With recreate, pull the images first */
+			pull?: boolean;
 		};
 		StackOperation: {
 			id: string;
 			/** @enum {string} */
-			kind: 'deploy' | 'rollback' | 'down' | 'stop' | 'start' | 'restart' | 'pull';
+			kind: 'deploy' | 'rollback' | 'down' | 'stop' | 'start' | 'restart' | 'pull' | 'recreate';
 			/** @enum {string} */
 			status: 'running' | 'succeeded' | 'failed';
 			revision?: number;
@@ -3702,6 +3759,19 @@ export interface components {
 			exitCode?: number;
 			tty: boolean;
 			privileged?: boolean;
+			/**
+			 * Format: date-time
+			 * @description End of the last health check
+			 */
+			healthCheckedAt?: string;
+		};
+		ContainerUsage: {
+			id: string;
+			cpuPercent: number;
+			/** Format: int64 */
+			memoryUsedBytes: number;
+			/** Format: int64 */
+			memoryLimitBytes: number;
 		};
 		/** @enum {string} */
 		ContainerAction: 'start' | 'stop' | 'restart' | 'kill' | 'pause' | 'unpause';
@@ -6023,6 +6093,54 @@ export interface operations {
 			};
 		};
 	};
+	inspectContainer: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Container ID or name */
+				containerId: components['parameters']['ContainerId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Inspect data as returned by Docker */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': {
+						[key: string]: unknown;
+					};
+				};
+			};
+		};
+	};
+	listContainerStats: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description One sample per running container */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ContainerUsage'][];
+				};
+			};
+		};
+	};
 	listContainerFiles: {
 		parameters: {
 			query?: {
@@ -6368,7 +6486,11 @@ export interface operations {
 			};
 			cookie?: never;
 		};
-		requestBody?: never;
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['StackContent'];
+			};
+		};
 		responses: {
 			/** @description Plan */
 			200: {
