@@ -48,7 +48,11 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
     Härtungs-Checkliste, Threat-Model, Release-Verifizierung.
   - Tests für den Upgrade-Pfad: schrittweise Migration einer leeren Datenbank, Upgrade einer älteren Datenbank mit
     Daten, gleiche Migrationen für SQLite und PostgreSQL.
-
+- **Oberfläche nach den Entwürfen:** Kopfzeile mit Suche und Befehlspalette (Strg/⌘ K), Freigabe-Glocke und
+  Sprachumschalter Deutsch/Englisch; Seitenleiste mit Host-Auswahl, Zählern und Status des Assistenten; Dashboard
+  mit Kacheln, CPU/RAM-Verlauf (24 h, 7 und 30 Tage), Aufmerksamkeitsliste und letzter Aktivität; neu gestaltete
+  Seiten für Container, Container-Detail, Stack-Editor (Diff, Formatieren, Deploy-Vorschau pro Dienst, „Neu
+  erstellen“), Hosts mit Registrierung auf der Seite, Assistent und Assistent-Einstellungen. Deutsche Texte duzen.
 - **Härtung:** HSTS (nur bei HTTPS) und `Cross-Origin-Resource-Policy`, API-Anfragen auf 4 MiB begrenzt,
   Ratenbegrenzung für Step-up-2FA, Passwortänderung und das Abschalten von TOTP, gedrosselte Agent-Registrierung,
   Start mit schreibgeschütztem Root-Dateisystem.
