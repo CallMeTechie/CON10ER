@@ -56,7 +56,8 @@ type Server struct {
 	// PublicURL is the address agents and browsers use to reach the server
 	// (CON10ER_PUBLIC_URL); empty means "derive from the request".
 	PublicURL string
-	// AgentImage is shown in enrollment commands (CON10ER_AGENT_IMAGE).
+	// AgentImage is shown in enrollment commands (CON10ER_AGENT_IMAGE); empty
+	// means the agent image of the server's own version.
 	AgentImage string
 	// TerminalRecording stores asciicast recordings of container terminals
 	// (CON10ER_TERMINAL_RECORDING, default true).
@@ -190,7 +191,7 @@ func loadServer(getenv func(string) string) (Server, error) {
 		DockerHost:    get("CON10ER_DOCKER_HOST", "unix:///var/run/docker.sock"),
 		CookieSecure:  strings.ToLower(get("CON10ER_COOKIE_SECURE", "auto")),
 		PublicURL:     strings.TrimRight(get("CON10ER_PUBLIC_URL", ""), "/"),
-		AgentImage:    get("CON10ER_AGENT_IMAGE", "ghcr.io/callmetechie/con10er-agent:latest"),
+		AgentImage:    get("CON10ER_AGENT_IMAGE", ""),
 		ComposeBinary: get("CON10ER_COMPOSE_BINARY", ""),
 		StacksHostDir: get("CON10ER_STACKS_HOST_DIR", "/opt/con10er/stacks"),
 		SecretKey:     getenv("CON10ER_SECRET_KEY"),

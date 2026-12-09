@@ -59,7 +59,7 @@
    Die Agent-Version jedes Hosts liefert die API der Umgebungen (`agentVersion`) und das Audit-Log (`agent.connect`). Server und Agenten sollten dieselbe Version haben; eine
    Prüfung der Protokollversion gibt es noch nicht.
 
-`CON10ER_AGENT_IMAGE` auf die neue Version setzen, damit Registrierungsbefehle für neue Hosts passen.
+Registrierungsbefehle für neue Hosts nennen automatisch das Agent-Image der Serverversion; ein gesetztes `CON10ER_AGENT_IMAGE` muss beim Upgrade angepasst werden.
 
 ## Ablauf (systemd/Binary)
 

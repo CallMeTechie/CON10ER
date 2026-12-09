@@ -436,7 +436,7 @@ Die vollständige Referenz mit Formaten und festen Grenzen steht in [docs/konfig
 | `CON10ER_SESSION_MAX_AGE` | `168h` | Sitzung endet spätestens nach dieser Zeit |
 | `CON10ER_AGENTS` | `true` | Entfernte Hosts über `con10er-agent` zulassen |
 | `CON10ER_PUBLIC_URL` | – | Adresse, unter der Agenten und Browser den Server erreichen (z. B. `https://con10er.example.com`); bestimmt auch die WebAuthn-Relying-Party; ohne Angabe aus der Anfrage abgeleitet |
-| `CON10ER_AGENT_IMAGE` | `ghcr.io/callmetechie/con10er-agent:latest` | Image im Registrierungsbefehl |
+| `CON10ER_AGENT_IMAGE` | `ghcr.io/callmetechie/con10er-agent:<Serverversion>` | Image im Registrierungsbefehl |
 | `CON10ER_SECRET_KEY` | – | Schlüssel (Base64, 32 Byte) für Stack-Secrets und TOTP-Geheimnisse; ohne Angabe wird `<DATA_DIR>/secret.key` erzeugt – **mitsichern!** |
 | `CON10ER_COMPOSE_BINARY` | Suche | Pfad zu `docker-compose` (im Image enthalten) |
 | `CON10ER_STACKS_HOST_DIR` | `/opt/con10er/stacks` | Relative Pfade in Compose-Dateien zeigen auf dem Ziel-Host auf `<dir>/<stack>` |
