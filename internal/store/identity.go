@@ -366,7 +366,16 @@ func (d *DB) ApplySync(ctx context.Context, userID string, c SyncChanges) error 
 		}
 		for _, b := range c.AddBindings {
 			b.SubjectType, b.SubjectID, b.Source = SubjectUser, userID, c.Source
-			if err := d.createBinding(ctx, tx, b); err != nil && !errors.Is(err, ErrConflict) {
+			// Check first: a failed INSERT would abort a Postgres transaction.
+			var n int
+			if err := tx.QueryRowContext(ctx, d.q(`SELECT COUNT(*) FROM role_bindings WHERE subject_type = ? AND subject_id = ?
+				AND role = ? AND environment_id = ?`), b.SubjectType, userID, b.Role, b.EnvironmentID).Scan(&n); err != nil {
+				return err
+			}
+			if n > 0 {
+				continue
+			}
+			if err := d.createBinding(ctx, tx, b); err != nil {
 				return err
 			}
 		}
