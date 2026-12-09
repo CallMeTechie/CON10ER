@@ -12,10 +12,11 @@
 		"build": "vite build",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync && npm run i18n || echo ''",
-		"check": "npm run i18n && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+		"check": "node scripts/check-messages.js && npm run i18n && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
 		"format": "prettier --write .",
 		"lint": "prettier --check .",
 		"generate:api": "openapi-typescript ../api/openapi.yaml -o src/lib/api/schema.d.ts && prettier --write src/lib/api/schema.d.ts",
+		"i18n:check": "node scripts/check-messages.js",
 		"i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy localStorage preferredLanguage baseLocale --silent"
 	},
 	"dependencies": {
