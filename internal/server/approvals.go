@@ -512,10 +512,11 @@ func (h *handlers) decide(ctx context.Context, id string, approve bool, comment 
 			h.notify(ctx, first(stepEnvs(steps)), message{event: eventApprovalDecided, severity: sevInfo,
 				title: "Freigegeben: " + r.Title, body: fmt.Sprintf("Freigegeben von %s; der Plan wird ausgeführt.",
 					strings.Join(approverNames(append(decisions, dec)), ", ")), link: "/approvals/" + r.ID})
+			id := r.ID // r is reassigned below
 			h.loops.Add(1)
 			go func() {
 				defer h.loops.Done()
-				h.executePlan(r.ID)
+				h.executePlan(id)
 			}()
 		}
 	}
