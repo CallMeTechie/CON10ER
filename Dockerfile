@@ -12,7 +12,7 @@ RUN npm run build
 
 FROM --platform=$BUILDPLATFORM golang:1.26-bookworm AS build
 ARG TARGETOS TARGETARCH
-ARG VERSION=dev COMMIT=unknown
+ARG VERSION=1.0.0 COMMIT=unknown
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
@@ -41,5 +41,7 @@ ENV CON10ER_DATA_DIR=/data \
 VOLUME ["/data"]
 EXPOSE 8080
 USER nonroot:nonroot
-HEALTHCHECK NONE
+# distroless has no shell or curl: the binary checks its own /healthz.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD ["/usr/local/bin/con10er-server", "-healthcheck"]
 ENTRYPOINT ["/usr/local/bin/con10er-server"]

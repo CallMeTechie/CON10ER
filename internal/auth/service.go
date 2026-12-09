@@ -391,6 +391,10 @@ func (s *Service) Authenticate(ctx context.Context, raw string) (store.User, sto
 // ChangePassword verifies the current password, stores the new one and ends
 // all other sessions of the user.
 func (s *Service) ChangePassword(ctx context.Context, u store.User, keepSession, current, next string) error {
+	// A taken-over session must not be able to guess the current password.
+	if !s.allowUser(u.ID) {
+		return ErrRateLimited
+	}
 	ok, err := s.verify(ctx, current, u.PasswordHash)
 	if err != nil {
 		return err
@@ -448,6 +452,11 @@ func (s *Service) allow(ip string) bool {
 	}
 	return l.Allow()
 }
+
+// allowUser applies the same limit per account to checks of secrets within
+// an existing session (current password, step-up second factor), so a
+// taken-over session cannot guess them from many addresses.
+func (s *Service) allowUser(userID string) bool { return s.allow("user:" + userID) }
 
 func (s *Service) pruneLimiters() {
 	s.limiterMu.Lock()

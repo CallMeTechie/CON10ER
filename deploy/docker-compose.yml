@@ -1,30 +1,39 @@
 # Single-host installation: CON10ER manages the Docker engine it runs on.
 #
-# The container runs as a non-root user. It reaches the Docker socket through
-# the socket's group: set DOCKER_GID to the group ID of /var/run/docker.sock
-# on the host, e.g.  DOCKER_GID=$(stat -c %g /var/run/docker.sock) docker compose up -d
+# The container runs as a non-root user with a read-only root file system.
+# It reaches the Docker socket through the socket's group: set DOCKER_GID to
+# the group ID of /var/run/docker.sock on the host, e.g.
+#   DOCKER_GID=$(stat -c %g /var/run/docker.sock) docker compose up -d
 #
 # Access to the Docker socket is equivalent to root access on the host.
 # On first start the log shows a one-time setup token for the first administrator:
 #   docker logs con10er 2>&1 | grep setup_token
+#
+# Operator documentation: docs/installation.md, docs/konfiguration.md
 services:
   con10er:
-    image: ghcr.io/callmetechie/con10er-server:latest
+    image: ghcr.io/callmetechie/con10er:${CON10ER_VERSION:-1}
     container_name: con10er
     restart: unless-stopped
     ports:
       - "8080:8080"
     group_add:
       - "${DOCKER_GID:-999}"
+    environment:
+      # Address under which browsers and agents reach CON10ER, e.g. https://con10er.example.com
+      CON10ER_PUBLIC_URL: "${CON10ER_PUBLIC_URL:-}"
     volumes:
       - con10er_data:/data
       - /var/run/docker.sock:/var/run/docker.sock
+    tmpfs:
+      - /tmp
     labels:
       io.con10er.role: server
     read_only: true
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
+    # The image checks itself (con10er-server -healthcheck against /healthz).
 
 volumes:
   con10er_data:

@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -15,19 +16,57 @@ import (
 // securityHeaders sets headers that apply to every response. The script policy
 // of the web interface is delivered by SvelteKit as a <meta> CSP with hashes;
 // frame-ancestors can only be set as a header, so it is set here.
-func securityHeaders(next http.Handler) http.Handler {
+//
+// Strict-Transport-Security is only sent on requests that arrived over HTTPS
+// (directly or through a trusted proxy): browsers ignore it on plain HTTP,
+// and plain-HTTP installations must keep working.
+func securityHeaders(trusted []netip.Prefix) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			setSecurityHeaders(w.Header(), r, trusted)
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+// hstsMaxAge is one year, the common minimum for HSTS.
+const hstsMaxAge = "max-age=31536000"
+
+func setSecurityHeaders(h http.Header, r *http.Request, trusted []netip.Prefix) {
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("X-Frame-Options", "DENY")
+	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+	h.Set("Cross-Origin-Opener-Policy", "same-origin")
+	h.Set("Cross-Origin-Resource-Policy", "same-origin")
+	if isHTTPS(r, trusted) {
+		h.Set("Strict-Transport-Security", hstsMaxAge)
+	}
+	if strings.HasPrefix(r.URL.Path, "/api/") {
+		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+		h.Set("Cache-Control", "no-store")
+	} else {
+		h.Set("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'")
+	}
+}
+
+// maxAPIBody bounds the body of ordinary API requests. The largest regular
+// payloads are stack drafts (Compose file and .env, 512 KiB each, JSON
+// encoded); 4 MiB leaves room without letting a client fill the memory.
+const maxAPIBody = 4 << 20
+
+// limitRequestBodies bounds request bodies below /api/v1 before they are
+// decoded. File writes have their own, larger limit; uploads are streamed
+// and limited by their handler (CON10ER_FILES_MAX_UPLOAD).
+func limitRequestBodies(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h := w.Header()
-		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("X-Frame-Options", "DENY")
-		h.Set("Referrer-Policy", "no-referrer")
-		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
-		h.Set("Cross-Origin-Opener-Policy", "same-origin")
-		if strings.HasPrefix(r.URL.Path, "/api/") {
-			h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
-			h.Set("Cache-Control", "no-store")
-		} else {
-			h.Set("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'")
+		switch {
+		case r.Body == nil || r.Body == http.NoBody:
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/files/upload"):
+		case r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/files/content"):
+			r.Body = http.MaxBytesReader(w, r.Body, maxWriteBody)
+		default:
+			r.Body = http.MaxBytesReader(w, r.Body, maxAPIBody)
 		}
 		next.ServeHTTP(w, r)
 	})

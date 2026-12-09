@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -33,9 +34,21 @@ import (
 
 func main() {
 	showVersion := flag.Bool("version", false, "print version and exit")
+	checkHealth := flag.Bool("healthcheck", false, "check /healthz of the running server (CON10ER_LISTEN) and exit 0 if it is healthy")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println("con10er-server", version.String())
+		return
+	}
+	if *checkHealth {
+		listen := strings.TrimSpace(os.Getenv("CON10ER_LISTEN"))
+		if listen == "" {
+			listen = ":8080"
+		}
+		if err := healthcheck(listen); err != nil {
+			fmt.Fprintln(os.Stderr, "unhealthy:", err)
+			os.Exit(1)
+		}
 		return
 	}
 
@@ -130,7 +143,7 @@ func run(cfg config.Server, log *slog.Logger) error {
 	if err := db.FailRunningOperations(ctx, time.Now()); err != nil {
 		return err
 	}
-	socketDir, err := os.MkdirTemp("", "con10er-sock-")
+	socketDir, err := makeSocketDir(cfg.DataDir)
 	if err != nil {
 		return err
 	}
@@ -221,6 +234,22 @@ func run(cfg config.Server, log *slog.Logger) error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	return srv.Shutdown(shutdownCtx)
+}
+
+// makeSocketDir creates the private directory for the per-agent Docker
+// sockets. It prefers the temporary directory and falls back to the data
+// directory when the root file system is read-only without a /tmp mount.
+func makeSocketDir(dataDir string) (string, error) {
+	dir, err := os.MkdirTemp("", "con10er-sock-")
+	if err == nil {
+		return dir, nil
+	}
+	run := filepath.Join(dataDir, "run")
+	_ = os.RemoveAll(run) // sockets of an earlier run
+	if err := os.MkdirAll(run, 0o700); err != nil {
+		return "", fmt.Errorf("socket directory: %w", err)
+	}
+	return os.MkdirTemp(run, "sock-")
 }
 
 // setupLocalEnvironment makes sure the built-in local environment exists and

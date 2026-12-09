@@ -7,7 +7,7 @@
 CON10ER ist eine selbst gehostete Plattform zur Verwaltung von Docker-Hosts, Containern und Compose-Stacks –
 vom Homelab bis zur professionellen Umgebung.
 
-## Geplanter Funktionsumfang
+## Funktionsumfang
 
 - Container- und Compose-Stack-Verwaltung über mehrere Docker-Hosts (Agent mit ausgehender mTLS-Verbindung)
 - Stack-Editor zum direkten Bearbeiten von Compose-YAML mit Prüfung, Diff und Rollback
@@ -27,13 +27,34 @@ Go (Server und Agent) · SvelteKit 3 / Svelte 5 · Tailwind 4 · SQLite oder Pos
 
 ## Dokumentation
 
+Betrieb:
+
+- [Installation](docs/installation.md) (Einzel-Host, PostgreSQL, weitere Hosts mit Agenten, systemd)
+- [Konfigurationsreferenz](docs/konfiguration.md) (alle `CON10ER_*`-Variablen)
+- [Reverse-Proxy](docs/reverse-proxy.md) (Caddy, nginx, Traefik)
+- [Datensicherung und Wiederherstellung](docs/datensicherung.md) (SQLite und PostgreSQL)
+- [Upgrade](docs/upgrade.md)
+- [Härtungs-Checkliste](docs/haertung.md)
+- [Threat-Model](docs/threat-model.md)
+- [Release-Verifizierung](docs/release-verifizierung.md) (cosign, SBOM, Provenienz)
+- [Changelog](CHANGELOG.md)
+
+Entwicklung:
+
 - [Konzept & Architektur](docs/konzept.md)
 - [Marke & Designvorgaben](docs/brand.md)
 
 ## Status
 
+**Version 1.0** – produktiv einsetzbar. Signierte Images: `ghcr.io/callmetechie/con10er` und
+`ghcr.io/callmetechie/con10er-agent` (`amd64`, `arm64`). Änderungen stehen im [Changelog](CHANGELOG.md).
+
 Umgesetzte Meilensteine (neueste zuerst):
 
+- **M11 (Release 1.0)**: Härtung (HSTS, Größenlimits für Anfragen, Ratenbegrenzung für Step-up, Passwortänderung und
+  Agent-Registrierung, Healthcheck im Image, Start mit schreibgeschütztem Root-Dateisystem), sicherer Upgrade-Pfad
+  (automatische Migrationen, Start-Sperre bei neuerem Schema), Threat-Model, Betriebsdokumentation und signierte
+  Releases mit SBOM und Build-Provenienz.
 - **M9 (KI-Assistent)**: Freigabe-System (Pläne mit Schritten, Diff, Stufen, Vier-Augen-Prinzip, Ablauf), MCP-Server
   unter `/mcp` für Claude und andere MCP-Clients, eingebauter Chat mit einer Anthropic-kompatiblen API und Not-Aus;
   Oberflächen „Freigaben“, „KI-Assistent“ und Einstellungen → KI-Assistent.
@@ -61,7 +82,7 @@ Umgesetzte Meilensteine (neueste zuerst):
   Web-Terminal in Containern mit Aufzeichnung.
 - **M1**: Benutzer, Rollen, Audit-Log mit Hash-Kette, lokaler Docker-Host, Container-Aktionen, Live-Logs.
 
-Weitere Meilensteine siehe [Roadmap](docs/konzept.md#12-roadmap-meilensteine).
+Roadmap und Hintergründe siehe [Konzept](docs/konzept.md#12-roadmap-meilensteine).
 
 ### Schnellstart
 
@@ -70,7 +91,8 @@ DOCKER_GID=$(stat -c %g /var/run/docker.sock) docker compose -f deploy/docker-co
 docker logs con10er 2>&1 | grep setup_token
 ```
 
-Danach `http://localhost:8080` öffnen und mit dem Setup-Token den ersten Administrator anlegen.
+Danach `http://localhost:8080` öffnen und mit dem Setup-Token den ersten Administrator anlegen. Für den produktiven
+Betrieb (HTTPS, PostgreSQL, Agenten, Sicherung) siehe [Installation](docs/installation.md).
 
 ### Weiteren Host anbinden
 
@@ -329,7 +351,7 @@ Schlüssel gehen nur als Umgebungsvariablen hinein, nie als Argumente oder Label
   `container:stop`/`container:start`), `backup:restore` (wiederherstellen). Operator hat alle vier, Betrachter, Auditor
   und Deployer lesen, der Assistent liest und startet Sicherungen.
 - Nicht enthalten: SFTP-Ziele (bräuchten SSH-Schlüssel und `known_hosts` im Container), Bind-Mounts von Stacks und die
-  Sicherung der CON10ER-eigenen Datenbank (offen, siehe Konzept 4.7).
+  Sicherung der CON10ER-eigenen Datenbank (siehe [Datensicherung](docs/datensicherung.md)).
 
 ### KI-Assistent
 
@@ -395,6 +417,8 @@ Für die Arbeit an der Oberfläche mit Hot-Reload in einem zweiten Terminal `mak
 | `make docker` | Container-Image bauen |
 
 ### Konfiguration (Umgebungsvariablen)
+
+Die vollständige Referenz mit Formaten und festen Grenzen steht in [docs/konfiguration.md](docs/konfiguration.md).
 
 | Variable | Standard | Bedeutung |
 |---|---|---|
@@ -463,7 +487,7 @@ Agent (`con10er-agent`):
 
 ### Endpunkte
 
-- `GET /healthz`: Prozess lebt
+- `GET /healthz`: Prozess lebt (`con10er-server -healthcheck` prüft ihn, z. B. als Container-Healthcheck)
 - `GET /readyz`: Datenbank erreichbar
 - `/api/v1/...`: Anmeldung, Benutzer, Umgebungen, Container, Audit-Log – vollständig beschrieben in [`api/openapi.yaml`](api/openapi.yaml)
 - `GET /api/v1/environments/{envId}/containers/{containerId}/logs/stream`: Live-Logs per WebSocket

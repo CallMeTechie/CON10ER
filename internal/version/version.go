@@ -5,8 +5,8 @@ package version
 import "runtime"
 
 var (
-	// Version is the release version, e.g. "0.1.0".
-	Version = "dev"
+	// Version is the release version, e.g. "1.0.0"; release builds set it from the git tag.
+	Version = "1.0.0"
 	// Commit is the git commit the binary was built from.
 	Commit = "unknown"
 	// BuildDate is the UTC build time in RFC 3339 format.

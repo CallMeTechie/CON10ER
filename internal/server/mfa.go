@@ -213,6 +213,8 @@ func (h *handlers) StepUpMfa(ctx context.Context, req api.StepUpMfaRequestObject
 	}
 	err = h.opts.Auth.StepUp(ctx, p.User, p.Session, f, h.relyingParty(ctx))
 	switch {
+	case errors.Is(err, auth.ErrRateLimited):
+		return nil, errRateLimited
 	case errors.Is(err, auth.ErrInvalidSecondFactor):
 		h.audit(ctx, auditEntry{Action: "auth.mfa.verify", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.Username,
 			Outcome: outcomeFailure, Details: map[string]any{"method": f.Method}})
@@ -302,6 +304,8 @@ func (h *handlers) DisableTotp(ctx context.Context, req api.DisableTotpRequestOb
 	}
 	err = h.opts.Auth.DisableTOTP(ctx, p.User, deref(req.Body.Password), deref(req.Body.Code))
 	switch {
+	case errors.Is(err, auth.ErrRateLimited):
+		return nil, errRateLimited
 	case errors.Is(err, auth.ErrNoSecondFactor):
 		return nil, errStatus(http.StatusConflict, "totp_disabled", "TOTP ist nicht eingerichtet")
 	case errors.Is(err, auth.ErrInvalidCredentials), errors.Is(err, auth.ErrInvalidSecondFactor):

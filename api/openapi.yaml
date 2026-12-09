@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CON10ER API
-  version: 0.11.0
+  version: 1.0.0
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
 

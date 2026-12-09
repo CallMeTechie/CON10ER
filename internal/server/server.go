@@ -172,7 +172,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 	r.Use(requestID)
 	r.Use(requestLogger(o.Logger))
 	r.Use(middleware.Recoverer)
-	r.Use(securityHeaders)
+	r.Use(securityHeaders(o.TrustedProxies))
 
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
@@ -224,7 +224,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 		ar.Use(h.requestInfo)
 		ar.Use(h.authenticate)
 		ar.Use(func(next http.Handler) http.Handler { return cop.Handler(next) })
-		ar.Use(limitFileWrites)
+		ar.Use(limitRequestBodies)
 		ar.Get("/environments/{envId}/containers/{containerId}/logs/stream", h.streamLogs)
 		ar.Get("/environments/{envId}/containers/{containerId}/stats/stream", h.streamStats)
 		ar.Get("/environments/{envId}/containers/{containerId}/exec", h.execTerminal)
