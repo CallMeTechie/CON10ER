@@ -10,8 +10,15 @@
 	let {
 		open = $bindable(false),
 		account,
+		defaultRole = 'viewer',
 		ondone
-	}: { open?: boolean; account?: User; ondone: (created?: User) => void } = $props();
+	}: {
+		open?: boolean;
+		account?: User;
+		/** Role preselected for a new account. */
+		defaultRole?: string;
+		ondone: (created?: User) => void;
+	} = $props();
 
 	let name = $state('');
 	let displayName = $state('');
@@ -25,7 +32,7 @@
 		if (!open) return;
 		name = account?.username ?? '';
 		displayName = account?.displayName ?? '';
-		role = account?.role ?? 'viewer';
+		role = account?.role ?? defaultRole;
 		disabled = account?.disabled ?? false;
 		failure = '';
 	});

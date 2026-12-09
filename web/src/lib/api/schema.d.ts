@@ -2692,6 +2692,27 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/assistant/activity': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Recent audit events of the assistant acting for the caller (needs `assistant:use`)
+		 * @description Events whose actor is `assistant:<caller>` (chat turns, tool calls, plans), newest first.
+		 *     Lets people follow what the assistant did for them without `audit:read`.
+		 */
+		get: operations['listAssistantActivity'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/auth/providers': {
 		parameters: {
 			query?: never;
@@ -4554,6 +4575,11 @@ export interface components {
 			/** @description Result of the step (JSON, secret values filtered) */
 			result?: unknown;
 			error?: string;
+			/**
+			 * @description Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive)
+			 * @enum {string}
+			 */
+			risk?: 'low' | 'medium' | 'high';
 		};
 		ApprovalDecision: {
 			username: string;
@@ -9508,6 +9534,28 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['ChatMessage'][];
+				};
+			};
+		};
+	};
+	listAssistantActivity: {
+		parameters: {
+			query?: {
+				limit?: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Events */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AuditEvent'][];
 				};
 			};
 		};

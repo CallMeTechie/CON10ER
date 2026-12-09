@@ -694,6 +694,26 @@ func TestChatWithFakeProvider(t *testing.T) {
 		a.ActorKind != api.ApprovalRequestActorKindAssistant || a.RequestedBy != "op" || a.ConversationId == nil || *a.ConversationId != conv.Id {
 		t.Fatalf("approval: %d %+v", code, a)
 	}
+	if len(a.Steps) != 1 || a.Steps[0].Risk == nil || *a.Steps[0].Risk != api.PlanStepRiskMedium {
+		t.Fatalf("step risk: %+v", a.Steps)
+	}
+	// The assistant's activity for the caller, without audit:read.
+	var act []api.AuditEvent
+	if code := op.do("GET", "/assistant/activity?limit=5", nil, &act); code != 200 || len(act) == 0 {
+		t.Fatalf("activity: %d %d", code, len(act))
+	}
+	for _, ev := range act {
+		if ev.ActorName != "assistant:op" {
+			t.Fatalf("foreign activity: %+v", ev)
+		}
+	}
+	if code := viewer.do("GET", "/assistant/activity", nil, nil); code != 403 {
+		t.Fatalf("viewer activity: %d", code)
+	}
+	var adminAct []api.AuditEvent
+	if code := admin.do("GET", "/assistant/activity", nil, &adminAct); code != 200 || len(adminAct) != 0 {
+		t.Fatalf("admin activity: %d %d", code, len(adminAct))
+	}
 	// Even the requester's own chat request needs someone else.
 	if code := op.do("POST", "/approvals/"+approvalID+"/approve", api.ApprovalDecisionRequest{}, nil); code != 403 {
 		t.Fatalf("own chat approval: %d", code)
@@ -717,6 +737,25 @@ func TestChatWithFakeProvider(t *testing.T) {
 	}
 	if code := op.do("DELETE", "/assistant/conversations/"+conv.Id, nil, nil); code != 204 {
 		t.Fatalf("delete: %d", code)
+	}
+}
+
+func TestStepRisk(t *testing.T) {
+	cases := []struct {
+		tool, category string
+		want           api.PlanStepRisk
+	}{
+		{"backup_run", catChange, api.PlanStepRiskLow},
+		{"image_pull", catChange, api.PlanStepRiskLow},
+		{"stack_deploy", catChange, api.PlanStepRiskMedium},
+		{"container_restart", catChange, api.PlanStepRiskMedium},
+		{"container_remove", catCritical, api.PlanStepRiskHigh},
+		{"list_stacks", catRead, api.PlanStepRiskLow},
+	}
+	for _, c := range cases {
+		if got := stepRisk(c.tool, c.category); got != c.want {
+			t.Errorf("%s: %s, want %s", c.tool, got, c.want)
+		}
 	}
 }
 

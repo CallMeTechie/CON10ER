@@ -871,6 +871,27 @@ func (e PermissionInfoScope) Valid() bool {
 	}
 }
 
+// Defines values for PlanStepRisk.
+const (
+	PlanStepRiskHigh   PlanStepRisk = "high"
+	PlanStepRiskLow    PlanStepRisk = "low"
+	PlanStepRiskMedium PlanStepRisk = "medium"
+)
+
+// Valid indicates whether the value is a known member of the PlanStepRisk enum.
+func (e PlanStepRisk) Valid() bool {
+	switch e {
+	case PlanStepRiskHigh:
+		return true
+	case PlanStepRiskLow:
+		return true
+	case PlanStepRiskMedium:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PlanStepStatus.
 const (
 	PlanStepStatusFailed    PlanStepStatus = "failed"
@@ -3210,13 +3231,19 @@ type PlanStep struct {
 	Permissions     []string `json:"permissions"`
 
 	// Result Result of the step (JSON, secret values filtered)
-	Result any            `json:"result,omitempty"`
+	Result any `json:"result,omitempty"`
+
+	// Risk Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive)
+	Risk   *PlanStepRisk  `json:"risk,omitempty"`
 	Status PlanStepStatus `json:"status"`
 
 	// Summary What the step does, written by the server (not by the requester)
 	Summary string `json:"summary"`
 	Tool    string `json:"tool"`
 }
+
+// PlanStepRisk Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive)
+type PlanStepRisk string
 
 // PlanStepStatus defines model for PlanStep.Status.
 type PlanStepStatus string
@@ -4047,6 +4074,11 @@ type ListApprovalsParams struct {
 // ListApprovalsParamsStatus defines parameters for ListApprovals.
 type ListApprovalsParamsStatus string
 
+// ListAssistantActivityParams defines parameters for ListAssistantActivity.
+type ListAssistantActivityParams struct {
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // CreateConversationJSONBody defines body for CreateConversation for application/json ContentType.
 type CreateConversationJSONBody struct {
 	Title *string `json:"title,omitempty"`
@@ -4615,6 +4647,9 @@ type ServerInterface interface {
 	// RejectApproval Reject a pending request (same rules as approve; one rejection ends the request)
 	// (POST /approvals/{approvalId}/reject)
 	RejectApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId)
+	// ListAssistantActivity Recent audit events of the assistant acting for the caller (needs `assistant:use`)
+	// (GET /assistant/activity)
+	ListAssistantActivity(w http.ResponseWriter, r *http.Request, params ListAssistantActivityParams)
 	// ListConversations The caller's chat conversations (needs `assistant:use`)
 	// (GET /assistant/conversations)
 	ListConversations(w http.ResponseWriter, r *http.Request)
@@ -5277,6 +5312,12 @@ func (_ Unimplemented) CancelApproval(w http.ResponseWriter, r *http.Request, ap
 // RejectApproval Reject a pending request (same rules as approve; one rejection ends the request)
 // (POST /approvals/{approvalId}/reject)
 func (_ Unimplemented) RejectApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListAssistantActivity Recent audit events of the assistant acting for the caller (needs `assistant:use`)
+// (GET /assistant/activity)
+func (_ Unimplemented) ListAssistantActivity(w http.ResponseWriter, r *http.Request, params ListAssistantActivityParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -6723,6 +6764,39 @@ func (siw *ServerInterfaceWrapper) RejectApproval(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RejectApproval(w, r, approvalId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAssistantActivity operation middleware
+func (siw *ServerInterfaceWrapper) ListAssistantActivity(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAssistantActivityParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAssistantActivity(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -13163,6 +13237,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/assistant/conversations/{conversationId}/messages", wrapper.SendChatMessage)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/assistant/activity", wrapper.ListAssistantActivity)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/auth/providers", wrapper.ListLoginProviders)
 	})
 	r.Group(func(r chi.Router) {
@@ -13403,6 +13480,28 @@ type RejectApprovalResponseObject interface {
 type RejectApproval200JSONResponse ApprovalRequest
 
 func (response RejectApproval200JSONResponse) VisitRejectApprovalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssistantActivityRequestObject struct {
+	Params ListAssistantActivityParams
+}
+
+type ListAssistantActivityResponseObject interface {
+	VisitListAssistantActivityResponse(w http.ResponseWriter) error
+}
+
+type ListAssistantActivity200JSONResponse []AuditEvent
+
+func (response ListAssistantActivity200JSONResponse) VisitListAssistantActivityResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -17808,6 +17907,9 @@ type StrictServerInterface interface {
 	// RejectApproval Reject a pending request (same rules as approve; one rejection ends the request)
 	// (POST /approvals/{approvalId}/reject)
 	RejectApproval(ctx context.Context, request RejectApprovalRequestObject) (RejectApprovalResponseObject, error)
+	// ListAssistantActivity Recent audit events of the assistant acting for the caller (needs `assistant:use`)
+	// (GET /assistant/activity)
+	ListAssistantActivity(ctx context.Context, request ListAssistantActivityRequestObject) (ListAssistantActivityResponseObject, error)
 	// ListConversations The caller's chat conversations (needs `assistant:use`)
 	// (GET /assistant/conversations)
 	ListConversations(ctx context.Context, request ListConversationsRequestObject) (ListConversationsResponseObject, error)
@@ -18706,6 +18808,32 @@ func (sh *strictHandler) RejectApproval(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RejectApprovalResponseObject); ok {
 		if err := validResponse.VisitRejectApprovalResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAssistantActivity operation middleware
+func (sh *strictHandler) ListAssistantActivity(w http.ResponseWriter, r *http.Request, params ListAssistantActivityParams) {
+	var request ListAssistantActivityRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAssistantActivity(ctx, request.(ListAssistantActivityRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAssistantActivity")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAssistantActivityResponseObject); ok {
+		if err := validResponse.VisitListAssistantActivityResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
