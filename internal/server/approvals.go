@@ -433,9 +433,9 @@ var decideErrors = map[string]error{
 	"service_account":  errStatus(http.StatusForbidden, "service_account", "Dienstkonten und der Assistent können nichts freigeben"),
 	"session_required": errSessionRequired,
 	"own_request":      errStatus(http.StatusForbidden, "own_request", "Eigene Anfragen kann niemand selbst freigeben"),
-	"already_decided":  errStatus(http.StatusConflict, "already_decided", "Sie haben über diese Anfrage schon entschieden"),
+	"already_decided":  errStatus(http.StatusConflict, "already_decided", "Du hast über diese Anfrage schon entschieden"),
 	"forbidden": errStatus(http.StatusForbidden, "forbidden",
-		"Für die Entscheidung brauchen Sie approval:decide und die Rechte jedes Schritts in dessen Umgebung"),
+		"Für die Entscheidung brauchst du approval:decide und die Rechte jedes Schritts in dessen Umgebung"),
 }
 
 func (h *handlers) decide(ctx context.Context, id string, approve bool, comment string) (api.ApprovalRequest, error) {

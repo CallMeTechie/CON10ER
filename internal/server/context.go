@@ -95,7 +95,7 @@ var (
 func badRequest(msg string) error { return errStatus(http.StatusBadRequest, "bad_request", msg) }
 
 var errMFASetupRequired = errStatus(http.StatusForbidden, "mfa_setup_required",
-	"Eine Ihrer Rollen verlangt einen zweiten Faktor. Bitte richten Sie zuerst TOTP oder einen Passkey ein.")
+	"Eine deiner Rollen verlangt einen zweiten Faktor. Bitte richte zuerst TOTP oder einen Passkey ein.")
 
 // requireAccount returns the signed-in principal. It is meant for endpoints
 // that concern the own account and stay usable while a second factor still

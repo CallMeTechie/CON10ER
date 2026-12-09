@@ -21,7 +21,7 @@ const PendingCookie = "con10er_pending"
 const StepUpWindow = 5 * time.Minute
 
 var errStepUpRequired = errStatus(http.StatusForbidden, "step_up_required",
-	"Bitte bestätigen Sie zuerst Ihren zweiten Faktor erneut")
+	"Bitte bestätige zuerst deinen zweiten Faktor erneut")
 
 func (h *handlers) setPendingCookie(ri *reqInfo, token string) {
 	if ri.w == nil {

@@ -59,7 +59,7 @@ func (e *loginFailure) Error() string { return e.msg }
 
 var (
 	errNotLinked = &loginFailure{"not_linked", http.StatusForbidden,
-		"Für dieses Konto gibt es keinen Zugang. Bitte wenden Sie sich an einen Administrator."}
+		"Für dieses Konto gibt es keinen Zugang. Bitte wende dich an einen Administrator."}
 	errUsernameTaken = &loginFailure{"username_taken", http.StatusConflict,
 		"Der Benutzername ist bereits an ein lokales Konto vergeben; ein Administrator muss die Konten verknüpfen."}
 	errUsernameInvalid = &loginFailure{"username_taken", http.StatusConflict,
