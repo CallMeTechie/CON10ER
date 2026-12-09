@@ -217,6 +217,48 @@ func (e EnvironmentStatusCode) Valid() bool {
 	}
 }
 
+// Defines values for FileEncoding.
+const (
+	FileEncodingBase64 FileEncoding = "base64"
+	FileEncodingUtf8   FileEncoding = "utf-8"
+)
+
+// Valid indicates whether the value is a known member of the FileEncoding enum.
+func (e FileEncoding) Valid() bool {
+	switch e {
+	case FileEncodingBase64:
+		return true
+	case FileEncodingUtf8:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileEntryType.
+const (
+	FileEntryTypeDir     FileEntryType = "dir"
+	FileEntryTypeFile    FileEntryType = "file"
+	FileEntryTypeOther   FileEntryType = "other"
+	FileEntryTypeSymlink FileEntryType = "symlink"
+)
+
+// Valid indicates whether the value is a known member of the FileEntryType enum.
+func (e FileEntryType) Valid() bool {
+	switch e {
+	case FileEntryTypeDir:
+		return true
+	case FileEntryTypeFile:
+		return true
+	case FileEntryTypeOther:
+		return true
+	case FileEntryTypeSymlink:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GitCredentialKind.
 const (
 	GitCredentialKindHttps GitCredentialKind = "https"
@@ -854,6 +896,92 @@ type Error struct {
 	Code      string  `json:"code"`
 	Message   string  `json:"message"`
 	RequestId *string `json:"requestId,omitempty"`
+}
+
+// FileContent defines model for FileContent.
+type FileContent struct {
+	// Binary Not valid UTF-8 text or contains NUL bytes
+	Binary   bool         `json:"binary"`
+	Content  string       `json:"content"`
+	Encoding FileEncoding `json:"encoding"`
+	ModTime  time.Time    `json:"modTime"`
+	Mode     string       `json:"mode"`
+	Path     string       `json:"path"`
+	Size     int64        `json:"size"`
+}
+
+// FileEncoding defines model for FileEncoding.
+type FileEncoding string
+
+// FileEntry defines model for FileEntry.
+type FileEntry struct {
+	// LinkTarget Target of a symlink
+	LinkTarget *string   `json:"linkTarget,omitempty"`
+	ModTime    time.Time `json:"modTime"`
+
+	// Mode Permissions like `ls -l`, e.g. `-rw-r--r--` (`d?????????` for a directory known only from its children)
+	//
+	// Example: -rw-r--r--
+	Mode string `json:"mode"`
+	Name string `json:"name"`
+
+	// Path Full path; for volumes relative to the volume root
+	Path string        `json:"path"`
+	Size int64         `json:"size"`
+	Type FileEntryType `json:"type"`
+}
+
+// FileEntryType defines model for FileEntryType.
+type FileEntryType string
+
+// FileLimits defines model for FileLimits.
+type FileLimits struct {
+	// MaxEditBytes Largest file the content endpoint returns
+	MaxEditBytes int64 `json:"maxEditBytes"`
+
+	// MaxUploadBytes Largest upload (`CON10ER_FILES_MAX_UPLOAD`)
+	MaxUploadBytes int64 `json:"maxUploadBytes"`
+
+	// MaxWriteBytes Largest content accepted by PUT …/files/content
+	MaxWriteBytes int64 `json:"maxWriteBytes"`
+}
+
+// FileListing defines model for FileListing.
+type FileListing struct {
+	// DeleteRenameSupported Delete and rename work for this target (volumes only)
+	DeleteRenameSupported bool        `json:"deleteRenameSupported"`
+	Entries               []FileEntry `json:"entries"`
+	Limits                FileLimits  `json:"limits"`
+	Path                  string      `json:"path"`
+
+	// ReadOnly The server forbids all changes (`CON10ER_FILES_READ_ONLY`)
+	ReadOnly bool `json:"readOnly"`
+
+	// Truncated The entry limit or the byte budget stopped the listing early
+	Truncated bool `json:"truncated"`
+}
+
+// FileMkdirRequest defines model for FileMkdirRequest.
+type FileMkdirRequest struct {
+	// Mode Octal permissions, default 0755
+	Mode *string `json:"mode,omitempty"`
+	Path string  `json:"path"`
+}
+
+// FileRenameRequest defines model for FileRenameRequest.
+type FileRenameRequest struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
+// FileWriteRequest defines model for FileWriteRequest.
+type FileWriteRequest struct {
+	Content  string        `json:"content"`
+	Encoding *FileEncoding `json:"encoding,omitempty"`
+
+	// Mode Octal permissions such as `0644`; omitted keeps those of a replaced file (new files 0644)
+	Mode *string `json:"mode,omitempty"`
+	Path string  `json:"path"`
 }
 
 // GitApplyRequest defines model for GitApplyRequest.
@@ -1654,6 +1782,9 @@ type CredentialId = string
 // EnvId defines model for EnvId.
 type EnvId = string
 
+// FilePath defines model for FilePath.
+type FilePath = string
+
 // GitCredentialId defines model for GitCredentialId.
 type GitCredentialId = string
 
@@ -1674,6 +1805,9 @@ type TokenId = string
 
 // UserId defines model for UserId.
 type UserId = string
+
+// VolumeName defines model for VolumeName.
+type VolumeName = string
 
 // ListAuditEventsParams defines parameters for ListAuditEvents.
 type ListAuditEventsParams struct {
@@ -1704,6 +1838,30 @@ type RemoveContainerParams struct {
 	Volumes *bool `form:"volumes,omitempty" json:"volumes,omitempty"`
 }
 
+// DeleteContainerFileParams defines parameters for DeleteContainerFile.
+type DeleteContainerFileParams struct {
+	// Path Absolute path (for volumes relative to the volume root)
+	Path FilePath `form:"path" json:"path"`
+}
+
+// ListContainerFilesParams defines parameters for ListContainerFiles.
+type ListContainerFilesParams struct {
+	Path  *string `form:"path,omitempty" json:"path,omitempty"`
+	Limit *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ReadContainerFileParams defines parameters for ReadContainerFile.
+type ReadContainerFileParams struct {
+	// Path Absolute path (for volumes relative to the volume root)
+	Path FilePath `form:"path" json:"path"`
+}
+
+// StatContainerFileParams defines parameters for StatContainerFile.
+type StatContainerFileParams struct {
+	// Path Absolute path (for volumes relative to the volume root)
+	Path FilePath `form:"path" json:"path"`
+}
+
 // GetContainerLogsParams defines parameters for GetContainerLogs.
 type GetContainerLogsParams struct {
 	// Tail Number of lines from the end, or "all"
@@ -1722,6 +1880,30 @@ type RemoveImageParams struct {
 // RemoveVolumeParams defines parameters for RemoveVolume.
 type RemoveVolumeParams struct {
 	Force *bool `form:"force,omitempty" json:"force,omitempty"`
+}
+
+// DeleteVolumeFileParams defines parameters for DeleteVolumeFile.
+type DeleteVolumeFileParams struct {
+	// Path Absolute path (for volumes relative to the volume root)
+	Path FilePath `form:"path" json:"path"`
+}
+
+// ListVolumeFilesParams defines parameters for ListVolumeFiles.
+type ListVolumeFilesParams struct {
+	Path  *string `form:"path,omitempty" json:"path,omitempty"`
+	Limit *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ReadVolumeFileParams defines parameters for ReadVolumeFile.
+type ReadVolumeFileParams struct {
+	// Path Absolute path (for volumes relative to the volume root)
+	Path FilePath `form:"path" json:"path"`
+}
+
+// StatVolumeFileParams defines parameters for StatVolumeFile.
+type StatVolumeFileParams struct {
+	// Path Absolute path (for volumes relative to the volume root)
+	Path FilePath `form:"path" json:"path"`
 }
 
 // DeleteGitCredentialParams defines parameters for DeleteGitCredential.
@@ -1793,6 +1975,15 @@ type UpdateEnvironmentJSONRequestBody = UpdateEnvironmentRequest
 // ContainerActionJSONRequestBody defines body for ContainerAction for application/json ContentType.
 type ContainerActionJSONRequestBody = ContainerActionRequest
 
+// WriteContainerFileJSONRequestBody defines body for WriteContainerFile for application/json ContentType.
+type WriteContainerFileJSONRequestBody = FileWriteRequest
+
+// CreateContainerDirectoryJSONRequestBody defines body for CreateContainerDirectory for application/json ContentType.
+type CreateContainerDirectoryJSONRequestBody = FileMkdirRequest
+
+// RenameContainerFileJSONRequestBody defines body for RenameContainerFile for application/json ContentType.
+type RenameContainerFileJSONRequestBody = FileRenameRequest
+
 // PullImageJSONRequestBody defines body for PullImage for application/json ContentType.
 type PullImageJSONRequestBody = PullImageRequest
 
@@ -1801,6 +1992,15 @@ type PruneResourcesJSONRequestBody = PruneRequest
 
 // CreateStackJSONRequestBody defines body for CreateStack for application/json ContentType.
 type CreateStackJSONRequestBody = CreateStackRequest
+
+// WriteVolumeFileJSONRequestBody defines body for WriteVolumeFile for application/json ContentType.
+type WriteVolumeFileJSONRequestBody = FileWriteRequest
+
+// CreateVolumeDirectoryJSONRequestBody defines body for CreateVolumeDirectory for application/json ContentType.
+type CreateVolumeDirectoryJSONRequestBody = FileMkdirRequest
+
+// RenameVolumeFileJSONRequestBody defines body for RenameVolumeFile for application/json ContentType.
+type RenameVolumeFileJSONRequestBody = FileRenameRequest
 
 // CreateGitCredentialJSONRequestBody defines body for CreateGitCredential for application/json ContentType.
 type CreateGitCredentialJSONRequestBody = CreateGitCredentialRequest
@@ -1984,6 +2184,27 @@ type ServerInterface interface {
 	// ContainerAction Start, stop, restart, kill, pause or unpause a container
 	// (POST /environments/{envId}/containers/{containerId}/actions/{action})
 	ContainerAction(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, action ContainerAction)
+	// DeleteContainerFile Delete a file or directory (recursively) in a container
+	// (DELETE /environments/{envId}/containers/{containerId}/files)
+	DeleteContainerFile(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params DeleteContainerFileParams)
+	// ListContainerFiles List a directory in a container
+	// (GET /environments/{envId}/containers/{containerId}/files)
+	ListContainerFiles(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params ListContainerFilesParams)
+	// ReadContainerFile Read a regular file in a container for the editor (at most 1 MiB)
+	// (GET /environments/{envId}/containers/{containerId}/files/content)
+	ReadContainerFile(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params ReadContainerFileParams)
+	// WriteContainerFile Create or replace a regular file in a container (at most 5 MiB)
+	// (PUT /environments/{envId}/containers/{containerId}/files/content)
+	WriteContainerFile(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId)
+	// CreateContainerDirectory Create a directory in a container (not its parents)
+	// (POST /environments/{envId}/containers/{containerId}/files/mkdir)
+	CreateContainerDirectory(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId)
+	// RenameContainerFile Rename or move a file or directory in a container
+	// (POST /environments/{envId}/containers/{containerId}/files/rename)
+	RenameContainerFile(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId)
+	// StatContainerFile Describe a file system object in a container (symlinks are not followed)
+	// (GET /environments/{envId}/containers/{containerId}/files/stat)
+	StatContainerFile(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params StatContainerFileParams)
 	// GetContainerLogs Download container logs as plain text
 	// (GET /environments/{envId}/containers/{containerId}/logs)
 	GetContainerLogs(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params GetContainerLogsParams)
@@ -2023,6 +2244,27 @@ type ServerInterface interface {
 	// RemoveVolume Remove a volume
 	// (DELETE /environments/{envId}/volumes/{volumeName})
 	RemoveVolume(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName string, params RemoveVolumeParams)
+	// DeleteVolumeFile Delete a file or directory (recursively) in a volume
+	// (DELETE /environments/{envId}/volumes/{volumeName}/files)
+	DeleteVolumeFile(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName, params DeleteVolumeFileParams)
+	// ListVolumeFiles List a directory in a volume
+	// (GET /environments/{envId}/volumes/{volumeName}/files)
+	ListVolumeFiles(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName, params ListVolumeFilesParams)
+	// ReadVolumeFile Read a regular file in a volume for the editor (at most 1 MiB)
+	// (GET /environments/{envId}/volumes/{volumeName}/files/content)
+	ReadVolumeFile(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName, params ReadVolumeFileParams)
+	// WriteVolumeFile Create or replace a regular file in a volume (at most 5 MiB)
+	// (PUT /environments/{envId}/volumes/{volumeName}/files/content)
+	WriteVolumeFile(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName)
+	// CreateVolumeDirectory Create a directory in a volume (not its parents)
+	// (POST /environments/{envId}/volumes/{volumeName}/files/mkdir)
+	CreateVolumeDirectory(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName)
+	// RenameVolumeFile Rename or move a file or directory in a volume
+	// (POST /environments/{envId}/volumes/{volumeName}/files/rename)
+	RenameVolumeFile(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName)
+	// StatVolumeFile Describe a file system object in a volume (symlinks are not followed)
+	// (GET /environments/{envId}/volumes/{volumeName}/files/stat)
+	StatVolumeFile(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName, params StatVolumeFileParams)
 	// ListGitCredentials Git credentials (secrets are never returned)
 	// (GET /git-credentials)
 	ListGitCredentials(w http.ResponseWriter, r *http.Request)
@@ -2445,6 +2687,48 @@ func (_ Unimplemented) ContainerAction(w http.ResponseWriter, r *http.Request, e
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// DeleteContainerFile Delete a file or directory (recursively) in a container
+// (DELETE /environments/{envId}/containers/{containerId}/files)
+func (_ Unimplemented) DeleteContainerFile(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params DeleteContainerFileParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListContainerFiles List a directory in a container
+// (GET /environments/{envId}/containers/{containerId}/files)
+func (_ Unimplemented) ListContainerFiles(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params ListContainerFilesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReadContainerFile Read a regular file in a container for the editor (at most 1 MiB)
+// (GET /environments/{envId}/containers/{containerId}/files/content)
+func (_ Unimplemented) ReadContainerFile(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params ReadContainerFileParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// WriteContainerFile Create or replace a regular file in a container (at most 5 MiB)
+// (PUT /environments/{envId}/containers/{containerId}/files/content)
+func (_ Unimplemented) WriteContainerFile(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateContainerDirectory Create a directory in a container (not its parents)
+// (POST /environments/{envId}/containers/{containerId}/files/mkdir)
+func (_ Unimplemented) CreateContainerDirectory(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RenameContainerFile Rename or move a file or directory in a container
+// (POST /environments/{envId}/containers/{containerId}/files/rename)
+func (_ Unimplemented) RenameContainerFile(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StatContainerFile Describe a file system object in a container (symlinks are not followed)
+// (GET /environments/{envId}/containers/{containerId}/files/stat)
+func (_ Unimplemented) StatContainerFile(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params StatContainerFileParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetContainerLogs Download container logs as plain text
 // (GET /environments/{envId}/containers/{containerId}/logs)
 func (_ Unimplemented) GetContainerLogs(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params GetContainerLogsParams) {
@@ -2520,6 +2804,48 @@ func (_ Unimplemented) ListVolumes(w http.ResponseWriter, r *http.Request, envId
 // RemoveVolume Remove a volume
 // (DELETE /environments/{envId}/volumes/{volumeName})
 func (_ Unimplemented) RemoveVolume(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName string, params RemoveVolumeParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteVolumeFile Delete a file or directory (recursively) in a volume
+// (DELETE /environments/{envId}/volumes/{volumeName}/files)
+func (_ Unimplemented) DeleteVolumeFile(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName, params DeleteVolumeFileParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListVolumeFiles List a directory in a volume
+// (GET /environments/{envId}/volumes/{volumeName}/files)
+func (_ Unimplemented) ListVolumeFiles(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName, params ListVolumeFilesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReadVolumeFile Read a regular file in a volume for the editor (at most 1 MiB)
+// (GET /environments/{envId}/volumes/{volumeName}/files/content)
+func (_ Unimplemented) ReadVolumeFile(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName, params ReadVolumeFileParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// WriteVolumeFile Create or replace a regular file in a volume (at most 5 MiB)
+// (PUT /environments/{envId}/volumes/{volumeName}/files/content)
+func (_ Unimplemented) WriteVolumeFile(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateVolumeDirectory Create a directory in a volume (not its parents)
+// (POST /environments/{envId}/volumes/{volumeName}/files/mkdir)
+func (_ Unimplemented) CreateVolumeDirectory(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RenameVolumeFile Rename or move a file or directory in a volume
+// (POST /environments/{envId}/volumes/{volumeName}/files/rename)
+func (_ Unimplemented) RenameVolumeFile(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StatVolumeFile Describe a file system object in a volume (symlinks are not followed)
+// (GET /environments/{envId}/volumes/{volumeName}/files/stat)
+func (_ Unimplemented) StatVolumeFile(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName, params StatVolumeFileParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3729,6 +4055,328 @@ func (siw *ServerInterfaceWrapper) ContainerAction(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// DeleteContainerFile operation middleware
+func (siw *ServerInterfaceWrapper) DeleteContainerFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "containerId" -------------
+	var containerId ContainerId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "containerId", chi.URLParam(r, "containerId"), &containerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "containerId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteContainerFileParams
+
+	// ------------- Required query parameter "path" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "path", r.URL.Query(), &params.Path, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "path"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "path", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteContainerFile(w, r, envId, containerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListContainerFiles operation middleware
+func (siw *ServerInterfaceWrapper) ListContainerFiles(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "containerId" -------------
+	var containerId ContainerId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "containerId", chi.URLParam(r, "containerId"), &containerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "containerId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListContainerFilesParams
+
+	// ------------- Optional query parameter "path" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "path", r.URL.Query(), &params.Path, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "path"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "path", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListContainerFiles(w, r, envId, containerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReadContainerFile operation middleware
+func (siw *ServerInterfaceWrapper) ReadContainerFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "containerId" -------------
+	var containerId ContainerId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "containerId", chi.URLParam(r, "containerId"), &containerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "containerId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReadContainerFileParams
+
+	// ------------- Required query parameter "path" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "path", r.URL.Query(), &params.Path, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "path"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "path", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReadContainerFile(w, r, envId, containerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WriteContainerFile operation middleware
+func (siw *ServerInterfaceWrapper) WriteContainerFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "containerId" -------------
+	var containerId ContainerId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "containerId", chi.URLParam(r, "containerId"), &containerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "containerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WriteContainerFile(w, r, envId, containerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateContainerDirectory operation middleware
+func (siw *ServerInterfaceWrapper) CreateContainerDirectory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "containerId" -------------
+	var containerId ContainerId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "containerId", chi.URLParam(r, "containerId"), &containerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "containerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateContainerDirectory(w, r, envId, containerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RenameContainerFile operation middleware
+func (siw *ServerInterfaceWrapper) RenameContainerFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "containerId" -------------
+	var containerId ContainerId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "containerId", chi.URLParam(r, "containerId"), &containerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "containerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenameContainerFile(w, r, envId, containerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StatContainerFile operation middleware
+func (siw *ServerInterfaceWrapper) StatContainerFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "containerId" -------------
+	var containerId ContainerId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "containerId", chi.URLParam(r, "containerId"), &containerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "containerId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params StatContainerFileParams
+
+	// ------------- Required query parameter "path" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "path", r.URL.Query(), &params.Path, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "path"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "path", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StatContainerFile(w, r, envId, containerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetContainerLogs operation middleware
 func (siw *ServerInterfaceWrapper) GetContainerLogs(w http.ResponseWriter, r *http.Request) {
 
@@ -4168,6 +4816,328 @@ func (siw *ServerInterfaceWrapper) RemoveVolume(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RemoveVolume(w, r, envId, volumeName, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteVolumeFile operation middleware
+func (siw *ServerInterfaceWrapper) DeleteVolumeFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "volumeName" -------------
+	var volumeName VolumeName
+
+	err = runtime.BindStyledParameterWithOptions("simple", "volumeName", chi.URLParam(r, "volumeName"), &volumeName, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "volumeName", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteVolumeFileParams
+
+	// ------------- Required query parameter "path" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "path", r.URL.Query(), &params.Path, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "path"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "path", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteVolumeFile(w, r, envId, volumeName, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListVolumeFiles operation middleware
+func (siw *ServerInterfaceWrapper) ListVolumeFiles(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "volumeName" -------------
+	var volumeName VolumeName
+
+	err = runtime.BindStyledParameterWithOptions("simple", "volumeName", chi.URLParam(r, "volumeName"), &volumeName, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "volumeName", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListVolumeFilesParams
+
+	// ------------- Optional query parameter "path" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "path", r.URL.Query(), &params.Path, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "path"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "path", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListVolumeFiles(w, r, envId, volumeName, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReadVolumeFile operation middleware
+func (siw *ServerInterfaceWrapper) ReadVolumeFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "volumeName" -------------
+	var volumeName VolumeName
+
+	err = runtime.BindStyledParameterWithOptions("simple", "volumeName", chi.URLParam(r, "volumeName"), &volumeName, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "volumeName", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReadVolumeFileParams
+
+	// ------------- Required query parameter "path" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "path", r.URL.Query(), &params.Path, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "path"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "path", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReadVolumeFile(w, r, envId, volumeName, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WriteVolumeFile operation middleware
+func (siw *ServerInterfaceWrapper) WriteVolumeFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "volumeName" -------------
+	var volumeName VolumeName
+
+	err = runtime.BindStyledParameterWithOptions("simple", "volumeName", chi.URLParam(r, "volumeName"), &volumeName, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "volumeName", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WriteVolumeFile(w, r, envId, volumeName)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateVolumeDirectory operation middleware
+func (siw *ServerInterfaceWrapper) CreateVolumeDirectory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "volumeName" -------------
+	var volumeName VolumeName
+
+	err = runtime.BindStyledParameterWithOptions("simple", "volumeName", chi.URLParam(r, "volumeName"), &volumeName, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "volumeName", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateVolumeDirectory(w, r, envId, volumeName)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RenameVolumeFile operation middleware
+func (siw *ServerInterfaceWrapper) RenameVolumeFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "volumeName" -------------
+	var volumeName VolumeName
+
+	err = runtime.BindStyledParameterWithOptions("simple", "volumeName", chi.URLParam(r, "volumeName"), &volumeName, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "volumeName", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenameVolumeFile(w, r, envId, volumeName)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StatVolumeFile operation middleware
+func (siw *ServerInterfaceWrapper) StatVolumeFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "volumeName" -------------
+	var volumeName VolumeName
+
+	err = runtime.BindStyledParameterWithOptions("simple", "volumeName", chi.URLParam(r, "volumeName"), &volumeName, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "volumeName", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params StatVolumeFileParams
+
+	// ------------- Required query parameter "path" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "path", r.URL.Query(), &params.Path, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "path"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "path", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StatVolumeFile(w, r, envId, volumeName, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5959,6 +6929,27 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/environments/{envId}/containers/{containerId}/logs", wrapper.GetContainerLogs)
 	})
 	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/environments/{envId}/containers/{containerId}/files", wrapper.DeleteContainerFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/containers/{containerId}/files", wrapper.ListContainerFiles)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/containers/{containerId}/files/stat", wrapper.StatContainerFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/containers/{containerId}/files/content", wrapper.ReadContainerFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/environments/{envId}/containers/{containerId}/files/content", wrapper.WriteContainerFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/containers/{containerId}/files/mkdir", wrapper.CreateContainerDirectory)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/containers/{containerId}/files/rename", wrapper.RenameContainerFile)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/environments/{envId}/stacks", wrapper.ListStacks)
 	})
 	r.Group(func(r chi.Router) {
@@ -6062,6 +7053,27 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/environments/{envId}/volumes/{volumeName}", wrapper.RemoveVolume)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/environments/{envId}/volumes/{volumeName}/files", wrapper.DeleteVolumeFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/volumes/{volumeName}/files", wrapper.ListVolumeFiles)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/volumes/{volumeName}/files/stat", wrapper.StatVolumeFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/volumes/{volumeName}/files/content", wrapper.ReadVolumeFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/environments/{envId}/volumes/{volumeName}/files/content", wrapper.WriteVolumeFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/volumes/{volumeName}/files/mkdir", wrapper.CreateVolumeDirectory)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/volumes/{volumeName}/files/rename", wrapper.RenameVolumeFile)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/environments/{envId}/prune", wrapper.PruneResources)
@@ -6992,6 +8004,168 @@ func (response ContainerAction204Response) VisitContainerActionResponse(w http.R
 	return nil
 }
 
+type DeleteContainerFileRequestObject struct {
+	EnvId       EnvId       `json:"envId"`
+	ContainerId ContainerId `json:"containerId"`
+	Params      DeleteContainerFileParams
+}
+
+type DeleteContainerFileResponseObject interface {
+	VisitDeleteContainerFileResponse(w http.ResponseWriter) error
+}
+
+type DeleteContainerFile204Response struct {
+}
+
+func (response DeleteContainerFile204Response) VisitDeleteContainerFileResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ListContainerFilesRequestObject struct {
+	EnvId       EnvId       `json:"envId"`
+	ContainerId ContainerId `json:"containerId"`
+	Params      ListContainerFilesParams
+}
+
+type ListContainerFilesResponseObject interface {
+	VisitListContainerFilesResponse(w http.ResponseWriter) error
+}
+
+type ListContainerFiles200JSONResponse FileListing
+
+func (response ListContainerFiles200JSONResponse) VisitListContainerFilesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReadContainerFileRequestObject struct {
+	EnvId       EnvId       `json:"envId"`
+	ContainerId ContainerId `json:"containerId"`
+	Params      ReadContainerFileParams
+}
+
+type ReadContainerFileResponseObject interface {
+	VisitReadContainerFileResponse(w http.ResponseWriter) error
+}
+
+type ReadContainerFile200JSONResponse FileContent
+
+func (response ReadContainerFile200JSONResponse) VisitReadContainerFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteContainerFileRequestObject struct {
+	EnvId       EnvId       `json:"envId"`
+	ContainerId ContainerId `json:"containerId"`
+	Body        *WriteContainerFileJSONRequestBody
+}
+
+type WriteContainerFileResponseObject interface {
+	VisitWriteContainerFileResponse(w http.ResponseWriter) error
+}
+
+type WriteContainerFile200JSONResponse FileEntry
+
+func (response WriteContainerFile200JSONResponse) VisitWriteContainerFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateContainerDirectoryRequestObject struct {
+	EnvId       EnvId       `json:"envId"`
+	ContainerId ContainerId `json:"containerId"`
+	Body        *CreateContainerDirectoryJSONRequestBody
+}
+
+type CreateContainerDirectoryResponseObject interface {
+	VisitCreateContainerDirectoryResponse(w http.ResponseWriter) error
+}
+
+type CreateContainerDirectory201JSONResponse FileEntry
+
+func (response CreateContainerDirectory201JSONResponse) VisitCreateContainerDirectoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameContainerFileRequestObject struct {
+	EnvId       EnvId       `json:"envId"`
+	ContainerId ContainerId `json:"containerId"`
+	Body        *RenameContainerFileJSONRequestBody
+}
+
+type RenameContainerFileResponseObject interface {
+	VisitRenameContainerFileResponse(w http.ResponseWriter) error
+}
+
+type RenameContainerFile200JSONResponse FileEntry
+
+func (response RenameContainerFile200JSONResponse) VisitRenameContainerFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StatContainerFileRequestObject struct {
+	EnvId       EnvId       `json:"envId"`
+	ContainerId ContainerId `json:"containerId"`
+	Params      StatContainerFileParams
+}
+
+type StatContainerFileResponseObject interface {
+	VisitStatContainerFileResponse(w http.ResponseWriter) error
+}
+
+type StatContainerFile200JSONResponse FileEntry
+
+func (response StatContainerFile200JSONResponse) VisitStatContainerFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetContainerLogsRequestObject struct {
 	EnvId       EnvId       `json:"envId"`
 	ContainerId ContainerId `json:"containerId"`
@@ -7265,6 +8439,168 @@ type RemoveVolume204Response struct {
 func (response RemoveVolume204Response) VisitRemoveVolumeResponse(w http.ResponseWriter) error {
 	w.WriteHeader(204)
 	return nil
+}
+
+type DeleteVolumeFileRequestObject struct {
+	EnvId      EnvId      `json:"envId"`
+	VolumeName VolumeName `json:"volumeName"`
+	Params     DeleteVolumeFileParams
+}
+
+type DeleteVolumeFileResponseObject interface {
+	VisitDeleteVolumeFileResponse(w http.ResponseWriter) error
+}
+
+type DeleteVolumeFile204Response struct {
+}
+
+func (response DeleteVolumeFile204Response) VisitDeleteVolumeFileResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ListVolumeFilesRequestObject struct {
+	EnvId      EnvId      `json:"envId"`
+	VolumeName VolumeName `json:"volumeName"`
+	Params     ListVolumeFilesParams
+}
+
+type ListVolumeFilesResponseObject interface {
+	VisitListVolumeFilesResponse(w http.ResponseWriter) error
+}
+
+type ListVolumeFiles200JSONResponse FileListing
+
+func (response ListVolumeFiles200JSONResponse) VisitListVolumeFilesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReadVolumeFileRequestObject struct {
+	EnvId      EnvId      `json:"envId"`
+	VolumeName VolumeName `json:"volumeName"`
+	Params     ReadVolumeFileParams
+}
+
+type ReadVolumeFileResponseObject interface {
+	VisitReadVolumeFileResponse(w http.ResponseWriter) error
+}
+
+type ReadVolumeFile200JSONResponse FileContent
+
+func (response ReadVolumeFile200JSONResponse) VisitReadVolumeFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteVolumeFileRequestObject struct {
+	EnvId      EnvId      `json:"envId"`
+	VolumeName VolumeName `json:"volumeName"`
+	Body       *WriteVolumeFileJSONRequestBody
+}
+
+type WriteVolumeFileResponseObject interface {
+	VisitWriteVolumeFileResponse(w http.ResponseWriter) error
+}
+
+type WriteVolumeFile200JSONResponse FileEntry
+
+func (response WriteVolumeFile200JSONResponse) VisitWriteVolumeFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVolumeDirectoryRequestObject struct {
+	EnvId      EnvId      `json:"envId"`
+	VolumeName VolumeName `json:"volumeName"`
+	Body       *CreateVolumeDirectoryJSONRequestBody
+}
+
+type CreateVolumeDirectoryResponseObject interface {
+	VisitCreateVolumeDirectoryResponse(w http.ResponseWriter) error
+}
+
+type CreateVolumeDirectory201JSONResponse FileEntry
+
+func (response CreateVolumeDirectory201JSONResponse) VisitCreateVolumeDirectoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameVolumeFileRequestObject struct {
+	EnvId      EnvId      `json:"envId"`
+	VolumeName VolumeName `json:"volumeName"`
+	Body       *RenameVolumeFileJSONRequestBody
+}
+
+type RenameVolumeFileResponseObject interface {
+	VisitRenameVolumeFileResponse(w http.ResponseWriter) error
+}
+
+type RenameVolumeFile200JSONResponse FileEntry
+
+func (response RenameVolumeFile200JSONResponse) VisitRenameVolumeFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StatVolumeFileRequestObject struct {
+	EnvId      EnvId      `json:"envId"`
+	VolumeName VolumeName `json:"volumeName"`
+	Params     StatVolumeFileParams
+}
+
+type StatVolumeFileResponseObject interface {
+	VisitStatVolumeFileResponse(w http.ResponseWriter) error
+}
+
+type StatVolumeFile200JSONResponse FileEntry
+
+func (response StatVolumeFile200JSONResponse) VisitStatVolumeFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type ListGitCredentialsRequestObject struct {
@@ -8669,6 +10005,27 @@ type StrictServerInterface interface {
 	// ContainerAction Start, stop, restart, kill, pause or unpause a container
 	// (POST /environments/{envId}/containers/{containerId}/actions/{action})
 	ContainerAction(ctx context.Context, request ContainerActionRequestObject) (ContainerActionResponseObject, error)
+	// DeleteContainerFile Delete a file or directory (recursively) in a container
+	// (DELETE /environments/{envId}/containers/{containerId}/files)
+	DeleteContainerFile(ctx context.Context, request DeleteContainerFileRequestObject) (DeleteContainerFileResponseObject, error)
+	// ListContainerFiles List a directory in a container
+	// (GET /environments/{envId}/containers/{containerId}/files)
+	ListContainerFiles(ctx context.Context, request ListContainerFilesRequestObject) (ListContainerFilesResponseObject, error)
+	// ReadContainerFile Read a regular file in a container for the editor (at most 1 MiB)
+	// (GET /environments/{envId}/containers/{containerId}/files/content)
+	ReadContainerFile(ctx context.Context, request ReadContainerFileRequestObject) (ReadContainerFileResponseObject, error)
+	// WriteContainerFile Create or replace a regular file in a container (at most 5 MiB)
+	// (PUT /environments/{envId}/containers/{containerId}/files/content)
+	WriteContainerFile(ctx context.Context, request WriteContainerFileRequestObject) (WriteContainerFileResponseObject, error)
+	// CreateContainerDirectory Create a directory in a container (not its parents)
+	// (POST /environments/{envId}/containers/{containerId}/files/mkdir)
+	CreateContainerDirectory(ctx context.Context, request CreateContainerDirectoryRequestObject) (CreateContainerDirectoryResponseObject, error)
+	// RenameContainerFile Rename or move a file or directory in a container
+	// (POST /environments/{envId}/containers/{containerId}/files/rename)
+	RenameContainerFile(ctx context.Context, request RenameContainerFileRequestObject) (RenameContainerFileResponseObject, error)
+	// StatContainerFile Describe a file system object in a container (symlinks are not followed)
+	// (GET /environments/{envId}/containers/{containerId}/files/stat)
+	StatContainerFile(ctx context.Context, request StatContainerFileRequestObject) (StatContainerFileResponseObject, error)
 	// GetContainerLogs Download container logs as plain text
 	// (GET /environments/{envId}/containers/{containerId}/logs)
 	GetContainerLogs(ctx context.Context, request GetContainerLogsRequestObject) (GetContainerLogsResponseObject, error)
@@ -8708,6 +10065,27 @@ type StrictServerInterface interface {
 	// RemoveVolume Remove a volume
 	// (DELETE /environments/{envId}/volumes/{volumeName})
 	RemoveVolume(ctx context.Context, request RemoveVolumeRequestObject) (RemoveVolumeResponseObject, error)
+	// DeleteVolumeFile Delete a file or directory (recursively) in a volume
+	// (DELETE /environments/{envId}/volumes/{volumeName}/files)
+	DeleteVolumeFile(ctx context.Context, request DeleteVolumeFileRequestObject) (DeleteVolumeFileResponseObject, error)
+	// ListVolumeFiles List a directory in a volume
+	// (GET /environments/{envId}/volumes/{volumeName}/files)
+	ListVolumeFiles(ctx context.Context, request ListVolumeFilesRequestObject) (ListVolumeFilesResponseObject, error)
+	// ReadVolumeFile Read a regular file in a volume for the editor (at most 1 MiB)
+	// (GET /environments/{envId}/volumes/{volumeName}/files/content)
+	ReadVolumeFile(ctx context.Context, request ReadVolumeFileRequestObject) (ReadVolumeFileResponseObject, error)
+	// WriteVolumeFile Create or replace a regular file in a volume (at most 5 MiB)
+	// (PUT /environments/{envId}/volumes/{volumeName}/files/content)
+	WriteVolumeFile(ctx context.Context, request WriteVolumeFileRequestObject) (WriteVolumeFileResponseObject, error)
+	// CreateVolumeDirectory Create a directory in a volume (not its parents)
+	// (POST /environments/{envId}/volumes/{volumeName}/files/mkdir)
+	CreateVolumeDirectory(ctx context.Context, request CreateVolumeDirectoryRequestObject) (CreateVolumeDirectoryResponseObject, error)
+	// RenameVolumeFile Rename or move a file or directory in a volume
+	// (POST /environments/{envId}/volumes/{volumeName}/files/rename)
+	RenameVolumeFile(ctx context.Context, request RenameVolumeFileRequestObject) (RenameVolumeFileResponseObject, error)
+	// StatVolumeFile Describe a file system object in a volume (symlinks are not followed)
+	// (GET /environments/{envId}/volumes/{volumeName}/files/stat)
+	StatVolumeFile(ctx context.Context, request StatVolumeFileRequestObject) (StatVolumeFileResponseObject, error)
 	// ListGitCredentials Git credentials (secrets are never returned)
 	// (GET /git-credentials)
 	ListGitCredentials(ctx context.Context, request ListGitCredentialsRequestObject) (ListGitCredentialsResponseObject, error)
@@ -10022,6 +11400,220 @@ func (sh *strictHandler) ContainerAction(w http.ResponseWriter, r *http.Request,
 	}
 }
 
+// DeleteContainerFile operation middleware
+func (sh *strictHandler) DeleteContainerFile(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params DeleteContainerFileParams) {
+	var request DeleteContainerFileRequestObject
+
+	request.EnvId = envId
+	request.ContainerId = containerId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteContainerFile(ctx, request.(DeleteContainerFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteContainerFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteContainerFileResponseObject); ok {
+		if err := validResponse.VisitDeleteContainerFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListContainerFiles operation middleware
+func (sh *strictHandler) ListContainerFiles(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params ListContainerFilesParams) {
+	var request ListContainerFilesRequestObject
+
+	request.EnvId = envId
+	request.ContainerId = containerId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListContainerFiles(ctx, request.(ListContainerFilesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListContainerFiles")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListContainerFilesResponseObject); ok {
+		if err := validResponse.VisitListContainerFilesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReadContainerFile operation middleware
+func (sh *strictHandler) ReadContainerFile(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params ReadContainerFileParams) {
+	var request ReadContainerFileRequestObject
+
+	request.EnvId = envId
+	request.ContainerId = containerId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ReadContainerFile(ctx, request.(ReadContainerFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReadContainerFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReadContainerFileResponseObject); ok {
+		if err := validResponse.VisitReadContainerFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// WriteContainerFile operation middleware
+func (sh *strictHandler) WriteContainerFile(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId) {
+	var request WriteContainerFileRequestObject
+
+	request.EnvId = envId
+	request.ContainerId = containerId
+
+	var body WriteContainerFileJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.WriteContainerFile(ctx, request.(WriteContainerFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "WriteContainerFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(WriteContainerFileResponseObject); ok {
+		if err := validResponse.VisitWriteContainerFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateContainerDirectory operation middleware
+func (sh *strictHandler) CreateContainerDirectory(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId) {
+	var request CreateContainerDirectoryRequestObject
+
+	request.EnvId = envId
+	request.ContainerId = containerId
+
+	var body CreateContainerDirectoryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateContainerDirectory(ctx, request.(CreateContainerDirectoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateContainerDirectory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateContainerDirectoryResponseObject); ok {
+		if err := validResponse.VisitCreateContainerDirectoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RenameContainerFile operation middleware
+func (sh *strictHandler) RenameContainerFile(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId) {
+	var request RenameContainerFileRequestObject
+
+	request.EnvId = envId
+	request.ContainerId = containerId
+
+	var body RenameContainerFileJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RenameContainerFile(ctx, request.(RenameContainerFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RenameContainerFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RenameContainerFileResponseObject); ok {
+		if err := validResponse.VisitRenameContainerFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StatContainerFile operation middleware
+func (sh *strictHandler) StatContainerFile(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params StatContainerFileParams) {
+	var request StatContainerFileRequestObject
+
+	request.EnvId = envId
+	request.ContainerId = containerId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StatContainerFile(ctx, request.(StatContainerFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StatContainerFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StatContainerFileResponseObject); ok {
+		if err := validResponse.VisitStatContainerFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetContainerLogs operation middleware
 func (sh *strictHandler) GetContainerLogs(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params GetContainerLogsParams) {
 	var request GetContainerLogsRequestObject
@@ -10381,6 +11973,220 @@ func (sh *strictHandler) RemoveVolume(w http.ResponseWriter, r *http.Request, en
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RemoveVolumeResponseObject); ok {
 		if err := validResponse.VisitRemoveVolumeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteVolumeFile operation middleware
+func (sh *strictHandler) DeleteVolumeFile(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName, params DeleteVolumeFileParams) {
+	var request DeleteVolumeFileRequestObject
+
+	request.EnvId = envId
+	request.VolumeName = volumeName
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteVolumeFile(ctx, request.(DeleteVolumeFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteVolumeFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteVolumeFileResponseObject); ok {
+		if err := validResponse.VisitDeleteVolumeFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListVolumeFiles operation middleware
+func (sh *strictHandler) ListVolumeFiles(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName, params ListVolumeFilesParams) {
+	var request ListVolumeFilesRequestObject
+
+	request.EnvId = envId
+	request.VolumeName = volumeName
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListVolumeFiles(ctx, request.(ListVolumeFilesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListVolumeFiles")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListVolumeFilesResponseObject); ok {
+		if err := validResponse.VisitListVolumeFilesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReadVolumeFile operation middleware
+func (sh *strictHandler) ReadVolumeFile(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName, params ReadVolumeFileParams) {
+	var request ReadVolumeFileRequestObject
+
+	request.EnvId = envId
+	request.VolumeName = volumeName
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ReadVolumeFile(ctx, request.(ReadVolumeFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReadVolumeFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReadVolumeFileResponseObject); ok {
+		if err := validResponse.VisitReadVolumeFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// WriteVolumeFile operation middleware
+func (sh *strictHandler) WriteVolumeFile(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName) {
+	var request WriteVolumeFileRequestObject
+
+	request.EnvId = envId
+	request.VolumeName = volumeName
+
+	var body WriteVolumeFileJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.WriteVolumeFile(ctx, request.(WriteVolumeFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "WriteVolumeFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(WriteVolumeFileResponseObject); ok {
+		if err := validResponse.VisitWriteVolumeFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateVolumeDirectory operation middleware
+func (sh *strictHandler) CreateVolumeDirectory(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName) {
+	var request CreateVolumeDirectoryRequestObject
+
+	request.EnvId = envId
+	request.VolumeName = volumeName
+
+	var body CreateVolumeDirectoryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateVolumeDirectory(ctx, request.(CreateVolumeDirectoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateVolumeDirectory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateVolumeDirectoryResponseObject); ok {
+		if err := validResponse.VisitCreateVolumeDirectoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RenameVolumeFile operation middleware
+func (sh *strictHandler) RenameVolumeFile(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName) {
+	var request RenameVolumeFileRequestObject
+
+	request.EnvId = envId
+	request.VolumeName = volumeName
+
+	var body RenameVolumeFileJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RenameVolumeFile(ctx, request.(RenameVolumeFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RenameVolumeFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RenameVolumeFileResponseObject); ok {
+		if err := validResponse.VisitRenameVolumeFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StatVolumeFile operation middleware
+func (sh *strictHandler) StatVolumeFile(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName, params StatVolumeFileParams) {
+	var request StatVolumeFileRequestObject
+
+	request.EnvId = envId
+	request.VolumeName = volumeName
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StatVolumeFile(ctx, request.(StatVolumeFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StatVolumeFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StatVolumeFileResponseObject); ok {
+		if err := validResponse.VisitStatVolumeFileResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -218,6 +218,47 @@ Stack-Ebene (globale/Host-Ebene folgt); Builds (`build:`) werden nicht unterstü
 - Funktionen: Navigieren, Vorschau, Editieren (Text bis Größenlimit), Upload, Download (Datei/Ordner als tar.gz), Umbenennen, Löschen.
 - Schutz: Pfad-Normalisierung, Größenlimits, Schreibrechte getrennt (`volume:read` / `volume:write`), alle Schreibvorgänge im Audit.
 
+**Umsetzung in M8:**
+
+- Paket `internal/files` arbeitet ausschließlich über die Archiv-API (`HEAD/GET/PUT /containers/{id}/archive`) sowie
+  Container anlegen/starten/warten/entfernen und Volume-Inspect – genau die Aufrufe, die die Allowlist des Agenten
+  durchlässt. Der Server spricht also lokale und entfernte Hosts gleich an; der Agent braucht keine eigene
+  Datei-Logik. In Containern wird nichts ausgeführt (kein `exec`-basiertes `ls`), deshalb gehen Listen und Lesen auch
+  bei gestoppten Containern.
+- **Volumes:** kurzlebiger Hilfscontainer aus `CON10ER_FILES_HELPER_IMAGE` (Standard `busybox:1.37`) mit dem Volume
+  unter `/v`: ohne Netz, schreibgeschütztes Root-Dateisystem, `no-new-privileges`, alle Capabilities entzogen, Label
+  `io.con10er.helper=files`. Für Lesen, Schreiben und Upload wird er nur angelegt, nie gestartet (Lesen bindet das
+  Volume nur lesend ein). Löschen und Umbenennen starten ihn einmal mit `rm -rf --` bzw. `mv --` (argv, keine Shell);
+  in Containern gibt es beides nicht (`409 unsupported`). Fehlt das Image, lädt der Server es beim ersten Zugriff pro
+  Umgebung (auditiert als `file.helper.pull`, Fehler `503 helper_image_missing`). Reste räumt der Server beim Start und
+  alle 10 Minuten auf allen verbundenen Hosts weg (älter als 30 Minuten).
+- **Auflisten** hat in der Archiv-API keine eigene Operation: Gelesen wird der Tar-Strom des ganzen Teilbaums, von dem
+  nur die Kopfdaten der ersten Ebene ausgewertet werden. Nach 1000 Einträgen (höchstens 5000) oder 64 MiB Datenstrom
+  bricht die Liste ab und meldet `truncated`.
+- **Pfade und Links:** Pfade werden normalisiert, `..` über die Wurzel abgelehnt (`invalid_path`). Ein symbolischer
+  Link wird nie überschrieben; in Volumes wird jedes übergeordnete Verzeichnis geprüft (Link → `symlink`), in Containern
+  löst Docker Links im Elternpfad innerhalb des Container-Dateisystems auf. Ersetzte Dateien behalten
+  Besitzer und (ohne Angabe) Rechte, neue erben den Besitzer des Verzeichnisses.
+- **Grenzen:** Editor liest bis 1 MiB (UTF-8-Text direkt, sonst Base64 mit `binary`), Schreiben bis 5 MiB, Upload bis
+  `CON10ER_FILES_MAX_UPLOAD` (Standard 512 MiB) pro Anfrage; Uploads werden vollständig unter `<DATA_DIR>/spool`
+  zwischengespeichert, bevor sie an Docker gehen, damit ein abgebrochener Upload keine halbe Datei hinterlässt.
+  Verzeichnisse werden als `.tar.gz` beim Senden komprimiert; Dateinamen stehen nach RFC 6266/5987 im
+  `Content-Disposition`. `CON10ER_FILES_READ_ONLY=true` sperrt serverweit alle Änderungen.
+- **Endpunkte:** JSON unter `…/containers/{id}/files` und `…/volumes/{name}/files` (Liste, `stat`, `content`,
+  `mkdir`, `rename`, `DELETE`) im OpenAPI; Download und Upload sind Streaming-Handler außerhalb des generierten
+  Servers, aber unter `/api/v1` mit derselben Anmeldung und demselben Cross-Origin-Schutz. Downloads mit
+  `Sec-Fetch-Site: cross-site` werden abgewiesen.
+- **Rechte:** `file:read` und `file:write` statt `container:files.*` bzw. `volume:read`/`volume:write`, beide mit Geltungsbereich Umgebung.
+  Operator erhält beide, Deployer `file:read`; Viewer, Auditor und Assistent bekommen keinen Dateizugriff, weil Dateien
+  Secrets enthalten können (Migration `00011` für vorhandene Installationen).
+- **Audit:** `file.read` (Inhalt im Editor geöffnet – wie ein Download ein sicherheitsrelevanter Lesezugriff),
+  `file.download`, `file.write` (Pfad, Größe, Rechte; nie der Inhalt), `file.upload` (pro Datei), `file.mkdir`,
+  `file.rename`, `file.delete`, jeweils mit Ergebnis.
+- Oberfläche: Reiter „Dateien“ im Container, „Durchsuchen“ bei Volumes; Brotkrumen und Pfadeingabe, Sortierung,
+  Tastaturbedienung, CodeMirror-Editor (YAML/JSON), Upload per Drag & Drop mit Fortschritt, Download, Ordner/Datei
+  anlegen, Umbenennen/Löschen in Volumes.
+- Noch offen: Rechte und Besitzer ändern, Kopieren zwischen Container und Volume, Suche im Dateibaum.
+
 ### 4.6 Schwachstellen-Scans
 
 - Scanner: **Grype** und **Trivy**, wählbar pro Umgebung; Ausführung auf dem Agenten-Host als Container (Image liegt lokal vor, kein Upload).
@@ -417,7 +458,7 @@ Geltungsbereich = global | Umgebung | Umgebungs-Tag | Stack (Name/Muster)
 
 ### Beispielhafte Berechtigungen
 
-`environment:{read,create,update,delete,enroll}` · `container:{read,start,stop,remove,exec,logs,files.read,files.write}` ·
+`environment:{read,create,update,delete,enroll}` · `container:{read,start,stop,remove,exec,logs}` · `file:{read,write}` (M8) ·
 `stack:{read,edit,deploy,delete,secrets.read}` · `image:{read,pull,remove,scan}` · `volume:{read,write,delete}` ·
 `network:{read,manage}` · `git:{read,manage}` · `backup:{read,manage,run,restore}` · `schedule:{read,manage}` ·
 `audit:{read,export}` · `user:manage` · `role:manage` · `settings:manage` · `token:manage` ·

@@ -82,6 +82,9 @@ type Options struct {
 	GitAllowPrivate bool
 	// GitAllowFile permits file:// repositories (tests only).
 	GitAllowFile bool
+
+	// Files configures the container and volume file browser.
+	Files FilesOptions
 }
 
 // New returns the root HTTP handler.
@@ -107,12 +110,17 @@ func New(o Options) http.Handler {
 	})
 
 	o.HostShell = o.HostShell.withDefaults()
-	h := &handlers{opts: o, log: o.Logger, ops: &opRegistry{}, shells: map[string]int{}, git: newGitState(), bg: o.Background}
+	o.Files = o.Files.withDefaults()
+	h := &handlers{opts: o, log: o.Logger, ops: &opRegistry{}, shells: map[string]int{}, git: newGitState(), files: newFileState(),
+		bg: o.Background}
 	if h.bg == nil {
 		h.bg = context.Background()
 	}
 	if o.GitPolling && o.Store != nil {
 		go h.gitPoller(h.bg, o.GitPollTick)
+	}
+	if o.Files.CleanupInterval > 0 && o.Store != nil && o.Docker != nil {
+		go h.cleanupHelpers(h.bg, o.Files.CleanupInterval)
 	}
 	cop := http.NewCrossOriginProtection()
 	if o.Hub != nil {
@@ -125,10 +133,12 @@ func New(o Options) http.Handler {
 		ar.Use(h.requestInfo)
 		ar.Use(h.authenticate)
 		ar.Use(func(next http.Handler) http.Handler { return cop.Handler(next) })
+		ar.Use(limitFileWrites)
 		ar.Get("/environments/{envId}/containers/{containerId}/logs/stream", h.streamLogs)
 		ar.Get("/environments/{envId}/containers/{containerId}/stats/stream", h.streamStats)
 		ar.Get("/environments/{envId}/containers/{containerId}/exec", h.execTerminal)
 		ar.Get("/environments/{envId}/host-shell", h.hostShell)
+		h.fileRoutes(ar)
 		ar.NotFound(func(w http.ResponseWriter, r *http.Request) {
 			writeError(w, r, http.StatusNotFound, "not_found", "no such API endpoint")
 		})
@@ -137,6 +147,11 @@ func New(o Options) http.Handler {
 		})
 		api.HandlerWithOptions(api.NewStrictHandlerWithOptions(h, nil, api.StrictHTTPServerOptions{
 			RequestErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
+				var mbe *http.MaxBytesError
+				if errors.As(err, &mbe) {
+					writeError(w, r, http.StatusRequestEntityTooLarge, "too_large", "Die Anfrage ist zu groß")
+					return
+				}
 				writeError(w, r, http.StatusBadRequest, "bad_request", err.Error())
 			},
 			ResponseErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
@@ -188,8 +203,9 @@ type handlers struct {
 	shellMu sync.Mutex
 	shells  map[string]int // open host terminals per environment
 
-	git *gitState
-	bg  context.Context // parent of background work
+	git   *gitState
+	files *fileState
+	bg    context.Context // parent of background work
 }
 
 var _ api.StrictServerInterface = (*handlers)(nil)

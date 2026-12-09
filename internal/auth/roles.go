@@ -49,6 +49,8 @@ const (
 	PermHostShell         = "host:shell"
 	PermGitRead           = "git:read"
 	PermGitManage         = "git:manage"
+	PermFileRead          = "file:read"
+	PermFileWrite         = "file:write"
 )
 
 // Permission scopes.
@@ -87,6 +89,8 @@ var Catalog = []PermissionInfo{
 	{PermStackSecretsRead, "Werte von Stack-Secrets anzeigen", ScopeEnvironment},
 	{PermGitRead, "Git-Quellen von Stacks und Namen der Git-Zugangsdaten sehen", ScopeEnvironment},
 	{PermGitManage, "Stacks mit Git verbinden, abgleichen und Webhooks verwalten; global: Git-Zugangsdaten verwalten", ScopeEnvironment},
+	{PermFileRead, "Dateien in Containern und Volumes durchsuchen, lesen und herunterladen", ScopeEnvironment},
+	{PermFileWrite, "Dateien in Containern und Volumes schreiben, hochladen, anlegen, umbenennen und löschen", ScopeEnvironment},
 	{PermImageRead, "Images sehen", ScopeEnvironment},
 	{PermImageManage, "Images laden und entfernen", ScopeEnvironment},
 	{PermNetworkRead, "Netzwerke sehen", ScopeEnvironment},
@@ -144,12 +148,13 @@ func AdministratorPermissions() []string {
 func BuiltinRoles() []BuiltinRole {
 	return []BuiltinRole{
 		{RoleAdministrator, "Alles inklusive Benutzer, Rollen und Einstellungen (ohne Host-Terminal)", AdministratorPermissions()},
-		{RoleOperator, "Hosts, Container und Stacks betreiben; keine Benutzerverwaltung", sorted(concat(readPerms, opPerms))},
+		{RoleOperator, "Hosts, Container und Stacks betreiben; keine Benutzerverwaltung", sorted(concat(readPerms, opPerms,
+			[]string{PermFileRead, PermFileWrite}))},
 		{RoleDeployer, "Stacks bearbeiten und deployen, sonst nur lesen; kein Terminal", sorted(concat(readPerms,
-			[]string{PermContainerLogs, PermStackWrite, PermStackDeploy, PermGitManage}))},
+			[]string{PermContainerLogs, PermStackWrite, PermStackDeploy, PermGitManage, PermFileRead}))},
 		{RoleViewer, "Nur lesen, keine Secrets", sorted(concat(readPerms, []string{PermContainerLogs}))},
 		{RoleAuditor, "Audit-Log und Terminal-Aufzeichnungen, sonst nur lesen", sorted(concat(readPerms, []string{PermAuditRead}))},
-		{RoleAssistant, "Wie Operator, aber ohne Terminal, Secret-Werte und Git-Verwaltung; für Dienstkonten von KI-Assistenten",
+		{RoleAssistant, "Wie Operator, aber ohne Terminal, Dateizugriff, Secret-Werte und Git-Verwaltung; für Dienstkonten von KI-Assistenten",
 			sorted(slices.DeleteFunc(concat(readPerms, opPerms), func(p string) bool { return p == PermContainerExec || p == PermGitManage }))},
 	}
 }

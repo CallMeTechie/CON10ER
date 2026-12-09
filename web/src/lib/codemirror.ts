@@ -1,5 +1,5 @@
 /**
- * CodeMirror 6 set-up for the stack editor. Loaded on demand (dynamic import), so the
+ * CodeMirror 6 set-up for the stack and file editors. Loaded on demand (dynamic import), so the
  * editor code is not part of the main bundle.
  *
  * CSP note: CodeMirror injects its styles through `style-mod`. In a normal document that is a
@@ -11,6 +11,7 @@
  */
 import { basicSetup } from 'codemirror';
 import { indentWithTab } from '@codemirror/commands';
+import { json } from '@codemirror/lang-json';
 import { yaml } from '@codemirror/lang-yaml';
 import { lintGutter, setDiagnostics, type Diagnostic } from '@codemirror/lint';
 import { openSearchPanel } from '@codemirror/search';
@@ -24,9 +25,12 @@ export interface EditorIssue {
 	message: string;
 }
 
+/** Syntax highlighting of the editor. */
+export type EditorLanguage = 'yaml' | 'json' | 'text';
+
 export interface CodeEditorOptions {
 	doc: string;
-	language: 'yaml' | 'text';
+	language: EditorLanguage;
 	readOnly: boolean;
 	/** Accessible name of the editing area. */
 	label: string;
@@ -139,7 +143,7 @@ export function createCodeEditor(parent: HTMLElement, o: CodeEditorOptions): Cod
 			},
 			indentWithTab
 		]),
-		o.language === 'yaml' ? yaml() : [],
+		o.language === 'yaml' ? yaml() : o.language === 'json' ? json() : [],
 		lintGutter(),
 		phrases(),
 		theme,

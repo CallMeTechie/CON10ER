@@ -119,6 +119,13 @@ func run(cfg config.Server, log *slog.Logger) error {
 		_ = os.RemoveAll(runner.WorkDir) // leftovers of an interrupted run
 		log.Info("docker-compose found", "path", bin)
 	}
+	// Uploads are spooled on the data volume: the root file system may be
+	// read-only and /tmp may live in memory.
+	spoolDir := filepath.Join(cfg.DataDir, "spool")
+	_ = os.RemoveAll(spoolDir) // leftovers of an interrupted upload
+	if err := os.MkdirAll(spoolDir, 0o700); err != nil {
+		return fmt.Errorf("upload spool: %w", err)
+	}
 	if err := db.FailRunningOperations(ctx, time.Now()); err != nil {
 		return err
 	}
@@ -167,6 +174,11 @@ func run(cfg config.Server, log *slog.Logger) error {
 			Background:      ctx,
 			GitPolling:      cfg.GitPolling,
 			GitAllowPrivate: cfg.GitAllowPrivate,
+
+			Files: server.FilesOptions{
+				ReadOnly: cfg.FilesReadOnly, MaxUpload: cfg.FilesMaxUpload, HelperImage: cfg.FilesHelperImage,
+				SpoolDir: spoolDir, CleanupInterval: 10 * time.Minute,
+			},
 		}),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,

@@ -32,7 +32,8 @@ Go (Server und Agent) · SvelteKit 3 / Svelte 5 · Tailwind 4 · SQLite oder Pos
 
 ## Status
 
-Meilenstein **M5 (Git)**: Stacks aus Git-Repositories (HTTPS-Token oder SSH-Deploy-Key), manueller Abgleich mit
+Meilenstein **M8 (Dateien)**: Datei-Browser für Container und Volumes (Navigieren, Editor, Upload, Download als
+tar.gz, Ordner anlegen, Umbenennen und Löschen in Volumes). Davor **M5 (Git)**: Stacks aus Git-Repositories (HTTPS-Token oder SSH-Deploy-Key), manueller Abgleich mit
 Schutz lokaler Änderungen, „Abgleichen und deployen“, Webhooks (GitHub, GitLab, Gitea/Forgejo, generisch mit HMAC),
 Polling und Auto-Deploy (Backend; die Oberfläche folgt). Davor **M4 (Zugriffskontrolle)**: RBAC mit eigenen Rollen, Gruppen und Rollenbindungen pro Umgebung,
 Dienstkonten und API-Tokens, zweiter Faktor mit TOTP und WebAuthn/Passkeys (auch passwortlos), 2FA-Pflicht pro Rolle,
@@ -130,6 +131,36 @@ und Deployer haben beides, Viewer, Auditor und Assistent nur `git:read`. Alle Ä
 (`git.connect`, `git.configure`, `git.disconnect`, `git.sync`, `git.deploy`, `git.credential.*`, `git.webhook.*`;
 Webhook-Zustellungen mit Akteur `webhook`, Polling als `system`/`git-poll`).
 
+### Dateien
+
+Der Datei-Browser steckt im Container im Reiter **Dateien** und bei Volumes hinter **Durchsuchen**
+(`/volumes/<Umgebung>/<Volume>`). Er arbeitet nur über die Archiv-API von Docker (`GET/PUT/HEAD
+/containers/{id}/archive`) und führt nichts im Container aus; deshalb funktioniert er auch bei gestoppten Containern
+und über Agenten.
+
+- **Container:** Verzeichnisse ansehen, Dateien lesen, bearbeiten, anlegen, hochladen und herunterladen, Ordner
+  anlegen. Löschen und Umbenennen gehen nicht (`409 unsupported`), weil die Archiv-API dafür nichts anbietet.
+- **Volumes:** dazu Löschen und Umbenennen. Für Volumes startet CON10ER einen kurzlebigen Hilfscontainer
+  (`CON10ER_FILES_HELPER_IMAGE`, Standard `busybox:1.37`, ohne Netz, schreibgeschütztes Root-Dateisystem, Volume unter
+  `/v`, beim Lesen nur lesend eingebunden). Fehlt das Image auf dem Host, wird es beim ersten Zugriff geladen
+  (`file.helper.pull` im Audit-Log); klappt das nicht, antwortet der Server `503 helper_image_missing`. Übrig gebliebene
+  Hilfscontainer (Label `io.con10er.helper=files`, älter als 30 Minuten) räumt der Server beim Start und alle
+  10 Minuten auf allen verbundenen Hosts weg.
+- **Editor:** Textdateien bis 1 MiB (YAML und JSON mit Syntaxhervorhebung), Speichern mit Strg+S, Rückfrage bei
+  ungespeicherten Änderungen. Binärdateien und größere Dateien lassen sich herunterladen. Schreiben über die API bis
+  5 MiB pro Datei; größere Dateien hochladen.
+- **Download:** Dateien direkt, Verzeichnisse als `.tar.gz` (unterwegs komprimiert). **Upload:** mehrere Dateien per
+  Schaltfläche oder Drag & Drop, mit Fortschritt; vorhandene Dateien werden nach Rückfrage ersetzt. Limit pro Upload
+  `CON10ER_FILES_MAX_UPLOAD` (Standard 512 MiB); Uploads werden unter `<DATA_DIR>/spool` zwischengespeichert.
+- **Schutz:** Pfade werden normalisiert (kein `..` über die Wurzel); geschrieben wird nie über symbolische Links
+  (`symlink`), in Volumes auch nicht unterhalb verlinkter Verzeichnisse. Ersetzte Dateien behalten Besitzer und Rechte.
+  `CON10ER_FILES_READ_ONLY=true` verbietet serverweit jede Änderung (`403 read_only`).
+- **Berechtigungen** (pro Umgebung bindbar): `file:read` (durchsuchen, lesen, herunterladen) und `file:write`
+  (schreiben, hochladen, anlegen, umbenennen, löschen). Operator hat beides, Deployer nur `file:read`; Viewer, Auditor
+  und Assistent haben keinen Dateizugriff, weil Dateien Secrets enthalten können. Administrator hat alles.
+- **Audit-Log:** `file.read` (Datei im Editor geöffnet), `file.download`, `file.write` (Pfad und Größe, nie der
+  Inhalt), `file.upload`, `file.mkdir`, `file.rename`, `file.delete`, jeweils mit Ergebnis.
+
 ## Entwicklung
 
 Voraussetzungen: Go (Version aus `go.mod`, wird automatisch geladen), Node.js 22, `make`.
@@ -178,6 +209,9 @@ Für die Arbeit an der Oberfläche mit Hot-Reload in einem zweiten Terminal `mak
 | `CON10ER_HOST_SHELL_IDLE_TIMEOUT` | `15m` | Host-Terminal endet nach dieser Zeit ohne Eingabe |
 | `CON10ER_GIT_ALLOW_PRIVATE` | `false` | Git-Repositories auf Hosts in privaten, Loopback- oder Link-Local-Netzen erlauben (z. B. eigenes Gitea im LAN) |
 | `CON10ER_GIT_POLLING` | `true` | Git-Polling für Stacks mit `pollIntervalSeconds` > 0 ausführen |
+| `CON10ER_FILES_READ_ONLY` | `false` | Datei-Browser nur lesend: Schreiben, Hochladen, Anlegen, Umbenennen und Löschen sind gesperrt |
+| `CON10ER_FILES_MAX_UPLOAD` | `512MiB` | Größte Upload-Anfrage des Datei-Browsers (Bytes oder mit `KiB`/`MiB`/`GiB`) |
+| `CON10ER_FILES_HELPER_IMAGE` | `busybox:1.37` | Image der Hilfscontainer für Volumes (braucht `rm` und `mv`); wird bei Bedarf geladen |
 
 Agent (`con10er-agent`):
 
@@ -211,6 +245,10 @@ Agent (`con10er-agent`):
 - Verwaltung: `/api/v1/permissions`, `/api/v1/roles`, `/api/v1/groups`, `/api/v1/role-bindings`,
   `/api/v1/service-accounts`, `/api/v1/api-tokens`
 - Git: `/api/v1/git-credentials`, `/api/v1/stacks/{stackId}/git` (+ `/sync`, `/apply`, `/webhook-secret`)
+- Dateien: `/api/v1/environments/{envId}/containers/{containerId}/files` bzw. `…/volumes/{volumeName}/files`
+  (`GET` Liste, `DELETE` löschen, `/stat`, `/content` lesen/schreiben, `/mkdir`, `/rename`); außerhalb der
+  OpenAPI-Beschreibung `GET …/files/download?path=` (Datei oder `.tar.gz`) und `POST …/files/upload?path=`
+  (`multipart/form-data`, Felder `file`, optional davor `size`)
 - `POST /hooks/git/{stackId}`: Git-Webhooks (ohne Sitzung, Signaturprüfung; max. 1 MiB; Antworten `202`
   `{"status":"accepted"}` bzw. `{"status":"ignored","reason":"ref|event|ping|deleted"}`, `401`, `404`, `409` Replay,
   `413`, `429`)

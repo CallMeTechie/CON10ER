@@ -85,6 +85,16 @@ type Server struct {
 	GitAllowPrivate bool
 	// GitPolling enables the Git poller (CON10ER_GIT_POLLING, default true).
 	GitPolling bool
+
+	// FilesReadOnly forbids every change through the file browser
+	// (CON10ER_FILES_READ_ONLY, default false).
+	FilesReadOnly bool
+	// FilesMaxUpload caps one upload request in bytes (CON10ER_FILES_MAX_UPLOAD,
+	// default 512MiB; plain bytes or with KiB/MiB/GiB).
+	FilesMaxUpload int64
+	// FilesHelperImage is the image of the short-lived helper containers that
+	// open volumes (CON10ER_FILES_HELPER_IMAGE, default busybox:1.37).
+	FilesHelperImage string
 }
 
 // LoadServer reads the server configuration from the environment.
@@ -113,6 +123,8 @@ func loadServer(getenv func(string) string) (Server, error) {
 		ComposeBinary: get("CON10ER_COMPOSE_BINARY", ""),
 		StacksHostDir: get("CON10ER_STACKS_HOST_DIR", "/opt/con10er/stacks"),
 		SecretKey:     getenv("CON10ER_SECRET_KEY"),
+
+		FilesHelperImage: get("CON10ER_FILES_HELPER_IMAGE", "busybox:1.37"),
 	}
 
 	var errs []error
@@ -132,6 +144,12 @@ func loadServer(getenv func(string) string) (Server, error) {
 	}
 	if c.GitPolling, err = strconv.ParseBool(get("CON10ER_GIT_POLLING", "true")); err != nil {
 		errs = append(errs, fmt.Errorf("CON10ER_GIT_POLLING: %w", err))
+	}
+	if c.FilesReadOnly, err = strconv.ParseBool(get("CON10ER_FILES_READ_ONLY", "false")); err != nil {
+		errs = append(errs, fmt.Errorf("CON10ER_FILES_READ_ONLY: %w", err))
+	}
+	if c.FilesMaxUpload, err = ParseBytes(get("CON10ER_FILES_MAX_UPLOAD", "512MiB")); err != nil || c.FilesMaxUpload <= 0 {
+		errs = append(errs, fmt.Errorf("CON10ER_FILES_MAX_UPLOAD: must be a positive size such as 512MiB"))
 	}
 	if c.PublicURL != "" && !strings.HasPrefix(c.PublicURL, "https://") && !strings.HasPrefix(c.PublicURL, "http://") {
 		errs = append(errs, fmt.Errorf("CON10ER_PUBLIC_URL: must start with http:// or https://"))
@@ -199,4 +217,35 @@ func loadServer(getenv func(string) string) (Server, error) {
 		return Server{}, err
 	}
 	return c, nil
+}
+
+// ParseBytes reads a size such as "1048576", "512MiB", "2 GiB" or "64k".
+// Units are binary (K/KB/KiB = 1024).
+func ParseBytes(v string) (int64, error) {
+	v = strings.TrimSpace(v)
+	i := len(v)
+	for i > 0 && (v[i-1] < '0' || v[i-1] > '9') {
+		i--
+	}
+	num, unit := strings.TrimSpace(v[:i]), strings.ToLower(strings.TrimSpace(v[i:]))
+	n, err := strconv.ParseInt(num, 10, 64)
+	if err != nil || n < 0 {
+		return 0, fmt.Errorf("invalid size %q", v)
+	}
+	shift := 0
+	switch unit {
+	case "", "b":
+	case "k", "kb", "kib":
+		shift = 10
+	case "m", "mb", "mib":
+		shift = 20
+	case "g", "gb", "gib":
+		shift = 30
+	default:
+		return 0, fmt.Errorf("invalid size unit %q", unit)
+	}
+	if n > (1<<62)>>shift {
+		return 0, fmt.Errorf("size %q too large", v)
+	}
+	return n << shift, nil
 }

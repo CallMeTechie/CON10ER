@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import Notice from './Notice.svelte';
 	import Spinner from './Spinner.svelte';
-	import type { CodeEditorHandle, EditorIssue } from '#lib/codemirror.ts';
+	import type { CodeEditorHandle, EditorIssue, EditorLanguage } from '#lib/codemirror.ts';
 	import { errorMessage } from '#lib/api/client.ts';
 	import { m } from '#lib/i18n.ts';
 
@@ -16,7 +16,7 @@
 	}: {
 		/** Initial content; later changes go through `setDoc`. */
 		doc: string;
-		language: 'yaml' | 'text';
+		language: EditorLanguage;
 		readOnly: boolean;
 		label: string;
 		onchange: (doc: string) => void;

@@ -36,6 +36,8 @@ export type Permission =
 	| 'network:manage'
 	| 'volume:read'
 	| 'volume:manage'
+	| 'file:read'
+	| 'file:write'
 	| 'audit:read'
 	| 'user:manage'
 	| 'role:manage'
