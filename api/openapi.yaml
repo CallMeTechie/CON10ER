@@ -3470,6 +3470,31 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ChatMessage"
+  /assistant/activity:
+    get:
+      operationId: listAssistantActivity
+      tags: [assistant]
+      summary: Recent audit events of the assistant acting for the caller (needs `assistant:use`)
+      description: |
+        Events whose actor is `assistant:<caller>` (chat turns, tool calls, plans), newest first.
+        Lets people follow what the assistant did for them without `audit:read`.
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        "200":
+          description: Events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditEvent"
   /auth/providers:
     get:
       operationId: listLoginProviders
@@ -6721,6 +6746,10 @@ components:
           description: Result of the step (JSON, secret values filtered)
         error:
           type: string
+        risk:
+          type: string
+          enum: [low, medium, high]
+          description: "Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive)"
     ApprovalDecision:
       type: object
       required: [username, decision, at]
