@@ -22,7 +22,7 @@ VERSION=1.0.0
 IMAGE=ghcr.io/callmetechie/con10er:$VERSION   # bzw. …/con10er-agent:$VERSION
 
 cosign verify "$IMAGE" \
-  --certificate-identity "https://github.com/CallMeTechie/con10er/.github/workflows/release.yml@refs/tags/v$VERSION" \
+  --certificate-identity "https://github.com/CallMeTechie/CON10ER/.github/workflows/release.yml@refs/tags/v$VERSION" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
@@ -31,7 +31,7 @@ Die Identität muss in Groß-/Kleinschreibung genau dem Repository-Namen auf Git
 Die Ausgabe nennt die geprüften Signaturen; ohne gültige Signatur endet `cosign` mit einem Fehler. Die Identität ist
 an den Workflow **und** den Tag gebunden – ein Image, das aus einem anderen Workflow oder Branch stammt, besteht die
 Prüfung nicht. Alle Releases auf einmal erlaubt
-`--certificate-identity-regexp '^https://github.com/CallMeTechie/con10er/\.github/workflows/release\.yml@refs/tags/v'`.
+`--certificate-identity-regexp '^https://github.com/CallMeTechie/CON10ER/\.github/workflows/release\.yml@refs/tags/v'`.
 
 Für den Betrieb den geprüften Digest verwenden, damit später kein anderes Image unter demselben Tag geladen wird:
 
@@ -44,7 +44,7 @@ docker buildx imagetools inspect "$IMAGE" --format '{{.Manifest.Digest}}'
 
 ```bash
 cosign verify-attestation "$IMAGE" --type spdxjson \
-  --certificate-identity "https://github.com/CallMeTechie/con10er/.github/workflows/release.yml@refs/tags/v$VERSION" \
+  --certificate-identity "https://github.com/CallMeTechie/CON10ER/.github/workflows/release.yml@refs/tags/v$VERSION" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   | jq -r '.payload' | base64 -d | jq '.predicate' > con10er-sbom.spdx.json
 ```
@@ -68,7 +68,7 @@ F=con10er-server_${VERSION}_linux_amd64
 gh release download "v$VERSION" --repo CallMeTechie/con10er -p "$F" -p "$F.sigstore.json" -p SHA256SUMS -p SHA256SUMS.sigstore.json
 
 cosign verify-blob "$F" --bundle "$F.sigstore.json" \
-  --certificate-identity "https://github.com/CallMeTechie/con10er/.github/workflows/release.yml@refs/tags/v$VERSION" \
+  --certificate-identity "https://github.com/CallMeTechie/CON10ER/.github/workflows/release.yml@refs/tags/v$VERSION" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 sha256sum --check --ignore-missing SHA256SUMS
 gh attestation verify "$F" --repo CallMeTechie/con10er
