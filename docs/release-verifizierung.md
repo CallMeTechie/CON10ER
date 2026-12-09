@@ -8,9 +8,10 @@ veröffentlicht. Dabei entstehen:
 - eine **keylose cosign-Signatur** je Image (Sigstore; Identität ist der Release-Workflow über GitHub OIDC, es gibt
   keinen langlebigen Signaturschlüssel)
 - eine **SBOM** (SPDX, erzeugt mit syft) als signierte cosign-Attestation je Image
-- eine **Build-Provenienz** (SLSA) als GitHub-Attestation, auch in der Registry abgelegt
+- eine **Build-Provenienz** (SLSA) als GitHub-Attestation, auch in der Registry abgelegt – nur solange das
+  Repository öffentlich ist (siehe [Build-Provenienz](#build-provenienz))
 - Binaries `con10er-server_<version>_linux_<arch>` und `con10er-agent_<version>_linux_<arch>` mit `SHA256SUMS`,
-  Signatur-Bundles (`*.sigstore.json`) und Provenienz
+  Signatur-Bundles (`*.sigstore.json`) und, bei öffentlichem Repository, Provenienz
 
 Benötigt werden [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) ≥ 2.4 und für die
 Provenienz die GitHub CLI (`gh`).
@@ -60,6 +61,10 @@ gh attestation verify "oci://$IMAGE" --repo CallMeTechie/con10er
 
 Bestätigt, dass das Image aus diesem Repository, aus dem genannten Commit und vom Release-Workflow gebaut wurde.
 
+GitHub speichert Attestations nur für öffentliche Repositories (bei privaten nur mit Organisations-Tarif). Solange
+CON10ER privat ist, überspringt der Release-Workflow diesen Schritt; für diese Releases gibt es keine
+Build-Provenienz, `gh attestation verify` findet dann nichts. cosign-Signaturen und SBOM sind davon nicht betroffen.
+
 ## Binaries prüfen
 
 ```bash
@@ -71,7 +76,7 @@ cosign verify-blob "$F" --bundle "$F.sigstore.json" \
   --certificate-identity "https://github.com/CallMeTechie/CON10ER/.github/workflows/release.yml@refs/tags/v$VERSION" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 sha256sum --check --ignore-missing SHA256SUMS
-gh attestation verify "$F" --repo CallMeTechie/con10er
+gh attestation verify "$F" --repo CallMeTechie/con10er   # nur bei Releases mit Provenienz
 ./"$F" -version
 ```
 
