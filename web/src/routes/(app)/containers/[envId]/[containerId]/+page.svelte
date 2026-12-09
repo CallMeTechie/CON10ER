@@ -6,6 +6,7 @@
 	import ContainerTerminal from '#lib/components/ContainerTerminal.svelte';
 	import ContainerActionsMenu from '#lib/components/ContainerActionsMenu.svelte';
 	import ContainerOverview from '#lib/components/ContainerOverview.svelte';
+	import FileBrowser from '#lib/components/FileBrowser.svelte';
 	import LogViewer from '#lib/components/LogViewer.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import RemoveContainerDialog from '#lib/components/RemoveContainerDialog.svelte';
@@ -84,6 +85,7 @@
 
 	const canLogs = $derived(session.can('container:logs'));
 	const canExec = $derived(session.can('container:exec'));
+	const canFiles = $derived(session.canEnv('file:read', envId));
 	const tabs: TabItem[] = $derived([
 		{ id: 'overview', label: m.tab_overview() },
 		{
@@ -98,6 +100,12 @@
 			label: m.tab_terminal(),
 			disabled: !canExec,
 			note: canExec ? undefined : m.tab_no_permission()
+		},
+		{
+			id: 'files',
+			label: m.tab_files(),
+			disabled: !canFiles,
+			note: canFiles ? undefined : m.tab_no_permission()
 		}
 	]);
 
@@ -105,6 +113,7 @@
 	let tab = $state(
 		(requestedTab === 'logs' && session.can('container:logs')) ||
 			(requestedTab === 'terminal' && session.can('container:exec')) ||
+			(requestedTab === 'files' && session.canEnv('file:read', page.params.envId ?? '')) ||
 			requestedTab === 'stats'
 			? requestedTab
 			: 'overview'
@@ -114,6 +123,14 @@
 		const url = new URL(page.url.href);
 		if (id === 'overview') url.searchParams.delete('tab');
 		else url.searchParams.set('tab', id);
+		if (id !== 'files') url.searchParams.delete('path');
+		void goto(url, { replace: true, shallow: true });
+	}
+
+	/** Keeps the browsed directory in the URL, so reloads and links return to it. */
+	function onFilesPath(p: string) {
+		const url = new URL(page.url.href);
+		url.searchParams.set('path', p);
 		void goto(url, { replace: true, shallow: true });
 	}
 
@@ -242,6 +259,15 @@
 					{envId}
 					containerId={container.id}
 					running={container.state === 'running'}
+				/>
+			</div>
+		{:else if tab === 'files'}
+			{@const ids = tabIds('ct', 'files')}
+			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="-1">
+				<FileBrowser
+					target={{ kind: 'container', envId, id: container.id }}
+					initialPath={page.url.searchParams.get('path') ?? '/'}
+					onpathchange={onFilesPath}
 				/>
 			</div>
 		{:else}

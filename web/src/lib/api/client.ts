@@ -54,6 +54,9 @@ export type SubjectType = Schemas['SubjectType'];
 export type ApiToken = Schemas['ApiToken'];
 export type ApiTokenCreated = Schemas['ApiTokenCreated'];
 export type CreateTokenRequest = Schemas['CreateTokenRequest'];
+export type FileEntry = Schemas['FileEntry'];
+export type FileListing = Schemas['FileListing'];
+export type FileContent = Schemas['FileContent'];
 
 export const API_BASE = '/api/v1';
 

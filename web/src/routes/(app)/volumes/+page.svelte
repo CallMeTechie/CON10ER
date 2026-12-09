@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { Eraser, Trash2 } from '@lucide/svelte';
+	import { Eraser, FolderOpen, Trash2 } from '@lucide/svelte';
 	import HostPicker from '#lib/components/HostPicker.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -41,6 +41,7 @@
 	const envId = $derived(selectedEnvId(environments, page.url.searchParams.get('env')));
 	const env = $derived(environments?.find((e) => e.id === envId));
 	const canManage = $derived(session.can('volume:manage'));
+	const canBrowse = $derived(!!envId && session.canEnv('file:read', envId));
 	const online = $derived(env?.status === 'online');
 
 	async function load() {
@@ -213,11 +214,21 @@
 									{formatBytes(v.sizeBytes)}
 								</td>
 							{/if}
-							<td class="w-12 text-right">
+							<td class="w-24 text-right whitespace-nowrap">
+								{#if canBrowse && online}
+									<a
+										href="/volumes/{encodeURIComponent(envId)}/{encodeURIComponent(v.name)}"
+										class="btn-ghost inline-grid size-8 place-items-center rounded-md text-brand-blue"
+										aria-label={m.volume_browse_label({ name: v.name })}
+										title={m.volume_browse()}
+									>
+										<FolderOpen class="size-4" aria-hidden="true" />
+									</a>
+								{/if}
 								{#if canManage}
 									<button
 										type="button"
-										class="btn-ghost grid size-8 place-items-center rounded-md text-danger-ink"
+										class="btn-ghost inline-grid size-8 place-items-center rounded-md text-danger-ink"
 										aria-label={m.volume_remove_label({ name: v.name })}
 										title={m.action_remove()}
 										onclick={() => {

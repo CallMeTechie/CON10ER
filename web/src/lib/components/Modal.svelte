@@ -10,7 +10,8 @@
 		size = 'md',
 		children,
 		footer,
-		onclose
+		onclose,
+		onbeforeclose
 	}: {
 		open?: boolean;
 		title: string;
@@ -19,6 +20,8 @@
 		children: Snippet;
 		footer?: Snippet;
 		onclose?: () => void;
+		/** Asked before the user closes the dialog (Escape, close button); false keeps it open. */
+		onbeforeclose?: () => boolean;
 	} = $props();
 
 	let dialog: HTMLDialogElement | undefined = $state();
@@ -30,6 +33,14 @@
 		if (open && !dialog.open) dialog.showModal();
 		if (!open && dialog.open) dialog.close();
 	});
+
+	function requestClose() {
+		if (!onbeforeclose || onbeforeclose()) open = false;
+	}
+
+	function handleCancel(e: Event) {
+		if (onbeforeclose && !onbeforeclose()) e.preventDefault();
+	}
 
 	function handleClose() {
 		open = false;
@@ -47,6 +58,7 @@
 	aria-labelledby="{id}-title"
 	aria-describedby={description ? `${id}-desc` : undefined}
 	onclose={handleClose}
+	oncancel={handleCancel}
 >
 	{#if open}
 		<div class="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
@@ -60,7 +72,7 @@
 				type="button"
 				class="btn-ghost -mr-2 grid size-8 place-items-center rounded-md"
 				aria-label={m.common_close()}
-				onclick={() => (open = false)}
+				onclick={requestClose}
 			>
 				<X class="size-4" aria-hidden="true" />
 			</button>
