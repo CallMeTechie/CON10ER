@@ -2,7 +2,9 @@
 	import { Bot, User as UserIcon, UserMinus, UserPlus } from '@lucide/svelte';
 	import Modal from './Modal.svelte';
 	import Notice from './Notice.svelte';
+	import StatusChip from './StatusChip.svelte';
 	import { api, call, errorMessage, type Group, type User } from '#lib/api/client.ts';
+	import { isExternalSource } from '#lib/idp.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { formatDateTime, formatRelative, m } from '#lib/i18n.ts';
 
@@ -116,6 +118,9 @@
 					{/if}
 					<span class="min-w-0 flex-1">
 						<span class="font-medium">{mem.username}</span>
+						{#if isExternalSource(mem.source)}
+							<StatusChip small tone="info" label={m.idp_badge_synced()} />
+						{/if}
 						{#if mem.displayName && mem.displayName !== mem.username}
 							<span class="text-ink-muted">· {mem.displayName}</span>
 						{/if}

@@ -1,6 +1,15 @@
 <script lang="ts">
-	import { MoreHorizontal, Pencil, ShieldCheck, ShieldOff, Trash2, UserPlus } from '@lucide/svelte';
+	import {
+		Link2,
+		MoreHorizontal,
+		Pencil,
+		ShieldCheck,
+		ShieldOff,
+		Trash2,
+		UserPlus
+	} from '@lucide/svelte';
 	import ConfirmDialog from './ConfirmDialog.svelte';
+	import IdentitiesDialog from './IdentitiesDialog.svelte';
 	import Menu, { type MenuEntry } from './Menu.svelte';
 	import Notice from './Notice.svelte';
 	import Spinner from './Spinner.svelte';
@@ -23,6 +32,8 @@
 	let bindingsOf = $state<User | undefined>();
 	let resetOpen = $state(false);
 	let resetting = $state<User | undefined>();
+	let identitiesOpen = $state(false);
+	let identitiesOf = $state<User | undefined>();
 
 	const canBind = $derived(session.can('role:manage'));
 
@@ -40,6 +51,14 @@
 						}
 					]
 				: []),
+			{
+				label: m.idp_identities_action(),
+				icon: Link2,
+				onselect: () => {
+					identitiesOf = u;
+					identitiesOpen = true;
+				}
+			},
 			{
 				label: m.users_reset_mfa(),
 				icon: ShieldOff,
@@ -151,6 +170,18 @@
 							<td class="font-medium">
 								{u.username}
 								{#if self}<span class="ml-1 text-xs text-ink-faint">{m.users_you()}</span>{/if}
+								{#if u.authSource === 'external'}
+									<span class="ml-1">
+										<StatusChip small tone="info" label={m.idp_badge_external()} />
+									</span>
+								{/if}
+								{#if u.identities?.length}
+									<span class="block text-xs font-normal text-ink-faint">
+										{m.idp_users_linked({
+											providers: u.identities.map((i) => i.providerName).join(', ')
+										})}
+									</span>
+								{/if}
 							</td>
 							<td>{u.displayName || '–'}</td>
 							<td>{roleLabel(u.role)}</td>
@@ -206,6 +237,8 @@
 </div>
 
 <UserDialog bind:open={dialogOpen} user={editing} onsaved={load} />
+
+<IdentitiesDialog bind:open={identitiesOpen} user={identitiesOf} onchange={load} />
 
 <SubjectBindingsDialog
 	bind:open={bindingsOpen}

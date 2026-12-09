@@ -189,6 +189,7 @@ func run(cfg config.Server, log *slog.Logger) error {
 			ScanTrivyImage:    cfg.ScannerTrivyImage,
 			NotifyPolicy:      netguard.Policy{AllowPrivate: cfg.NotifyAllowPrivate, AllowHosts: cfg.NotifyAllowHosts},
 			RegistryPolicy:    netguard.Policy{AllowPrivate: cfg.RegistryAllowPrivate, AllowHosts: cfg.RegistryAllowHosts},
+			IDPPolicy:         netguard.Policy{AllowPrivate: cfg.IDPAllowPrivate, AllowHosts: cfg.IDPAllowHosts},
 			RegistryPlainHTTP: cfg.RegistryPlainHTTP,
 		}),
 		ReadHeaderTimeout: 10 * time.Second,

@@ -57,6 +57,17 @@ export type CreateTokenRequest = Schemas['CreateTokenRequest'];
 export type FileEntry = Schemas['FileEntry'];
 export type FileListing = Schemas['FileListing'];
 export type FileContent = Schemas['FileContent'];
+export type LoginProvider = Schemas['LoginProvider'];
+export type IdentityProvider = Schemas['IdentityProvider'];
+export type IdentityProviderKind = Schemas['IdentityProviderKind'];
+export type IdentityProviderRequest = Schemas['IdentityProviderRequest'];
+export type IdentityProviderTestResult = Schemas['IdentityProviderTestResult'];
+export type OidcConfig = Schemas['OidcConfig'];
+export type LdapConfig = Schemas['LdapConfig'];
+export type GroupMapping = Schemas['GroupMapping'];
+export type GroupMappingInput = Schemas['GroupMappingInput'];
+export type AuthSettings = Schemas['AuthSettings'];
+export type UserIdentity = Schemas['UserIdentity'];
 
 export const API_BASE = '/api/v1';
 
@@ -65,6 +76,9 @@ const NO_LOGIN_REDIRECT = [
 	'/auth/status',
 	'/auth/login',
 	'/auth/login/mfa',
+	'/auth/login/pending',
+	'/auth/ldap/{providerId}/login',
+	'/auth/providers',
 	'/auth/login/webauthn/options',
 	'/auth/passkey/options',
 	'/auth/passkey/login',

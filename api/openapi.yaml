@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CON10ER API
-  version: 0.8.0
+  version: 0.10.0
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
 
@@ -42,6 +42,19 @@ info:
     stack or no webhook secret, 409 replayed delivery, 413 body too large, 429 rate limit.
     Pushes to other branches/tags than the configured ref are ignored. Accepted deliveries
     sync the draft and, with `autoDeploy`, deploy it in the background.
+
+    Sign-in through OpenID Connect providers uses two browser endpoints outside this description:
+    `GET /api/v1/auth/oidc/{providerId}/start?next=/path` creates state, nonce and PKCE verifier
+    (stored server-side for 10 minutes, single use, bound to the short-lived cookie
+    `con10er_oidc`) and redirects to the provider. The provider redirects back to
+    `GET /api/v1/auth/oidc/{providerId}/callback` (register exactly this URL at the provider; it is
+    shown as `callbackUrl` of the provider and built from `CON10ER_PUBLIC_URL`). On success the
+    session cookie is set and the browser is redirected to `next` (relative paths only, default
+    `/`); if the account has a second factor, the pending-sign-in cookie is set instead and the
+    browser lands on `/login?mfa=1` (see `GET /auth/login/pending`). Failures redirect to
+    `/login?error=<code>` with code `idp_unavailable`, `idp_failed`, `state_invalid`,
+    `not_linked` (no linked account and no JIT provisioning), `username_taken`, `group_denied`,
+    `account_disabled`, `account_locked` or `rate_limited`.
 
     Live log streaming is a WebSocket endpoint outside this description:
     `GET /api/v1/environments/{envId}/containers/{containerId}/logs/stream?tail=200&timestamps=true`
@@ -92,6 +105,8 @@ tags:
     description: Vulnerability scans of images (Grype, Trivy)
   - name: notifications
     description: Notification channels and routing rules
+  - name: identity
+    description: External identity providers (OIDC, LDAP/AD), group mappings and sign-in policy
 security:
   - sessionCookie: []
   - bearerToken: []
@@ -189,6 +204,70 @@ paths:
             Password accepted, a second factor is required. A short-lived cookie
             (`con10er_pending`, 5 minutes) identifies the pending sign-in; finish it with
             `POST /auth/login/mfa`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MfaRequired"
+  /auth/providers:
+    get:
+      operationId: listLoginProviders
+      tags: [auth]
+      security: []
+      summary: Enabled identity providers for the sign-in page
+      responses:
+        "200":
+          description: Providers in display order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LoginProvider"
+  /auth/login/pending:
+    get:
+      operationId: getPendingLogin
+      tags: [auth]
+      security: []
+      summary: Second-factor methods of the pending sign-in
+      description: |
+        Used after a sign-in through an identity provider redirected to `/login?mfa=1`.
+        Answers 401 `mfa_expired` without a pending sign-in.
+      responses:
+        "200":
+          description: A pending sign-in waits for its second factor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MfaRequired"
+  /auth/ldap/{providerId}/login:
+    post:
+      operationId: ldapLogin
+      tags: [auth]
+      security: []
+      summary: Sign in with directory (LDAP/AD) username and password
+      description: |
+        Same rate limit, lockout (of the linked local account) and error answers as
+        `POST /auth/login`; unknown users and wrong passwords are not distinguishable.
+        On first sign-in the account is created if the provider allows it (JIT); group
+        mappings are applied on every sign-in. Error codes besides those of `/auth/login`:
+        `not_linked`, `username_taken`, `idp_unavailable` (directory unreachable).
+      parameters:
+        - $ref: "#/components/parameters/ProviderId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Signed in; the session cookie is set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "202":
+          description: Directory password accepted, a second factor is required (see `/auth/login`)
           content:
             application/json:
               schema:
@@ -567,6 +646,58 @@ paths:
       responses:
         "204":
           description: Deleted
+  /users/{userId}/identities:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    get:
+      operationId: listUserIdentities
+      tags: [users]
+      summary: External accounts linked to a user (needs `user:manage`)
+      responses:
+        "200":
+          description: Linked accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserIdentity"
+    post:
+      operationId: linkUserIdentity
+      tags: [users]
+      summary: Link an external account to a user (needs `user:manage` and `settings:manage`)
+      description: |
+        Lets an existing account sign in through a provider without JIT provisioning.
+        `externalId` is `<issuer>|<subject>` for OIDC and the DN for LDAP. Accounts are never
+        linked automatically by username or e-mail address.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LinkIdentityRequest"
+      responses:
+        "201":
+          description: Linked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserIdentity"
+  /users/{userId}/identities/{identityId}:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+      - name: identityId
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      operationId: unlinkUserIdentity
+      tags: [users]
+      summary: Remove the link to an external account (needs `user:manage`)
+      responses:
+        "204":
+          description: Removed
   /environments:
     get:
       operationId: listEnvironments
@@ -2743,6 +2874,177 @@ paths:
       responses:
         "204":
           description: Deleted
+  /identity-providers:
+    get:
+      operationId: listIdentityProviders
+      tags: [identity]
+      summary: Identity providers (needs `settings:manage`; secrets are never returned)
+      responses:
+        "200":
+          description: Providers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/IdentityProvider"
+    post:
+      operationId: createIdentityProvider
+      tags: [identity]
+      summary: Create an identity provider (needs `settings:manage`)
+      description: |
+        `oidc` or `ldap` must match `kind`. `secret` is the OIDC client secret or the LDAP bind
+        password; it is stored encrypted and never returned (`secretSet`). The default role must
+        not grant permissions the caller does not hold. Outbound connections (discovery, token,
+        JWKS, LDAP) to private networks are refused unless `CON10ER_IDP_ALLOW_PRIVATE=true` or the
+        host is listed in `CON10ER_IDP_ALLOW_HOSTS`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IdentityProviderRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityProvider"
+  /identity-providers/{providerId}:
+    parameters:
+      - $ref: "#/components/parameters/ProviderId"
+    get:
+      operationId: getIdentityProvider
+      tags: [identity]
+      summary: One identity provider
+      responses:
+        "200":
+          description: Provider
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityProvider"
+    put:
+      operationId: updateIdentityProvider
+      tags: [identity]
+      summary: Change an identity provider; an empty or missing secret keeps the stored one
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IdentityProviderRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityProvider"
+    delete:
+      operationId: deleteIdentityProvider
+      tags: [identity]
+      summary: Delete a provider with its account links, group mappings and synced assignments
+      description: Accounts created through the provider stay (without password they cannot sign in).
+      responses:
+        "204":
+          description: Deleted
+  /identity-providers/{providerId}/test:
+    post:
+      operationId: testIdentityProvider
+      tags: [identity]
+      summary: Check the stored configuration of a provider (also when disabled)
+      description: |
+        OIDC: discovery and endpoint checks. LDAP: connect, service bind and read of the user base
+        DN; with `username` and `password` a full directory sign-in is tried as well and the
+        identity with its groups, and the role bindings and local groups the group mappings would
+        assign, are reported. Nothing is stored and no account is created or linked.
+      parameters:
+        - $ref: "#/components/parameters/ProviderId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IdentityProviderTestRequest"
+      responses:
+        "200":
+          description: Outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityProviderTestResult"
+  /identity-providers/{providerId}/group-mappings:
+    parameters:
+      - $ref: "#/components/parameters/ProviderId"
+    get:
+      operationId: listGroupMappings
+      tags: [identity]
+      summary: Group mappings of a provider
+      responses:
+        "200":
+          description: Mappings in evaluation order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GroupMapping"
+    put:
+      operationId: replaceGroupMappings
+      tags: [identity]
+      summary: Replace all group mappings of a provider (needs `settings:manage`)
+      description: |
+        Mapped roles must not grant permissions the caller does not hold (globally, or in the
+        environment of the mapping). Changes take effect at the next sign-in of each user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplaceGroupMappingsRequest"
+      responses:
+        "200":
+          description: Stored mappings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GroupMapping"
+  /settings/auth:
+    get:
+      operationId: getAuthSettings
+      tags: [identity]
+      summary: Sign-in policy (needs `settings:manage`)
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSettings"
+    put:
+      operationId: updateAuthSettings
+      tags: [identity]
+      summary: Change the sign-in policy (needs `settings:manage`)
+      description: |
+        A policy that would require a second factor from the caller is refused with 409
+        `own_mfa_missing` until the caller has set one up. Users without a second factor who fall
+        under the policy can only use account endpoints (`mfa_setup_required`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthSettings"
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSettings"
 components:
   securitySchemes:
     sessionCookie:
@@ -2848,6 +3150,12 @@ components:
         type: string
     ChannelId:
       name: channelId
+      in: path
+      required: true
+      schema:
+        type: string
+    ProviderId:
+      name: providerId
       in: path
       required: true
       schema:
@@ -2991,7 +3299,7 @@ components:
       description: "user: a person who signs in; service: a service account that only uses API tokens"
     User:
       type: object
-      required: [id, username, displayName, role, kind, disabled, createdAt]
+      required: [id, username, displayName, role, kind, disabled, createdAt, authSource]
       properties:
         id:
           type: string
@@ -3011,6 +3319,29 @@ components:
         createdAt:
           type: string
           format: date-time
+        authSource:
+          $ref: "#/components/schemas/AuthSource"
+        identities:
+          type: array
+          description: Linked external accounts (only in `GET /users`)
+          items:
+            $ref: "#/components/schemas/IdentityRef"
+    AuthSource:
+      type: string
+      enum: [local, external]
+      description: |
+        local: created by an administrator or setup (password sign-in); external: created on
+        first sign-in through an identity provider, without password
+    IdentityRef:
+      type: object
+      required: [providerId, providerName, kind]
+      properties:
+        providerId:
+          type: string
+        providerName:
+          type: string
+        kind:
+          $ref: "#/components/schemas/IdentityProviderKind"
     Me:
       type: object
       required: [user, permissions]
@@ -4285,7 +4616,7 @@ components:
       description: Service accounts are users of kind "service"
     GroupMember:
       type: object
-      required: [userId, username, displayName, kind, addedAt]
+      required: [userId, username, displayName, kind, addedAt, source]
       properties:
         userId:
           type: string
@@ -4298,6 +4629,14 @@ components:
         addedAt:
           type: string
           format: date-time
+        source:
+          $ref: "#/components/schemas/AssignmentSource"
+    AssignmentSource:
+      type: string
+      description: |
+        `local` (assigned by an administrator) or `external:<provider id>` (group sync of an
+        identity provider; replaced at the user's next sign-in through it)
+      example: local
     Group:
       type: object
       required: [id, name, description, members, createdAt, updatedAt]
@@ -4341,7 +4680,7 @@ components:
           maxLength: 500
     RoleBinding:
       type: object
-      required: [id, subjectType, subjectId, subjectName, role, createdAt, createdBy]
+      required: [id, subjectType, subjectId, subjectName, role, createdAt, createdBy, source]
       properties:
         id:
           type: string
@@ -4364,6 +4703,8 @@ components:
           format: date-time
         createdBy:
           type: string
+        source:
+          $ref: "#/components/schemas/AssignmentSource"
     CreateRoleBindingRequest:
       type: object
       required: [subjectType, subjectId, role]
@@ -5117,3 +5458,316 @@ components:
         enabled:
           type: boolean
           default: true
+    LoginProvider:
+      type: object
+      required: [id, name, kind]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/IdentityProviderKind"
+    IdentityProviderKind:
+      type: string
+      enum: [oidc, ldap]
+    OidcConfig:
+      type: object
+      required: [issuer, clientId]
+      properties:
+        issuer:
+          type: string
+          description: Issuer URL; discovery reads `<issuer>/.well-known/openid-configuration`
+          example: https://sso.example.com/realms/main
+        clientId:
+          type: string
+        scopes:
+          type: array
+          description: 'Default: openid, profile, email ("openid" is always added)'
+          items:
+            type: string
+        usernameClaim:
+          type: string
+          description: "Default: preferred_username; dotted paths address nested claims"
+        emailClaim:
+          type: string
+          description: "Default: email"
+        nameClaim:
+          type: string
+          description: "Default: name"
+        groupsClaim:
+          type: string
+          description: 'Default: groups; "-" reads no groups'
+        allowedGroups:
+          type: array
+          description: Only members of one of these groups may sign in (empty allows everyone)
+          items:
+            type: string
+        allowInsecureHttp:
+          type: boolean
+          description: Allow a plain http issuer (development only)
+    LdapConfig:
+      type: object
+      required: [url, userBaseDn]
+      properties:
+        url:
+          type: string
+          example: ldaps://dc1.example.com
+        startTls:
+          type: boolean
+        allowPlaintext:
+          type: boolean
+          description: Allow ldap:// without StartTLS (passwords in clear text; lab setups only)
+        insecureSkipVerify:
+          type: boolean
+          description: Do not verify the server certificate (discouraged)
+        rootCas:
+          type: string
+          description: PEM bundle trusted instead of the system certificates
+        bindDn:
+          type: string
+          description: Service account; empty searches anonymously
+        userBaseDn:
+          type: string
+        userFilter:
+          type: string
+          description: "Must contain {username}. Default: (&(objectClass=person)(uid={username}))"
+        usernameAttribute:
+          type: string
+        emailAttribute:
+          type: string
+        nameAttribute:
+          type: string
+        groupBaseDn:
+          type: string
+          description: Enables the group search (unless useMemberOf)
+        groupFilter:
+          type: string
+          description: "May contain {dn} and {username}. Default: (&(objectClass=groupOfNames)(member={dn}))"
+        groupNameAttribute:
+          type: string
+        useMemberOf:
+          type: boolean
+          description: Read groups from the memberOf attribute of the user (Active Directory)
+        timeoutSeconds:
+          type: integer
+          minimum: 1
+          maximum: 120
+    IdentityProvider:
+      type: object
+      required: [id, name, kind, enabled, jitProvisioning, sortOrder, secretSet, createdAt, createdBy, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/IdentityProviderKind"
+        enabled:
+          type: boolean
+        jitProvisioning:
+          type: boolean
+          description: Create an account on first sign-in (with `defaultRole`)
+        defaultRole:
+          type: string
+          description: Global role of accounts created on first sign-in
+        sortOrder:
+          type: integer
+        oidc:
+          $ref: "#/components/schemas/OidcConfig"
+        ldap:
+          $ref: "#/components/schemas/LdapConfig"
+        secretSet:
+          type: boolean
+          description: Client secret (OIDC) or bind password (LDAP) is stored
+        callbackUrl:
+          type: string
+          description: Redirect URL to register at an OIDC provider
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+    IdentityProviderRequest:
+      type: object
+      required: [name, kind]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        kind:
+          $ref: "#/components/schemas/IdentityProviderKind"
+        enabled:
+          type: boolean
+          default: true
+        jitProvisioning:
+          type: boolean
+        defaultRole:
+          type: string
+          description: Required with jitProvisioning
+        sortOrder:
+          type: integer
+        oidc:
+          $ref: "#/components/schemas/OidcConfig"
+        ldap:
+          $ref: "#/components/schemas/LdapConfig"
+        secret:
+          type: string
+          description: Client secret (OIDC) or bind password (LDAP); write-only, empty keeps the stored value
+        clearSecret:
+          type: boolean
+          description: Remove the stored secret
+    IdentityProviderTestRequest:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+    IdentityProviderTestResult:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+        error:
+          type: string
+        identity:
+          $ref: "#/components/schemas/ExternalIdentity"
+        bindings:
+          type: array
+          description: Role bindings the group mappings would grant
+          items:
+            $ref: "#/components/schemas/MappedBinding"
+        groups:
+          type: array
+          description: Names of the local groups the group mappings would assign
+          items:
+            type: string
+    ExternalIdentity:
+      type: object
+      required: [externalId, username, groups]
+      properties:
+        externalId:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+        groups:
+          type: array
+          items:
+            type: string
+    MappedBinding:
+      type: object
+      required: [role]
+      properties:
+        role:
+          type: string
+        environmentId:
+          type: string
+        environmentName:
+          type: string
+    GroupMapping:
+      type: object
+      required: [id, externalGroup, ignoreCase]
+      properties:
+        id:
+          type: string
+        externalGroup:
+          type: string
+          description: "Group name or pattern: * any characters, ? one character, \\ escapes"
+        ignoreCase:
+          type: boolean
+        role:
+          type: string
+        environmentId:
+          type: string
+          description: Scope of the role; missing means global
+        environmentName:
+          type: string
+        localGroupId:
+          type: string
+        localGroupName:
+          type: string
+    GroupMappingInput:
+      type: object
+      required: [externalGroup]
+      properties:
+        externalGroup:
+          type: string
+          minLength: 1
+          maxLength: 256
+        ignoreCase:
+          type: boolean
+        role:
+          type: string
+        environmentId:
+          type: string
+        localGroupId:
+          type: string
+    ReplaceGroupMappingsRequest:
+      type: object
+      required: [mappings]
+      properties:
+        mappings:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/GroupMappingInput"
+    AuthSettings:
+      type: object
+      required: [mfaPolicy]
+      properties:
+        mfaPolicy:
+          type: string
+          enum: [off, local, all]
+          description: |
+            Server-wide second-factor requirement in addition to the roles' `requireMfa`:
+            off, local (accounts with password sign-in) or all (every person account, including
+            accounts created through identity providers)
+    UserIdentity:
+      type: object
+      required: [id, providerId, providerName, providerKind, externalId, username, createdAt]
+      properties:
+        id:
+          type: string
+        providerId:
+          type: string
+        providerName:
+          type: string
+        providerKind:
+          $ref: "#/components/schemas/IdentityProviderKind"
+        externalId:
+          type: string
+        username:
+          type: string
+          description: Username last reported by the provider
+        email:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastLoginAt:
+          type: string
+          format: date-time
+    LinkIdentityRequest:
+      type: object
+      required: [providerId, externalId]
+      properties:
+        providerId:
+          type: string
+        externalId:
+          type: string
+          minLength: 1
+          maxLength: 1024

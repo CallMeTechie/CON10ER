@@ -32,7 +32,9 @@ Go (Server und Agent) · SvelteKit 3 / Svelte 5 · Tailwind 4 · SQLite oder Pos
 
 ## Status
 
-Meilenstein **M8 (Dateien)**: Datei-Browser für Container und Volumes (Navigieren, Editor, Upload, Download als
+Meilenstein **M10 (Enterprise-Login)**: Anmeldung über OpenID Connect (mehrere Anbieter, Authorization Code mit PKCE)
+und LDAP / Active Directory, Anlage von Konten bei der ersten Anmeldung, Gruppenzuordnung auf Rollen und lokale
+Gruppen bei jeder Anmeldung sowie eine serverweite 2FA-Pflicht. Davor **M8 (Dateien)**: Datei-Browser für Container und Volumes (Navigieren, Editor, Upload, Download als
 tar.gz, Ordner anlegen, Umbenennen und Löschen in Volumes). Davor **M5 (Git)**: Stacks aus Git-Repositories (HTTPS-Token oder SSH-Deploy-Key), manueller Abgleich mit
 Meilenstein **M6 (Jobs & Scans)**: persistente Job-Warteschlange mit Wiederholungen, Zeitplänen (Cron mit Zeitzone
 und Jitter), Schwachstellen-Scans mit Grype oder Trivy, Prüfung auf Image-Updates, Auto-Update von Stacks,
@@ -226,6 +228,36 @@ gebauten Images, `error`). Registries in privaten Netzen sind gesperrt, außer m
 oder `CON10ER_REGISTRY_ALLOW_HOSTS`; Registries ohne TLS in `CON10ER_REGISTRY_PLAIN_HTTP`. Für jeden neuen Digest geht
 höchstens eine Benachrichtigung `image.update_available` raus.
 
+### Enterprise-Login (OIDC, LDAP/AD)
+
+Einrichtung unter **Einstellungen → Anmeldung** (Recht `settings:manage`) oder über `/api/v1/identity-providers`.
+
+- **OpenID Connect:** Issuer-URL, Client-ID und Client-Secret; beim Anbieter die angezeigte Redirect-URL
+  `<CON10ER_PUBLIC_URL>/api/v1/auth/oidc/<id>/callback` eintragen (ohne `CON10ER_PUBLIC_URL` aus der Anfrage
+  abgeleitet). Ablauf: Authorization Code mit PKCE (S256); `state`, `nonce` und PKCE-Verifier liegen 10 Minuten
+  serverseitig, sind einmal verwendbar und an das Cookie `con10er_oidc` des Browsers gebunden. Benutzername, E-Mail,
+  Anzeigename und Gruppen kommen aus Claims (`preferred_username`, `email`, `name`, `groups`; anpassbar, auch
+  verschachtelt mit Punkt). Mit `allowedGroups` dürfen sich nur Mitglieder bestimmter Gruppen anmelden.
+- **LDAP / Active Directory:** `ldaps://` oder `ldap://` mit StartTLS (Klartext nur mit ausdrücklicher Freigabe),
+  Suche mit Dienstkonto (Bind-DN) oder anonym, danach Bind als Benutzer. Gruppen über eine Gruppensuche oder
+  `memberOf`; der Knopf „Active-Directory-Vorgaben“ füllt Filter und Attribute für AD. Auf der Anmeldeseite wählt man
+  das Verzeichnis unter „Anmelden über“.
+- **Konten:** Externe Identitäten werden nur über Anbieter + externe ID (OIDC: Issuer und Subject, LDAP: DN)
+  zugeordnet, **nie über die E-Mail-Adresse**. Mit „Konten bei der ersten Anmeldung anlegen“ entsteht ein Konto ohne
+  Passwort mit der gewählten Standardrolle; ist der Benutzername schon lokal vergeben, wird die Anmeldung abgelehnt
+  (`username_taken`) – Administratoren können die Identität dann unter **Benutzer → Verknüpfte Identitäten** von Hand
+  verknüpfen. Ohne automatische Anlage können sich nur verknüpfte Konten anmelden.
+- **Gruppenzuordnung:** Pro Anbieter übersetzen Regeln (Gruppenname oder Muster mit `*`/`?`) Gruppen in Rollen
+  (global oder für eine Umgebung) und lokale Gruppen. Bei jeder Anmeldung werden die so vergebenen Bindungen und
+  Mitgliedschaften abgeglichen; von Hand vergebene bleiben unberührt. In der Oberfläche tragen synchronisierte
+  Einträge die Markierung „aus IdP“.
+- **2FA:** Ein vorhandener zweiter Faktor wird auch nach OIDC/LDAP abgefragt. Die serverweite **2FA-Pflicht**
+  (`off`, `local` = Konten mit Passwort, `all` = alle Personenkonten) gilt zusätzlich zur Pflicht pro Rolle.
+- **Netz:** Anbieter in privaten, Loopback- oder Link-Local-Netzen sind gesperrt, außer mit
+  `CON10ER_IDP_ALLOW_PRIVATE=true` oder einem Eintrag in `CON10ER_IDP_ALLOW_HOSTS` (gilt für OIDC und LDAP).
+- Lokale Konten bleiben immer nutzbar (Notfallzugang, falls ein Anbieter ausfällt). Alle Schritte stehen im Audit-Log
+  (`idp.*`, `auth.login` mit `method` `oidc`/`ldap`, `groupsync.apply`).
+
 ### Benachrichtigungen
 
 **Kanäle** (`/api/v1/notification-channels`): `webhook`, `ntfy`, `gotify`, `slack`, `discord`, `teams`, `matrix`,
@@ -301,6 +333,8 @@ Für die Arbeit an der Oberfläche mit Hot-Reload in einem zweiten Terminal `mak
 | `CON10ER_SCAN_RETENTION_DAYS` | `90` | Scan-Ergebnisse nach so vielen Tagen löschen; der neueste je Image bleibt (`0` = behalten) |
 | `CON10ER_NOTIFY_ALLOW_PRIVATE` | `false` | Benachrichtigungen an Ziele in privaten/Loopback-Netzen erlauben |
 | `CON10ER_NOTIFY_ALLOW_HOSTS` | – | Kommagetrennte, immer erlaubte Ziele (Hostnamen, `*.lan`, IPs, CIDRs) |
+| `CON10ER_IDP_ALLOW_PRIVATE` | `false` | OIDC-Anbieter und LDAP-Server in privaten, Loopback- oder Link-Local-Netzen erlauben (z. B. Keycloak oder AD im LAN) |
+| `CON10ER_IDP_ALLOW_HOSTS` | – | Kommagetrennte, immer erlaubte Identitätsanbieter (Hostnamen, `*.lan`, IPs, CIDRs) |
 | `CON10ER_REGISTRY_ALLOW_PRIVATE` | `false` | Update-Prüfung gegen Registries in privaten Netzen erlauben |
 | `CON10ER_REGISTRY_ALLOW_HOSTS` | – | Immer erlaubte Registries (wie oben) |
 | `CON10ER_REGISTRY_PLAIN_HTTP` | – | Registries (`host[:port]`), die ohne TLS angesprochen werden |

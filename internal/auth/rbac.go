@@ -76,6 +76,13 @@ func (s *Service) Grants(ctx context.Context, u store.User, restrict []string) (
 	}
 	g := ComputeGrants(set, u.Role, bindings)
 	g.Restrict(restrict)
+	policy, err := s.MFAPolicy(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if PolicyRequiresMFA(policy, u) {
+		g.RequireMFA = true
+	}
 	if g.RequireMFA && u.Kind != store.UserKindService {
 		has, err := s.HasSecondFactor(ctx, u)
 		if err != nil {
