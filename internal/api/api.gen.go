@@ -67,6 +67,45 @@ func (e AuditEventOutcome) Valid() bool {
 	}
 }
 
+// Defines values for AuthSettingsMfaPolicy.
+const (
+	AuthSettingsMfaPolicyAll   AuthSettingsMfaPolicy = "all"
+	AuthSettingsMfaPolicyLocal AuthSettingsMfaPolicy = "local"
+	AuthSettingsMfaPolicyOff   AuthSettingsMfaPolicy = "off"
+)
+
+// Valid indicates whether the value is a known member of the AuthSettingsMfaPolicy enum.
+func (e AuthSettingsMfaPolicy) Valid() bool {
+	switch e {
+	case AuthSettingsMfaPolicyAll:
+		return true
+	case AuthSettingsMfaPolicyLocal:
+		return true
+	case AuthSettingsMfaPolicyOff:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuthSource.
+const (
+	AuthSourceExternal AuthSource = "external"
+	AuthSourceLocal    AuthSource = "local"
+)
+
+// Valid indicates whether the value is a known member of the AuthSource enum.
+func (e AuthSource) Valid() bool {
+	switch e {
+	case AuthSourceExternal:
+		return true
+	case AuthSourceLocal:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BackupHookKind.
 const (
 	BackupHookKindExec  BackupHookKind = "exec"
@@ -424,6 +463,24 @@ func (e HealthStatus) Valid() bool {
 	case HealthStatusError:
 		return true
 	case HealthStatusOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IdentityProviderKind.
+const (
+	IdentityProviderKindLdap IdentityProviderKind = "ldap"
+	IdentityProviderKindOidc IdentityProviderKind = "oidc"
+)
+
+// Valid indicates whether the value is a known member of the IdentityProviderKind enum.
+func (e IdentityProviderKind) Valid() bool {
+	switch e {
+	case IdentityProviderKindLdap:
+		return true
+	case IdentityProviderKindOidc:
 		return true
 	default:
 		return false
@@ -1197,6 +1254,12 @@ type ApiTokenCreated struct {
 	Token  ApiToken `json:"token"`
 }
 
+// AssignmentSource `local` (assigned by an administrator) or `external:<provider id>` (group sync of an
+// identity provider; replaced at the user's next sign-in through it)
+//
+// Example: local
+type AssignmentSource = string
+
 // AuditEvent defines model for AuditEvent.
 type AuditEvent struct {
 	// Action Example: container.stop
@@ -1239,6 +1302,23 @@ type AuditVerification struct {
 	Message     *string `json:"message,omitempty"`
 	Ok          bool    `json:"ok"`
 }
+
+// AuthSettings defines model for AuthSettings.
+type AuthSettings struct {
+	// MfaPolicy Server-wide second-factor requirement in addition to the roles' `requireMfa`:
+	// off, local (accounts with password sign-in) or all (every person account, including
+	// accounts created through identity providers)
+	MfaPolicy AuthSettingsMfaPolicy `json:"mfaPolicy"`
+}
+
+// AuthSettingsMfaPolicy Server-wide second-factor requirement in addition to the roles' `requireMfa`:
+// off, local (accounts with password sign-in) or all (every person account, including
+// accounts created through identity providers)
+type AuthSettingsMfaPolicy string
+
+// AuthSource local: created by an administrator or setup (password sign-in); external: created on
+// first sign-in through an identity provider, without password
+type AuthSource string
 
 // AuthStatus defines model for AuthStatus.
 type AuthStatus struct {
@@ -1866,6 +1946,15 @@ type Error struct {
 	RequestId *string `json:"requestId,omitempty"`
 }
 
+// ExternalIdentity defines model for ExternalIdentity.
+type ExternalIdentity struct {
+	Email      *string  `json:"email,omitempty"`
+	ExternalId string   `json:"externalId"`
+	Groups     []string `json:"groups"`
+	Name       *string  `json:"name,omitempty"`
+	Username   string   `json:"username"`
+}
+
 // FileContent defines model for FileContent.
 type FileContent struct {
 	// Binary Not valid UTF-8 text or contains NUL bytes
@@ -2050,15 +2139,46 @@ type Group struct {
 	UpdatedAt   time.Time     `json:"updatedAt"`
 }
 
+// GroupMapping defines model for GroupMapping.
+type GroupMapping struct {
+	// EnvironmentId Scope of the role; missing means global
+	EnvironmentId   *string `json:"environmentId,omitempty"`
+	EnvironmentName *string `json:"environmentName,omitempty"`
+
+	// ExternalGroup Group name or pattern: * any characters, ? one character, \ escapes
+	ExternalGroup  string  `json:"externalGroup"`
+	Id             string  `json:"id"`
+	IgnoreCase     bool    `json:"ignoreCase"`
+	LocalGroupId   *string `json:"localGroupId,omitempty"`
+	LocalGroupName *string `json:"localGroupName,omitempty"`
+	Role           *string `json:"role,omitempty"`
+}
+
+// GroupMappingInput defines model for GroupMappingInput.
+type GroupMappingInput struct {
+	EnvironmentId *string `json:"environmentId,omitempty"`
+	ExternalGroup string  `json:"externalGroup"`
+	IgnoreCase    *bool   `json:"ignoreCase,omitempty"`
+	LocalGroupId  *string `json:"localGroupId,omitempty"`
+	Role          *string `json:"role,omitempty"`
+}
+
 // GroupMember defines model for GroupMember.
 type GroupMember struct {
 	AddedAt     time.Time `json:"addedAt"`
 	DisplayName string    `json:"displayName"`
 
 	// Kind user: a person who signs in; service: a service account that only uses API tokens
-	Kind     UserKind `json:"kind"`
-	UserId   string   `json:"userId"`
-	Username string   `json:"username"`
+	Kind UserKind `json:"kind"`
+
+	// Source `local` (assigned by an administrator) or `external:<provider id>` (group sync of an
+	// identity provider; replaced at the user's next sign-in through it)
+	//
+	//
+	// Example: local
+	Source   AssignmentSource `json:"source"`
+	UserId   string           `json:"userId"`
+	Username string           `json:"username"`
 }
 
 // GroupRequest defines model for GroupRequest.
@@ -2095,6 +2215,80 @@ type HostStats struct {
 	MemoryUsedBytes  int64     `json:"memoryUsedBytes"`
 	SampledAt        time.Time `json:"sampledAt"`
 	UptimeSeconds    int64     `json:"uptimeSeconds"`
+}
+
+// IdentityProvider defines model for IdentityProvider.
+type IdentityProvider struct {
+	// CallbackUrl Redirect URL to register at an OIDC provider
+	CallbackUrl *string   `json:"callbackUrl,omitempty"`
+	CreatedAt   time.Time `json:"createdAt"`
+	CreatedBy   string    `json:"createdBy"`
+
+	// DefaultRole Global role of accounts created on first sign-in
+	DefaultRole *string `json:"defaultRole,omitempty"`
+	Enabled     bool    `json:"enabled"`
+	Id          string  `json:"id"`
+
+	// JitProvisioning Create an account on first sign-in (with `defaultRole`)
+	JitProvisioning bool                 `json:"jitProvisioning"`
+	Kind            IdentityProviderKind `json:"kind"`
+	Ldap            *LdapConfig          `json:"ldap,omitempty"`
+	Name            string               `json:"name"`
+	Oidc            *OidcConfig          `json:"oidc,omitempty"`
+
+	// SecretSet Client secret (OIDC) or bind password (LDAP) is stored
+	SecretSet bool      `json:"secretSet"`
+	SortOrder int       `json:"sortOrder"`
+	UpdatedAt time.Time `json:"updatedAt"`
+	UpdatedBy *string   `json:"updatedBy,omitempty"`
+}
+
+// IdentityProviderKind defines model for IdentityProviderKind.
+type IdentityProviderKind string
+
+// IdentityProviderRequest defines model for IdentityProviderRequest.
+type IdentityProviderRequest struct {
+	// ClearSecret Remove the stored secret
+	ClearSecret *bool `json:"clearSecret,omitempty"`
+
+	// DefaultRole Required with jitProvisioning
+	DefaultRole     *string              `json:"defaultRole,omitempty"`
+	Enabled         *bool                `json:"enabled,omitempty"`
+	JitProvisioning *bool                `json:"jitProvisioning,omitempty"`
+	Kind            IdentityProviderKind `json:"kind"`
+	Ldap            *LdapConfig          `json:"ldap,omitempty"`
+	Name            string               `json:"name"`
+	Oidc            *OidcConfig          `json:"oidc,omitempty"`
+
+	// Secret Client secret (OIDC) or bind password (LDAP); write-only, empty keeps the stored value
+	Secret    *string `json:"secret,omitempty"`
+	SortOrder *int    `json:"sortOrder,omitempty"`
+}
+
+// IdentityProviderTestRequest defines model for IdentityProviderTestRequest.
+type IdentityProviderTestRequest struct {
+	Password *string `json:"password,omitempty"`
+	Username *string `json:"username,omitempty"`
+}
+
+// IdentityProviderTestResult defines model for IdentityProviderTestResult.
+type IdentityProviderTestResult struct {
+	// Bindings Role bindings the group mappings would grant
+	Bindings *[]MappedBinding `json:"bindings,omitempty"`
+	Error    *string          `json:"error,omitempty"`
+
+	// Groups Names of the local groups the group mappings would assign
+	Groups   *[]string         `json:"groups,omitempty"`
+	Identity *ExternalIdentity `json:"identity,omitempty"`
+	Message  *string           `json:"message,omitempty"`
+	Ok       bool              `json:"ok"`
+}
+
+// IdentityRef defines model for IdentityRef.
+type IdentityRef struct {
+	Kind         IdentityProviderKind `json:"kind"`
+	ProviderId   string               `json:"providerId"`
+	ProviderName string               `json:"providerName"`
 }
 
 // ImageSummary defines model for ImageSummary.
@@ -2212,10 +2406,67 @@ type JobTypeInfo struct {
 	TargetSchema *map[string]any `json:"targetSchema,omitempty"`
 }
 
+// LdapConfig defines model for LdapConfig.
+type LdapConfig struct {
+	// AllowPlaintext Allow ldap:// without StartTLS (passwords in clear text; lab setups only)
+	AllowPlaintext *bool `json:"allowPlaintext,omitempty"`
+
+	// BindDn Service account; empty searches anonymously
+	BindDn         *string `json:"bindDn,omitempty"`
+	EmailAttribute *string `json:"emailAttribute,omitempty"`
+
+	// GroupBaseDn Enables the group search (unless useMemberOf)
+	GroupBaseDn *string `json:"groupBaseDn,omitempty"`
+
+	// GroupFilter May contain {dn} and {username}. Default: (&(objectClass=groupOfNames)(member={dn}))
+	GroupFilter        *string `json:"groupFilter,omitempty"`
+	GroupNameAttribute *string `json:"groupNameAttribute,omitempty"`
+
+	// InsecureSkipVerify Do not verify the server certificate (discouraged)
+	InsecureSkipVerify *bool   `json:"insecureSkipVerify,omitempty"`
+	NameAttribute      *string `json:"nameAttribute,omitempty"`
+
+	// RootCas PEM bundle trusted instead of the system certificates
+	RootCas        *string `json:"rootCas,omitempty"`
+	StartTls       *bool   `json:"startTls,omitempty"`
+	TimeoutSeconds *int    `json:"timeoutSeconds,omitempty"`
+
+	// Url Example: ldaps://dc1.example.com
+	Url string `json:"url"`
+
+	// UseMemberOf Read groups from the memberOf attribute of the user (Active Directory)
+	UseMemberOf *bool  `json:"useMemberOf,omitempty"`
+	UserBaseDn  string `json:"userBaseDn"`
+
+	// UserFilter Must contain {username}. Default: (&(objectClass=person)(uid={username}))
+	UserFilter        *string `json:"userFilter,omitempty"`
+	UsernameAttribute *string `json:"usernameAttribute,omitempty"`
+}
+
+// LinkIdentityRequest defines model for LinkIdentityRequest.
+type LinkIdentityRequest struct {
+	ExternalId string `json:"externalId"`
+	ProviderId string `json:"providerId"`
+}
+
+// LoginProvider defines model for LoginProvider.
+type LoginProvider struct {
+	Id   string               `json:"id"`
+	Kind IdentityProviderKind `json:"kind"`
+	Name string               `json:"name"`
+}
+
 // LoginRequest defines model for LoginRequest.
 type LoginRequest struct {
 	Password string `json:"password"`
 	Username string `json:"username"`
+}
+
+// MappedBinding defines model for MappedBinding.
+type MappedBinding struct {
+	EnvironmentId   *string `json:"environmentId,omitempty"`
+	EnvironmentName *string `json:"environmentName,omitempty"`
+	Role            string  `json:"role"`
 }
 
 // Me defines model for Me.
@@ -2385,6 +2636,36 @@ type NotificationTestResult struct {
 	Ok    bool    `json:"ok"`
 }
 
+// OidcConfig defines model for OidcConfig.
+type OidcConfig struct {
+	// AllowInsecureHttp Allow a plain http issuer (development only)
+	AllowInsecureHttp *bool `json:"allowInsecureHttp,omitempty"`
+
+	// AllowedGroups Only members of one of these groups may sign in (empty allows everyone)
+	AllowedGroups *[]string `json:"allowedGroups,omitempty"`
+	ClientId      string    `json:"clientId"`
+
+	// EmailClaim Default: email
+	EmailClaim *string `json:"emailClaim,omitempty"`
+
+	// GroupsClaim Default: groups; "-" reads no groups
+	GroupsClaim *string `json:"groupsClaim,omitempty"`
+
+	// Issuer Issuer URL; discovery reads `<issuer>/.well-known/openid-configuration`
+	//
+	// Example: https://sso.example.com/realms/main
+	Issuer string `json:"issuer"`
+
+	// NameClaim Default: name
+	NameClaim *string `json:"nameClaim,omitempty"`
+
+	// Scopes Default: openid, profile, email ("openid" is always added)
+	Scopes *[]string `json:"scopes,omitempty"`
+
+	// UsernameClaim Default: preferred_username; dotted paths address nested claims
+	UsernameClaim *string `json:"usernameClaim,omitempty"`
+}
+
 // PermissionInfo defines model for PermissionInfo.
 type PermissionInfo struct {
 	Description string `json:"description"`
@@ -2468,6 +2749,11 @@ type RenameWebAuthnRequest struct {
 	Name string `json:"name"`
 }
 
+// ReplaceGroupMappingsRequest defines model for ReplaceGroupMappingsRequest.
+type ReplaceGroupMappingsRequest struct {
+	Mappings []GroupMappingInput `json:"mappings"`
+}
+
 // Role Name of a role (see `GET /roles`). Built-in: administrator, operator, deployer,
 // viewer, auditor, assistant; custom roles are possible.
 //
@@ -2484,7 +2770,14 @@ type RoleBinding struct {
 	EnvironmentName *string `json:"environmentName,omitempty"`
 	Id              string  `json:"id"`
 	Role            string  `json:"role"`
-	SubjectId       string  `json:"subjectId"`
+
+	// Source `local` (assigned by an administrator) or `external:<provider id>` (group sync of an
+	// identity provider; replaced at the user's next sign-in through it)
+	//
+	//
+	// Example: local
+	Source    AssignmentSource `json:"source"`
+	SubjectId string           `json:"subjectId"`
 
 	// SubjectName Username or group name
 	SubjectName string `json:"subjectName"`
@@ -2970,10 +3263,16 @@ type UpdateUserRequest struct {
 
 // User defines model for User.
 type User struct {
-	CreatedAt   time.Time `json:"createdAt"`
-	Disabled    bool      `json:"disabled"`
-	DisplayName string    `json:"displayName"`
-	Id          string    `json:"id"`
+	// AuthSource local: created by an administrator or setup (password sign-in); external: created on
+	// first sign-in through an identity provider, without password
+	AuthSource  AuthSource `json:"authSource"`
+	CreatedAt   time.Time  `json:"createdAt"`
+	Disabled    bool       `json:"disabled"`
+	DisplayName string     `json:"displayName"`
+	Id          string     `json:"id"`
+
+	// Identities Linked external accounts (only in `GET /users`)
+	Identities *[]IdentityRef `json:"identities,omitempty"`
 
 	// Kind user: a person who signs in; service: a service account that only uses API tokens
 	Kind        UserKind   `json:"kind"`
@@ -2985,6 +3284,21 @@ type User struct {
 	//
 	// Example: operator
 	Role     Role   `json:"role"`
+	Username string `json:"username"`
+}
+
+// UserIdentity defines model for UserIdentity.
+type UserIdentity struct {
+	CreatedAt    time.Time            `json:"createdAt"`
+	Email        *string              `json:"email,omitempty"`
+	ExternalId   string               `json:"externalId"`
+	Id           string               `json:"id"`
+	LastLoginAt  *time.Time           `json:"lastLoginAt,omitempty"`
+	ProviderId   string               `json:"providerId"`
+	ProviderKind IdentityProviderKind `json:"providerKind"`
+	ProviderName string               `json:"providerName"`
+
+	// Username Username last reported by the provider
 	Username string `json:"username"`
 }
 
@@ -3104,6 +3418,9 @@ type Offset = int
 
 // PolicyId defines model for PolicyId.
 type PolicyId = string
+
+// ProviderId defines model for ProviderId.
+type ProviderId = string
 
 // RepositoryId defines model for RepositoryId.
 type RepositoryId = string
@@ -3425,6 +3742,9 @@ type ListTerminalSessionsParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// LdapLoginJSONRequestBody defines body for LdapLogin for application/json ContentType.
+type LdapLoginJSONRequestBody = LoginRequest
+
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = LoginRequest
 
@@ -3542,6 +3862,18 @@ type CreateGroupJSONRequestBody = GroupRequest
 // UpdateGroupJSONRequestBody defines body for UpdateGroup for application/json ContentType.
 type UpdateGroupJSONRequestBody = UpdateGroupRequest
 
+// CreateIdentityProviderJSONRequestBody defines body for CreateIdentityProvider for application/json ContentType.
+type CreateIdentityProviderJSONRequestBody = IdentityProviderRequest
+
+// UpdateIdentityProviderJSONRequestBody defines body for UpdateIdentityProvider for application/json ContentType.
+type UpdateIdentityProviderJSONRequestBody = IdentityProviderRequest
+
+// ReplaceGroupMappingsJSONRequestBody defines body for ReplaceGroupMappings for application/json ContentType.
+type ReplaceGroupMappingsJSONRequestBody = ReplaceGroupMappingsRequest
+
+// TestIdentityProviderJSONRequestBody defines body for TestIdentityProvider for application/json ContentType.
+type TestIdentityProviderJSONRequestBody = IdentityProviderTestRequest
+
 // CreateJobJSONRequestBody defines body for CreateJob for application/json ContentType.
 type CreateJobJSONRequestBody = CreateJobRequest
 
@@ -3581,6 +3913,9 @@ type UpdateServiceAccountJSONRequestBody = UpdateServiceAccountRequest
 // CreateServiceAccountTokenJSONRequestBody defines body for CreateServiceAccountToken for application/json ContentType.
 type CreateServiceAccountTokenJSONRequestBody = CreateTokenRequest
 
+// UpdateAuthSettingsJSONRequestBody defines body for UpdateAuthSettings for application/json ContentType.
+type UpdateAuthSettingsJSONRequestBody = AuthSettings
+
 // StackActionJSONRequestBody defines body for StackAction for application/json ContentType.
 type StackActionJSONRequestBody = StackActionRequest
 
@@ -3611,6 +3946,9 @@ type CreateUserJSONRequestBody = CreateUserRequest
 // UpdateUserJSONRequestBody defines body for UpdateUser for application/json ContentType.
 type UpdateUserJSONRequestBody = UpdateUserRequest
 
+// LinkUserIdentityJSONRequestBody defines body for LinkUserIdentity for application/json ContentType.
+type LinkUserIdentityJSONRequestBody = LinkIdentityRequest
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// ListAllTokens All API tokens of all users and service accounts (permission token:manage)
@@ -3625,12 +3963,18 @@ type ServerInterface interface {
 	// VerifyAuditLog Check the hash chain of the audit log
 	// (GET /audit/verify)
 	VerifyAuditLog(w http.ResponseWriter, r *http.Request)
+	// LdapLogin Sign in with directory (LDAP/AD) username and password
+	// (POST /auth/ldap/{providerId}/login)
+	LdapLogin(w http.ResponseWriter, r *http.Request, providerId ProviderId)
 	// Login Sign in with username and password
 	// (POST /auth/login)
 	Login(w http.ResponseWriter, r *http.Request)
 	// CompleteLogin Finish a pending sign-in with the second factor
 	// (POST /auth/login/mfa)
 	CompleteLogin(w http.ResponseWriter, r *http.Request)
+	// GetPendingLogin Second-factor methods of the pending sign-in
+	// (GET /auth/login/pending)
+	GetPendingLogin(w http.ResponseWriter, r *http.Request)
 	// BeginLoginWebAuthn WebAuthn options for the second factor of a pending sign-in
 	// (POST /auth/login/webauthn/options)
 	BeginLoginWebAuthn(w http.ResponseWriter, r *http.Request)
@@ -3670,6 +4014,9 @@ type ServerInterface interface {
 	// BeginPasskeyLogin Start a passwordless sign-in with a passkey
 	// (POST /auth/passkey/options)
 	BeginPasskeyLogin(w http.ResponseWriter, r *http.Request)
+	// ListLoginProviders Enabled identity providers for the sign-in page
+	// (GET /auth/providers)
+	ListLoginProviders(w http.ResponseWriter, r *http.Request)
 	// ListOwnSessions Active sessions of the signed-in user
 	// (GET /auth/sessions)
 	ListOwnSessions(w http.ResponseWriter, r *http.Request)
@@ -3922,6 +4269,30 @@ type ServerInterface interface {
 	// AddGroupMember Add a user or service account to a group (idempotent)
 	// (PUT /groups/{groupId}/members/{userId})
 	AddGroupMember(w http.ResponseWriter, r *http.Request, groupId GroupId, userId UserId)
+	// ListIdentityProviders Identity providers (needs `settings:manage`; secrets are never returned)
+	// (GET /identity-providers)
+	ListIdentityProviders(w http.ResponseWriter, r *http.Request)
+	// CreateIdentityProvider Create an identity provider (needs `settings:manage`)
+	// (POST /identity-providers)
+	CreateIdentityProvider(w http.ResponseWriter, r *http.Request)
+	// DeleteIdentityProvider Delete a provider with its account links, group mappings and synced assignments
+	// (DELETE /identity-providers/{providerId})
+	DeleteIdentityProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId)
+	// GetIdentityProvider One identity provider
+	// (GET /identity-providers/{providerId})
+	GetIdentityProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId)
+	// UpdateIdentityProvider Change an identity provider; an empty or missing secret keeps the stored one
+	// (PUT /identity-providers/{providerId})
+	UpdateIdentityProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId)
+	// ListGroupMappings Group mappings of a provider
+	// (GET /identity-providers/{providerId}/group-mappings)
+	ListGroupMappings(w http.ResponseWriter, r *http.Request, providerId ProviderId)
+	// ReplaceGroupMappings Replace all group mappings of a provider (needs `settings:manage`)
+	// (PUT /identity-providers/{providerId}/group-mappings)
+	ReplaceGroupMappings(w http.ResponseWriter, r *http.Request, providerId ProviderId)
+	// TestIdentityProvider Check the stored configuration of a provider (also when disabled)
+	// (POST /identity-providers/{providerId}/test)
+	TestIdentityProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId)
 	// ListJobTypes Job types the server can run, with the permissions needed to start them
 	// (GET /job-types)
 	ListJobTypes(w http.ResponseWriter, r *http.Request)
@@ -4048,6 +4419,12 @@ type ServerInterface interface {
 	// RevokeServiceAccountToken Revoke a token of a service account
 	// (DELETE /service-accounts/{userId}/tokens/{tokenId})
 	RevokeServiceAccountToken(w http.ResponseWriter, r *http.Request, userId UserId, tokenId TokenId)
+	// GetAuthSettings Sign-in policy (needs `settings:manage`)
+	// (GET /settings/auth)
+	GetAuthSettings(w http.ResponseWriter, r *http.Request)
+	// UpdateAuthSettings Change the sign-in policy (needs `settings:manage`)
+	// (PUT /settings/auth)
+	UpdateAuthSettings(w http.ResponseWriter, r *http.Request)
 	// DeleteStack Delete a stack (optionally run "down" first)
 	// (DELETE /stacks/{stackId})
 	DeleteStack(w http.ResponseWriter, r *http.Request, stackId StackId, params DeleteStackParams)
@@ -4141,6 +4518,15 @@ type ServerInterface interface {
 	// UpdateUser Change role, display name, status or password of a user
 	// (PATCH /users/{userId})
 	UpdateUser(w http.ResponseWriter, r *http.Request, userId UserId)
+	// ListUserIdentities External accounts linked to a user (needs `user:manage`)
+	// (GET /users/{userId}/identities)
+	ListUserIdentities(w http.ResponseWriter, r *http.Request, userId UserId)
+	// LinkUserIdentity Link an external account to a user (needs `user:manage` and `settings:manage`)
+	// (POST /users/{userId}/identities)
+	LinkUserIdentity(w http.ResponseWriter, r *http.Request, userId UserId)
+	// UnlinkUserIdentity Remove the link to an external account (needs `user:manage`)
+	// (DELETE /users/{userId}/identities/{identityId})
+	UnlinkUserIdentity(w http.ResponseWriter, r *http.Request, userId UserId, identityId string)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -4170,6 +4556,12 @@ func (_ Unimplemented) VerifyAuditLog(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// LdapLogin Sign in with directory (LDAP/AD) username and password
+// (POST /auth/ldap/{providerId}/login)
+func (_ Unimplemented) LdapLogin(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Login Sign in with username and password
 // (POST /auth/login)
 func (_ Unimplemented) Login(w http.ResponseWriter, r *http.Request) {
@@ -4179,6 +4571,12 @@ func (_ Unimplemented) Login(w http.ResponseWriter, r *http.Request) {
 // CompleteLogin Finish a pending sign-in with the second factor
 // (POST /auth/login/mfa)
 func (_ Unimplemented) CompleteLogin(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetPendingLogin Second-factor methods of the pending sign-in
+// (GET /auth/login/pending)
+func (_ Unimplemented) GetPendingLogin(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -4257,6 +4655,12 @@ func (_ Unimplemented) PasskeyLogin(w http.ResponseWriter, r *http.Request) {
 // BeginPasskeyLogin Start a passwordless sign-in with a passkey
 // (POST /auth/passkey/options)
 func (_ Unimplemented) BeginPasskeyLogin(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListLoginProviders Enabled identity providers for the sign-in page
+// (GET /auth/providers)
+func (_ Unimplemented) ListLoginProviders(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -4764,6 +5168,54 @@ func (_ Unimplemented) AddGroupMember(w http.ResponseWriter, r *http.Request, gr
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListIdentityProviders Identity providers (needs `settings:manage`; secrets are never returned)
+// (GET /identity-providers)
+func (_ Unimplemented) ListIdentityProviders(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateIdentityProvider Create an identity provider (needs `settings:manage`)
+// (POST /identity-providers)
+func (_ Unimplemented) CreateIdentityProvider(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteIdentityProvider Delete a provider with its account links, group mappings and synced assignments
+// (DELETE /identity-providers/{providerId})
+func (_ Unimplemented) DeleteIdentityProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetIdentityProvider One identity provider
+// (GET /identity-providers/{providerId})
+func (_ Unimplemented) GetIdentityProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateIdentityProvider Change an identity provider; an empty or missing secret keeps the stored one
+// (PUT /identity-providers/{providerId})
+func (_ Unimplemented) UpdateIdentityProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListGroupMappings Group mappings of a provider
+// (GET /identity-providers/{providerId}/group-mappings)
+func (_ Unimplemented) ListGroupMappings(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReplaceGroupMappings Replace all group mappings of a provider (needs `settings:manage`)
+// (PUT /identity-providers/{providerId}/group-mappings)
+func (_ Unimplemented) ReplaceGroupMappings(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// TestIdentityProvider Check the stored configuration of a provider (also when disabled)
+// (POST /identity-providers/{providerId}/test)
+func (_ Unimplemented) TestIdentityProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListJobTypes Job types the server can run, with the permissions needed to start them
 // (GET /job-types)
 func (_ Unimplemented) ListJobTypes(w http.ResponseWriter, r *http.Request) {
@@ -5016,6 +5468,18 @@ func (_ Unimplemented) RevokeServiceAccountToken(w http.ResponseWriter, r *http.
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetAuthSettings Sign-in policy (needs `settings:manage`)
+// (GET /settings/auth)
+func (_ Unimplemented) GetAuthSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateAuthSettings Change the sign-in policy (needs `settings:manage`)
+// (PUT /settings/auth)
+func (_ Unimplemented) UpdateAuthSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // DeleteStack Delete a stack (optionally run "down" first)
 // (DELETE /stacks/{stackId})
 func (_ Unimplemented) DeleteStack(w http.ResponseWriter, r *http.Request, stackId StackId, params DeleteStackParams) {
@@ -5202,6 +5666,24 @@ func (_ Unimplemented) UpdateUser(w http.ResponseWriter, r *http.Request, userId
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListUserIdentities External accounts linked to a user (needs `user:manage`)
+// (GET /users/{userId}/identities)
+func (_ Unimplemented) ListUserIdentities(w http.ResponseWriter, r *http.Request, userId UserId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// LinkUserIdentity Link an external account to a user (needs `user:manage` and `settings:manage`)
+// (POST /users/{userId}/identities)
+func (_ Unimplemented) LinkUserIdentity(w http.ResponseWriter, r *http.Request, userId UserId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UnlinkUserIdentity Remove the link to an external account (needs `user:manage`)
+// (DELETE /users/{userId}/identities/{identityId})
+func (_ Unimplemented) UnlinkUserIdentity(w http.ResponseWriter, r *http.Request, userId UserId, identityId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ServerInterfaceWrapper converts contexts to parameters.
 type ServerInterfaceWrapper struct {
 	Handler            ServerInterface
@@ -5337,6 +5819,32 @@ func (siw *ServerInterfaceWrapper) VerifyAuditLog(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// LdapLogin operation middleware
+func (siw *ServerInterfaceWrapper) LdapLogin(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId ProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", chi.URLParam(r, "providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LdapLogin(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // Login operation middleware
 func (siw *ServerInterfaceWrapper) Login(w http.ResponseWriter, r *http.Request) {
 
@@ -5356,6 +5864,20 @@ func (siw *ServerInterfaceWrapper) CompleteLogin(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CompleteLogin(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPendingLogin operation middleware
+func (siw *ServerInterfaceWrapper) GetPendingLogin(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPendingLogin(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5538,6 +6060,20 @@ func (siw *ServerInterfaceWrapper) BeginPasskeyLogin(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.BeginPasskeyLogin(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListLoginProviders operation middleware
+func (siw *ServerInterfaceWrapper) ListLoginProviders(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListLoginProviders(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -8296,6 +8832,190 @@ func (siw *ServerInterfaceWrapper) AddGroupMember(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// ListIdentityProviders operation middleware
+func (siw *ServerInterfaceWrapper) ListIdentityProviders(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListIdentityProviders(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateIdentityProvider operation middleware
+func (siw *ServerInterfaceWrapper) CreateIdentityProvider(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateIdentityProvider(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteIdentityProvider operation middleware
+func (siw *ServerInterfaceWrapper) DeleteIdentityProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId ProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", chi.URLParam(r, "providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteIdentityProvider(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetIdentityProvider operation middleware
+func (siw *ServerInterfaceWrapper) GetIdentityProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId ProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", chi.URLParam(r, "providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetIdentityProvider(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateIdentityProvider operation middleware
+func (siw *ServerInterfaceWrapper) UpdateIdentityProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId ProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", chi.URLParam(r, "providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateIdentityProvider(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListGroupMappings operation middleware
+func (siw *ServerInterfaceWrapper) ListGroupMappings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId ProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", chi.URLParam(r, "providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListGroupMappings(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReplaceGroupMappings operation middleware
+func (siw *ServerInterfaceWrapper) ReplaceGroupMappings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId ProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", chi.URLParam(r, "providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReplaceGroupMappings(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestIdentityProvider operation middleware
+func (siw *ServerInterfaceWrapper) TestIdentityProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId ProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", chi.URLParam(r, "providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestIdentityProvider(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListJobTypes operation middleware
 func (siw *ServerInterfaceWrapper) ListJobTypes(w http.ResponseWriter, r *http.Request) {
 
@@ -9551,6 +10271,34 @@ func (siw *ServerInterfaceWrapper) RevokeServiceAccountToken(w http.ResponseWrit
 	handler.ServeHTTP(w, r)
 }
 
+// GetAuthSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetAuthSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAuthSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAuthSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAuthSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAuthSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeleteStack operation middleware
 func (siw *ServerInterfaceWrapper) DeleteStack(w http.ResponseWriter, r *http.Request) {
 
@@ -10399,6 +11147,93 @@ func (siw *ServerInterfaceWrapper) UpdateUser(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// ListUserIdentities operation middleware
+func (siw *ServerInterfaceWrapper) ListUserIdentities(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "userId" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", chi.URLParam(r, "userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListUserIdentities(w, r, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LinkUserIdentity operation middleware
+func (siw *ServerInterfaceWrapper) LinkUserIdentity(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "userId" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", chi.URLParam(r, "userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LinkUserIdentity(w, r, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnlinkUserIdentity operation middleware
+func (siw *ServerInterfaceWrapper) UnlinkUserIdentity(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "userId" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", chi.URLParam(r, "userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "identityId" -------------
+	var identityId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "identityId", chi.URLParam(r, "identityId"), &identityId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "identityId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnlinkUserIdentity(w, r, userId, identityId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -10529,6 +11364,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/auth/login", wrapper.Login)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/auth/providers", wrapper.ListLoginProviders)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/auth/login/pending", wrapper.GetPendingLogin)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/auth/ldap/{providerId}/login", wrapper.LdapLogin)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/auth/login/mfa", wrapper.CompleteLogin)
 	})
 	r.Group(func(r chi.Router) {
@@ -10605,6 +11449,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/users/{userId}", wrapper.UpdateUser)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/users/{userId}/identities", wrapper.ListUserIdentities)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/users/{userId}/identities", wrapper.LinkUserIdentity)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/users/{userId}/identities/{identityId}", wrapper.UnlinkUserIdentity)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/environments", wrapper.ListEnvironments)
@@ -10982,6 +11835,36 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Put(options.BaseURL+"/notification-rules/{ruleId}", wrapper.UpdateNotificationRule)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/identity-providers", wrapper.ListIdentityProviders)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/identity-providers", wrapper.CreateIdentityProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/identity-providers/{providerId}", wrapper.DeleteIdentityProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/identity-providers/{providerId}", wrapper.GetIdentityProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/identity-providers/{providerId}", wrapper.UpdateIdentityProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/identity-providers/{providerId}/test", wrapper.TestIdentityProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/identity-providers/{providerId}/group-mappings", wrapper.ListGroupMappings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/identity-providers/{providerId}/group-mappings", wrapper.ReplaceGroupMappings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/settings/auth", wrapper.GetAuthSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/settings/auth", wrapper.UpdateAuthSettings)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/backup-repositories", wrapper.ListBackupRepositories)
 	})
 	r.Group(func(r chi.Router) {
@@ -11127,6 +12010,43 @@ func (response VerifyAuditLog200JSONResponse) VisitVerifyAuditLogResponse(w http
 	return err
 }
 
+type LdapLoginRequestObject struct {
+	ProviderId ProviderId `json:"providerId"`
+	Body       *LdapLoginJSONRequestBody
+}
+
+type LdapLoginResponseObject interface {
+	VisitLdapLoginResponse(w http.ResponseWriter) error
+}
+
+type LdapLogin200JSONResponse User
+
+func (response LdapLogin200JSONResponse) VisitLdapLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LdapLogin202JSONResponse MfaRequired
+
+func (response LdapLogin202JSONResponse) VisitLdapLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type LoginRequestObject struct {
 	Body *LoginJSONRequestBody
 }
@@ -11174,6 +12094,27 @@ type CompleteLoginResponseObject interface {
 type CompleteLogin200JSONResponse User
 
 func (response CompleteLogin200JSONResponse) VisitCompleteLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPendingLoginRequestObject struct {
+}
+
+type GetPendingLoginResponseObject interface {
+	VisitGetPendingLoginResponse(w http.ResponseWriter) error
+}
+
+type GetPendingLogin200JSONResponse MfaRequired
+
+func (response GetPendingLogin200JSONResponse) VisitGetPendingLoginResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -11434,6 +12375,27 @@ type BeginPasskeyLoginResponseObject interface {
 type BeginPasskeyLogin200JSONResponse WebAuthnOptions
 
 func (response BeginPasskeyLogin200JSONResponse) VisitBeginPasskeyLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListLoginProvidersRequestObject struct {
+}
+
+type ListLoginProvidersResponseObject interface {
+	VisitListLoginProvidersResponse(w http.ResponseWriter) error
+}
+
+type ListLoginProviders200JSONResponse []LoginProvider
+
+func (response ListLoginProviders200JSONResponse) VisitListLoginProvidersResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -13256,6 +14218,178 @@ func (response AddGroupMember200JSONResponse) VisitAddGroupMemberResponse(w http
 	return err
 }
 
+type ListIdentityProvidersRequestObject struct {
+}
+
+type ListIdentityProvidersResponseObject interface {
+	VisitListIdentityProvidersResponse(w http.ResponseWriter) error
+}
+
+type ListIdentityProviders200JSONResponse []IdentityProvider
+
+func (response ListIdentityProviders200JSONResponse) VisitListIdentityProvidersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateIdentityProviderRequestObject struct {
+	Body *CreateIdentityProviderJSONRequestBody
+}
+
+type CreateIdentityProviderResponseObject interface {
+	VisitCreateIdentityProviderResponse(w http.ResponseWriter) error
+}
+
+type CreateIdentityProvider201JSONResponse IdentityProvider
+
+func (response CreateIdentityProvider201JSONResponse) VisitCreateIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteIdentityProviderRequestObject struct {
+	ProviderId ProviderId `json:"providerId"`
+}
+
+type DeleteIdentityProviderResponseObject interface {
+	VisitDeleteIdentityProviderResponse(w http.ResponseWriter) error
+}
+
+type DeleteIdentityProvider204Response struct {
+}
+
+func (response DeleteIdentityProvider204Response) VisitDeleteIdentityProviderResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetIdentityProviderRequestObject struct {
+	ProviderId ProviderId `json:"providerId"`
+}
+
+type GetIdentityProviderResponseObject interface {
+	VisitGetIdentityProviderResponse(w http.ResponseWriter) error
+}
+
+type GetIdentityProvider200JSONResponse IdentityProvider
+
+func (response GetIdentityProvider200JSONResponse) VisitGetIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateIdentityProviderRequestObject struct {
+	ProviderId ProviderId `json:"providerId"`
+	Body       *UpdateIdentityProviderJSONRequestBody
+}
+
+type UpdateIdentityProviderResponseObject interface {
+	VisitUpdateIdentityProviderResponse(w http.ResponseWriter) error
+}
+
+type UpdateIdentityProvider200JSONResponse IdentityProvider
+
+func (response UpdateIdentityProvider200JSONResponse) VisitUpdateIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListGroupMappingsRequestObject struct {
+	ProviderId ProviderId `json:"providerId"`
+}
+
+type ListGroupMappingsResponseObject interface {
+	VisitListGroupMappingsResponse(w http.ResponseWriter) error
+}
+
+type ListGroupMappings200JSONResponse []GroupMapping
+
+func (response ListGroupMappings200JSONResponse) VisitListGroupMappingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceGroupMappingsRequestObject struct {
+	ProviderId ProviderId `json:"providerId"`
+	Body       *ReplaceGroupMappingsJSONRequestBody
+}
+
+type ReplaceGroupMappingsResponseObject interface {
+	VisitReplaceGroupMappingsResponse(w http.ResponseWriter) error
+}
+
+type ReplaceGroupMappings200JSONResponse []GroupMapping
+
+func (response ReplaceGroupMappings200JSONResponse) VisitReplaceGroupMappingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestIdentityProviderRequestObject struct {
+	ProviderId ProviderId `json:"providerId"`
+	Body       *TestIdentityProviderJSONRequestBody
+}
+
+type TestIdentityProviderResponseObject interface {
+	VisitTestIdentityProviderResponse(w http.ResponseWriter) error
+}
+
+type TestIdentityProvider200JSONResponse IdentityProviderTestResult
+
+func (response TestIdentityProvider200JSONResponse) VisitTestIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListJobTypesRequestObject struct {
 }
 
@@ -14137,6 +15271,49 @@ func (response RevokeServiceAccountToken204Response) VisitRevokeServiceAccountTo
 	return nil
 }
 
+type GetAuthSettingsRequestObject struct {
+}
+
+type GetAuthSettingsResponseObject interface {
+	VisitGetAuthSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetAuthSettings200JSONResponse AuthSettings
+
+func (response GetAuthSettings200JSONResponse) VisitGetAuthSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAuthSettingsRequestObject struct {
+	Body *UpdateAuthSettingsJSONRequestBody
+}
+
+type UpdateAuthSettingsResponseObject interface {
+	VisitUpdateAuthSettingsResponse(w http.ResponseWriter) error
+}
+
+type UpdateAuthSettings200JSONResponse AuthSettings
+
+func (response UpdateAuthSettings200JSONResponse) VisitUpdateAuthSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteStackRequestObject struct {
 	StackId StackId `json:"stackId"`
 	Params  DeleteStackParams
@@ -14839,6 +16016,68 @@ func (response UpdateUser200JSONResponse) VisitUpdateUserResponse(w http.Respons
 	return err
 }
 
+type ListUserIdentitiesRequestObject struct {
+	UserId UserId `json:"userId"`
+}
+
+type ListUserIdentitiesResponseObject interface {
+	VisitListUserIdentitiesResponse(w http.ResponseWriter) error
+}
+
+type ListUserIdentities200JSONResponse []UserIdentity
+
+func (response ListUserIdentities200JSONResponse) VisitListUserIdentitiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LinkUserIdentityRequestObject struct {
+	UserId UserId `json:"userId"`
+	Body   *LinkUserIdentityJSONRequestBody
+}
+
+type LinkUserIdentityResponseObject interface {
+	VisitLinkUserIdentityResponse(w http.ResponseWriter) error
+}
+
+type LinkUserIdentity201JSONResponse UserIdentity
+
+func (response LinkUserIdentity201JSONResponse) VisitLinkUserIdentityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlinkUserIdentityRequestObject struct {
+	UserId     UserId `json:"userId"`
+	IdentityId string `json:"identityId"`
+}
+
+type UnlinkUserIdentityResponseObject interface {
+	VisitUnlinkUserIdentityResponse(w http.ResponseWriter) error
+}
+
+type UnlinkUserIdentity204Response struct {
+}
+
+func (response UnlinkUserIdentity204Response) VisitUnlinkUserIdentityResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// ListAllTokens All API tokens of all users and service accounts (permission token:manage)
@@ -14853,12 +16092,18 @@ type StrictServerInterface interface {
 	// VerifyAuditLog Check the hash chain of the audit log
 	// (GET /audit/verify)
 	VerifyAuditLog(ctx context.Context, request VerifyAuditLogRequestObject) (VerifyAuditLogResponseObject, error)
+	// LdapLogin Sign in with directory (LDAP/AD) username and password
+	// (POST /auth/ldap/{providerId}/login)
+	LdapLogin(ctx context.Context, request LdapLoginRequestObject) (LdapLoginResponseObject, error)
 	// Login Sign in with username and password
 	// (POST /auth/login)
 	Login(ctx context.Context, request LoginRequestObject) (LoginResponseObject, error)
 	// CompleteLogin Finish a pending sign-in with the second factor
 	// (POST /auth/login/mfa)
 	CompleteLogin(ctx context.Context, request CompleteLoginRequestObject) (CompleteLoginResponseObject, error)
+	// GetPendingLogin Second-factor methods of the pending sign-in
+	// (GET /auth/login/pending)
+	GetPendingLogin(ctx context.Context, request GetPendingLoginRequestObject) (GetPendingLoginResponseObject, error)
 	// BeginLoginWebAuthn WebAuthn options for the second factor of a pending sign-in
 	// (POST /auth/login/webauthn/options)
 	BeginLoginWebAuthn(ctx context.Context, request BeginLoginWebAuthnRequestObject) (BeginLoginWebAuthnResponseObject, error)
@@ -14898,6 +16143,9 @@ type StrictServerInterface interface {
 	// BeginPasskeyLogin Start a passwordless sign-in with a passkey
 	// (POST /auth/passkey/options)
 	BeginPasskeyLogin(ctx context.Context, request BeginPasskeyLoginRequestObject) (BeginPasskeyLoginResponseObject, error)
+	// ListLoginProviders Enabled identity providers for the sign-in page
+	// (GET /auth/providers)
+	ListLoginProviders(ctx context.Context, request ListLoginProvidersRequestObject) (ListLoginProvidersResponseObject, error)
 	// ListOwnSessions Active sessions of the signed-in user
 	// (GET /auth/sessions)
 	ListOwnSessions(ctx context.Context, request ListOwnSessionsRequestObject) (ListOwnSessionsResponseObject, error)
@@ -15150,6 +16398,30 @@ type StrictServerInterface interface {
 	// AddGroupMember Add a user or service account to a group (idempotent)
 	// (PUT /groups/{groupId}/members/{userId})
 	AddGroupMember(ctx context.Context, request AddGroupMemberRequestObject) (AddGroupMemberResponseObject, error)
+	// ListIdentityProviders Identity providers (needs `settings:manage`; secrets are never returned)
+	// (GET /identity-providers)
+	ListIdentityProviders(ctx context.Context, request ListIdentityProvidersRequestObject) (ListIdentityProvidersResponseObject, error)
+	// CreateIdentityProvider Create an identity provider (needs `settings:manage`)
+	// (POST /identity-providers)
+	CreateIdentityProvider(ctx context.Context, request CreateIdentityProviderRequestObject) (CreateIdentityProviderResponseObject, error)
+	// DeleteIdentityProvider Delete a provider with its account links, group mappings and synced assignments
+	// (DELETE /identity-providers/{providerId})
+	DeleteIdentityProvider(ctx context.Context, request DeleteIdentityProviderRequestObject) (DeleteIdentityProviderResponseObject, error)
+	// GetIdentityProvider One identity provider
+	// (GET /identity-providers/{providerId})
+	GetIdentityProvider(ctx context.Context, request GetIdentityProviderRequestObject) (GetIdentityProviderResponseObject, error)
+	// UpdateIdentityProvider Change an identity provider; an empty or missing secret keeps the stored one
+	// (PUT /identity-providers/{providerId})
+	UpdateIdentityProvider(ctx context.Context, request UpdateIdentityProviderRequestObject) (UpdateIdentityProviderResponseObject, error)
+	// ListGroupMappings Group mappings of a provider
+	// (GET /identity-providers/{providerId}/group-mappings)
+	ListGroupMappings(ctx context.Context, request ListGroupMappingsRequestObject) (ListGroupMappingsResponseObject, error)
+	// ReplaceGroupMappings Replace all group mappings of a provider (needs `settings:manage`)
+	// (PUT /identity-providers/{providerId}/group-mappings)
+	ReplaceGroupMappings(ctx context.Context, request ReplaceGroupMappingsRequestObject) (ReplaceGroupMappingsResponseObject, error)
+	// TestIdentityProvider Check the stored configuration of a provider (also when disabled)
+	// (POST /identity-providers/{providerId}/test)
+	TestIdentityProvider(ctx context.Context, request TestIdentityProviderRequestObject) (TestIdentityProviderResponseObject, error)
 	// ListJobTypes Job types the server can run, with the permissions needed to start them
 	// (GET /job-types)
 	ListJobTypes(ctx context.Context, request ListJobTypesRequestObject) (ListJobTypesResponseObject, error)
@@ -15276,6 +16548,12 @@ type StrictServerInterface interface {
 	// RevokeServiceAccountToken Revoke a token of a service account
 	// (DELETE /service-accounts/{userId}/tokens/{tokenId})
 	RevokeServiceAccountToken(ctx context.Context, request RevokeServiceAccountTokenRequestObject) (RevokeServiceAccountTokenResponseObject, error)
+	// GetAuthSettings Sign-in policy (needs `settings:manage`)
+	// (GET /settings/auth)
+	GetAuthSettings(ctx context.Context, request GetAuthSettingsRequestObject) (GetAuthSettingsResponseObject, error)
+	// UpdateAuthSettings Change the sign-in policy (needs `settings:manage`)
+	// (PUT /settings/auth)
+	UpdateAuthSettings(ctx context.Context, request UpdateAuthSettingsRequestObject) (UpdateAuthSettingsResponseObject, error)
 	// DeleteStack Delete a stack (optionally run "down" first)
 	// (DELETE /stacks/{stackId})
 	DeleteStack(ctx context.Context, request DeleteStackRequestObject) (DeleteStackResponseObject, error)
@@ -15369,6 +16647,15 @@ type StrictServerInterface interface {
 	// UpdateUser Change role, display name, status or password of a user
 	// (PATCH /users/{userId})
 	UpdateUser(ctx context.Context, request UpdateUserRequestObject) (UpdateUserResponseObject, error)
+	// ListUserIdentities External accounts linked to a user (needs `user:manage`)
+	// (GET /users/{userId}/identities)
+	ListUserIdentities(ctx context.Context, request ListUserIdentitiesRequestObject) (ListUserIdentitiesResponseObject, error)
+	// LinkUserIdentity Link an external account to a user (needs `user:manage` and `settings:manage`)
+	// (POST /users/{userId}/identities)
+	LinkUserIdentity(ctx context.Context, request LinkUserIdentityRequestObject) (LinkUserIdentityResponseObject, error)
+	// UnlinkUserIdentity Remove the link to an external account (needs `user:manage`)
+	// (DELETE /users/{userId}/identities/{identityId})
+	UnlinkUserIdentity(ctx context.Context, request UnlinkUserIdentityRequestObject) (UnlinkUserIdentityResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -15513,6 +16800,39 @@ func (sh *strictHandler) VerifyAuditLog(w http.ResponseWriter, r *http.Request) 
 	}
 }
 
+// LdapLogin operation middleware
+func (sh *strictHandler) LdapLogin(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	var request LdapLoginRequestObject
+
+	request.ProviderId = providerId
+
+	var body LdapLoginJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.LdapLogin(ctx, request.(LdapLoginRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LdapLogin")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LdapLoginResponseObject); ok {
+		if err := validResponse.VisitLdapLoginResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Login operation middleware
 func (sh *strictHandler) Login(w http.ResponseWriter, r *http.Request) {
 	var request LoginRequestObject
@@ -15568,6 +16888,30 @@ func (sh *strictHandler) CompleteLogin(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CompleteLoginResponseObject); ok {
 		if err := validResponse.VisitCompleteLoginResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPendingLogin operation middleware
+func (sh *strictHandler) GetPendingLogin(w http.ResponseWriter, r *http.Request) {
+	var request GetPendingLoginRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetPendingLogin(ctx, request.(GetPendingLoginRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPendingLogin")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPendingLoginResponseObject); ok {
+		if err := validResponse.VisitGetPendingLoginResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -15915,6 +17259,30 @@ func (sh *strictHandler) BeginPasskeyLogin(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(BeginPasskeyLoginResponseObject); ok {
 		if err := validResponse.VisitBeginPasskeyLoginResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListLoginProviders operation middleware
+func (sh *strictHandler) ListLoginProviders(w http.ResponseWriter, r *http.Request) {
+	var request ListLoginProvidersRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListLoginProviders(ctx, request.(ListLoginProvidersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListLoginProviders")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListLoginProvidersResponseObject); ok {
+		if err := validResponse.VisitListLoginProvidersResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -18365,6 +19733,241 @@ func (sh *strictHandler) AddGroupMember(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// ListIdentityProviders operation middleware
+func (sh *strictHandler) ListIdentityProviders(w http.ResponseWriter, r *http.Request) {
+	var request ListIdentityProvidersRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListIdentityProviders(ctx, request.(ListIdentityProvidersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListIdentityProviders")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListIdentityProvidersResponseObject); ok {
+		if err := validResponse.VisitListIdentityProvidersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateIdentityProvider operation middleware
+func (sh *strictHandler) CreateIdentityProvider(w http.ResponseWriter, r *http.Request) {
+	var request CreateIdentityProviderRequestObject
+
+	var body CreateIdentityProviderJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateIdentityProvider(ctx, request.(CreateIdentityProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateIdentityProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateIdentityProviderResponseObject); ok {
+		if err := validResponse.VisitCreateIdentityProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteIdentityProvider operation middleware
+func (sh *strictHandler) DeleteIdentityProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	var request DeleteIdentityProviderRequestObject
+
+	request.ProviderId = providerId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteIdentityProvider(ctx, request.(DeleteIdentityProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteIdentityProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteIdentityProviderResponseObject); ok {
+		if err := validResponse.VisitDeleteIdentityProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetIdentityProvider operation middleware
+func (sh *strictHandler) GetIdentityProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	var request GetIdentityProviderRequestObject
+
+	request.ProviderId = providerId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetIdentityProvider(ctx, request.(GetIdentityProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetIdentityProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetIdentityProviderResponseObject); ok {
+		if err := validResponse.VisitGetIdentityProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateIdentityProvider operation middleware
+func (sh *strictHandler) UpdateIdentityProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	var request UpdateIdentityProviderRequestObject
+
+	request.ProviderId = providerId
+
+	var body UpdateIdentityProviderJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateIdentityProvider(ctx, request.(UpdateIdentityProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateIdentityProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateIdentityProviderResponseObject); ok {
+		if err := validResponse.VisitUpdateIdentityProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListGroupMappings operation middleware
+func (sh *strictHandler) ListGroupMappings(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	var request ListGroupMappingsRequestObject
+
+	request.ProviderId = providerId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListGroupMappings(ctx, request.(ListGroupMappingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListGroupMappings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListGroupMappingsResponseObject); ok {
+		if err := validResponse.VisitListGroupMappingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReplaceGroupMappings operation middleware
+func (sh *strictHandler) ReplaceGroupMappings(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	var request ReplaceGroupMappingsRequestObject
+
+	request.ProviderId = providerId
+
+	var body ReplaceGroupMappingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ReplaceGroupMappings(ctx, request.(ReplaceGroupMappingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReplaceGroupMappings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReplaceGroupMappingsResponseObject); ok {
+		if err := validResponse.VisitReplaceGroupMappingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestIdentityProvider operation middleware
+func (sh *strictHandler) TestIdentityProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	var request TestIdentityProviderRequestObject
+
+	request.ProviderId = providerId
+
+	var body TestIdentityProviderJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestIdentityProvider(ctx, request.(TestIdentityProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestIdentityProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestIdentityProviderResponseObject); ok {
+		if err := validResponse.VisitTestIdentityProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListJobTypes operation middleware
 func (sh *strictHandler) ListJobTypes(w http.ResponseWriter, r *http.Request) {
 	var request ListJobTypesRequestObject
@@ -19528,6 +21131,61 @@ func (sh *strictHandler) RevokeServiceAccountToken(w http.ResponseWriter, r *htt
 	}
 }
 
+// GetAuthSettings operation middleware
+func (sh *strictHandler) GetAuthSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetAuthSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAuthSettings(ctx, request.(GetAuthSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAuthSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAuthSettingsResponseObject); ok {
+		if err := validResponse.VisitGetAuthSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAuthSettings operation middleware
+func (sh *strictHandler) UpdateAuthSettings(w http.ResponseWriter, r *http.Request) {
+	var request UpdateAuthSettingsRequestObject
+
+	var body UpdateAuthSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAuthSettings(ctx, request.(UpdateAuthSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAuthSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAuthSettingsResponseObject); ok {
+		if err := validResponse.VisitUpdateAuthSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // DeleteStack operation middleware
 func (sh *strictHandler) DeleteStack(w http.ResponseWriter, r *http.Request, stackId StackId, params DeleteStackParams) {
 	var request DeleteStackRequestObject
@@ -20405,6 +22063,92 @@ func (sh *strictHandler) UpdateUser(w http.ResponseWriter, r *http.Request, user
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateUserResponseObject); ok {
 		if err := validResponse.VisitUpdateUserResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListUserIdentities operation middleware
+func (sh *strictHandler) ListUserIdentities(w http.ResponseWriter, r *http.Request, userId UserId) {
+	var request ListUserIdentitiesRequestObject
+
+	request.UserId = userId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListUserIdentities(ctx, request.(ListUserIdentitiesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListUserIdentities")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListUserIdentitiesResponseObject); ok {
+		if err := validResponse.VisitListUserIdentitiesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LinkUserIdentity operation middleware
+func (sh *strictHandler) LinkUserIdentity(w http.ResponseWriter, r *http.Request, userId UserId) {
+	var request LinkUserIdentityRequestObject
+
+	request.UserId = userId
+
+	var body LinkUserIdentityJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.LinkUserIdentity(ctx, request.(LinkUserIdentityRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LinkUserIdentity")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LinkUserIdentityResponseObject); ok {
+		if err := validResponse.VisitLinkUserIdentityResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UnlinkUserIdentity operation middleware
+func (sh *strictHandler) UnlinkUserIdentity(w http.ResponseWriter, r *http.Request, userId UserId, identityId string) {
+	var request UnlinkUserIdentityRequestObject
+
+	request.UserId = userId
+	request.IdentityId = identityId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UnlinkUserIdentity(ctx, request.(UnlinkUserIdentityRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UnlinkUserIdentity")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UnlinkUserIdentityResponseObject); ok {
+		if err := validResponse.VisitUnlinkUserIdentityResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

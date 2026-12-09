@@ -171,3 +171,17 @@ func TestJobOptions(t *testing.T) {
 		t.Fatalf("invalid: %v", err)
 	}
 }
+
+func TestIDPOptions(t *testing.T) {
+	c, err := loadServer(env(nil))
+	if err != nil || c.IDPAllowPrivate || c.IDPAllowHosts != nil {
+		t.Fatalf("defaults: %+v %v", c, err)
+	}
+	c, err = loadServer(env(map[string]string{"CON10ER_IDP_ALLOW_PRIVATE": "true", "CON10ER_IDP_ALLOW_HOSTS": "sso.lan, 10.1.0.0/16"}))
+	if err != nil || !c.IDPAllowPrivate || strings.Join(c.IDPAllowHosts, "|") != "sso.lan|10.1.0.0/16" {
+		t.Fatalf("overrides: %+v %v", c, err)
+	}
+	if _, err := loadServer(env(map[string]string{"CON10ER_IDP_ALLOW_PRIVATE": "maybe"})); err == nil {
+		t.Fatal("bad bool accepted")
+	}
+}

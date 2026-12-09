@@ -196,7 +196,7 @@ func (h *handlers) groupDTO(ctx context.Context, g store.Group) (api.Group, erro
 		Members: make([]api.GroupMember, 0, len(members))}
 	for _, m := range members {
 		out.Members = append(out.Members, api.GroupMember{UserId: m.UserID, Username: m.Username, DisplayName: m.DisplayName,
-			Kind: api.UserKind(m.Kind), AddedAt: m.AddedAt})
+			Kind: api.UserKind(m.Kind), AddedAt: m.AddedAt, Source: sourceOrLocal(m.Source)})
 	}
 	return out, nil
 }
@@ -356,6 +356,13 @@ func (h *handlers) RemoveGroupMember(ctx context.Context, req api.RemoveGroupMem
 
 // Role bindings.
 
+func sourceOrLocal(s string) api.AssignmentSource {
+	if s == "" {
+		return store.SourceLocal
+	}
+	return s
+}
+
 // bindingNames resolves subject and environment names for API output.
 type bindingNames struct {
 	users  map[string]string
@@ -391,7 +398,7 @@ func (h *handlers) loadBindingNames(ctx context.Context) (bindingNames, error) {
 
 func (n bindingNames) toAPI(b store.RoleBinding) api.RoleBinding {
 	out := api.RoleBinding{Id: b.ID, SubjectType: api.SubjectType(b.SubjectType), SubjectId: b.SubjectID, Role: b.Role,
-		CreatedAt: b.CreatedAt, CreatedBy: b.CreatedBy}
+		CreatedAt: b.CreatedAt, CreatedBy: b.CreatedBy, Source: sourceOrLocal(b.Source)}
 	if b.SubjectType == store.SubjectGroup {
 		out.SubjectName = n.groups[b.SubjectID]
 	} else {

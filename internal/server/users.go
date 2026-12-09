@@ -20,9 +20,26 @@ func (h *handlers) ListUsers(ctx context.Context, _ api.ListUsersRequestObject) 
 	if err != nil {
 		return nil, err
 	}
+	ids, err := h.opts.Store.ListIdentities(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	idx, err := h.idpIndex(ctx)
+	if err != nil {
+		return nil, err
+	}
+	byUser := map[string][]api.IdentityRef{}
+	for _, i := range ids {
+		p := idx[i.ProviderID]
+		byUser[i.UserID] = append(byUser[i.UserID], api.IdentityRef{ProviderId: p.ID, ProviderName: p.Name, Kind: api.IdentityProviderKind(p.Kind)})
+	}
 	out := make(api.ListUsers200JSONResponse, 0, len(users))
 	for _, u := range users {
-		out = append(out, toAPIUser(u))
+		a := toAPIUser(u)
+		if refs := byUser[u.ID]; len(refs) > 0 {
+			a.Identities = &refs
+		}
+		out = append(out, a)
 	}
 	return out, nil
 }

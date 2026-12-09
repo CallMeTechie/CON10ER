@@ -118,6 +118,9 @@ func (d *DB) RenameEnvironment(ctx context.Context, id, name string) error {
 // DeleteEnvironment removes an environment and the role bindings scoped to it.
 func (d *DB) DeleteEnvironment(ctx context.Context, id string) error {
 	return d.InTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, d.q(`DELETE FROM group_mappings WHERE environment_id = ?`), id); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, d.q(`DELETE FROM role_bindings WHERE environment_id = ?`), id); err != nil {
 			return err
 		}

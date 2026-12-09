@@ -509,7 +509,42 @@ Leerlauf- und absolute Laufzeit, Liste aktiver Sitzungen mit „abmelden“. CSR
   `service` ohne Passwort. Kontoendpunkte (Passwort, 2FA, Sitzungen, eigene Tokens) akzeptieren nur Sitzungen.
 
 **Abweichungen:** Die Rotation der Sitzung bei Rechteänderung und ein zusätzliches CSRF-Token stehen noch aus (Schutz
-weiterhin über die Origin-Prüfung); OIDC und LDAP folgen in M10.
+weiterhin über die Origin-Prüfung); OIDC und LDAP kamen mit M10.
+
+**Umsetzung in M10:**
+
+- **Identitätsanbieter** (`identity_providers`) der Arten `oidc` und `ldap`, beliebig viele, mit Reihenfolge und
+  Schalter. Client-Secret bzw. Bind-Passwort liegen AES-256-GCM-verschlüsselt (wie Stack-Secrets) und werden nie
+  zurückgegeben (`secretSet`). Verwaltung mit `settings:manage`; wer eine Standardrolle oder Gruppenzuordnung setzt,
+  braucht deren Berechtigungen selbst (keine Rechteausweitung). Netzziele laufen über dieselbe Netzsperre wie Git und
+  Benachrichtigungen (`CON10ER_IDP_ALLOW_PRIVATE`, `CON10ER_IDP_ALLOW_HOSTS`); bei LDAP prüft sie die tatsächlich
+  angewählte Adresse.
+- **OIDC:** Discovery, Authorization Code + PKCE (S256), Prüfung von ID-Token-Signatur, Issuer, Audience, Ablauf und
+  `nonce`. `state`, `nonce` und Verifier liegen 10 Minuten in `auth_challenges` (nur der Hash des `state`), werden beim
+  Rückruf zuerst gelöscht (einmalig) und sind an das Cookie `con10er_oidc` (`HttpOnly`, `SameSite=Lax`, Pfad
+  `/api/v1/auth/oidc/`) gebunden. Fehler führen zurück auf `/login?error=<code>` (`idp_unavailable`, `idp_failed`,
+  `state_invalid`, `not_linked`, `username_taken`, `group_denied`, `account_disabled`, `account_locked`,
+  `rate_limited`). Das Ziel nach der Anmeldung (`next`) muss ein lokaler Pfad sein.
+- **LDAP / AD:** `POST /auth/ldap/{id}/login` – Suche (Dienstkonto oder anonym), Bind als Benutzer, Gruppen über Suche
+  oder `memberOf`. Ratenbegrenzung und Kontosperre wie bei lokalen Konten; unbekannte Benutzer und falsche Passwörter
+  ergeben dieselbe Antwort (`invalid_credentials`), ein nicht erreichbares Verzeichnis `503 idp_unavailable`.
+- **Zuordnung:** `user_identities` verbindet Konto, Anbieter und externe ID (OIDC `issuer|subject`, LDAP DN;
+  eindeutig je Anbieter). Verknüpft wird nur darüber, nie über E-Mail oder Benutzernamen. Neue Konten (JIT) haben
+  `auth_source = external`, kein Passwort und die Standardrolle; ein schon vergebener Benutzername bricht ab
+  (`username_taken`). Administratoren können Identitäten von Hand verknüpfen und lösen (`user:manage` +
+  `settings:manage`).
+- **Gruppen-Sync:** `group_mappings` (Gruppe oder Muster, optional ohne Groß-/Kleinschreibung → Rolle mit
+  Geltungsbereich und/oder lokale Gruppe). Bei jeder Anmeldung wird der Soll-Zustand berechnet und gegen die
+  Bindungen und Mitgliedschaften mit `source = external:<anbieter>` abgeglichen; Einträge mit `source = local` werden
+  nie verändert. Änderungen landen als `groupsync.apply` im Audit-Log.
+- **2FA:** Externe Anmeldungen laufen durch dieselbe Stufe wie lokale (`con10er_pending`; nach OIDC Rückkehr auf
+  `/login?mfa=1`, `GET /auth/login/pending` liefert die Methoden). Die serverweite Pflicht steht in `settings`
+  (`auth.mfa_policy`: `off`, `local`, `all`) und wirkt wie `requireMfa` einer Rolle; Dienstkonten sind ausgenommen.
+  Wer die Pflicht einschaltet, muss selbst einen Faktor haben (`own_mfa_missing`).
+
+**Abweichungen:** Kein periodischer LDAP-Sync – Gruppen werden bei jeder Anmeldung abgeglichen. Es gibt keine
+Option je Anbieter, den lokalen zweiten Faktor zu überspringen (ein eingerichteter Faktor wird immer abgefragt).
+Bei LDAP sind die Antwortzeiten für unbekannte Benutzer und falsche Passwörter nicht angeglichen.
 
 ---
 
@@ -566,6 +601,11 @@ Geltungsbereich = global | Umgebung | Umgebungs-Tag | Stack (Name/Muster)
 `user:manage`, `role:manage`, `token:manage`, `settings:manage`, `host:shell`). Geltungsbereiche „Umgebungs-Tag“ und
 „Stack“ fehlen noch; Gruppen sind lokal (OIDC/LDAP-Gruppen folgen in M10). Die Gruppentabelle heißt `user_groups`.
 
+**Umsetzung in M10:** Gruppen aus OIDC-Claims und LDAP werden nicht als eigene Gruppen gespeichert, sondern über
+Gruppenzuordnungen in Rollenbindungen und Mitgliedschaften lokaler Gruppen übersetzt. Bindungen und Mitgliedschaften
+tragen eine Herkunft (`source`: `local` oder `external:<anbieter>`); synchronisierte Einträge zeigt die Oberfläche mit
+„aus IdP“.
+
 ---
 
 ## 7. Agent-Protokoll
@@ -605,7 +645,7 @@ Geltungsbereich = global | Umgebung | Umgebungs-Tag | Stack (Name/Muster)
 | `groups`, `group_members` | Lokale und synchronisierte Gruppen |
 | `roles`, `role_permissions`, `role_bindings` | RBAC inkl. Geltungsbereich |
 | `sessions`, `api_tokens` | Sitzungen, Tokens (gehasht) |
-| `identity_providers` | OIDC-/LDAP-Konfiguration |
+| `identity_providers`, `user_identities`, `group_mappings` | OIDC-/LDAP-Konfiguration (Secret verschlüsselt), verknüpfte externe Konten, Gruppenzuordnung (M10) |
 | `environments`, `agent_certs` | Hosts, Agent-Zertifikate, Labels |
 | `stacks`, `stack_revisions`, `stack_variables` | Stack-Definition, Versionen, Variablen/Secrets |
 | `git_credentials`, `stack_git` | Git-Zugangsdaten, Git-Quelle und Webhook-Secret pro Stack (M5; ursprünglich `git_repositories`, `webhooks`) |

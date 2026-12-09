@@ -22,7 +22,16 @@ type User struct {
 	LastLoginAt  *time.Time
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+	// AuthSource is AuthSourceLocal or AuthSourceExternal (created on first
+	// sign-in through an identity provider, without password).
+	AuthSource string
 }
+
+// Authentication sources of users.
+const (
+	AuthSourceLocal    = "local"
+	AuthSourceExternal = "external"
+)
 
 // User kinds.
 const (
@@ -31,7 +40,7 @@ const (
 )
 
 const userColumns = `id, username, display_name, password_hash, role, kind, disabled, failed_logins,
-	locked_until, last_login_at, created_at, updated_at`
+	locked_until, last_login_at, created_at, updated_at, auth_source`
 
 func scanUser(row interface{ Scan(...any) error }) (User, error) {
 	var (
@@ -40,7 +49,7 @@ func scanUser(row interface{ Scan(...any) error }) (User, error) {
 		created, updated  int64
 	)
 	err := row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.PasswordHash, &u.Role, &u.Kind, &u.Disabled,
-		&u.FailedLogins, &locked, &lastLogin, &created, &updated)
+		&u.FailedLogins, &locked, &lastLogin, &created, &updated, &u.AuthSource)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrNotFound
 	}
@@ -68,9 +77,9 @@ func (d *DB) CreateUser(ctx context.Context, u User) error {
 
 func (d *DB) createUser(ctx context.Context, x querier, u User) error {
 	_, err := x.ExecContext(ctx, d.q(`INSERT INTO users (`+userColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 		u.ID, u.Username, u.DisplayName, u.PasswordHash, u.Role, kindOrDefault(u.Kind), u.Disabled, u.FailedLogins,
-		nullMicros(u.LockedUntil), nullMicros(u.LastLoginAt), micros(u.CreatedAt), micros(u.UpdatedAt))
+		nullMicros(u.LockedUntil), nullMicros(u.LastLoginAt), micros(u.CreatedAt), micros(u.UpdatedAt), authSourceOrDefault(u.AuthSource))
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -100,6 +109,13 @@ func (d *DB) GetUser(ctx context.Context, id string) (User, error) {
 func (d *DB) GetUserByUsername(ctx context.Context, username string) (User, error) {
 	return scanUser(d.QueryRowContext(ctx, d.q(`SELECT `+userColumns+` FROM users WHERE lower(username) = ?`),
 		strings.ToLower(username)))
+}
+
+func authSourceOrDefault(s string) string {
+	if s == "" {
+		return AuthSourceLocal
+	}
+	return s
 }
 
 func kindOrDefault(k string) string {

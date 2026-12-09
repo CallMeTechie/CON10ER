@@ -1,12 +1,21 @@
 <script lang="ts">
-	import { KeyRound } from '@lucide/svelte';
-	import { tick } from 'svelte';
+	import { KeyRound, LogIn } from '@lucide/svelte';
+	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Field from '#lib/components/Field.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import SecondFactorForm from '#lib/components/SecondFactorForm.svelte';
-	import { ApiFailure, api, call, errorMessage, type SecondFactorMethod } from '#lib/api/client.ts';
+	import {
+		API_BASE,
+		ApiFailure,
+		api,
+		call,
+		errorMessage,
+		type LoginProvider,
+		type SecondFactorMethod
+	} from '#lib/api/client.ts';
+	import { idpLoginError } from '#lib/idp.ts';
 	import { safeNext, session } from '#lib/session.svelte.ts';
 	import { getAssertion, webauthnErrorMessage } from '#lib/webauthn.ts';
 	import { m } from '#lib/i18n.ts';
@@ -19,10 +28,57 @@
 	/** Set when the password was right and a second factor is required. */
 	let methods = $state<SecondFactorMethod[] | undefined>();
 	let heading: HTMLHeadingElement | undefined = $state();
+	let providers = $state<LoginProvider[]>([]);
+	/** Where the username/password form signs in: '' is the local account, else an LDAP provider. */
+	let directory = $state('');
+
+	const oidcProviders = $derived(providers.filter((p) => p.kind === 'oidc'));
+	const ldapProviders = $derived(providers.filter((p) => p.kind === 'ldap'));
+	const next = $derived(safeNext(page.url.searchParams.get('next')));
+
+	function startUrl(p: LoginProvider): string {
+		const q = next === '/' ? '' : `?next=${encodeURIComponent(next)}`;
+		return `${API_BASE}/auth/oidc/${encodeURIComponent(p.id)}/start${q}`;
+	}
+
+	async function showSecondFactor(list: SecondFactorMethod[]) {
+		methods = list.length ? list : ['totp', 'recovery'];
+		password = '';
+		await tick();
+		heading?.focus();
+	}
+
+	onMount(() => {
+		const code = page.url.searchParams.get('error');
+		if (code) failure = idpLoginError(code);
+		// Back from an identity provider whose account needs a second factor.
+		if (page.url.searchParams.get('mfa') === '1') {
+			call(api.GET('/auth/login/pending'))
+				.then((res) => showSecondFactor(res.methods))
+				.catch((err) => (failure = errorMessage(err)));
+		}
+		call(api.GET('/auth/providers'))
+			.then((list) => {
+				providers = list;
+				const last = localStorage.getItem('con10er.login.directory') ?? '';
+				if (list.some((p) => p.kind === 'ldap' && p.id === last)) directory = last;
+			})
+			.catch(() => (providers = []));
+	});
+
+	function pickDirectory(id: string) {
+		directory = id;
+		failure = '';
+		try {
+			localStorage.setItem('con10er.login.directory', id);
+		} catch {
+			// Storage may be unavailable (private mode); the choice is then not remembered.
+		}
+	}
 
 	async function done() {
 		await session.refresh();
-		await goto(safeNext(page.url.searchParams.get('next')), { replace: true });
+		await goto(next, { replace: true });
 	}
 
 	async function submit(e: SubmitEvent) {
@@ -30,14 +86,17 @@
 		busy = true;
 		failure = '';
 		try {
-			const res = await call(
-				api.POST('/auth/login', { body: { username: username.trim(), password } })
-			);
+			const body = { username: username.trim(), password };
+			const res = directory
+				? await call(
+						api.POST('/auth/ldap/{providerId}/login', {
+							params: { path: { providerId: directory } },
+							body
+						})
+					)
+				: await call(api.POST('/auth/login', { body }));
 			if (res && 'mfaRequired' in res && res.mfaRequired) {
-				methods = res.methods.length ? res.methods : ['totp', 'recovery'];
-				password = '';
-				await tick();
-				heading?.focus();
+				await showSecondFactor(res.methods);
 				return;
 			}
 			await done();
@@ -114,8 +173,39 @@
 {:else}
 	<h1 class="text-center font-display text-2xl font-bold">{m.login_title()}</h1>
 	<p class="mt-2 text-center text-sm text-ink-muted">{m.login_intro()}</p>
+	{#if oidcProviders.length}
+		<div class="mt-8 flex flex-col gap-3">
+			{#each oidcProviders as p (p.id)}
+				<a class="btn btn-secondary w-full" href={startUrl(p)} data-sveltekit-reload>
+					<LogIn class="size-4" aria-hidden="true" />
+					{m.idp_login_with({ name: p.name })}
+				</a>
+			{/each}
+		</div>
+		<div class="mt-5 flex items-center gap-3 text-xs text-ink-faint" aria-hidden="true">
+			<span class="h-px flex-1 bg-line"></span>
+			{m.login_or()}
+			<span class="h-px flex-1 bg-line"></span>
+		</div>
+	{/if}
 	<form class="mt-8 flex flex-col gap-5" onsubmit={submit}>
 		{#if failure}<Notice kind="error">{failure}</Notice>{/if}
+		{#if ldapProviders.length}
+			<div class="flex flex-col gap-1.5">
+				<label for="login-directory" class="text-sm font-medium">{m.idp_login_directory()}</label>
+				<select
+					id="login-directory"
+					class="input"
+					value={directory}
+					onchange={(e) => pickDirectory(e.currentTarget.value)}
+				>
+					<option value="">{m.idp_login_local()}</option>
+					{#each ldapProviders as p (p.id)}
+						<option value={p.id}>{p.name}</option>
+					{/each}
+				</select>
+			</div>
+		{/if}
 		<Field
 			label={m.field_username()}
 			bind:value={username}
