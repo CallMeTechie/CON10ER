@@ -1,6 +1,9 @@
 import { m } from '#lib/i18n.ts';
 import type { Tone } from '#lib/containers.ts';
-import type { StackOperation, StackStatus } from '#lib/api/client.ts';
+import type { StackOperation, StackPlan, StackStatus } from '#lib/api/client.ts';
+import type { components } from './api/schema';
+
+export type StackPlanService = components['schemas']['StackPlanService'];
 
 /** Compose project names: lowercase letters, digits, - and _ (as the server checks). */
 export const STACK_NAME_RE = /^[a-z0-9][a-z0-9_-]{0,62}$/;
@@ -61,6 +64,8 @@ export function operationKindLabel(kind: StackOperation['kind']): string {
 			return m.stack_op_restart();
 		case 'pull':
 			return m.stack_op_pull();
+		case 'recreate':
+			return m.stk_op_recreate();
 	}
 }
 
@@ -96,4 +101,95 @@ export function operationDuration(op: Pick<StackOperation, 'startedAt' | 'finish
 
 export function stackHref(id: string): string {
 	return `/stacks/${encodeURIComponent(id)}`;
+}
+
+/** "postgres:16.2" → ["postgres", "16.2"]; a port in the registry host is not a tag. */
+function splitImage(image: string): [string, string] {
+	const slash = image.lastIndexOf('/');
+	const colon = image.lastIndexOf(':');
+	if (colon > slash) return [image.slice(0, colon), image.slice(colon + 1)];
+	return [image, 'latest'];
+}
+
+/** "16.2 → 16.6" for the same repository, else both full names. */
+export function imageChange(from: string, to: string): string {
+	const [fr, ft] = splitImage(from);
+	const [tr, tt] = splitImage(to);
+	return fr === tr ? `${ft} → ${tt}` : `${from} → ${to}`;
+}
+
+export interface PlanRow {
+	key: string;
+	kind: StackPlanService['action'];
+	names: string[];
+	verb: string;
+	reason: string;
+}
+
+const planOrder: StackPlanService['action'][] = [
+	'recreate',
+	'create',
+	'restart',
+	'start',
+	'remove'
+];
+
+function planReason(s: StackPlanService): string {
+	if (s.imageFrom && s.imageTo)
+		return m.stk_plan_image({ change: imageChange(s.imageFrom, s.imageTo) });
+	if (s.action === 'create') return s.imageTo ?? '';
+	if (s.action === 'remove') return m.stk_plan_removed();
+	if (s.dependsOn?.length) return m.stk_plan_depends({ names: s.dependsOn.join(', ') });
+	if (s.changes.length) {
+		const shown = s.changes.slice(0, 3).join(', ');
+		return m.stk_plan_changed({ keys: s.changes.length > 3 ? `${shown} …` : shown });
+	}
+	if (s.action === 'start') return m.stk_plan_not_running();
+	return '';
+}
+
+/** Rows of "what the deploy does": changed services first, unchanged ones in one row. */
+export function planRows(plan: StackPlan): PlanRow[] {
+	const services = plan.services ?? [];
+	const verbs: Record<StackPlanService['action'], () => string> = {
+		recreate: m.stk_plan_recreate,
+		create: m.stk_plan_create,
+		restart: m.stk_plan_restart,
+		start: m.stk_plan_start,
+		remove: m.stk_plan_remove,
+		unchanged: () => ''
+	};
+	const rows: PlanRow[] = [];
+	for (const action of planOrder) {
+		for (const s of services.filter((x) => x.action === action)) {
+			rows.push({
+				key: s.name,
+				kind: action,
+				names: [s.name],
+				verb: verbs[action](),
+				reason: planReason(s)
+			});
+		}
+	}
+	const unchanged = services.filter((s) => s.action === 'unchanged').map((s) => s.name);
+	if (unchanged.length) {
+		rows.push({
+			key: '~unchanged',
+			kind: 'unchanged',
+			names: unchanged,
+			verb: '',
+			reason: m.stk_plan_unchanged()
+		});
+	}
+	return rows;
+}
+
+/** Short explanation of the consequences, if containers are replaced or restarted. */
+export function planNote(plan: StackPlan): string | undefined {
+	const actions = new Set((plan.services ?? []).map((s) => s.action));
+	if (actions.has('recreate') || actions.has('create') || actions.has('remove')) {
+		return m.stk_plan_note_replace();
+	}
+	if (actions.has('restart') || actions.has('start')) return m.stk_plan_note_restart();
+	return undefined;
 }

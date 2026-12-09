@@ -73,6 +73,17 @@
 		createOpen = true;
 	}
 
+	// ?new=1 (e.g. "Container starten" on the container list) opens the create dialog once.
+	let newHandled = false;
+	$effect(() => {
+		if (newHandled || !env || page.url.searchParams.get('new') !== '1') return;
+		newHandled = true;
+		if (canWrite && env.status === 'online') create();
+		const url = new URL(page.url.href);
+		url.searchParams.delete('new');
+		void goto(url, { replace: true, reset: false });
+	});
+
 	function adopt(s: StackSummary) {
 		adoptName = s.name;
 		createOpen = true;
