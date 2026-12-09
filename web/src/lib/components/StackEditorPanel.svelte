@@ -22,6 +22,7 @@
 		type ValidationResult
 	} from '#lib/api/client.ts';
 	import type { EditorIssue } from '#lib/codemirror.ts';
+	import type { StackGit } from '#lib/git.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { formatDateTime, formatRelative, m } from '#lib/i18n.ts';
 
@@ -31,7 +32,9 @@
 		visible,
 		dirty = $bindable(false),
 		onsaved,
-		onshowsecrets
+		onshowsecrets,
+		git,
+		onshowgit
 	}: {
 		stack: StackDetail;
 		canWrite: boolean;
@@ -40,6 +43,9 @@
 		dirty?: boolean;
 		onsaved: (draft: StackDraft) => void;
 		onshowsecrets: () => void;
+		/** Git source of the stack, if connected. */
+		git?: StackGit | null;
+		onshowgit?: () => void;
 	} = $props();
 
 	const stackId = $derived(stack.id ?? '');
@@ -234,6 +240,21 @@
 <div class="flex flex-col gap-4">
 	{#if !canWrite}
 		<Notice kind="info">{m.editor_read_only()}</Notice>
+	{/if}
+
+	{#if git}
+		<Notice kind="info" title={m.git_editor_banner_title()}>
+			<p>{m.git_editor_banner({ repo: git.repoUrl })}</p>
+			{#if onshowgit}
+				<button
+					type="button"
+					class="mt-2 text-sm font-semibold text-brand-blue underline"
+					onclick={onshowgit}
+				>
+					{m.git_editor_banner_link()}
+				</button>
+			{/if}
+		</Notice>
 	{/if}
 
 	{#if conflict}

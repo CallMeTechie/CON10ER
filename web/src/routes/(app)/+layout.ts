@@ -13,4 +13,8 @@ export const load: LayoutLoad = async ({ url, fetch }) => {
 	}
 	if (session.status?.setupRequired) redirect(307, '/setup');
 	if (!session.me) redirect(307, loginUrl(url.pathname + url.search));
+	// A role demands a second factor: only the account pages work until it is set up.
+	if (session.mfaSetupRequired && !url.pathname.startsWith('/account')) {
+		redirect(307, '/account/security');
+	}
 };

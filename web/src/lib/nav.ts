@@ -4,12 +4,14 @@ import {
 	CalendarClock,
 	Container,
 	HardDrive,
+	KeyRound,
 	Layers,
 	LayoutDashboard,
 	Network,
 	ScrollText,
 	Server,
-	Settings
+	Settings,
+	ShieldCheck
 } from '@lucide/svelte';
 import type { Component } from 'svelte';
 import { m } from '#lib/i18n.ts';
@@ -23,6 +25,8 @@ export interface NavItem {
 	milestone?: string;
 	/** Hidden for users without this permission. */
 	permission?: Permission;
+	/** Hidden for users without any of these permissions. */
+	anyPermission?: Permission[];
 }
 
 export const primaryNav: NavItem[] = [
@@ -39,5 +43,12 @@ export const secondaryNav: NavItem[] = [
 	{ label: m.nav_backups, href: '/backups', icon: Archive, milestone: 'M7' },
 	{ label: m.nav_schedules, href: '/schedules', icon: CalendarClock, milestone: 'M6' },
 	{ label: m.nav_audit, href: '/audit', icon: ScrollText, permission: 'audit:read' },
+	{ label: m.git_nav, href: '/git-credentials', icon: KeyRound, permission: 'git:read' },
+	{
+		label: m.nav_access,
+		href: '/access',
+		icon: ShieldCheck,
+		anyPermission: ['role:manage', 'user:manage', 'token:manage']
+	},
 	{ label: m.nav_settings, href: '/settings', icon: Settings }
 ];

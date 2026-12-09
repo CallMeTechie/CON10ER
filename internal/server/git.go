@@ -404,6 +404,9 @@ func (h *handlers) PutStackGit(ctx context.Context, req api.PutStackGitRequestOb
 	if err := gitsync.ValidateURL(g.RepoURL, h.opts.GitAllowFile); err != nil {
 		return nil, badRequest("Ungültige Repository-URL: " + err.Error())
 	}
+	if g.CredentialID != "" && strings.HasPrefix(strings.ToLower(g.RepoURL), "http://") {
+		return nil, errStatus(http.StatusBadRequest, "insecure_url", "Zugangsdaten werden nicht über unverschlüsseltes HTTP gesendet – bitte https:// verwenden")
+	}
 	if g.Ref != "" && (!refRE.MatchString(g.Ref) || strings.Contains(g.Ref, "..") || strings.HasPrefix(g.Ref, "-") ||
 		strings.HasPrefix(g.Ref, "/") || strings.HasSuffix(g.Ref, "/")) {
 		return nil, badRequest("Ungültiger Branch- oder Tag-Name")

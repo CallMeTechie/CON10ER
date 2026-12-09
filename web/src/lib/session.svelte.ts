@@ -1,5 +1,12 @@
 import { goto } from '$app/navigation';
-import { api, call, setUnauthorizedHandler, type AuthStatus, type Me } from '#lib/api/client.ts';
+import {
+	api,
+	call,
+	setMfaSetupRequiredHandler,
+	setUnauthorizedHandler,
+	type AuthStatus,
+	type Me
+} from '#lib/api/client.ts';
 
 /**
  * Permissions the web interface checks. The server is the authority; the UI only hides
@@ -36,7 +43,14 @@ export type Permission =
 	| 'volume:read'
 	| 'volume:manage'
 	| 'audit:read'
-	| 'user:manage';
+	| 'user:manage'
+	| 'role:manage'
+	| 'token:manage'
+	| 'settings:manage'
+	| 'host:shell';
+
+/** How recent a second-factor confirmation must be for sensitive actions (server: 5 min). */
+export const STEP_UP_WINDOW_MS = 5 * 60 * 1000;
 
 class SessionStore {
 	/** Result of GET /auth/status; undefined until loaded. */
@@ -52,6 +66,39 @@ class SessionStore {
 
 	can(permission: Permission): boolean {
 		return this.me?.permissions.includes(permission) ?? false;
+	}
+
+	/** Whether any of the permissions is held globally. */
+	canAny(permissions: Permission[]): boolean {
+		return permissions.some((p) => this.can(p));
+	}
+
+	/** Permission for one environment: global or through an environment-scoped binding. */
+	canEnv(permission: Permission, envId: string): boolean {
+		return (
+			this.can(permission) ||
+			(this.me?.environmentPermissions?.[envId]?.includes(permission) ?? false)
+		);
+	}
+
+	/** A role requires a second factor that is not set up yet; only account pages work. */
+	get mfaSetupRequired(): boolean {
+		return this.me?.mfa?.setupRequired ?? false;
+	}
+
+	/**
+	 * Whether the second factor was confirmed recently enough for a sensitive action.
+	 * `marginMs` leaves room for the time the action itself takes.
+	 */
+	mfaFresh(marginMs = 20_000): boolean {
+		const at = this.me?.mfa?.verifiedAt;
+		if (!at) return false;
+		return Date.now() - new Date(at).getTime() < STEP_UP_WINDOW_MS - marginMs;
+	}
+
+	/** Records a new second-factor confirmation of this session. */
+	markVerified(at: string | undefined) {
+		if (this.me?.mfa) this.me.mfa = { ...this.me.mfa, verifiedAt: at ?? new Date().toISOString() };
 	}
 
 	/**
@@ -115,4 +162,14 @@ setUnauthorizedHandler(() => {
 	if (here.startsWith('/login') || here.startsWith('/setup')) return;
 	session.clear();
 	void goto(loginUrl(here));
+});
+
+setMfaSetupRequiredHandler(() => {
+	if (typeof window === 'undefined') return;
+	void session
+		.refresh()
+		.catch(() => undefined)
+		.then(() => {
+			if (!window.location.pathname.startsWith('/account')) void goto('/account/security');
+		});
 });
