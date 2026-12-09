@@ -304,9 +304,19 @@ func TestHostShellAgent(t *testing.T) {
 	if !kinds["i"] || !kinds["o"] || !kinds["r"] {
 		t.Fatalf("recording events: %v", kinds)
 	}
+	// The end of a session is audited after its connection closed, which
+	// can lag behind the client a little.
 	for _, action := range []string{"host.shell.start", "host.shell.end"} {
-		if ev, _ := e.db.ListAudit(ctx, store.AuditFilter{ActionPrefix: action}); len(ev) < 2 {
-			t.Fatalf("%s audited %d times", action, len(ev))
+		auditDeadline := time.Now().Add(10 * time.Second)
+		for {
+			ev, _ := e.db.ListAudit(ctx, store.AuditFilter{ActionPrefix: action})
+			if len(ev) >= 2 {
+				break
+			}
+			if time.Now().After(auditDeadline) {
+				t.Fatalf("%s audited %d times", action, len(ev))
+			}
+			time.Sleep(50 * time.Millisecond)
 		}
 	}
 	deadline = time.Now().Add(20 * time.Second)
