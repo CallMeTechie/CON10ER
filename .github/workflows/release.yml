@@ -4,7 +4,7 @@ name: Release
 #   - multi-arch images ghcr.io/callmetechie/con10er and ghcr.io/callmetechie/con10er-agent
 #   - keyless cosign signatures (Sigstore, GitHub OIDC identity of this workflow)
 #   - SBOM (SPDX, syft) as signed cosign attestation
-#   - build provenance (SLSA) as GitHub attestation pushed to the registry
+#   - build provenance (SLSA) as GitHub attestation pushed to the registry (public repository only)
 #   - Go binaries for linux/amd64 and linux/arm64 with checksums and signature bundles
 # Verification is described in docs/release-verifizierung.md.
 
@@ -111,6 +111,8 @@ jobs:
         run: cosign attest --yes --type spdxjson --predicate "${{ matrix.image }}.spdx.json" "$IMAGE"
 
       - name: Build provenance attestation
+        # GitHub stores attestations only for public repositories (or organisation plans); skip while private.
+        if: ${{ !github.event.repository.private }}
         uses: actions/attest-build-provenance@v2
         with:
           subject-name: ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}
@@ -171,6 +173,8 @@ jobs:
           done
 
       - name: Build provenance attestation
+        # GitHub stores attestations only for public repositories (or organisation plans); skip while private.
+        if: ${{ !github.event.repository.private }}
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: dist/con10er-*_linux_*
