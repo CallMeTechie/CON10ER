@@ -40,7 +40,7 @@ export const primaryNav: NavItem[] = [
 ];
 
 export const secondaryNav: NavItem[] = [
-	{ label: m.nav_backups, href: '/backups', icon: Archive, milestone: 'M7' },
+	{ label: m.nav_backups, href: '/backups', icon: Archive, permission: 'backup:read' },
 	{ label: m.nav_schedules, href: '/schedules', icon: CalendarClock, milestone: 'M6' },
 	{ label: m.nav_audit, href: '/audit', icon: ScrollText, permission: 'audit:read' },
 	{ label: m.git_nav, href: '/git-credentials', icon: KeyRound, permission: 'git:read' },

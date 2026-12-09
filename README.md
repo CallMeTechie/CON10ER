@@ -32,7 +32,10 @@ Go (Server und Agent) · SvelteKit 3 / Svelte 5 · Tailwind 4 · SQLite oder Pos
 
 ## Status
 
-Meilenstein **M6 (Jobs & Scans)**: persistente Job-Warteschlange mit Wiederholungen, Zeitplänen (Cron mit Zeitzone
+Meilenstein **M7 (Backups)**: Sicherung von Volumes und Stacks mit restic auf lokale Verzeichnisse, S3, Backblaze B2
+oder restic-REST-Server; Richtlinien mit Hooks (Befehle, Container stoppen/starten) und Aufbewahrung, Snapshots
+durchsuchen und wiederherstellen (in ein neues Volume oder – mit Bestätigung – in das ursprüngliche); Oberfläche unter
+„Backups“. Davor **M6 (Jobs & Scans)**: persistente Job-Warteschlange mit Wiederholungen, Zeitplänen (Cron mit Zeitzone
 und Jitter), Schwachstellen-Scans mit Grype oder Trivy, Prüfung auf Image-Updates, Auto-Update von Stacks,
 geplantes Aufräumen und Befehle in Containern sowie Benachrichtigungen (Webhook, ntfy, Gotify, Slack, Discord, Teams,
 Matrix, E-Mail) mit Regeln (Backend; die Oberfläche folgt). Davor **M5 (Git)**: Stacks aus Git-Repositories (HTTPS-Token oder SSH-Deploy-Key), manueller Abgleich mit
@@ -151,6 +154,10 @@ Zeitlimit. Wartende Jobs lassen sich abbrechen, laufende bekommen einen Abbruch-
 | `git_sync` | `stackId`, optional `deploy`, `force`, `pull` | `git:manage`, mit `deploy` auch `stack:deploy` |
 | `stack_update` | `stackId`, optional `force` | `stack:deploy` |
 | `container_exec` | `container`, `cmd` (Argumentliste, keine Shell), optional `user`, `workdir`, `timeoutSeconds` (1–3600, Standard 300) | `container:exec` |
+| `backup` | `policyId` (Richtlinie der Umgebung) | `backup:run` |
+| `backup_check` | `repositoryId`, optional `readDataSubset` (`5%`, `1/10`, `500M`) | `backup:run` |
+| `backup_prune` | `repositoryId`, optional `policyId` (vorher `forget` nach deren Aufbewahrung) | `backup:run` |
+| `backup_restore` | `repositoryId`, `snapshotId`, `sourcePath`, `targetVolume` oder `inPlace`+`confirm`, optional `stopContainers`, `includes` | `backup:restore` |
 
 `stack_update` prüft die Images des Stacks in der Registry und deployt bei Updates die **aktive Revision** mit
 frisch geladenen Images (Kommentar „Auto-Update“); der Entwurf bleibt unberührt. `container_exec` speichert die Ausgabe
@@ -204,11 +211,51 @@ zurückgegeben; `secretFields` zeigt nur, welche gesetzt sind. Beim Ändern blei
 **Regeln** (`/api/v1/notification-rules`) verbinden Ereignisse (auch `job.*` oder `*`), optional Umgebungen und eine
 Mindestschwere mit einem Kanal. Ereignisse (`GET /api/v1/notification-events`): `job.failed`, `scan.completed`,
 `image.update_available`, `stack.deploy.succeeded`, `stack.deploy.failed`, `git.sync.failed`, `agent.connected`,
-`agent.disconnected`, `auth.lockout`. Zustellungen laufen im Hintergrund; der letzte Fehler steht am Kanal
+`agent.disconnected`, `auth.lockout`, `backup.succeeded`, `backup.failed`. Zustellungen laufen im Hintergrund; der letzte Fehler steht am Kanal
 (`lastError`, `lastDeliveryAt`). Webhooks mit `secret` tragen `X-Con10er-Timestamp` und
 `X-Con10er-Signature: sha256=<HMAC-SHA256(secret, "<timestamp>.<body>")>`. Ziele in privaten Netzen sind gesperrt,
 außer mit `CON10ER_NOTIFY_ALLOW_PRIVATE=true` oder einem Eintrag in `CON10ER_NOTIFY_ALLOW_HOSTS`. Rechte:
 `notification:read` (Operator), `notification:manage` (Administrator); beides global.
+
+### Backups
+
+Backups laufen mit **restic** als kurzlebiger Container auf dem Host, dessen Daten gesichert werden (lokaler Socket oder
+Agent); die Daten gehen direkt vom Host zum Ziel, nicht über den Server. Image: `CON10ER_RESTIC_IMAGE`
+(Standard `restic/restic:0.18.1`). Volumes werden schreibgeschützt unter `/data/<volume>` eingebunden, der restic-Cache
+liegt im Volume `con10er-restic-cache`. Der Container hat keine Capabilities außer `DAC_READ_SEARCH`/`DAC_OVERRIDE`
+(beim Wiederherstellen zusätzlich `CHOWN`, `FOWNER`, `FSETID`), `no-new-privileges` und kein Log; Passwörter und
+Schlüssel gehen nur als Umgebungsvariablen hinein, nie als Argumente oder Labels. Bei Abbruch bekommt restic `SIGINT`
+(damit es seine Sperre entfernt), nach 30 s `SIGKILL`; der Container wird immer entfernt.
+
+- **Ziele** (`/api/v1/backup-repositories`): `local` (Verzeichnis auf dem Host, Ziel muss an diesen Host gebunden
+  sein; Systemverzeichnisse sind gesperrt), `s3`, `b2`, `rest`. Passwort und Schlüssel werden verschlüsselt gespeichert
+  und nie zurückgegeben (`secretFields` zeigt, was gesetzt ist; leere Felder behalten den Wert, `clearSecrets`
+  löscht). `…/init` legt das Repository an, `…/test` prüft Erreichbarkeit und Passwort, `…/snapshots` liefert den
+  Snapshot-Cache (`…/snapshots/refresh` liest neu), `…/snapshots/{id}/ls?path=` durchsucht einen Snapshot,
+  `…/stats`, `…/check` und `…/prune` (Jobs).
+- **Richtlinien** (`/api/v1/backup-policies`): Host, Ziel, Quellen (Volumes oder verwaltete Stacks – dann alle benannten
+  Volumes des Compose-Projekts plus die Compose-Datei der aktiven Revision unter `/stack/<name>/compose.yaml`),
+  zusätzliche Tags, Ausschlüsse, Hooks und Aufbewahrung (`keepLast`, `keepHourly` … `keepYearly`, `keepWithin`, optional
+  `prune`). `…/run` startet einen `backup`-Job; Zeitpläne nutzen den Job-Typ `backup` mit `{"policyId":…}`.
+- **Hooks** laufen in ihrer Reihenfolge: `exec` (Argumentliste ohne Shell im laufenden Container, z. B. `pg_dump`),
+  `stop`, `start`. Schlägt ein Vorher-Hook fehl, wird nicht gesichert. Nachher-Hooks laufen **immer**, und Container,
+  die ein Vorher-Hook gestoppt hat, werden danach **immer** wieder gestartet – auch bei Fehler oder Abbruch.
+- **Tags** jedes Snapshots: `con10er`, `policy:<id>`, `env:<id>`, `volume:<name>` bzw. `stack:<name>`; als Host steht der
+  Name der Umgebung. Die Aufbewahrung (`forget`) gilt nur für Snapshots mit dem Tag der Richtlinie.
+- **Wiederherstellen** (`POST …/snapshots/{id}/restore`): ein Verzeichnis des Snapshots (`sourcePath`, z. B.
+  `/data/<volume>`) in ein **neues Volume** (wird angelegt, bei Fehler wieder entfernt) oder mit `inPlace` und
+  `confirm:true` zurück in das ursprüngliche Volume; `stopContainers` stoppt dabei die Container, die es nutzen, und
+  startet sie danach wieder. `includes` beschränkt auf Pfade relativ zu `sourcePath`. Jeder Restore steht im Audit-Log.
+- **Netz:** S3- und REST-Ziele in privaten, Loopback- oder Link-Local-Netzen sind gesperrt, außer mit
+  `CON10ER_BACKUP_ALLOW_PRIVATE=true` oder einem Eintrag in `CON10ER_BACKUP_ALLOW_HOSTS`. Die Prüfung ist **nach bestem
+  Bemühen**: Der Server löst den Namen auf, die Verbindung baut aber restic auf dem Docker-Host auf, dessen DNS und Netz
+  anders sein können. Namen, die der Server nicht auflösen kann, gelten nur mit einer der beiden Freigaben.
+- **Rechte:** `backup:read` (Ziele, Richtlinien, Snapshots), `backup:run` (Sicherung, Prüfung, Aufräumen starten),
+  `backup:manage` (Ziele – global – und Richtlinien verwalten; Hooks brauchen zusätzlich `container:exec` bzw.
+  `container:stop`/`container:start`), `backup:restore` (wiederherstellen). Operator hat alle vier, Betrachter, Auditor
+  und Deployer lesen, der Assistent liest und startet Sicherungen.
+- Nicht enthalten: SFTP-Ziele (bräuchten SSH-Schlüssel und `known_hosts` im Container), Bind-Mounts von Stacks und die
+  Sicherung der CON10ER-eigenen Datenbank (offen, siehe Konzept 4.7).
 
 ## Entwicklung
 
@@ -270,6 +317,9 @@ Für die Arbeit an der Oberfläche mit Hot-Reload in einem zweiten Terminal `mak
 | `CON10ER_REGISTRY_ALLOW_PRIVATE` | `false` | Update-Prüfung gegen Registries in privaten Netzen erlauben |
 | `CON10ER_REGISTRY_ALLOW_HOSTS` | – | Immer erlaubte Registries (wie oben) |
 | `CON10ER_REGISTRY_PLAIN_HTTP` | – | Registries (`host[:port]`), die ohne TLS angesprochen werden |
+| `CON10ER_RESTIC_IMAGE` | `restic/restic:0.18.1` | Image, mit dem Backups auf den Hosts laufen (z. B. Spiegel im eigenen Registry) |
+| `CON10ER_BACKUP_ALLOW_PRIVATE` | `false` | S3- und REST-Backup-Ziele in privaten/Loopback-Netzen erlauben (z. B. MinIO im LAN) |
+| `CON10ER_BACKUP_ALLOW_HOSTS` | – | Immer erlaubte Backup-Ziele (Hostnamen, `*.lan`, IPs, CIDRs) |
 
 Agent (`con10er-agent`):
 
@@ -309,6 +359,9 @@ Agent (`con10er-agent`):
   `/api/v1/environments/{envId}/image-updates` (+ `/check`)
 - Benachrichtigungen: `/api/v1/notification-events`, `/api/v1/notification-channels` (+ `/{id}`, `/{id}/test`),
   `/api/v1/notification-rules` (+ `/{id}`)
+- Backups: `/api/v1/backup-repositories` (+ `/{id}`, `/init`, `/test`, `/stats`, `/check`, `/prune`, `/snapshots`,
+  `/snapshots/refresh`, `/snapshots/{snapshotId}/ls`, `/snapshots/{snapshotId}/restore`), `/api/v1/backup-policies`
+  (+ `/{id}`, `/{id}/run`)
 - `POST /hooks/git/{stackId}`: Git-Webhooks (ohne Sitzung, Signaturprüfung; max. 1 MiB; Antworten `202`
   `{"status":"accepted"}` bzw. `{"status":"ignored","reason":"ref|event|ping|deleted"}`, `401`, `404`, `409` Replay,
   `413`, `429`)

@@ -143,3 +143,7 @@ func validateTags(tags []string) error {
 	}
 	return nil
 }
+
+// ValidateTags checks snapshot tags as Backup, Snapshots and Policy accept
+// them (no commas, which would split a tag in restic's flags).
+func ValidateTags(tags []string) error { return validateTags(tags) }

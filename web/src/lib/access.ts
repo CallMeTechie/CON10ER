@@ -32,7 +32,11 @@ const permissionLabels: Record<string, () => string> = {
 	'role:manage': m.perm_role_manage,
 	'token:manage': m.perm_token_manage,
 	'settings:manage': m.perm_settings_manage,
-	'host:shell': m.perm_host_shell
+	'host:shell': m.perm_host_shell,
+	'backup:read': m.backup_perm_read,
+	'backup:run': m.backup_perm_run,
+	'backup:manage': m.backup_perm_manage,
+	'backup:restore': m.backup_perm_restore
 };
 
 const groupLabels: Record<string, () => string> = {
@@ -47,7 +51,8 @@ const groupLabels: Record<string, () => string> = {
 	role: m.perm_group_admin,
 	token: m.perm_group_admin,
 	settings: m.perm_group_admin,
-	host: m.perm_group_host
+	host: m.perm_group_host,
+	backup: m.backup_perm_group
 };
 
 /** Readable description of a permission; falls back to the server's text. */

@@ -1913,6 +1913,293 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/backup-repositories': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Backup targets (restic repositories; needs `backup:read` globally or for any environment, secrets are never returned) */
+		get: operations['listBackupRepositories'];
+		put?: never;
+		/**
+		 * Create a backup target (needs global `backup:manage`)
+		 * @description `config` holds the fields of the kind including secrets (see `BackupRepositoryConfig`).
+		 *     Secrets (`password`, `secretAccessKey`, `accountKey`, `restPassword`) are stored
+		 *     encrypted and never returned. S3 and REST hosts in private networks are refused unless
+		 *     `CON10ER_BACKUP_ALLOW_PRIVATE=true` or the host is listed in `CON10ER_BACKUP_ALLOW_HOSTS`
+		 *     (a best-effort name check: the connection itself is made by restic on the Docker host).
+		 *     The repository is not created in the backend until `POST …/init`.
+		 */
+		post: operations['createBackupRepository'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-repositories/{repositoryId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				repositoryId: components['parameters']['RepositoryId'];
+			};
+			cookie?: never;
+		};
+		/** One backup target */
+		get: operations['getBackupRepository'];
+		/** Change a backup target; empty or missing secret fields keep their stored value */
+		put: operations['updateBackupRepository'];
+		post?: never;
+		/** Forget a backup target (409 while policies use it; the data in the backend stays) */
+		delete: operations['deleteBackupRepository'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-repositories/{repositoryId}/init': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Create the restic repository in the backend (`restic init`; an existing one is accepted)
+		 * @description Runs restic in a helper container on the given host and waits for it. Needs global `backup:manage`.
+		 */
+		post: operations['initBackupRepository'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-repositories/{repositoryId}/test': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Check that the repository can be opened from a host (lists its snapshots)
+		 * @description Needs global `backup:manage`. The result is stored as the repository's check status.
+		 */
+		post: operations['testBackupRepository'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-repositories/{repositoryId}/stats': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Size of the repository (`restic stats`; needs `backup:read` for the host that runs it) */
+		get: operations['getBackupRepositoryStats'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-repositories/{repositoryId}/check': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Start a `backup_check` job (needs `backup:run` for the host) */
+		post: operations['checkBackupRepository'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-repositories/{repositoryId}/prune': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Start a `backup_prune` job that deletes data no snapshot uses any more (needs `backup:run`) */
+		post: operations['pruneBackupRepository'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-repositories/{repositoryId}/snapshots': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Cached snapshots of a repository, newest first (only environments with `backup:read`)
+		 * @description The list is a cache, refreshed after every backup and prune and by
+		 *     `POST …/snapshots/refresh`. Snapshots without CON10ER's `env:` tag are only shown
+		 *     to holders of a global `backup:read`.
+		 */
+		get: operations['listBackupSnapshots'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-repositories/{repositoryId}/snapshots/refresh': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Read the snapshots from the repository now and replace the cache
+		 * @description Runs restic on the given host and waits for it; needs `backup:read` for that host.
+		 */
+		post: operations['refreshBackupSnapshots'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-repositories/{repositoryId}/snapshots/{snapshotId}/ls': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Entries of one directory in a snapshot
+		 * @description Runs `restic ls` on a host (default the snapshot's host) and waits for it. Needs
+		 *     `backup:read` for the snapshot's environment and the host that runs restic.
+		 */
+		get: operations['browseBackupSnapshot'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-repositories/{repositoryId}/snapshots/{snapshotId}/restore': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Start a `backup_restore` job (needs `backup:restore` for the target host)
+		 * @description Restores a directory of the snapshot (`sourcePath`, e.g. `/data/<volume>` or
+		 *     `/stack/<name>`) into a new volume (`targetVolume`, must not exist) or, with
+		 *     `inPlace`, back into the volume it came from (`sourcePath` must then be
+		 *     `/data/<volume>`; needs `confirm: true`). Files in the volume that are not in the
+		 *     snapshot are kept. `stopContainers` stops the containers using the volume during an
+		 *     in-place restore and starts them again afterwards.
+		 */
+		post: operations['restoreBackupSnapshot'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-policies': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Backup policies (only environments with `backup:read`) */
+		get: operations['listBackupPolicies'];
+		put?: never;
+		/**
+		 * Create a backup policy (needs `backup:manage` for the environment)
+		 * @description Hooks additionally need `container:exec` (exec), `container:stop` (stop) or
+		 *     `container:start` (start) for the environment. Schedule a policy with a schedule of
+		 *     job type `backup` and target `{"policyId": "…"}`.
+		 */
+		post: operations['createBackupPolicy'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-policies/{policyId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				policyId: components['parameters']['PolicyId'];
+			};
+			cookie?: never;
+		};
+		/** One backup policy */
+		get: operations['getBackupPolicy'];
+		/** Change a backup policy (the environment stays) */
+		put: operations['updateBackupPolicy'];
+		post?: never;
+		/** Delete a backup policy (its snapshots stay in the repository) */
+		delete: operations['deleteBackupPolicy'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-policies/{policyId}/run': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Start a backup of the policy now (needs `backup:run`) */
+		post: operations['runBackupPolicy'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2823,6 +3110,14 @@ export interface components {
 			description: string;
 			/** @description Permissions needed (besides `job:manage`) for the environment to start it */
 			permissions: string[];
+			/**
+			 * @description JSON Schema (subset: type object, properties with type string, boolean, integer or
+			 *     array of strings, required, description) of the job target, for generic forms.
+			 *     Missing for job types whose target has no fixed schema.
+			 */
+			targetSchema?: {
+				[key: string]: unknown;
+			};
 		};
 		Job: {
 			id: string;
@@ -3119,6 +3414,262 @@ export interface components {
 			/** @default true */
 			enabled: boolean;
 		};
+		/**
+		 * @description `local`: a directory on the Docker host (`path`, bound into the restic container);
+		 *     `s3`: S3-compatible storage; `b2`: Backblaze B2; `rest`: restic REST server.
+		 * @enum {string}
+		 */
+		BackupRepositoryKind: 'local' | 's3' | 'b2' | 'rest';
+		/**
+		 * @description Fields by kind (secret fields marked *): `local`: path. `s3`: endpoint (http(s) URL
+		 *     without path), bucket, prefix, region, accessKeyId, secretAccessKey*. `b2`: bucket,
+		 *     prefix, accountId, accountKey*. `rest`: restUrl (may contain a user name, no password),
+		 *     restPassword*. Every kind: password* (the repository password).
+		 */
+		BackupRepositoryConfig: {
+			path?: string;
+			endpoint?: string;
+			bucket?: string;
+			prefix?: string;
+			region?: string;
+			accessKeyId?: string;
+			secretAccessKey?: string;
+			accountId?: string;
+			accountKey?: string;
+			restUrl?: string;
+			restPassword?: string;
+			password?: string;
+		};
+		BackupRepository: {
+			id: string;
+			name: string;
+			kind: components['schemas']['BackupRepositoryKind'];
+			config: components['schemas']['BackupRepositoryConfig'];
+			/** @description Secret fields of the kind and whether a value is stored */
+			secretFields: {
+				[key: string]: boolean;
+			};
+			/** @description Host the repository is bound to (restic for it only runs there) */
+			environmentId?: string;
+			/** @description ID of the restic repository (known after init) */
+			resticId?: string;
+			/** Format: date-time */
+			initializedAt?: string;
+			/** Format: date-time */
+			lastCheckAt?: string;
+			/** @enum {string} */
+			lastCheckStatus?: 'ok' | 'error';
+			lastCheckError?: string;
+			/** Format: date-time */
+			snapshotsRefreshedAt?: string;
+			/** @description Number of cached snapshots */
+			snapshotCount: number;
+			policyCount: number;
+			/** Format: date-time */
+			createdAt: string;
+			createdBy: string;
+			/** Format: date-time */
+			updatedAt: string;
+			updatedBy?: string;
+		};
+		BackupRepositoryRequest: {
+			name: string;
+			kind: components['schemas']['BackupRepositoryKind'];
+			config: components['schemas']['BackupRepositoryConfig'];
+			/** @description Bind the repository to one host ("" for none). Recommended for `local`. */
+			environmentId?: string;
+			/** @description Optional secret fields to remove on update (e.g. restPassword) */
+			clearSecrets?: string[];
+		};
+		BackupHostRequest: {
+			/** @description Host that runs restic (default the repository's host) */
+			environmentId?: string;
+		};
+		BackupCheckRequest: {
+			environmentId?: string;
+			/** @description Additionally read this part of the data, e.g. `5%`, `1/10` or `500M` */
+			readDataSubset?: string;
+		};
+		BackupRepositoryTestResult: {
+			ok: boolean;
+			/** @description Whether a restic repository exists at the location */
+			initialized: boolean;
+			/** @description init: the repository existed already */
+			alreadyInitialized?: boolean;
+			snapshotCount?: number;
+			resticId?: string;
+			error?: string;
+		};
+		BackupRepositoryStats: {
+			/** Format: int64 */
+			totalSize: number;
+			/** Format: int64 */
+			totalUncompressedSize?: number;
+			compressionRatio?: number;
+			/** Format: int64 */
+			totalFileCount?: number;
+			/** Format: int64 */
+			totalBlobCount?: number;
+			/** Format: int64 */
+			snapshotsCount: number;
+		};
+		BackupSource: {
+			/**
+			 * @description `volume`: one named volume; `stack`: all named volumes of a managed stack and its compose file
+			 * @enum {string}
+			 */
+			type: 'volume' | 'stack';
+			/** @description Volume name (type volume) */
+			name?: string;
+			/** @description Stack (type stack) */
+			stackId?: string;
+			/** @description Read-only, name of the stack */
+			stackName?: string;
+		};
+		BackupHook: {
+			/** @enum {string} */
+			when: 'before' | 'after';
+			/**
+			 * @description `exec` runs `command` (argument list, no shell) in the running container, e.g. a
+			 *     database dump; `stop`/`start` stop or start the container. Containers stopped by a
+			 *     before hook are started again after the backup, also when it failed.
+			 * @enum {string}
+			 */
+			kind: 'exec' | 'stop' | 'start';
+			/** @description Container name or ID */
+			container: string;
+			command?: string[];
+			/** @description Default 300 for exec, 60 for stop */
+			timeoutSeconds?: number;
+		};
+		/**
+		 * @description restic forget rules, applied to the policy's own snapshots after each backup. Each
+		 *     keep* value keeps that many of the newest snapshots per period; keepWithin keeps
+		 *     everything younger than a duration such as `7d`, `1m` or `1y2m3d4h`.
+		 */
+		BackupRetention: {
+			keepLast?: number;
+			keepHourly?: number;
+			keepDaily?: number;
+			keepWeekly?: number;
+			keepMonthly?: number;
+			keepYearly?: number;
+			keepWithin?: string;
+		};
+		BackupPolicy: {
+			id: string;
+			name: string;
+			environmentId: string;
+			repositoryId: string;
+			sources: components['schemas']['BackupSource'][];
+			tags: string[];
+			excludes: string[];
+			hooks: components['schemas']['BackupHook'][];
+			retention?: components['schemas']['BackupRetention'];
+			/** @description Plain-language summary of the retention */
+			retentionDescription?: string;
+			/** @description Run prune after forget (frees space, takes longer) */
+			prune: boolean;
+			/** Format: date-time */
+			lastRunAt?: string;
+			/** @enum {string} */
+			lastStatus?: 'succeeded' | 'failed';
+			lastError?: string;
+			lastJobId?: string;
+			lastSnapshotId?: string;
+			/** Format: date-time */
+			createdAt: string;
+			createdBy: string;
+			/** Format: date-time */
+			updatedAt: string;
+			updatedBy?: string;
+		};
+		BackupPolicyRequest: {
+			name: string;
+			/** @description Cannot be changed on update */
+			environmentId: string;
+			repositoryId: string;
+			sources: components['schemas']['BackupSource'][];
+			tags?: string[];
+			excludes?: string[];
+			hooks?: components['schemas']['BackupHook'][];
+			retention?: components['schemas']['BackupRetention'];
+			prune?: boolean;
+		};
+		BackupSnapshotSummary: {
+			/** Format: int64 */
+			filesNew?: number;
+			/** Format: int64 */
+			filesChanged?: number;
+			/** Format: int64 */
+			filesUnmodified?: number;
+			/** Format: int64 */
+			dataAdded?: number;
+			/** Format: int64 */
+			totalFilesProcessed?: number;
+			/** Format: int64 */
+			totalBytesProcessed?: number;
+			/** Format: date-time */
+			backupStart?: string;
+			/** Format: date-time */
+			backupEnd?: string;
+		};
+		BackupSnapshot: {
+			id: string;
+			shortId: string;
+			/** Format: date-time */
+			time: string;
+			hostname: string;
+			paths: string[];
+			tags: string[];
+			policyId?: string;
+			environmentId?: string;
+			/** @description Volumes in the snapshot (from its tags) */
+			volumes: string[];
+			stacks: string[];
+			summary?: components['schemas']['BackupSnapshotSummary'];
+		};
+		BackupSnapshotList: {
+			/** Format: date-time */
+			refreshedAt?: string;
+			items: components['schemas']['BackupSnapshot'][];
+		};
+		BackupSnapshotEntry: {
+			name: string;
+			/** @description file, dir, symlink, dev, chardev, fifo or socket */
+			type: string;
+			path: string;
+			/** Format: int64 */
+			size?: number;
+			/** Format: date-time */
+			mtime?: string;
+			permissions?: string;
+			/** Format: int64 */
+			uid?: number;
+			/** Format: int64 */
+			gid?: number;
+		};
+		BackupSnapshotListing: {
+			snapshot: components['schemas']['BackupSnapshot'];
+			path: string;
+			entries: components['schemas']['BackupSnapshotEntry'][];
+		};
+		BackupRestoreRequest: {
+			/** @description Host to restore on (default the snapshot's host) */
+			environmentId?: string;
+			/** @description Directory in the snapshot, e.g. `/data/<volume>` or `/stack/<name>` */
+			sourcePath: string;
+			/** @description New volume to restore into (must not exist); not with inPlace */
+			targetVolume?: string;
+			/** @description Restore into the original volume (overwrites files with the snapshot's state) */
+			inPlace?: boolean;
+			/** @description Must be true for inPlace */
+			confirm?: boolean;
+			/** @description inPlace: stop the containers using the volume during the restore */
+			stopContainers?: boolean;
+			/** @description Only restore these paths (relative to sourcePath, e.g. `/conf/app.ini`) */
+			includes?: string[];
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -3132,6 +3683,10 @@ export interface components {
 		};
 	};
 	parameters: {
+		RepositoryId: string;
+		PolicyId: string;
+		/** @description Full or short snapshot ID */
+		SnapshotId: string;
 		EnvId: string;
 		/** @description Container ID or name */
 		ContainerId: string;
@@ -6424,6 +6979,504 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+		};
+	};
+	listBackupRepositories: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Repositories */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupRepository'][];
+				};
+			};
+		};
+	};
+	createBackupRepository: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['BackupRepositoryRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupRepository'];
+				};
+			};
+		};
+	};
+	getBackupRepository: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				repositoryId: components['parameters']['RepositoryId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Repository */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupRepository'];
+				};
+			};
+		};
+	};
+	updateBackupRepository: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				repositoryId: components['parameters']['RepositoryId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['BackupRepositoryRequest'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupRepository'];
+				};
+			};
+		};
+	};
+	deleteBackupRepository: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				repositoryId: components['parameters']['RepositoryId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	initBackupRepository: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				repositoryId: components['parameters']['RepositoryId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['BackupHostRequest'];
+			};
+		};
+		responses: {
+			/** @description Outcome */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupRepositoryTestResult'];
+				};
+			};
+		};
+	};
+	testBackupRepository: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				repositoryId: components['parameters']['RepositoryId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['BackupHostRequest'];
+			};
+		};
+		responses: {
+			/** @description Outcome */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupRepositoryTestResult'];
+				};
+			};
+		};
+	};
+	getBackupRepositoryStats: {
+		parameters: {
+			query?: {
+				/** @description Host that runs restic (default the repository's host) */
+				environmentId?: string;
+				mode?: 'raw-data' | 'restore-size';
+			};
+			header?: never;
+			path: {
+				repositoryId: components['parameters']['RepositoryId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Statistics */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupRepositoryStats'];
+				};
+			};
+		};
+	};
+	checkBackupRepository: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				repositoryId: components['parameters']['RepositoryId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['BackupCheckRequest'];
+			};
+		};
+		responses: {
+			/** @description Queued */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Job'];
+				};
+			};
+		};
+	};
+	pruneBackupRepository: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				repositoryId: components['parameters']['RepositoryId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['BackupHostRequest'];
+			};
+		};
+		responses: {
+			/** @description Queued */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Job'];
+				};
+			};
+		};
+	};
+	listBackupSnapshots: {
+		parameters: {
+			query?: {
+				policyId?: string;
+				environmentId?: string;
+				limit?: number;
+			};
+			header?: never;
+			path: {
+				repositoryId: components['parameters']['RepositoryId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Snapshots */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupSnapshotList'];
+				};
+			};
+		};
+	};
+	refreshBackupSnapshots: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				repositoryId: components['parameters']['RepositoryId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['BackupHostRequest'];
+			};
+		};
+		responses: {
+			/** @description Snapshots */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupSnapshotList'];
+				};
+			};
+		};
+	};
+	browseBackupSnapshot: {
+		parameters: {
+			query?: {
+				/** @description Absolute directory in the snapshot (default `/`) */
+				path?: string;
+				environmentId?: string;
+			};
+			header?: never;
+			path: {
+				repositoryId: components['parameters']['RepositoryId'];
+				/** @description Full or short snapshot ID */
+				snapshotId: components['parameters']['SnapshotId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Directory listing */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupSnapshotListing'];
+				};
+			};
+		};
+	};
+	restoreBackupSnapshot: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				repositoryId: components['parameters']['RepositoryId'];
+				/** @description Full or short snapshot ID */
+				snapshotId: components['parameters']['SnapshotId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['BackupRestoreRequest'];
+			};
+		};
+		responses: {
+			/** @description Queued */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Job'];
+				};
+			};
+		};
+	};
+	listBackupPolicies: {
+		parameters: {
+			query?: {
+				environmentId?: string;
+				repositoryId?: string;
+				/** @description Language of descriptions (`de` or `en`); default from `Accept-Language` */
+				lang?: components['parameters']['Lang'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Policies */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupPolicy'][];
+				};
+			};
+		};
+	};
+	createBackupPolicy: {
+		parameters: {
+			query?: {
+				/** @description Language of descriptions (`de` or `en`); default from `Accept-Language` */
+				lang?: components['parameters']['Lang'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['BackupPolicyRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupPolicy'];
+				};
+			};
+		};
+	};
+	getBackupPolicy: {
+		parameters: {
+			query?: {
+				/** @description Language of descriptions (`de` or `en`); default from `Accept-Language` */
+				lang?: components['parameters']['Lang'];
+			};
+			header?: never;
+			path: {
+				policyId: components['parameters']['PolicyId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Policy */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupPolicy'];
+				};
+			};
+		};
+	};
+	updateBackupPolicy: {
+		parameters: {
+			query?: {
+				/** @description Language of descriptions (`de` or `en`); default from `Accept-Language` */
+				lang?: components['parameters']['Lang'];
+			};
+			header?: never;
+			path: {
+				policyId: components['parameters']['PolicyId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['BackupPolicyRequest'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupPolicy'];
+				};
+			};
+		};
+	};
+	deleteBackupPolicy: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				policyId: components['parameters']['PolicyId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	runBackupPolicy: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				policyId: components['parameters']['PolicyId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Queued */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Job'];
+				};
 			};
 		};
 	};

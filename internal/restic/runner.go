@@ -6,8 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
-	"os/exec"
 	"strings"
 	"sync"
 	"time"
@@ -16,22 +14,16 @@ import (
 // stderrTail is how much of restic's stderr is kept for error messages.
 const stderrTail = 64 << 10
 
-// cancelGrace is how long restic gets after SIGINT to release its lock.
-const cancelGrace = 30 * time.Second
-
-// passEnv lists the variables of the current process handed to restic.
-// Everything else, in particular other credentials, is left out.
-var passEnv = []string{
-	"PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "TZ", "LANG", "LC_ALL", "SSH_AUTH_SOCK",
-	"HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy",
-}
-
 // Runner executes restic commands. The zero value runs "restic" from PATH
 // with restic's default cache and no timeout.
 type Runner struct {
-	// Binary is the restic executable; "restic" when empty.
+	// Binary is the restic executable for the default LocalExecutor;
+	// "restic" when empty.
 	Binary string
-	// CacheDir is passed as --cache-dir when set.
+	// Executor runs restic; nil means a LocalExecutor for Binary.
+	Executor Executor
+	// CacheDir is passed as --cache-dir when set (a path as the executor
+	// sees it, e.g. inside a container).
 	CacheDir string
 	// Timeout limits each command; zero means no limit.
 	Timeout time.Duration
@@ -47,34 +39,23 @@ type call struct {
 	stderrLine func([]byte)
 }
 
-func (r *Runner) binary() string {
-	if r.Binary == "" {
-		return "restic"
+func (r *Runner) executor() Executor {
+	if r.Executor != nil {
+		return r.Executor
 	}
-	return r.Binary
-}
-
-func (r *Runner) env(repo *Repository) []string {
-	var env []string
-	for _, k := range passEnv {
-		if v, ok := os.LookupEnv(k); ok {
-			env = append(env, k+"="+v)
-		}
-	}
-	if repo != nil {
-		env = append(env, repo.Env()...)
-	}
-	return env
+	return &LocalExecutor{Binary: r.Binary}
 }
 
 // run executes restic and maps its exit status to errors.
 func (r *Runner) run(ctx context.Context, c call) error {
 	red := NewRedactor()
+	var env []string
 	if c.repo != nil {
 		if err := c.repo.Validate(); err != nil {
 			return fmt.Errorf("restic %s: invalid repository: %w", c.op, err)
 		}
 		red = c.repo.Redactor()
+		env = c.repo.Env()
 	}
 	if r.Timeout > 0 {
 		var cancel context.CancelFunc
@@ -85,41 +66,32 @@ func (r *Runner) run(ctx context.Context, c call) error {
 	if r.CacheDir != "" {
 		args = append([]string{"--cache-dir=" + r.CacheDir}, args...)
 	}
-	cmd := exec.CommandContext(ctx, r.binary(), args...) //nolint:gosec // arguments are validated, secrets go through the environment
-	cmd.Env = r.env(c.repo)
-	cmd.Cancel = func() error { return cmd.Process.Signal(os.Interrupt) }
-	cmd.WaitDelay = cancelGrace
 	stderr := &lineWriter{fn: c.stderrLine}
-	cmd.Stderr = stderr
-	var out io.ReadCloser
-	if c.stdout != nil {
+	pr, pw := io.Pipe()
+	parsed := make(chan error, 1)
+	go func() {
 		var err error
-		if out, err = cmd.StdoutPipe(); err != nil {
-			return fmt.Errorf("restic %s: %w", c.op, err)
+		if c.stdout != nil {
+			err = c.stdout(pr)
 		}
-	}
-	if err := cmd.Start(); err != nil {
-		if errors.Is(err, exec.ErrNotFound) || errors.Is(err, os.ErrNotExist) {
-			return fmt.Errorf("%w: %s", ErrNotFound, r.binary())
-		}
-		return fmt.Errorf("restic %s: %s", c.op, red.Redact(err.Error()))
-	}
-	var parseErr error
-	if out != nil {
-		parseErr = c.stdout(out)
-		_, _ = io.Copy(io.Discard, out)
-	}
-	waitErr := cmd.Wait()
+		_, _ = io.Copy(io.Discard, pr)
+		parsed <- err
+	}()
+	code, execErr := r.executor().Execute(ctx, Command{Args: args, Env: env, Stdout: pw, Stderr: stderr})
+	_ = pw.Close()
+	parseErr := <-parsed
 	stderr.flush()
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return fmt.Errorf("restic %s: %w: %w", c.op, ErrInterrupted, ctxErr)
 	}
-	if waitErr != nil {
-		var ee *exec.ExitError
-		if errors.As(waitErr, &ee) && ee.ExitCode() >= 0 {
-			return &ExitError{Op: c.op, Code: ee.ExitCode(), Message: red.Redact(exitMessage(stderr.String()))}
+	if execErr != nil {
+		if errors.Is(execErr, ErrNotFound) {
+			return execErr
 		}
-		return fmt.Errorf("restic %s: %s", c.op, red.Redact(waitErr.Error()))
+		return fmt.Errorf("restic %s: %s", c.op, red.Redact(execErr.Error()))
+	}
+	if code != 0 {
+		return &ExitError{Op: c.op, Code: code, Message: red.Redact(exitMessage(stderr.String()))}
 	}
 	if parseErr != nil {
 		return fmt.Errorf("restic %s: %s", c.op, red.Redact(parseErr.Error()))

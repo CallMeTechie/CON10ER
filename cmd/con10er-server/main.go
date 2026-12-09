@@ -179,6 +179,8 @@ func run(cfg config.Server, log *slog.Logger) error {
 			NotifyPolicy:      netguard.Policy{AllowPrivate: cfg.NotifyAllowPrivate, AllowHosts: cfg.NotifyAllowHosts},
 			RegistryPolicy:    netguard.Policy{AllowPrivate: cfg.RegistryAllowPrivate, AllowHosts: cfg.RegistryAllowHosts},
 			RegistryPlainHTTP: cfg.RegistryPlainHTTP,
+			BackupImage:       cfg.ResticImage,
+			BackupPolicy:      netguard.Policy{AllowPrivate: cfg.BackupAllowPrivate, AllowHosts: cfg.BackupAllowHosts},
 		}),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,

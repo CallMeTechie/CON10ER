@@ -55,6 +55,10 @@ const (
 	PermScanRun            = "scan:run"
 	PermNotificationRead   = "notification:read"
 	PermNotificationManage = "notification:manage"
+	PermBackupRead         = "backup:read"
+	PermBackupRun          = "backup:run"
+	PermBackupManage       = "backup:manage"
+	PermBackupRestore      = "backup:restore"
 )
 
 // Permission scopes.
@@ -97,6 +101,10 @@ var Catalog = []PermissionInfo{
 	{PermJobManage, "Jobs starten und abbrechen, Zeitpläne verwalten (zusätzlich zum Recht der jeweiligen Aktion)", ScopeEnvironment},
 	{PermScanRead, "Schwachstellen-Scans und Befunde sehen", ScopeEnvironment},
 	{PermScanRun, "Schwachstellen-Scans starten und löschen", ScopeEnvironment},
+	{PermBackupRead, "Backup-Richtlinien, Snapshots und Backup-Ziele (ohne Secrets) sehen, Snapshots durchsuchen", ScopeEnvironment},
+	{PermBackupRun, "Sicherungen, Prüfungen und Aufräumläufe von Backup-Zielen starten", ScopeEnvironment},
+	{PermBackupManage, "Backup-Richtlinien verwalten; global: Backup-Ziele (Repositories) verwalten", ScopeEnvironment},
+	{PermBackupRestore, "Snapshots wiederherstellen, auch in bestehende Volumes", ScopeEnvironment},
 	{PermImageRead, "Images sehen", ScopeEnvironment},
 	{PermImageManage, "Images laden und entfernen", ScopeEnvironment},
 	{PermNetworkRead, "Netzwerke sehen", ScopeEnvironment},
@@ -135,10 +143,11 @@ type BuiltinRole struct {
 
 var (
 	readPerms = []string{PermEnvironmentRead, PermContainerRead, PermStackRead, PermImageRead, PermNetworkRead, PermVolumeRead,
-		PermGitRead, PermJobRead, PermScanRead}
+		PermGitRead, PermJobRead, PermScanRead, PermBackupRead}
 	opPerms = []string{PermContainerLogs, PermContainerStart, PermContainerStop, PermContainerRestart, PermContainerKill,
 		PermContainerPause, PermContainerRemove, PermContainerExec, PermStackWrite, PermStackDeploy, PermImageManage,
-		PermNetworkManage, PermVolumeManage, PermGitManage, PermJobManage, PermScanRun}
+		PermNetworkManage, PermVolumeManage, PermGitManage, PermJobManage, PermScanRun, PermBackupRun, PermBackupManage,
+		PermBackupRestore}
 )
 
 // AdministratorPermissions returns every permission except host:shell.
@@ -162,9 +171,9 @@ func BuiltinRoles() []BuiltinRole {
 			[]string{PermContainerLogs, PermStackWrite, PermStackDeploy, PermGitManage}))},
 		{RoleViewer, "Nur lesen, keine Secrets", sorted(concat(readPerms, []string{PermContainerLogs}))},
 		{RoleAuditor, "Audit-Log und Terminal-Aufzeichnungen, sonst nur lesen", sorted(concat(readPerms, []string{PermAuditRead}))},
-		{RoleAssistant, "Wie Operator, aber ohne Terminal, Secret-Werte, Git- und Job-Verwaltung; für Dienstkonten von KI-Assistenten",
+		{RoleAssistant, "Wie Operator, aber ohne Terminal, Secret-Werte, Git-, Job- und Backup-Verwaltung und ohne Wiederherstellung; für Dienstkonten von KI-Assistenten",
 			sorted(slices.DeleteFunc(concat(readPerms, opPerms), func(p string) bool {
-				return p == PermContainerExec || p == PermGitManage || p == PermJobManage
+				return p == PermContainerExec || p == PermGitManage || p == PermJobManage || p == PermBackupManage || p == PermBackupRestore
 			}))},
 	}
 }
