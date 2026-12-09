@@ -41,5 +41,7 @@ ENV CON10ER_DATA_DIR=/data \
 VOLUME ["/data"]
 EXPOSE 8080
 USER nonroot:nonroot
-HEALTHCHECK NONE
+# distroless has no shell or curl: the binary checks its own /healthz.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD ["/usr/local/bin/con10er-server", "-healthcheck"]
 ENTRYPOINT ["/usr/local/bin/con10er-server"]
