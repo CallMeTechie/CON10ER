@@ -659,6 +659,132 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/environments/{envId}/containers/{containerId}/files': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Container ID or name */
+				containerId: components['parameters']['ContainerId'];
+			};
+			cookie?: never;
+		};
+		/**
+		 * List a directory in a container
+		 * @description Direct children of a directory, directories first. The listing reads the archive stream of the
+		 *     whole subtree and stops after `limit` entries or a byte budget (`truncated`). Needs `file:read`.
+		 */
+		get: operations['listContainerFiles'];
+		put?: never;
+		post?: never;
+		/**
+		 * Delete a file or directory (recursively) in a container
+		 * @description Needs `file:write`. Only volumes support deleting; containers answer 409 `unsupported`.
+		 */
+		delete: operations['deleteContainerFile'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/containers/{containerId}/files/stat': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Container ID or name */
+				containerId: components['parameters']['ContainerId'];
+			};
+			cookie?: never;
+		};
+		/** Describe a file system object in a container (symlinks are not followed) */
+		get: operations['statContainerFile'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/containers/{containerId}/files/content': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Container ID or name */
+				containerId: components['parameters']['ContainerId'];
+			};
+			cookie?: never;
+		};
+		/**
+		 * Read a regular file in a container for the editor (at most 1 MiB)
+		 * @description Text (valid UTF-8 without NUL bytes) is returned as is with `encoding: utf-8`, anything else
+		 *     base64-encoded with `binary: true`. Bigger files answer 422 `too_large`; use the download.
+		 */
+		get: operations['readContainerFile'];
+		/**
+		 * Create or replace a regular file in a container (at most 5 MiB)
+		 * @description Needs `file:write`. The parent directory must exist. A replaced file keeps its owner and, without
+		 *     `mode`, its permissions. Writing through symlinks is refused (`symlink`). Audited without content.
+		 */
+		put: operations['writeContainerFile'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/containers/{containerId}/files/mkdir': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Container ID or name */
+				containerId: components['parameters']['ContainerId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Create a directory in a container (not its parents) */
+		post: operations['createContainerDirectory'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/containers/{containerId}/files/rename': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Container ID or name */
+				containerId: components['parameters']['ContainerId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Rename or move a file or directory in a container
+		 * @description Needs `file:write`. Only volumes support renaming; containers answer 409 `unsupported`. The target
+		 *     must not exist.
+		 */
+		post: operations['renameContainerFile'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/environments/{envId}/stacks': {
 		parameters: {
 			query?: never;
@@ -1152,6 +1278,127 @@ export interface paths {
 		post?: never;
 		/** Remove a volume */
 		delete: operations['removeVolume'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/volumes/{volumeName}/files': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				volumeName: components['parameters']['VolumeName'];
+			};
+			cookie?: never;
+		};
+		/**
+		 * List a directory in a volume
+		 * @description Direct children of a directory, directories first. The listing reads the archive stream of the
+		 *     whole subtree and stops after `limit` entries or a byte budget (`truncated`). Needs `file:read`.
+		 */
+		get: operations['listVolumeFiles'];
+		put?: never;
+		post?: never;
+		/**
+		 * Delete a file or directory (recursively) in a volume
+		 * @description Needs `file:write`. Only volumes support deleting; containers answer 409 `unsupported`.
+		 */
+		delete: operations['deleteVolumeFile'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/volumes/{volumeName}/files/stat': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				volumeName: components['parameters']['VolumeName'];
+			};
+			cookie?: never;
+		};
+		/** Describe a file system object in a volume (symlinks are not followed) */
+		get: operations['statVolumeFile'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/volumes/{volumeName}/files/content': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				volumeName: components['parameters']['VolumeName'];
+			};
+			cookie?: never;
+		};
+		/**
+		 * Read a regular file in a volume for the editor (at most 1 MiB)
+		 * @description Text (valid UTF-8 without NUL bytes) is returned as is with `encoding: utf-8`, anything else
+		 *     base64-encoded with `binary: true`. Bigger files answer 422 `too_large`; use the download.
+		 */
+		get: operations['readVolumeFile'];
+		/**
+		 * Create or replace a regular file in a volume (at most 5 MiB)
+		 * @description Needs `file:write`. The parent directory must exist. A replaced file keeps its owner and, without
+		 *     `mode`, its permissions. Writing through symlinks is refused (`symlink`). Audited without content.
+		 */
+		put: operations['writeVolumeFile'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/volumes/{volumeName}/files/mkdir': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				volumeName: components['parameters']['VolumeName'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Create a directory in a volume (not its parents) */
+		post: operations['createVolumeDirectory'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/volumes/{volumeName}/files/rename': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				volumeName: components['parameters']['VolumeName'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Rename or move a file or directory in a volume
+		 * @description Needs `file:write`. Only volumes support renaming; containers answer 409 `unsupported`. The target
+		 *     must not exist.
+		 */
+		post: operations['renameVolumeFile'];
+		delete?: never;
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -3102,6 +3349,83 @@ export interface components {
 			disabled?: boolean;
 		};
 		/** @enum {string} */
+		FileEntryType: 'file' | 'dir' | 'symlink' | 'other';
+		FileEntry: {
+			name: string;
+			/** @description Full path; for volumes relative to the volume root */
+			path: string;
+			type: components['schemas']['FileEntryType'];
+			/** Format: int64 */
+			size: number;
+			/**
+			 * @description Permissions like `ls -l`, e.g. `-rw-r--r--` (`d?????????` for a directory known only from its children)
+			 * @example -rw-r--r--
+			 */
+			mode: string;
+			/** Format: date-time */
+			modTime: string;
+			/** @description Target of a symlink */
+			linkTarget?: string;
+		};
+		FileLimits: {
+			/**
+			 * Format: int64
+			 * @description Largest file the content endpoint returns
+			 */
+			maxEditBytes: number;
+			/**
+			 * Format: int64
+			 * @description Largest content accepted by PUT …/files/content
+			 */
+			maxWriteBytes: number;
+			/**
+			 * Format: int64
+			 * @description Largest upload (`CON10ER_FILES_MAX_UPLOAD`)
+			 */
+			maxUploadBytes: number;
+		};
+		FileListing: {
+			path: string;
+			entries: components['schemas']['FileEntry'][];
+			/** @description The entry limit or the byte budget stopped the listing early */
+			truncated: boolean;
+			/** @description The server forbids all changes (`CON10ER_FILES_READ_ONLY`) */
+			readOnly: boolean;
+			/** @description Delete and rename work for this target (volumes only) */
+			deleteRenameSupported: boolean;
+			limits: components['schemas']['FileLimits'];
+		};
+		FileContent: {
+			path: string;
+			/** Format: int64 */
+			size: number;
+			mode: string;
+			/** Format: date-time */
+			modTime: string;
+			/** @description Not valid UTF-8 text or contains NUL bytes */
+			binary: boolean;
+			encoding: components['schemas']['FileEncoding'];
+			content: string;
+		};
+		/** @enum {string} */
+		FileEncoding: 'utf-8' | 'base64';
+		FileWriteRequest: {
+			path: string;
+			content: string;
+			encoding?: components['schemas']['FileEncoding'];
+			/** @description Octal permissions such as `0644`; omitted keeps those of a replaced file (new files 0644) */
+			mode?: string;
+		};
+		FileMkdirRequest: {
+			path: string;
+			/** @description Octal permissions, default 0755 */
+			mode?: string;
+		};
+		FileRenameRequest: {
+			from: string;
+			to: string;
+		};
+		/** @enum {string} */
 		JobStatus: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
 		JobTypeInfo: {
 			/** @example scan */
@@ -3184,7 +3508,7 @@ export interface components {
 			 *     - `system_prune`: `{"images":true,"allImages":false,"networks":true,"volumes":false,"containers":true}`
 			 *     - `git_sync`: `{"stackId":"…","deploy":false,"force":false}` (`deploy` also needs `stack:deploy`)
 			 *     - `stack_update`: `{"stackId":"…","force":false}` – pull and redeploy when an image update is available (`force`: always)
-			 *     - `container_exec`: `{"container":"name or ID","cmd":["sh","-c","…"],"user":"","workdir":"","env":["K=V"],"timeoutSeconds":300}`
+			 *     - `container_exec`: `{"container":"name or ID","cmd":["sh","-c","…"],"user":"","workdir":"","timeoutSeconds":300}`
 			 */
 			target?: {
 				[key: string]: unknown;
@@ -3698,7 +4022,10 @@ export interface components {
 		GroupId: string;
 		StackId: string;
 		GitCredentialId: string;
+		VolumeName: string;
 		JobId: string;
+		/** @description Absolute path (for volumes relative to the volume root) */
+		FilePath: string;
 		ScheduleId: string;
 		ScanId: string;
 		ChannelId: string;
@@ -4738,6 +5065,196 @@ export interface operations {
 			};
 		};
 	};
+	listContainerFiles: {
+		parameters: {
+			query?: {
+				path?: string;
+				limit?: number;
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Container ID or name */
+				containerId: components['parameters']['ContainerId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Listing */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FileListing'];
+				};
+			};
+		};
+	};
+	deleteContainerFile: {
+		parameters: {
+			query: {
+				/** @description Absolute path (for volumes relative to the volume root) */
+				path: components['parameters']['FilePath'];
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Container ID or name */
+				containerId: components['parameters']['ContainerId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	statContainerFile: {
+		parameters: {
+			query: {
+				/** @description Absolute path (for volumes relative to the volume root) */
+				path: components['parameters']['FilePath'];
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Container ID or name */
+				containerId: components['parameters']['ContainerId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Entry */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FileEntry'];
+				};
+			};
+		};
+	};
+	readContainerFile: {
+		parameters: {
+			query: {
+				/** @description Absolute path (for volumes relative to the volume root) */
+				path: components['parameters']['FilePath'];
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Container ID or name */
+				containerId: components['parameters']['ContainerId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Content */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FileContent'];
+				};
+			};
+		};
+	};
+	writeContainerFile: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Container ID or name */
+				containerId: components['parameters']['ContainerId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['FileWriteRequest'];
+			};
+		};
+		responses: {
+			/** @description Written */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FileEntry'];
+				};
+			};
+		};
+	};
+	createContainerDirectory: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Container ID or name */
+				containerId: components['parameters']['ContainerId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['FileMkdirRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FileEntry'];
+				};
+			};
+		};
+	};
+	renameContainerFile: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Container ID or name */
+				containerId: components['parameters']['ContainerId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['FileRenameRequest'];
+			};
+		};
+		responses: {
+			/** @description Renamed */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FileEntry'];
+				};
+			};
+		};
+	};
 	listStacks: {
 		parameters: {
 			query?: never;
@@ -5552,6 +6069,189 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+		};
+	};
+	listVolumeFiles: {
+		parameters: {
+			query?: {
+				path?: string;
+				limit?: number;
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				volumeName: components['parameters']['VolumeName'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Listing */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FileListing'];
+				};
+			};
+		};
+	};
+	deleteVolumeFile: {
+		parameters: {
+			query: {
+				/** @description Absolute path (for volumes relative to the volume root) */
+				path: components['parameters']['FilePath'];
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				volumeName: components['parameters']['VolumeName'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	statVolumeFile: {
+		parameters: {
+			query: {
+				/** @description Absolute path (for volumes relative to the volume root) */
+				path: components['parameters']['FilePath'];
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				volumeName: components['parameters']['VolumeName'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Entry */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FileEntry'];
+				};
+			};
+		};
+	};
+	readVolumeFile: {
+		parameters: {
+			query: {
+				/** @description Absolute path (for volumes relative to the volume root) */
+				path: components['parameters']['FilePath'];
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				volumeName: components['parameters']['VolumeName'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Content */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FileContent'];
+				};
+			};
+		};
+	};
+	writeVolumeFile: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				volumeName: components['parameters']['VolumeName'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['FileWriteRequest'];
+			};
+		};
+		responses: {
+			/** @description Written */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FileEntry'];
+				};
+			};
+		};
+	};
+	createVolumeDirectory: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				volumeName: components['parameters']['VolumeName'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['FileMkdirRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FileEntry'];
+				};
+			};
+		};
+	};
+	renameVolumeFile: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				volumeName: components['parameters']['VolumeName'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['FileRenameRequest'];
+			};
+		};
+		responses: {
+			/** @description Renamed */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FileEntry'];
+				};
 			};
 		};
 	};

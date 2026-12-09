@@ -123,6 +123,36 @@ func TestGitOptions(t *testing.T) {
 	}
 }
 
+func TestFilesSettings(t *testing.T) {
+	c, err := loadServer(env(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.FilesReadOnly || c.FilesMaxUpload != 512<<20 || c.FilesHelperImage != "busybox:1.37" {
+		t.Fatalf("file defaults: %v %d %q", c.FilesReadOnly, c.FilesMaxUpload, c.FilesHelperImage)
+	}
+	c, err = loadServer(env(map[string]string{"CON10ER_FILES_READ_ONLY": "true", "CON10ER_FILES_MAX_UPLOAD": "2 GiB"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.FilesReadOnly || c.FilesMaxUpload != 2<<30 {
+		t.Fatalf("file overrides: %v %d", c.FilesReadOnly, c.FilesMaxUpload)
+	}
+	if _, err := loadServer(env(map[string]string{"CON10ER_FILES_MAX_UPLOAD": "lots"})); err == nil {
+		t.Fatal("invalid upload size accepted")
+	}
+	for in, want := range map[string]int64{"1048576": 1 << 20, "64k": 64 << 10, "512MiB": 512 << 20, "1 MB": 1 << 20} {
+		if got, err := ParseBytes(in); err != nil || got != want {
+			t.Errorf("ParseBytes(%q) = %d, %v", in, got, err)
+		}
+	}
+	for _, in := range []string{"", "MiB", "-1", "1TiB", "1.5MiB"} {
+		if _, err := ParseBytes(in); err == nil {
+			t.Errorf("ParseBytes(%q) accepted", in)
+		}
+	}
+}
+
 func TestJobOptions(t *testing.T) {
 	c, err := loadServer(env(nil))
 	if err != nil || !c.Jobs || c.JobWorkers != 4 || c.JobRetentionDays != 30 || c.ScanRetentionDays != 90 || c.Scanner != "grype" ||
