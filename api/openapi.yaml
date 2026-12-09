@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CON10ER API
-  version: 0.9.0
+  version: 0.11.0
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
 
@@ -42,6 +42,19 @@ info:
     stack or no webhook secret, 409 replayed delivery, 413 body too large, 429 rate limit.
     Pushes to other branches/tags than the configured ref are ignored. Accepted deliveries
     sync the draft and, with `autoDeploy`, deploy it in the background.
+
+    The KI-Assistent speaks MCP (Model Context Protocol, Streamable HTTP, protocol versions
+    2025-03-26, 2025-06-18 and 2025-11-25) outside this description at `POST /mcp`: JSON-RPC 2.0
+    with `initialize`, `ping`, `tools/list`, `tools/call` and notifications; answers are plain
+    JSON (no SSE stream, no session id; `GET`/`DELETE` answer 405). Only API tokens of service
+    accounts are accepted (`Authorization: Bearer c10t_…`; 401 without/invalid, 403 for personal
+    tokens or cross-origin browser requests), with the account's permissions. 503 while the kill
+    switch is off (`PUT /assistant/enabled`), 429 above `CON10ER_MCP_RATE_LIMIT` requests per
+    minute and token. The tools are those of `GET /assistant/tools`: read tools answer directly;
+    change and critical tools only create an approval request (`/approvals`) that people decide.
+    Tool output never contains secret values (known values are replaced by `[REDACTED]`).
+    While the kill switch is off, API tokens of service accounts with the assistant role are
+    refused everywhere (503 `assistant_disabled`).
 
     Live log streaming is a WebSocket endpoint outside this description:
     `GET /api/v1/environments/{envId}/containers/{containerId}/logs/stream?tail=200&timestamps=true`
@@ -94,6 +107,10 @@ tags:
     description: Notification channels and routing rules
   - name: backups
     description: Backups with restic (targets, policies, snapshots, restore)
+  - name: approvals
+    description: Approval requests (plans of tool calls, four-eyes, expiry)
+  - name: assistant
+    description: KI-Assistent (tool catalog, kill switch, settings, built-in chat)
 security:
   - sessionCookie: []
   - bearerToken: []
@@ -3133,6 +3150,311 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Job"
+  /approvals:
+    get:
+      operationId: listApprovals
+      tags: [approvals]
+      summary: Approval requests the caller made or may decide (newest first)
+      parameters:
+        - name: status
+          in: query
+          description: Only requests with this status; `open` means pending or approved (running)
+          schema:
+            type: string
+            enum: [open, pending, approved, rejected, expired, executed, failed, cancelled]
+        - name: mine
+          in: query
+          description: Only the caller's own requests
+          schema:
+            type: boolean
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+      responses:
+        "200":
+          description: Requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApprovalRequest"
+    post:
+      operationId: createApproval
+      tags: [approvals]
+      summary: Propose a plan of tool calls for approval
+      description: |
+        Every step names a tool of the catalog (`GET /assistant/tools`) of category `change` or
+        `critical`. The caller must hold the permissions of every step; the steps are executed
+        by the server with the caller's permissions once enough people approved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateApprovalRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalRequest"
+  /approvals/summary:
+    get:
+      operationId: getApprovalSummary
+      tags: [approvals]
+      summary: Counters for the notification bell and the state of the kill switch
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalSummary"
+  /approvals/{approvalId}:
+    get:
+      operationId: getApproval
+      tags: [approvals]
+      summary: One approval request with plan, decisions and results
+      parameters:
+        - $ref: "#/components/parameters/ApprovalId"
+      responses:
+        "200":
+          description: Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalRequest"
+  /approvals/{approvalId}/approve:
+    post:
+      operationId: approveApproval
+      tags: [approvals]
+      summary: Approve a pending request (session only; never the requester, never a service account)
+      description: |
+        Needs `approval:decide` and the permissions of every step for the step's environment.
+        Errors: `own_request`, `already_decided`, `not_pending`, `expired`, `session_required`,
+        `forbidden`. With enough approvals (1, or 2 distinct people for four-eyes) the plan is
+        executed right away.
+      parameters:
+        - $ref: "#/components/parameters/ApprovalId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalDecisionRequest"
+      responses:
+        "200":
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalRequest"
+  /approvals/{approvalId}/reject:
+    post:
+      operationId: rejectApproval
+      tags: [approvals]
+      summary: Reject a pending request (same rules as approve; one rejection ends the request)
+      parameters:
+        - $ref: "#/components/parameters/ApprovalId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalDecisionRequest"
+      responses:
+        "200":
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalRequest"
+  /approvals/{approvalId}/cancel:
+    post:
+      operationId: cancelApproval
+      tags: [approvals]
+      summary: Withdraw an own pending request (or any, with `assistant:manage`)
+      parameters:
+        - $ref: "#/components/parameters/ApprovalId"
+      responses:
+        "200":
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalRequest"
+  /assistant/tools:
+    get:
+      operationId: listAssistantTools
+      tags: [assistant]
+      summary: The tool catalog shared by the MCP server and the built-in chat
+      responses:
+        "200":
+          description: Tools
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AssistantTool"
+  /assistant/status:
+    get:
+      operationId: getAssistantStatus
+      tags: [assistant]
+      summary: Whether the assistant is switched on and the chat is set up
+      responses:
+        "200":
+          description: Status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantStatus"
+  /assistant/enabled:
+    put:
+      operationId: setAssistantEnabled
+      tags: [assistant]
+      summary: Kill switch (needs `settings:manage`)
+      description: |
+        Switching off blocks `/mcp`, the chat and API requests of service accounts with the role
+        `assistant`, cancels their pending approval requests and stops running plans of the
+        assistant before their next step.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled:
+                  type: boolean
+      responses:
+        "200":
+          description: New status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantStatus"
+  /assistant/settings:
+    get:
+      operationId: getAssistantSettings
+      tags: [assistant]
+      summary: Settings of the assistant (needs `assistant:manage`; the API key is never returned)
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantSettings"
+    put:
+      operationId: updateAssistantSettings
+      tags: [assistant]
+      summary: Change the settings of the assistant (needs `assistant:manage`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantSettingsUpdate"
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantSettings"
+  /assistant/conversations:
+    get:
+      operationId: listConversations
+      tags: [assistant]
+      summary: The caller's chat conversations (needs `assistant:use`)
+      responses:
+        "200":
+          description: Conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+    post:
+      operationId: createConversation
+      tags: [assistant]
+      summary: Start a conversation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 200
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+  /assistant/conversations/{conversationId}:
+    get:
+      operationId: getConversation
+      tags: [assistant]
+      summary: A conversation with all messages
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+      responses:
+        "200":
+          description: Conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationDetail"
+    delete:
+      operationId: deleteConversation
+      tags: [assistant]
+      summary: Delete a conversation
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+      responses:
+        "204":
+          description: Deleted
+  /assistant/conversations/{conversationId}/messages:
+    post:
+      operationId: sendChatMessage
+      tags: [assistant]
+      summary: Send a message and wait for the assistant's answer (tool calls included)
+      description: |
+        Session only. Errors: `assistant_disabled` (kill switch), `assistant_not_configured` (no
+        provider key), `busy` (a turn of this conversation is still running), `provider_error`.
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 20000
+      responses:
+        "200":
+          description: The new messages (the user's and the assistant's)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
 components:
   securitySchemes:
     sessionCookie:
@@ -3144,6 +3466,18 @@ components:
       scheme: bearer
       description: API token (`c10t_…`) of a user or service account
   parameters:
+    ApprovalId:
+      name: approvalId
+      in: path
+      required: true
+      schema:
+        type: string
+    ConversationId:
+      name: conversationId
+      in: path
+      required: true
+      schema:
+        type: string
     RepositoryId:
       name: repositoryId
       in: path
@@ -4570,8 +4904,8 @@ components:
           format: date-time
         actorType:
           type: string
-          enum: [user, system, anonymous, token, service, webhook]
-          description: "token: a user acting with an API token; service: a service account; webhook: a Git webhook delivery"
+          enum: [user, system, anonymous, token, service, webhook, assistant]
+          description: "token: a user acting with an API token; service: a service account; webhook: a Git webhook delivery; assistant: the KI-Assistent (MCP, chat) acting for a service account or user"
         actorId:
           type: string
         actorName:
@@ -5057,7 +5391,7 @@ components:
           description: User name, or `scheduler`/`system` for automatic jobs
         actorType:
           type: string
-          description: user, token, service or system
+          description: user, token, service, assistant or system
         scheduleId:
           type: string
         cancelRequested:
@@ -5998,3 +6332,328 @@ components:
           description: Only restore these paths (relative to sourcePath, e.g. `/conf/app.ini`)
           items:
             type: string
+    ApprovalStatus:
+      type: string
+      enum: [pending, approved, rejected, expired, executed, failed, cancelled]
+      description: "`approved`: enough approvals, the plan is being executed"
+    ApprovalLevel:
+      type: string
+      enum: [change, critical]
+    ToolCategory:
+      type: string
+      enum: [read, change, critical]
+      description: "`read` runs directly; `change` and `critical` only through an approved plan"
+    PlanStepInput:
+      type: object
+      required: [tool]
+      properties:
+        tool:
+          type: string
+          example: container_restart
+        arguments:
+          type: object
+          additionalProperties: true
+    CreateApprovalRequest:
+      type: object
+      required: [title, steps]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        reason:
+          type: string
+          maxLength: 4000
+        steps:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/PlanStepInput"
+    PlanStep:
+      type: object
+      required: [tool, summary, category, permissions, arguments, status]
+      properties:
+        tool:
+          type: string
+        summary:
+          type: string
+          description: What the step does, written by the server (not by the requester)
+        category:
+          $ref: "#/components/schemas/ToolCategory"
+        permissions:
+          type: array
+          items:
+            type: string
+        environmentId:
+          type: string
+        environmentName:
+          type: string
+        arguments:
+          type: object
+          additionalProperties: true
+        diff:
+          type: string
+          description: Unified diff for stack changes (secret values filtered)
+        status:
+          type: string
+          enum: [pending, running, succeeded, failed, skipped]
+        result:
+          description: Result of the step (JSON, secret values filtered)
+        error:
+          type: string
+    ApprovalDecision:
+      type: object
+      required: [username, decision, at]
+      properties:
+        username:
+          type: string
+        decision:
+          type: string
+          enum: [approve, reject]
+        comment:
+          type: string
+        at:
+          type: string
+          format: date-time
+    ApprovalDecisionRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          maxLength: 2000
+    ApprovalRequest:
+      type: object
+      required: [id, title, reason, status, level, requiredApprovals, approvalCount, requestedBy, actorKind, connection,
+        createdAt, expiresAt, steps, decisions, canDecide, canCancel]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        reason:
+          type: string
+        status:
+          $ref: "#/components/schemas/ApprovalStatus"
+        level:
+          $ref: "#/components/schemas/ApprovalLevel"
+        requiredApprovals:
+          type: integer
+          description: 1, or 2 distinct people (four-eyes)
+        approvalCount:
+          type: integer
+        requestedBy:
+          type: string
+        actorKind:
+          type: string
+          enum: [user, service, assistant]
+        connection:
+          type: string
+          enum: [api, mcp, chat]
+        conversationId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: string
+          format: date-time
+        executedAt:
+          type: string
+          format: date-time
+        error:
+          type: string
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlanStep"
+        decisions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApprovalDecision"
+        canDecide:
+          type: boolean
+          description: Whether the caller may approve or reject now
+        cannotDecideReason:
+          type: string
+          description: "Why not: own_request, already_decided, session_required, service_account, forbidden, not_pending"
+        canCancel:
+          type: boolean
+    ApprovalSummary:
+      type: object
+      required: [pendingForMe, myPending, assistantEnabled]
+      properties:
+        pendingForMe:
+          type: integer
+          description: Pending requests the caller may decide
+        myPending:
+          type: integer
+          description: The caller's own pending requests
+        assistantEnabled:
+          type: boolean
+    AssistantTool:
+      type: object
+      required: [name, title, description, category, permission, inputSchema, available]
+      properties:
+        name:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          $ref: "#/components/schemas/ToolCategory"
+        permission:
+          type: string
+        inputSchema:
+          type: object
+          additionalProperties: true
+        available:
+          type: boolean
+          description: Whether the caller holds the permission globally or for at least one environment
+    AssistantStatus:
+      type: object
+      required: [enabled, chatConfigured, mcpUrl]
+      properties:
+        enabled:
+          type: boolean
+          description: false while the kill switch is active
+        chatConfigured:
+          type: boolean
+          description: A model provider with API key is set up
+        mcpUrl:
+          type: string
+          description: Endpoint for MCP clients (Streamable HTTP)
+        model:
+          type: string
+        changedAt:
+          type: string
+          format: date-time
+        changedBy:
+          type: string
+    LevelMode:
+      type: string
+      enum: [approval, four_eyes]
+      description: "approval: one person; four_eyes: two distinct people"
+    AssistantSettings:
+      type: object
+      required: [enabled, levels, expiryMinutes, providerUrl, model, apiKeySet]
+      properties:
+        enabled:
+          type: boolean
+        levels:
+          $ref: "#/components/schemas/AssistantLevels"
+        expiryMinutes:
+          type: integer
+        providerUrl:
+          type: string
+          description: Base URL of an Anthropic-compatible Messages API
+        model:
+          type: string
+        apiKeySet:
+          type: boolean
+    AssistantLevels:
+      type: object
+      required: [change, critical]
+      properties:
+        change:
+          $ref: "#/components/schemas/LevelMode"
+        critical:
+          $ref: "#/components/schemas/LevelMode"
+    AssistantSettingsUpdate:
+      type: object
+      properties:
+        levels:
+          $ref: "#/components/schemas/AssistantLevels"
+        expiryMinutes:
+          type: integer
+          minimum: 5
+          maximum: 1440
+        providerUrl:
+          type: string
+        model:
+          type: string
+          maxLength: 200
+        apiKey:
+          type: string
+          description: Write-only; omitted or empty keeps the stored key
+        clearApiKey:
+          type: boolean
+    Conversation:
+      type: object
+      required: [id, title, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ConversationDetail:
+      type: object
+      required: [id, title, createdAt, updatedAt, messages, busy]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        busy:
+          type: boolean
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+    ChatMessage:
+      type: object
+      required: [seq, role, createdAt, blocks]
+      properties:
+        seq:
+          type: integer
+          format: int64
+        role:
+          type: string
+          enum: [user, assistant]
+        createdAt:
+          type: string
+          format: date-time
+        blocks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatBlock"
+    ChatBlock:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [text, tool_use, tool_result, other]
+        text:
+          type: string
+        toolUseId:
+          type: string
+        toolName:
+          type: string
+        input:
+          type: object
+          additionalProperties: true
+        output:
+          type: string
+          description: Tool output as given to the model (secret values filtered)
+        isError:
+          type: boolean
+        approvalId:
+          type: string
+          description: Set when the tool call created an approval request

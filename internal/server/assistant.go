@@ -1,0 +1,363 @@
+package server
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/callmetechie/con10er/internal/api"
+	"github.com/callmetechie/con10er/internal/assistant"
+	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/netguard"
+	"github.com/callmetechie/con10er/internal/store"
+)
+
+// Setting keys of the assistant.
+const (
+	settingAssistantEnabled = "assistant.enabled"      // "true"/"false" (kill switch)
+	settingAssistantChanged = "assistant.enabled_by"   // JSON {by, at} of the last switch
+	settingAssistantConfig  = "assistant.config"       // JSON assistantConfig
+	settingAssistantKey     = "assistant.provider_key" // base64 of the sealed API key
+	assistantKeyAAD         = "assistant/provider-key"
+)
+
+// Tool categories.
+const (
+	catRead     = "read"
+	catChange   = "change"
+	catCritical = "critical"
+)
+
+// Level modes.
+const (
+	modeApproval = "approval"
+	modeFourEyes = "four_eyes"
+)
+
+// Connections through which a request reaches the server.
+const (
+	connAPI  = "api"
+	connMCP  = "mcp"
+	connChat = "chat"
+)
+
+// assistantCtx marks work done by or for the assistant. It ends up in the
+// audit log (actor type assistant, connection, conversation, plan).
+type assistantCtx struct {
+	Assistant    bool // the actor is the assistant (MCP, chat, service account with role assistant)
+	Connection   string
+	Conversation string
+	ApprovalID   string
+	Approvers    []string
+}
+
+const ctxAssistant ctxKey = 100
+
+func withAssistant(ctx context.Context, a assistantCtx) context.Context {
+	return context.WithValue(ctx, ctxAssistant, a)
+}
+
+func assistantFrom(ctx context.Context) (assistantCtx, bool) {
+	a, ok := ctx.Value(ctxAssistant).(assistantCtx)
+	return a, ok
+}
+
+// assistantConfig is the stored configuration of the assistant.
+type assistantConfig struct {
+	Levels        map[string]string `json:"levels"`
+	ExpiryMinutes int               `json:"expiryMinutes"`
+	ProviderURL   string            `json:"providerUrl"`
+	Model         string            `json:"model"`
+}
+
+func defaultAssistantConfig() assistantConfig {
+	return assistantConfig{Levels: map[string]string{catChange: modeApproval, catCritical: modeFourEyes}, ExpiryMinutes: 30,
+		ProviderURL: assistant.DefaultBaseURL, Model: assistant.DefaultModel}
+}
+
+// assistantState serialises changes of the assistant settings.
+type assistantState struct {
+	mu   sync.Mutex
+	busy map[string]bool // conversations with a running turn
+	// limiters of MCP tokens
+	limMu    sync.Mutex
+	limiters map[string]*tokenLimiter
+}
+
+func (h *handlers) assistantConfig(ctx context.Context) (assistantConfig, error) {
+	c := defaultAssistantConfig()
+	if h.opts.Store == nil {
+		return c, nil
+	}
+	v, ok, err := h.opts.Store.GetSetting(ctx, settingAssistantConfig)
+	if err != nil || !ok {
+		return c, err
+	}
+	if err := json.Unmarshal([]byte(v), &c); err != nil {
+		return defaultAssistantConfig(), nil
+	}
+	def := defaultAssistantConfig()
+	for k, m := range def.Levels {
+		if c.Levels[k] != modeApproval && c.Levels[k] != modeFourEyes {
+			if c.Levels == nil {
+				c.Levels = map[string]string{}
+			}
+			c.Levels[k] = m
+		}
+	}
+	if c.ExpiryMinutes < 5 || c.ExpiryMinutes > 1440 {
+		c.ExpiryMinutes = def.ExpiryMinutes
+	}
+	if c.Model == "" {
+		c.Model = def.Model
+	}
+	return c, nil
+}
+
+// assistantEnabled reports whether the kill switch is off (default: on,
+// i.e. the assistant may work).
+func (h *handlers) assistantEnabled(ctx context.Context) bool {
+	if h.opts.Store == nil {
+		return false
+	}
+	v, ok, err := h.opts.Store.GetSetting(ctx, settingAssistantEnabled)
+	if err != nil {
+		h.log.ErrorContext(ctx, "read assistant switch", "error", err)
+		return false // fail closed
+	}
+	if !ok {
+		return true
+	}
+	b, _ := strconv.ParseBool(v)
+	return b
+}
+
+// providerKey returns the decrypted API key of the model provider.
+func (h *handlers) providerKey(ctx context.Context) (string, error) {
+	v, ok, err := h.opts.Store.GetSetting(ctx, settingAssistantKey)
+	if err != nil || !ok || v == "" {
+		return "", err
+	}
+	if h.opts.Secrets == nil {
+		return "", errSecretsMissing
+	}
+	sealed, err := base64.StdEncoding.DecodeString(v)
+	if err != nil {
+		return "", err
+	}
+	b, err := h.opts.Secrets.Open(sealed, assistantKeyAAD)
+	if err != nil {
+		return "", errors.New("API key of the model provider cannot be decrypted (wrong CON10ER_SECRET_KEY?)")
+	}
+	return string(b), nil
+}
+
+// isAssistantAccount reports whether u is a service account bound to the
+// assistant role (globally or by a binding). The kill switch blocks them.
+func (h *handlers) isAssistantAccount(ctx context.Context, u store.User) bool {
+	if u.Kind != store.UserKindService {
+		return false
+	}
+	if u.Role == auth.RoleAssistant {
+		return true
+	}
+	bs, err := h.opts.Store.BindingsForUser(ctx, u.ID)
+	if err != nil {
+		return true // fail closed
+	}
+	for _, b := range bs {
+		if b.Role == auth.RoleAssistant {
+			return true
+		}
+	}
+	return false
+}
+
+var errAssistantDisabled = errStatus(http.StatusServiceUnavailable, "assistant_disabled",
+	"Der KI-Assistent ist per Not-Aus abgeschaltet")
+
+func (h *handlers) mcpURL(ctx context.Context) string {
+	return strings.TrimRight(h.publicURL(ctx), "/") + "/mcp"
+}
+
+func (h *handlers) assistantStatus(ctx context.Context) (api.AssistantStatus, error) {
+	cfg, err := h.assistantConfig(ctx)
+	if err != nil {
+		return api.AssistantStatus{}, err
+	}
+	key, _, _ := h.opts.Store.GetSetting(ctx, settingAssistantKey)
+	st := api.AssistantStatus{Enabled: h.assistantEnabled(ctx), ChatConfigured: key != "", McpUrl: h.mcpURL(ctx),
+		Model: ptr(cfg.Model)}
+	if v, ok, _ := h.opts.Store.GetSetting(ctx, settingAssistantChanged); ok {
+		var c struct {
+			By string    `json:"by"`
+			At time.Time `json:"at"`
+		}
+		if json.Unmarshal([]byte(v), &c) == nil {
+			st.ChangedBy, st.ChangedAt = nonEmpty(c.By), &c.At
+		}
+	}
+	return st, nil
+}
+
+func (h *handlers) GetAssistantStatus(ctx context.Context, _ api.GetAssistantStatusRequestObject) (api.GetAssistantStatusResponseObject, error) {
+	if _, err := require(ctx, ""); err != nil {
+		return nil, err
+	}
+	st, err := h.assistantStatus(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return api.GetAssistantStatus200JSONResponse(st), nil
+}
+
+func (h *handlers) SetAssistantEnabled(ctx context.Context, req api.SetAssistantEnabledRequestObject) (api.SetAssistantEnabledResponseObject, error) {
+	p, err := require(ctx, auth.PermSettingsManage)
+	if err != nil {
+		return nil, err
+	}
+	h.assistant.mu.Lock()
+	defer h.assistant.mu.Unlock()
+	was := h.assistantEnabled(ctx)
+	if err := h.opts.Store.SetSetting(ctx, settingAssistantEnabled, strconv.FormatBool(req.Body.Enabled)); err != nil {
+		return nil, err
+	}
+	b, _ := json.Marshal(map[string]any{"by": p.User.Username, "at": time.Now().UTC()})
+	if err := h.opts.Store.SetSetting(ctx, settingAssistantChanged, string(b)); err != nil {
+		return nil, err
+	}
+	action := "assistant.enable"
+	if !req.Body.Enabled {
+		action = "assistant.disable"
+	}
+	details := map[string]any{"previous": was}
+	if !req.Body.Enabled {
+		details["cancelledApprovals"] = h.cancelAssistantApprovals(ctx)
+	}
+	h.audit(ctx, auditEntry{Action: action, ResourceType: "settings", ResourceID: "assistant", ResourceName: "KI-Assistent",
+		Outcome: outcomeSuccess, Details: details})
+	st, err := h.assistantStatus(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return api.SetAssistantEnabled200JSONResponse(st), nil
+}
+
+func (h *handlers) toAPIAssistantSettings(ctx context.Context) (api.AssistantSettings, error) {
+	cfg, err := h.assistantConfig(ctx)
+	if err != nil {
+		return api.AssistantSettings{}, err
+	}
+	key, _, err := h.opts.Store.GetSetting(ctx, settingAssistantKey)
+	if err != nil {
+		return api.AssistantSettings{}, err
+	}
+	return api.AssistantSettings{Enabled: h.assistantEnabled(ctx), ExpiryMinutes: cfg.ExpiryMinutes, ProviderUrl: cfg.ProviderURL,
+		Model: cfg.Model, ApiKeySet: key != "", Levels: api.AssistantLevels{
+			Change: api.LevelMode(cfg.Levels[catChange]), Critical: api.LevelMode(cfg.Levels[catCritical])}}, nil
+}
+
+func (h *handlers) GetAssistantSettings(ctx context.Context, _ api.GetAssistantSettingsRequestObject) (api.GetAssistantSettingsResponseObject, error) {
+	if _, err := require(ctx, auth.PermAssistantManage); err != nil {
+		return nil, err
+	}
+	s, err := h.toAPIAssistantSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return api.GetAssistantSettings200JSONResponse(s), nil
+}
+
+func validLevel(m api.LevelMode) bool {
+	return m == api.LevelModeApproval || m == api.LevelModeFourEyes
+}
+
+func (h *handlers) UpdateAssistantSettings(ctx context.Context, req api.UpdateAssistantSettingsRequestObject) (api.UpdateAssistantSettingsResponseObject, error) {
+	if _, err := require(ctx, auth.PermAssistantManage); err != nil {
+		return nil, err
+	}
+	h.assistant.mu.Lock()
+	defer h.assistant.mu.Unlock()
+	cfg, err := h.assistantConfig(ctx)
+	if err != nil {
+		return nil, err
+	}
+	b := req.Body
+	changed := []string{}
+	if b.Levels != nil {
+		if !validLevel(b.Levels.Change) || !validLevel(b.Levels.Critical) {
+			return nil, badRequest("Stufe: approval oder four_eyes")
+		}
+		cfg.Levels = map[string]string{catChange: string(b.Levels.Change), catCritical: string(b.Levels.Critical)}
+		changed = append(changed, "levels")
+	}
+	if b.ExpiryMinutes != nil {
+		if *b.ExpiryMinutes < 5 || *b.ExpiryMinutes > 1440 {
+			return nil, badRequest("Ablaufzeit: 5 bis 1440 Minuten")
+		}
+		cfg.ExpiryMinutes = *b.ExpiryMinutes
+		changed = append(changed, "expiryMinutes")
+	}
+	if b.ProviderUrl != nil {
+		u := strings.TrimRight(strings.TrimSpace(*b.ProviderUrl), "/")
+		if u == "" {
+			u = assistant.DefaultBaseURL
+		}
+		if _, err := netguard.ValidateURL(u); err != nil {
+			return nil, badRequest("Anbieter-URL: " + err.Error())
+		}
+		cfg.ProviderURL = u
+		changed = append(changed, "providerUrl")
+	}
+	if b.Model != nil {
+		m := strings.TrimSpace(*b.Model)
+		if m == "" {
+			m = assistant.DefaultModel
+		}
+		cfg.Model = m
+		changed = append(changed, "model")
+	}
+	data, _ := json.Marshal(cfg)
+	if err := h.opts.Store.SetSetting(ctx, settingAssistantConfig, string(data)); err != nil {
+		return nil, err
+	}
+	switch {
+	case deref(b.ClearApiKey):
+		if err := h.opts.Store.SetSetting(ctx, settingAssistantKey, ""); err != nil {
+			return nil, err
+		}
+		changed = append(changed, "apiKey(cleared)")
+	case strings.TrimSpace(deref(b.ApiKey)) != "":
+		if h.opts.Secrets == nil {
+			return nil, errSecretsMissing
+		}
+		sealed := h.opts.Secrets.Seal([]byte(strings.TrimSpace(*b.ApiKey)), assistantKeyAAD)
+		if err := h.opts.Store.SetSetting(ctx, settingAssistantKey, base64.StdEncoding.EncodeToString(sealed)); err != nil {
+			return nil, err
+		}
+		changed = append(changed, "apiKey")
+		h.invalidateSecretCache()
+	}
+	h.audit(ctx, auditEntry{Action: "assistant.settings.update", ResourceType: "settings", ResourceID: "assistant",
+		ResourceName: "KI-Assistent", Outcome: outcomeSuccess, Details: map[string]any{"changed": changed,
+			"levels": cfg.Levels, "expiryMinutes": cfg.ExpiryMinutes, "providerUrl": cfg.ProviderURL, "model": cfg.Model}})
+	s, err := h.toAPIAssistantSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return api.UpdateAssistantSettings200JSONResponse(s), nil
+}
+
+// providerClient returns the HTTP client for the model provider.
+func (h *handlers) providerClient() *http.Client {
+	if h.opts.AssistantHTTP != nil {
+		return h.opts.AssistantHTTP
+	}
+	return netguard.HTTPClient(h.opts.AssistantPolicy, 3*time.Minute)
+}

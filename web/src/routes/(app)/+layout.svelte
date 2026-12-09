@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import AssistantOffBanner from '#lib/components/AssistantOffBanner.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import Sidebar from '#lib/components/Sidebar.svelte';
 	import StepUpDialog from '#lib/components/StepUpDialog.svelte';
@@ -63,6 +64,7 @@
 					</Notice>
 				</div>
 			{/if}
+			<AssistantOffBanner />
 			{@render children()}
 		</main>
 	</div>

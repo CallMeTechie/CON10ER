@@ -135,6 +135,21 @@ type Options struct {
 	BackupExecutor func(c *client.Client, ex *backup.ContainerExecutor) restic.Executor
 	// BackupHost replaces the Docker operations of backup jobs (tests).
 	BackupHost func(c *client.Client) backup.Host
+
+	// AssistantPolicy limits where the chat model provider may be.
+	AssistantPolicy netguard.Policy
+	// AssistantHTTP replaces the provider HTTP client and AssistantPolicy
+	// (tests).
+	AssistantHTTP *http.Client
+	// MCPRateLimit is the number of MCP requests per minute and token
+	// (default 120).
+	MCPRateLimit int
+	// AssistantRetention deletes chat conversations unused for this long
+	// (0 keeps them).
+	AssistantRetention time.Duration
+	// ApprovalTick is how often expired approval requests are closed
+	// (default 30s).
+	ApprovalTick time.Duration
 }
 
 // New returns the root HTTP handler.
@@ -178,6 +193,9 @@ func newServer(o Options) (*handlers, http.Handler) {
 		go h.cleanupHelpers(h.bg, o.Files.CleanupInterval)
 	}
 	h.notifier = newNotifier(o)
+	h.tools = assistantTools()
+	h.assistant = &assistantState{busy: map[string]bool{}, limiters: map[string]*tokenLimiter{}}
+	h.startApprovals()
 	h.startJobSystem()
 	if o.Hub != nil {
 		o.Hub.SetEventHandler(h.agentEvent)
@@ -189,6 +207,8 @@ func newServer(o Options) (*handlers, http.Handler) {
 	}
 	// Git webhooks authenticate by signature: no session, CSRF or token.
 	r.With(h.requestInfo).Post("/hooks/git/{stackId}", h.gitWebhook)
+	// MCP (Streamable HTTP) authenticates with API tokens of service accounts.
+	r.With(h.requestInfo).HandleFunc("/mcp", h.serveMCP)
 	r.Route("/api/v1", func(ar chi.Router) {
 		ar.Use(h.requestInfo)
 		ar.Use(h.authenticate)
@@ -272,6 +292,13 @@ type handlers struct {
 	scheduler *jobs.Scheduler
 	notifier  *notifier
 	loops     sync.WaitGroup // background loops of the job system
+
+	assistant *assistantState
+	secretsMu sync.Mutex
+	secrets   *secretCache
+
+	approvalMu sync.Mutex // serialises decisions
+	tools      []toolDef
 }
 
 var _ api.StrictServerInterface = (*handlers)(nil)

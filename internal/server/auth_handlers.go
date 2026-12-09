@@ -51,6 +51,10 @@ func (h *handlers) authenticate(next http.Handler) http.Handler {
 				writeError(w, r, http.StatusInternalServerError, "internal", "internal server error")
 				return
 			}
+			if u.Kind == store.UserKindService && !h.assistantEnabled(r.Context()) && h.isAssistantAccount(r.Context(), u) {
+				writeError(w, r, http.StatusServiceUnavailable, "assistant_disabled", "Der KI-Assistent ist per Not-Aus abgeschaltet")
+				return
+			}
 			h.serveAs(w, r, next, &principal{User: u, Token: &tok}, tok.Permissions)
 			return
 		}

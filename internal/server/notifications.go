@@ -57,6 +57,10 @@ var notificationEvents = []eventInfo{
 	{eventAgentDisconnected, "Die Verbindung zu einem Agenten ist abgerissen", sevWarning},
 	{eventBackupSucceeded, "Eine Sicherung (Backup-Richtlinie) ist erfolgreich durchgelaufen", sevInfo},
 	{eventBackupFailed, "Eine Sicherung oder die Prüfung eines Backup-Ziels ist endgültig fehlgeschlagen", sevError},
+	{eventApprovalRequested, "Eine Freigabe-Anfrage (Plan des KI-Assistenten oder eines Kontos) wartet auf Entscheidung", sevWarning},
+	{eventApprovalDecided, "Eine Freigabe-Anfrage wurde freigegeben oder abgelehnt", sevInfo},
+	{eventApprovalExecuted, "Ein freigegebener Plan wurde ausgeführt", sevInfo},
+	{eventApprovalFailed, "Ein freigegebener Plan ist fehlgeschlagen oder wurde abgebrochen", sevError},
 	{eventAuthLockout, "Ein Benutzerkonto wurde wegen zu vieler Fehlversuche vorübergehend gesperrt", sevWarning},
 }
 

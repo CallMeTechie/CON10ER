@@ -61,6 +61,9 @@ const (
 	PermBackupRun          = "backup:run"
 	PermBackupManage       = "backup:manage"
 	PermBackupRestore      = "backup:restore"
+	PermApprovalDecide     = "approval:decide"
+	PermAssistantUse       = "assistant:use"
+	PermAssistantManage    = "assistant:manage"
 )
 
 // Permission scopes.
@@ -121,6 +124,9 @@ var Catalog = []PermissionInfo{
 	{PermUserManage, "Benutzer und Gruppen verwalten", ScopeGlobal},
 	{PermRoleManage, "Rollen und Rollenbindungen verwalten", ScopeGlobal},
 	{PermTokenManage, "Dienstkonten und alle API-Tokens verwalten", ScopeGlobal},
+	{PermApprovalDecide, "Freigabe-Anfragen (Pläne) freigeben oder ablehnen; zusätzlich nötig sind die Rechte jedes Schritts", ScopeEnvironment},
+	{PermAssistantUse, "Den eingebauten KI-Chat benutzen (der Assistent erhält höchstens die Rechte des Benutzers und der Rolle Assistent)", ScopeGlobal},
+	{PermAssistantManage, "KI-Assistent einstellen: Not-Aus, Modellanbieter, Freigabestufen", ScopeGlobal},
 	{PermSettingsManage, "Sicherheitseinstellungen ändern, z. B. Host-Terminal freischalten", ScopeGlobal},
 	{PermHostShell, "Shell direkt auf dem Docker-Host öffnen (nur pro Umgebung bindbar)", ScopeEnvironmentOnly},
 }
@@ -170,7 +176,7 @@ func BuiltinRoles() []BuiltinRole {
 	return []BuiltinRole{
 		{RoleAdministrator, "Alles inklusive Benutzer, Rollen und Einstellungen (ohne Host-Terminal)", AdministratorPermissions()},
 		{RoleOperator, "Hosts, Container, Stacks und Jobs betreiben; keine Benutzerverwaltung", sorted(concat(readPerms, opPerms,
-			[]string{PermNotificationRead, PermFileRead, PermFileWrite}))},
+			[]string{PermNotificationRead, PermFileRead, PermFileWrite, PermApprovalDecide, PermAssistantUse}))},
 		{RoleDeployer, "Stacks bearbeiten und deployen, sonst nur lesen; kein Terminal", sorted(concat(readPerms,
 			[]string{PermContainerLogs, PermStackWrite, PermStackDeploy, PermGitManage, PermFileRead}))},
 		{RoleViewer, "Nur lesen, keine Secrets", sorted(concat(readPerms, []string{PermContainerLogs}))},
@@ -316,4 +322,62 @@ func (g *Grants) Covers(perms []string) bool {
 		}
 	}
 	return true
+}
+
+// Intersect returns the permissions both g and o grant: globally where
+// both hold a permission globally, per environment where both hold it for
+// that environment (globally or by binding). It limits the built-in chat
+// to what the user and the assistant role may both do.
+func (g *Grants) Intersect(o *Grants) *Grants {
+	out := &Grants{global: map[string]bool{}, env: map[string]map[string]bool{}}
+	if g == nil || o == nil {
+		return out
+	}
+	out.RequireMFA, out.MFASetupRequired = g.RequireMFA, g.MFASetupRequired
+	for p := range g.global {
+		if o.global[p] {
+			out.global[p] = true
+		}
+	}
+	envs := map[string]bool{}
+	for id := range g.env {
+		envs[id] = true
+	}
+	for id := range o.env {
+		envs[id] = true
+	}
+	for id := range envs {
+		cand := maps.Clone(g.env[id])
+		if cand == nil {
+			cand = map[string]bool{}
+		}
+		maps.Copy(cand, g.global)
+		for p := range cand {
+			if out.global[p] || !o.HasEnv(p, id) {
+				continue
+			}
+			if out.env[id] == nil {
+				out.env[id] = map[string]bool{}
+			}
+			out.env[id][p] = true
+		}
+	}
+	return out
+}
+
+// HasAnyEnv reports whether perm is granted globally or for at least one
+// environment.
+func (g *Grants) HasAnyEnv(perm string) bool {
+	if g == nil {
+		return false
+	}
+	if g.global[perm] {
+		return true
+	}
+	for _, m := range g.env {
+		if m[perm] {
+			return true
+		}
+	}
+	return false
 }

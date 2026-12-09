@@ -13,7 +13,8 @@
 			(i) =>
 				(!i.permission || session.can(i.permission)) &&
 				(!i.anyPermission || session.canAny(i.anyPermission)) &&
-				(!i.envPermission || canAnywhere(i.envPermission))
+				(!i.envPermission || canAnywhere(i.envPermission)) &&
+				(!i.visible || i.visible())
 		);
 </script>
 

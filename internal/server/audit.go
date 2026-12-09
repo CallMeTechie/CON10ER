@@ -58,6 +58,24 @@ func (h *handlers) audit(ctx context.Context, e auditEntry) {
 			e.Details["tokenId"], e.Details["tokenName"] = p.Token.ID, p.Token.Name
 		}
 	}
+	if a, ok := assistantFrom(ctx); ok {
+		if a.Assistant {
+			ev.ActorType, ev.ActorName = "assistant", "assistant:"+ev.ActorName
+		}
+		if e.Details == nil {
+			e.Details = map[string]any{}
+		}
+		if a.Connection != "" {
+			e.Details["connection"] = a.Connection
+		}
+		if a.Conversation != "" {
+			e.Details["conversationId"] = a.Conversation
+		}
+		if a.ApprovalID != "" {
+			e.Details["approvalId"] = a.ApprovalID
+			e.Details["approvedBy"] = a.Approvers
+		}
+	}
 	if len(e.Details) > 0 {
 		b, err := json.Marshal(e.Details)
 		if err == nil {

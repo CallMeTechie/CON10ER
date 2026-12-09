@@ -2447,6 +2447,251 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/approvals': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Approval requests the caller made or may decide (newest first) */
+		get: operations['listApprovals'];
+		put?: never;
+		/**
+		 * Propose a plan of tool calls for approval
+		 * @description Every step names a tool of the catalog (`GET /assistant/tools`) of category `change` or
+		 *     `critical`. The caller must hold the permissions of every step; the steps are executed
+		 *     by the server with the caller's permissions once enough people approved.
+		 */
+		post: operations['createApproval'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/approvals/summary': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Counters for the notification bell and the state of the kill switch */
+		get: operations['getApprovalSummary'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/approvals/{approvalId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** One approval request with plan, decisions and results */
+		get: operations['getApproval'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/approvals/{approvalId}/approve': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Approve a pending request (session only; never the requester, never a service account)
+		 * @description Needs `approval:decide` and the permissions of every step for the step's environment.
+		 *     Errors: `own_request`, `already_decided`, `not_pending`, `expired`, `session_required`,
+		 *     `forbidden`. With enough approvals (1, or 2 distinct people for four-eyes) the plan is
+		 *     executed right away.
+		 */
+		post: operations['approveApproval'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/approvals/{approvalId}/reject': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Reject a pending request (same rules as approve; one rejection ends the request) */
+		post: operations['rejectApproval'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/approvals/{approvalId}/cancel': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Withdraw an own pending request (or any, with `assistant:manage`) */
+		post: operations['cancelApproval'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/tools': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** The tool catalog shared by the MCP server and the built-in chat */
+		get: operations['listAssistantTools'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/status': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Whether the assistant is switched on and the chat is set up */
+		get: operations['getAssistantStatus'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/enabled': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * Kill switch (needs `settings:manage`)
+		 * @description Switching off blocks `/mcp`, the chat and API requests of service accounts with the role
+		 *     `assistant`, cancels their pending approval requests and stops running plans of the
+		 *     assistant before their next step.
+		 */
+		put: operations['setAssistantEnabled'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/settings': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Settings of the assistant (needs `assistant:manage`; the API key is never returned) */
+		get: operations['getAssistantSettings'];
+		/** Change the settings of the assistant (needs `assistant:manage`) */
+		put: operations['updateAssistantSettings'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/conversations': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** The caller's chat conversations (needs `assistant:use`) */
+		get: operations['listConversations'];
+		put?: never;
+		/** Start a conversation */
+		post: operations['createConversation'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/conversations/{conversationId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** A conversation with all messages */
+		get: operations['getConversation'];
+		put?: never;
+		post?: never;
+		/** Delete a conversation */
+		delete: operations['deleteConversation'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/conversations/{conversationId}/messages': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Send a message and wait for the assistant's answer (tool calls included)
+		 * @description Session only. Errors: `assistant_disabled` (kill switch), `assistant_not_configured` (no
+		 *     provider key), `busy` (a turn of this conversation is still running), `provider_error`.
+		 */
+		post: operations['sendChatMessage'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3182,10 +3427,10 @@ export interface components {
 			/** Format: date-time */
 			at: string;
 			/**
-			 * @description token: a user acting with an API token; service: a service account; webhook: a Git webhook delivery
+			 * @description token: a user acting with an API token; service: a service account; webhook: a Git webhook delivery; assistant: the KI-Assistent (MCP, chat) acting for a service account or user
 			 * @enum {string}
 			 */
-			actorType: 'user' | 'system' | 'anonymous' | 'token' | 'service' | 'webhook';
+			actorType: 'user' | 'system' | 'anonymous' | 'token' | 'service' | 'webhook' | 'assistant';
 			actorId?: string;
 			actorName: string;
 			sourceIp?: string;
@@ -3470,7 +3715,7 @@ export interface components {
 			finishedAt?: string;
 			/** @description User name, or `scheduler`/`system` for automatic jobs */
 			createdBy: string;
-			/** @description user, token, service or system */
+			/** @description user, token, service, assistant or system */
 			actorType: string;
 			scheduleId?: string;
 			cancelRequested: boolean;
@@ -3994,6 +4239,193 @@ export interface components {
 			/** @description Only restore these paths (relative to sourcePath, e.g. `/conf/app.ini`) */
 			includes?: string[];
 		};
+		/**
+		 * @description `approved`: enough approvals, the plan is being executed
+		 * @enum {string}
+		 */
+		ApprovalStatus:
+			'pending' | 'approved' | 'rejected' | 'expired' | 'executed' | 'failed' | 'cancelled';
+		/** @enum {string} */
+		ApprovalLevel: 'change' | 'critical';
+		/**
+		 * @description `read` runs directly; `change` and `critical` only through an approved plan
+		 * @enum {string}
+		 */
+		ToolCategory: 'read' | 'change' | 'critical';
+		PlanStepInput: {
+			/** @example container_restart */
+			tool: string;
+			arguments?: {
+				[key: string]: unknown;
+			};
+		};
+		CreateApprovalRequest: {
+			title: string;
+			reason?: string;
+			steps: components['schemas']['PlanStepInput'][];
+		};
+		PlanStep: {
+			tool: string;
+			/** @description What the step does, written by the server (not by the requester) */
+			summary: string;
+			category: components['schemas']['ToolCategory'];
+			permissions: string[];
+			environmentId?: string;
+			environmentName?: string;
+			arguments: {
+				[key: string]: unknown;
+			};
+			/** @description Unified diff for stack changes (secret values filtered) */
+			diff?: string;
+			/** @enum {string} */
+			status: 'pending' | 'running' | 'succeeded' | 'failed' | 'skipped';
+			/** @description Result of the step (JSON, secret values filtered) */
+			result?: unknown;
+			error?: string;
+		};
+		ApprovalDecision: {
+			username: string;
+			/** @enum {string} */
+			decision: 'approve' | 'reject';
+			comment?: string;
+			/** Format: date-time */
+			at: string;
+		};
+		ApprovalDecisionRequest: {
+			comment?: string;
+		};
+		ApprovalRequest: {
+			id: string;
+			title: string;
+			reason: string;
+			status: components['schemas']['ApprovalStatus'];
+			level: components['schemas']['ApprovalLevel'];
+			/** @description 1, or 2 distinct people (four-eyes) */
+			requiredApprovals: number;
+			approvalCount: number;
+			requestedBy: string;
+			/** @enum {string} */
+			actorKind: 'user' | 'service' | 'assistant';
+			/** @enum {string} */
+			connection: 'api' | 'mcp' | 'chat';
+			conversationId?: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			expiresAt: string;
+			/** Format: date-time */
+			decidedAt?: string;
+			/** Format: date-time */
+			executedAt?: string;
+			error?: string;
+			steps: components['schemas']['PlanStep'][];
+			decisions: components['schemas']['ApprovalDecision'][];
+			/** @description Whether the caller may approve or reject now */
+			canDecide: boolean;
+			/** @description Why not: own_request, already_decided, session_required, service_account, forbidden, not_pending */
+			cannotDecideReason?: string;
+			canCancel: boolean;
+		};
+		ApprovalSummary: {
+			/** @description Pending requests the caller may decide */
+			pendingForMe: number;
+			/** @description The caller's own pending requests */
+			myPending: number;
+			assistantEnabled: boolean;
+		};
+		AssistantTool: {
+			name: string;
+			title: string;
+			description: string;
+			category: components['schemas']['ToolCategory'];
+			permission: string;
+			inputSchema: {
+				[key: string]: unknown;
+			};
+			/** @description Whether the caller holds the permission globally or for at least one environment */
+			available: boolean;
+		};
+		AssistantStatus: {
+			/** @description false while the kill switch is active */
+			enabled: boolean;
+			/** @description A model provider with API key is set up */
+			chatConfigured: boolean;
+			/** @description Endpoint for MCP clients (Streamable HTTP) */
+			mcpUrl: string;
+			model?: string;
+			/** Format: date-time */
+			changedAt?: string;
+			changedBy?: string;
+		};
+		/**
+		 * @description approval: one person; four_eyes: two distinct people
+		 * @enum {string}
+		 */
+		LevelMode: 'approval' | 'four_eyes';
+		AssistantSettings: {
+			enabled: boolean;
+			levels: components['schemas']['AssistantLevels'];
+			expiryMinutes: number;
+			/** @description Base URL of an Anthropic-compatible Messages API */
+			providerUrl: string;
+			model: string;
+			apiKeySet: boolean;
+		};
+		AssistantLevels: {
+			change: components['schemas']['LevelMode'];
+			critical: components['schemas']['LevelMode'];
+		};
+		AssistantSettingsUpdate: {
+			levels?: components['schemas']['AssistantLevels'];
+			expiryMinutes?: number;
+			providerUrl?: string;
+			model?: string;
+			/** @description Write-only; omitted or empty keeps the stored key */
+			apiKey?: string;
+			clearApiKey?: boolean;
+		};
+		Conversation: {
+			id: string;
+			title: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			updatedAt: string;
+		};
+		ConversationDetail: {
+			id: string;
+			title: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			updatedAt: string;
+			busy: boolean;
+			messages: components['schemas']['ChatMessage'][];
+		};
+		ChatMessage: {
+			/** Format: int64 */
+			seq: number;
+			/** @enum {string} */
+			role: 'user' | 'assistant';
+			/** Format: date-time */
+			createdAt: string;
+			blocks: components['schemas']['ChatBlock'][];
+		};
+		ChatBlock: {
+			/** @enum {string} */
+			type: 'text' | 'tool_use' | 'tool_result' | 'other';
+			text?: string;
+			toolUseId?: string;
+			toolName?: string;
+			input?: {
+				[key: string]: unknown;
+			};
+			/** @description Tool output as given to the model (secret values filtered) */
+			output?: string;
+			isError?: boolean;
+			/** @description Set when the tool call created an approval request */
+			approvalId?: string;
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -4007,6 +4439,8 @@ export interface components {
 		};
 	};
 	parameters: {
+		ApprovalId: string;
+		ConversationId: string;
 		RepositoryId: string;
 		PolicyId: string;
 		/** @description Full or short snapshot ID */
@@ -8176,6 +8610,406 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['Job'];
+				};
+			};
+		};
+	};
+	listApprovals: {
+		parameters: {
+			query?: {
+				/** @description Only requests with this status; `open` means pending or approved (running) */
+				status?:
+					| 'open'
+					| 'pending'
+					| 'approved'
+					| 'rejected'
+					| 'expired'
+					| 'executed'
+					| 'failed'
+					| 'cancelled';
+				/** @description Only the caller's own requests */
+				mine?: boolean;
+				limit?: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Requests */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApprovalRequest'][];
+				};
+			};
+		};
+	};
+	createApproval: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateApprovalRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApprovalRequest'];
+				};
+			};
+		};
+	};
+	getApprovalSummary: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Summary */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApprovalSummary'];
+				};
+			};
+		};
+	};
+	getApproval: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				approvalId: components['parameters']['ApprovalId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Request */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApprovalRequest'];
+				};
+			};
+		};
+	};
+	approveApproval: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				approvalId: components['parameters']['ApprovalId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['ApprovalDecisionRequest'];
+			};
+		};
+		responses: {
+			/** @description Decided */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApprovalRequest'];
+				};
+			};
+		};
+	};
+	rejectApproval: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				approvalId: components['parameters']['ApprovalId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['ApprovalDecisionRequest'];
+			};
+		};
+		responses: {
+			/** @description Rejected */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApprovalRequest'];
+				};
+			};
+		};
+	};
+	cancelApproval: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				approvalId: components['parameters']['ApprovalId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Cancelled */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApprovalRequest'];
+				};
+			};
+		};
+	};
+	listAssistantTools: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Tools */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantTool'][];
+				};
+			};
+		};
+	};
+	getAssistantStatus: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Status */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantStatus'];
+				};
+			};
+		};
+	};
+	setAssistantEnabled: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': {
+					enabled: boolean;
+				};
+			};
+		};
+		responses: {
+			/** @description New status */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantStatus'];
+				};
+			};
+		};
+	};
+	getAssistantSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantSettings'];
+				};
+			};
+		};
+	};
+	updateAssistantSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AssistantSettingsUpdate'];
+			};
+		};
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantSettings'];
+				};
+			};
+		};
+	};
+	listConversations: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Conversations */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Conversation'][];
+				};
+			};
+		};
+	};
+	createConversation: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': {
+					title?: string;
+				};
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Conversation'];
+				};
+			};
+		};
+	};
+	getConversation: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				conversationId: components['parameters']['ConversationId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Conversation */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ConversationDetail'];
+				};
+			};
+		};
+	};
+	deleteConversation: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				conversationId: components['parameters']['ConversationId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	sendChatMessage: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				conversationId: components['parameters']['ConversationId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': {
+					text: string;
+				};
+			};
+		};
+		responses: {
+			/** @description The new messages (the user's and the assistant's) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ChatMessage'][];
 				};
 			};
 		};
