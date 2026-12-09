@@ -20,6 +20,7 @@ import (
 	"github.com/callmetechie/con10er/internal/docker"
 	"github.com/callmetechie/con10er/internal/hoststats"
 	"github.com/callmetechie/con10er/internal/logging"
+	"github.com/callmetechie/con10er/internal/netguard"
 	"github.com/callmetechie/con10er/internal/pki"
 	"github.com/callmetechie/con10er/internal/secrets"
 	"github.com/callmetechie/con10er/internal/server"
@@ -167,6 +168,17 @@ func run(cfg config.Server, log *slog.Logger) error {
 			Background:      ctx,
 			GitPolling:      cfg.GitPolling,
 			GitAllowPrivate: cfg.GitAllowPrivate,
+
+			JobsDisabled:      !cfg.Jobs,
+			JobWorkers:        cfg.JobWorkers,
+			JobRetention:      time.Duration(cfg.JobRetentionDays) * 24 * time.Hour,
+			ScanRetention:     time.Duration(cfg.ScanRetentionDays) * 24 * time.Hour,
+			DefaultScanner:    cfg.Scanner,
+			ScanGrypeImage:    cfg.ScannerGrypeImage,
+			ScanTrivyImage:    cfg.ScannerTrivyImage,
+			NotifyPolicy:      netguard.Policy{AllowPrivate: cfg.NotifyAllowPrivate, AllowHosts: cfg.NotifyAllowHosts},
+			RegistryPolicy:    netguard.Policy{AllowPrivate: cfg.RegistryAllowPrivate, AllowHosts: cfg.RegistryAllowHosts},
+			RegistryPlainHTTP: cfg.RegistryPlainHTTP,
 		}),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,

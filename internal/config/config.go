@@ -85,6 +85,50 @@ type Server struct {
 	GitAllowPrivate bool
 	// GitPolling enables the Git poller (CON10ER_GIT_POLLING, default true).
 	GitPolling bool
+
+	// Jobs enables the job runner and scheduler (CON10ER_JOBS, default true).
+	Jobs bool
+	// JobWorkers is the number of jobs run at the same time
+	// (CON10ER_JOB_WORKERS, default 4).
+	JobWorkers int
+	// JobRetentionDays deletes finished jobs after this many days
+	// (CON10ER_JOB_RETENTION_DAYS, default 30, 0 keeps them).
+	JobRetentionDays int
+	// ScanRetentionDays deletes scan results after this many days; the
+	// newest result per image is kept (CON10ER_SCAN_RETENTION_DAYS, default 90).
+	ScanRetentionDays int
+	// Scanner is the default vulnerability scanner, grype or trivy
+	// (CON10ER_SCANNER, default grype).
+	Scanner string
+	// ScannerGrypeImage and ScannerTrivyImage override the scanner images
+	// (CON10ER_SCANNER_GRYPE_IMAGE, CON10ER_SCANNER_TRIVY_IMAGE).
+	ScannerGrypeImage string
+	ScannerTrivyImage string
+	// NotifyAllowPrivate permits notification targets in private networks
+	// (CON10ER_NOTIFY_ALLOW_PRIVATE, default false).
+	NotifyAllowPrivate bool
+	// NotifyAllowHosts are always-allowed notification targets
+	// (CON10ER_NOTIFY_ALLOW_HOSTS, comma separated hosts, IPs or CIDRs).
+	NotifyAllowHosts []string
+	// RegistryAllowPrivate permits update checks against registries in
+	// private networks (CON10ER_REGISTRY_ALLOW_PRIVATE, default false).
+	RegistryAllowPrivate bool
+	// RegistryAllowHosts are always-allowed registries
+	// (CON10ER_REGISTRY_ALLOW_HOSTS).
+	RegistryAllowHosts []string
+	// RegistryPlainHTTP are registries (host[:port]) reached over http
+	// (CON10ER_REGISTRY_PLAIN_HTTP).
+	RegistryPlainHTTP []string
+}
+
+func splitList(s string) []string {
+	var out []string
+	for _, p := range strings.Split(s, ",") {
+		if p = strings.ToLower(strings.TrimSpace(p)); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // LoadServer reads the server configuration from the environment.
@@ -133,6 +177,33 @@ func loadServer(getenv func(string) string) (Server, error) {
 	if c.GitPolling, err = strconv.ParseBool(get("CON10ER_GIT_POLLING", "true")); err != nil {
 		errs = append(errs, fmt.Errorf("CON10ER_GIT_POLLING: %w", err))
 	}
+	if c.Jobs, err = strconv.ParseBool(get("CON10ER_JOBS", "true")); err != nil {
+		errs = append(errs, fmt.Errorf("CON10ER_JOBS: %w", err))
+	}
+	if c.JobWorkers, err = strconv.Atoi(get("CON10ER_JOB_WORKERS", "4")); err != nil || c.JobWorkers < 1 || c.JobWorkers > 64 {
+		errs = append(errs, fmt.Errorf("CON10ER_JOB_WORKERS: must be a number from 1 to 64"))
+	}
+	if c.JobRetentionDays, err = strconv.Atoi(get("CON10ER_JOB_RETENTION_DAYS", "30")); err != nil || c.JobRetentionDays < 0 {
+		errs = append(errs, fmt.Errorf("CON10ER_JOB_RETENTION_DAYS: must be a number >= 0"))
+	}
+	if c.ScanRetentionDays, err = strconv.Atoi(get("CON10ER_SCAN_RETENTION_DAYS", "90")); err != nil || c.ScanRetentionDays < 0 {
+		errs = append(errs, fmt.Errorf("CON10ER_SCAN_RETENTION_DAYS: must be a number >= 0"))
+	}
+	c.Scanner = strings.ToLower(get("CON10ER_SCANNER", "grype"))
+	if c.Scanner != "grype" && c.Scanner != "trivy" {
+		errs = append(errs, fmt.Errorf("CON10ER_SCANNER: must be grype or trivy, got %q", c.Scanner))
+	}
+	c.ScannerGrypeImage = get("CON10ER_SCANNER_GRYPE_IMAGE", "")
+	c.ScannerTrivyImage = get("CON10ER_SCANNER_TRIVY_IMAGE", "")
+	if c.NotifyAllowPrivate, err = strconv.ParseBool(get("CON10ER_NOTIFY_ALLOW_PRIVATE", "false")); err != nil {
+		errs = append(errs, fmt.Errorf("CON10ER_NOTIFY_ALLOW_PRIVATE: %w", err))
+	}
+	c.NotifyAllowHosts = splitList(get("CON10ER_NOTIFY_ALLOW_HOSTS", ""))
+	if c.RegistryAllowPrivate, err = strconv.ParseBool(get("CON10ER_REGISTRY_ALLOW_PRIVATE", "false")); err != nil {
+		errs = append(errs, fmt.Errorf("CON10ER_REGISTRY_ALLOW_PRIVATE: %w", err))
+	}
+	c.RegistryAllowHosts = splitList(get("CON10ER_REGISTRY_ALLOW_HOSTS", ""))
+	c.RegistryPlainHTTP = splitList(get("CON10ER_REGISTRY_PLAIN_HTTP", ""))
 	if c.PublicURL != "" && !strings.HasPrefix(c.PublicURL, "https://") && !strings.HasPrefix(c.PublicURL, "http://") {
 		errs = append(errs, fmt.Errorf("CON10ER_PUBLIC_URL: must start with http:// or https://"))
 	}

@@ -48,6 +48,17 @@ type Hub struct {
 	mu       sync.RWMutex
 	sessions map[string]*tunnel.ServerSession
 	info     map[string]agent.Info
+
+	onEvent func(envID, name string, connected bool)
+}
+
+// SetEventHandler sets a function called when an agent connects, or
+// disconnects without being replaced by a newer connection. Set it before
+// serving connections.
+func (h *Hub) SetEventHandler(f func(envID, name string, connected bool)) {
+	h.mu.Lock()
+	h.onEvent = f
+	h.mu.Unlock()
 }
 
 // NewHub creates a hub.
@@ -182,10 +193,12 @@ func (h *Hub) HandleConnect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.mu.Lock()
-	if old := h.sessions[env.ID]; old != nil {
+	old := h.sessions[env.ID]
+	if old != nil {
 		_ = old.Close()
 	}
 	h.sessions[env.ID] = sess
+	onEvent := h.onEvent
 	h.mu.Unlock()
 
 	var info agent.Info
@@ -205,15 +218,22 @@ func (h *Hub) HandleConnect(w http.ResponseWriter, r *http.Request) {
 		"remote": sess.RemoteAddr, "version": info.AgentVersion, "hostname": info.Hostname,
 	})
 	h.log.Info("agent connected", "env", env.ID, "name", env.Name, "version", info.AgentVersion)
+	if onEvent != nil && old == nil {
+		onEvent(env.ID, env.Name, true)
+	}
 
 	go h.serveAgentStreams(ctx, env, sess)
 
 	<-sess.CloseChan()
 	h.mu.Lock()
-	if h.sessions[env.ID] == sess {
+	gone := h.sessions[env.ID] == sess
+	if gone {
 		delete(h.sessions, env.ID)
 	}
 	h.mu.Unlock()
+	if onEvent != nil && gone {
+		onEvent(env.ID, env.Name, false)
+	}
 	_ = h.db.TouchAgent(ctx, env.ID, h.now(), info.AgentVersion, info.Hostname)
 	_ = AuditSystem(ctx, h.db, "agent.disconnect", "environment", env.ID, env.Name, nil)
 	h.log.Info("agent disconnected", "env", env.ID)

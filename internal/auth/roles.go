@@ -20,35 +20,41 @@ const (
 
 // Permissions.
 const (
-	PermEnvironmentRead   = "environment:read"
-	PermContainerRead     = "container:read"
-	PermContainerLogs     = "container:logs"
-	PermContainerStart    = "container:start"
-	PermContainerStop     = "container:stop"
-	PermContainerRestart  = "container:restart"
-	PermContainerKill     = "container:kill"
-	PermContainerPause    = "container:pause"
-	PermContainerRemove   = "container:remove"
-	PermContainerExec     = "container:exec"
-	PermEnvironmentManage = "environment:manage"
-	PermStackRead         = "stack:read"
-	PermStackWrite        = "stack:write"
-	PermStackDeploy       = "stack:deploy"
-	PermStackSecretsRead  = "stack:secrets.read"
-	PermImageRead         = "image:read"
-	PermImageManage       = "image:manage"
-	PermNetworkRead       = "network:read"
-	PermNetworkManage     = "network:manage"
-	PermVolumeRead        = "volume:read"
-	PermVolumeManage      = "volume:manage"
-	PermAuditRead         = "audit:read"
-	PermUserManage        = "user:manage"
-	PermRoleManage        = "role:manage"
-	PermTokenManage       = "token:manage"
-	PermSettingsManage    = "settings:manage"
-	PermHostShell         = "host:shell"
-	PermGitRead           = "git:read"
-	PermGitManage         = "git:manage"
+	PermEnvironmentRead    = "environment:read"
+	PermContainerRead      = "container:read"
+	PermContainerLogs      = "container:logs"
+	PermContainerStart     = "container:start"
+	PermContainerStop      = "container:stop"
+	PermContainerRestart   = "container:restart"
+	PermContainerKill      = "container:kill"
+	PermContainerPause     = "container:pause"
+	PermContainerRemove    = "container:remove"
+	PermContainerExec      = "container:exec"
+	PermEnvironmentManage  = "environment:manage"
+	PermStackRead          = "stack:read"
+	PermStackWrite         = "stack:write"
+	PermStackDeploy        = "stack:deploy"
+	PermStackSecretsRead   = "stack:secrets.read"
+	PermImageRead          = "image:read"
+	PermImageManage        = "image:manage"
+	PermNetworkRead        = "network:read"
+	PermNetworkManage      = "network:manage"
+	PermVolumeRead         = "volume:read"
+	PermVolumeManage       = "volume:manage"
+	PermAuditRead          = "audit:read"
+	PermUserManage         = "user:manage"
+	PermRoleManage         = "role:manage"
+	PermTokenManage        = "token:manage"
+	PermSettingsManage     = "settings:manage"
+	PermHostShell          = "host:shell"
+	PermGitRead            = "git:read"
+	PermGitManage          = "git:manage"
+	PermJobRead            = "job:read"
+	PermJobManage          = "job:manage"
+	PermScanRead           = "scan:read"
+	PermScanRun            = "scan:run"
+	PermNotificationRead   = "notification:read"
+	PermNotificationManage = "notification:manage"
 )
 
 // Permission scopes.
@@ -87,6 +93,10 @@ var Catalog = []PermissionInfo{
 	{PermStackSecretsRead, "Werte von Stack-Secrets anzeigen", ScopeEnvironment},
 	{PermGitRead, "Git-Quellen von Stacks und Namen der Git-Zugangsdaten sehen", ScopeEnvironment},
 	{PermGitManage, "Stacks mit Git verbinden, abgleichen und Webhooks verwalten; global: Git-Zugangsdaten verwalten", ScopeEnvironment},
+	{PermJobRead, "Jobs, ihre Logs und Zeitpläne sehen", ScopeEnvironment},
+	{PermJobManage, "Jobs starten und abbrechen, Zeitpläne verwalten (zusätzlich zum Recht der jeweiligen Aktion)", ScopeEnvironment},
+	{PermScanRead, "Schwachstellen-Scans und Befunde sehen", ScopeEnvironment},
+	{PermScanRun, "Schwachstellen-Scans starten und löschen", ScopeEnvironment},
 	{PermImageRead, "Images sehen", ScopeEnvironment},
 	{PermImageManage, "Images laden und entfernen", ScopeEnvironment},
 	{PermNetworkRead, "Netzwerke sehen", ScopeEnvironment},
@@ -94,6 +104,8 @@ var Catalog = []PermissionInfo{
 	{PermVolumeRead, "Volumes sehen", ScopeEnvironment},
 	{PermVolumeManage, "Volumes entfernen", ScopeEnvironment},
 	{PermAuditRead, "Audit-Log lesen und Terminal-Aufzeichnungen abspielen", ScopeGlobal},
+	{PermNotificationRead, "Benachrichtigungskanäle und -regeln sehen (ohne Secrets)", ScopeGlobal},
+	{PermNotificationManage, "Benachrichtigungskanäle und -regeln verwalten und testen", ScopeGlobal},
 	{PermUserManage, "Benutzer und Gruppen verwalten", ScopeGlobal},
 	{PermRoleManage, "Rollen und Rollenbindungen verwalten", ScopeGlobal},
 	{PermTokenManage, "Dienstkonten und alle API-Tokens verwalten", ScopeGlobal},
@@ -123,10 +135,10 @@ type BuiltinRole struct {
 
 var (
 	readPerms = []string{PermEnvironmentRead, PermContainerRead, PermStackRead, PermImageRead, PermNetworkRead, PermVolumeRead,
-		PermGitRead}
+		PermGitRead, PermJobRead, PermScanRead}
 	opPerms = []string{PermContainerLogs, PermContainerStart, PermContainerStop, PermContainerRestart, PermContainerKill,
 		PermContainerPause, PermContainerRemove, PermContainerExec, PermStackWrite, PermStackDeploy, PermImageManage,
-		PermNetworkManage, PermVolumeManage, PermGitManage}
+		PermNetworkManage, PermVolumeManage, PermGitManage, PermJobManage, PermScanRun}
 )
 
 // AdministratorPermissions returns every permission except host:shell.
@@ -144,13 +156,16 @@ func AdministratorPermissions() []string {
 func BuiltinRoles() []BuiltinRole {
 	return []BuiltinRole{
 		{RoleAdministrator, "Alles inklusive Benutzer, Rollen und Einstellungen (ohne Host-Terminal)", AdministratorPermissions()},
-		{RoleOperator, "Hosts, Container und Stacks betreiben; keine Benutzerverwaltung", sorted(concat(readPerms, opPerms))},
+		{RoleOperator, "Hosts, Container, Stacks und Jobs betreiben; keine Benutzerverwaltung", sorted(concat(readPerms, opPerms,
+			[]string{PermNotificationRead}))},
 		{RoleDeployer, "Stacks bearbeiten und deployen, sonst nur lesen; kein Terminal", sorted(concat(readPerms,
 			[]string{PermContainerLogs, PermStackWrite, PermStackDeploy, PermGitManage}))},
 		{RoleViewer, "Nur lesen, keine Secrets", sorted(concat(readPerms, []string{PermContainerLogs}))},
 		{RoleAuditor, "Audit-Log und Terminal-Aufzeichnungen, sonst nur lesen", sorted(concat(readPerms, []string{PermAuditRead}))},
-		{RoleAssistant, "Wie Operator, aber ohne Terminal, Secret-Werte und Git-Verwaltung; für Dienstkonten von KI-Assistenten",
-			sorted(slices.DeleteFunc(concat(readPerms, opPerms), func(p string) bool { return p == PermContainerExec || p == PermGitManage }))},
+		{RoleAssistant, "Wie Operator, aber ohne Terminal, Secret-Werte, Git- und Job-Verwaltung; für Dienstkonten von KI-Assistenten",
+			sorted(slices.DeleteFunc(concat(readPerms, opPerms), func(p string) bool {
+				return p == PermContainerExec || p == PermGitManage || p == PermJobManage
+			}))},
 	}
 }
 

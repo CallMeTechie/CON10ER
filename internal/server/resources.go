@@ -278,42 +278,63 @@ func (h *handlers) PruneResources(ctx context.Context, req api.PruneResourcesReq
 	if err != nil {
 		return nil, err
 	}
+	out, err := pruneHost(ctx, c, pruneOpts{images: b.Images, allImages: deref(b.AllImages), networks: b.Networks, volumes: b.Volumes})
+	if err != nil {
+		return nil, err
+	}
+	h.audit(ctx, auditEntry{Action: "resources.prune", ResourceType: "environment", ResourceID: e.ID, ResourceName: e.Name,
+		EnvironmentID: e.ID, Outcome: "success", Details: map[string]any{"images": b.Images, "allImages": deref(b.AllImages),
+			"networks": b.Networks, "volumes": b.Volumes, "imagesDeleted": out.ImagesDeleted, "networksDeleted": out.NetworksDeleted,
+			"volumesDeleted": out.VolumesDeleted, "reclaimedBytes": out.SpaceReclaimedBytes}})
+	return api.PruneResources200JSONResponse(out), nil
+}
+
+// pruneOpts selects what pruneHost removes.
+type pruneOpts struct {
+	containers, images, allImages, networks, volumes bool
+}
+
+// pruneHost removes unused resources of a Docker host.
+func pruneHost(ctx context.Context, c *client.Client, o pruneOpts) (api.PruneResult, error) {
 	var out api.PruneResult
 	var reclaimed uint64
-	if b.Images {
+	if o.containers {
+		r, err := c.ContainerPrune(ctx, client.ContainerPruneOptions{})
+		if err != nil {
+			return out, dockerError(err)
+		}
+		reclaimed += r.Report.SpaceReclaimed
+	}
+	if o.images {
 		f := client.Filters{}
-		if deref(b.AllImages) {
+		if o.allImages {
 			f = f.Add("dangling", "false")
 		} else {
 			f = f.Add("dangling", "true")
 		}
 		r, err := c.ImagePrune(ctx, client.ImagePruneOptions{Filters: f})
 		if err != nil {
-			return nil, dockerError(err)
+			return out, dockerError(err)
 		}
 		out.ImagesDeleted = len(r.Report.ImagesDeleted)
 		reclaimed += r.Report.SpaceReclaimed
 	}
-	if b.Networks {
+	if o.networks {
 		r, err := c.NetworkPrune(ctx, client.NetworkPruneOptions{})
 		if err != nil {
-			return nil, dockerError(err)
+			return out, dockerError(err)
 		}
 		out.NetworksDeleted = len(r.Report.NetworksDeleted)
 	}
-	if b.Volumes {
+	if o.volumes {
 		// Named volumes too: "unused" is what users expect from a cleanup button.
 		r, err := c.VolumePrune(ctx, client.VolumePruneOptions{All: true})
 		if err != nil {
-			return nil, dockerError(err)
+			return out, dockerError(err)
 		}
 		out.VolumesDeleted = len(r.Report.VolumesDeleted)
 		reclaimed += r.Report.SpaceReclaimed
 	}
 	out.SpaceReclaimedBytes = int64(reclaimed) //nolint:gosec // byte count fits
-	h.audit(ctx, auditEntry{Action: "resources.prune", ResourceType: "environment", ResourceID: e.ID, ResourceName: e.Name,
-		EnvironmentID: e.ID, Outcome: "success", Details: map[string]any{"images": b.Images, "allImages": deref(b.AllImages),
-			"networks": b.Networks, "volumes": b.Volumes, "imagesDeleted": out.ImagesDeleted, "networksDeleted": out.NetworksDeleted,
-			"volumesDeleted": out.VolumesDeleted, "reclaimedBytes": out.SpaceReclaimedBytes}})
-	return api.PruneResources200JSONResponse(out), nil
+	return out, nil
 }

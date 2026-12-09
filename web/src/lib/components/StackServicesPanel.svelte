@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { RotateCw } from '@lucide/svelte';
+	import ImageUpdateBadge from './ImageUpdateBadge.svelte';
+	import ImageUpdateCheckButton from './ImageUpdateCheckButton.svelte';
 	import StatusChip from './StatusChip.svelte';
 	import {
 		api,
@@ -16,6 +18,8 @@
 		stateLabel,
 		stateTone
 	} from '#lib/containers.ts';
+	import { findImageUpdate, type ImageUpdate } from '#lib/jobs.ts';
+	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { formatDateTime, formatRelative, m } from '#lib/i18n.ts';
 
@@ -32,6 +36,35 @@
 	} = $props();
 
 	let restarting = $state('');
+	let updates = $state<ImageUpdate[] | undefined>();
+	let updatesFailure = $state('');
+
+	async function loadUpdates() {
+		if (!stack.id || !session.canEnv('image:read', stack.environmentId)) return;
+		try {
+			updates = await call(
+				api.GET('/environments/{envId}/image-updates', {
+					params: { path: { envId: stack.environmentId }, query: { stackId: stack.id } }
+				})
+			);
+			updatesFailure = '';
+		} catch (err) {
+			updatesFailure = errorMessage(err);
+		}
+	}
+
+	$effect(() => {
+		void stack.id;
+		void loadUpdates();
+	});
+
+	const available = $derived((updates ?? []).filter((u) => u.status === 'update-available').length);
+	const lastCheck = $derived(
+		(updates ?? []).reduce<string | undefined>(
+			(max, u) => (!max || u.checkedAt > max ? u.checkedAt : max),
+			undefined
+		)
+	);
 
 	async function restart(service: string) {
 		if (!stack.id) return;
@@ -54,6 +87,41 @@
 	const containerHref = (id: string) =>
 		`/containers/${encodeURIComponent(stack.environmentId)}/${encodeURIComponent(id)}`;
 </script>
+
+{#if stack.id && session.canEnv('image:read', stack.environmentId)}
+	<div
+		class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm {available
+			? 'border-status-warning/50 bg-chip-warn'
+			: 'border-line bg-card'}"
+		role="status"
+	>
+		<span>
+			{#if updatesFailure}
+				<span class="text-danger-ink">{updatesFailure}</span>
+			{:else if !updates}
+				{m.common_loading()}
+			{:else if !lastCheck}
+				{m.imgupd_stack_never()}
+			{:else if available}
+				<strong>{m.imgupd_stack_available({ count: available })}</strong>
+				<span class="text-ink-muted">
+					· {m.imgupd_checked_at({ when: formatRelative(lastCheck) })}
+				</span>
+			{:else}
+				{m.imgupd_stack_current()}
+				<span class="text-ink-muted">
+					· {m.imgupd_checked_at({ when: formatRelative(lastCheck) })}
+				</span>
+			{/if}
+		</span>
+		<ImageUpdateCheckButton
+			small
+			envId={stack.environmentId}
+			stackId={stack.id}
+			onchecked={() => void loadUpdates()}
+		/>
+	</div>
+{/if}
 
 {#if stack.servicesDetail.length === 0}
 	<div class="card p-6 text-sm text-ink-muted">
@@ -122,8 +190,9 @@
 										<StatusChip small tone={healthTone(c.health)} label={healthLabel(c.health)} />
 									{/if}
 								</td>
-								<td class="max-w-64 truncate font-mono text-xs text-ink-muted" title={c.image}>
-									{c.image}
+								<td class="max-w-64 font-mono text-xs text-ink-muted" title={c.image}>
+									<div class="truncate">{c.image}</div>
+									<ImageUpdateBadge update={findImageUpdate(updates, [c.image])} quiet />
 								</td>
 								<td class="font-mono text-xs text-ink-muted">
 									{ports.length ? ports.join(', ') : '–'}

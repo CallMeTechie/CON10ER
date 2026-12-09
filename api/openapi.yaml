@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CON10ER API
-  version: 0.6.0
+  version: 0.7.0
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
 
@@ -67,6 +67,14 @@ tags:
     description: Audit log
   - name: git
     description: Git sources of stacks, credentials and webhooks
+  - name: jobs
+    description: Background jobs (queue, history, logs)
+  - name: schedules
+    description: Cron schedules that start jobs
+  - name: scans
+    description: Vulnerability scans of images (Grype, Trivy)
+  - name: notifications
+    description: Notification channels and routing rules
 security:
   - sessionCookie: []
   - bearerToken: []
@@ -1888,6 +1896,548 @@ paths:
       responses:
         "204":
           description: Revoked
+  /job-types:
+    get:
+      operationId: listJobTypes
+      tags: [jobs]
+      summary: Job types the server can run, with the permissions needed to start them
+      responses:
+        "200":
+          description: Job types
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/JobTypeInfo"
+  /jobs:
+    get:
+      operationId: listJobs
+      tags: [jobs]
+      summary: Jobs, newest first (only environments with `job:read`)
+      parameters:
+        - name: environmentId
+          in: query
+          schema:
+            type: string
+        - name: type
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/JobStatus"
+        - name: scheduleId
+          in: query
+          schema:
+            type: string
+        - name: before
+          in: query
+          description: "Paging: only jobs created before this time (`nextBefore` of the previous page)"
+          schema:
+            type: string
+            format: date-time
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+      responses:
+        "200":
+          description: Page of jobs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobPage"
+    post:
+      operationId: createJob
+      tags: [jobs]
+      summary: Start a job now
+      description: |
+        Needs `job:manage` for the environment plus the permissions of the job type
+        (`GET /job-types`). The job runs in the background; poll `GET /jobs/{jobId}`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateJobRequest"
+      responses:
+        "202":
+          description: Queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+  /jobs/{jobId}:
+    get:
+      operationId: getJob
+      tags: [jobs]
+      summary: A job with all attempts and their logs (the running attempt's log is live)
+      parameters:
+        - $ref: "#/components/parameters/JobId"
+      responses:
+        "200":
+          description: Job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobDetail"
+  /jobs/{jobId}/cancel:
+    post:
+      operationId: cancelJob
+      tags: [jobs]
+      summary: Cancel a queued or running job (409 `not_cancelable` once it finished)
+      parameters:
+        - $ref: "#/components/parameters/JobId"
+      responses:
+        "200":
+          description: Cancelled or cancellation requested
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+  /schedules:
+    get:
+      operationId: listSchedules
+      tags: [schedules]
+      summary: Schedules (only environments with `job:read`)
+      parameters:
+        - name: environmentId
+          in: query
+          schema:
+            type: string
+        - $ref: "#/components/parameters/Lang"
+      responses:
+        "200":
+          description: Schedules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Schedule"
+    post:
+      operationId: createSchedule
+      tags: [schedules]
+      summary: Create a schedule (needs `job:manage` and the permissions of the job type)
+      parameters:
+        - $ref: "#/components/parameters/Lang"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateScheduleRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+  /schedules/{scheduleId}:
+    parameters:
+      - $ref: "#/components/parameters/ScheduleId"
+    get:
+      operationId: getSchedule
+      tags: [schedules]
+      summary: One schedule
+      parameters:
+        - $ref: "#/components/parameters/Lang"
+      responses:
+        "200":
+          description: Schedule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+    put:
+      operationId: updateSchedule
+      tags: [schedules]
+      summary: Change a schedule (job type and environment stay)
+      parameters:
+        - $ref: "#/components/parameters/Lang"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateScheduleRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+    delete:
+      operationId: deleteSchedule
+      tags: [schedules]
+      summary: Delete a schedule (its jobs stay in the history)
+      responses:
+        "204":
+          description: Deleted
+  /schedules/{scheduleId}/run:
+    post:
+      operationId: runSchedule
+      tags: [schedules]
+      summary: Enqueue the schedule's job now (does not change the next regular run)
+      parameters:
+        - $ref: "#/components/parameters/ScheduleId"
+      responses:
+        "202":
+          description: Queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+  /cron-preview:
+    get:
+      operationId: previewCron
+      tags: [schedules]
+      summary: Check a cron expression and show its description and next runs
+      parameters:
+        - name: cron
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: timezone
+          in: query
+          schema:
+            type: string
+        - name: count
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+        - $ref: "#/components/parameters/Lang"
+      responses:
+        "200":
+          description: Preview (also for invalid expressions, with `valid` false)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CronPreview"
+  /environments/{envId}/scans:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+    post:
+      operationId: startScan
+      tags: [scans]
+      summary: Scan a local image for vulnerabilities (needs `scan:run`)
+      description: |
+        Starts a `scan` job. The scanner (Grype or Trivy) runs as a container on the target host
+        with the Docker socket mounted read-only; the image is read from the local daemon.
+        Without `scanner` the environment's setting (or `CON10ER_SCANNER`) is used. Agents
+        started with `CON10ER_AGENT_DENY_PRIVILEGED=true` refuse the socket mount; the job then
+        fails with a clear message.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartScanRequest"
+      responses:
+        "202":
+          description: Scan job queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+  /environments/{envId}/scans/latest:
+    get:
+      operationId: listLatestScans
+      tags: [scans]
+      summary: Newest successful scan per image of an environment (for the images page)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Scan runs without findings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ScanRun"
+  /scans:
+    get:
+      operationId: listScans
+      tags: [scans]
+      summary: Scan runs, newest first (only environments with `scan:read`)
+      parameters:
+        - name: environmentId
+          in: query
+          schema:
+            type: string
+        - name: image
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [running, succeeded, failed]
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: Page of scan runs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanPage"
+  /scans/{scanId}:
+    parameters:
+      - $ref: "#/components/parameters/ScanId"
+    get:
+      operationId: getScan
+      tags: [scans]
+      summary: A scan run with its findings (filtered and paged)
+      parameters:
+        - name: severity
+          in: query
+          description: Minimum severity
+          schema:
+            $ref: "#/components/schemas/VulnerabilitySeverity"
+        - name: fixable
+          in: query
+          description: Only findings with a known fixed version
+          schema:
+            type: boolean
+        - name: q
+          in: query
+          description: Search in vulnerability ID, package name and title
+          schema:
+            type: string
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: Scan run and findings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanDetail"
+    delete:
+      operationId: deleteScan
+      tags: [scans]
+      summary: Delete a finished scan run (needs `scan:run`)
+      responses:
+        "204":
+          description: Deleted
+  /environments/{envId}/image-updates:
+    get:
+      operationId: listImageUpdates
+      tags: [resources]
+      summary: Results of the last image update checks (needs `image:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - name: stackId
+          in: query
+          description: Only images used by the containers of this stack
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Check results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ImageUpdate"
+  /environments/{envId}/image-updates/check:
+    post:
+      operationId: checkImageUpdates
+      tags: [resources]
+      summary: Start an image update check for all containers or one stack (needs `job:manage`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImageUpdateCheckRequest"
+      responses:
+        "202":
+          description: Check job queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+  /notification-events:
+    get:
+      operationId: listNotificationEvents
+      tags: [notifications]
+      summary: Events that can trigger notifications
+      responses:
+        "200":
+          description: Events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NotificationEventInfo"
+  /notification-channels:
+    get:
+      operationId: listNotificationChannels
+      tags: [notifications]
+      summary: Notification channels (needs `notification:read`; secrets are never returned)
+      responses:
+        "200":
+          description: Channels
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NotificationChannel"
+    post:
+      operationId: createNotificationChannel
+      tags: [notifications]
+      summary: Create a channel (needs `notification:manage`)
+      description: |
+        `config` holds the whole configuration of the kind, secrets included (e.g.
+        `{"url":"https://…","secret":"…"}` for `webhook`). Secret fields are stored encrypted
+        and never returned; `secretFields` tells which are set. HTTP destinations in private
+        networks are refused at delivery unless `CON10ER_NOTIFY_ALLOW_PRIVATE=true` or the host
+        is listed in `CON10ER_NOTIFY_ALLOW_HOSTS`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationChannelRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationChannel"
+  /notification-channels/{channelId}:
+    parameters:
+      - $ref: "#/components/parameters/ChannelId"
+    get:
+      operationId: getNotificationChannel
+      tags: [notifications]
+      summary: One channel
+      responses:
+        "200":
+          description: Channel
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationChannel"
+    put:
+      operationId: updateNotificationChannel
+      tags: [notifications]
+      summary: Change a channel; empty or missing secret fields keep their stored value
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationChannelRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationChannel"
+    delete:
+      operationId: deleteNotificationChannel
+      tags: [notifications]
+      summary: Delete a channel and its rules
+      responses:
+        "204":
+          description: Deleted
+  /notification-channels/{channelId}/test:
+    post:
+      operationId: testNotificationChannel
+      tags: [notifications]
+      summary: Send a test message through a channel now (also when it is disabled)
+      parameters:
+        - $ref: "#/components/parameters/ChannelId"
+      responses:
+        "200":
+          description: Outcome of the delivery
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationTestResult"
+  /notification-rules:
+    get:
+      operationId: listNotificationRules
+      tags: [notifications]
+      summary: Routing rules (event × environment × minimum severity → channel)
+      parameters:
+        - name: channelId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NotificationRule"
+    post:
+      operationId: createNotificationRule
+      tags: [notifications]
+      summary: Create a rule (needs `notification:manage`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationRuleRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationRule"
+  /notification-rules/{ruleId}:
+    parameters:
+      - $ref: "#/components/parameters/RuleId"
+    put:
+      operationId: updateNotificationRule
+      tags: [notifications]
+      summary: Change a rule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationRuleRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationRule"
+    delete:
+      operationId: deleteNotificationRule
+      tags: [notifications]
+      summary: Delete a rule
+      responses:
+        "204":
+          description: Deleted
 components:
   securitySchemes:
     sessionCookie:
@@ -1960,6 +2510,56 @@ components:
       required: true
       schema:
         type: string
+    JobId:
+      name: jobId
+      in: path
+      required: true
+      schema:
+        type: string
+    ScheduleId:
+      name: scheduleId
+      in: path
+      required: true
+      schema:
+        type: string
+    ScanId:
+      name: scanId
+      in: path
+      required: true
+      schema:
+        type: string
+    ChannelId:
+      name: channelId
+      in: path
+      required: true
+      schema:
+        type: string
+    RuleId:
+      name: ruleId
+      in: path
+      required: true
+      schema:
+        type: string
+    Lang:
+      name: lang
+      in: query
+      description: Language of descriptions (`de` or `en`); default from `Accept-Language`
+      schema:
+        type: string
+        enum: [de, en]
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 500
+    Offset:
+      name: offset
+      in: query
+      schema:
+        type: integer
+        minimum: 0
   responses:
     Error:
       description: Error
@@ -2346,6 +2946,13 @@ components:
         hostShellEnabled:
           type: boolean
           description: An administrator has switched the host terminal on for this environment
+        scanner:
+          type: string
+          enum: [grype, trivy]
+          description: Scanner used for this environment (the server default if not set explicitly)
+        scanAfterDeploy:
+          type: boolean
+          description: Scan the images of a stack after every successful deploy
         statusMessage:
           type: string
           description: Human-readable (German) reason; use statusCode for translations
@@ -2388,6 +2995,13 @@ components:
           description: |
             Switch the host terminal on or off (needs `settings:manage`, only for agent
             environments). Audited.
+        scanner:
+          type: string
+          enum: ["", grype, trivy]
+          description: Vulnerability scanner of this environment ("" = server default `CON10ER_SCANNER`); needs `environment:manage`
+        scanAfterDeploy:
+          type: boolean
+          description: Scan the images of a stack after every successful deploy (needs `environment:manage`)
     Enrollment:
       type: object
       required: [token, expiresAt, serverUrl, caFingerprint, command]
@@ -3529,3 +4143,539 @@ components:
           $ref: "#/components/schemas/Role"
         disabled:
           type: boolean
+    JobStatus:
+      type: string
+      enum: [queued, running, succeeded, failed, cancelled]
+    JobTypeInfo:
+      type: object
+      required: [name, description, permissions]
+      properties:
+        name:
+          type: string
+          example: scan
+        description:
+          type: string
+          description: German description
+        permissions:
+          type: array
+          description: Permissions needed (besides `job:manage`) for the environment to start it
+          items:
+            type: string
+    Job:
+      type: object
+      required: [id, type, environmentId, target, status, attempts, maxAttempts, runAfter, createdAt, createdBy, actorType, cancelRequested]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          description: "Job type: scan, image_update_check, system_prune, git_sync, stack_update, container_exec"
+        environmentId:
+          type: string
+        target:
+          type: object
+          additionalProperties: true
+          description: Type-specific parameters (see CreateJobRequest)
+        status:
+          $ref: "#/components/schemas/JobStatus"
+        attempts:
+          type: integer
+        maxAttempts:
+          type: integer
+        runAfter:
+          type: string
+          format: date-time
+          description: Earliest start (later than createdAt while waiting for a retry)
+        lockKey:
+          type: string
+          description: Jobs with the same key never run at the same time
+        createdAt:
+          type: string
+          format: date-time
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+          description: User name, or `scheduler`/`system` for automatic jobs
+        actorType:
+          type: string
+          description: user, token, service or system
+        scheduleId:
+          type: string
+        cancelRequested:
+          type: boolean
+        error:
+          type: string
+        result:
+          description: Type-specific result (JSON), set when the job succeeded
+    JobRun:
+      type: object
+      required: [attempt, status, startedAt, log]
+      properties:
+        attempt:
+          type: integer
+        status:
+          $ref: "#/components/schemas/JobStatus"
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        log:
+          type: string
+          description: Output of the attempt (last 256 KiB, secrets removed)
+        error:
+          type: string
+    JobDetail:
+      type: object
+      required: [job, runs]
+      properties:
+        job:
+          $ref: "#/components/schemas/Job"
+        runs:
+          type: array
+          items:
+            $ref: "#/components/schemas/JobRun"
+    JobPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Job"
+        nextBefore:
+          type: string
+          format: date-time
+    CreateJobRequest:
+      type: object
+      required: [type, environmentId]
+      properties:
+        type:
+          type: string
+        environmentId:
+          type: string
+        target:
+          type: object
+          additionalProperties: true
+          description: |
+            Parameters by type:
+            - `scan`: `{"image":"nginx:1.27","scanner":"grype|trivy"}` or `{"allImages":true}`
+            - `image_update_check`: `{}` (all containers) or `{"stackId":"…"}`
+            - `system_prune`: `{"images":true,"allImages":false,"networks":true,"volumes":false,"containers":true}`
+            - `git_sync`: `{"stackId":"…","deploy":false,"force":false}` (`deploy` also needs `stack:deploy`)
+            - `stack_update`: `{"stackId":"…","force":false}` – pull and redeploy when an image update is available (`force`: always)
+            - `container_exec`: `{"container":"name or ID","cmd":["sh","-c","…"],"user":"","workdir":"","timeoutSeconds":300}`
+        maxAttempts:
+          type: integer
+          minimum: 1
+          maximum: 10
+    Schedule:
+      type: object
+      required: [id, name, jobType, environmentId, target, cron, timezone, jitterSeconds, enabled, description, createdAt, createdBy, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        jobType:
+          type: string
+        environmentId:
+          type: string
+        target:
+          type: object
+          additionalProperties: true
+        cron:
+          type: string
+          example: "30 3 * * *"
+        timezone:
+          type: string
+          example: Europe/Berlin
+        jitterSeconds:
+          type: integer
+          description: Fixed random offset in [0, jitterSeconds) added to every run
+        enabled:
+          type: boolean
+        description:
+          type: string
+          description: Plain-language description of the cron expression (German or English, see `lang`)
+        lastRunAt:
+          type: string
+          format: date-time
+        nextRunAt:
+          type: string
+          format: date-time
+        lastJobId:
+          type: string
+        lastJobStatus:
+          $ref: "#/components/schemas/JobStatus"
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+    CreateScheduleRequest:
+      type: object
+      required: [name, jobType, environmentId, cron]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        jobType:
+          type: string
+        environmentId:
+          type: string
+        target:
+          type: object
+          additionalProperties: true
+        cron:
+          type: string
+        timezone:
+          type: string
+          description: IANA time zone, default UTC
+        jitterSeconds:
+          type: integer
+          minimum: 0
+          maximum: 86400
+        enabled:
+          type: boolean
+          default: true
+    UpdateScheduleRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        target:
+          type: object
+          additionalProperties: true
+        cron:
+          type: string
+        timezone:
+          type: string
+        jitterSeconds:
+          type: integer
+          minimum: 0
+          maximum: 86400
+        enabled:
+          type: boolean
+    CronPreview:
+      type: object
+      required: [valid, next]
+      properties:
+        valid:
+          type: boolean
+        description:
+          type: string
+        error:
+          type: string
+        next:
+          type: array
+          items:
+            type: string
+            format: date-time
+    VulnerabilitySeverity:
+      type: string
+      enum: [unknown, negligible, low, medium, high, critical]
+    SeverityCounts:
+      type: object
+      required: [critical, high, medium, low, negligible, unknown]
+      properties:
+        critical:
+          type: integer
+        high:
+          type: integer
+        medium:
+          type: integer
+        low:
+          type: integer
+        negligible:
+          type: integer
+        unknown:
+          type: integer
+    ScanSummary:
+      type: object
+      required: [total, fixable, bySeverity, fixableBySeverity]
+      properties:
+        total:
+          type: integer
+        fixable:
+          type: integer
+        bySeverity:
+          $ref: "#/components/schemas/SeverityCounts"
+        fixableBySeverity:
+          $ref: "#/components/schemas/SeverityCounts"
+    ScanRun:
+      type: object
+      required: [id, environmentId, image, scanner, status, startedAt, summary]
+      properties:
+        id:
+          type: string
+        environmentId:
+          type: string
+        image:
+          type: string
+          description: Image reference as requested
+        imageId:
+          type: string
+        imageDigest:
+          type: string
+        scanner:
+          type: string
+          enum: [grype, trivy]
+        scannerImage:
+          type: string
+        scannerVersion:
+          type: string
+        dbVersion:
+          type: string
+          description: Vulnerability database version or build time, if the scanner reports it
+        status:
+          type: string
+          enum: [running, succeeded, failed]
+        jobId:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        summary:
+          $ref: "#/components/schemas/ScanSummary"
+        error:
+          type: string
+        createdBy:
+          type: string
+    Vulnerability:
+      type: object
+      required: [vulnId, pkgName, pkgType, installedVersion, severity]
+      properties:
+        vulnId:
+          type: string
+          example: CVE-2024-1234
+        pkgName:
+          type: string
+        pkgType:
+          type: string
+        installedVersion:
+          type: string
+        fixedVersion:
+          type: string
+          description: Fixed version(s), comma-separated; absent if no fix is known
+        severity:
+          $ref: "#/components/schemas/VulnerabilitySeverity"
+        title:
+          type: string
+        url:
+          type: string
+    ScanPage:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScanRun"
+        total:
+          type: integer
+    ScanDetail:
+      type: object
+      required: [run, findings, findingsTotal]
+      properties:
+        run:
+          $ref: "#/components/schemas/ScanRun"
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Vulnerability"
+        findingsTotal:
+          type: integer
+          description: Number of findings matching the filter
+    StartScanRequest:
+      type: object
+      required: [image]
+      properties:
+        image:
+          type: string
+          description: Local image (name, name:tag or ID)
+        scanner:
+          type: string
+          enum: [grype, trivy]
+    ImageUpdate:
+      type: object
+      required: [environmentId, image, localDigests, status, checkedAt]
+      properties:
+        environmentId:
+          type: string
+        image:
+          type: string
+          description: Normalized image reference, e.g. docker.io/library/nginx:1.27
+        imageId:
+          type: string
+        localDigests:
+          type: array
+          items:
+            type: string
+        remoteDigest:
+          type: string
+        status:
+          type: string
+          enum: [up-to-date, update-available, pinned, unknown, error]
+          description: "`unknown`: no repo digest locally (e.g. built on the host); `pinned`: referenced by digest"
+        error:
+          type: string
+        checkedAt:
+          type: string
+          format: date-time
+    ImageUpdateCheckRequest:
+      type: object
+      properties:
+        stackId:
+          type: string
+    NotificationSeverity:
+      type: string
+      enum: [info, warning, error, critical]
+    NotificationEventInfo:
+      type: object
+      required: [name, description, severity]
+      properties:
+        name:
+          type: string
+          example: job.failed
+        description:
+          type: string
+        severity:
+          $ref: "#/components/schemas/NotificationSeverity"
+    NotificationChannel:
+      type: object
+      required: [id, name, kind, config, secretFields, enabled, createdAt, createdBy, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        kind:
+          type: string
+          enum: [discord, email, gotify, matrix, ntfy, slack, teams, webhook]
+        config:
+          type: object
+          additionalProperties: true
+          description: Configuration without secret fields
+        secretFields:
+          type: object
+          additionalProperties:
+            type: boolean
+          description: Secret fields of the kind and whether a value is stored
+        enabled:
+          type: boolean
+        lastDeliveryAt:
+          type: string
+          format: date-time
+        lastError:
+          type: string
+          description: Error of the last delivery (empty after a successful one)
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+    NotificationChannelRequest:
+      type: object
+      required: [name, kind, config]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        kind:
+          type: string
+          enum: [discord, email, gotify, matrix, ntfy, slack, teams, webhook]
+          description: Cannot be changed on update
+        config:
+          type: object
+          additionalProperties: true
+          description: Full configuration including secret fields
+        enabled:
+          type: boolean
+          default: true
+        clearSecrets:
+          type: array
+          description: Optional secret fields to remove on update
+          items:
+            type: string
+    NotificationTestResult:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+        error:
+          type: string
+    NotificationRule:
+      type: object
+      required: [id, channelId, events, environments, enabled, createdAt, createdBy, updatedAt]
+      properties:
+        id:
+          type: string
+        channelId:
+          type: string
+        events:
+          type: array
+          description: 'Event names or patterns: "*" or a prefix like "stack.*"'
+          items:
+            type: string
+        environments:
+          type: array
+          description: Environment IDs; empty matches every environment and events without one
+          items:
+            type: string
+        minSeverity:
+          $ref: "#/components/schemas/NotificationSeverity"
+        enabled:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+    NotificationRuleRequest:
+      type: object
+      required: [channelId, events]
+      properties:
+        channelId:
+          type: string
+        events:
+          type: array
+          minItems: 1
+          items:
+            type: string
+        environments:
+          type: array
+          items:
+            type: string
+        minSeverity:
+          $ref: "#/components/schemas/NotificationSeverity"
+        enabled:
+          type: boolean
+          default: true
