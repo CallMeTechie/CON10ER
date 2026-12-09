@@ -1,32 +1,38 @@
 import {
 	Archive,
 	Bell,
-	Bot,
-	Boxes,
-	CalendarClock,
+	Box,
+	Clock,
 	ClipboardCheck,
-	Container,
-	HardDrive,
+	Database,
+	FileText,
 	KeyRound,
 	Layers,
 	LayoutDashboard,
 	ListChecks,
-	Network,
-	ScrollText,
 	Server,
 	Settings,
-	ShieldAlert,
-	ShieldCheck
+	ShieldCheck,
+	Users
 } from '@lucide/svelte';
+import ContainerIcon from '#lib/components/icons/ContainerIcon.svelte';
+import NetworkIcon from '#lib/components/icons/NetworkIcon.svelte';
 import type { Component } from 'svelte';
 import { m } from '#lib/i18n.ts';
 import { canAnywhere } from '#lib/git.ts';
 import { session, type Permission } from '#lib/session.svelte.ts';
+import { shellData } from '#lib/shell.svelte.ts';
 
 export interface NavItem {
 	label: () => string;
 	href: string;
-	icon: Component;
+	icon: Component<{ class?: string; strokeWidth?: number }>;
+	/** Muted number after the label, e.g. how many containers there are. */
+	count?: () => number | undefined;
+	/** Red badge after the label, e.g. critical vulnerabilities; hidden at 0. */
+	alert?: () => number | undefined;
+	/** Accessible text of the badge. */
+	alertLabel?: (count: number) => string;
 	/** Milestone that delivers the page; undefined means available now. */
 	milestone?: string;
 	/** Hidden for users without this permission. */
@@ -41,15 +47,45 @@ export interface NavItem {
 
 export const primaryNav: NavItem[] = [
 	{ label: m.nav_dashboard, href: '/', icon: LayoutDashboard },
-	{ label: m.nav_containers, href: '/containers', icon: Container, permission: 'container:read' },
-	{ label: m.nav_stacks, href: '/stacks', icon: Layers, permission: 'stack:read' },
-	{ label: m.nav_hosts, href: '/hosts', icon: Server, permission: 'environment:read' },
-	{ label: m.nav_images, href: '/images', icon: Boxes, permission: 'image:read' },
-	{ label: m.nav_networks, href: '/networks', icon: Network, permission: 'network:read' },
-	{ label: m.nav_volumes, href: '/volumes', icon: HardDrive, permission: 'volume:read' }
+	{
+		label: m.nav_containers,
+		href: '/containers',
+		icon: ContainerIcon,
+		permission: 'container:read',
+		count: () => shellData.counts.containers
+	},
+	{
+		label: m.nav_stacks,
+		href: '/stacks',
+		icon: Layers,
+		permission: 'stack:read',
+		count: () => shellData.counts.stacks
+	},
+	{
+		label: m.nav_hosts,
+		href: '/hosts',
+		icon: Server,
+		permission: 'environment:read',
+		count: () => shellData.counts.hosts
+	},
+	{ label: m.nav_images, href: '/images', icon: Box, permission: 'image:read' },
+	{ label: m.nav_networks, href: '/networks', icon: NetworkIcon, permission: 'network:read' },
+	{ label: m.nav_volumes, href: '/volumes', icon: Database, permission: 'volume:read' }
 ];
 
+// The AI assistant has its own status card at the bottom of the sidebar.
 export const secondaryNav: NavItem[] = [
+	{ label: m.nav_backups, href: '/backups', icon: Archive, permission: 'backup:read' },
+	{
+		label: m.scans_nav,
+		href: '/scans',
+		icon: ShieldCheck,
+		envPermission: 'scan:read',
+		alert: () => shellData.counts.critical,
+		alertLabel: (count) => m.shell_critical_badge({ count })
+	},
+	{ label: m.nav_schedules, href: '/schedules', icon: Clock, envPermission: 'job:read' },
+	{ label: m.jobs_nav, href: '/jobs', icon: ListChecks, envPermission: 'job:read' },
 	{
 		label: m.approval_nav,
 		href: '/approvals',
@@ -57,19 +93,25 @@ export const secondaryNav: NavItem[] = [
 		visible: () =>
 			session.canAny(['assistant:use', 'assistant:manage']) || canAnywhere('approval:decide')
 	},
-	{ label: m.ai_nav, href: '/assistant', icon: Bot, permission: 'assistant:use' },
-	{ label: m.nav_backups, href: '/backups', icon: Archive, permission: 'backup:read' },
-	{ label: m.jobs_nav, href: '/jobs', icon: ListChecks, envPermission: 'job:read' },
-	{ label: m.nav_schedules, href: '/schedules', icon: CalendarClock, envPermission: 'job:read' },
-	{ label: m.scans_nav, href: '/scans', icon: ShieldAlert, envPermission: 'scan:read' },
 	{ label: m.notify_nav, href: '/notifications', icon: Bell, permission: 'notification:read' },
-	{ label: m.nav_audit, href: '/audit', icon: ScrollText, permission: 'audit:read' },
+	{ label: m.nav_audit, href: '/audit', icon: FileText, permission: 'audit:read' },
 	{ label: m.git_nav, href: '/git-credentials', icon: KeyRound, permission: 'git:read' },
 	{
 		label: m.nav_access,
 		href: '/access',
-		icon: ShieldCheck,
+		icon: Users,
 		anyPermission: ['role:manage', 'user:manage', 'token:manage']
 	},
 	{ label: m.nav_settings, href: '/settings', icon: Settings }
 ];
+
+/** Navigation entries the user may see. */
+export function visibleNav(items: NavItem[]): NavItem[] {
+	return items.filter(
+		(i) =>
+			(!i.permission || session.can(i.permission)) &&
+			(!i.anyPermission || session.canAny(i.anyPermission)) &&
+			(!i.envPermission || canAnywhere(i.envPermission)) &&
+			(!i.visible || i.visible())
+	);
+}
