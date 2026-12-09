@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { envStatusReason } from '#lib/environments.ts';
+	import { envStatusReason, selectedEnvId } from '#lib/environments.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Lock, Play, RotateCw, Search, Square } from '@lucide/svelte';
@@ -47,11 +47,7 @@
 	let removeTarget = $state<ContainerSummary | undefined>();
 	let removeOpen = $state(false);
 
-	const envId = $derived(
-		page.url.searchParams.get('env') ??
-			(environments?.find((e) => e.status === 'online') ?? environments?.[0])?.id ??
-			''
-	);
+	const envId = $derived(selectedEnvId(environments, page.url.searchParams.get('env')));
 	const env = $derived(environments?.find((e) => e.id === envId));
 
 	async function load() {

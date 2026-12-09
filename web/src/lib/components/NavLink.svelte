@@ -9,15 +9,17 @@
 		item.href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(item.href)
 	);
 	const Icon = $derived(item.icon);
+	const count = $derived(item.count?.());
+	const alert = $derived(item.alert?.() ?? 0);
 </script>
 
 {#if item.milestone}
 	<span
-		class="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-nav-muted/70"
+		class="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-[9px] text-sm leading-[18px] font-medium text-nav-muted/70"
 		title={m.nav_soon_title({ milestone: item.milestone })}
 		aria-disabled="true"
 	>
-		<Icon class="size-[18px]" aria-hidden="true" />
+		<Icon class="size-[18px] shrink-0" strokeWidth={1.8} />
 		<span class="flex-1">{item.label()}</span>
 		<span class="rounded border border-nav-line px-1.5 text-[10px] font-medium">
 			{m.nav_soon()}<span class="sr-only">, {item.milestone}</span>
@@ -26,14 +28,24 @@
 {:else}
 	<a
 		href={item.href}
-		class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors
+		class="flex items-center gap-3 rounded-lg px-3 py-[9px] text-sm leading-[18px] font-medium transition-colors
 			{active
 			? 'bg-brand-blue text-white shadow-[inset_3px_0_0_var(--color-brand-cyan)]'
 			: 'text-nav-ink hover:bg-nav-raised hover:text-white'}"
 		aria-current={active ? 'page' : undefined}
 		onclick={onnavigate}
 	>
-		<Icon class="size-[18px]" aria-hidden="true" />
-		<span>{item.label()}</span>
+		<Icon class="size-[18px] shrink-0" strokeWidth={1.8} />
+		<span class="min-w-0 flex-1 truncate">{item.label()}</span>
+		{#if alert > 0}
+			<span
+				class="rounded-full bg-danger-strong px-[7px] py-px text-[11px] leading-4 font-semibold text-white"
+			>
+				<span aria-hidden="true">{alert > 99 ? '99+' : alert}</span>
+				<span class="sr-only">{item.alertLabel?.(alert) ?? alert}</span>
+			</span>
+		{:else if count !== undefined}
+			<span class="text-xs text-nav-muted">{count}</span>
+		{/if}
 	</a>
 {/if}

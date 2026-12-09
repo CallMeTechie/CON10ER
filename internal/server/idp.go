@@ -38,7 +38,7 @@ func idpAAD(id string) string { return "idp/" + id }
 
 var (
 	errIDPNotFound   = errStatus(http.StatusNotFound, "not_found", "Anmeldeanbieter nicht gefunden")
-	errEscalation    = errStatus(http.StatusForbidden, "escalation", "Sie können keine Berechtigungen vergeben, die Sie selbst nicht haben")
+	errEscalation    = errStatus(http.StatusForbidden, "escalation", "Du kannst keine Berechtigungen vergeben, die du selbst nicht hast")
 	errInvalidConfig = func(msg string) error { return errStatus(http.StatusBadRequest, "invalid_config", msg) }
 )
 
@@ -610,7 +610,7 @@ func (h *handlers) UpdateAuthSettings(ctx context.Context, req api.UpdateAuthSet
 		}
 		if !has {
 			return nil, errStatus(http.StatusConflict, "own_mfa_missing",
-				"Richten Sie zuerst für Ihr eigenes Konto einen zweiten Faktor ein")
+				"Richte zuerst für dein eigenes Konto einen zweiten Faktor ein")
 		}
 	}
 	before, err := h.opts.Auth.MFAPolicy(ctx)

@@ -1,6 +1,7 @@
 import { m } from '#lib/i18n.ts';
 import type { Environment } from '#lib/api/client.ts';
 import type { Tone } from '#lib/containers.ts';
+import { environmentSelection } from '#lib/shell.svelte.ts';
 
 export function envStatusTone(e: Pick<Environment, 'status'>): Tone {
 	switch (e.status) {
@@ -65,10 +66,17 @@ export function envStatusReason(env: { statusCode?: string; statusMessage?: stri
 	return env.statusMessage ?? '';
 }
 
-/** Host selected via `?env=`, else the first online host, else the first one. */
+/**
+ * Host selected via `?env=`, else the host chosen in the sidebar (if it is known), else the
+ * first online host, else the first one.
+ */
 export function selectedEnvId(
 	environments: Environment[] | undefined,
 	param: string | null
 ): string {
-	return param ?? (environments?.find((e) => e.status === 'online') ?? environments?.[0])?.id ?? '';
+	if (param) return param;
+	const chosen = environments?.find((e) => e.id === environmentSelection.id);
+	return (
+		(chosen ?? environments?.find((e) => e.status === 'online') ?? environments?.[0])?.id ?? ''
+	);
 }

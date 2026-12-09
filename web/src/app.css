@@ -29,6 +29,7 @@
 	--color-line: #e4e8f0;
 	--color-line-soft: #eef1f6;
 	--color-line-strong: #c9d4e8;
+	--color-line-kbd: #d5dbe6;
 	--color-ink: #101828;
 	--color-ink-muted: #4b5568;
 	--color-ink-faint: #5b6478;
@@ -39,6 +40,7 @@
 	--color-chip-ok: #e6faf6;
 	--color-dot-ok: #14b8a6;
 	--color-chip-info: #e8f7fd;
+	--color-chip-info-line: #a5e3f8;
 	--color-chip-warn: #fef4e2;
 	--color-chip-error: #fdecec;
 	--color-chip-neutral: #eef1f6;

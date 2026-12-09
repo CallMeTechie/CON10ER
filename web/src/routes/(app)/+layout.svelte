@@ -6,6 +6,8 @@
 	import StepUpDialog from '#lib/components/StepUpDialog.svelte';
 	import Topbar from '#lib/components/Topbar.svelte';
 	import { session } from '#lib/session.svelte.ts';
+	import { usePolling } from '#lib/polling.svelte.ts';
+	import { assistantState, environmentSelection, isEnvPage, shellData } from '#lib/shell.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import type { LayoutProps } from './$types';
 
@@ -18,6 +20,18 @@
 		if (!drawer) return;
 		if (mobileNav && !drawer.open) drawer.showModal();
 		if (!mobileNav && drawer.open) drawer.close();
+	});
+
+	// Counters of the sidebar and the state of the assistant card.
+	usePolling(() => shellData.refresh(), 30_000);
+	usePolling(() => assistantState.refresh(), 30_000);
+
+	// A host picked on a list page becomes the sidebar's choice as well.
+	$effect(() => {
+		const env = page.url.searchParams.get('env');
+		if (env && isEnvPage(page.url.pathname) && env !== environmentSelection.id) {
+			environmentSelection.set(env);
+		}
 	});
 
 	// Close the mobile navigation after every navigation.
@@ -65,7 +79,10 @@
 				</div>
 			{/if}
 			<AssistantOffBanner />
-			{@render children()}
+			<!-- The sidebar's host switcher restarts host-bound pages with the new host. -->
+			{#key environmentSelection.version}
+				{@render children()}
+			{/key}
 		</main>
 	</div>
 </div>

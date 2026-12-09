@@ -30,7 +30,9 @@
 			href: '/settings?tab=account#sessions'
 		},
 		{
-			label: getLocale() === 'de' ? 'English' : 'Deutsch',
+			label: m.shell_palette_language({
+				language: getLocale() === 'de' ? m.shell_language_en() : m.shell_language_de()
+			}),
 			icon: Languages,
 			onselect: () => setLocale(getLocale() === 'de' ? 'en' : 'de')
 		},

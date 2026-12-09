@@ -79,7 +79,7 @@ func (h *handlers) checkHostShell(ctx context.Context, envID string) (*principal
 	}
 	if !has {
 		return deny(p, e, "no second factor", errStatus(http.StatusForbidden, "mfa_not_configured",
-			"Für das Host-Terminal ist ein zweiter Faktor nötig. Bitte richten Sie TOTP oder einen Passkey ein."))
+			"Für das Host-Terminal ist ein zweiter Faktor nötig. Bitte richte TOTP oder einen Passkey ein."))
 	}
 	if !h.opts.Auth.MFAFresh(p.Session, StepUpWindow) {
 		return deny(p, e, "second factor not fresh", errStepUpRequired)
