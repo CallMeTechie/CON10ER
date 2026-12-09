@@ -193,10 +193,18 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      # Only the release assets: docker/build-push-action also uploads *.dockerbuild build records to the run.
+      - name: Download SBOMs
+        uses: actions/download-artifact@v4
         with:
+          pattern: sbom-*
           path: assets
           merge-multiple: true
+      - name: Download binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: binaries
+          path: assets
       - name: Create release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
