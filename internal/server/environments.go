@@ -19,13 +19,25 @@ import (
 	"github.com/callmetechie/con10er/internal/hoststats"
 	"github.com/callmetechie/con10er/internal/scan"
 	"github.com/callmetechie/con10er/internal/store"
+	"github.com/callmetechie/con10er/internal/version"
 )
 
 // EnrollTokenTTL is how long an enrollment token is valid.
 const EnrollTokenTTL = 15 * time.Minute
 
-// DefaultAgentImage is used in enrollment commands.
-const DefaultAgentImage = "ghcr.io/callmetechie/con10er-agent:latest"
+// AgentImageRepo is the agent image shown in enrollment commands when
+// CON10ER_AGENT_IMAGE is not set; the tag is the server's own version.
+const AgentImageRepo = "ghcr.io/callmetechie/con10er-agent"
+
+// DefaultAgentImage returns the agent image matching this server's version
+// (":latest" only for development builds without a release version).
+func DefaultAgentImage() string {
+	v := strings.TrimPrefix(version.Version, "v")
+	if v == "" || v == "dev" {
+		v = "latest"
+	}
+	return AgentImageRepo + ":" + v
+}
 
 func (h *handlers) ListEnvironments(ctx context.Context, _ api.ListEnvironmentsRequestObject) (api.ListEnvironmentsResponseObject, error) {
 	p, err := require(ctx, "")
@@ -280,11 +292,12 @@ func (h *handlers) CreateEnrollment(ctx context.Context, req api.CreateEnrollmen
 	fp := h.opts.Hub.ca.Fingerprint()
 	image := h.opts.AgentImage
 	if image == "" {
-		image = DefaultAgentImage
+		image = DefaultAgentImage()
 	}
 	cmd := fmt.Sprintf(`docker run -d --name con10er-agent --restart unless-stopped \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -v con10er-agent:/var/lib/con10er-agent \
+  --read-only --security-opt no-new-privileges:true \
   -e CON10ER_SERVER_URL=%s \
   -e CON10ER_ENROLL_TOKEN=%s \
   -e CON10ER_CA_FINGERPRINT=%s \

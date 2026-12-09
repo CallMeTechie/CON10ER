@@ -1,6 +1,6 @@
 # Installation
 
-Diese Anleitung beschreibt den Betrieb von CON10ER 1.0 mit Containern. Weitere Betriebsdokumente:
+Diese Anleitung beschreibt den Betrieb von CON10ER mit Containern. Weitere Betriebsdokumente:
 [Konfiguration](konfiguration.md) · [Reverse-Proxy](reverse-proxy.md) · [Datensicherung](datensicherung.md) ·
 [Upgrade](upgrade.md) · [Härtung](haertung.md) · [Threat-Model](threat-model.md) ·
 [Release-Verifizierung](release-verifizierung.md)
@@ -22,8 +22,8 @@ Socket ist deshalb so schützenswert wie ein Root-Zugang (siehe [Threat-Model](t
 | `ghcr.io/callmetechie/con10er` | Server mit eingebetteter Weboberfläche und `docker-compose` (distroless, läuft als `nonroot`) |
 | `ghcr.io/callmetechie/con10er-agent` | Agent für weitere Docker-Hosts (distroless, läuft als root, weil der Docker-Socket meist `root:docker 0660` ist) |
 
-Tags: `1.0.0` (genau diese Version), `1.0` (neueste Patch-Version), `1` (neueste 1.x), `latest` (neueste stabile
-Version). Für Produktion eine feste Version oder `1.0` verwenden. Alle Images sind signiert; die Prüfung beschreibt
+Tags: `0.1.0` (genau diese Version), `0.1` (neueste Patch-Version), `latest` (neueste Version); ab 1.0 kommt `1`
+(neueste 1.x) hinzu. Für Produktion eine feste Version verwenden; vor 1.0 können Minor-Versionen inkompatibel sein. Alle Images sind signiert; die Prüfung beschreibt
 [Release-Verifizierung](release-verifizierung.md).
 
 ## Einzel-Host (SQLite)
@@ -34,9 +34,9 @@ empfohlene Konfiguration (Nicht-Root-Benutzer, schreibgeschütztes Root-Dateisys
 
 ```bash
 mkdir -p /opt/con10er && cd /opt/con10er
-curl -fsSLO https://raw.githubusercontent.com/CallMeTechie/con10er/v1.0.0/deploy/docker-compose.yml
+curl -fsSLO https://raw.githubusercontent.com/CallMeTechie/con10er/v0.1.0/deploy/docker-compose.yml
 cat > .env <<EOF
-CON10ER_VERSION=1.0.0
+CON10ER_VERSION=0.1.0
 DOCKER_GID=$(stat -c %g /var/run/docker.sock)
 CON10ER_PUBLIC_URL=https://con10er.example.com
 EOF
@@ -85,7 +85,7 @@ services:
       retries: 10
 
   con10er:
-    image: ghcr.io/callmetechie/con10er:${CON10ER_VERSION:-1}
+    image: ghcr.io/callmetechie/con10er:${CON10ER_VERSION:-0.1}
     container_name: con10er
     restart: unless-stopped
     depends_on:
@@ -134,7 +134,7 @@ docker run -d --name con10er-agent --restart unless-stopped \
   -e CON10ER_ENROLL_TOKEN=<token> \
   -e CON10ER_CA_FINGERPRINT=<fingerabdruck> \
   -e CON10ER_AGENT_DENY_PRIVILEGED=true \
-  ghcr.io/callmetechie/con10er-agent:1.0.0
+  ghcr.io/callmetechie/con10er-agent:0.1.0
 ```
 
 Der Agent erzeugt seinen Schlüssel selbst, lässt sich ein Client-Zertifikat (90 Tage, automatische Erneuerung)

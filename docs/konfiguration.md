@@ -44,7 +44,7 @@ Formate:
 | `CON10ER_LOCAL_DOCKER` | `true` | Den Docker-Host des Servers als Umgebung „local“ einbinden. |
 | `CON10ER_DOCKER_HOST` | `unix:///var/run/docker.sock` | Adresse des lokalen Docker-Daemons (auch `tcp://…`). |
 | `CON10ER_AGENTS` | `true` | Entfernte Hosts über `con10er-agent` zulassen (Endpunkte `/agent/v1/*`, interne CA). |
-| `CON10ER_AGENT_IMAGE` | `ghcr.io/callmetechie/con10er-agent:latest` | Image im angezeigten Registrierungsbefehl. Empfehlung: auf die Version des Servers festlegen, z. B. `ghcr.io/callmetechie/con10er-agent:1.0.0`. |
+| `CON10ER_AGENT_IMAGE` | `ghcr.io/callmetechie/con10er-agent:<Serverversion>` | Image im angezeigten Registrierungsbefehl. Standard ist das Agent-Image derselben Version wie der Server, z. B. `ghcr.io/callmetechie/con10er-agent:0.1.0`. |
 | `CON10ER_COMPOSE_BINARY` | Suche in üblichen Pfaden | Pfad zu `docker-compose` (im Server-Image enthalten). Ohne Fund sind Stacks abgeschaltet. |
 | `CON10ER_STACKS_HOST_DIR` | `/opt/con10er/stacks` | Relative Pfade in Compose-Dateien zeigen auf dem Ziel-Host auf `<dir>/<stack>`. |
 | `CON10ER_TERMINAL_RECORDING` | `true` | Container-Terminals als asciicast unter `<DATA_DIR>/recordings` aufzeichnen. Host-Terminals werden immer aufgezeichnet. |

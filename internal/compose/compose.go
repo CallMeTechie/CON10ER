@@ -173,6 +173,8 @@ type Issue struct {
 	Message  string
 	Service  string
 	Line     int
+	// key is the service setting the finding is about (to find its line).
+	key string
 }
 
 // Validation is the result of Validate.
@@ -248,7 +250,7 @@ func (r *Runner) Validate(ctx context.Context, p Project) (Validation, error) {
 	for _, name := range v.Services {
 		for _, is := range cfg.Services[name].risks() {
 			is.Service = name
-			is.Line = serviceLine(p.Compose, name)
+			is.Line = keyLine(p.Compose, name, is.key)
 			v.Issues = append(v.Issues, is)
 		}
 	}
@@ -272,29 +274,29 @@ type service struct {
 
 func (s service) risks() []Issue {
 	var out []Issue
-	warn := func(m string) { out = append(out, Issue{Severity: "warning", Message: m}) }
+	warn := func(key, m string) { out = append(out, Issue{Severity: "warning", Message: m, key: key}) }
 	if s.Privileged {
-		warn("privileged: true gibt dem Container vollen Zugriff auf den Host")
+		warn("privileged", "privileged: true gibt dem Container vollen Zugriff auf den Host")
 	}
 	if s.NetworkMode == "host" {
-		warn("network_mode: host umgeht die Netzwerk-Isolation")
+		warn("network_mode", "network_mode: host umgeht die Netzwerk-Isolation")
 	}
 	if s.Pid == "host" {
-		warn("pid: host macht alle Prozesse des Hosts sichtbar")
+		warn("pid", "pid: host macht alle Prozesse des Hosts sichtbar")
 	}
 	for _, c := range s.CapAdd {
 		if c = strings.ToUpper(c); c == "ALL" || c == "SYS_ADMIN" || c == "CAP_SYS_ADMIN" {
-			warn("cap_add: " + c + " entspricht nahezu privileged")
+			warn("cap_add", "cap_add: "+c+" entspricht nahezu privileged")
 		}
 	}
 	for _, v := range s.Volumes {
 		if v.Type == "bind" && (strings.HasSuffix(v.Source, "/docker.sock") || v.Source == "/") {
-			warn("Bind-Mount " + v.Source + " gibt dem Container Kontrolle über den Host")
+			warn("volumes", "Bind-Mount "+v.Source+" gibt dem Container Kontrolle über den Host")
 		}
 	}
 	for _, p := range s.Ports {
 		if p.Published != "" && (p.HostIP == "" || p.HostIP == "0.0.0.0" || p.HostIP == "::") {
-			warn("Port " + p.Published + " ist auf allen Schnittstellen veröffentlicht (Bind-Adresse angeben, z. B. 127.0.0.1:" + p.Published + ")")
+			warn("ports", "Port "+p.Published+" ist auf allen Schnittstellen veröffentlicht (Bind-Adresse angeben, z. B. 127.0.0.1:"+p.Published+")")
 		}
 	}
 	return out
@@ -317,4 +319,30 @@ func serviceLine(src, name string) int {
 		}
 	}
 	return 0
+}
+
+// keyLine finds the line of setting key inside the block of service name, or
+// the line of the service itself (best effort).
+func keyLine(src, name, key string) int {
+	start := serviceLine(src, name)
+	if start == 0 || key == "" {
+		return start
+	}
+	lines := strings.Split(src, "\n")
+	indent := func(l string) int { return len(l) - len(strings.TrimLeft(l, " ")) }
+	own := indent(lines[start-1])
+	for i := start; i < len(lines); i++ {
+		t := strings.TrimRight(lines[i], " \r")
+		trimmed := strings.TrimSpace(t)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		if indent(t) <= own {
+			break
+		}
+		if strings.HasPrefix(trimmed, key+":") {
+			return i + 1
+		}
+	}
+	return start
 }

@@ -215,6 +215,9 @@ func TestGitSyncAndWebhook(t *testing.T) {
 		t.Fatalf("create stack: %d", code)
 	}
 	id := *st.Id
+	if st.GitConnected {
+		t.Fatal("new stack reports a Git source")
+	}
 	if code := admin.do("GET", "/stacks/"+id+"/git", nil, nil); code != 404 {
 		t.Fatalf("not connected: %d", code)
 	}
@@ -241,6 +244,10 @@ func TestGitSyncAndWebhook(t *testing.T) {
 		ComposePath: ptr("deploy/compose.yaml")}, &g); code != 200 || g.WebhookConfigured || g.ComposePath != "deploy/compose.yaml" ||
 		!strings.HasSuffix(g.WebhookUrl, "/hooks/git/"+id) {
 		t.Fatalf("connect: %d %+v", code, g)
+	}
+
+	if st = getStack(t, admin, id); !st.GitConnected {
+		t.Fatal("connected stack does not report its Git source")
 	}
 
 	// Dry run returns the content, the first sync takes it over.

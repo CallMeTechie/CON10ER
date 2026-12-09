@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CON10ER API
-  version: 1.0.0
+  version: 0.1.0
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
 
@@ -849,6 +849,38 @@ paths:
             text/plain:
               schema:
                 type: string
+  /environments/{envId}/containers/{containerId}/inspect:
+    get:
+      operationId: inspectContainer
+      tags: [containers]
+      summary: Raw Docker inspect data of a container (secret-looking environment values hidden)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/ContainerId"
+      responses:
+        "200":
+          description: Inspect data as returned by Docker
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /environments/{envId}/container-stats:
+    get:
+      operationId: listContainerStats
+      tags: [containers]
+      summary: Current CPU and memory usage of the running containers of a host
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: One sample per running container
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ContainerUsage"
   /environments/{envId}/containers/{containerId}/files:
     parameters:
       - $ref: "#/components/parameters/EnvId"
@@ -1104,8 +1136,15 @@ paths:
       operationId: planStack
       tags: [stacks]
       summary: Dry run of the draft against the host
+      description: Without a body the saved draft is planned; with a body the given (unsaved) content.
       parameters:
         - $ref: "#/components/parameters/StackId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StackContent"
       responses:
         "200":
           description: Plan
@@ -1365,7 +1404,7 @@ paths:
     get:
       operationId: getStackGit
       tags: [git]
-      summary: Git source and sync state of a stack (404 if not connected)
+      summary: Git source and sync state of a stack (404 if not connected; see StackDetail.gitConnected)
       responses:
         "200":
           description: Git source
@@ -3470,6 +3509,31 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ChatMessage"
+  /assistant/activity:
+    get:
+      operationId: listAssistantActivity
+      tags: [assistant]
+      summary: Recent audit events of the assistant acting for the caller (needs `assistant:use`)
+      description: |
+        Events whose actor is `assistant:<caller>` (chat turns, tool calls, plans), newest first.
+        Lets people follow what the assistant did for them without `audit:read`.
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        "200":
+          description: Events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditEvent"
   /auth/providers:
     get:
       operationId: listLoginProviders
@@ -3757,6 +3821,49 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuthSettings"
+  /dashboard/host-load:
+    get:
+      operationId: getHostLoadHistory
+      tags: [environments]
+      summary: CPU and memory usage of all hosts over time (for the dashboard)
+      description: |
+        The server samples every online host about once a minute and keeps the samples for
+        30 days. The answer aggregates the hosts the caller may read (`environment:read`), or
+        only `environmentId`, into buckets: 10 minutes for `24h`, 1 hour for `7d`, 4 hours for
+        `30d`. CPU is the mean of all samples in a bucket, memory the share of the summed
+        memory. Buckets without samples are left out.
+      parameters:
+        - name: range
+          in: query
+          schema:
+            type: string
+            enum: [24h, 7d, 30d]
+            default: 24h
+        - name: environmentId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Usage history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HostLoadHistory"
+  /dashboard/stack-updates:
+    get:
+      operationId: listStackGitUpdates
+      tags: [git]
+      summary: Stacks whose Git repository has a commit that is not deployed (needs `stack:read` per environment)
+      responses:
+        "200":
+          description: Stacks with a newer commit, newest check first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StackGitUpdate"
 components:
   securitySchemes:
     sessionCookie:
@@ -4514,8 +4621,11 @@ components:
       allOf:
         - $ref: "#/components/schemas/StackSummary"
         - type: object
-          required: [draft, servicesDetail, secretNames]
+          required: [draft, servicesDetail, secretNames, gitConnected]
           properties:
+            gitConnected:
+              type: boolean
+              description: The stack has a Git source (details with GET /stacks/{stackId}/git)
             draft:
               $ref: "#/components/schemas/StackDraft"
             servicesDetail:
@@ -4609,6 +4719,34 @@ components:
           type: string
         draftEnv:
           type: string
+        services:
+          type: array
+          description: What the deploy does per service (from the dry run and the normalized configurations)
+          items:
+            $ref: "#/components/schemas/StackPlanService"
+    StackPlanService:
+      type: object
+      required: [name, action, changes]
+      properties:
+        name:
+          type: string
+        action:
+          type: string
+          enum: [create, recreate, restart, start, unchanged, remove]
+        changes:
+          type: array
+          description: Top-level Compose keys of the service that differ from the active revision
+          items:
+            type: string
+        imageFrom:
+          type: string
+        imageTo:
+          type: string
+        dependsOn:
+          type: array
+          description: Changed services this service depends on
+          items:
+            type: string
     DeployRequest:
       type: object
       properties:
@@ -4624,7 +4762,8 @@ components:
           description: Pull images before starting
     StackAction:
       type: string
-      enum: [down, stop, start, restart, pull]
+      description: recreate runs "up -d --force-recreate --no-deps" for the given services
+      enum: [down, stop, start, restart, pull, recreate]
     StackActionRequest:
       type: object
       properties:
@@ -4635,6 +4774,9 @@ components:
         volumes:
           type: boolean
           description: With down, also remove named volumes
+        pull:
+          type: boolean
+          description: With recreate, pull the images first
     StackOperation:
       type: object
       required: [id, kind, status, startedAt, startedBy]
@@ -4643,7 +4785,7 @@ components:
           type: string
         kind:
           type: string
-          enum: [deploy, rollback, down, stop, start, restart, pull]
+          enum: [deploy, rollback, down, stop, start, restart, pull, recreate]
         status:
           type: string
           enum: [running, succeeded, failed]
@@ -5191,6 +5333,24 @@ components:
               type: boolean
             privileged:
               type: boolean
+            healthCheckedAt:
+              type: string
+              format: date-time
+              description: End of the last health check
+    ContainerUsage:
+      type: object
+      required: [id, cpuPercent, memoryUsedBytes, memoryLimitBytes]
+      properties:
+        id:
+          type: string
+        cpuPercent:
+          type: number
+        memoryUsedBytes:
+          type: integer
+          format: int64
+        memoryLimitBytes:
+          type: integer
+          format: int64
     ContainerAction:
       type: string
       enum: [start, stop, restart, kill, pause, unpause]
@@ -6721,6 +6881,10 @@ components:
           description: Result of the step (JSON, secret values filtered)
         error:
           type: string
+        risk:
+          type: string
+          enum: [low, medium, high]
+          description: "Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive)"
     ApprovalDecision:
       type: object
       required: [username, decision, at]
@@ -7311,3 +7475,66 @@ components:
           type: string
           minLength: 1
           maxLength: 1024
+    HostLoadHistory:
+      type: object
+      required: [range, bucketSeconds, from, to, hosts, points]
+      properties:
+        range:
+          type: string
+          enum: [24h, 7d, 30d]
+        bucketSeconds:
+          type: integer
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        hosts:
+          type: integer
+          description: Number of hosts included
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/HostLoadPoint"
+    HostLoadPoint:
+      type: object
+      required: [at, cpuPercent, memoryPercent, hosts]
+      properties:
+        at:
+          type: string
+          format: date-time
+          description: Start of the bucket
+        cpuPercent:
+          type: number
+        memoryPercent:
+          type: number
+        hosts:
+          type: integer
+          description: Hosts with samples in this bucket
+    StackGitUpdate:
+      type: object
+      required: [stackId, stackName, environmentId, commit, autoDeploy]
+      properties:
+        stackId:
+          type: string
+        stackName:
+          type: string
+        environmentId:
+          type: string
+        ref:
+          type: string
+          description: Branch or tag; empty means the default branch
+        commit:
+          type: string
+          description: Newest commit seen on the remote
+        commitMessage:
+          type: string
+        deployedCommit:
+          type: string
+          description: Commit of the last deploy from Git (empty if never deployed from Git)
+        autoDeploy:
+          type: boolean
+        checkedAt:
+          type: string
+          format: date-time

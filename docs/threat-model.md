@@ -1,6 +1,6 @@
-# Threat-Model CON10ER 1.0
+# Threat-Model CON10ER
 
-Stand: Release 1.0. Dieses Dokument beschreibt, was CON10ER schützt, wo Vertrauensgrenzen verlaufen, welche
+Stand: Version 0.1. Dieses Dokument beschreibt, was CON10ER schützt, wo Vertrauensgrenzen verlaufen, welche
 Bedrohungen betrachtet wurden (gegliedert nach STRIDE) und welche Gegenmaßnahmen **im Code** umgesetzt sind. Am Ende
 stehen verbleibende Risiken und bekannte Grenzen. Betreiberseitige Maßnahmen fasst die
 [Härtungs-Checkliste](haertung.md) zusammen.
@@ -202,7 +202,7 @@ Betreiber wählen den Anbieter (oder ein lokales Modell) bewusst.
 11. **Terminal-Aufzeichnungen** sind unverschlüsselt im Datenverzeichnis gespeichert und können Geheimnisse
     enthalten.
 12. **Agenten-Version** wird angezeigt, aber nicht auf Kompatibilität geprüft.
-13. **Hauptschlüssel-Rotation** ist in 1.0 nicht vorgesehen.
+13. **Hauptschlüssel-Rotation** ist noch nicht vorgesehen.
 14. **Keine Hochverfügbarkeit:** genau eine Server-Instanz je Datenbank.
 15. **Externer Penetrationstest** steht vor kommerziellem Einsatz noch aus (Konzept, Abschnitt 9).
 

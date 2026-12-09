@@ -51,6 +51,23 @@ type planStep struct {
 	Error         string          `json:"error,omitempty"`
 }
 
+// lowRiskTools change something but touch no running service (they add a
+// backup, a scan or an image).
+var lowRiskTools = map[string]bool{"backup_run": true, "scan_image": true, "image_pull": true}
+
+// stepRisk rates a plan step for the people who decide: critical tools are
+// high, tools that leave running services alone low, the others medium.
+func stepRisk(tool, category string) api.PlanStepRisk {
+	switch {
+	case category == catCritical:
+		return api.PlanStepRiskHigh
+	case category == catRead || lowRiskTools[tool]:
+		return api.PlanStepRiskLow
+	default:
+		return api.PlanStepRiskMedium
+	}
+}
+
 type stepInput struct {
 	tool string
 	args json.RawMessage
@@ -267,7 +284,7 @@ func (h *handlers) toAPIApproval(ctx context.Context, p *principal, r store.Appr
 	for _, s := range steps {
 		st := api.PlanStep{Tool: s.Tool, Summary: s.Summary, Category: api.ToolCategory(s.Category), Permissions: s.Permissions,
 			EnvironmentId: nonEmpty(s.EnvironmentID), Diff: nonEmpty(s.Diff), Status: api.PlanStepStatus(s.Status), Error: nonEmpty(s.Error),
-			Arguments: map[string]any{}}
+			Arguments: map[string]any{}, Risk: ptr(stepRisk(s.Tool, s.Category))}
 		if st.Permissions == nil {
 			st.Permissions = []string{}
 		}
@@ -433,9 +450,9 @@ var decideErrors = map[string]error{
 	"service_account":  errStatus(http.StatusForbidden, "service_account", "Dienstkonten und der Assistent können nichts freigeben"),
 	"session_required": errSessionRequired,
 	"own_request":      errStatus(http.StatusForbidden, "own_request", "Eigene Anfragen kann niemand selbst freigeben"),
-	"already_decided":  errStatus(http.StatusConflict, "already_decided", "Sie haben über diese Anfrage schon entschieden"),
+	"already_decided":  errStatus(http.StatusConflict, "already_decided", "Du hast über diese Anfrage schon entschieden"),
 	"forbidden": errStatus(http.StatusForbidden, "forbidden",
-		"Für die Entscheidung brauchen Sie approval:decide und die Rechte jedes Schritts in dessen Umgebung"),
+		"Für die Entscheidung brauchst du approval:decide und die Rechte jedes Schritts in dessen Umgebung"),
 }
 
 func (h *handlers) decide(ctx context.Context, id string, approve bool, comment string) (api.ApprovalRequest, error) {

@@ -1,189 +1,353 @@
 <script lang="ts">
-	import { Container, Layers, ScrollText, Settings, ArrowRight } from '@lucide/svelte';
-	import EnvironmentCard from '#lib/components/EnvironmentCard.svelte';
+	import { goto } from '$app/navigation';
+	import CreateStackDialog from '#lib/components/CreateStackDialog.svelte';
 	import Notice from '#lib/components/Notice.svelte';
-	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
-	import { api, call, errorMessage, type Environment, type SystemInfo } from '#lib/api/client.ts';
+	import ActivityList from '#lib/components/dashboard/ActivityList.svelte';
+	import AttentionList from '#lib/components/dashboard/AttentionList.svelte';
+	import LoadChart from '#lib/components/dashboard/LoadChart.svelte';
+	import { errorMessage } from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
-	import { useHostStats } from '#lib/hoststats.svelte.ts';
+	import {
+		attentionItems,
+		capitalize,
+		containerCounts,
+		durationSince,
+		hostCounts,
+		loadDashboard,
+		nextBackupRun,
+		spelledCount,
+		stackCounts,
+		stackUpdates,
+		formatUpcoming,
+		type DashboardData
+	} from '#lib/dashboard.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
-	import { m } from '#lib/i18n.ts';
+	import { formatBytes, formatRelative, m } from '#lib/i18n.ts';
 
 	useBreadcrumbs(() => [{ label: m.nav_dashboard() }]);
 
-	let environments = $state<Environment[] | undefined>();
-	let info = $state<SystemInfo | undefined>();
+	let data = $state<DashboardData | undefined>();
 	let failure = $state('');
-	/** Managed stacks per host (only with stack:read; cheap: one list per online host). */
-	let stackCounts = $state<Record<string, number>>({});
 
-	async function load() {
+	usePolling(async () => {
 		try {
-			const [envs, sys] = await Promise.all([
-				call(api.GET('/environments')),
-				call(api.GET('/system/info')).catch(() => undefined)
-			]);
-			environments = envs;
-			info = sys;
+			data = await loadDashboard();
 			failure = '';
-			if (session.can('stack:read')) {
-				const online = envs.filter((e) => e.status === 'online');
-				const counts = await Promise.all(
-					online.map((e) =>
-						call(api.GET('/environments/{envId}/stacks', { params: { path: { envId: e.id } } }))
-							.then((list) => list.filter((s) => s.managed).length)
-							.catch(() => undefined)
-					)
-				);
-				const next: Record<string, number> = {};
-				online.forEach((e, i) => {
-					if (counts[i] !== undefined) next[e.id] = counts[i];
-				});
-				stackCounts = next;
-			}
 		} catch (err) {
 			failure = errorMessage(err);
 		}
-	}
+	}, 30_000);
 
-	usePolling(load, 15_000);
-
-	// Host statistics are cheap (one sample per host) and refresh more often than the list.
-	const hostStats = useHostStats(() =>
-		(environments ?? []).filter((e) => e.status === 'online').map((e) => e.id)
-	);
-	let statsPrimed = false;
+	// Re-render relative times ("vor 12 Minuten") without reloading.
+	let now = $state(Date.now());
 	$effect(() => {
-		if (environments && !statsPrimed) {
-			statsPrimed = true;
-			void hostStats.refresh();
-		}
-	});
-
-	const totals = $derived.by(() => {
-		const t = { total: 0, running: 0, online: 0 };
-		for (const e of environments ?? []) {
-			t.total += e.containers?.total ?? 0;
-			t.running += e.containers?.running ?? 0;
-			if (e.status === 'online') t.online++;
-		}
-		return t;
+		const t = setInterval(() => (now = Date.now()), 30_000);
+		return () => clearInterval(t);
 	});
 
 	const greeting = $derived.by(() => {
+		void now;
 		const h = new Date().getHours();
 		const name = session.user?.displayName || session.user?.username || '';
-		if (h < 11) return m.dashboard_greeting_morning({ name });
-		if (h < 18) return m.dashboard_greeting_day({ name });
-		return m.dashboard_greeting_evening({ name });
+		if (h >= 5 && h < 11) return m.dash_greeting_morning({ name });
+		if (h >= 11 && h < 18) return m.dash_greeting_day({ name });
+		return m.dash_greeting_evening({ name });
 	});
 
-	const links = $derived(
-		[
-			{
-				href: '/containers',
-				label: m.nav_containers(),
-				hint: m.dashboard_link_containers_hint(),
-				icon: Container,
-				show: session.can('container:read')
-			},
-			{
-				href: '/stacks',
-				label: m.nav_stacks(),
-				hint: m.dashboard_link_stacks_hint(),
-				icon: Layers,
-				show: session.can('stack:read')
-			},
-			{
-				href: '/audit',
-				label: m.nav_audit(),
-				hint: m.dashboard_link_audit_hint(),
-				icon: ScrollText,
-				show: session.can('audit:read')
-			},
-			{
-				href: '/settings',
-				label: m.nav_settings(),
-				hint: m.dashboard_link_settings_hint(),
-				icon: Settings,
-				show: true
-			}
-		].filter((l) => l.show)
+	const updates = $derived(data ? stackUpdates(data.hosts, data.gitUpdates) : []);
+	const containers = $derived(data ? containerCounts(data.hosts) : undefined);
+	const stacks = $derived(data ? stackCounts(data.hosts, updates) : undefined);
+	const hosts = $derived(data ? hostCounts(data.hosts) : undefined);
+	const attention = $derived(data ? attentionItems(data, updates) : undefined);
+	const nextBackup = $derived(nextBackupRun(data?.schedules));
+
+	const summary = $derived.by(() => {
+		if (!hosts || !containers || !attention) return '';
+		const parts = [
+			hosts.total === 1 ? m.dash_hosts_one() : m.dash_hosts_other({ count: hosts.total }),
+			containers.total === 1
+				? m.dash_containers_one()
+				: m.dash_containers_other({ count: containers.total })
+		];
+		if (stacks) {
+			parts.push(
+				stacks.total === 1 ? m.dash_stacks_one() : m.dash_stacks_other({ count: stacks.total })
+			);
+		}
+		const n = attention.length;
+		const tail =
+			n === 0
+				? m.dash_attention_none()
+				: n === 1
+					? m.dash_attention_one()
+					: m.dash_attention_other({ count: capitalize(spelledCount(n)) });
+		return `${parts.join(', ')}. ${tail}`;
+	});
+
+	/** Hosts a new stack can go to. */
+	const stackTargets = $derived(
+		(data?.hosts ?? [])
+			.map((h) => h.env)
+			.filter((e) => e.status === 'online' && session.canEnv('stack:write', e.id))
 	);
+	const gitTargets = $derived(stackTargets.filter((e) => session.canEnv('git:manage', e.id)));
+
+	let createOpen = $state(false);
+	let createTab = $state<string | undefined>();
+	let createEnv = $state<{ id: string; name: string } | undefined>();
+
+	function newStack(git: boolean) {
+		const targets = git ? gitTargets : stackTargets;
+		const env = targets.length === 1 ? targets[0] : undefined;
+		if (!env) {
+			// With several hosts the stacks page lets the user pick one.
+			if (targets[0]) void goto(`/stacks?env=${encodeURIComponent(targets[0].id)}`);
+			return;
+		}
+		createEnv = { id: env.id, name: env.name };
+		createTab = git ? 'git' : undefined;
+		createOpen = true;
+	}
+
+	/** Width of a bar segment in an SVG of width 100. */
+	const share = (part: number, total: number) => (total > 0 ? (part / total) * 100 : 0);
+
+	const hostLine = $derived.by(() => {
+		void now;
+		if (!hosts) return '';
+		if (hosts.total === 0) return m.dash_no_hosts();
+		const w = hosts.worst;
+		if (w) {
+			const text = w.lastSeenAt
+				? m.dash_host_unreachable_for({ name: w.name, duration: durationSince(w.lastSeenAt) })
+				: m.dash_host_never_connected({ name: w.name });
+			return hosts.offline > 1 ? m.dash_more_hosts({ text, count: hosts.offline - 1 }) : text;
+		}
+		const pending = data?.hosts.find((h) => h.env.status === 'pending');
+		if (pending) return m.dash_host_waiting({ name: pending.env.name });
+		return m.dash_hosts_all_online();
+	});
+
+	const lastDeploy = $derived.by(() => {
+		void now;
+		if (!stacks?.lastDeploy) return stacks?.total ? m.dash_no_deploy() : m.dash_no_stacks();
+		return m.dash_last_deploy({
+			name: stacks.lastDeploy.name,
+			when: formatRelative(stacks.lastDeploy.at)
+		});
+	});
+
+	const backupLine = $derived.by(() => {
+		const b = data?.backups;
+		if (!b) return '';
+		const repos =
+			b.repositories.length === 1
+				? m.dash_backup_repos_one()
+				: m.dash_backup_repos_other({ count: b.repositories.length });
+		return b.snapshots === 1
+			? m.dash_backup_snapshots_one({ repos })
+			: m.dash_backup_snapshots_other({ count: b.snapshots, repos });
+	});
 </script>
 
 <svelte:head><title>{m.nav_dashboard()} · CON10ER</title></svelte:head>
 
-<div class="flex flex-col gap-8">
-	<PageHeader
-		title={greeting}
-		subtitle={environments
-			? m.dashboard_summary({
-					hosts: environments.length,
-					online: totals.online,
-					containers: totals.total,
-					running: totals.running
-				})
-			: undefined}
-	/>
+{#snippet dotLabel(cls: string, text: string)}
+	<span class="inline-flex items-center gap-1.5">
+		<span class="size-2 rounded-full {cls}" aria-hidden="true"></span>{text}
+	</span>
+{/snippet}
 
-	{#if failure}
-		<Notice kind="error" title={m.dashboard_load_failed()}>{failure}</Notice>
-	{/if}
+{#snippet tileHead(label: string, count: number | undefined)}
+	<h2 class="label-caps">
+		{label}
+		{#if count != null}<span
+				class="ml-1 font-display text-[15px] font-semibold tracking-normal text-ink normal-case"
+			>
+				{count}
+			</span>{/if}
+	</h2>
+{/snippet}
 
-	<section aria-labelledby="hosts-heading" class="flex flex-col gap-4">
-		<h2 id="hosts-heading" class="font-display text-lg font-semibold">{m.dashboard_hosts()}</h2>
-		{#if !environments && !failure}
-			<Spinner label={m.common_loading()} />
-		{:else if environments && environments.length === 0}
-			<div class="card p-6 text-sm text-ink-muted">{m.dashboard_no_hosts()}</div>
-		{:else if environments}
-			<div class="grid gap-4 xl:grid-cols-2">
-				{#each environments as env (env.id)}
-					<EnvironmentCard
-						{env}
-						stats={hostStats.state.stats[env.id]}
-						statsFailed={hostStats.state.failed[env.id]}
-						stacks={stackCounts[env.id]}
-					/>
-				{/each}
+<div class="flex flex-col gap-6">
+	<div class="flex flex-wrap items-end justify-between gap-4">
+		<div class="min-w-0">
+			<h1 class="font-display text-[30px] leading-tight font-bold break-words">{greeting}</h1>
+			<p class="mt-1.5 min-h-[1.5em] text-[15px] text-ink-muted">{summary}</p>
+		</div>
+		{#if stackTargets.length > 0}
+			<div class="flex flex-wrap gap-2.5">
+				{#if gitTargets.length > 0}
+					<button type="button" class="btn btn-secondary" onclick={() => newStack(true)}>
+						{m.dash_stack_from_git()}
+					</button>
+				{/if}
+				<button type="button" class="btn btn-primary" onclick={() => newStack(false)}>
+					{m.dash_new_stack()}
+				</button>
 			</div>
 		{/if}
-	</section>
+	</div>
 
-	<section aria-labelledby="links-heading" class="flex flex-col gap-4">
-		<h2 id="links-heading" class="font-display text-lg font-semibold">
-			{m.dashboard_quick_links()}
-		</h2>
-		<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-			{#each links as link (link.href)}
-				<li>
-					<a
-						href={link.href}
-						class="card group flex items-center gap-4 p-5 transition-colors hover:border-select-line"
+	{#if failure}
+		<Notice kind="error" title={m.dash_failed()}>{failure}</Notice>
+	{/if}
+
+	{#if !data && !failure}
+		<Spinner label={m.common_loading()} />
+	{:else if data && containers && hosts}
+		<section aria-label={m.dash_kpis()} class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+			<div class="card flex flex-col gap-3 p-5">
+				{@render tileHead(m.dash_kpi_containers(), containers.total)}
+				{#if containers.total > 0}
+					<div
+						class="flex flex-wrap gap-x-3.5 gap-y-1.5 text-xs font-semibold tracking-[0.03em] uppercase"
 					>
-						<span class="grid size-10 place-items-center rounded-lg bg-select text-brand-blue">
-							<link.icon class="size-5" aria-hidden="true" />
-						</span>
-						<span class="min-w-0 flex-1">
-							<span class="block font-semibold">{link.label}</span>
-							<span class="block text-sm text-ink-muted">{link.hint}</span>
-						</span>
-						<ArrowRight
-							class="size-4 text-ink-faint transition-transform group-hover:translate-x-0.5"
-							aria-hidden="true"
-						/>
-					</a>
-				</li>
-			{/each}
-		</ul>
-	</section>
+						{@render dotLabel('bg-dot-ok', m.dash_running({ count: containers.running }))}
+						{@render dotLabel('bg-dot-neutral', m.dash_stopped({ count: containers.stopped }))}
+						{#if containers.failing > 0}
+							{@render dotLabel('bg-status-danger', m.dash_failing({ count: containers.failing }))}
+						{/if}
+					</div>
+					<div class="h-1.5 overflow-hidden rounded-full bg-line-soft">
+						<svg
+							viewBox="0 0 100 6"
+							preserveAspectRatio="none"
+							class="block h-full w-full"
+							role="img"
+							aria-label={m.dash_containers_bar({
+								running: containers.running,
+								stopped: containers.stopped,
+								failing: containers.failing
+							})}
+						>
+							<rect
+								x="0"
+								y="0"
+								height="6"
+								width={share(containers.running, containers.total)}
+								class="fill-dot-ok"
+							/>
+							<rect
+								x={share(containers.running, containers.total)}
+								y="0"
+								height="6"
+								width={share(containers.stopped, containers.total)}
+								class="fill-dot-neutral"
+							/>
+							<rect
+								x={share(containers.running + containers.stopped, containers.total)}
+								y="0"
+								height="6"
+								width={share(containers.failing, containers.total)}
+								class="fill-status-danger"
+							/>
+						</svg>
+					</div>
+				{:else}
+					<p class="text-[13px] text-ink-muted">{m.dash_no_containers()}</p>
+				{/if}
+			</div>
 
-	{#if info}
-		<p class="text-xs text-ink-faint">
-			{m.dashboard_server_version({ version: info.version, commit: info.commit.slice(0, 7) })}
-		</p>
+			{#if stacks}
+				<div class="card flex flex-col gap-3 p-5">
+					{@render tileHead(m.dash_kpi_stacks(), stacks.total)}
+					{#if stacks.total > 0}
+						<div
+							class="flex flex-wrap gap-x-3.5 gap-y-1.5 text-xs font-semibold tracking-[0.03em] uppercase"
+						>
+							{@render dotLabel(
+								'bg-dot-ok',
+								m.dash_stacks_current({ count: stacks.total - stacks.updates })
+							)}
+							{#if stacks.updates > 0}
+								{@render dotLabel(
+									'bg-brand-cyan',
+									stacks.updates === 1
+										? m.dash_stacks_updates({ count: 1 })
+										: m.dash_stacks_updates_other({ count: stacks.updates })
+								)}
+							{/if}
+						</div>
+					{/if}
+					<p class="text-[13px] text-ink-muted">{lastDeploy}</p>
+				</div>
+			{/if}
+
+			<div class="card flex flex-col gap-3 p-5">
+				{@render tileHead(m.dash_kpi_hosts(), hosts.total)}
+				{#if hosts.total > 0}
+					<div
+						class="flex flex-wrap gap-x-3.5 gap-y-1.5 text-xs font-semibold tracking-[0.03em] uppercase"
+					>
+						{@render dotLabel('bg-dot-ok', m.dash_hosts_online({ count: hosts.online }))}
+						{#if hosts.offline > 0 || hosts.pending === 0}
+							{@render dotLabel(
+								hosts.offline > 0 ? 'bg-status-danger' : 'bg-dot-neutral',
+								m.dash_hosts_offline({ count: hosts.offline })
+							)}
+						{/if}
+						{#if hosts.pending > 0}
+							{@render dotLabel('bg-brand-cyan', m.dash_hosts_pending({ count: hosts.pending }))}
+						{/if}
+					</div>
+				{/if}
+				<p class="text-[13px] text-ink-muted">{hostLine}</p>
+			</div>
+
+			{#if data.backups}
+				<div class="card flex flex-col gap-3 p-5">
+					{@render tileHead(m.dash_kpi_backups(), undefined)}
+					{#if data.backups.repositories.length === 0}
+						<p class="text-[13px] text-ink-muted">{m.dash_backup_none()}</p>
+						{#if session.can('backup:manage')}
+							<a href="/backups" class="text-[13px] font-semibold text-brand-blue hover:underline">
+								{m.dash_backup_setup()}
+							</a>
+						{/if}
+					{:else}
+						<span class="font-display text-2xl font-bold" title={m.dash_backup_size_hint()}>
+							{formatBytes(data.backups.storedBytes)}
+						</span>
+						<p class="text-[13px] text-ink-muted">{backupLine}</p>
+						<p class="text-[13px] text-ink-muted">
+							{nextBackup
+								? m.dash_backup_next({ when: formatUpcoming(nextBackup) })
+								: m.dash_backup_no_schedule()}
+						</p>
+					{/if}
+				</div>
+			{/if}
+		</section>
+
+		<section class="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+			<LoadChart />
+			<AttentionList items={attention} />
+		</section>
+
+		{#if data.activity}
+			<section class="card flex flex-col gap-1 p-6" aria-labelledby="dash-activity">
+				<div class="mb-2 flex items-center justify-between gap-3">
+					<h2 id="dash-activity" class="font-display text-lg font-semibold">
+						{m.dash_activity_title()}
+					</h2>
+					<a href="/audit" class="text-sm font-semibold text-brand-blue hover:underline">
+						{m.dash_open_audit()}
+					</a>
+				</div>
+				<ActivityList events={data.activity} />
+			</section>
+		{/if}
 	{/if}
 </div>
+
+{#if createEnv}
+	<CreateStackDialog
+		bind:open={createOpen}
+		envId={createEnv.id}
+		hostName={createEnv.name}
+		openTab={createTab}
+	/>
+{/if}

@@ -150,7 +150,7 @@ func (h *handlers) checkRoleGrant(ctx context.Context, p *principal, role string
 		return err
 	}
 	if !p.Grants.Covers(r.Permissions) {
-		return errStatus(http.StatusForbidden, "escalation", "Sie können keine Berechtigungen vergeben, die Sie selbst nicht haben")
+		return errStatus(http.StatusForbidden, "escalation", "Du kannst keine Berechtigungen vergeben, die du selbst nicht hast")
 	}
 	return nil
 }

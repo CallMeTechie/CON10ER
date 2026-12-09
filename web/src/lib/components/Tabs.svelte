@@ -5,6 +5,8 @@
 		disabled?: boolean;
 		/** Short note next to a disabled tab, e.g. the milestone. */
 		note?: string;
+		/** Number shown after the label, e.g. entries of a list. */
+		count?: number;
 	}
 
 	/** Ids for a tab and its panel, so pages can label their panels. */
@@ -78,6 +80,9 @@
 			onclick={() => !t.disabled && pick(t.id)}
 		>
 			{t.label}
+			{#if t.count != null}
+				<span class="-ml-1 text-xs font-normal text-ink-faint tabular-nums">{t.count}</span>
+			{/if}
 			{#if t.note}
 				<span class="rounded border border-line px-1.5 text-[10px] font-medium">{t.note}</span>
 			{/if}

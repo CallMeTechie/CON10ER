@@ -6,9 +6,10 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
-## [1.0.0] – 2026-12
+## [0.1.0] – 2026-12
 
-Erste stabile Version. Sie fasst die Meilensteine M1 bis M11 zusammen.
+Erste Vorabversion. Sie fasst die Meilensteine M1 bis M11 zusammen. Bis Version 1.0 können sich
+Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu stehen jeweils hier.
 
 ### Hinzugefügt
 
@@ -38,7 +39,7 @@ Erste stabile Version. Sie fasst die Meilensteine M1 bis M11 zusammen.
 - **Enterprise-Login (M10):** OpenID Connect (mehrere Anbieter, Authorization Code mit PKCE) und LDAP/Active
   Directory, Anlage von Konten bei der ersten Anmeldung, Gruppenzuordnung auf Rollen und lokale Gruppen, serverweite
   2FA-Pflicht.
-- **Release 1.0 (M11):**
+- **Release-Vorbereitung (M11):**
   - Signierte Releases: Multi-Arch-Images `ghcr.io/callmetechie/con10er` und `ghcr.io/callmetechie/con10er-agent`
     (`amd64`, `arm64`) mit keyloser cosign-Signatur, SBOM (SPDX) als Attestation und Build-Provenienz; signierte
     Binaries mit Prüfsummen.
@@ -47,28 +48,20 @@ Erste stabile Version. Sie fasst die Meilensteine M1 bis M11 zusammen.
     Härtungs-Checkliste, Threat-Model, Release-Verifizierung.
   - Tests für den Upgrade-Pfad: schrittweise Migration einer leeren Datenbank, Upgrade einer älteren Datenbank mit
     Daten, gleiche Migrationen für SQLite und PostgreSQL.
-
-### Geändert
-
-- Der Server verweigert den Start, wenn das Datenbankschema neuer ist als die eigene Version (kein stilles Arbeiten
-  nach einem Downgrade).
-- Migrationen auf PostgreSQL laufen unter einer Advisory-Sperre.
-- `Strict-Transport-Security` und `Cross-Origin-Resource-Policy` werden gesetzt; HSTS nur bei HTTPS-Anfragen.
-- API-Anfragen sind auf 4 MiB begrenzt (Datei-Schreiben und Uploads behalten ihre eigenen Limits).
-- Step-up-2FA, Passwortänderung und das Abschalten von TOTP sind pro Konto ratenbegrenzt; fehlgeschlagene
-  Agent-Registrierungen werden gedrosselt.
-- Das Server-Image heißt `ghcr.io/callmetechie/con10er` (vorher `con10er-server` in der Compose-Datei).
-- `deploy/docker-compose.yml` bindet ein `tmpfs` auf `/tmp` ein und setzt `CON10ER_PUBLIC_URL`.
-
-### Behoben
-
-- Mit schreibgeschütztem Root-Dateisystem ohne beschreibbares `/tmp` startete der Server nicht (Socket-Verzeichnis
-  der Agenten); er weicht jetzt auf das Datenverzeichnis aus.
-- Gruppen-Sync brach auf PostgreSQL ab, wenn eine synchronisierte Rollenbindung schon lokal existierte.
+- **Oberfläche nach den Entwürfen:** Kopfzeile mit Suche und Befehlspalette (Strg/⌘ K), Freigabe-Glocke und
+  Sprachumschalter Deutsch/Englisch; Seitenleiste mit Host-Auswahl, Zählern und Status des Assistenten; Dashboard
+  mit Kacheln, CPU/RAM-Verlauf (24 h, 7 und 30 Tage), Aufmerksamkeitsliste und letzter Aktivität; neu gestaltete
+  Seiten für Container, Container-Detail, Stack-Editor (Diff, Formatieren, Deploy-Vorschau pro Dienst, „Neu
+  erstellen“), Hosts mit Registrierung auf der Seite, Assistent und Assistent-Einstellungen. Deutsche Texte duzen.
+- **Härtung:** HSTS (nur bei HTTPS) und `Cross-Origin-Resource-Policy`, API-Anfragen auf 4 MiB begrenzt,
+  Ratenbegrenzung für Step-up-2FA, Passwortänderung und das Abschalten von TOTP, gedrosselte Agent-Registrierung,
+  Start mit schreibgeschütztem Root-Dateisystem.
+- **Upgrade-Pfad:** Migrationen beim Start, auf PostgreSQL unter einer Advisory-Sperre; der Server verweigert den
+  Start, wenn das Datenbankschema neuer ist als die eigene Version.
 
 ### Sicherheit
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/con10er/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/CallMeTechie/con10er/releases/tag/v1.0.0
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/CallMeTechie/CON10ER/releases/tag/v0.1.0

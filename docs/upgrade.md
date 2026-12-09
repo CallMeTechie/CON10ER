@@ -13,8 +13,9 @@
   `database schema is newer than this release supports` – statt mit einem unbekannten Schema zu arbeiten. Zurück geht
   es nur über die Sicherung vom Stand **vor** dem Upgrade.
 - **Sicherung vorher** ist daher Pflicht, siehe [Datensicherung](datensicherung.md).
-- Versionen folgen [Semantic Versioning](https://semver.org/lang/de/): Patch-Versionen (`1.0.x`) enthalten nur
-  Korrekturen, Minor-Versionen (`1.x`) neue Funktionen ohne Bruch. Was sich ändert, steht im
+- Versionen folgen [Semantic Versioning](https://semver.org/lang/de/): Patch-Versionen (`0.1.x`) enthalten nur
+  Korrekturen. Vor 1.0 können Minor-Versionen (`0.x`) inkompatibel sein; ab 1.0 bringen Minor-Versionen nur neue
+  Funktionen ohne Bruch. Was sich ändert, steht im
   [CHANGELOG](../CHANGELOG.md).
 
 ## Ablauf (Container)
@@ -27,7 +28,7 @@
 
    ```bash
    cd /opt/con10er
-   sed -i 's/^CON10ER_VERSION=.*/CON10ER_VERSION=1.0.1/' .env
+   sed -i 's/^CON10ER_VERSION=.*/CON10ER_VERSION=0.1.1/' .env
    docker compose pull
    docker compose up -d
    ```
@@ -46,19 +47,19 @@
    bleiben, ein Enroll-Token ist nicht nötig:
 
    ```bash
-   docker pull ghcr.io/callmetechie/con10er-agent:1.0.1
+   docker pull ghcr.io/callmetechie/con10er-agent:0.1.1
    docker rm -f con10er-agent
    docker run -d --name con10er-agent --restart unless-stopped \
      -v /var/run/docker.sock:/var/run/docker.sock \
      -v con10er-agent:/var/lib/con10er-agent \
      --read-only --security-opt no-new-privileges:true \
-     ghcr.io/callmetechie/con10er-agent:1.0.1
+     ghcr.io/callmetechie/con10er-agent:0.1.1
    ```
 
    Die Agent-Version jedes Hosts liefert die API der Umgebungen (`agentVersion`) und das Audit-Log (`agent.connect`). Server und Agenten sollten dieselbe Version haben; eine
-   Prüfung der Protokollversion gibt es in 1.0 noch nicht.
+   Prüfung der Protokollversion gibt es noch nicht.
 
-`CON10ER_AGENT_IMAGE` auf die neue Version setzen, damit Registrierungsbefehle für neue Hosts passen.
+Registrierungsbefehle für neue Hosts nennen automatisch das Agent-Image der Serverversion; ein gesetztes `CON10ER_AGENT_IMAGE` muss beim Upgrade angepasst werden.
 
 ## Ablauf (systemd/Binary)
 

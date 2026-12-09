@@ -659,6 +659,40 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/environments/{envId}/containers/{containerId}/inspect': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Raw Docker inspect data of a container (secret-looking environment values hidden) */
+		get: operations['inspectContainer'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/container-stats': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Current CPU and memory usage of the running containers of a host */
+		get: operations['listContainerStats'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/environments/{envId}/containers/{containerId}/files': {
 		parameters: {
 			query?: never;
@@ -868,7 +902,10 @@ export interface paths {
 		};
 		get?: never;
 		put?: never;
-		/** Dry run of the draft against the host */
+		/**
+		 * Dry run of the draft against the host
+		 * @description Without a body the saved draft is planned; with a body the given (unsaved) content.
+		 */
 		post: operations['planStack'];
 		delete?: never;
 		options?: never;
@@ -1083,7 +1120,7 @@ export interface paths {
 			};
 			cookie?: never;
 		};
-		/** Git source and sync state of a stack (404 if not connected) */
+		/** Git source and sync state of a stack (404 if not connected; see StackDetail.gitConnected) */
 		get: operations['getStackGit'];
 		/**
 		 * Connect a stack to a Git repository or change the configuration
@@ -2692,6 +2729,27 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/assistant/activity': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Recent audit events of the assistant acting for the caller (needs `assistant:use`)
+		 * @description Events whose actor is `assistant:<caller>` (chat turns, tool calls, plans), newest first.
+		 *     Lets people follow what the assistant did for them without `audit:read`.
+		 */
+		get: operations['listAssistantActivity'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/auth/providers': {
 		parameters: {
 			query?: never;
@@ -2911,6 +2969,47 @@ export interface paths {
 		 *     under the policy can only use account endpoints (`mfa_setup_required`).
 		 */
 		put: operations['updateAuthSettings'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dashboard/host-load': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * CPU and memory usage of all hosts over time (for the dashboard)
+		 * @description The server samples every online host about once a minute and keeps the samples for
+		 *     30 days. The answer aggregates the hosts the caller may read (`environment:read`), or
+		 *     only `environmentId`, into buckets: 10 minutes for `24h`, 1 hour for `7d`, 4 hours for
+		 *     `30d`. CPU is the mean of all samples in a bucket, memory the share of the summed
+		 *     memory. Buckets without samples are left out.
+		 */
+		get: operations['getHostLoadHistory'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dashboard/stack-updates': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Stacks whose Git repository has a commit that is not deployed (needs `stack:read` per environment) */
+		get: operations['listStackGitUpdates'];
+		put?: never;
 		post?: never;
 		delete?: never;
 		options?: never;
@@ -3271,6 +3370,8 @@ export interface components {
 			containers: components['schemas']['ContainerSummary'][];
 		};
 		StackDetail: components['schemas']['StackSummary'] & {
+			/** @description The stack has a Git source (details with GET /stacks/{stackId}/git) */
+			gitConnected: boolean;
 			draft: components['schemas']['StackDraft'];
 			servicesDetail: components['schemas']['StackService'][];
 			secretNames: string[];
@@ -3315,6 +3416,19 @@ export interface components {
 			draftCompose: string;
 			activeEnv?: string;
 			draftEnv?: string;
+			/** @description What the deploy does per service (from the dry run and the normalized configurations) */
+			services?: components['schemas']['StackPlanService'][];
+		};
+		StackPlanService: {
+			name: string;
+			/** @enum {string} */
+			action: 'create' | 'recreate' | 'restart' | 'start' | 'unchanged' | 'remove';
+			/** @description Top-level Compose keys of the service that differ from the active revision */
+			changes: string[];
+			imageFrom?: string;
+			imageTo?: string;
+			/** @description Changed services this service depends on */
+			dependsOn?: string[];
 		};
 		DeployRequest: {
 			comment?: string;
@@ -3326,17 +3440,22 @@ export interface components {
 			 */
 			pull: boolean;
 		};
-		/** @enum {string} */
-		StackAction: 'down' | 'stop' | 'start' | 'restart' | 'pull';
+		/**
+		 * @description recreate runs "up -d --force-recreate --no-deps" for the given services
+		 * @enum {string}
+		 */
+		StackAction: 'down' | 'stop' | 'start' | 'restart' | 'pull' | 'recreate';
 		StackActionRequest: {
 			services?: string[];
 			/** @description With down, also remove named volumes */
 			volumes?: boolean;
+			/** @description With recreate, pull the images first */
+			pull?: boolean;
 		};
 		StackOperation: {
 			id: string;
 			/** @enum {string} */
-			kind: 'deploy' | 'rollback' | 'down' | 'stop' | 'start' | 'restart' | 'pull';
+			kind: 'deploy' | 'rollback' | 'down' | 'stop' | 'start' | 'restart' | 'pull' | 'recreate';
 			/** @enum {string} */
 			status: 'running' | 'succeeded' | 'failed';
 			revision?: number;
@@ -3640,6 +3759,19 @@ export interface components {
 			exitCode?: number;
 			tty: boolean;
 			privileged?: boolean;
+			/**
+			 * Format: date-time
+			 * @description End of the last health check
+			 */
+			healthCheckedAt?: string;
+		};
+		ContainerUsage: {
+			id: string;
+			cpuPercent: number;
+			/** Format: int64 */
+			memoryUsedBytes: number;
+			/** Format: int64 */
+			memoryLimitBytes: number;
 		};
 		/** @enum {string} */
 		ContainerAction: 'start' | 'stop' | 'restart' | 'kill' | 'pause' | 'unpause';
@@ -4513,6 +4645,11 @@ export interface components {
 			/** @description Result of the step (JSON, secret values filtered) */
 			result?: unknown;
 			error?: string;
+			/**
+			 * @description Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive)
+			 * @enum {string}
+			 */
+			risk?: 'low' | 'medium' | 'high';
 		};
 		ApprovalDecision: {
 			username: string;
@@ -4843,6 +4980,44 @@ export interface components {
 		LinkIdentityRequest: {
 			providerId: string;
 			externalId: string;
+		};
+		HostLoadHistory: {
+			/** @enum {string} */
+			range: '24h' | '7d' | '30d';
+			bucketSeconds: number;
+			/** Format: date-time */
+			from: string;
+			/** Format: date-time */
+			to: string;
+			/** @description Number of hosts included */
+			hosts: number;
+			points: components['schemas']['HostLoadPoint'][];
+		};
+		HostLoadPoint: {
+			/**
+			 * Format: date-time
+			 * @description Start of the bucket
+			 */
+			at: string;
+			cpuPercent: number;
+			memoryPercent: number;
+			/** @description Hosts with samples in this bucket */
+			hosts: number;
+		};
+		StackGitUpdate: {
+			stackId: string;
+			stackName: string;
+			environmentId: string;
+			/** @description Branch or tag; empty means the default branch */
+			ref?: string;
+			/** @description Newest commit seen on the remote */
+			commit: string;
+			commitMessage?: string;
+			/** @description Commit of the last deploy from Git (empty if never deployed from Git) */
+			deployedCommit?: string;
+			autoDeploy: boolean;
+			/** Format: date-time */
+			checkedAt?: string;
 		};
 	};
 	responses: {
@@ -5918,6 +6093,54 @@ export interface operations {
 			};
 		};
 	};
+	inspectContainer: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Container ID or name */
+				containerId: components['parameters']['ContainerId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Inspect data as returned by Docker */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': {
+						[key: string]: unknown;
+					};
+				};
+			};
+		};
+	};
+	listContainerStats: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description One sample per running container */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ContainerUsage'][];
+				};
+			};
+		};
+	};
 	listContainerFiles: {
 		parameters: {
 			query?: {
@@ -6263,7 +6486,11 @@ export interface operations {
 			};
 			cookie?: never;
 		};
-		requestBody?: never;
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['StackContent'];
+			};
+		};
 		responses: {
 			/** @description Plan */
 			200: {
@@ -9433,6 +9660,28 @@ export interface operations {
 			};
 		};
 	};
+	listAssistantActivity: {
+		parameters: {
+			query?: {
+				limit?: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Events */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AuditEvent'][];
+				};
+			};
+		};
+	};
 	listLoginProviders: {
 		parameters: {
 			query?: never;
@@ -9803,6 +10052,49 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['AuthSettings'];
+				};
+			};
+		};
+	};
+	getHostLoadHistory: {
+		parameters: {
+			query?: {
+				range?: '24h' | '7d' | '30d';
+				environmentId?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Usage history */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['HostLoadHistory'];
+				};
+			};
+		};
+	};
+	listStackGitUpdates: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Stacks with a newer commit, newest check first */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackGitUpdate'][];
 				};
 			};
 		};

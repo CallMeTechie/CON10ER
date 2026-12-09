@@ -422,3 +422,26 @@ func truncRunes(s string, n int) string {
 	}
 	return string(r[:n-1]) + "…"
 }
+
+// ListAssistantActivity returns what the assistant recently did for the
+// caller (its audit events, actor `assistant:<username>`). No audit:read
+// is needed: people only see the assistant's work on their own behalf.
+func (h *handlers) ListAssistantActivity(ctx context.Context, req api.ListAssistantActivityRequestObject) (api.ListAssistantActivityResponseObject, error) {
+	p, err := require(ctx, auth.PermAssistantUse)
+	if err != nil {
+		return nil, err
+	}
+	limit := deref(req.Params.Limit)
+	if limit <= 0 || limit > 50 {
+		limit = 10
+	}
+	events, err := h.opts.Store.ListAudit(ctx, store.AuditFilter{Limit: limit, Actor: "assistant:" + p.User.Username})
+	if err != nil {
+		return nil, err
+	}
+	out := make(api.ListAssistantActivity200JSONResponse, 0, len(events))
+	for _, e := range events {
+		out = append(out, toAPIAudit(e))
+	}
+	return out, nil
+}

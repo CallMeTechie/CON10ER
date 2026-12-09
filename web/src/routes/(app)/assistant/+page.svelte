@@ -1,26 +1,43 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { Bot, ClipboardCheck, MessageSquarePlus, Send, Trash2, Wrench } from '@lucide/svelte';
+	import {
+		ArrowRight,
+		Check,
+		History,
+		MessageSquare,
+		MessageSquarePlus,
+		Sparkles,
+		Trash2
+	} from '@lucide/svelte';
 	import { tick } from 'svelte';
+	import AssistantPlanCard from '#lib/components/AssistantPlanCard.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
 	import Notice from '#lib/components/Notice.svelte';
-	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
-	import { api, call, errorMessage } from '#lib/api/client.ts';
+	import StatusChip from '#lib/components/StatusChip.svelte';
+	import { api, call, errorMessage, type AuditEvent, type Environment } from '#lib/api/client.ts';
 	import {
 		approvalHref,
 		approvalSummary,
+		type ApprovalRequest,
 		type AssistantStatus,
-		type ChatBlock,
-		type ChatMessage,
 		type Conversation,
 		type ConversationDetail
 	} from '#lib/approvals.svelte.ts';
+	import {
+		activityText,
+		activityTime,
+		buildTurns,
+		inlineMarkdown,
+		showActivity,
+		type ToolCall
+	} from '#lib/assistantchat.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
-	import { formatDateTime, formatRelative, m } from '#lib/i18n.ts';
+	import { formatDateTime, formatRelative, m, roleLabel } from '#lib/i18n.ts';
 
 	let status = $state<AssistantStatus | undefined>();
 	let conversations = $state<Conversation[] | undefined>();
@@ -30,9 +47,22 @@
 	let sending = $state(false);
 	let pendingText = $state('');
 	let deleteOpen = $state(false);
+	let stopOpen = $state(false);
+	let switching = $state(false);
 	let pane: HTMLDivElement | undefined = $state();
+	let input: HTMLTextAreaElement | undefined = $state();
+
+	/** Plans of this conversation, by approval id. */
+	let plans = $state<Record<string, ApprovalRequest>>({});
+	let open = $state<ApprovalRequest[] | undefined>();
+	let activity = $state<AuditEvent[] | undefined>();
+	let environments = $state<Environment[] | undefined>();
+	let acting = $state('');
+	let openTool = $state('');
+	let now = $state(Date.now());
 
 	const selected = $derived(page.url.searchParams.get('c') ?? '');
+	const canStop = $derived(session.can('settings:manage'));
 
 	useBreadcrumbs(() => [{ label: m.ai_chat_title() }]);
 
@@ -48,6 +78,20 @@
 		}
 	}
 
+	/** Open approvals and the assistant's recent activity for the side panel. */
+	async function loadSide() {
+		const [o, act] = await Promise.all([
+			call(api.GET('/approvals', { params: { query: { status: 'pending', limit: 20 } } })).catch(
+				() => undefined
+			),
+			call(api.GET('/assistant/activity', { params: { query: { limit: 12 } } })).catch(
+				() => undefined
+			)
+		]);
+		open = o ?? open ?? [];
+		activity = act ? act.filter(showActivity).slice(0, 6) : (activity ?? []);
+	}
+
 	async function loadConversation(id: string) {
 		if (!id) {
 			current = undefined;
@@ -59,6 +103,8 @@
 					params: { path: { conversationId: id } }
 				})
 			);
+			await tick();
+			await loadPlans();
 			await scrollDown();
 		} catch (err) {
 			current = undefined;
@@ -66,11 +112,62 @@
 		}
 	}
 
+	/** Loads the plans of the conversation that are new or still open. */
+	async function loadPlans() {
+		const ids = planIds.filter((id) => {
+			const p = plans[id];
+			return !p || p.status === 'pending' || p.status === 'approved';
+		});
+		if (!ids.length) return;
+		const got = await Promise.all(
+			ids.map((approvalId) =>
+				call(api.GET('/approvals/{approvalId}', { params: { path: { approvalId } } })).catch(
+					() => undefined
+				)
+			)
+		);
+		const next = { ...plans };
+		for (const a of got) if (a) next[a.id] = a;
+		plans = next;
+	}
+
 	$effect(() => {
 		void loadList();
+		void loadSide();
+		if (session.can('environment:read')) {
+			call(api.GET('/environments')).then(
+				(list) => (environments = list),
+				() => undefined
+			);
+		}
 	});
 	$effect(() => {
 		void loadConversation(selected);
+	});
+
+	// Other pages hand over a prepared question via ?prompt=; it is only put into the
+	// input field, never sent without the user.
+	$effect(() => {
+		const prompt = page.url.searchParams.get('prompt');
+		if (!prompt) return;
+		text = prompt.slice(0, 4000);
+		const url = new URL(page.url.href);
+		url.searchParams.delete('prompt');
+		void goto(url, { replaceState: true, shallow: true }).then(() => input?.focus());
+	});
+
+	// Keep plans, open approvals and the activity fresh; tick the countdowns.
+	$effect(() => {
+		const clock = setInterval(() => (now = Date.now()), 1000);
+		const poll = setInterval(() => {
+			if (document.visibilityState !== 'visible' || sending) return;
+			void loadPlans();
+			void loadSide();
+		}, 5000);
+		return () => {
+			clearInterval(clock);
+			clearInterval(poll);
+		};
 	});
 
 	async function scrollDown() {
@@ -98,11 +195,11 @@
 	async function newConversation() {
 		const id = await create();
 		if (id) select(id);
+		await tick();
+		input?.focus();
 	}
 
-	async function send(e: SubmitEvent) {
-		e.preventDefault();
-		const msg = text.trim();
+	async function sendText(msg: string) {
 		if (!msg || sending) return;
 		let id = current?.id ?? selected;
 		if (!id) {
@@ -124,7 +221,10 @@
 			);
 			if (current && current.id === id) current.messages = [...current.messages, ...added];
 			if (added.some((mm) => mm.blocks.some((b) => b.approvalId))) void approvalSummary.refresh();
+			await tick();
+			await loadPlans();
 			void loadList();
+			void loadSide();
 		} catch (err) {
 			text = msg;
 			toasts.error(m.ai_chat_send_failed(), errorMessage(err));
@@ -134,6 +234,11 @@
 			pendingText = '';
 			await scrollDown();
 		}
+	}
+
+	function send(e: SubmitEvent) {
+		e.preventDefault();
+		void sendText(text.trim());
 	}
 
 	async function remove() {
@@ -152,6 +257,55 @@
 		}
 	}
 
+	async function decide(a: ApprovalRequest, approve: boolean) {
+		acting = a.id;
+		try {
+			const path = approve ? '/approvals/{approvalId}/approve' : '/approvals/{approvalId}/reject';
+			const next = await call(api.POST(path, { params: { path: { approvalId: a.id } }, body: {} }));
+			plans = { ...plans, [a.id]: next };
+			toasts.success(approve ? m.approval_approved_toast() : m.approval_rejected_toast());
+			void approvalSummary.refresh();
+			void loadSide();
+		} catch (err) {
+			toasts.error(m.approval_decide_failed(), errorMessage(err));
+		} finally {
+			acting = '';
+		}
+	}
+
+	async function withdraw(a: ApprovalRequest) {
+		acting = a.id;
+		try {
+			const next = await call(
+				api.POST('/approvals/{approvalId}/cancel', { params: { path: { approvalId: a.id } } })
+			);
+			plans = { ...plans, [a.id]: next };
+			toasts.success(m.approval_cancelled_toast());
+			void approvalSummary.refresh();
+			void loadSide();
+		} catch (err) {
+			toasts.error(m.approval_cancel_failed(), errorMessage(err));
+		} finally {
+			acting = '';
+		}
+	}
+
+	async function setEnabled(enabled: boolean) {
+		switching = true;
+		try {
+			status = await call(api.PUT('/assistant/enabled', { body: { enabled } }));
+			stopOpen = false;
+			toasts.success(enabled ? m.ai_killswitch_on_toast() : m.ai_killswitch_off_toast());
+			void approvalSummary.refresh();
+			void loadSide();
+			void loadPlans();
+		} catch (err) {
+			toasts.error(m.asst_stop_failed(), errorMessage(err));
+		} finally {
+			switching = false;
+		}
+	}
+
 	function onKey(e: KeyboardEvent) {
 		if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
 			e.preventDefault();
@@ -159,11 +313,6 @@
 		}
 	}
 
-	/** User messages that only carry tool results are shown as tool cards, not as bubbles. */
-	const isToolOnly = (msg: ChatMessage) =>
-		msg.blocks.length > 0 && msg.blocks.every((b) => b.type === 'tool_result');
-	const visibleBlocks = (msg: ChatMessage) => msg.blocks.filter((b) => b.type !== 'other');
-	const json = (v: unknown) => JSON.stringify(v ?? {}, null, 2);
 	const pretty = (s: string | undefined) => {
 		try {
 			return JSON.stringify(JSON.parse(s ?? ''), null, 2);
@@ -171,196 +320,407 @@
 			return s ?? '';
 		}
 	};
+
 	const ready = $derived(!!status?.enabled && !!status?.chatConfigured);
+	const turns = $derived(current ? buildTurns(current.messages) : []);
+	const planIds = $derived(
+		turns.flatMap((t) =>
+			t.kind === 'assistant'
+				? t.segments.flatMap((s) => (s.kind === 'plan' ? [s.approvalId] : []))
+				: []
+		)
+	);
+	const waiting = $derived(planIds.some((id) => plans[id]?.status === 'pending'));
+	const badge = $derived.by(() => {
+		if (status && !status.enabled) return { tone: 'error' as const, label: m.asst_state_stopped() };
+		if (status && !status.chatConfigured)
+			return { tone: 'neutral' as const, label: m.asst_state_not_configured() };
+		if (sending || current?.busy) return { tone: 'info' as const, label: m.asst_state_working() };
+		if (waiting) return { tone: 'warn' as const, label: m.asst_state_waiting() };
+		return { tone: 'ok' as const, label: m.asst_state_ready() };
+	});
+
+	const user = $derived(session.user);
+	const allEnvs = $derived(session.can('environment:read'));
+	/** Environments the user reaches: all with a global grant, else those of the bindings. */
+	const envText = $derived.by(() => {
+		const names = allEnvs
+			? (environments ?? []).map((e) => e.name)
+			: Object.keys(session.me?.environmentPermissions ?? {}).map(
+					(id) => environments?.find((e) => e.id === id)?.name ?? id
+				);
+		if (!names.length) return allEnvs ? m.asst_envs_all_short() : '–';
+		return names.length > 3
+			? m.asst_envs_more({ list: names.slice(0, 3).join(', '), count: names.length - 3 })
+			: names.join(', ');
+	});
+	const envShort = $derived(
+		allEnvs ? m.asst_envs_all_count({ count: environments?.length ?? 0 }) : envText
+	);
+
+	const suggestions = $derived(
+		waiting
+			? [m.asst_suggest_plan_why(), m.asst_suggest_plan_risk(), m.asst_suggest_plan_alt()]
+			: [m.asst_suggest_down(), m.asst_suggest_scans(), m.asst_suggest_load()]
+	);
+
+	const menu = $derived<MenuEntry[]>([
+		{ label: m.ai_chat_new(), icon: MessageSquarePlus, onselect: newConversation },
+		...((conversations ?? []).length ? ['separator' as const] : []),
+		...(conversations ?? []).slice(0, 15).map((c) => ({
+			label: c.title,
+			icon: c.id === current?.id ? Check : MessageSquare,
+			hint: formatRelative(c.updatedAt),
+			onselect: () => select(c.id)
+		})),
+		...(current
+			? [
+					'separator' as const,
+					{
+						label: m.ai_chat_delete(),
+						icon: Trash2,
+						danger: true,
+						disabled: sending,
+						onselect: () => (deleteOpen = true)
+					}
+				]
+			: [])
+	]);
+	const allFine = (calls: ToolCall[]) => calls.every((c) => !c.isError);
 </script>
 
 <svelte:head><title>{m.ai_chat_title()} · CON10ER</title></svelte:head>
 
-{#snippet toolCard(b: ChatBlock)}
-	{#if b.type === 'tool_use'}
-		<div class="flex flex-col gap-1 rounded-lg border border-line bg-line-soft px-3 py-2 text-sm">
-			<span class="flex items-center gap-2 font-medium">
-				<Wrench class="size-4 text-ink-muted" aria-hidden="true" />
-				{m.ai_chat_tool_call({ tool: b.toolName ?? '' })}
+{#snippet rich(text: string)}{#each inlineMarkdown(text) as p, i (i)}{#if p.kind === 'bold'}<b
+				class="font-semibold"
+			>
+				{p.text}
+			</b>{:else if p.kind === 'code'}<code
+				class="rounded bg-page px-[5px] py-px font-mono text-[13px]"
+			>
+				{p.text}
+			</code>{:else}{p.text}{/if}{/each}{/snippet}
+
+{#if failure}
+	<div class="mb-4"><Notice kind="error" title={m.ai_chat_load_failed()}>{failure}</Notice></div>
+{/if}
+
+<h1 class="sr-only">{m.ai_chat_title()}</h1>
+<div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
+	<section
+		class="card flex h-[calc(100dvh-9.5rem)] min-h-[560px] flex-col"
+		aria-label={m.ai_chat_messages()}
+	>
+		<header class="flex items-center gap-3 border-b border-line px-5 py-4">
+			<span
+				class="grid size-9 flex-none place-items-center rounded-[10px] bg-gradient-to-br from-brand-blue to-brand-cyan"
+				aria-hidden="true"
+			>
+				<Sparkles class="size-[18px] text-white" />
 			</span>
-			{#if b.input && Object.keys(b.input).length}
-				<details>
-					<summary class="cursor-pointer text-xs text-brand-blue">{m.ai_chat_tool_input()}</summary>
-					<pre class="mt-1 overflow-auto font-mono text-[12px]">{json(b.input)}</pre>
-				</details>
+			<div class="min-w-0 flex-1">
+				<h2 class="truncate text-[15px] font-semibold">
+					{current?.title || m.asst_conversation_new()}
+				</h2>
+				<p class="truncate text-xs text-ink-muted">
+					{m.asst_via_chat()} · {m.asst_role()}
+					<b class="font-semibold">{user ? roleLabel(user.role) : '–'}</b>
+					· {m.asst_envs()}
+					{envShort}
+				</p>
+			</div>
+			<span role="status" data-testid="chat-state">
+				<StatusChip tone={badge.tone} label={badge.label} />
+			</span>
+			<Menu label={m.ai_chat_conversations()} items={menu}>
+				{#snippet trigger()}<History class="size-4" aria-hidden="true" />{/snippet}
+			</Menu>
+		</header>
+
+		<div
+			bind:this={pane}
+			class="flex flex-1 flex-col gap-[18px] overflow-y-auto p-5"
+			role="log"
+			aria-live="polite"
+			data-testid="chat-log"
+		>
+			{#if status && !status.enabled}
+				<Notice kind="error" title={m.ai_killswitch_banner()}>{m.ai_chat_disabled_text()}</Notice>
+			{:else if status && !status.chatConfigured}
+				<Notice kind="info" title={m.ai_chat_setup_title()}>
+					{m.ai_chat_setup_text()}
+					{#if session.can('assistant:manage')}
+						<a href="/settings?tab=assistant" class="ml-1 font-semibold text-brand-blue underline">
+							{m.ai_chat_setup_link()}
+						</a>
+					{/if}
+				</Notice>
 			{/if}
-		</div>
-	{:else if b.type === 'tool_result'}
-		{#if b.approvalId}
-			<a
-				href={approvalHref(b.approvalId)}
-				class="flex items-center gap-3 rounded-lg border-2 border-status-warning bg-chip-warn px-3 py-2.5 text-sm hover:underline"
-				data-testid="chat-approval-card"
-			>
-				<ClipboardCheck class="size-5 shrink-0" aria-hidden="true" />
-				<span class="flex flex-col">
-					<span class="font-semibold">{m.ai_chat_approval_card()}</span>
-					<span class="text-xs text-ink-muted">{m.ai_chat_approval_card_hint()}</span>
-				</span>
-			</a>
-		{:else}
-			<details
-				class="rounded-lg border px-3 py-2 text-sm {b.isError
-					? 'border-status-danger/50 bg-chip-error'
-					: 'border-line bg-card'}"
-			>
-				<summary class="cursor-pointer text-xs font-medium text-ink-muted">
-					{b.isError
-						? m.ai_chat_tool_error({ tool: b.toolName ?? '' })
-						: m.ai_chat_tool_result({ tool: b.toolName ?? '' })}
-				</summary>
-				<pre
-					class="mt-1 max-h-72 overflow-auto font-mono text-[12px] break-all whitespace-pre-wrap">{pretty(
-						b.output
-					)}</pre>
-			</details>
-		{/if}
-	{/if}
-{/snippet}
 
-<div class="flex flex-col gap-5">
-	<PageHeader title={m.ai_chat_title()} subtitle={m.ai_chat_subtitle()}>
-		{#snippet actions()}
-			<button type="button" class="btn btn-secondary" onclick={newConversation}>
-				<MessageSquarePlus class="size-4" aria-hidden="true" />{m.ai_chat_new()}
-			</button>
-		{/snippet}
-	</PageHeader>
-
-	{#if failure}
-		<Notice kind="error" title={m.ai_chat_load_failed()}>{failure}</Notice>
-	{/if}
-	{#if status && !status.enabled}
-		<Notice kind="error" title={m.ai_killswitch_banner()}>{m.ai_chat_disabled_text()}</Notice>
-	{:else if status && !status.chatConfigured}
-		<Notice kind="info" title={m.ai_chat_setup_title()}>
-			{m.ai_chat_setup_text()}
-			{#if session.can('assistant:manage')}
-				<a href="/settings?tab=assistant" class="ml-1 font-semibold text-brand-blue underline">
-					{m.ai_chat_setup_link()}
-				</a>
-			{/if}
-		</Notice>
-	{/if}
-
-	<div class="grid min-h-[60vh] gap-4 lg:grid-cols-[260px_1fr]">
-		<nav class="card flex flex-col gap-1 p-2" aria-label={m.ai_chat_conversations()}>
 			{#if !conversations}
-				<div class="p-3"><Spinner label={m.common_loading()} /></div>
-			{:else if conversations.length === 0}
-				<p class="p-3 text-sm text-ink-muted">{m.ai_chat_no_conversations()}</p>
-			{:else}
-				{#each conversations as c (c.id)}
-					<button
-						type="button"
-						class="flex flex-col rounded-md px-3 py-2 text-left text-sm hover:bg-line-soft {c.id ===
-						selected
-							? 'bg-select font-semibold'
-							: ''}"
-						aria-current={c.id === selected ? 'page' : undefined}
-						onclick={() => select(c.id)}
-					>
-						<span class="truncate">{c.title}</span>
-						<span class="text-xs font-normal text-ink-faint" title={formatDateTime(c.updatedAt)}>
-							{formatRelative(c.updatedAt)}
-						</span>
-					</button>
-				{/each}
-			{/if}
-		</nav>
-
-		<section class="card flex min-h-0 flex-col" aria-label={m.ai_chat_messages()}>
-			{#if current}
-				<div class="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
-					<span class="truncate text-sm font-semibold">{current.title}</span>
-					<button
-						type="button"
-						class="btn btn-ghost h-8"
-						aria-label={m.ai_chat_delete()}
-						title={m.ai_chat_delete()}
-						disabled={sending}
-						onclick={() => (deleteOpen = true)}
-					>
-						<Trash2 class="size-4" aria-hidden="true" />
-					</button>
+				<div class="m-auto"><Spinner label={m.common_loading()} /></div>
+			{:else if turns.length === 0 && !pendingText}
+				<div
+					class="m-auto flex max-w-md flex-col items-center gap-2 text-center text-sm text-ink-muted"
+				>
+					<Sparkles class="size-8 text-brand-blue" aria-hidden="true" />
+					<p>{m.asst_empty()}</p>
 				</div>
-			{/if}
-			<div
-				bind:this={pane}
-				class="flex max-h-[65vh] min-h-[40vh] flex-1 flex-col gap-3 overflow-y-auto p-4"
-				role="log"
-				aria-live="polite"
-				data-testid="chat-log"
-			>
-				{#if !current || (current.messages.length === 0 && !pendingText)}
-					<div
-						class="m-auto flex max-w-md flex-col items-center gap-2 text-center text-sm text-ink-muted"
-					>
-						<Bot class="size-8" aria-hidden="true" />
-						<p>{m.ai_chat_empty()}</p>
-					</div>
-				{:else}
-					{#each current.messages as msg (msg.seq)}
-						{#if msg.role === 'user' && !isToolOnly(msg)}
-							{#each visibleBlocks(msg) as b, i (i)}
-								{#if b.type === 'text'}
-									<div
-										class="ml-auto max-w-[80%] rounded-2xl rounded-br-sm bg-brand-blue px-4 py-2 text-sm break-words whitespace-pre-wrap text-white"
-									>
-										{b.text}
-									</div>
-								{:else}
-									{@render toolCard(b)}
-								{/if}
-							{/each}
-						{:else}
-							{#each visibleBlocks(msg) as b, i (i)}
-								{#if b.type === 'text'}
-									<div
-										class="mr-auto max-w-[85%] rounded-2xl rounded-bl-sm bg-line-soft px-4 py-2 text-sm break-words whitespace-pre-wrap"
+			{:else}
+				{#each turns as turn (turn.key)}
+					{#if turn.kind === 'user'}
+						<div
+							class="max-w-[72%] self-end rounded-[14px_14px_4px_14px] bg-brand-blue px-4 py-3 text-sm leading-[1.55] break-words whitespace-pre-wrap text-white"
+						>
+							{turn.text}
+						</div>
+					{:else}
+						<div class="flex flex-col gap-[18px]">
+							{#each turn.segments as seg, i (i)}
+								{#if seg.kind === 'text'}
+									<p
+										class="max-w-[86%] text-sm leading-[1.6] break-words whitespace-pre-wrap"
 										data-testid="chat-assistant-text"
 									>
-										{b.text}
+										{@render rich(seg.text)}
+									</p>
+								{:else if seg.kind === 'tools'}
+									<div class="-mt-2 flex max-w-[86%] flex-col gap-2">
+										<div class="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+											{#each seg.calls as c (c.id)}
+												<button
+													type="button"
+													class="rounded-md px-2 py-1 font-mono {c.isError
+														? 'bg-chip-error text-danger-ink'
+														: 'bg-page hover:bg-line-soft'} {openTool === c.id
+														? 'ring-1 ring-line-strong'
+														: ''}"
+													aria-expanded={openTool === c.id}
+													title={c.isError ? m.ai_chat_tool_error({ tool: c.name }) : undefined}
+													onclick={() => (openTool = openTool === c.id ? '' : c.id)}
+												>
+													{c.name}
+												</button>
+											{/each}
+											<span>
+												{!allFine(seg.calls)
+													? m.asst_tools_some_failed()
+													: seg.calls.length === 1
+														? m.asst_tools_auto_one()
+														: m.asst_tools_auto({ count: seg.calls.length })}
+											</span>
+										</div>
+										{#each seg.calls as c (c.id)}
+											{#if openTool === c.id}
+												<pre
+													class="max-h-72 overflow-auto rounded-lg border border-line bg-page px-3 py-2 font-mono text-[12px] break-all whitespace-pre-wrap">{pretty(
+														c.output
+													)}</pre>
+											{/if}
+										{/each}
 									</div>
 								{:else}
-									<div class="mr-auto w-full max-w-[85%]">{@render toolCard(b)}</div>
+									{@const a = plans[seg.approvalId]}
+									{#if a}
+										<AssistantPlanCard
+											approval={a}
+											{now}
+											busy={acting === a.id}
+											ondecide={(approve) => decide(a, approve)}
+											oncancel={() => withdraw(a)}
+										/>
+									{:else}
+										<a
+											href={approvalHref(seg.approvalId)}
+											class="max-w-[92%] rounded-xl border border-line-strong px-4 py-3 text-sm text-brand-blue hover:underline"
+										>
+											{m.ai_chat_approval_card()}
+										</a>
+									{/if}
 								{/if}
 							{/each}
-						{/if}
-					{/each}
-					{#if pendingText}
-						<div
-							class="ml-auto max-w-[80%] rounded-2xl rounded-br-sm bg-brand-blue px-4 py-2 text-sm break-words whitespace-pre-wrap text-white opacity-70"
-						>
-							{pendingText}
 						</div>
-						<div class="mr-auto"><Spinner label={m.ai_chat_thinking()} /></div>
 					{/if}
+				{/each}
+				{#if pendingText}
+					<div
+						class="max-w-[72%] self-end rounded-[14px_14px_4px_14px] bg-brand-blue px-4 py-3 text-sm leading-[1.55] break-words whitespace-pre-wrap text-white opacity-70"
+					>
+						{pendingText}
+					</div>
+					<div><Spinner label={m.ai_chat_thinking()} /></div>
 				{/if}
-			</div>
-			<form class="flex items-end gap-2 border-t border-line p-3" onsubmit={send}>
+			{/if}
+		</div>
+
+		<div class="flex flex-col gap-2.5 border-t border-line px-5 py-4">
+			{#if ready}
+				<div class="flex flex-wrap gap-1.5">
+					{#each suggestions as s (s)}
+						<button
+							type="button"
+							class="h-7 rounded-full border border-line bg-white px-2.5 text-xs font-medium hover:bg-page"
+							disabled={sending}
+							onclick={() => sendText(s)}
+						>
+							{s}
+						</button>
+					{/each}
+				</div>
+			{/if}
+			<form
+				class="flex items-end gap-2.5 rounded-[10px] border border-line-strong py-2 pr-2 pl-3.5 focus-within:border-brand-blue"
+				onsubmit={send}
+			>
 				<label class="sr-only" for="chat-input">{m.ai_chat_input_label()}</label>
 				<textarea
 					id="chat-input"
-					class="input min-h-11 flex-1 resize-y"
-					rows="2"
+					bind:this={input}
+					class="max-h-40 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-sm outline-none placeholder:text-ink-faint"
+					rows="1"
 					maxlength="16000"
-					placeholder={m.ai_chat_placeholder()}
+					placeholder={m.asst_placeholder()}
 					disabled={!ready || sending}
 					bind:value={text}
 					onkeydown={onKey}></textarea>
-				<button type="submit" class="btn btn-primary" disabled={!ready || sending || !text.trim()}>
-					<Send class="size-4" aria-hidden="true" />{m.ai_chat_send()}
+				<button
+					type="submit"
+					class="btn btn-primary size-9 p-0"
+					disabled={!ready || sending || !text.trim()}
+					aria-label={m.ai_chat_send()}
+					title={m.ai_chat_send()}
+				>
+					<ArrowRight class="size-4" aria-hidden="true" />
 				</button>
 			</form>
+		</div>
+	</section>
+
+	<aside class="flex flex-col gap-4" aria-label={m.asst_side()}>
+		<section class="card flex flex-col gap-3 p-[18px]" aria-labelledby="asst-open">
+			<div class="flex items-baseline justify-between gap-2">
+				<h2 id="asst-open" class="font-display text-base font-bold">{m.asst_open_title()}</h2>
+				<a href="/approvals" class="text-xs font-semibold text-brand-blue hover:underline">
+					{m.asst_open_all()}
+				</a>
+			</div>
+			{#if !open}
+				<Spinner label={m.common_loading()} />
+			{:else if open.length === 0}
+				<p class="text-[13px] text-ink-muted">{m.asst_open_none()}</p>
+			{:else}
+				<ul class="flex flex-col gap-2">
+					{#each open.slice(0, 5) as a (a.id)}
+						{@const env = a.steps[0]?.environmentName}
+						<li>
+							<a
+								href={approvalHref(a.id)}
+								class="flex flex-col gap-1 rounded-lg border p-2.5 hover:border-line-strong {a.canDecide
+									? 'border-[#f6ddb0] bg-[#fffaf0]'
+									: 'border-line'}"
+							>
+								<span class="text-[13px] font-semibold break-words">{a.title}</span>
+								<span class="text-xs text-ink-muted">
+									{[
+										a.steps.length === 1
+											? m.asst_open_step_one()
+											: m.asst_open_steps({ count: a.steps.length }),
+										env,
+										formatRelative(a.createdAt),
+										a.canDecide ? m.asst_open_yours() : m.asst_open_by({ user: a.requestedBy })
+									]
+										.filter(Boolean)
+										.join(' · ')}
+								</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+				{#if open.length > 5}
+					<a href="/approvals" class="text-xs text-brand-blue hover:underline">
+						{m.asst_open_more({ count: open.length - 5 })}
+					</a>
+				{/if}
+			{/if}
 		</section>
-	</div>
-	<p class="text-xs text-ink-faint">{m.ai_chat_footer()}</p>
+
+		<section class="card flex flex-col gap-2.5 p-[18px]" aria-labelledby="asst-frame">
+			<h2 id="asst-frame" class="font-display text-base font-bold">{m.asst_frame_title()}</h2>
+			<dl class="flex flex-col gap-2.5 text-[13px]">
+				<div class="flex justify-between gap-3">
+					<dt class="text-ink-muted">{m.asst_frame_account()}</dt>
+					<dd class="truncate font-mono">{user?.username ?? '–'}</dd>
+				</div>
+				<div class="flex justify-between gap-3">
+					<dt class="text-ink-muted">{m.asst_frame_role()}</dt>
+					<dd>{user ? m.asst_frame_role_value({ role: roleLabel(user.role) }) : '–'}</dd>
+				</div>
+				<div class="flex justify-between gap-3">
+					<dt class="text-ink-muted">{m.asst_frame_envs()}</dt>
+					<dd class="text-right">{envText}</dd>
+				</div>
+				<div class="flex justify-between gap-3">
+					<dt class="text-ink-muted">{m.asst_frame_state()}</dt>
+					<dd class="font-semibold {status?.enabled ? 'text-success-ink' : 'text-danger-ink'}">
+						{status ? (status.enabled ? m.ai_state_on() : m.ai_state_off()) : '–'}
+					</dd>
+				</div>
+			</dl>
+			{#if canStop && status}
+				{#if status.enabled}
+					<button
+						type="button"
+						class="btn mt-1.5 h-9 border border-[#f5b5b5] bg-chip-error text-[13px] text-danger-ink hover:bg-[#fbd5d5]"
+						disabled={switching}
+						onclick={() => (stopOpen = true)}
+						data-testid="asst-stop"
+					>
+						{m.asst_stop()}
+					</button>
+				{:else}
+					<button
+						type="button"
+						class="btn btn-secondary mt-1.5 h-9 text-[13px]"
+						disabled={switching}
+						onclick={() => setEnabled(true)}
+					>
+						{m.ai_killswitch_turn_on()}
+					</button>
+				{/if}
+			{/if}
+		</section>
+
+		<section class="card flex flex-col gap-3 p-[18px]" aria-labelledby="asst-log">
+			<h2 id="asst-log" class="font-display text-base font-bold">{m.asst_log_title()}</h2>
+			{#if !activity}
+				<Spinner label={m.common_loading()} />
+			{:else if activity.length === 0}
+				<p class="text-[13px] text-ink-muted">{m.asst_log_empty()}</p>
+			{:else}
+				<ul class="flex flex-col gap-3">
+					{#each activity as e (e.id)}
+						<li class="flex gap-2.5 text-[13px]">
+							<time
+								class="flex-none font-mono text-xs leading-5 text-ink-muted"
+								datetime={e.at}
+								title={formatDateTime(e.at)}
+							>
+								{activityTime(e.at)}
+							</time>
+							<span class="min-w-0 break-words {e.outcome === 'success' ? '' : 'text-danger-ink'}">
+								{activityText(e)}
+							</span>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if session.can('audit:read')}
+				<a href="/audit" class="text-[13px] font-semibold text-brand-blue hover:underline">
+					{m.asst_log_open()}
+				</a>
+			{/if}
+		</section>
+	</aside>
 </div>
 
 <ConfirmDialog
@@ -371,4 +731,15 @@
 	onconfirm={remove}
 >
 	{m.ai_chat_delete_text()}
+</ConfirmDialog>
+
+<ConfirmDialog
+	bind:open={stopOpen}
+	title={m.ai_killswitch_confirm_title()}
+	confirmLabel={m.asst_stop()}
+	danger
+	busy={switching}
+	onconfirm={() => setEnabled(false)}
+>
+	{m.ai_killswitch_confirm_text()}
 </ConfirmDialog>

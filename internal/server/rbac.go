@@ -85,7 +85,7 @@ func checkPermissions(p *principal, perms []string) ([]string, error) {
 		}
 	}
 	if !p.Grants.Covers(out) {
-		return nil, errStatus(http.StatusForbidden, "escalation", "Sie können keine Berechtigungen vergeben, die Sie selbst nicht haben")
+		return nil, errStatus(http.StatusForbidden, "escalation", "Du kannst keine Berechtigungen vergeben, die du selbst nicht hast")
 	}
 	slices.Sort(out)
 	return out, nil
@@ -478,7 +478,7 @@ func (h *handlers) CreateRoleBinding(ctx context.Context, req api.CreateRoleBind
 		}
 		for _, perm := range role.Permissions {
 			if auth.PermissionScope(perm) == auth.ScopeEnvironment && !p.Grants.HasEnv(perm, rb.EnvironmentID) {
-				return nil, errStatus(http.StatusForbidden, "escalation", "Sie können keine Berechtigungen vergeben, die Sie selbst nicht haben")
+				return nil, errStatus(http.StatusForbidden, "escalation", "Du kannst keine Berechtigungen vergeben, die du selbst nicht hast")
 			}
 		}
 	} else {
@@ -487,7 +487,7 @@ func (h *handlers) CreateRoleBinding(ctx context.Context, req api.CreateRoleBind
 				"Rollen mit host:shell können nur für einzelne Umgebungen gebunden werden")
 		}
 		if !p.Grants.Covers(role.Permissions) {
-			return nil, errStatus(http.StatusForbidden, "escalation", "Sie können keine Berechtigungen vergeben, die Sie selbst nicht haben")
+			return nil, errStatus(http.StatusForbidden, "escalation", "Du kannst keine Berechtigungen vergeben, die du selbst nicht hast")
 		}
 	}
 	if err := h.opts.Store.CreateBinding(ctx, rb); err != nil {
