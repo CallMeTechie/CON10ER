@@ -2918,6 +2918,47 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/dashboard/host-load': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * CPU and memory usage of all hosts over time (for the dashboard)
+		 * @description The server samples every online host about once a minute and keeps the samples for
+		 *     30 days. The answer aggregates the hosts the caller may read (`environment:read`), or
+		 *     only `environmentId`, into buckets: 10 minutes for `24h`, 1 hour for `7d`, 4 hours for
+		 *     `30d`. CPU is the mean of all samples in a bucket, memory the share of the summed
+		 *     memory. Buckets without samples are left out.
+		 */
+		get: operations['getHostLoadHistory'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dashboard/stack-updates': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Stacks whose Git repository has a commit that is not deployed (needs `stack:read` per environment) */
+		get: operations['listStackGitUpdates'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4843,6 +4884,44 @@ export interface components {
 		LinkIdentityRequest: {
 			providerId: string;
 			externalId: string;
+		};
+		HostLoadHistory: {
+			/** @enum {string} */
+			range: '24h' | '7d' | '30d';
+			bucketSeconds: number;
+			/** Format: date-time */
+			from: string;
+			/** Format: date-time */
+			to: string;
+			/** @description Number of hosts included */
+			hosts: number;
+			points: components['schemas']['HostLoadPoint'][];
+		};
+		HostLoadPoint: {
+			/**
+			 * Format: date-time
+			 * @description Start of the bucket
+			 */
+			at: string;
+			cpuPercent: number;
+			memoryPercent: number;
+			/** @description Hosts with samples in this bucket */
+			hosts: number;
+		};
+		StackGitUpdate: {
+			stackId: string;
+			stackName: string;
+			environmentId: string;
+			/** @description Branch or tag; empty means the default branch */
+			ref?: string;
+			/** @description Newest commit seen on the remote */
+			commit: string;
+			commitMessage?: string;
+			/** @description Commit of the last deploy from Git (empty if never deployed from Git) */
+			deployedCommit?: string;
+			autoDeploy: boolean;
+			/** Format: date-time */
+			checkedAt?: string;
 		};
 	};
 	responses: {
@@ -9803,6 +9882,49 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['AuthSettings'];
+				};
+			};
+		};
+	};
+	getHostLoadHistory: {
+		parameters: {
+			query?: {
+				range?: '24h' | '7d' | '30d';
+				environmentId?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Usage history */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['HostLoadHistory'];
+				};
+			};
+		};
+	};
+	listStackGitUpdates: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Stacks with a newer commit, newest check first */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackGitUpdate'][];
 				};
 			};
 		};

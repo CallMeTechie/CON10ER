@@ -625,6 +625,27 @@ func (e HealthStatus) Valid() bool {
 	}
 }
 
+// Defines values for HostLoadHistoryRange.
+const (
+	HostLoadHistoryRangeN24h HostLoadHistoryRange = "24h"
+	HostLoadHistoryRangeN30d HostLoadHistoryRange = "30d"
+	HostLoadHistoryRangeN7d  HostLoadHistoryRange = "7d"
+)
+
+// Valid indicates whether the value is a known member of the HostLoadHistoryRange enum.
+func (e HostLoadHistoryRange) Valid() bool {
+	switch e {
+	case HostLoadHistoryRangeN24h:
+		return true
+	case HostLoadHistoryRangeN30d:
+		return true
+	case HostLoadHistoryRangeN7d:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for IdentityProviderKind.
 const (
 	IdentityProviderKindLdap IdentityProviderKind = "ldap"
@@ -1381,6 +1402,27 @@ func (e PreviewCronParamsLang) Valid() bool {
 	case PreviewCronParamsLangDe:
 		return true
 	case PreviewCronParamsLangEn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetHostLoadHistoryParamsRange.
+const (
+	GetHostLoadHistoryParamsRangeN24h GetHostLoadHistoryParamsRange = "24h"
+	GetHostLoadHistoryParamsRangeN30d GetHostLoadHistoryParamsRange = "30d"
+	GetHostLoadHistoryParamsRangeN7d  GetHostLoadHistoryParamsRange = "7d"
+)
+
+// Valid indicates whether the value is a known member of the GetHostLoadHistoryParamsRange enum.
+func (e GetHostLoadHistoryParamsRange) Valid() bool {
+	switch e {
+	case GetHostLoadHistoryParamsRangeN24h:
+		return true
+	case GetHostLoadHistoryParamsRangeN30d:
+		return true
+	case GetHostLoadHistoryParamsRangeN7d:
 		return true
 	default:
 		return false
@@ -2651,6 +2693,32 @@ type HealthCheck struct {
 // HealthStatus defines model for HealthStatus.
 type HealthStatus string
 
+// HostLoadHistory defines model for HostLoadHistory.
+type HostLoadHistory struct {
+	BucketSeconds int       `json:"bucketSeconds"`
+	From          time.Time `json:"from"`
+
+	// Hosts Number of hosts included
+	Hosts  int                  `json:"hosts"`
+	Points []HostLoadPoint      `json:"points"`
+	Range  HostLoadHistoryRange `json:"range"`
+	To     time.Time            `json:"to"`
+}
+
+// HostLoadHistoryRange defines model for HostLoadHistory.Range.
+type HostLoadHistoryRange string
+
+// HostLoadPoint defines model for HostLoadPoint.
+type HostLoadPoint struct {
+	// At Start of the bucket
+	At         time.Time `json:"at"`
+	CpuPercent float32   `json:"cpuPercent"`
+
+	// Hosts Hosts with samples in this bucket
+	Hosts         int     `json:"hosts"`
+	MemoryPercent float32 `json:"memoryPercent"`
+}
+
 // HostStats defines model for HostStats.
 type HostStats struct {
 	CpuPercent       float32   `json:"cpuPercent"`
@@ -3522,6 +3590,25 @@ type StackGit struct {
 	WebhookUrl        string    `json:"webhookUrl"`
 }
 
+// StackGitUpdate defines model for StackGitUpdate.
+type StackGitUpdate struct {
+	AutoDeploy bool       `json:"autoDeploy"`
+	CheckedAt  *time.Time `json:"checkedAt,omitempty"`
+
+	// Commit Newest commit seen on the remote
+	Commit        string  `json:"commit"`
+	CommitMessage *string `json:"commitMessage,omitempty"`
+
+	// DeployedCommit Commit of the last deploy from Git (empty if never deployed from Git)
+	DeployedCommit *string `json:"deployedCommit,omitempty"`
+	EnvironmentId  string  `json:"environmentId"`
+
+	// Ref Branch or tag; empty means the default branch
+	Ref       *string `json:"ref,omitempty"`
+	StackId   string  `json:"stackId"`
+	StackName string  `json:"stackName"`
+}
+
 // StackOperation defines model for StackOperation.
 type StackOperation struct {
 	FinishedAt *time.Time           `json:"finishedAt,omitempty"`
@@ -4064,6 +4151,15 @@ type PreviewCronParams struct {
 
 // PreviewCronParamsLang defines parameters for PreviewCron.
 type PreviewCronParamsLang string
+
+// GetHostLoadHistoryParams defines parameters for GetHostLoadHistory.
+type GetHostLoadHistoryParams struct {
+	Range         *GetHostLoadHistoryParamsRange `form:"range,omitempty" json:"range,omitempty"`
+	EnvironmentId *string                        `form:"environmentId,omitempty" json:"environmentId,omitempty"`
+}
+
+// GetHostLoadHistoryParamsRange defines parameters for GetHostLoadHistory.
+type GetHostLoadHistoryParamsRange string
 
 // ListContainersParams defines parameters for ListContainers.
 type ListContainersParams struct {
@@ -4708,6 +4804,12 @@ type ServerInterface interface {
 	// PreviewCron Check a cron expression and show its description and next runs
 	// (GET /cron-preview)
 	PreviewCron(w http.ResponseWriter, r *http.Request, params PreviewCronParams)
+	// GetHostLoadHistory CPU and memory usage of all hosts over time (for the dashboard)
+	// (GET /dashboard/host-load)
+	GetHostLoadHistory(w http.ResponseWriter, r *http.Request, params GetHostLoadHistoryParams)
+	// ListStackGitUpdates Stacks whose Git repository has a commit that is not deployed (needs `stack:read` per environment)
+	// (GET /dashboard/stack-updates)
+	ListStackGitUpdates(w http.ResponseWriter, r *http.Request)
 	// ListEnvironments Docker hosts with their current status
 	// (GET /environments)
 	ListEnvironments(w http.ResponseWriter, r *http.Request)
@@ -5553,6 +5655,18 @@ func (_ Unimplemented) TestBackupRepository(w http.ResponseWriter, r *http.Reque
 // PreviewCron Check a cron expression and show its description and next runs
 // (GET /cron-preview)
 func (_ Unimplemented) PreviewCron(w http.ResponseWriter, r *http.Request, params PreviewCronParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetHostLoadHistory CPU and memory usage of all hosts over time (for the dashboard)
+// (GET /dashboard/host-load)
+func (_ Unimplemented) GetHostLoadHistory(w http.ResponseWriter, r *http.Request, params GetHostLoadHistoryParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListStackGitUpdates Stacks whose Git repository has a commit that is not deployed (needs `stack:read` per environment)
+// (GET /dashboard/stack-updates)
+func (_ Unimplemented) ListStackGitUpdates(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -8109,6 +8223,66 @@ func (siw *ServerInterfaceWrapper) PreviewCron(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewCron(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetHostLoadHistory operation middleware
+func (siw *ServerInterfaceWrapper) GetHostLoadHistory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetHostLoadHistoryParams
+
+	// ------------- Optional query parameter "range" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "range", r.URL.Query(), &params.Range, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "range"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "range", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "environmentId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "environmentId", r.URL.Query(), &params.EnvironmentId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "environmentId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "environmentId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHostLoadHistory(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListStackGitUpdates operation middleware
+func (siw *ServerInterfaceWrapper) ListStackGitUpdates(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListStackGitUpdates(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -13036,6 +13210,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/settings/auth", wrapper.UpdateAuthSettings)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/dashboard/host-load", wrapper.GetHostLoadHistory)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/dashboard/stack-updates", wrapper.ListStackGitUpdates)
+	})
 
 	return r
 }
@@ -14581,6 +14761,49 @@ type PreviewCronResponseObject interface {
 type PreviewCron200JSONResponse CronPreview
 
 func (response PreviewCron200JSONResponse) VisitPreviewCronResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHostLoadHistoryRequestObject struct {
+	Params GetHostLoadHistoryParams
+}
+
+type GetHostLoadHistoryResponseObject interface {
+	VisitGetHostLoadHistoryResponse(w http.ResponseWriter) error
+}
+
+type GetHostLoadHistory200JSONResponse HostLoadHistory
+
+func (response GetHostLoadHistory200JSONResponse) VisitGetHostLoadHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStackGitUpdatesRequestObject struct {
+}
+
+type ListStackGitUpdatesResponseObject interface {
+	VisitListStackGitUpdatesResponse(w http.ResponseWriter) error
+}
+
+type ListStackGitUpdates200JSONResponse []StackGitUpdate
+
+func (response ListStackGitUpdates200JSONResponse) VisitListStackGitUpdatesResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -17774,6 +17997,12 @@ type StrictServerInterface interface {
 	// PreviewCron Check a cron expression and show its description and next runs
 	// (GET /cron-preview)
 	PreviewCron(ctx context.Context, request PreviewCronRequestObject) (PreviewCronResponseObject, error)
+	// GetHostLoadHistory CPU and memory usage of all hosts over time (for the dashboard)
+	// (GET /dashboard/host-load)
+	GetHostLoadHistory(ctx context.Context, request GetHostLoadHistoryRequestObject) (GetHostLoadHistoryResponseObject, error)
+	// ListStackGitUpdates Stacks whose Git repository has a commit that is not deployed (needs `stack:read` per environment)
+	// (GET /dashboard/stack-updates)
+	ListStackGitUpdates(ctx context.Context, request ListStackGitUpdatesRequestObject) (ListStackGitUpdatesResponseObject, error)
 	// ListEnvironments Docker hosts with their current status
 	// (GET /environments)
 	ListEnvironments(ctx context.Context, request ListEnvironmentsRequestObject) (ListEnvironmentsResponseObject, error)
@@ -20252,6 +20481,56 @@ func (sh *strictHandler) PreviewCron(w http.ResponseWriter, r *http.Request, par
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PreviewCronResponseObject); ok {
 		if err := validResponse.VisitPreviewCronResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetHostLoadHistory operation middleware
+func (sh *strictHandler) GetHostLoadHistory(w http.ResponseWriter, r *http.Request, params GetHostLoadHistoryParams) {
+	var request GetHostLoadHistoryRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetHostLoadHistory(ctx, request.(GetHostLoadHistoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetHostLoadHistory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetHostLoadHistoryResponseObject); ok {
+		if err := validResponse.VisitGetHostLoadHistoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListStackGitUpdates operation middleware
+func (sh *strictHandler) ListStackGitUpdates(w http.ResponseWriter, r *http.Request) {
+	var request ListStackGitUpdatesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListStackGitUpdates(ctx, request.(ListStackGitUpdatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListStackGitUpdates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListStackGitUpdatesResponseObject); ok {
+		if err := validResponse.VisitListStackGitUpdatesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
