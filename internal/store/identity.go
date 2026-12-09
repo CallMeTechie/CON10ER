@@ -366,7 +366,18 @@ func (d *DB) ApplySync(ctx context.Context, userID string, c SyncChanges) error 
 		}
 		for _, b := range c.AddBindings {
 			b.SubjectType, b.SubjectID, b.Source = SubjectUser, userID, c.Source
-			if err := d.createBinding(ctx, tx, b); err != nil && !errors.Is(err, ErrConflict) {
+			// Skip bindings that already exist (e.g. granted locally) instead
+			// of relying on the unique index: on PostgreSQL a failed INSERT
+			// aborts the whole transaction.
+			var n int
+			if err := tx.QueryRowContext(ctx, d.q(`SELECT COUNT(*) FROM role_bindings WHERE subject_type = ? AND subject_id = ?
+				AND role = ? AND environment_id = ?`), b.SubjectType, b.SubjectID, b.Role, b.EnvironmentID).Scan(&n); err != nil {
+				return err
+			}
+			if n > 0 {
+				continue
+			}
+			if err := d.createBinding(ctx, tx, b); err != nil {
 				return err
 			}
 		}
