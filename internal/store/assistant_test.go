@@ -96,12 +96,12 @@ func TestConversationStore(t *testing.T) {
 		if _, err := db.GetConversation(ctx, "c1"); !errors.Is(err, ErrNotFound) {
 			t.Fatalf("deleted: %v", err)
 		}
-		if v, ok, err := db.GetSetting(ctx, "x.y"); ok || err != nil || v != "" {
+		if v, ok, err := db.LookupSetting(ctx, "x.y"); ok || err != nil || v != "" {
 			t.Fatal("missing setting")
 		}
 		_ = db.SetSetting(ctx, "x.y", "1")
 		_ = db.SetSetting(ctx, "x.y", "2")
-		if v, ok, _ := db.GetSetting(ctx, "x.y"); !ok || v != "2" {
+		if v, ok, _ := db.LookupSetting(ctx, "x.y"); !ok || v != "2" {
 			t.Fatalf("setting: %q", v)
 		}
 	})

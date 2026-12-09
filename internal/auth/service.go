@@ -85,6 +85,10 @@ type Service struct {
 	limiters   map[string]*rate.Limiter
 	setupMu    sync.Mutex
 	setupToken string
+
+	policyMu    sync.Mutex
+	policy      string
+	policyUntil time.Time
 }
 
 // NewService creates the service.
@@ -130,6 +134,12 @@ func (s *Service) verify(ctx context.Context, pw, hash string) (bool, error) {
 		return false, err
 	}
 	defer s.release()
+	if hash == "" {
+		// Accounts without password (created through an identity provider)
+		// never match; spend the same time as a real check.
+		_, _ = VerifyPassword(pw, s.dummyHash)
+		return false, nil
+	}
 	return VerifyPassword(pw, hash)
 }
 
@@ -272,6 +282,13 @@ func (s *Service) Login(ctx context.Context, username, password string, meta Cli
 		}
 		return LoginResult{}, ErrInvalidCredentials
 	}
+	return s.FinishPrimary(ctx, u, meta)
+}
+
+// FinishPrimary continues a sign-in after the first factor (password,
+// identity provider) was verified for u: with a second factor set up it
+// returns a pending login, otherwise it starts a session.
+func (s *Service) FinishPrimary(ctx context.Context, u store.User, meta ClientMeta) (LoginResult, error) {
 	st, err := s.MFAStatus(ctx, u)
 	if err != nil {
 		return LoginResult{}, err
@@ -282,12 +299,31 @@ func (s *Service) Login(ctx context.Context, username, password string, meta Cli
 		pending, err := s.startPending(ctx, u)
 		return LoginResult{User: u, PendingToken: pending, Methods: st.Methods()}, err
 	}
+	now := s.now().UTC()
 	u.FailedLogins, u.LockedUntil, u.LastLoginAt, u.UpdatedAt = 0, nil, &now, now
 	if err := s.db.UpdateUser(ctx, u); err != nil {
 		return LoginResult{}, err
 	}
 	raw, err := s.startSession(ctx, &u, meta, nil)
 	return LoginResult{User: u, SessionToken: raw}, err
+}
+
+// AllowLogin applies the per-IP sign-in rate limit; external sign-ins share
+// it with password logins.
+func (s *Service) AllowLogin(ip string) bool { return s.allow(ip) }
+
+// CheckLocked returns a *LockedError while u is temporarily locked.
+func (s *Service) CheckLocked(u store.User) error {
+	if u.LockedUntil != nil && s.now().UTC().Before(*u.LockedUntil) {
+		return &LockedError{Until: *u.LockedUntil}
+	}
+	return nil
+}
+
+// RecordFailure counts a failed sign-in of u (e.g. a wrong directory
+// password) towards the account lockout.
+func (s *Service) RecordFailure(ctx context.Context, u *store.User) error {
+	return s.recordFailure(ctx, u)
 }
 
 // recordFailure counts a failed sign-in and locks the account after too many.

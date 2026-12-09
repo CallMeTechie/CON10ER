@@ -2,6 +2,8 @@ package server
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"errors"
 	"net/http"
 	"strings"
@@ -112,10 +114,21 @@ func (h *handlers) clearCookie(w http.ResponseWriter, secure bool) {
 }
 
 func toAPIUser(u store.User) api.User {
-	return api.User{
+	out := api.User{
 		Id: u.ID, Username: u.Username, DisplayName: u.DisplayName, Role: u.Role, Kind: api.UserKind(u.Kind),
-		Disabled: u.Disabled, LastLoginAt: u.LastLoginAt, CreatedAt: u.CreatedAt,
+		Disabled: u.Disabled, LastLoginAt: u.LastLoginAt, CreatedAt: u.CreatedAt, AuthSource: api.AuthSourceLocal,
 	}
+	if u.AuthSource == store.AuthSourceExternal {
+		out.AuthSource = api.AuthSourceExternal
+	}
+	return out
+}
+
+// randomCookieValue returns a random value for short-lived cookies.
+func randomCookieValue() string {
+	b := make([]byte, 32)
+	_, _ = rand.Read(b)
+	return base64.RawURLEncoding.EncodeToString(b)
 }
 
 func (h *handlers) GetAuthStatus(ctx context.Context, _ api.GetAuthStatusRequestObject) (api.GetAuthStatusResponseObject, error) {

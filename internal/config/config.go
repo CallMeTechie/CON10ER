@@ -128,6 +128,12 @@ type Server struct {
 	// RegistryPlainHTTP are registries (host[:port]) reached over http
 	// (CON10ER_REGISTRY_PLAIN_HTTP).
 	RegistryPlainHTTP []string
+	// IDPAllowPrivate permits identity providers (OIDC, LDAP) in private
+	// networks (CON10ER_IDP_ALLOW_PRIVATE, default false).
+	IDPAllowPrivate bool
+	// IDPAllowHosts are always-allowed identity provider hosts
+	// (CON10ER_IDP_ALLOW_HOSTS, comma separated hosts, IPs or CIDRs).
+	IDPAllowHosts []string
 	// ResticImage is the restic image started on the hosts for backups
 	// (CON10ER_RESTIC_IMAGE, default restic/restic:0.18.1).
 	ResticImage string
@@ -243,6 +249,10 @@ func loadServer(getenv func(string) string) (Server, error) {
 	}
 	c.RegistryAllowHosts = splitList(get("CON10ER_REGISTRY_ALLOW_HOSTS", ""))
 	c.RegistryPlainHTTP = splitList(get("CON10ER_REGISTRY_PLAIN_HTTP", ""))
+	if c.IDPAllowPrivate, err = strconv.ParseBool(get("CON10ER_IDP_ALLOW_PRIVATE", "false")); err != nil {
+		errs = append(errs, fmt.Errorf("CON10ER_IDP_ALLOW_PRIVATE: %w", err))
+	}
+	c.IDPAllowHosts = splitList(get("CON10ER_IDP_ALLOW_HOSTS", ""))
 	c.ResticImage = get("CON10ER_RESTIC_IMAGE", "restic/restic:0.18.1")
 	if c.BackupAllowPrivate, err = strconv.ParseBool(get("CON10ER_BACKUP_ALLOW_PRIVATE", "false")); err != nil {
 		errs = append(errs, fmt.Errorf("CON10ER_BACKUP_ALLOW_PRIVATE: %w", err))

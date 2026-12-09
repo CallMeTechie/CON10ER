@@ -86,7 +86,8 @@ func TestJobAPIPermissions(t *testing.T) {
 	if _, code := jobber.createJob("container_exec", e.envID, map[string]any{"container": "x", "cmd": []string{"true"}}); code != 403 {
 		t.Fatalf("exec job without container:exec: %d", code)
 	}
-	if _, code := operator.createJob("container_exec", e.envID, map[string]any{"container": "x", "cmd": []string{"true"}}); code != 202 {
+	opJob, code := operator.createJob("container_exec", e.envID, map[string]any{"container": "x", "cmd": []string{"true"}})
+	if code != 202 {
 		t.Fatalf("operator exec job: %d", code)
 	}
 	if _, code := admin.createJob("nope", e.envID, nil); code != 400 {
@@ -110,6 +111,7 @@ func TestJobAPIPermissions(t *testing.T) {
 	if code != 202 || j.Status != api.JobStatusQueued || j.CreatedBy != "admin" {
 		t.Fatalf("create: %d %+v", code, j)
 	}
+	admin.waitJob(opJob.Id)
 	d := admin.waitJob(j.Id)
 	if d.Job.Status != api.JobStatusFailed || d.Job.Attempts != 1 || !strings.Contains(deref(d.Job.Error), "nicht gefunden") || len(d.Runs) != 1 {
 		t.Fatalf("failed job: %+v", d)

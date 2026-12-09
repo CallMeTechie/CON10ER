@@ -23,7 +23,9 @@ import (
 	"github.com/callmetechie/con10er/internal/docker"
 	"github.com/callmetechie/con10er/internal/hoststats"
 	"github.com/callmetechie/con10er/internal/jobs"
+	"github.com/callmetechie/con10er/internal/ldapauth"
 	"github.com/callmetechie/con10er/internal/netguard"
+	"github.com/callmetechie/con10er/internal/oidc"
 	"github.com/callmetechie/con10er/internal/restic"
 	"github.com/callmetechie/con10er/internal/scan"
 	"github.com/callmetechie/con10er/internal/secrets"
@@ -122,6 +124,13 @@ type Options struct {
 	// RegistryClient replaces the registry HTTP client and RegistryPolicy
 	// (tests).
 	RegistryClient *http.Client
+	// IDPPolicy limits which hosts identity providers (OIDC discovery,
+	// token and JWKS endpoints, LDAP servers) may live on.
+	IDPPolicy netguard.Policy
+	// IDPHTTPClient replaces the OIDC HTTP client and IDPPolicy (tests).
+	IDPHTTPClient *http.Client
+	// IDPLDAPDialer replaces the LDAP connection factory and IDPPolicy (tests).
+	IDPLDAPDialer ldapauth.Dialer
 
 	// BackupImage is the restic image run on the hosts (default
 	// backup.DefaultImage).
@@ -196,6 +205,8 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.tools = assistantTools()
 	h.assistant = &assistantState{busy: map[string]bool{}, limiters: map[string]*tokenLimiter{}}
 	h.startApprovals()
+	h.oidcCache = &oidc.Cache{}
+	h.idpClient = (&netguard.Dialer{Policy: o.IDPPolicy, Timeout: 10 * time.Second}).Client(idpTimeout)
 	h.startJobSystem()
 	if o.Hub != nil {
 		o.Hub.SetEventHandler(h.agentEvent)
@@ -218,6 +229,8 @@ func newServer(o Options) (*handlers, http.Handler) {
 		ar.Get("/environments/{envId}/containers/{containerId}/stats/stream", h.streamStats)
 		ar.Get("/environments/{envId}/containers/{containerId}/exec", h.execTerminal)
 		ar.Get("/environments/{envId}/host-shell", h.hostShell)
+		ar.Get("/auth/oidc/{providerId}/start", h.oidcStart)
+		ar.Get("/auth/oidc/{providerId}/callback", h.oidcCallback)
 		h.fileRoutes(ar)
 		ar.NotFound(func(w http.ResponseWriter, r *http.Request) {
 			writeError(w, r, http.StatusNotFound, "not_found", "no such API endpoint")
@@ -299,6 +312,8 @@ type handlers struct {
 
 	approvalMu sync.Mutex // serialises decisions
 	tools      []toolDef
+	oidcCache  *oidc.Cache  // discovered OIDC providers by ID
+	idpClient  *http.Client // outbound client for identity providers
 }
 
 var _ api.StrictServerInterface = (*handlers)(nil)

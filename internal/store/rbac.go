@@ -36,7 +36,13 @@ type GroupMember struct {
 	DisplayName string
 	Kind        string
 	AddedAt     time.Time
+	// Source is SourceLocal or "external:<provider id>" (group sync).
+	Source string
 }
+
+// SourceLocal marks bindings and memberships created by administrators.
+// Group sync stores its items as "external:<provider id>".
+const SourceLocal = "local"
 
 // Binding subjects.
 const (
@@ -54,6 +60,8 @@ type RoleBinding struct {
 	EnvironmentID string
 	CreatedAt     time.Time
 	CreatedBy     string
+	// Source is SourceLocal or "external:<provider id>" (group sync).
+	Source string
 }
 
 // ListRoles returns all roles with their permissions, ordered by name.
@@ -162,12 +170,15 @@ func (d *DB) setRolePermissions(ctx context.Context, tx *sql.Tx, role string, pe
 // ErrInUse is returned when a row is still referenced.
 var ErrInUse = errors.New("still in use")
 
-// DeleteRole removes a role that no user and no binding uses.
+// DeleteRole removes a role that no user, binding, group mapping or
+// identity provider (default role) uses.
 func (d *DB) DeleteRole(ctx context.Context, name string) error {
 	return d.InTx(ctx, func(tx *sql.Tx) error {
 		var n int
 		if err := tx.QueryRowContext(ctx, d.q(`SELECT (SELECT COUNT(*) FROM users WHERE role = ?) +
-			(SELECT COUNT(*) FROM role_bindings WHERE role = ?)`), name, name).Scan(&n); err != nil {
+			(SELECT COUNT(*) FROM role_bindings WHERE role = ?) +
+			(SELECT COUNT(*) FROM group_mappings WHERE role = ?) +
+			(SELECT COUNT(*) FROM identity_providers WHERE default_role = ?)`), name, name, name, name).Scan(&n); err != nil {
 			return err
 		}
 		if n > 0 {
@@ -243,10 +254,18 @@ func (d *DB) UpdateGroup(ctx context.Context, g Group) error {
 	return mustAffect(res)
 }
 
-// DeleteGroup removes a group, its memberships and its bindings.
+// DeleteGroup removes a group, its memberships and its bindings, and drops
+// it from group mappings.
 func (d *DB) DeleteGroup(ctx context.Context, id string) error {
 	return d.InTx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, d.q(`DELETE FROM role_bindings WHERE subject_type = ? AND subject_id = ?`), SubjectGroup, id); err != nil {
+			return err
+		}
+		// Mappings lose the group; those that only pointed to it go away.
+		if _, err := tx.ExecContext(ctx, d.q(`UPDATE group_mappings SET local_group = '' WHERE local_group = ?`), id); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM group_mappings WHERE role = '' AND local_group = ''`); err != nil {
 			return err
 		}
 		res, err := tx.ExecContext(ctx, d.q(`DELETE FROM user_groups WHERE id = ?`), id)
@@ -259,7 +278,7 @@ func (d *DB) DeleteGroup(ctx context.Context, id string) error {
 
 // ListGroupMembers returns the members of a group ordered by username.
 func (d *DB) ListGroupMembers(ctx context.Context, groupID string) ([]GroupMember, error) {
-	rows, err := d.QueryContext(ctx, d.q(`SELECT u.id, u.username, u.display_name, u.kind, m.added_at
+	rows, err := d.QueryContext(ctx, d.q(`SELECT u.id, u.username, u.display_name, u.kind, m.added_at, m.source
 		FROM user_group_members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ? ORDER BY lower(u.username)`), groupID)
 	if err != nil {
 		return nil, err
@@ -271,7 +290,7 @@ func (d *DB) ListGroupMembers(ctx context.Context, groupID string) ([]GroupMembe
 			m     GroupMember
 			added int64
 		)
-		if err := rows.Scan(&m.UserID, &m.Username, &m.DisplayName, &m.Kind, &added); err != nil {
+		if err := rows.Scan(&m.UserID, &m.Username, &m.DisplayName, &m.Kind, &added, &m.Source); err != nil {
 			return nil, err
 		}
 		m.AddedAt = fromMicros(added)
@@ -321,14 +340,14 @@ func (d *DB) RemoveGroupMember(ctx context.Context, groupID, userID string) erro
 	return mustAffect(res)
 }
 
-const bindingColumns = `id, subject_type, subject_id, role, environment_id, created_at, created_by`
+const bindingColumns = `id, subject_type, subject_id, role, environment_id, created_at, created_by, source`
 
 func scanBinding(row interface{ Scan(...any) error }) (RoleBinding, error) {
 	var (
 		b       RoleBinding
 		created int64
 	)
-	err := row.Scan(&b.ID, &b.SubjectType, &b.SubjectID, &b.Role, &b.EnvironmentID, &created, &b.CreatedBy)
+	err := row.Scan(&b.ID, &b.SubjectType, &b.SubjectID, &b.Role, &b.EnvironmentID, &created, &b.CreatedBy, &b.Source)
 	if errors.Is(err, sql.ErrNoRows) {
 		return RoleBinding{}, ErrNotFound
 	}
@@ -393,8 +412,15 @@ func (d *DB) GetBinding(ctx context.Context, id string) (RoleBinding, error) {
 
 // CreateBinding inserts a binding; an identical binding yields ErrConflict.
 func (d *DB) CreateBinding(ctx context.Context, b RoleBinding) error {
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO role_bindings (`+bindingColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?)`),
-		b.ID, b.SubjectType, b.SubjectID, b.Role, b.EnvironmentID, micros(b.CreatedAt), b.CreatedBy)
+	return d.createBinding(ctx, d.DB, b)
+}
+
+func (d *DB) createBinding(ctx context.Context, x querier, b RoleBinding) error {
+	if b.Source == "" {
+		b.Source = SourceLocal
+	}
+	_, err := x.ExecContext(ctx, d.q(`INSERT INTO role_bindings (`+bindingColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`),
+		b.ID, b.SubjectType, b.SubjectID, b.Role, b.EnvironmentID, micros(b.CreatedAt), b.CreatedBy, b.Source)
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}

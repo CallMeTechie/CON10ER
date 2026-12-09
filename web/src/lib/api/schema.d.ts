@@ -2692,6 +2692,232 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/auth/providers': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Enabled identity providers for the sign-in page */
+		get: operations['listLoginProviders'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/login/pending': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Second-factor methods of the pending sign-in
+		 * @description Used after a sign-in through an identity provider redirected to `/login?mfa=1`.
+		 *     Answers 401 `mfa_expired` without a pending sign-in.
+		 */
+		get: operations['getPendingLogin'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/ldap/{providerId}/login': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Sign in with directory (LDAP/AD) username and password
+		 * @description Same rate limit, lockout (of the linked local account) and error answers as
+		 *     `POST /auth/login`; unknown users and wrong passwords are not distinguishable.
+		 *     On first sign-in the account is created if the provider allows it (JIT); group
+		 *     mappings are applied on every sign-in. Error codes besides those of `/auth/login`:
+		 *     `not_linked`, `username_taken`, `idp_unavailable` (directory unreachable).
+		 */
+		post: operations['ldapLogin'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/users/{userId}/identities': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		/** External accounts linked to a user (needs `user:manage`) */
+		get: operations['listUserIdentities'];
+		put?: never;
+		/**
+		 * Link an external account to a user (needs `user:manage` and `settings:manage`)
+		 * @description Lets an existing account sign in through a provider without JIT provisioning.
+		 *     `externalId` is `<issuer>|<subject>` for OIDC and the DN for LDAP. Accounts are never
+		 *     linked automatically by username or e-mail address.
+		 */
+		post: operations['linkUserIdentity'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/users/{userId}/identities/{identityId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+				identityId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Remove the link to an external account (needs `user:manage`) */
+		delete: operations['unlinkUserIdentity'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/identity-providers': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Identity providers (needs `settings:manage`; secrets are never returned) */
+		get: operations['listIdentityProviders'];
+		put?: never;
+		/**
+		 * Create an identity provider (needs `settings:manage`)
+		 * @description `oidc` or `ldap` must match `kind`. `secret` is the OIDC client secret or the LDAP bind
+		 *     password; it is stored encrypted and never returned (`secretSet`). The default role must
+		 *     not grant permissions the caller does not hold. Outbound connections (discovery, token,
+		 *     JWKS, LDAP) to private networks are refused unless `CON10ER_IDP_ALLOW_PRIVATE=true` or the
+		 *     host is listed in `CON10ER_IDP_ALLOW_HOSTS`.
+		 */
+		post: operations['createIdentityProvider'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/identity-providers/{providerId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: components['parameters']['ProviderId'];
+			};
+			cookie?: never;
+		};
+		/** One identity provider */
+		get: operations['getIdentityProvider'];
+		/** Change an identity provider; an empty or missing secret keeps the stored one */
+		put: operations['updateIdentityProvider'];
+		post?: never;
+		/**
+		 * Delete a provider with its account links, group mappings and synced assignments
+		 * @description Accounts created through the provider stay (without password they cannot sign in).
+		 */
+		delete: operations['deleteIdentityProvider'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/identity-providers/{providerId}/test': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Check the stored configuration of a provider (also when disabled)
+		 * @description OIDC: discovery and endpoint checks. LDAP: connect, service bind and read of the user base
+		 *     DN; with `username` and `password` a full directory sign-in is tried as well and the
+		 *     identity with its groups, and the role bindings and local groups the group mappings would
+		 *     assign, are reported. Nothing is stored and no account is created or linked.
+		 */
+		post: operations['testIdentityProvider'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/identity-providers/{providerId}/group-mappings': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: components['parameters']['ProviderId'];
+			};
+			cookie?: never;
+		};
+		/** Group mappings of a provider */
+		get: operations['listGroupMappings'];
+		/**
+		 * Replace all group mappings of a provider (needs `settings:manage`)
+		 * @description Mapped roles must not grant permissions the caller does not hold (globally, or in the
+		 *     environment of the mapping). Changes take effect at the next sign-in of each user.
+		 */
+		put: operations['replaceGroupMappings'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/settings/auth': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Sign-in policy (needs `settings:manage`) */
+		get: operations['getAuthSettings'];
+		/**
+		 * Change the sign-in policy (needs `settings:manage`)
+		 * @description A policy that would require a second factor from the caller is refused with 409
+		 *     `own_mfa_missing` until the caller has set one up. Users without a second factor who fall
+		 *     under the policy can only use account endpoints (`mfa_setup_required`).
+		 */
+		put: operations['updateAuthSettings'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2767,6 +2993,9 @@ export interface components {
 			lastLoginAt?: string;
 			/** Format: date-time */
 			createdAt: string;
+			authSource: components['schemas']['AuthSource'];
+			/** @description Linked external accounts (only in `GET /users`) */
+			identities?: components['schemas']['IdentityRef'][];
 		};
 		Me: {
 			user: components['schemas']['User'];
@@ -3504,6 +3733,7 @@ export interface components {
 			kind: components['schemas']['UserKind'];
 			/** Format: date-time */
 			addedAt: string;
+			source: components['schemas']['AssignmentSource'];
 		};
 		Group: {
 			id: string;
@@ -3536,6 +3766,7 @@ export interface components {
 			/** Format: date-time */
 			createdAt: string;
 			createdBy: string;
+			source: components['schemas']['AssignmentSource'];
 		};
 		CreateRoleBindingRequest: {
 			subjectType: components['schemas']['SubjectType'];
@@ -4426,6 +4657,193 @@ export interface components {
 			/** @description Set when the tool call created an approval request */
 			approvalId?: string;
 		};
+		/**
+		 * @description local: created by an administrator or setup (password sign-in); external: created on
+		 *     first sign-in through an identity provider, without password
+		 * @enum {string}
+		 */
+		AuthSource: 'local' | 'external';
+		IdentityRef: {
+			providerId: string;
+			providerName: string;
+			kind: components['schemas']['IdentityProviderKind'];
+		};
+		/**
+		 * @description `local` (assigned by an administrator) or `external:<provider id>` (group sync of an
+		 *     identity provider; replaced at the user's next sign-in through it)
+		 * @example local
+		 */
+		AssignmentSource: string;
+		LoginProvider: {
+			id: string;
+			name: string;
+			kind: components['schemas']['IdentityProviderKind'];
+		};
+		/** @enum {string} */
+		IdentityProviderKind: 'oidc' | 'ldap';
+		OidcConfig: {
+			/**
+			 * @description Issuer URL; discovery reads `<issuer>/.well-known/openid-configuration`
+			 * @example https://sso.example.com/realms/main
+			 */
+			issuer: string;
+			clientId: string;
+			/** @description Default: openid, profile, email ("openid" is always added) */
+			scopes?: string[];
+			/** @description Default: preferred_username; dotted paths address nested claims */
+			usernameClaim?: string;
+			/** @description Default: email */
+			emailClaim?: string;
+			/** @description Default: name */
+			nameClaim?: string;
+			/** @description Default: groups; "-" reads no groups */
+			groupsClaim?: string;
+			/** @description Only members of one of these groups may sign in (empty allows everyone) */
+			allowedGroups?: string[];
+			/** @description Allow a plain http issuer (development only) */
+			allowInsecureHttp?: boolean;
+		};
+		LdapConfig: {
+			/** @example ldaps://dc1.example.com */
+			url: string;
+			startTls?: boolean;
+			/** @description Allow ldap:// without StartTLS (passwords in clear text; lab setups only) */
+			allowPlaintext?: boolean;
+			/** @description Do not verify the server certificate (discouraged) */
+			insecureSkipVerify?: boolean;
+			/** @description PEM bundle trusted instead of the system certificates */
+			rootCas?: string;
+			/** @description Service account; empty searches anonymously */
+			bindDn?: string;
+			userBaseDn: string;
+			/** @description Must contain {username}. Default: (&(objectClass=person)(uid={username})) */
+			userFilter?: string;
+			usernameAttribute?: string;
+			emailAttribute?: string;
+			nameAttribute?: string;
+			/** @description Enables the group search (unless useMemberOf) */
+			groupBaseDn?: string;
+			/** @description May contain {dn} and {username}. Default: (&(objectClass=groupOfNames)(member={dn})) */
+			groupFilter?: string;
+			groupNameAttribute?: string;
+			/** @description Read groups from the memberOf attribute of the user (Active Directory) */
+			useMemberOf?: boolean;
+			timeoutSeconds?: number;
+		};
+		IdentityProvider: {
+			id: string;
+			name: string;
+			kind: components['schemas']['IdentityProviderKind'];
+			enabled: boolean;
+			/** @description Create an account on first sign-in (with `defaultRole`) */
+			jitProvisioning: boolean;
+			/** @description Global role of accounts created on first sign-in */
+			defaultRole?: string;
+			sortOrder: number;
+			oidc?: components['schemas']['OidcConfig'];
+			ldap?: components['schemas']['LdapConfig'];
+			/** @description Client secret (OIDC) or bind password (LDAP) is stored */
+			secretSet: boolean;
+			/** @description Redirect URL to register at an OIDC provider */
+			callbackUrl?: string;
+			/** Format: date-time */
+			createdAt: string;
+			createdBy: string;
+			/** Format: date-time */
+			updatedAt: string;
+			updatedBy?: string;
+		};
+		IdentityProviderRequest: {
+			name: string;
+			kind: components['schemas']['IdentityProviderKind'];
+			/** @default true */
+			enabled: boolean;
+			jitProvisioning?: boolean;
+			/** @description Required with jitProvisioning */
+			defaultRole?: string;
+			sortOrder?: number;
+			oidc?: components['schemas']['OidcConfig'];
+			ldap?: components['schemas']['LdapConfig'];
+			/** @description Client secret (OIDC) or bind password (LDAP); write-only, empty keeps the stored value */
+			secret?: string;
+			/** @description Remove the stored secret */
+			clearSecret?: boolean;
+		};
+		IdentityProviderTestRequest: {
+			username?: string;
+			password?: string;
+		};
+		IdentityProviderTestResult: {
+			ok: boolean;
+			message?: string;
+			error?: string;
+			identity?: components['schemas']['ExternalIdentity'];
+			/** @description Role bindings the group mappings would grant */
+			bindings?: components['schemas']['MappedBinding'][];
+			/** @description Names of the local groups the group mappings would assign */
+			groups?: string[];
+		};
+		ExternalIdentity: {
+			externalId: string;
+			username: string;
+			email?: string;
+			name?: string;
+			groups: string[];
+		};
+		MappedBinding: {
+			role: string;
+			environmentId?: string;
+			environmentName?: string;
+		};
+		GroupMapping: {
+			id: string;
+			/** @description Group name or pattern: * any characters, ? one character, \ escapes */
+			externalGroup: string;
+			ignoreCase: boolean;
+			role?: string;
+			/** @description Scope of the role; missing means global */
+			environmentId?: string;
+			environmentName?: string;
+			localGroupId?: string;
+			localGroupName?: string;
+		};
+		GroupMappingInput: {
+			externalGroup: string;
+			ignoreCase?: boolean;
+			role?: string;
+			environmentId?: string;
+			localGroupId?: string;
+		};
+		ReplaceGroupMappingsRequest: {
+			mappings: components['schemas']['GroupMappingInput'][];
+		};
+		AuthSettings: {
+			/**
+			 * @description Server-wide second-factor requirement in addition to the roles' `requireMfa`:
+			 *     off, local (accounts with password sign-in) or all (every person account, including
+			 *     accounts created through identity providers)
+			 * @enum {string}
+			 */
+			mfaPolicy: 'off' | 'local' | 'all';
+		};
+		UserIdentity: {
+			id: string;
+			providerId: string;
+			providerName: string;
+			providerKind: components['schemas']['IdentityProviderKind'];
+			externalId: string;
+			/** @description Username last reported by the provider */
+			username: string;
+			email?: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			lastLoginAt?: string;
+		};
+		LinkIdentityRequest: {
+			providerId: string;
+			externalId: string;
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -4468,6 +4886,7 @@ export interface components {
 		Lang: 'de' | 'en';
 		Limit: number;
 		Offset: number;
+		ProviderId: string;
 	};
 	requestBodies: never;
 	headers: never;
@@ -9010,6 +9429,380 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['ChatMessage'][];
+				};
+			};
+		};
+	};
+	listLoginProviders: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Providers in display order */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['LoginProvider'][];
+				};
+			};
+		};
+	};
+	getPendingLogin: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description A pending sign-in waits for its second factor */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MfaRequired'];
+				};
+			};
+		};
+	};
+	ldapLogin: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: components['parameters']['ProviderId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['LoginRequest'];
+			};
+		};
+		responses: {
+			/** @description Signed in; the session cookie is set */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['User'];
+				};
+			};
+			/** @description Directory password accepted, a second factor is required (see `/auth/login`) */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MfaRequired'];
+				};
+			};
+		};
+	};
+	listUserIdentities: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Linked accounts */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UserIdentity'][];
+				};
+			};
+		};
+	};
+	linkUserIdentity: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['LinkIdentityRequest'];
+			};
+		};
+		responses: {
+			/** @description Linked */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UserIdentity'];
+				};
+			};
+		};
+	};
+	unlinkUserIdentity: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+				identityId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listIdentityProviders: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Providers */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['IdentityProvider'][];
+				};
+			};
+		};
+	};
+	createIdentityProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['IdentityProviderRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['IdentityProvider'];
+				};
+			};
+		};
+	};
+	getIdentityProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: components['parameters']['ProviderId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Provider */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['IdentityProvider'];
+				};
+			};
+		};
+	};
+	updateIdentityProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: components['parameters']['ProviderId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['IdentityProviderRequest'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['IdentityProvider'];
+				};
+			};
+		};
+	};
+	deleteIdentityProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: components['parameters']['ProviderId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	testIdentityProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: components['parameters']['ProviderId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['IdentityProviderTestRequest'];
+			};
+		};
+		responses: {
+			/** @description Outcome */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['IdentityProviderTestResult'];
+				};
+			};
+		};
+	};
+	listGroupMappings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: components['parameters']['ProviderId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Mappings in evaluation order */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GroupMapping'][];
+				};
+			};
+		};
+	};
+	replaceGroupMappings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: components['parameters']['ProviderId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ReplaceGroupMappingsRequest'];
+			};
+		};
+		responses: {
+			/** @description Stored mappings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GroupMapping'][];
+				};
+			};
+		};
+	};
+	getAuthSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AuthSettings'];
+				};
+			};
+		};
+	};
+	updateAuthSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AuthSettings'];
+			};
+		};
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AuthSettings'];
 				};
 			};
 		};

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { Bot, Globe, Server, Trash2, User, Users } from '@lucide/svelte';
+	import StatusChip from './StatusChip.svelte';
 	import type { RoleBinding } from '#lib/api/client.ts';
+	import { isExternalSource } from '#lib/idp.ts';
 	import { formatDateTime, formatRelative, m, roleLabel } from '#lib/i18n.ts';
 
 	let {
@@ -52,7 +54,12 @@
 						</span>
 					</td>
 				{/if}
-				<td>{roleLabel(b.role)}</td>
+				<td>
+					{roleLabel(b.role)}
+					{#if isExternalSource(b.source)}
+						<span class="ml-1"><StatusChip small tone="info" label={m.idp_badge_synced()} /></span>
+					{/if}
+				</td>
 				<td>
 					<span class="flex items-center gap-1.5">
 						{#if b.environmentId}

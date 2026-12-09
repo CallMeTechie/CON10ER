@@ -144,19 +144,11 @@ func (d *DB) DeleteConversationsBefore(ctx context.Context, t time.Time) (int64,
 	return res.RowsAffected()
 }
 
-// GetSetting returns the value of a setting; ok is false when unset.
-func (d *DB) GetSetting(ctx context.Context, key string) (string, bool, error) {
-	var v string
-	err := d.QueryRowContext(ctx, d.q(`SELECT value FROM settings WHERE key = ?`), key).Scan(&v)
-	if errors.Is(err, sql.ErrNoRows) {
+// LookupSetting returns the value of a setting; ok is false when unset.
+func (d *DB) LookupSetting(ctx context.Context, key string) (string, bool, error) {
+	v, err := d.GetSetting(ctx, key)
+	if errors.Is(err, ErrNotFound) {
 		return "", false, nil
 	}
 	return v, err == nil, err
-}
-
-// SetSetting stores a setting.
-func (d *DB) SetSetting(ctx context.Context, key, value string) error {
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO settings (key, value) VALUES (?, ?)
-		ON CONFLICT (key) DO UPDATE SET value = excluded.value`), key, value)
-	return err
 }

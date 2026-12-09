@@ -100,7 +100,7 @@ func newEnvWith(t *testing.T, mod func(*Options)) *env {
 		cancel()
 		hs.loops.Wait()
 		if hs.notifier != nil {
-			hs.notifier.wg.Wait()
+			hs.notifier.close()
 		}
 	})
 	return &env{t: t, srv: srv, db: db, auth: svc, envID: e.ID, token: setupToken(svc), hub: hub, h: hs}

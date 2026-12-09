@@ -95,7 +95,7 @@ func (h *handlers) assistantConfig(ctx context.Context) (assistantConfig, error)
 	if h.opts.Store == nil {
 		return c, nil
 	}
-	v, ok, err := h.opts.Store.GetSetting(ctx, settingAssistantConfig)
+	v, ok, err := h.opts.Store.LookupSetting(ctx, settingAssistantConfig)
 	if err != nil || !ok {
 		return c, err
 	}
@@ -126,7 +126,7 @@ func (h *handlers) assistantEnabled(ctx context.Context) bool {
 	if h.opts.Store == nil {
 		return false
 	}
-	v, ok, err := h.opts.Store.GetSetting(ctx, settingAssistantEnabled)
+	v, ok, err := h.opts.Store.LookupSetting(ctx, settingAssistantEnabled)
 	if err != nil {
 		h.log.ErrorContext(ctx, "read assistant switch", "error", err)
 		return false // fail closed
@@ -140,7 +140,7 @@ func (h *handlers) assistantEnabled(ctx context.Context) bool {
 
 // providerKey returns the decrypted API key of the model provider.
 func (h *handlers) providerKey(ctx context.Context) (string, error) {
-	v, ok, err := h.opts.Store.GetSetting(ctx, settingAssistantKey)
+	v, ok, err := h.opts.Store.LookupSetting(ctx, settingAssistantKey)
 	if err != nil || !ok || v == "" {
 		return "", err
 	}
@@ -191,10 +191,10 @@ func (h *handlers) assistantStatus(ctx context.Context) (api.AssistantStatus, er
 	if err != nil {
 		return api.AssistantStatus{}, err
 	}
-	key, _, _ := h.opts.Store.GetSetting(ctx, settingAssistantKey)
+	key, _, _ := h.opts.Store.LookupSetting(ctx, settingAssistantKey)
 	st := api.AssistantStatus{Enabled: h.assistantEnabled(ctx), ChatConfigured: key != "" && cfg.Model != "", McpUrl: h.mcpURL(ctx),
 		Model: ptr(cfg.Model)}
-	if v, ok, _ := h.opts.Store.GetSetting(ctx, settingAssistantChanged); ok {
+	if v, ok, _ := h.opts.Store.LookupSetting(ctx, settingAssistantChanged); ok {
 		var c struct {
 			By string    `json:"by"`
 			At time.Time `json:"at"`
@@ -254,7 +254,7 @@ func (h *handlers) toAPIAssistantSettings(ctx context.Context) (api.AssistantSet
 	if err != nil {
 		return api.AssistantSettings{}, err
 	}
-	key, _, err := h.opts.Store.GetSetting(ctx, settingAssistantKey)
+	key, _, err := h.opts.Store.LookupSetting(ctx, settingAssistantKey)
 	if err != nil {
 		return api.AssistantSettings{}, err
 	}

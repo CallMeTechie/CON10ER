@@ -81,6 +81,15 @@ type notifier struct {
 
 	mu      sync.Mutex
 	lockout map[string]time.Time // user → lock end already notified
+	closed  bool                 // no new deliveries after close
+}
+
+// close stops accepting deliveries and waits for running ones.
+func (n *notifier) close() {
+	n.mu.Lock()
+	n.closed = true
+	n.mu.Unlock()
+	n.wg.Wait()
 }
 
 func newNotifier(o Options) *notifier {
@@ -96,7 +105,13 @@ func (h *handlers) notify(ctx context.Context, envID string, m message) {
 		return
 	}
 	n := h.notifier
+	n.mu.Lock()
+	if n.closed {
+		n.mu.Unlock()
+		return
+	}
 	n.wg.Add(1)
+	n.mu.Unlock()
 	go func() {
 		defer n.wg.Done()
 		bctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
