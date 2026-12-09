@@ -85,7 +85,7 @@ services:
       retries: 10
 
   con10er:
-    image: ghcr.io/callmetechie/con10er:${CON10ER_VERSION:-1}
+    image: ghcr.io/callmetechie/con10er:${CON10ER_VERSION:-0.1}
     container_name: con10er
     restart: unless-stopped
     depends_on:
