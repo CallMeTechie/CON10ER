@@ -151,9 +151,9 @@
 		const prompt = page.url.searchParams.get('prompt');
 		if (!prompt) return;
 		text = prompt.slice(0, 4000);
-		const url = new URL(page.url);
+		const url = new URL(page.url.href);
 		url.searchParams.delete('prompt');
-		void goto(url, { replaceState: true, keepFocus: true, noScroll: true }).then(() => input?.focus());
+		void goto(url, { replaceState: true, shallow: true }).then(() => input?.focus());
 	});
 
 	// Keep plans, open approvals and the activity fresh; tick the countdowns.
