@@ -1,5 +1,6 @@
 import {
 	Archive,
+	Bell,
 	Boxes,
 	CalendarClock,
 	Container,
@@ -7,10 +8,12 @@ import {
 	KeyRound,
 	Layers,
 	LayoutDashboard,
+	ListChecks,
 	Network,
 	ScrollText,
 	Server,
 	Settings,
+	ShieldAlert,
 	ShieldCheck
 } from '@lucide/svelte';
 import type { Component } from 'svelte';
@@ -27,6 +30,8 @@ export interface NavItem {
 	permission?: Permission;
 	/** Hidden for users without any of these permissions. */
 	anyPermission?: Permission[];
+	/** Hidden for users without this permission globally or for at least one environment. */
+	envPermission?: Permission;
 }
 
 export const primaryNav: NavItem[] = [
@@ -41,7 +46,10 @@ export const primaryNav: NavItem[] = [
 
 export const secondaryNav: NavItem[] = [
 	{ label: m.nav_backups, href: '/backups', icon: Archive, milestone: 'M7' },
-	{ label: m.nav_schedules, href: '/schedules', icon: CalendarClock, milestone: 'M6' },
+	{ label: m.jobs_nav, href: '/jobs', icon: ListChecks, envPermission: 'job:read' },
+	{ label: m.nav_schedules, href: '/schedules', icon: CalendarClock, envPermission: 'job:read' },
+	{ label: m.scans_nav, href: '/scans', icon: ShieldAlert, envPermission: 'scan:read' },
+	{ label: m.notify_nav, href: '/notifications', icon: Bell, permission: 'notification:read' },
 	{ label: m.nav_audit, href: '/audit', icon: ScrollText, permission: 'audit:read' },
 	{ label: m.git_nav, href: '/git-credentials', icon: KeyRound, permission: 'git:read' },
 	{

@@ -1,18 +1,28 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { Download, Eraser, Trash2 } from '@lucide/svelte';
+	import { Download, Eraser, ShieldAlert, Trash2 } from '@lucide/svelte';
 	import HostPicker from '#lib/components/HostPicker.svelte';
+	import ImageUpdateBadge from '#lib/components/ImageUpdateBadge.svelte';
+	import ImageUpdateCheckButton from '#lib/components/ImageUpdateCheckButton.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import PruneDialog from '#lib/components/PruneDialog.svelte';
 	import PullImageDialog from '#lib/components/PullImageDialog.svelte';
 	import RemoveResourceDialog from '#lib/components/RemoveResourceDialog.svelte';
+	import ScanBadge from '#lib/components/ScanBadge.svelte';
 	import SearchField from '#lib/components/SearchField.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { api, call, errorMessage, type Environment, type ImageSummary } from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { envStatusReason, selectedEnvId } from '#lib/environments.ts';
+	import {
+		findImageUpdate,
+		jobHref,
+		waitForJob,
+		type ImageUpdate,
+		type ScanRun
+	} from '#lib/jobs.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
@@ -29,11 +39,17 @@
 	let pruneOpen = $state(false);
 	let removeOpen = $state(false);
 	let removeTarget = $state<ImageSummary | undefined>();
+	let latestScans = $state<ScanRun[] | undefined>();
+	let updates = $state<ImageUpdate[] | undefined>();
+	/** Scan jobs started from this page, by image ID. */
+	let scanning = $state<Record<string, string>>({});
 
 	const envId = $derived(selectedEnvId(environments, page.url.searchParams.get('env')));
 	const env = $derived(environments?.find((e) => e.id === envId));
 	const canManage = $derived(session.can('image:manage'));
 	const online = $derived(env?.status === 'online');
+	const canScanRead = $derived(!!envId && session.canEnv('scan:read', envId));
+	const canScanRun = $derived(!!envId && session.canEnv('scan:run', envId));
 
 	async function load() {
 		try {
@@ -43,7 +59,17 @@
 				failure = '';
 				return;
 			}
-			images = await call(api.GET('/environments/{envId}/images', { params: { path: { envId } } }));
+			const path = { params: { path: { envId } } };
+			const [list, scans, upd] = await Promise.all([
+				call(api.GET('/environments/{envId}/images', path)),
+				canScanRead
+					? call(api.GET('/environments/{envId}/scans/latest', path)).catch(() => undefined)
+					: Promise.resolve(undefined),
+				call(api.GET('/environments/{envId}/image-updates', path)).catch(() => undefined)
+			]);
+			images = list;
+			latestScans = scans;
+			updates = upd;
 			failure = '';
 		} catch (err) {
 			failure = errorMessage(err);
@@ -54,6 +80,8 @@
 
 	function pickEnv(id: string) {
 		images = undefined;
+		latestScans = undefined;
+		updates = undefined;
 		const url = new URL(page.url.href);
 		url.searchParams.set('env', id);
 		void goto(url, { replace: true, reset: false }).then(refresh);
@@ -72,6 +100,46 @@
 					shortImageId(i.id).startsWith(q.replace(/^sha256:/, '')))
 		);
 	});
+	/** Newest successful scan of an image (matched by ID or by one of its tags). */
+	function scanOf(i: ImageSummary): ScanRun | undefined {
+		let best: ScanRun | undefined;
+		for (const s of latestScans ?? []) {
+			if (s.imageId !== i.id && !i.tags.includes(s.image)) continue;
+			if (!best || s.startedAt > best.startedAt) best = s;
+		}
+		return best;
+	}
+
+	// Stop polling scan jobs when leaving the page.
+	const controller = new AbortController();
+	$effect(() => () => controller.abort());
+
+	async function scan(i: ImageSummary) {
+		const host = envId;
+		const name = displayName(i);
+		try {
+			const job = await call(
+				api.POST('/environments/{envId}/scans', {
+					params: { path: { envId: host } },
+					body: { image: i.tags[0] ?? i.id }
+				})
+			);
+			scanning = { ...scanning, [i.id]: job.id };
+			toasts.success(m.scans_started({ image: name }));
+			const done = await waitForJob(job.id, { signal: controller.signal, intervalMs: 3000 });
+			if (controller.signal.aborted) return;
+			if (done.status === 'succeeded') toasts.success(m.scans_done({ image: name }));
+			else toasts.error(m.scans_job_failed({ image: name }), done.error);
+			await refresh();
+		} catch (err) {
+			if (!controller.signal.aborted)
+				toasts.error(m.scans_start_failed({ image: name }), errorMessage(err));
+		} finally {
+			const { [i.id]: _, ...rest } = scanning;
+			scanning = rest;
+		}
+	}
+
 	const totalSize = $derived((images ?? []).reduce((sum, i) => sum + i.sizeBytes, 0));
 
 	async function remove(force: boolean) {
@@ -101,6 +169,7 @@
 			: undefined}
 	>
 		{#snippet actions()}
+			<ImageUpdateCheckButton {envId} disabled={!online} onchecked={() => refresh()} />
 			{#if canManage}
 				<button
 					type="button"
@@ -152,7 +221,7 @@
 		{#if !images}
 			<div class="p-6"><Spinner label={m.common_loading()} /></div>
 		{:else}
-			<table class="data-table min-w-[860px]">
+			<table class="data-table min-w-[1080px]">
 				<caption class="sr-only">{m.images_table_caption()}</caption>
 				<thead>
 					<tr>
@@ -161,6 +230,8 @@
 						<th scope="col" class="text-right">{m.images_col_size()}</th>
 						<th scope="col">{m.col_created()}</th>
 						<th scope="col" class="text-right">{m.images_col_containers()}</th>
+						<th scope="col">{m.imgupd_col()}</th>
+						{#if canScanRead}<th scope="col">{m.scans_col_security()}</th>{/if}
 						<th scope="col"><span class="sr-only">{m.col_actions()}</span></th>
 					</tr>
 				</thead>
@@ -205,11 +276,45 @@
 									</a>
 								{/if}
 							</td>
-							<td class="w-12 text-right">
+							<td>
+								<ImageUpdateBadge update={findImageUpdate(updates, i.tags, i.id)} />
+							</td>
+							{#if canScanRead}
+								{@const s = scanOf(i)}
+								<td class="whitespace-nowrap">
+									{#if scanning[i.id]}
+										<a
+											href={jobHref(scanning[i.id] ?? '')}
+											class="inline-flex items-center gap-1.5 text-xs text-brand-blue hover:underline"
+										>
+											<Spinner label={m.scans_scanning()} />
+										</a>
+									{:else if s}
+										<ScanBadge scan={s} />
+									{:else}
+										<span class="text-ink-faint" title={m.scans_never()}>
+											–<span class="sr-only">{m.scans_never()}</span>
+										</span>
+									{/if}
+								</td>
+							{/if}
+							<td class="w-24 text-right whitespace-nowrap">
+								{#if canScanRun}
+									<button
+										type="button"
+										class="btn-ghost inline-grid size-8 place-items-center rounded-md disabled:opacity-40"
+										aria-label={m.scans_scan_label({ name: displayName(i) })}
+										title={m.scans_scan()}
+										disabled={!online || !!scanning[i.id]}
+										onclick={() => scan(i)}
+									>
+										<ShieldAlert class="size-4" aria-hidden="true" />
+									</button>
+								{/if}
 								{#if canManage}
 									<button
 										type="button"
-										class="btn-ghost grid size-8 place-items-center rounded-md text-danger-ink"
+										class="btn-ghost inline-grid size-8 place-items-center rounded-md text-danger-ink"
 										aria-label={m.image_remove_label({ name: displayName(i) })}
 										title={m.action_remove()}
 										onclick={() => {
@@ -224,7 +329,7 @@
 						</tr>
 					{:else}
 						<tr>
-							<td colspan="6" class="py-10 text-center text-ink-muted">
+							<td colspan={canScanRead ? 8 : 7} class="py-10 text-center text-ink-muted">
 								{images.length === 0 ? m.images_empty() : m.images_no_match()}
 							</td>
 						</tr>

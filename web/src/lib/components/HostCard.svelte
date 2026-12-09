@@ -43,7 +43,7 @@
 		...(isAgent && env.status === 'pending'
 			? [{ label: m.hosts_enroll_action(), icon: KeyRound, onselect: onenroll }]
 			: []),
-		{ label: m.hosts_rename(), icon: Pencil, onselect: onrename },
+		{ label: m.scans_host_edit(), icon: Pencil, onselect: onrename },
 		'separator',
 		{
 			label: m.hosts_delete(),
