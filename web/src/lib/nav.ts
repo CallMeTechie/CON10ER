@@ -45,7 +45,7 @@ export const primaryNav: NavItem[] = [
 ];
 
 export const secondaryNav: NavItem[] = [
-	{ label: m.nav_backups, href: '/backups', icon: Archive, milestone: 'M7' },
+	{ label: m.nav_backups, href: '/backups', icon: Archive, permission: 'backup:read' },
 	{ label: m.jobs_nav, href: '/jobs', icon: ListChecks, envPermission: 'job:read' },
 	{ label: m.nav_schedules, href: '/schedules', icon: CalendarClock, envPermission: 'job:read' },
 	{ label: m.scans_nav, href: '/scans', icon: ShieldAlert, envPermission: 'scan:read' },

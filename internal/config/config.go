@@ -134,6 +134,15 @@ type Server struct {
 	// IDPAllowHosts are always-allowed identity provider hosts
 	// (CON10ER_IDP_ALLOW_HOSTS, comma separated hosts, IPs or CIDRs).
 	IDPAllowHosts []string
+	// ResticImage is the restic image started on the hosts for backups
+	// (CON10ER_RESTIC_IMAGE, default restic/restic:0.18.1).
+	ResticImage string
+	// BackupAllowPrivate permits S3 and REST backup targets in private
+	// networks (CON10ER_BACKUP_ALLOW_PRIVATE, default false).
+	BackupAllowPrivate bool
+	// BackupAllowHosts are always-allowed backup target hosts
+	// (CON10ER_BACKUP_ALLOW_HOSTS, comma separated hosts, IPs or CIDRs).
+	BackupAllowHosts []string
 }
 
 func splitList(s string) []string {
@@ -231,6 +240,11 @@ func loadServer(getenv func(string) string) (Server, error) {
 		errs = append(errs, fmt.Errorf("CON10ER_IDP_ALLOW_PRIVATE: %w", err))
 	}
 	c.IDPAllowHosts = splitList(get("CON10ER_IDP_ALLOW_HOSTS", ""))
+	c.ResticImage = get("CON10ER_RESTIC_IMAGE", "restic/restic:0.18.1")
+	if c.BackupAllowPrivate, err = strconv.ParseBool(get("CON10ER_BACKUP_ALLOW_PRIVATE", "false")); err != nil {
+		errs = append(errs, fmt.Errorf("CON10ER_BACKUP_ALLOW_PRIVATE: %w", err))
+	}
+	c.BackupAllowHosts = splitList(get("CON10ER_BACKUP_ALLOW_HOSTS", ""))
 	if c.PublicURL != "" && !strings.HasPrefix(c.PublicURL, "https://") && !strings.HasPrefix(c.PublicURL, "http://") {
 		errs = append(errs, fmt.Errorf("CON10ER_PUBLIC_URL: must start with http:// or https://"))
 	}

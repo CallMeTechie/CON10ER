@@ -30,6 +30,9 @@ type jobKind struct {
 	// prepare validates and normalises the target and returns the lock key.
 	prepare func(ctx context.Context, envID string, target json.RawMessage) (json.RawMessage, string, error)
 	run     jobs.Handler
+	// targetSchema is the JSON schema of the target for generic forms
+	// (nil when the target has no fixed schema).
+	targetSchema map[string]any
 	// mutating jobs are audited when they finish.
 	mutating    bool
 	timeout     time.Duration
@@ -96,6 +99,7 @@ func (h *handlers) registerBuiltinJobKinds() {
 	h.registerGitSyncJob()
 	h.registerStackUpdateJob()
 	h.registerExecJob()
+	h.registerBackupJobKinds()
 }
 
 // cleanupLoop applies the retention of jobs and scans once a day.
@@ -153,6 +157,7 @@ func (h *handlers) jobFinished(ctx context.Context, j store.Job) {
 		h.notify(ctx, j.EnvironmentID, message{event: eventJobFailed, severity: sevError,
 			title: fmt.Sprintf("Job %s fehlgeschlagen", j.Type), body: truncate(j.Error, 1000), link: "/jobs/" + j.ID})
 	}
+	h.backupJobFinished(ctx, j)
 }
 
 // scheduleSpec turns a due schedule into a job.
@@ -251,7 +256,11 @@ func (h *handlers) ListJobTypes(ctx context.Context, _ api.ListJobTypesRequestOb
 		if k.perms != nil {
 			perms = append(perms, k.perms(nil)...)
 		}
-		out = append(out, api.JobTypeInfo{Name: name, Description: k.description, Permissions: perms})
+		info := api.JobTypeInfo{Name: name, Description: k.description, Permissions: perms}
+		if k.targetSchema != nil {
+			info.TargetSchema = ptr(k.targetSchema)
+		}
+		out = append(out, info)
 	}
 	return out, nil
 }

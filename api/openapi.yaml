@@ -107,6 +107,8 @@ tags:
     description: Notification channels and routing rules
   - name: identity
     description: External identity providers (OIDC, LDAP/AD), group mappings and sign-in policy
+  - name: backups
+    description: Backups with restic (targets, policies, snapshots, restore)
 security:
   - sessionCookie: []
   - bearerToken: []
@@ -3045,6 +3047,394 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuthSettings"
+  /backup-repositories:
+    get:
+      operationId: listBackupRepositories
+      tags: [backups]
+      summary: Backup targets (restic repositories; needs `backup:read` globally or for any environment, secrets are never returned)
+      responses:
+        "200":
+          description: Repositories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BackupRepository"
+    post:
+      operationId: createBackupRepository
+      tags: [backups]
+      summary: Create a backup target (needs global `backup:manage`)
+      description: |
+        `config` holds the fields of the kind including secrets (see `BackupRepositoryConfig`).
+        Secrets (`password`, `secretAccessKey`, `accountKey`, `restPassword`) are stored
+        encrypted and never returned. S3 and REST hosts in private networks are refused unless
+        `CON10ER_BACKUP_ALLOW_PRIVATE=true` or the host is listed in `CON10ER_BACKUP_ALLOW_HOSTS`
+        (a best-effort name check: the connection itself is made by restic on the Docker host).
+        The repository is not created in the backend until `POST …/init`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BackupRepositoryRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupRepository"
+  /backup-repositories/{repositoryId}:
+    parameters:
+      - $ref: "#/components/parameters/RepositoryId"
+    get:
+      operationId: getBackupRepository
+      tags: [backups]
+      summary: One backup target
+      responses:
+        "200":
+          description: Repository
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupRepository"
+    put:
+      operationId: updateBackupRepository
+      tags: [backups]
+      summary: Change a backup target; empty or missing secret fields keep their stored value
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BackupRepositoryRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupRepository"
+    delete:
+      operationId: deleteBackupRepository
+      tags: [backups]
+      summary: Forget a backup target (409 while policies use it; the data in the backend stays)
+      responses:
+        "204":
+          description: Deleted
+  /backup-repositories/{repositoryId}/init:
+    post:
+      operationId: initBackupRepository
+      tags: [backups]
+      summary: Create the restic repository in the backend (`restic init`; an existing one is accepted)
+      description: Runs restic in a helper container on the given host and waits for it. Needs global `backup:manage`.
+      parameters:
+        - $ref: "#/components/parameters/RepositoryId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BackupHostRequest"
+      responses:
+        "200":
+          description: Outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupRepositoryTestResult"
+  /backup-repositories/{repositoryId}/test:
+    post:
+      operationId: testBackupRepository
+      tags: [backups]
+      summary: Check that the repository can be opened from a host (lists its snapshots)
+      description: Needs global `backup:manage`. The result is stored as the repository's check status.
+      parameters:
+        - $ref: "#/components/parameters/RepositoryId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BackupHostRequest"
+      responses:
+        "200":
+          description: Outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupRepositoryTestResult"
+  /backup-repositories/{repositoryId}/stats:
+    get:
+      operationId: getBackupRepositoryStats
+      tags: [backups]
+      summary: Size of the repository (`restic stats`; needs `backup:read` for the host that runs it)
+      parameters:
+        - $ref: "#/components/parameters/RepositoryId"
+        - name: environmentId
+          in: query
+          description: Host that runs restic (default the repository's host)
+          schema:
+            type: string
+        - name: mode
+          in: query
+          schema:
+            type: string
+            enum: [raw-data, restore-size]
+      responses:
+        "200":
+          description: Statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupRepositoryStats"
+  /backup-repositories/{repositoryId}/check:
+    post:
+      operationId: checkBackupRepository
+      tags: [backups]
+      summary: Start a `backup_check` job (needs `backup:run` for the host)
+      parameters:
+        - $ref: "#/components/parameters/RepositoryId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BackupCheckRequest"
+      responses:
+        "202":
+          description: Queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+  /backup-repositories/{repositoryId}/prune:
+    post:
+      operationId: pruneBackupRepository
+      tags: [backups]
+      summary: Start a `backup_prune` job that deletes data no snapshot uses any more (needs `backup:run`)
+      parameters:
+        - $ref: "#/components/parameters/RepositoryId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BackupHostRequest"
+      responses:
+        "202":
+          description: Queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+  /backup-repositories/{repositoryId}/snapshots:
+    get:
+      operationId: listBackupSnapshots
+      tags: [backups]
+      summary: Cached snapshots of a repository, newest first (only environments with `backup:read`)
+      description: |
+        The list is a cache, refreshed after every backup and prune and by
+        `POST …/snapshots/refresh`. Snapshots without CON10ER's `env:` tag are only shown
+        to holders of a global `backup:read`.
+      parameters:
+        - $ref: "#/components/parameters/RepositoryId"
+        - name: policyId
+          in: query
+          schema:
+            type: string
+        - name: environmentId
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+      responses:
+        "200":
+          description: Snapshots
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupSnapshotList"
+  /backup-repositories/{repositoryId}/snapshots/refresh:
+    post:
+      operationId: refreshBackupSnapshots
+      tags: [backups]
+      summary: Read the snapshots from the repository now and replace the cache
+      description: Runs restic on the given host and waits for it; needs `backup:read` for that host.
+      parameters:
+        - $ref: "#/components/parameters/RepositoryId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BackupHostRequest"
+      responses:
+        "200":
+          description: Snapshots
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupSnapshotList"
+  /backup-repositories/{repositoryId}/snapshots/{snapshotId}/ls:
+    get:
+      operationId: browseBackupSnapshot
+      tags: [backups]
+      summary: Entries of one directory in a snapshot
+      description: |
+        Runs `restic ls` on a host (default the snapshot's host) and waits for it. Needs
+        `backup:read` for the snapshot's environment and the host that runs restic.
+      parameters:
+        - $ref: "#/components/parameters/RepositoryId"
+        - $ref: "#/components/parameters/SnapshotId"
+        - name: path
+          in: query
+          description: Absolute directory in the snapshot (default `/`)
+          schema:
+            type: string
+        - name: environmentId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Directory listing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupSnapshotListing"
+  /backup-repositories/{repositoryId}/snapshots/{snapshotId}/restore:
+    post:
+      operationId: restoreBackupSnapshot
+      tags: [backups]
+      summary: Start a `backup_restore` job (needs `backup:restore` for the target host)
+      description: |
+        Restores a directory of the snapshot (`sourcePath`, e.g. `/data/<volume>` or
+        `/stack/<name>`) into a new volume (`targetVolume`, must not exist) or, with
+        `inPlace`, back into the volume it came from (`sourcePath` must then be
+        `/data/<volume>`; needs `confirm: true`). Files in the volume that are not in the
+        snapshot are kept. `stopContainers` stops the containers using the volume during an
+        in-place restore and starts them again afterwards.
+      parameters:
+        - $ref: "#/components/parameters/RepositoryId"
+        - $ref: "#/components/parameters/SnapshotId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BackupRestoreRequest"
+      responses:
+        "202":
+          description: Queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+  /backup-policies:
+    get:
+      operationId: listBackupPolicies
+      tags: [backups]
+      summary: Backup policies (only environments with `backup:read`)
+      parameters:
+        - name: environmentId
+          in: query
+          schema:
+            type: string
+        - name: repositoryId
+          in: query
+          schema:
+            type: string
+        - $ref: "#/components/parameters/Lang"
+      responses:
+        "200":
+          description: Policies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BackupPolicy"
+    post:
+      operationId: createBackupPolicy
+      tags: [backups]
+      summary: Create a backup policy (needs `backup:manage` for the environment)
+      description: |
+        Hooks additionally need `container:exec` (exec), `container:stop` (stop) or
+        `container:start` (start) for the environment. Schedule a policy with a schedule of
+        job type `backup` and target `{"policyId": "…"}`.
+      parameters:
+        - $ref: "#/components/parameters/Lang"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BackupPolicyRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupPolicy"
+  /backup-policies/{policyId}:
+    parameters:
+      - $ref: "#/components/parameters/PolicyId"
+    get:
+      operationId: getBackupPolicy
+      tags: [backups]
+      summary: One backup policy
+      parameters:
+        - $ref: "#/components/parameters/Lang"
+      responses:
+        "200":
+          description: Policy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupPolicy"
+    put:
+      operationId: updateBackupPolicy
+      tags: [backups]
+      summary: Change a backup policy (the environment stays)
+      parameters:
+        - $ref: "#/components/parameters/Lang"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BackupPolicyRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupPolicy"
+    delete:
+      operationId: deleteBackupPolicy
+      tags: [backups]
+      summary: Delete a backup policy (its snapshots stay in the repository)
+      responses:
+        "204":
+          description: Deleted
+  /backup-policies/{policyId}/run:
+    post:
+      operationId: runBackupPolicy
+      tags: [backups]
+      summary: Start a backup of the policy now (needs `backup:run`)
+      parameters:
+        - $ref: "#/components/parameters/PolicyId"
+      responses:
+        "202":
+          description: Queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
 components:
   securitySchemes:
     sessionCookie:
@@ -3186,6 +3576,25 @@ components:
       schema:
         type: integer
         minimum: 0
+    RepositoryId:
+      name: repositoryId
+      in: path
+      required: true
+      schema:
+        type: string
+    PolicyId:
+      name: policyId
+      in: path
+      required: true
+      schema:
+        type: string
+    SnapshotId:
+      name: snapshotId
+      in: path
+      required: true
+      description: Full or short snapshot ID
+      schema:
+        type: string
   responses:
     Error:
       description: Error
@@ -4940,6 +5349,13 @@ components:
           description: Permissions needed (besides `job:manage`) for the environment to start it
           items:
             type: string
+        targetSchema:
+          type: object
+          additionalProperties: true
+          description: |
+            JSON Schema (subset: type object, properties with type string, boolean, integer or
+            array of strings, required, description) of the job target, for generic forms.
+            Missing for job types whose target has no fixed schema.
     Job:
       type: object
       required: [id, type, environmentId, target, status, attempts, maxAttempts, runAfter, createdAt, createdBy, actorType, cancelRequested]
@@ -5771,3 +6187,468 @@ components:
           type: string
           minLength: 1
           maxLength: 1024
+    BackupRepositoryKind:
+      type: string
+      enum: [local, s3, b2, rest]
+      description: |
+        `local`: a directory on the Docker host (`path`, bound into the restic container);
+        `s3`: S3-compatible storage; `b2`: Backblaze B2; `rest`: restic REST server.
+    BackupRepositoryConfig:
+      type: object
+      description: |
+        Fields by kind (secret fields marked *): `local`: path. `s3`: endpoint (http(s) URL
+        without path), bucket, prefix, region, accessKeyId, secretAccessKey*. `b2`: bucket,
+        prefix, accountId, accountKey*. `rest`: restUrl (may contain a user name, no password),
+        restPassword*. Every kind: password* (the repository password).
+      properties:
+        path:
+          type: string
+        endpoint:
+          type: string
+        bucket:
+          type: string
+        prefix:
+          type: string
+        region:
+          type: string
+        accessKeyId:
+          type: string
+        secretAccessKey:
+          type: string
+        accountId:
+          type: string
+        accountKey:
+          type: string
+        restUrl:
+          type: string
+        restPassword:
+          type: string
+        password:
+          type: string
+    BackupRepository:
+      type: object
+      required: [id, name, kind, config, secretFields, snapshotCount, policyCount, createdAt, createdBy, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/BackupRepositoryKind"
+        config:
+          $ref: "#/components/schemas/BackupRepositoryConfig"
+        secretFields:
+          type: object
+          additionalProperties:
+            type: boolean
+          description: Secret fields of the kind and whether a value is stored
+        environmentId:
+          type: string
+          description: Host the repository is bound to (restic for it only runs there)
+        resticId:
+          type: string
+          description: ID of the restic repository (known after init)
+        initializedAt:
+          type: string
+          format: date-time
+        lastCheckAt:
+          type: string
+          format: date-time
+        lastCheckStatus:
+          type: string
+          enum: [ok, error]
+        lastCheckError:
+          type: string
+        snapshotsRefreshedAt:
+          type: string
+          format: date-time
+        snapshotCount:
+          type: integer
+          description: Number of cached snapshots
+        policyCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+    BackupRepositoryRequest:
+      type: object
+      required: [name, kind, config]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        kind:
+          $ref: "#/components/schemas/BackupRepositoryKind"
+        config:
+          $ref: "#/components/schemas/BackupRepositoryConfig"
+        environmentId:
+          type: string
+          description: Bind the repository to one host ("" for none). Recommended for `local`.
+        clearSecrets:
+          type: array
+          description: Optional secret fields to remove on update (e.g. restPassword)
+          items:
+            type: string
+    BackupHostRequest:
+      type: object
+      properties:
+        environmentId:
+          type: string
+          description: Host that runs restic (default the repository's host)
+    BackupCheckRequest:
+      type: object
+      properties:
+        environmentId:
+          type: string
+        readDataSubset:
+          type: string
+          description: Additionally read this part of the data, e.g. `5%`, `1/10` or `500M`
+    BackupRepositoryTestResult:
+      type: object
+      required: [ok, initialized]
+      properties:
+        ok:
+          type: boolean
+        initialized:
+          type: boolean
+          description: Whether a restic repository exists at the location
+        alreadyInitialized:
+          type: boolean
+          description: "init: the repository existed already"
+        snapshotCount:
+          type: integer
+        resticId:
+          type: string
+        error:
+          type: string
+    BackupRepositoryStats:
+      type: object
+      required: [totalSize, snapshotsCount]
+      properties:
+        totalSize:
+          type: integer
+          format: int64
+        totalUncompressedSize:
+          type: integer
+          format: int64
+        compressionRatio:
+          type: number
+        totalFileCount:
+          type: integer
+          format: int64
+        totalBlobCount:
+          type: integer
+          format: int64
+        snapshotsCount:
+          type: integer
+          format: int64
+    BackupSource:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [volume, stack]
+          description: "`volume`: one named volume; `stack`: all named volumes of a managed stack and its compose file"
+        name:
+          type: string
+          description: Volume name (type volume)
+        stackId:
+          type: string
+          description: Stack (type stack)
+        stackName:
+          type: string
+          description: Read-only, name of the stack
+    BackupHook:
+      type: object
+      required: [when, kind, container]
+      properties:
+        when:
+          type: string
+          enum: [before, after]
+        kind:
+          type: string
+          enum: [exec, stop, start]
+          description: |
+            `exec` runs `command` (argument list, no shell) in the running container, e.g. a
+            database dump; `stop`/`start` stop or start the container. Containers stopped by a
+            before hook are started again after the backup, also when it failed.
+        container:
+          type: string
+          description: Container name or ID
+        command:
+          type: array
+          items:
+            type: string
+        timeoutSeconds:
+          type: integer
+          minimum: 0
+          maximum: 21600
+          description: Default 300 for exec, 60 for stop
+    BackupRetention:
+      type: object
+      description: |
+        restic forget rules, applied to the policy's own snapshots after each backup. Each
+        keep* value keeps that many of the newest snapshots per period; keepWithin keeps
+        everything younger than a duration such as `7d`, `1m` or `1y2m3d4h`.
+      properties:
+        keepLast:
+          type: integer
+          minimum: 0
+        keepHourly:
+          type: integer
+          minimum: 0
+        keepDaily:
+          type: integer
+          minimum: 0
+        keepWeekly:
+          type: integer
+          minimum: 0
+        keepMonthly:
+          type: integer
+          minimum: 0
+        keepYearly:
+          type: integer
+          minimum: 0
+        keepWithin:
+          type: string
+    BackupPolicy:
+      type: object
+      required: [id, name, environmentId, repositoryId, sources, tags, excludes, hooks, prune, createdAt, createdBy, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        environmentId:
+          type: string
+        repositoryId:
+          type: string
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/BackupSource"
+        tags:
+          type: array
+          items:
+            type: string
+        excludes:
+          type: array
+          items:
+            type: string
+        hooks:
+          type: array
+          items:
+            $ref: "#/components/schemas/BackupHook"
+        retention:
+          $ref: "#/components/schemas/BackupRetention"
+        retentionDescription:
+          type: string
+          description: Plain-language summary of the retention
+        prune:
+          type: boolean
+          description: Run prune after forget (frees space, takes longer)
+        lastRunAt:
+          type: string
+          format: date-time
+        lastStatus:
+          type: string
+          enum: [succeeded, failed]
+        lastError:
+          type: string
+        lastJobId:
+          type: string
+        lastSnapshotId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+    BackupPolicyRequest:
+      type: object
+      required: [name, environmentId, repositoryId, sources]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        environmentId:
+          type: string
+          description: Cannot be changed on update
+        repositoryId:
+          type: string
+        sources:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/BackupSource"
+        tags:
+          type: array
+          items:
+            type: string
+        excludes:
+          type: array
+          items:
+            type: string
+        hooks:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/BackupHook"
+        retention:
+          $ref: "#/components/schemas/BackupRetention"
+        prune:
+          type: boolean
+    BackupSnapshotSummary:
+      type: object
+      properties:
+        filesNew:
+          type: integer
+          format: int64
+        filesChanged:
+          type: integer
+          format: int64
+        filesUnmodified:
+          type: integer
+          format: int64
+        dataAdded:
+          type: integer
+          format: int64
+        totalFilesProcessed:
+          type: integer
+          format: int64
+        totalBytesProcessed:
+          type: integer
+          format: int64
+        backupStart:
+          type: string
+          format: date-time
+        backupEnd:
+          type: string
+          format: date-time
+    BackupSnapshot:
+      type: object
+      required: [id, shortId, time, hostname, paths, tags, volumes, stacks]
+      properties:
+        id:
+          type: string
+        shortId:
+          type: string
+        time:
+          type: string
+          format: date-time
+        hostname:
+          type: string
+        paths:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        policyId:
+          type: string
+        environmentId:
+          type: string
+        volumes:
+          type: array
+          description: Volumes in the snapshot (from its tags)
+          items:
+            type: string
+        stacks:
+          type: array
+          items:
+            type: string
+        summary:
+          $ref: "#/components/schemas/BackupSnapshotSummary"
+    BackupSnapshotList:
+      type: object
+      required: [items]
+      properties:
+        refreshedAt:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BackupSnapshot"
+    BackupSnapshotEntry:
+      type: object
+      required: [name, type, path]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          description: file, dir, symlink, dev, chardev, fifo or socket
+        path:
+          type: string
+        size:
+          type: integer
+          format: int64
+        mtime:
+          type: string
+          format: date-time
+        permissions:
+          type: string
+        uid:
+          type: integer
+          format: int64
+        gid:
+          type: integer
+          format: int64
+    BackupSnapshotListing:
+      type: object
+      required: [snapshot, path, entries]
+      properties:
+        snapshot:
+          $ref: "#/components/schemas/BackupSnapshot"
+        path:
+          type: string
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/BackupSnapshotEntry"
+    BackupRestoreRequest:
+      type: object
+      required: [sourcePath]
+      properties:
+        environmentId:
+          type: string
+          description: Host to restore on (default the snapshot's host)
+        sourcePath:
+          type: string
+          description: Directory in the snapshot, e.g. `/data/<volume>` or `/stack/<name>`
+        targetVolume:
+          type: string
+          description: New volume to restore into (must not exist); not with inPlace
+        inPlace:
+          type: boolean
+          description: Restore into the original volume (overwrites files with the snapshot's state)
+        confirm:
+          type: boolean
+          description: Must be true for inPlace
+        stopContainers:
+          type: boolean
+          description: "inPlace: stop the containers using the volume during the restore"
+        includes:
+          type: array
+          description: Only restore these paths (relative to sourcePath, e.g. `/conf/app.ini`)
+          items:
+            type: string
