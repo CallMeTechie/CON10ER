@@ -268,7 +268,9 @@ func (e *ContainerExecutor) Execute(ctx context.Context, cmd restic.Command) (in
 	defer func() {
 		rctx, cancel := context.WithTimeout(bg, 30*time.Second)
 		defer cancel()
-		_, _ = e.Client.ContainerRemove(rctx, id, client.ContainerRemoveOptions{Force: true})
+		// RemoveVolumes drops anonymous volumes the image declares (e.g. the
+		// data volume of the postgres image used for pg_dump); named volumes stay.
+		_, _ = e.Client.ContainerRemove(rctx, id, client.ContainerRemoveOptions{Force: true, RemoveVolumes: true})
 	}()
 	if len(e.Files) > 0 {
 		pr, pw := io.Pipe()
