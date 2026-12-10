@@ -69,6 +69,17 @@ export type GroupMapping = Schemas['GroupMapping'];
 export type GroupMappingInput = Schemas['GroupMappingInput'];
 export type AuthSettings = Schemas['AuthSettings'];
 export type UserIdentity = Schemas['UserIdentity'];
+export type HostLabelSummary = Schemas['HostLabelSummary'];
+export type ScanPolicy = Schemas['ScanPolicy'];
+export type ScanPolicyInput = Schemas['ScanPolicyInput'];
+export type ScanPolicyAction = Schemas['ScanPolicyAction'];
+export type ScanException = Schemas['ScanException'];
+export type ScanExceptionInput = Schemas['ScanExceptionInput'];
+export type ScanCheck = Schemas['ScanCheck'];
+export type ScanCheckItem = Schemas['ScanCheckItem'];
+export type RegistryCredential = Schemas['RegistryCredential'];
+export type RegistryCredentialInput = Schemas['RegistryCredentialInput'];
+export type RegistryTestResult = Schemas['RegistryTestResult'];
 
 export const API_BASE = '/api/v1';
 

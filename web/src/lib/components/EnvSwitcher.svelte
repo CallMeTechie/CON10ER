@@ -4,16 +4,23 @@
 	import { Check, ChevronDown, Server } from '@lucide/svelte';
 	import Menu, { type MenuEntry } from './Menu.svelte';
 	import { envStatusLabel } from '#lib/environments.ts';
-	import { environmentSelection, isEnvPage, shellData } from '#lib/shell.svelte.ts';
+	import { filterSummary } from '#lib/hostlabels.ts';
+	import { environmentSelection, hostFilter, isEnvPage, shellData } from '#lib/shell.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 
 	let { onnavigate }: { onnavigate?: () => void } = $props();
 
-	const envs = $derived(shellData.environments ?? []);
-	const current = $derived(envs.find((e) => e.id === environmentSelection.id));
-	const value = $derived(
-		current ? current.name : m.shell_env_all_count({ count: shellData.environments?.length ?? 0 })
+	const allEnvs = $derived(shellData.environments ?? []);
+	// "auch in der Seitenleiste" on the hosts page: only hosts matching the label filter.
+	const filtered = $derived(hostFilter.sidebarActive);
+	const envs = $derived(filtered ? allEnvs.filter((e) => hostFilter.matchesSidebar(e)) : allEnvs);
+	const current = $derived(allEnvs.find((e) => e.id === environmentSelection.id));
+	const allLabel = $derived(
+		filtered
+			? m.host2_sidebar_count({ shown: envs.length, total: allEnvs.length })
+			: m.shell_env_all_count({ count: allEnvs.length })
 	);
+	const value = $derived(current ? current.name : allLabel);
 
 	function pick(id: string) {
 		if (id === environmentSelection.id) return;
@@ -34,7 +41,7 @@
 
 	const items: MenuEntry[] = $derived([
 		{
-			label: m.shell_env_all_count({ count: envs.length }),
+			label: allLabel,
 			icon: current ? Server : Check,
 			onselect: () => pick('')
 		},
@@ -60,6 +67,11 @@
 				{m.shell_env_label()}
 			</span>
 			<span class="truncate leading-4">{value}</span>
+			{#if filtered}
+				<span class="truncate text-[11px] leading-[14px] text-nav-muted">
+					{m.host2_sidebar_filter({ filter: filterSummary({ ...hostFilter.value(), text: '' }) })}
+				</span>
+			{/if}
 		</span>
 		<ChevronDown class="size-4 shrink-0 text-nav-muted" />
 	{/snippet}

@@ -8,7 +8,9 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -273,7 +275,7 @@ func (h *handlers) TestRegistryCredential(ctx context.Context, req api.TestRegis
 		case errors.Is(err, imageupdate.ErrUnauthorized):
 			res.Message = "401 Unauthorized von " + reg
 		default:
-			res.Message = truncate(fmt.Sprintf("Fehler bei %s: %s", reg, err), 300)
+			res.Message = truncate(fmt.Sprintf("Fehler bei %s: %s", reg, registryErrText(err)), 300)
 		}
 	}
 	if stored != nil {
@@ -288,6 +290,22 @@ func (h *handlers) TestRegistryCredential(ctx context.Context, req api.TestRegis
 	h.audit(ctx, auditEntry{Action: "registry.test", ResourceType: "registry_credential", ResourceID: deref(b.CredentialId), ResourceName: host,
 		Outcome: outcome, Details: map[string]any{"message": res.Message}})
 	return api.TestRegistryCredential200JSONResponse(res), nil
+}
+
+// registryErrText shortens network errors of a login test.
+func registryErrText(err error) string {
+	var dns *net.DNSError
+	if errors.As(err, &dns) {
+		return "Host nicht gefunden"
+	}
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		err = ue.Err
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return "keine Antwort (Zeitüberschreitung)"
+	}
+	return err.Error()
 }
 
 // registryCredentials returns the decrypted credentials usable on a host.
