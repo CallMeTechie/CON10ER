@@ -5,7 +5,7 @@ veröffentlicht. Dabei entstehen:
 
 - Multi-Arch-Images (`linux/amd64`, `linux/arm64`): `ghcr.io/callmetechie/con10er` und
   `ghcr.io/callmetechie/con10er-agent`
-- eine **keylose cosign-Signatur** je Image (Sigstore; Identität ist der Release-Workflow über GitHub OIDC, es gibt
+- eine **keylose cosign-Signatur** je Image (Sigstore-Bundle; Identität ist der Release-Workflow über GitHub OIDC, es gibt
   keinen langlebigen Signaturschlüssel)
 - eine **SBOM** (SPDX, erzeugt mit syft) als signierte cosign-Attestation je Image
 - eine **Build-Provenienz** (SLSA) als GitHub-Attestation, auch in der Registry abgelegt – nur solange das
@@ -13,23 +13,25 @@ veröffentlicht. Dabei entstehen:
 - Binaries `con10er-server_<version>_linux_<arch>` und `con10er-agent_<version>_linux_<arch>` mit `SHA256SUMS`,
   Signatur-Bundles (`*.sigstore.json`) und, bei öffentlichem Repository, Provenienz
 
-Benötigt werden [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) ≥ 2.4 und für die
-Provenienz die GitHub CLI (`gh`).
+Benötigt werden [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) 3 (geprüft mit 3.1.6) und für
+die Provenienz die GitHub CLI (`gh`).
 
-Die Images und ihre SBOM sind im bisherigen cosign-Format signiert (Signatur und Attestation als eigene Tags
-`sha256-….sig`/`.att` neben dem Image). cosign 3 sucht beim Prüfen von Images standardmäßig das neue Bundle-Format und
-meldet sonst `no matching signatures exist` bzw. findet für `--type spdxjson` nur die Provenienz. Die Befehle unten
-enthalten deshalb `--new-bundle-format=false` (geprüft mit cosign 3.1.6; cosign 3 meldet dazu nur einen
-Veraltet-Hinweis). **Mit cosign 2.x diesen Schalter weglassen.** Für die Binaries gilt das nicht, ihre
-Signatur-Bundles prüft jede Version.
+Ab dem ersten Release nach 0.1.0 signiert der Release-Workflow mit cosign 3 im Sigstore-Bundle-Format: Signatur und
+SBOM-Attestation hängen als OCI-Referrer am Image, die `*.sigstore.json` der Binaries sind Sigstore-Bundles. Die
+Befehle unten gelten dafür ohne weitere Schalter.
+
+**Version 0.1.0** wurde noch mit cosign 2 im bisherigen Format signiert (Tags `sha256-….sig`/`.att` neben dem Image).
+cosign 3 findet diese Image-Signaturen und die SBOM nur mit dem zusätzlichen Schalter `--new-bundle-format=false` bei
+`cosign verify` und `cosign verify-attestation`, sonst meldet es `no matching signatures exist` bzw. findet für
+`--type spdxjson` nur die Provenienz. Die Binaries von 0.1.0 lassen sich ohne Schalter prüfen.
 
 ## Images prüfen
 
 ```bash
-VERSION=0.1.0
+VERSION=0.2.0   # gewünschte Version (0.1.0: siehe Hinweis oben)
 IMAGE=ghcr.io/callmetechie/con10er:$VERSION   # bzw. …/con10er-agent:$VERSION
 
-cosign verify "$IMAGE" --new-bundle-format=false \
+cosign verify "$IMAGE" \
   --certificate-identity "https://github.com/CallMeTechie/CON10ER/.github/workflows/release.yml@refs/tags/v$VERSION" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
@@ -51,7 +53,7 @@ docker buildx imagetools inspect "$IMAGE" --format '{{.Manifest.Digest}}'
 ## SBOM
 
 ```bash
-cosign verify-attestation "$IMAGE" --new-bundle-format=false --type spdxjson \
+cosign verify-attestation "$IMAGE" --type spdxjson \
   --certificate-identity "https://github.com/CallMeTechie/CON10ER/.github/workflows/release.yml@refs/tags/v$VERSION" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   | jq -r '.payload' | base64 -d | jq '.predicate' > con10er-sbom.spdx.json
@@ -75,7 +77,7 @@ Build-Provenienz, `gh attestation verify` findet dann nichts. cosign-Signaturen 
 ## Binaries prüfen
 
 ```bash
-VERSION=0.1.0
+VERSION=0.2.0   # gewünschte Version (0.1.0: siehe Hinweis oben)
 F=con10er-server_${VERSION}_linux_amd64
 gh release download "v$VERSION" --repo CallMeTechie/con10er -p "$F" -p "$F.sigstore.json" -p SHA256SUMS -p SHA256SUMS.sigstore.json
 
