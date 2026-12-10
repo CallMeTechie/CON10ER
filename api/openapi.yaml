@@ -3864,6 +3864,147 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/StackGitUpdate"
+  /backup-repositories/ssh-key:
+    post:
+      operationId: generateBackupSSHKey
+      tags: [backups]
+      summary: Generate an ed25519 key pair for an SFTP target (needs global `backup:manage`)
+      description: |
+        Returns the public key and the private key sealed with the server's secret key. The
+        browser never sees the private key; it passes `sealedKey` back as
+        `config.sshKeySealed` when the target is saved.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BackupSSHKeyRequest"
+      responses:
+        "200":
+          description: Key pair
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupSSHKey"
+  /backup-repositories/host-key:
+    post:
+      operationId: scanBackupHostKey
+      tags: [backups]
+      summary: Fetch the SSH host keys of an SFTP server (needs global `backup:manage`)
+      description: |
+        Runs `ssh-keyscan` in a helper container on a host (the given one, else the local
+        host, else any connected host), because restic connects from there too. The user has to
+        compare the fingerprint with the one the provider publishes before pinning the key.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BackupHostKeyScanRequest"
+      responses:
+        "200":
+          description: Host keys, preferred first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupHostKeyScan"
+  /backup-repositories/test-config:
+    post:
+      operationId: testBackupRepositoryConfig
+      tags: [backups]
+      summary: Test an unsaved target configuration (needs global `backup:manage`)
+      description: |
+        Opens the repository with restic on a host without saving anything. For SFTP it also
+        reports the space on the target (statvfs) and whether the path is empty. With
+        `repositoryId`, stored secrets fill in empty secret fields.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BackupRepositoryTestRequest"
+      responses:
+        "200":
+          description: Outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupRepositoryTestResult"
+  /backup-repositories/{repositoryId}/usage:
+    post:
+      operationId: refreshBackupUsage
+      tags: [backups]
+      summary: Start a `backup_usage` job that measures the storage usage of a target (needs `backup:run`)
+      parameters:
+        - $ref: "#/components/parameters/RepositoryId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BackupHostRequest"
+      responses:
+        "202":
+          description: Queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+  /backup-repositories/{repositoryId}/snapshots/{snapshotId}/database-restore:
+    get:
+      operationId: getBackupDatabaseRestore
+      tags: [backups]
+      summary: Restore instructions for a snapshot of CON10ER's own database (needs global `backup:restore`)
+      description: |
+        The server never replaces its own running database. This returns the steps and
+        commands for the detected installation type (and the other types) to restore the
+        snapshot while the server is stopped. Secrets are not included: the commands read the
+        repository password from `RESTIC_PASSWORD`.
+      parameters:
+        - $ref: "#/components/parameters/RepositoryId"
+        - $ref: "#/components/parameters/SnapshotId"
+      responses:
+        "200":
+          description: Instructions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupDatabaseRestore"
+  /backup-overview:
+    get:
+      operationId: getBackupOverview
+      tags: [backups]
+      summary: Key figures of the Backups page (needs `backup:read` globally or for any environment)
+      responses:
+        "200":
+          description: Overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupOverview"
+  /backup-bind-mounts:
+    get:
+      operationId: listBackupBindMounts
+      tags: [backups]
+      summary: Bind mounts of a stack's containers that can be backed up (needs `backup:manage` for the environment)
+      parameters:
+        - name: environmentId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: stackId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Bind mounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BackupBindMount"
 components:
   securitySchemes:
     sessionCookie:
@@ -6348,9 +6489,10 @@ components:
           default: true
     BackupRepositoryKind:
       type: string
-      enum: [local, s3, b2, rest]
+      enum: [local, sftp, s3, b2, rest]
       description: |
         `local`: a directory on the Docker host (`path`, bound into the restic container);
+        `sftp`: a directory on an SSH server (own SSH key, pinned host key);
         `s3`: S3-compatible storage; `b2`: Backblaze B2; `rest`: restic REST server.
     BackupRepositoryConfig:
       type: object
@@ -6358,10 +6500,39 @@ components:
         Fields by kind (secret fields marked *): `local`: path. `s3`: endpoint (http(s) URL
         without path), bucket, prefix, region, accessKeyId, secretAccessKey*. `b2`: bucket,
         prefix, accountId, accountKey*. `rest`: restUrl (may contain a user name, no password),
-        restPassword*. Every kind: password* (the repository password).
+        restPassword*. `sftp`: host, port (default 22), user, path, hostKey (pinned host key
+        "type base64", required) and an SSH key: sshKeySealed (from `POST
+        /backup-repositories/ssh-key`) or sshPrivateKey* (pasted, with sshKeyPassphrase if it is
+        protected; stored decrypted but sealed). Every kind: password* (the repository password),
+        quotaBytes (optional size limit shown as quota).
       properties:
         path:
           type: string
+        host:
+          type: string
+        port:
+          type: integer
+        user:
+          type: string
+        hostKey:
+          type: string
+          description: Pinned SSH host key of an SFTP target ("type base64")
+        sshPrivateKey:
+          type: string
+          description: Write-only. Pasted private key (OpenSSH or PEM)
+        sshKeyPassphrase:
+          type: string
+          description: Write-only. Passphrase of a pasted key; only used to decrypt it once
+        sshKeySealed:
+          type: string
+          description: Write-only. Key generated by `POST /backup-repositories/ssh-key`
+        sshPublicKey:
+          type: string
+          description: Read-only. Public key to put into authorized_keys on the target
+        quotaBytes:
+          type: integer
+          format: int64
+          description: Optional size limit of the target (shown where the backend reports none)
         endpoint:
           type: string
         bucket:
@@ -6426,6 +6597,12 @@ components:
           description: Number of cached snapshots
         policyCount:
           type: integer
+        hostKey:
+          $ref: "#/components/schemas/BackupHostKey"
+        hostKeyChanged:
+          $ref: "#/components/schemas/BackupHostKeyChange"
+        usage:
+          $ref: "#/components/schemas/BackupUsage"
         createdAt:
           type: string
           format: date-time
@@ -6488,6 +6665,31 @@ components:
           type: string
         error:
           type: string
+        environmentId:
+          type: string
+          description: Host the test ran on
+        hostKeyMismatch:
+          type: boolean
+          description: "sftp: the server presented a different host key than the pinned one"
+        totalBytes:
+          type: integer
+          format: int64
+          description: "sftp: size of the file system (statvfs), if the server reports it"
+        usedBytes:
+          type: integer
+          format: int64
+        freeBytes:
+          type: integer
+          format: int64
+        pathExists:
+          type: boolean
+          description: "sftp: whether the repository path exists"
+        pathEntries:
+          type: integer
+          description: "sftp: entries in the repository path"
+        pathIsRepository:
+          type: boolean
+          description: "sftp: the path holds a restic repository"
     BackupRepositoryStats:
       type: object
       required: [totalSize, snapshotsCount]
@@ -6515,8 +6717,12 @@ components:
       properties:
         type:
           type: string
-          enum: [volume, stack]
-          description: "`volume`: one named volume; `stack`: all named volumes of a managed stack and its compose file"
+          enum: [volume, stack, bindMount, database]
+          description: |
+            `volume`: one named volume; `stack`: all named volumes of a managed stack and its
+            compose file; `bindMount`: one bind mount of a managed stack (`stackId`, `path` = host
+            path as listed by `GET /backup-bind-mounts`); `database`: CON10ER's own database (built
+            in, must be the only source of its policy)
         name:
           type: string
           description: Volume name (type volume)
@@ -6526,6 +6732,15 @@ components:
         stackName:
           type: string
           description: Read-only, name of the stack
+        path:
+          type: string
+          description: Host path of a bind mount (type bindMount)
+        label:
+          type: string
+          description: Read-only, bind mount as written in the stack, e.g. `./uploads`
+        beforeUpdate:
+          type: boolean
+          description: "database: also back up automatically before CON10ER updates itself"
     BackupHook:
       type: object
       required: [when, kind, container]
@@ -6620,13 +6835,28 @@ components:
           format: date-time
         lastStatus:
           type: string
-          enum: [succeeded, failed]
+          enum: [succeeded, failed, skipped]
         lastError:
           type: string
         lastJobId:
           type: string
         lastSnapshotId:
           type: string
+        builtin:
+          type: boolean
+          description: The policy backs up CON10ER's own database
+        schedules:
+          type: array
+          description: Schedules that run this policy
+          items:
+            $ref: "#/components/schemas/BackupPolicySchedule"
+        lastDurationSeconds:
+          type: number
+          description: Duration of the last finished run
+        lastSnapshotSize:
+          type: integer
+          format: int64
+          description: Size of the data in the last snapshot
         createdAt:
           type: string
           format: date-time
@@ -6736,6 +6966,30 @@ components:
             type: string
         summary:
           $ref: "#/components/schemas/BackupSnapshotSummary"
+        size:
+          type: integer
+          format: int64
+          description: Size of the data in the snapshot (bytes processed)
+        reason:
+          type: string
+          enum: [schedule, manual, update]
+          description: Why the snapshot was made (database backups)
+        updateTo:
+          type: string
+          description: "reason update: version CON10ER was updated to"
+        database:
+          type: string
+          enum: [sqlite, postgres]
+          description: Set for snapshots of CON10ER's own database
+        schemaVersion:
+          type: integer
+          format: int64
+          description: Schema version of a database snapshot
+        bindMounts:
+          type: array
+          description: Paths of bind mounts in the snapshot
+          items:
+            type: string
     BackupSnapshotList:
       type: object
       required: [items]
@@ -7538,3 +7792,237 @@ components:
         checkedAt:
           type: string
           format: date-time
+    BackupHostKey:
+      type: object
+      required: [type, key, fingerprint]
+      properties:
+        type:
+          type: string
+          example: ssh-ed25519
+        key:
+          type: string
+          description: Key in authorized_keys form without comment
+        fingerprint:
+          type: string
+          example: "SHA256:Xk3vT1nq8ZbR0wLpF2yHc7sJ4uM6eD9aG5iO1kP9QeT"
+    BackupHostKeyChange:
+      type: object
+      required: [changedAt]
+      description: An SFTP server presented a host key that differs from the pinned one
+      properties:
+        changedAt:
+          type: string
+          format: date-time
+        seen:
+          $ref: "#/components/schemas/BackupHostKey"
+    BackupUsage:
+      type: object
+      description: Cached storage usage of a target; fields the backend does not report are missing
+      properties:
+        usedBytes:
+          type: integer
+          format: int64
+        totalBytes:
+          type: integer
+          format: int64
+          description: Size of the storage, or the quota set on the target
+        totalIsQuota:
+          type: boolean
+          description: totalBytes is the quota set by the user
+        freeBytes:
+          type: integer
+          format: int64
+        repositorySize:
+          type: integer
+          format: int64
+          description: Size of the restic repository itself
+        refreshedAt:
+          type: string
+          format: date-time
+        error:
+          type: string
+    BackupSSHKeyRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          description: Comment of the public key, e.g. con10er@<target>
+    BackupSSHKey:
+      type: object
+      required: [publicKey, sealedKey, type]
+      properties:
+        type:
+          type: string
+        publicKey:
+          type: string
+        sealedKey:
+          type: string
+          description: Private key sealed with the server's secret key (opaque)
+    BackupHostKeyScanRequest:
+      type: object
+      required: [host]
+      properties:
+        host:
+          type: string
+        port:
+          type: integer
+        environmentId:
+          type: string
+          description: Host to fetch from (default the local host or any connected host)
+    BackupHostKeyScan:
+      type: object
+      required: [host, port, environmentId, environmentName, fetchedAt, keys]
+      properties:
+        host:
+          type: string
+        port:
+          type: integer
+        environmentId:
+          type: string
+        environmentName:
+          type: string
+        fetchedAt:
+          type: string
+          format: date-time
+        keys:
+          type: array
+          items:
+            $ref: "#/components/schemas/BackupHostKey"
+    BackupRepositoryTestRequest:
+      type: object
+      required: [kind, config]
+      properties:
+        repositoryId:
+          type: string
+          description: Saved target whose stored secrets fill in empty secret fields
+        name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/BackupRepositoryKind"
+        config:
+          $ref: "#/components/schemas/BackupRepositoryConfig"
+        environmentId:
+          type: string
+    BackupPolicySchedule:
+      type: object
+      required: [id, description, enabled]
+      properties:
+        id:
+          type: string
+        description:
+          type: string
+        enabled:
+          type: boolean
+        nextRunAt:
+          type: string
+          format: date-time
+    BackupDatabaseInfo:
+      type: object
+      required: [driver, version, method, schemaVersion]
+      properties:
+        driver:
+          type: string
+          enum: [sqlite, postgres]
+        version:
+          type: string
+          description: Engine version, e.g. 3.46.0
+        file:
+          type: string
+          description: Database file (SQLite)
+        method:
+          type: string
+          enum: [online-backup, pg_dump]
+        schemaVersion:
+          type: integer
+          format: int64
+    BackupOverview:
+      type: object
+      required: [policies, builtinPolicies, succeeded24h, failed24h, skipped24h, snapshots, repositories, usedBytes, repositoriesOver80, database]
+      properties:
+        policies:
+          type: integer
+        builtinPolicies:
+          type: integer
+        succeeded24h:
+          type: integer
+        failed24h:
+          type: integer
+        skipped24h:
+          type: integer
+        snapshots:
+          type: integer
+        repositories:
+          type: integer
+          description: Targets with snapshots
+        usedBytes:
+          type: integer
+          format: int64
+          description: Sum of the known usage of all targets
+        repositoriesOver80:
+          type: integer
+          description: Targets whose usage is above 80 % of their total or quota
+        database:
+          $ref: "#/components/schemas/BackupDatabaseInfo"
+    BackupDatabaseRestoreVariant:
+      type: object
+      required: [type, stopCommand, startCommand, script]
+      properties:
+        type:
+          type: string
+          enum: [container, binary, systemd]
+        stopCommand:
+          type: string
+        startCommand:
+          type: string
+        restoreCommand:
+          type: string
+          description: Commands that bring the snapshot back (shown in the code block)
+        script:
+          type: string
+          description: All steps as a shell script (for copying or downloading)
+    BackupDatabaseRestore:
+      type: object
+      required: [snapshotId, shortId, driver, detected, variants, currentSchemaVersion, needsSshAccess]
+      properties:
+        snapshotId:
+          type: string
+        shortId:
+          type: string
+        driver:
+          type: string
+          enum: [sqlite, postgres]
+        detected:
+          type: string
+          enum: [container, binary, systemd]
+          description: Installation type the server detected for itself
+        schemaVersion:
+          type: integer
+          format: int64
+          description: Schema version stored in the snapshot
+        currentSchemaVersion:
+          type: integer
+          format: int64
+          description: Schema the running server migrates to after the restore
+        needsSshAccess:
+          type: boolean
+          description: SFTP target; restic needs an SSH key for it where the commands run
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/BackupDatabaseRestoreVariant"
+    BackupBindMount:
+      type: object
+      required: [source, label, destination, services]
+      properties:
+        source:
+          type: string
+          description: Path on the host
+        label:
+          type: string
+          description: As written relative to the stack directory, e.g. ./uploads
+        destination:
+          type: string
+        services:
+          type: array
+          items:
+            type: string

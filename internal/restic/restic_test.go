@@ -379,3 +379,40 @@ func TestRunnerFakeErrors(t *testing.T) {
 		t.Fatal("expected invalid subset")
 	}
 }
+
+func TestSFTPKeyCommand(t *testing.T) {
+	key := "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHKdDDWHCUVYiZLgvA9ym6MFHCPWyrnxnsfB8I8S9HJX"
+	r := Repository{Kind: KindSFTP, User: "u1", Host: "box.example", Port: 23, Path: "/b", Password: "pw", SSHPrivateKey: "-----BEGIN X-----\nabc\n"}
+	if err := r.Validate(); err == nil {
+		t.Fatal("key without host key accepted")
+	}
+	r.HostKey = key
+	if err := r.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.KnownHostsLine(); got != "[box.example]:23 "+key+"\n" {
+		t.Fatalf("known_hosts: %q", got)
+	}
+	cmd := r.SFTPCommand()
+	if !strings.HasPrefix(cmd, "ssh -F /dev/null -i /ssh/id") || !strings.HasSuffix(cmd, "-p 23 u1@box.example -s sftp") ||
+		strings.Contains(cmd, "abc") {
+		t.Fatalf("command: %q", cmd)
+	}
+	if !slices.Contains(r.SecretFields(), "sshPrivateKey") || !strings.Contains(r.Redactor().Redact("x -----BEGIN X-----\nabc\n y"), Redacted) {
+		t.Fatal("key not treated as secret")
+	}
+	r.Path = "/b c"
+	if err := r.Validate(); err == nil {
+		t.Fatal("path with space accepted")
+	}
+	if (Repository{Kind: KindLocal, Path: "/x", Password: "pw"}).SFTPCommand() != "" {
+		t.Fatal("command for local repository")
+	}
+}
+
+func TestHostKeyChangedError(t *testing.T) {
+	e := &ExitError{Op: "snapshots", Code: 1, Message: "unable to open repository", HostKeyChanged: hostKeyChanged("subprocess ssh: Host key verification failed.\n")}
+	if !errors.Is(e, ErrHostKeyChanged) || errors.Is(&ExitError{Op: "x", Code: 1}, ErrHostKeyChanged) {
+		t.Fatal("host key change not detected")
+	}
+}

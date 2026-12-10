@@ -27,7 +27,9 @@ const (
 // Which fields are used depends on Kind:
 //
 //   - local: Path (absolute)
-//   - sftp:  User (optional), Host, Port (optional, 22 when 0), Path
+//   - sftp:  User (optional), Host, Port (optional, 22 when 0), Path; optionally
+//     SSHPrivateKey (OpenSSH PEM, unencrypted) with HostKey ("type base64"),
+//     see SFTPCommand
 //   - s3:    Endpoint (http(s) URL), Bucket, Prefix, Region, AccessKeyID, SecretAccessKey
 //   - b2:    Bucket, Prefix, AccountID, AccountKey
 //   - rest:  RESTURL (http(s) URL, may carry a user name but no password), RESTPassword
@@ -54,6 +56,17 @@ type Repository struct {
 
 	RESTURL      string `json:"restUrl,omitempty"`
 	RESTPassword string `json:"restPassword,omitempty"`
+
+	// SSHPrivateKey is the private key for SFTP (secret); SSHPublicKey its
+	// public half in authorized_keys form; HostKey the expected host key of
+	// the SFTP server ("type base64").
+	SSHPrivateKey string `json:"sshPrivateKey,omitempty"`
+	SSHPublicKey  string `json:"sshPublicKey,omitempty"`
+	HostKey       string `json:"hostKey,omitempty"`
+
+	// QuotaBytes is an optional size limit of the target set by the user
+	// (shown as "quota" where the backend reports none).
+	QuotaBytes int64 `json:"quotaBytes,omitempty"`
 
 	Password string `json:"password,omitempty"`
 }
@@ -130,7 +143,73 @@ func (r Repository) validateSFTP() error {
 	if r.Path == "" {
 		return errors.New("SFTP path is required")
 	}
+	if strings.ContainsAny(r.Path, " \t'\"\\") {
+		return errors.New("SFTP path must not contain spaces, quotes or backslashes")
+	}
+	if r.SSHPrivateKey != "" {
+		if hasControlExceptNewline(r.SSHPrivateKey) {
+			return errors.New("SSH private key " + errControl.Error())
+		}
+		if !hostKeyRe.MatchString(r.HostKey) {
+			return errors.New("SFTP host key is required with an SSH key")
+		}
+	}
 	return checkPath(r.Path)
+}
+
+// hostKeyRe matches a public key in authorized_keys form without comment.
+var hostKeyRe = regexp.MustCompile(`^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com) [A-Za-z0-9+/]+={0,3}$`)
+
+// SFTP file locations inside the restic container (see SFTPCommand).
+const (
+	SSHKeyFile        = "/ssh/id"
+	SSHKnownHostsFile = "/ssh/known_hosts"
+)
+
+// SSHOptions are the ssh options CON10ER uses for SFTP targets: only the
+// given key and the pinned host key, never interactive.
+func SSHOptions(keyFile, knownHosts string) []string {
+	return []string{"-F", "/dev/null", "-i", keyFile, "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes",
+		"-o", "StrictHostKeyChecking=yes", "-o", "UserKnownHostsFile=" + knownHosts, "-o", "GlobalKnownHostsFile=/dev/null",
+		"-o", "ConnectTimeout=20", "-o", "ServerAliveInterval=60"}
+}
+
+// SFTPPort returns the SSH port of an SFTP repository.
+func (r Repository) SFTPPort() int {
+	if r.Port == 0 {
+		return 22
+	}
+	return r.Port
+}
+
+// SFTPDestination returns user@host (or host) for ssh.
+func (r Repository) SFTPDestination() string {
+	if r.User == "" {
+		return r.Host
+	}
+	return r.User + "@" + r.Host
+}
+
+// KnownHostsLine returns the known_hosts entry pinning HostKey.
+func (r Repository) KnownHostsLine() string {
+	host := r.Host
+	if r.SFTPPort() != 22 {
+		host = "[" + r.Host + "]:" + strconv.Itoa(r.SFTPPort())
+	}
+	return host + " " + r.HostKey + "\n"
+}
+
+// SFTPCommand returns the value of restic's sftp.command option for an
+// SFTP repository with its own key: ssh with the key in SSHKeyFile and the
+// pinned host key in SSHKnownHostsFile. Both files must exist where restic
+// runs. It is empty for other repositories. The result contains no secret.
+func (r Repository) SFTPCommand() string {
+	if r.Kind != KindSFTP || r.SSHPrivateKey == "" {
+		return ""
+	}
+	args := append([]string{"ssh"}, SSHOptions(SSHKeyFile, SSHKnownHostsFile)...)
+	args = append(args, "-p", strconv.Itoa(r.SFTPPort()), r.SFTPDestination(), "-s", "sftp")
+	return strings.Join(args, " ")
 }
 
 func (r Repository) validateS3() error {
@@ -245,13 +324,20 @@ func (r Repository) SecretFields() []string {
 		fields = append(fields, "accountKey")
 	case KindREST:
 		fields = append(fields, "restPassword")
+	case KindSFTP:
+		fields = append(fields, "sshPrivateKey")
 	}
 	return fields
 }
 
 // Redactor returns a redactor that hides this repository's secrets.
 func (r Repository) Redactor() *Redactor {
-	return NewRedactor(r.Password, r.SecretAccessKey, r.AccountKey, r.RESTPassword)
+	return NewRedactor(r.Secrets()...)
+}
+
+// Secrets returns the secret values of the repository (for redaction).
+func (r Repository) Secrets() []string {
+	return []string{r.Password, r.SecretAccessKey, r.AccountKey, r.RESTPassword, r.SSHPrivateKey}
 }
 
 func joinPrefix(prefix, sep string) string {
@@ -287,6 +373,15 @@ func checkPrefix(p string) error {
 		return errors.New("prefix must not contain spaces, backslashes or colons")
 	}
 	return checkPath(p)
+}
+
+func hasControlExceptNewline(s string) bool {
+	for _, c := range s {
+		if (c < 0x20 && c != '\n' && c != '\r') || c == 0x7f {
+			return true
+		}
+	}
+	return false
 }
 
 func hasControl(s string) bool {

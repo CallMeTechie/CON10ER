@@ -94,6 +94,7 @@ Private, Loopback- und Link-Local-Adressen sind gesperrt, solange sie nicht ausd
 | `CON10ER_IDP_ALLOW_PRIVATE` | `false` | OIDC-Anbieter und LDAP-Server in privaten Netzen erlauben (z. B. Keycloak oder AD im LAN). |
 | `CON10ER_IDP_ALLOW_HOSTS` | – | Immer erlaubte Identitätsanbieter (Liste). |
 | `CON10ER_RESTIC_IMAGE` | `restic/restic:0.18.1` | restic-Image, mit dem Backups auf den Hosts laufen. |
+| `CON10ER_PG_DUMP_IMAGE` | `postgres:<Hauptversion>-alpine` | Image mit `pg_dump` für die Sicherung einer PostgreSQL-Datenbank von CON10ER (Standard: passend zur Hauptversion des Servers). |
 | `CON10ER_BACKUP_ALLOW_PRIVATE` | `false` | S3- und REST-Backup-Ziele in privaten Netzen erlauben (z. B. MinIO im LAN). |
 | `CON10ER_BACKUP_ALLOW_HOSTS` | – | Immer erlaubte Backup-Ziele (Liste). |
 

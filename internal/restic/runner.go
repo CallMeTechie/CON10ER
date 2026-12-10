@@ -63,6 +63,11 @@ func (r *Runner) run(ctx context.Context, c call) error {
 		defer cancel()
 	}
 	args := append([]string{c.op}, c.args...)
+	if c.repo != nil {
+		if cmd := c.repo.SFTPCommand(); cmd != "" {
+			args = append([]string{"--option=sftp.command=" + cmd}, args...)
+		}
+	}
 	if r.CacheDir != "" {
 		args = append([]string{"--cache-dir=" + r.CacheDir}, args...)
 	}
@@ -91,7 +96,7 @@ func (r *Runner) run(ctx context.Context, c call) error {
 		return fmt.Errorf("restic %s: %s", c.op, red.Redact(execErr.Error()))
 	}
 	if code != 0 {
-		return &ExitError{Op: c.op, Code: code, Message: red.Redact(exitMessage(stderr.String()))}
+		return &ExitError{Op: c.op, Code: code, Message: red.Redact(exitMessage(stderr.String())), HostKeyChanged: hostKeyChanged(stderr.String())}
 	}
 	if parseErr != nil {
 		return fmt.Errorf("restic %s: %s", c.op, red.Redact(parseErr.Error()))
