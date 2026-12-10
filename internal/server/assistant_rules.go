@@ -18,6 +18,7 @@ import (
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/assistant"
 	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/labels"
 	"github.com/callmetechie/con10er/internal/store"
 )
 
@@ -316,13 +317,19 @@ func windowOf(w store.MaintenanceWindow) assistant.Window {
 // environmentLabels are the labels a maintenance window can select an
 // environment by. Every environment carries name=<name> and kind=<kind>;
 // host labels (M14) are added here once environments have them.
+// environmentLabels are the labels a maintenance window can match: the built-in
+// name= and kind= plus the host labels (M14).
 func environmentLabels(e store.Environment) []string {
-	return []string{"name=" + e.Name, "kind=" + e.Kind}
+	return append([]string{"name=" + e.Name, "kind=" + e.Kind}, e.Labels...)
 }
 
-func windowMatches(w store.MaintenanceWindow, labels []string) bool {
+func windowMatches(w store.MaintenanceWindow, hostLabels []string) bool {
+	// Same semantics as scan policies and registry credentials: key=value exact, plain word = tag or key.
+	if sel, err := labels.ParseSelector(w.Labels); err == nil {
+		return sel.Matches(hostLabels)
+	}
 	for _, l := range w.Labels {
-		if !slices.Contains(labels, l) {
+		if !slices.Contains(hostLabels, l) {
 			return false
 		}
 	}
@@ -345,9 +352,14 @@ func (h *handlers) environmentMap(ctx context.Context) (map[string]store.Environ
 	if err != nil {
 		return nil, nil, err
 	}
+	hl, err := h.opts.Store.AllHostLabels(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
 	m := make(map[string]store.Environment, len(list))
-	for _, e := range list {
-		m[e.ID] = e
+	for i := range list {
+		list[i].Labels = hl[list[i].ID].Labels
+		m[list[i].ID] = list[i]
 	}
 	return m, list, nil
 }

@@ -6,6 +6,15 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **Stack-Editor (M16):** Die grafische Ansicht ist bearbeitbar: Dienste, Volumes und Netzwerke hinzufügen, Image, Ports, Umgebung, Volumes, Netzwerke, Abhängigkeiten und Neustart-Richtlinie im Inspektor ändern, Knoten frei anordnen (Position wird pro Stack gespeichert). Änderungen gehen direkt in die compose.yaml, Kommentare, Reihenfolge und Formatierung bleiben erhalten. Neu: „Ins Repository übernehmen“ schreibt den Entwurf als Commit direkt auf den Branch oder als neuen Branch mit Pull Request (GitHub, Gitea/Forgejo) bzw. Merge Request (GitLab), auf Wunsch als Entwurf und mit Deploy nach dem Merge. Geschützte Branches und fehlende Schreibrechte werden vorher angezeigt. Auditiert als `git.writeback` und `git.request.merged`.
+- **KI-Assistent (M13):** Pläne lassen sich schrittweise freigeben und für ein Wartungsfenster oder einen eigenen Zeitpunkt einplanen (Verschieben, Abbrechen, Verfall nach dem Fenster). Neu sind ein Tageslimit für Aktionen, ein automatisches Backup vor Änderungen und ein Healthcheck mit Zurückrollen nach Deploys. Die Einstellungen sind in Verbindung, Freigabe-Stufen, Ausführungsregeln, Werkzeuge und Not-Aus gegliedert. Die Regeln gelten für MCP, Chat und API gleich.
+- **Host-Labels (M14):** Standort und Labels (`schlüssel=wert` oder Tag) pro Umgebung, Filterleiste auf der Hosts-Seite mit Standort und Laufzeit, Filter optional auch in der Seitenleiste; Labels gelten auch als Geltungsbereich für Scan-Richtlinien und Registry-Zugangsdaten.
+- **Scan-Richtlinien (M17):** Deploys je Stack, Label oder Standard nur anzeigen, warnen oder blockieren (Critical mit/ohne Fix, High ab N Befunden), Neu-Scan vor dem Deploy, Ausnahmen mit Begründung und Ablaufdatum, Übergehen nur mit Begründung (Recht `scan:override`, im Audit-Log); gilt auch für API, MCP, Git-Webhooks und Auto-Deploy.
+- **Registry-Zugangsdaten (M17):** verschlüsselt, für Pulls (Compose, Image laden), Scanner und Update-Prüfung, mit Label-Geltung, eigener CA und Login-Test (Recht `registry:manage`).
+- **Backups (M12, M15):** Die eigene Datenbank lässt sich als eingebaute Quelle „CON10ER-Datenbank“ mit Richtlinie, Zeitplan und Aufbewahrung sichern (SQLite online per `VACUUM INTO`, PostgreSQL per `pg_dump --format=custom`), mit Wiederherstellungs-Anleitung für Container, Binary und systemd und automatischer Sicherung vor Updates. Neu sind SFTP-Ziele mit eigenem SSH-Schlüssel und bestätigtem Host-Schlüssel (Warnung bei Änderung), Bind-Mounts von Stacks als Quelle, die Belegung der Ziele sowie eine neu gestaltete Backups-Seite mit Kennzahlen.
+
 ### Geändert
 
 - **Release-Signaturen:** Images, SBOM-Attestations und Binaries werden mit cosign 3 im Sigstore-Bundle-Format
