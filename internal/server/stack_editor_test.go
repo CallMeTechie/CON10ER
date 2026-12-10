@@ -13,11 +13,9 @@ import (
 	gitconfig "github.com/go-git/go-git/v5/config"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
-	"github.com/moby/moby/client"
 
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
-	"github.com/callmetechie/con10er/internal/docker"
 	"github.com/callmetechie/con10er/internal/gitsync"
 	"github.com/callmetechie/con10er/internal/webhook"
 )
@@ -136,15 +134,11 @@ func TestGitWriteback(t *testing.T) {
 		admin.do("GET", "/environments/"+e.envID+"/stacks", nil, &list)
 		for _, s := range list {
 			if s.Id != nil && s.Name == name {
+				waitStackIdle(admin, *s.Id)
 				admin.do("DELETE", "/stacks/"+*s.Id+"?down=true&volumes=true", nil, nil)
 			}
 		}
-		if res, err := dc.ContainerList(context.Background(), client.ContainerListOptions{All: true,
-			Filters: client.Filters{}.Add("label", docker.ComposeProjectLabel+"="+name)}); err == nil {
-			for _, c := range res.Items {
-				_, _ = dc.ContainerRemove(context.Background(), c.ID, client.ContainerRemoveOptions{Force: true})
-			}
-		}
+		removeComposeProject(dc, name)
 	})
 	path := "stacks/shop/compose.yaml"
 	compose1 := "# Shop\nservices:\n  app:\n    image: busybox:1.37\n    command: [\"sh\", \"-c\", \"sleep 300\"]\n"
