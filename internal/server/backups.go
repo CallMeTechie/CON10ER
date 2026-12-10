@@ -128,6 +128,15 @@ func (h *handlers) applyBackupRepoConfig(ctx context.Context, r *store.BackupRep
 		return badRequest("config: " + err.Error())
 	}
 	in.Kind = restic.Kind(r.Kind)
+	in.SSHPublicKey = "" // derived from the private key below
+	if in.QuotaBytes < 0 {
+		return badRequest("quotaBytes: darf nicht negativ sein")
+	}
+	if in.Kind == restic.KindSFTP {
+		if err := h.prepareSFTPConfig(r, cfg, &in); err != nil {
+			return err
+		}
+	}
 	stored, err := h.backupRepoSecrets(*r)
 	if err != nil {
 		return err
@@ -155,14 +164,33 @@ func (h *handlers) applyBackupRepoConfig(ctx context.Context, r *store.BackupRep
 	merged := in
 	sb, _ := json.Marshal(stored)
 	_ = json.Unmarshal(sb, &merged)
+	if merged.Kind == restic.KindSFTP {
+		if merged.SSHPrivateKey == "" {
+			return errStatus(http.StatusBadRequest, "invalid_config", "Für ein SFTP-Ziel ist ein SSH-Schlüssel nötig")
+		}
+		if merged.HostKey == "" {
+			return errStatus(http.StatusBadRequest, "invalid_config", "Bitte den Host-Schlüssel abrufen und bestätigen")
+		}
+		pub, err := backup.PublicSSHKey(merged.SSHPrivateKey, sshKeyComment(r.Name))
+		if err != nil {
+			return errStatus(http.StatusBadRequest, "invalid_config", "Der gespeicherte SSH-Schlüssel ist ungültig")
+		}
+		fields["sshPublicKey"] = pub
+	}
 	if err := merged.Validate(); err != nil {
 		return errStatus(http.StatusBadRequest, "invalid_config", err.Error())
 	}
 	if err := h.checkBackupTarget(ctx, merged); err != nil {
 		return err
 	}
+	var old restic.Repository
+	_ = json.Unmarshal([]byte(r.Config), &old)
 	public, _ := json.Marshal(fields)
 	r.Config = string(public)
+	if old.HostKey != merged.HostKey {
+		// A new pinned key ends a reported host key change.
+		r.HostKeySeen, r.HostKeyChangedAt = "", nil
+	}
 	password := stored["password"]
 	delete(stored, "password")
 	r.SecretFields = append(sortedKeys(stored), "password")
@@ -251,6 +279,20 @@ func toAPIBackupRepo(r store.BackupRepository, snapshots, policies int) api.Back
 	_ = json.Unmarshal([]byte(r.Config), &out.Config)
 	// Never return a secret, even if one slipped into the public config.
 	out.Config.Password, out.Config.SecretAccessKey, out.Config.AccountKey, out.Config.RestPassword = nil, nil, nil, nil
+	out.Config.SshPrivateKey, out.Config.SshKeyPassphrase, out.Config.SshKeySealed = nil, nil, nil
+	if hk := deref(out.Config.HostKey); hk != "" {
+		if k, err := backup.ParseHostKey(hk); err == nil {
+			out.HostKey = &api.BackupHostKey{Type: k.Type, Key: k.Key, Fingerprint: k.Fingerprint}
+		}
+	}
+	if r.HostKeyChangedAt != nil {
+		ch := &api.BackupHostKeyChange{ChangedAt: *r.HostKeyChangedAt}
+		if k, err := backup.ParseHostKey(r.HostKeySeen); err == nil {
+			ch.Seen = &api.BackupHostKey{Type: k.Type, Key: k.Key, Fingerprint: k.Fingerprint}
+		}
+		out.HostKeyChanged = ch
+	}
+	out.Usage = toAPIUsage(r, deref(out.Config.QuotaBytes))
 	if r.LastCheckStatus != "" {
 		out.LastCheckStatus = ptr(api.BackupRepositoryLastCheckStatus(r.LastCheckStatus))
 	}
@@ -351,7 +393,8 @@ func (h *handlers) checkRepoEnv(ctx context.Context, envID *string) (string, err
 
 func validRepoKind(k api.BackupRepositoryKind) error {
 	switch k {
-	case api.BackupRepositoryKindLocal, api.BackupRepositoryKindS3, api.BackupRepositoryKindB2, api.BackupRepositoryKindRest:
+	case api.BackupRepositoryKindLocal, api.BackupRepositoryKindSftp, api.BackupRepositoryKindS3, api.BackupRepositoryKindB2,
+		api.BackupRepositoryKindRest:
 		return nil
 	}
 	return badRequest("Unbekannte Art: " + string(k))
@@ -470,6 +513,16 @@ func backupRunEnv(r store.BackupRepository, requested string) (string, error) {
 	return requested, nil
 }
 
+// defaultRunEnv picks a host for init and test of a target that is not
+// bound to one when none was requested (the local host or any connected).
+func (h *handlers) defaultRunEnv(ctx context.Context, r store.BackupRepository, requested string) string {
+	if requested != "" || r.EnvironmentID != "" {
+		return requested
+	}
+	id, _ := h.helperEnv(ctx, "", "")
+	return id
+}
+
 // resticRun is restic prepared for one repository on one host.
 type resticRun struct {
 	runner *restic.Runner
@@ -498,6 +551,7 @@ func (h *handlers) resticOn(ctx context.Context, envID string, r store.BackupRep
 	if repo.Kind == restic.KindLocal {
 		mounts = append([]backup.Mount{{Source: repo.Path, Target: repo.Path}}, mounts...)
 	}
+	files = append(slices.Clone(files), backup.SFTPFiles(repo)...)
 	ex := &backup.ContainerExecutor{Client: c, Image: h.backupImage(), Mounts: mounts, Files: files, CapAdd: caps, Cache: true,
 		Labels: map[string]string{"io.con10er.backup-repository": r.ID, "io.con10er.environment": envID}}
 	var exec restic.Executor = ex
@@ -545,6 +599,26 @@ func toAPISnapshot(s store.BackupSnapshot) api.BackupSnapshot {
 			*l = []string{}
 		}
 	}
+	out.Size = snapshotSize(s)
+	if info.Database != "" {
+		out.Database = ptr(api.BackupSnapshotDatabase(info.Database))
+		if info.Schema > 0 {
+			out.SchemaVersion = ptr(info.Schema)
+		}
+	}
+	if info.Reason != "" {
+		out.Reason = ptr(api.BackupSnapshotReason(info.Reason))
+	}
+	out.UpdateTo = nonEmpty(info.UpdateTo)
+	if len(info.Binds) > 0 {
+		binds := []string{}
+		for _, p := range s.Paths {
+			if strings.HasPrefix(p, "/bind/") {
+				binds = append(binds, p)
+			}
+		}
+		out.BindMounts = &binds
+	}
 	if s.Summary != "" {
 		var sum restic.SnapshotSummary
 		if json.Unmarshal([]byte(s.Summary), &sum) == nil {
@@ -580,7 +654,7 @@ func (h *handlers) InitBackupRepository(ctx context.Context, req api.InitBackupR
 	if err != nil {
 		return nil, err
 	}
-	envID, err := backupRunEnv(r, hostOf(req.Body))
+	envID, err := backupRunEnv(r, h.defaultRunEnv(ctx, r, hostOf(req.Body)))
 	if err != nil {
 		return nil, err
 	}
@@ -590,7 +664,7 @@ func (h *handlers) InitBackupRepository(ctx context.Context, req api.InitBackupR
 	}
 	sctx, cancel := context.WithTimeout(ctx, backupSyncTimeout)
 	defer cancel()
-	out := api.BackupRepositoryTestResult{}
+	out := api.BackupRepositoryTestResult{EnvironmentId: ptr(envID)}
 	id, err := rr.runner.Init(sctx, rr.repo)
 	switch {
 	case err == nil:
@@ -608,6 +682,7 @@ func (h *handlers) InitBackupRepository(ctx context.Context, req api.InitBackupR
 		if list, err := h.refreshSnapshots(sctx, rr, r.ID); err == nil {
 			out.SnapshotCount = ptr(len(list))
 		}
+		h.enqueueUsageRefresh(context.WithoutCancel(ctx), r.ID, envID)
 	}
 	h.recordRepoCheck(ctx, r.ID, now, out.Ok, deref(out.Error))
 	outcome, details := outcomeSuccess, map[string]any{"environment": envID, "alreadyInitialized": deref(out.AlreadyInitialized)}
@@ -644,7 +719,7 @@ func (h *handlers) TestBackupRepository(ctx context.Context, req api.TestBackupR
 	if err != nil {
 		return nil, err
 	}
-	envID, err := backupRunEnv(r, hostOf(req.Body))
+	envID, err := backupRunEnv(r, h.defaultRunEnv(ctx, r, hostOf(req.Body)))
 	if err != nil {
 		return nil, err
 	}
@@ -654,7 +729,7 @@ func (h *handlers) TestBackupRepository(ctx context.Context, req api.TestBackupR
 	}
 	sctx, cancel := context.WithTimeout(ctx, backupSyncTimeout)
 	defer cancel()
-	out := api.BackupRepositoryTestResult{}
+	out := api.BackupRepositoryTestResult{EnvironmentId: ptr(envID)}
 	list, err := h.refreshSnapshots(sctx, rr, r.ID)
 	switch {
 	case err == nil:
@@ -666,6 +741,9 @@ func (h *handlers) TestBackupRepository(ctx context.Context, req api.TestBackupR
 		out.Error = ptr("Am Ziel gibt es noch kein restic-Repository – bitte initialisieren")
 	case errors.Is(err, restic.ErrWrongPassword):
 		out.Initialized, out.Error = true, ptr("Falsches Repository-Passwort")
+	case rr.repo.Kind == restic.KindSFTP && errors.Is(err, restic.ErrHostKeyChanged):
+		out.Error, out.HostKeyMismatch = ptr("Der Host-Schlüssel des SFTP-Servers hat sich geändert"), ptr(true)
+		h.noteHostKeyChange(ctx, r, rr.repo, envID)
 	default:
 		out.Error = ptr(truncate(rr.repo.Redactor().Redact(err.Error()), 1000))
 	}

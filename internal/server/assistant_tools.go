@@ -40,6 +40,10 @@ type toolPrep struct {
 	// args are the normalised arguments to store in the plan (e.g. with the
 	// draft version a deploy was approved for).
 	args any
+	// actions the step counts against the daily limit (0 means 1).
+	actions int
+	// stackID is the stack the step works on, if any.
+	stackID string
 }
 
 type toolDef struct {
@@ -514,12 +518,30 @@ func assistantTools() []toolDef {
 				if err := checkStackContent(a.Compose, ""); err != nil {
 					return toolPrep{}, err
 				}
-				if s.DraftCompose == a.Compose {
+				cur, base := s.DraftCompose, s.DraftVersion
+				ps := planStateFrom(ctx)
+				if ps != nil {
+					if d, ok := ps.drafts[s.ID]; ok {
+						cur, base = d.compose, d.version
+					}
+				}
+				if cur == a.Compose {
 					return toolPrep{}, badRequest("Die Compose-Datei ist unverändert")
 				}
-				a.BaseVersion = s.DraftVersion
-				return toolPrep{envID: s.EnvironmentID, summary: fmt.Sprintf("Compose-Entwurf von Stack %s ändern (ohne Deploy)", s.Name),
-					diff: assistant.UnifiedDiff("compose.yaml (Entwurf)", "compose.yaml (neu)", s.DraftCompose, a.Compose)}, nil
+				a.BaseVersion = base
+				if ps != nil {
+					ps.drafts[s.ID] = pendingDraft{compose: a.Compose, version: base + 1}
+				}
+				sum := fmt.Sprintf("Compose-Entwurf von Stack %s ändern (ohne Deploy)", s.Name)
+				if ch := imageChanges(cur, a.Compose); len(ch) > 0 {
+					for i, c := range ch {
+						from, to, _ := strings.Cut(c, " → ")
+						ch[i] = "`" + from + "` → `" + to + "`"
+					}
+					sum = fmt.Sprintf("compose.yaml von %s ändern: %s", s.Name, strings.Join(ch, ", "))
+				}
+				return toolPrep{envID: s.EnvironmentID, summary: sum, stackID: s.ID,
+					diff: assistant.UnifiedDiff("compose.yaml (Entwurf)", "compose.yaml (neu)", cur, a.Compose)}, nil
 			},
 			func(ctx context.Context, h *handlers, a *draftArgs) (any, error) {
 				s, err := h.stackEnv(ctx, auth.PermStackWrite, a.StackID)
@@ -546,21 +568,42 @@ func assistantTools() []toolDef {
 				if err != nil {
 					return toolPrep{}, err
 				}
-				a.DraftVersion = s.DraftVersion
-				var diff string
+				draft, version := s.DraftCompose, s.DraftVersion
+				ps := planStateFrom(ctx)
+				if ps != nil {
+					if d, ok := ps.drafts[s.ID]; ok {
+						draft, version = d.compose, d.version
+					}
+				}
+				a.DraftVersion = version
+				var diff, active string
 				if s.ActiveRevision != nil {
 					if r, err := h.opts.Store.GetStackRevision(ctx, s.ID, *s.ActiveRevision); err == nil {
+						active = r.Compose
 						diff = assistant.UnifiedDiff(fmt.Sprintf("compose.yaml (Revision %d)", r.Revision), "compose.yaml (Entwurf)",
-							r.Compose, s.DraftCompose)
+							r.Compose, draft)
 					}
 				} else {
-					diff = assistant.UnifiedDiff("compose.yaml (leer)", "compose.yaml (Entwurf)", "", s.DraftCompose)
+					diff = assistant.UnifiedDiff("compose.yaml (leer)", "compose.yaml (Entwurf)", "", draft)
 				}
-				sum := fmt.Sprintf("Stack %s auf %s deployen (Entwurf Version %d)", s.Name, h.envName(ctx, s.EnvironmentID), s.DraftVersion)
+				if ps != nil {
+					if _, seen := ps.deployed[s.ID]; !seen {
+						ps.deployed[s.ID] = deref(s.ActiveRevision)
+					}
+				}
+				sum := fmt.Sprintf("Stack %s auf %s deployen (Entwurf Version %d)", s.Name, h.envName(ctx, s.EnvironmentID), version)
+				changed, total := changedServices(active, draft)
+				if active != "" && len(changed) > 0 && len(changed) < total {
+					bold := make([]string, len(changed))
+					for i, c := range changed {
+						bold[i] = "**" + c + "**"
+					}
+					sum = fmt.Sprintf("Stack %s auf %s deployen, nur %s neu starten", s.Name, h.envName(ctx, s.EnvironmentID), joinAnd(bold))
+				}
 				if a.Pull {
 					sum += ", Images vorher laden"
 				}
-				return toolPrep{envID: s.EnvironmentID, summary: sum, diff: diff}, nil
+				return toolPrep{envID: s.EnvironmentID, summary: sum, diff: diff, stackID: s.ID, actions: max(len(changed), 1)}, nil
 			},
 			func(ctx context.Context, h *handlers, a *deployArgs) (any, error) {
 				s, err := h.stackEnv(ctx, auth.PermStackDeploy, a.StackID)
@@ -575,12 +618,8 @@ func assistantTools() []toolDef {
 				if comment == "" {
 					comment = "Deploy nach Freigabe"
 				}
-				res, err := h.DeployStack(ctx, api.DeployStackRequestObject{StackId: a.StackID,
+				return h.deployAndWait(ctx, api.DeployStackRequestObject{StackId: a.StackID,
 					Body: &api.DeployStackJSONRequestBody{Pull: ptr(a.Pull), Comment: ptr(comment)}})
-				if err != nil {
-					return nil, err
-				}
-				return res, nil
 			}),
 		tool(toolDef{name: "stack_redeploy", title: "Stack neu ausrollen", category: catChange, perm: auth.PermStackDeploy,
 			description: "Rollt die aktive Revision eines Stacks erneut aus, standardmäßig mit frischen Images.",
@@ -595,11 +634,21 @@ func assistantTools() []toolDef {
 					return toolPrep{}, errStatus(http.StatusConflict, "not_deployed", "Der Stack wurde noch nie deployt")
 				}
 				a.Revision = *s.ActiveRevision
-				return toolPrep{envID: s.EnvironmentID, summary: fmt.Sprintf("Stack %s auf %s mit Revision %d neu ausrollen%s", s.Name,
-					h.envName(ctx, s.EnvironmentID), a.Revision, map[bool]string{true: " (Images neu laden)", false: ""}[a.pull()])}, nil
+				if ps := planStateFrom(ctx); ps != nil {
+					if _, seen := ps.deployed[s.ID]; !seen {
+						ps.deployed[s.ID] = a.Revision
+					}
+				}
+				services := 1
+				if r, err := h.opts.Store.GetStackRevision(ctx, s.ID, a.Revision); err == nil {
+					services = max(len(composeServices(r.Compose)), 1)
+				}
+				return toolPrep{envID: s.EnvironmentID, stackID: s.ID, actions: services,
+					summary: fmt.Sprintf("Stack %s auf %s mit Revision %d neu ausrollen%s", s.Name,
+						h.envName(ctx, s.EnvironmentID), a.Revision, map[bool]string{true: " (Images neu laden)", false: ""}[a.pull()])}, nil
 			},
 			func(ctx context.Context, h *handlers, a *redeployArgs) (any, error) {
-				return h.DeployStack(ctx, api.DeployStackRequestObject{StackId: a.StackID,
+				return h.deployAndWait(ctx, api.DeployStackRequestObject{StackId: a.StackID,
 					Body: &api.DeployStackJSONRequestBody{Pull: ptr(a.pull()), Revision: ptr(int(a.Revision)),
 						Comment: ptr(fmt.Sprintf("Neu ausgerollt nach Freigabe (Revision %d)", a.Revision))}})
 			}),
@@ -684,7 +733,40 @@ func assistantTools() []toolDef {
 				return h.CreateJob(ctx, api.CreateJobRequestObject{Body: &api.CreateJobJSONRequestBody{Type: a.Type,
 					EnvironmentId: a.EnvironmentID, Target: &a.Target}})
 			}),
+		verifyTool(),
+		proposePlanTool(),
 	}
+}
+
+// internalTools run inside plans but are never offered to the model.
+var internalTools = []toolDef{assistantBackupTool()}
+
+// planStepArgs is one step of propose_plan.
+type planStepArgs struct {
+	Tool      string          `json:"tool"`
+	Arguments json.RawMessage `json:"arguments,omitempty"`
+}
+
+type proposePlanArgs struct {
+	Title  string         `json:"title"`
+	Reason string         `json:"reason,omitempty"`
+	Steps  []planStepArgs `json:"steps"`
+}
+
+// proposePlanTool bundles several changing steps into one plan; people
+// can approve them together, step by step or for a maintenance window.
+func proposePlanTool() toolDef {
+	return toolDef{name: toolProposePlan, title: "Plan vorschlagen", category: catChange, perm: "",
+		description: "Schlägt einen Plan aus mehreren ändernden Schritten vor (eine Freigabe-Anfrage). Die Schritte laufen nacheinander; " +
+			"Menschen können einzelne Schritte freigeben und einen Zeitpunkt (Wartungsfenster) wählen. Nach den Regeln fügt CON10ER " +
+			"ein Backup vor Änderungen und Healthchecks nach Deploys automatisch ein.",
+		schema: objSchema(map[string]any{
+			"title":  strProp("Kurzer Titel des Plans, z. B. \"shop-prod: db aktualisieren\""),
+			"reason": strProp("Begründung für die Menschen, die freigeben"),
+			"steps": map[string]any{"type": "array", "minItems": 1, "maxItems": maxPlanSteps, "description": "Schritte in Reihenfolge",
+				"items": objSchema(map[string]any{"tool": strProp("Name eines ändernden Werkzeugs"),
+					"arguments": map[string]any{"type": "object", "additionalProperties": true}}, "tool")},
+		}, "title", "steps")}
 }
 
 type draftArgs struct {
@@ -751,6 +833,11 @@ func (h *handlers) toolByName(name string) (toolDef, bool) {
 			return t, true
 		}
 	}
+	for _, t := range internalTools {
+		if t.name == name {
+			return t, true
+		}
+	}
 	return toolDef{}, false
 }
 
@@ -803,9 +890,34 @@ func (h *handlers) callTool(ctx context.Context, name string, args json.RawMessa
 	entry := auditEntry{Action: "assistant.tool.call", ResourceType: "tool", ResourceID: name, ResourceName: t.title,
 		Details: map[string]any{"category": t.category}}
 	var out any
-	if t.category == catRead {
+	switch {
+	case t.name == toolProposePlan:
+		var a *proposePlanArgs
+		if a, err = decodeArgs[proposePlanArgs](args); err == nil {
+			in := planInput{title: a.Title, reason: a.Reason, connection: conn, conversationID: conversationID}
+			for _, st := range a.Steps {
+				in.steps = append(in.steps, stepInput{tool: st.Tool, args: st.Arguments})
+			}
+			var ap api.ApprovalRequest
+			if ap, err = h.proposePlan(ctx, p, in); err == nil {
+				entry.Details["approvalId"] = ap.Id
+				summaries := make([]string, 0, len(ap.Steps))
+				for i, st := range ap.Steps {
+					line := fmt.Sprintf("%d. %s", i+1, st.Summary)
+					if st.Auto != nil {
+						line += " (automatisch eingefügt)"
+					}
+					summaries = append(summaries, line)
+				}
+				out = map[string]any{"approvalId": ap.Id, "status": ap.Status, "level": ap.Level, "requiredApprovals": ap.RequiredApprovals,
+					"expiresAt": ap.ExpiresAt, "steps": summaries, "actions": deref(ap.Actions),
+					"message": "Nicht ausgeführt: Der Plan wartet auf Freigabe durch Menschen. Sie können einzelne Schritte freigeben " +
+						"und einen Zeitpunkt wählen. Den Stand liefert get_approval."}
+			}
+		}
+	case t.category == catRead:
 		out, err = t.run(ctx, h, args)
-	} else {
+	default:
 		var a api.ApprovalRequest
 		a, err = h.proposePlan(ctx, p, planInput{title: t.title, steps: []stepInput{{tool: name, args: args}}, connection: conn,
 			conversationID: conversationID, reason: reasonOf(args)})

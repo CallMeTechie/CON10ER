@@ -90,6 +90,8 @@ func (h *handlers) startJobSystem() {
 	go func() { defer h.loops.Done(); h.runner.Run(ctx) }()
 	go func() { defer h.loops.Done(); h.scheduler.Run(ctx) }()
 	go func() { defer h.loops.Done(); h.cleanupLoop(ctx) }()
+	h.loops.Add(1)
+	go func() { defer h.loops.Done(); h.backupUsageLoop(ctx) }()
 }
 
 func (h *handlers) registerBuiltinJobKinds() {
@@ -100,6 +102,7 @@ func (h *handlers) registerBuiltinJobKinds() {
 	h.registerStackUpdateJob()
 	h.registerExecJob()
 	h.registerBackupJobKinds()
+	h.registerAssistantJobKinds()
 }
 
 // cleanupLoop applies the retention of jobs and scans once a day.

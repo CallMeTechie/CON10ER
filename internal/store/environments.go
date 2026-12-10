@@ -27,6 +27,8 @@ type Environment struct {
 	Scanner string
 	// ScanAfterDeploy scans the images of a stack after each successful deploy.
 	ScanAfterDeploy bool
+	// Labels are the host labels (environment_labels); not a column, filled in by callers that need them.
+	Labels []string
 }
 
 // Environment kinds.

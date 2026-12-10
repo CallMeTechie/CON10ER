@@ -4,6 +4,48 @@ Diese Seite beschreibt die Sicherung der CON10ER-Installation (Datenbank, Schlü
 verwalteten Container-Daten** mit restic ist eine Funktion von CON10ER und im [README](../README.md#backups)
 beschrieben.
 
+## Eingebaute Sicherung der Datenbank (ab 0.2.0)
+
+Unter **Backups** gibt es die eingebaute Quelle **CON10ER-Datenbank**. Eine Richtlinie mit dieser Quelle sichert die
+Datenbank des Servers wie jede andere Richtlinie mit restic auf ein Backup-Ziel, mit Zeitplan und Aufbewahrung:
+
+- **SQLite:** Online-Sicherung mit `VACUUM INTO` – eine konsistente Kopie, während der Server weiterläuft. Im Snapshot
+  liegt sie unter dem Pfad der Datenbankdatei (z. B. `/data/con10er.db`), mit Besitzer und Rechten des Servers.
+- **PostgreSQL:** `pg_dump --format=custom` in einem kurzlebigen Hilfscontainer (`postgres:<Hauptversion des
+  Servers>-alpine`, änderbar mit `CON10ER_PG_DUMP_IMAGE`) auf dem Host der Richtlinie. Auf dem lokalen Host teilt der
+  Container das Netz des Server-Containers (bzw. das Host-Netz bei einer Binary-Installation), sodass der DSN dort
+  genauso aufgelöst wird wie im Server. Der DSN gelangt nur über die Umgebung in den Container. Im Snapshot liegt der
+  Dump als `<DATA_DIR>/con10er.dump`.
+- Die Kopie entsteht kurz in `<DATA_DIR>/work/db-backup/` und wird in den restic-Hilfscontainer gestreamt; danach wird
+  sie gelöscht. Das Server-Image braucht dafür weder restic noch `pg_dump` (es bleibt distroless).
+- Snapshots tragen die Tags `db:sqlite|postgres`, `schema:<Version>`, `reason:schedule|manual|update` und bei Updates
+  `update-to:<Version>`.
+
+`secret.key` wird bewusst **nicht** mitgesichert (siehe unten: getrennt aufbewahren).
+
+### Wiederherstellen
+
+Der Server ersetzt seine laufende Datenbank nie selbst. Für jeden Datenbank-Snapshot zeigt die Oberfläche
+(**Backups › Richtlinien › Snapshots › Wiederherstellen**) eine Anleitung mit Befehlen für die erkannte
+Installationsart (Container, Binary, systemd), zum Kopieren oder als Shell-Skript. Das Passwort des Ziels steht nicht
+in den Befehlen, es wird als `RESTIC_PASSWORD` gesetzt; bei SFTP-Zielen bindet der Container-Befehl `~/.ssh` ein.
+Bei SQLite werden nach dem Zurückholen `con10er.db-wal` und `con10er.db-shm` gelöscht; bei PostgreSQL wird der Dump
+mit `pg_restore --clean --if-exists --no-owner` eingespielt. Beim nächsten Start migriert der Server auf sein Schema.
+
+### Automatische Sicherung vor einem Update
+
+Richtlinien der Datenbank haben die Option „Auch automatisch vor jedem Update von CON10ER sichern“. Code, der ein
+Update startet (Selbst-Update, M19), ruft im Paket `internal/server` auf:
+
+```go
+jobs, err := h.BackupDatabase(ctx, DatabaseBackupRequest{Reason: DatabaseBackupUpdate, UpdateTo: "0.2.1", Wait: true})
+```
+
+`BackupDatabase` startet für jede Datenbank-Richtlinie mit dieser Option einen `backup`-Job (Akteur `system/update`,
+im Audit-Log als `job.create`), wartet mit `Wait: true` auf das Ende und liefert einen Fehler, wenn eine Sicherung
+fehlschlägt. Gibt es keine passende Richtlinie, kommt `ErrNoDatabaseBackupPolicy` zurück; der Aufrufer entscheidet,
+ob ohne Sicherung aktualisiert wird. Mit `Reason: DatabaseBackupManual` laufen alle Datenbank-Richtlinien.
+
 ## Was gesichert werden muss
 
 | Teil | Ort | Ohne Sicherung |

@@ -19,6 +19,7 @@ import (
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/compose"
 	"github.com/callmetechie/con10er/internal/docker"
+	"github.com/callmetechie/con10er/internal/scanpolicy"
 	"github.com/callmetechie/con10er/internal/store"
 )
 
@@ -597,7 +598,7 @@ func (h *handlers) DeployStack(ctx context.Context, req api.DeployStackRequestOb
 		return nil, err
 	}
 	d := deployment{kind: "deploy", compose: s.DraftCompose, env: s.DraftEnv, comment: strings.TrimSpace(deref(req.Body.Comment)),
-		pull: deref(req.Body.Pull)}
+		pull: deref(req.Body.Pull), override: strings.TrimSpace(deref(req.Body.OverrideReason))}
 	if req.Body.Revision != nil {
 		r, err := h.opts.Store.GetStackRevision(ctx, s.ID, int64(*req.Body.Revision))
 		if err != nil {
@@ -622,6 +623,8 @@ type deployment struct {
 	comment      string
 	pull         bool
 	fromRev      *int64 // rollback: the draft is reset to this content
+	// override is the reason for deploying despite a blocking scan policy.
+	override string
 }
 
 // deploy validates the content and starts "docker compose up" as a stack
@@ -649,9 +652,40 @@ func (h *handlers) deploy(ctx context.Context, s store.Stack, e store.Environmen
 		}
 		return api.StackOperation{}, nil, errStatus(http.StatusUnprocessableEntity, "invalid_compose", msg)
 	}
+	proj := compose.Project{Name: s.Name, Compose: d.compose, Env: d.env, Secrets: sec}
+	images, err := h.stackImages(ctx, proj)
+	if err != nil {
+		return api.StackOperation{}, nil, err
+	}
+	proj.DockerConfig = h.dockerConfigFor(ctx, e.ID, refsOf(images))
+	ev, err := h.evaluateStack(ctx, s, images, time.Now())
+	if err != nil {
+		return api.StackOperation{}, nil, err
+	}
+	// Results that are recent enough decide right away; otherwise the
+	// operation scans first and decides then.
+	rescan := ev.needsScan()
+	if !rescan {
+		if err := h.enforcePolicy(ctx, s, ev, d.override); err != nil {
+			return api.StackOperation{}, nil, err
+		}
+	}
 	by := actorName(ctx)
+	pctx := context.WithoutCancel(ctx)
 	return h.startOperation(ctx, s, d.kind, nil, func(bctx context.Context, log *liveOp) (*int64, error) {
-		proj := compose.Project{Name: s.Name, Compose: d.compose, Env: d.env, Secrets: sec}
+		if rescan {
+			ev = h.rescanBeforeDeploy(bctx, log, s, images, ev, "", by)
+			if err := h.enforcePolicy(pctx, s, ev, d.override); err != nil {
+				return nil, errors.New(errMessage(err))
+			}
+		}
+		switch ev.result.Decision {
+		case scanpolicy.Block:
+			_, _ = fmt.Fprintf(log, "Scan-Richtlinie (%s) blockiert, mit Begründung übergangen: %s\n", policyName(ev.policy, s.Name), d.override)
+		case scanpolicy.Warn:
+			_, _ = fmt.Fprintf(log, "Warnung der Scan-Richtlinie (%s): %d Befunde, siehe Schwachstellen\n", policyName(ev.policy, s.Name),
+				len(ev.result.Items))
+		}
 		if d.pull {
 			_, _ = fmt.Fprintln(log, "$ docker compose pull")
 			if err := h.opts.Compose.Run(bctx, host, proj, log, "pull"); err != nil {
@@ -692,6 +726,12 @@ func (h *handlers) activeProject(ctx context.Context, s store.Stack) (compose.Pr
 			return p, err
 		}
 		p.Compose, p.Env = r.Compose, r.Env
+	}
+	// Registry logins for pulls ("pull", "recreate").
+	if creds, _ := h.opts.Store.ListRegistryCredentials(ctx); len(creds) > 0 {
+		if images, err := h.stackImages(ctx, p); err == nil {
+			p.DockerConfig = h.dockerConfigFor(ctx, s.EnvironmentID, refsOf(images))
+		}
 	}
 	return p, nil
 }

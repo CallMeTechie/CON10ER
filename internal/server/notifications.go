@@ -61,6 +61,7 @@ var notificationEvents = []eventInfo{
 	{eventApprovalDecided, "Eine Freigabe-Anfrage wurde freigegeben oder abgelehnt", sevInfo},
 	{eventApprovalExecuted, "Ein freigegebener Plan wurde ausgeführt", sevInfo},
 	{eventApprovalFailed, "Ein freigegebener Plan ist fehlgeschlagen oder wurde abgebrochen", sevError},
+	{eventAssistantLimit, "Der KI-Assistent hat sein Tageslimit für Aktionen erreicht", sevWarning},
 	{eventAuthLockout, "Ein Benutzerkonto wurde wegen zu vieler Fehlversuche vorübergehend gesperrt", sevWarning},
 }
 

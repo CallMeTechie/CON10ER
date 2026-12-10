@@ -135,6 +135,13 @@ type Options struct {
 	// BackupImage is the restic image run on the hosts (default
 	// backup.DefaultImage).
 	BackupImage string
+	// DataDir is the server's data directory and DBDSN its database (for the
+	// backup of the own database).
+	DataDir string
+	DBDSN   string
+	// PGDumpImage overrides the pg_dump image (default
+	// postgres:<server major>-alpine).
+	PGDumpImage string
 	// BackupPolicy limits which S3 and REST hosts repositories may use.
 	BackupPolicy netguard.Policy
 	// BackupResolver resolves repository hosts for BackupPolicy (tests).

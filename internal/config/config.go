@@ -138,6 +138,9 @@ type Server struct {
 	// ResticImage is the restic image started on the hosts for backups
 	// (CON10ER_RESTIC_IMAGE, default restic/restic:0.18.1).
 	ResticImage string
+	// PGDumpImage is the image whose pg_dump backs up a PostgreSQL database
+	// (CON10ER_PG_DUMP_IMAGE, default postgres:<server major>-alpine).
+	PGDumpImage string
 	// BackupAllowPrivate permits S3 and REST backup targets in private
 	// networks (CON10ER_BACKUP_ALLOW_PRIVATE, default false).
 	BackupAllowPrivate bool
@@ -255,6 +258,7 @@ func loadServer(getenv func(string) string) (Server, error) {
 	}
 	c.IDPAllowHosts = splitList(get("CON10ER_IDP_ALLOW_HOSTS", ""))
 	c.ResticImage = get("CON10ER_RESTIC_IMAGE", "restic/restic:0.18.1")
+	c.PGDumpImage = get("CON10ER_PG_DUMP_IMAGE", "")
 	if c.BackupAllowPrivate, err = strconv.ParseBool(get("CON10ER_BACKUP_ALLOW_PRIVATE", "false")); err != nil {
 		errs = append(errs, fmt.Errorf("CON10ER_BACKUP_ALLOW_PRIVATE: %w", err))
 	}

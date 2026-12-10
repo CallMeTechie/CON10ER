@@ -3212,10 +3212,10 @@ paths:
       parameters:
         - name: status
           in: query
-          description: Only requests with this status; `open` means pending or approved (running)
+          description: Only requests with this status; `open` means pending, scheduled or approved (running)
           schema:
             type: string
-            enum: [open, pending, approved, rejected, expired, executed, failed, cancelled]
+            enum: [open, pending, scheduled, approved, rejected, expired, executed, failed, cancelled]
         - name: mine
           in: query
           description: Only the caller's own requests
@@ -3291,8 +3291,12 @@ paths:
       description: |
         Needs `approval:decide` and the permissions of every step for the step's environment.
         Errors: `own_request`, `already_decided`, `not_pending`, `expired`, `session_required`,
-        `forbidden`. With enough approvals (1, or 2 distinct people for four-eyes) the plan is
-        executed right away.
+        `forbidden`, `invalid_selection`, `invalid_schedule`, `selection_differs`. The first approver
+        may approve only some steps (`steps`; a step needs every earlier step, automatically inserted
+        steps go with the step they belong to) and choose when the plan runs (`schedule`): the rest
+        stays open as a new request. With enough approvals (1, or 2 distinct people for four-eyes
+        or for "immediately" outside a maintenance window when the rules ask for it) the plan runs
+        right away or is `scheduled`.
       parameters:
         - $ref: "#/components/parameters/ApprovalId"
       requestBody:
@@ -3330,7 +3334,10 @@ paths:
     post:
       operationId: cancelApproval
       tags: [approvals]
-      summary: Withdraw an own pending request (or any, with `assistant:manage`)
+      summary: Withdraw an own pending request or cancel a scheduled plan
+      description: |
+        Pending: the requester or `assistant:manage`. Scheduled: additionally everyone who could
+        decide the request.
       parameters:
         - $ref: "#/components/parameters/ApprovalId"
       responses:
@@ -3864,6 +3871,607 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/StackGitUpdate"
+  /stacks/{stackId}/git/writeback:
+    parameters:
+      - $ref: "#/components/parameters/StackId"
+    get:
+      operationId: getStackGitWriteback
+      tags: [git]
+      summary: What writing the draft back to the repository would do (needs `git:manage`)
+      description: |
+        Looks at the configured branch of the repository: its current commit and files, whether
+        the files changed since the draft was synced, the hosting provider (detected from the
+        repository URL) and, with an HTTPS token, what the provider API says about write access
+        and branch protection. Also lists the pull/merge requests opened from the editor.
+        `provider` overrides the detected provider (self-hosted instances on own domains).
+      parameters:
+        - name: provider
+          in: query
+          schema:
+            $ref: "#/components/schemas/GitProvider"
+      responses:
+        "200":
+          description: Write-back details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GitWritebackInfo"
+    post:
+      operationId: writeStackGitBack
+      tags: [git]
+      summary: Commit the saved draft into the repository (needs `git:manage` and `stack:write`)
+      description: |
+        Writes the saved draft (compose file, and the `.env` when `envPath` is set) as one commit,
+        either directly onto the configured branch (`direct`) or onto a new branch with a pull
+        request (GitHub, Gitea/Forgejo) or merge request (GitLab) (`request`). Author is the
+        signed-in user, committer CON10ER. Fails with 409 `draft_conflict` when the draft changed,
+        `head_moved` when the branch has commits newer than `baseCommit`, `remote_changed` when
+        the files in the repository differ from what the draft was synced from (unless `force`),
+        `branch_exists`, `no_changes` or `push_rejected` (e.g. protected branch). After a direct
+        commit the stack counts as synced with the new commit. A deploy follows as configured for
+        the Git source (webhook or polling with automatic deploy); with `deployAfterMerge` the
+        merge of the request is deployed when a webhook or poll brings it in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GitWritebackRequest"
+      responses:
+        "200":
+          description: Written
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GitWritebackResult"
+  /stacks/{stackId}/layout:
+    parameters:
+      - $ref: "#/components/parameters/StackId"
+    get:
+      operationId: getStackLayout
+      tags: [stacks]
+      summary: Node positions of the graphical stack view (needs `stack:read`)
+      responses:
+        "200":
+          description: Layout (empty when none was saved)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackLayout"
+    put:
+      operationId: putStackLayout
+      tags: [stacks]
+      summary: Store the node positions of the graphical stack view (needs `stack:write`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StackLayout"
+      responses:
+        "200":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackLayout"
+  /approvals/{approvalId}/reschedule:
+    post:
+      operationId: rescheduleApproval
+      tags: [approvals]
+      summary: Move a scheduled plan to another time (same rules as the choice when approving)
+      description: |
+        Allowed for the requester, `assistant:manage` and everyone who could decide the request.
+        `immediate` may need a second approval by the rules and is refused then.
+      parameters:
+        - $ref: "#/components/parameters/ApprovalId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalScheduleChoice"
+      responses:
+        "200":
+          description: Moved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalRequest"
+  /assistant/rules:
+    get:
+      operationId: getAssistantRules
+      tags: [assistant]
+      summary: Execution rules of the assistant (needs `assistant:manage`)
+      responses:
+        "200":
+          description: Rules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantRules"
+    put:
+      operationId: updateAssistantRules
+      tags: [assistant]
+      summary: Change the execution rules (needs `assistant:manage`; the backup target also `backup:read`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantRulesUpdate"
+      responses:
+        "200":
+          description: Rules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantRules"
+  /assistant/usage:
+    get:
+      operationId: getAssistantUsage
+      tags: [assistant]
+      summary: Actions of the assistant today against the daily limit, and which safety nets are on
+      responses:
+        "200":
+          description: Usage
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantUsage"
+  /assistant/windows:
+    get:
+      operationId: listMaintenanceWindows
+      tags: [assistant]
+      summary: Maintenance windows with their next occurrence
+      responses:
+        "200":
+          description: Windows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MaintenanceWindow"
+    post:
+      operationId: createMaintenanceWindow
+      tags: [assistant]
+      summary: Add a maintenance window (needs `assistant:manage`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MaintenanceWindowRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaintenanceWindow"
+  /assistant/windows/{windowId}:
+    put:
+      operationId: updateMaintenanceWindow
+      tags: [assistant]
+      summary: Change a maintenance window (needs `assistant:manage`)
+      parameters:
+        - name: windowId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MaintenanceWindowRequest"
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaintenanceWindow"
+    delete:
+      operationId: deleteMaintenanceWindow
+      tags: [assistant]
+      summary: Remove a maintenance window (needs `assistant:manage`; scheduled plans keep their time)
+      parameters:
+        - name: windowId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Removed
+  /host-labels:
+    get:
+      operationId: getHostLabelSummary
+      tags: [environments]
+      summary: Locations and labels in use, with the number of hosts (for filters and suggestions)
+      description: Counts only environments the caller may read (`environment:read`).
+      responses:
+        "200":
+          description: Values in use, most frequent first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HostLabelSummary"
+  /scan-policies:
+    get:
+      operationId: listScanPolicies
+      tags: [scans]
+      summary: Scan policies for deploys (needs `scan:read`)
+      responses:
+        "200":
+          description: Policies, the default policy last
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ScanPolicy"
+    post:
+      operationId: createScanPolicy
+      tags: [scans]
+      summary: Create a stack or label policy (needs `scan:policy`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScanPolicyInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanPolicy"
+  /scan-policies/{policyId}:
+    parameters:
+      - name: policyId
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      operationId: updateScanPolicy
+      tags: [scans]
+      summary: Change a policy (needs `scan:policy`); scope and stack cannot change
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScanPolicyInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanPolicy"
+    delete:
+      operationId: deleteScanPolicy
+      tags: [scans]
+      summary: Delete a stack or label policy (needs `scan:policy`); the default policy stays
+      responses:
+        "204":
+          description: Deleted
+  /scan-exceptions:
+    get:
+      operationId: listScanExceptions
+      tags: [scans]
+      summary: Exceptions from the scan policies, including expired ones (needs `scan:read`)
+      responses:
+        "200":
+          description: Exceptions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ScanException"
+    post:
+      operationId: createScanException
+      tags: [scans]
+      summary: Take a finding out of the evaluation until a date (needs `scan:policy`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScanExceptionInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanException"
+  /scan-exceptions/{exceptionId}:
+    parameters:
+      - name: exceptionId
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      operationId: updateScanException
+      tags: [scans]
+      summary: Change reason, package or expiry of an exception, e.g. extend it (needs `scan:policy`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScanExceptionInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanException"
+    delete:
+      operationId: deleteScanException
+      tags: [scans]
+      summary: Delete an exception (needs `scan:policy`)
+      responses:
+        "204":
+          description: Deleted
+  /stacks/{stackId}/scan-check:
+    post:
+      operationId: checkStackScanPolicy
+      tags: [stacks]
+      summary: Evaluate the scan policy for the images of the draft (or a revision) before a deploy
+      description: |
+        Uses the newest successful scan of every image on the stack's host. With `scan`, images
+        without a result, or whose result is older than the policy allows, are pulled if needed
+        and scanned in a background job (`scanJobId`); call again when it has finished. Needs
+        `stack:deploy`; starting the scan also `scan:run`.
+      parameters:
+        - $ref: "#/components/parameters/StackId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScanCheckRequest"
+      responses:
+        "200":
+          description: Outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanCheck"
+  /registry-credentials:
+    get:
+      operationId: listRegistryCredentials
+      tags: [settings]
+      summary: Registry credentials without secrets (needs `registry:manage`)
+      responses:
+        "200":
+          description: Credentials ordered by host
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RegistryCredential"
+    post:
+      operationId: createRegistryCredential
+      tags: [settings]
+      summary: Store credentials for a registry (needs `registry:manage`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistryCredentialInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegistryCredential"
+  /registry-credentials/test:
+    post:
+      operationId: testRegistryCredential
+      tags: [settings]
+      summary: Log in to a registry from the server (needs `registry:manage`)
+      description: |
+        Tests the values in the body; with `credentialId`, missing values come from the stored
+        credential and the outcome is stored with it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistryTestRequest"
+      responses:
+        "200":
+          description: Outcome of the login
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegistryTestResult"
+  /registry-credentials/{credentialId}:
+    parameters:
+      - name: credentialId
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      operationId: updateRegistryCredential
+      tags: [settings]
+      summary: Change a registry credential; an empty password keeps the stored one (needs `registry:manage`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistryCredentialInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegistryCredential"
+    delete:
+      operationId: deleteRegistryCredential
+      tags: [settings]
+      summary: Remove a registry credential (needs `registry:manage`)
+      responses:
+        "204":
+          description: Deleted
+  /backup-repositories/ssh-key:
+    post:
+      operationId: generateBackupSSHKey
+      tags: [backups]
+      summary: Generate an ed25519 key pair for an SFTP target (needs global `backup:manage`)
+      description: |
+        Returns the public key and the private key sealed with the server's secret key. The
+        browser never sees the private key; it passes `sealedKey` back as
+        `config.sshKeySealed` when the target is saved.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BackupSSHKeyRequest"
+      responses:
+        "200":
+          description: Key pair
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupSSHKey"
+  /backup-repositories/host-key:
+    post:
+      operationId: scanBackupHostKey
+      tags: [backups]
+      summary: Fetch the SSH host keys of an SFTP server (needs global `backup:manage`)
+      description: |
+        Runs `ssh-keyscan` in a helper container on a host (the given one, else the local
+        host, else any connected host), because restic connects from there too. The user has to
+        compare the fingerprint with the one the provider publishes before pinning the key.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BackupHostKeyScanRequest"
+      responses:
+        "200":
+          description: Host keys, preferred first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupHostKeyScan"
+  /backup-repositories/test-config:
+    post:
+      operationId: testBackupRepositoryConfig
+      tags: [backups]
+      summary: Test an unsaved target configuration (needs global `backup:manage`)
+      description: |
+        Opens the repository with restic on a host without saving anything. For SFTP it also
+        reports the space on the target (statvfs) and whether the path is empty. With
+        `repositoryId`, stored secrets fill in empty secret fields.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BackupRepositoryTestRequest"
+      responses:
+        "200":
+          description: Outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupRepositoryTestResult"
+  /backup-repositories/{repositoryId}/usage:
+    post:
+      operationId: refreshBackupUsage
+      tags: [backups]
+      summary: Start a `backup_usage` job that measures the storage usage of a target (needs `backup:run`)
+      parameters:
+        - $ref: "#/components/parameters/RepositoryId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BackupHostRequest"
+      responses:
+        "202":
+          description: Queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+  /backup-repositories/{repositoryId}/snapshots/{snapshotId}/database-restore:
+    get:
+      operationId: getBackupDatabaseRestore
+      tags: [backups]
+      summary: Restore instructions for a snapshot of CON10ER's own database (needs global `backup:restore`)
+      description: |
+        The server never replaces its own running database. This returns the steps and
+        commands for the detected installation type (and the other types) to restore the
+        snapshot while the server is stopped. Secrets are not included: the commands read the
+        repository password from `RESTIC_PASSWORD`.
+      parameters:
+        - $ref: "#/components/parameters/RepositoryId"
+        - $ref: "#/components/parameters/SnapshotId"
+      responses:
+        "200":
+          description: Instructions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupDatabaseRestore"
+  /backup-overview:
+    get:
+      operationId: getBackupOverview
+      tags: [backups]
+      summary: Key figures of the Backups page (needs `backup:read` globally or for any environment)
+      responses:
+        "200":
+          description: Overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupOverview"
+  /backup-bind-mounts:
+    get:
+      operationId: listBackupBindMounts
+      tags: [backups]
+      summary: Bind mounts of a stack's containers that can be backed up (needs `backup:manage` for the environment)
+      parameters:
+        - name: environmentId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: stackId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Bind mounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BackupBindMount"
 components:
   securitySchemes:
     sessionCookie:
@@ -4458,6 +5066,14 @@ components:
           format: int64
         containers:
           $ref: "#/components/schemas/ContainerCounts"
+        location:
+          type: string
+          description: Free-text location of the host (Standort)
+        labels:
+          type: array
+          description: Labels of the host ("key=value" or plain tags)
+          items:
+            type: string
     CreateEnvironmentRequest:
       type: object
       required: [name]
@@ -4485,6 +5101,18 @@ components:
         scanAfterDeploy:
           type: boolean
           description: Scan the images of a stack after every successful deploy (needs `environment:manage`)
+        location:
+          type: string
+          maxLength: 100
+          description: Location of the host; empty removes it (needs `environment:manage`)
+        labels:
+          type: array
+          maxItems: 20
+          description: |
+            Labels of the host, "key=value" or plain tags of letters, digits and - _ . (needs
+            `environment:manage`). Replaces the stored list.
+          items:
+            type: string
     Enrollment:
       type: object
       required: [token, expiresAt, serverUrl, caFingerprint, command]
@@ -4760,6 +5388,12 @@ components:
           type: boolean
           default: false
           description: Pull images before starting
+        overrideReason:
+          type: string
+          maxLength: 500
+          description: |
+            Deploy although the scan policy blocks it. Mandatory reason, recorded in the audit
+            log; needs `scan:override` when the policy demands it.
     StackAction:
       type: string
       description: recreate runs "up -d --force-recreate --no-deps" for the given services
@@ -6348,9 +6982,10 @@ components:
           default: true
     BackupRepositoryKind:
       type: string
-      enum: [local, s3, b2, rest]
+      enum: [local, sftp, s3, b2, rest]
       description: |
         `local`: a directory on the Docker host (`path`, bound into the restic container);
+        `sftp`: a directory on an SSH server (own SSH key, pinned host key);
         `s3`: S3-compatible storage; `b2`: Backblaze B2; `rest`: restic REST server.
     BackupRepositoryConfig:
       type: object
@@ -6358,10 +6993,39 @@ components:
         Fields by kind (secret fields marked *): `local`: path. `s3`: endpoint (http(s) URL
         without path), bucket, prefix, region, accessKeyId, secretAccessKey*. `b2`: bucket,
         prefix, accountId, accountKey*. `rest`: restUrl (may contain a user name, no password),
-        restPassword*. Every kind: password* (the repository password).
+        restPassword*. `sftp`: host, port (default 22), user, path, hostKey (pinned host key
+        "type base64", required) and an SSH key: sshKeySealed (from `POST
+        /backup-repositories/ssh-key`) or sshPrivateKey* (pasted, with sshKeyPassphrase if it is
+        protected; stored decrypted but sealed). Every kind: password* (the repository password),
+        quotaBytes (optional size limit shown as quota).
       properties:
         path:
           type: string
+        host:
+          type: string
+        port:
+          type: integer
+        user:
+          type: string
+        hostKey:
+          type: string
+          description: Pinned SSH host key of an SFTP target ("type base64")
+        sshPrivateKey:
+          type: string
+          description: Write-only. Pasted private key (OpenSSH or PEM)
+        sshKeyPassphrase:
+          type: string
+          description: Write-only. Passphrase of a pasted key; only used to decrypt it once
+        sshKeySealed:
+          type: string
+          description: Write-only. Key generated by `POST /backup-repositories/ssh-key`
+        sshPublicKey:
+          type: string
+          description: Read-only. Public key to put into authorized_keys on the target
+        quotaBytes:
+          type: integer
+          format: int64
+          description: Optional size limit of the target (shown where the backend reports none)
         endpoint:
           type: string
         bucket:
@@ -6426,6 +7090,12 @@ components:
           description: Number of cached snapshots
         policyCount:
           type: integer
+        hostKey:
+          $ref: "#/components/schemas/BackupHostKey"
+        hostKeyChanged:
+          $ref: "#/components/schemas/BackupHostKeyChange"
+        usage:
+          $ref: "#/components/schemas/BackupUsage"
         createdAt:
           type: string
           format: date-time
@@ -6488,6 +7158,31 @@ components:
           type: string
         error:
           type: string
+        environmentId:
+          type: string
+          description: Host the test ran on
+        hostKeyMismatch:
+          type: boolean
+          description: "sftp: the server presented a different host key than the pinned one"
+        totalBytes:
+          type: integer
+          format: int64
+          description: "sftp: size of the file system (statvfs), if the server reports it"
+        usedBytes:
+          type: integer
+          format: int64
+        freeBytes:
+          type: integer
+          format: int64
+        pathExists:
+          type: boolean
+          description: "sftp: whether the repository path exists"
+        pathEntries:
+          type: integer
+          description: "sftp: entries in the repository path"
+        pathIsRepository:
+          type: boolean
+          description: "sftp: the path holds a restic repository"
     BackupRepositoryStats:
       type: object
       required: [totalSize, snapshotsCount]
@@ -6515,8 +7210,12 @@ components:
       properties:
         type:
           type: string
-          enum: [volume, stack]
-          description: "`volume`: one named volume; `stack`: all named volumes of a managed stack and its compose file"
+          enum: [volume, stack, bindMount, database]
+          description: |
+            `volume`: one named volume; `stack`: all named volumes of a managed stack and its
+            compose file; `bindMount`: one bind mount of a managed stack (`stackId`, `path` = host
+            path as listed by `GET /backup-bind-mounts`); `database`: CON10ER's own database (built
+            in, must be the only source of its policy)
         name:
           type: string
           description: Volume name (type volume)
@@ -6526,6 +7225,15 @@ components:
         stackName:
           type: string
           description: Read-only, name of the stack
+        path:
+          type: string
+          description: Host path of a bind mount (type bindMount)
+        label:
+          type: string
+          description: Read-only, bind mount as written in the stack, e.g. `./uploads`
+        beforeUpdate:
+          type: boolean
+          description: "database: also back up automatically before CON10ER updates itself"
     BackupHook:
       type: object
       required: [when, kind, container]
@@ -6620,13 +7328,28 @@ components:
           format: date-time
         lastStatus:
           type: string
-          enum: [succeeded, failed]
+          enum: [succeeded, failed, skipped]
         lastError:
           type: string
         lastJobId:
           type: string
         lastSnapshotId:
           type: string
+        builtin:
+          type: boolean
+          description: The policy backs up CON10ER's own database
+        schedules:
+          type: array
+          description: Schedules that run this policy
+          items:
+            $ref: "#/components/schemas/BackupPolicySchedule"
+        lastDurationSeconds:
+          type: number
+          description: Duration of the last finished run
+        lastSnapshotSize:
+          type: integer
+          format: int64
+          description: Size of the data in the last snapshot
         createdAt:
           type: string
           format: date-time
@@ -6736,6 +7459,30 @@ components:
             type: string
         summary:
           $ref: "#/components/schemas/BackupSnapshotSummary"
+        size:
+          type: integer
+          format: int64
+          description: Size of the data in the snapshot (bytes processed)
+        reason:
+          type: string
+          enum: [schedule, manual, update]
+          description: Why the snapshot was made (database backups)
+        updateTo:
+          type: string
+          description: "reason update: version CON10ER was updated to"
+        database:
+          type: string
+          enum: [sqlite, postgres]
+          description: Set for snapshots of CON10ER's own database
+        schemaVersion:
+          type: integer
+          format: int64
+          description: Schema version of a database snapshot
+        bindMounts:
+          type: array
+          description: Paths of bind mounts in the snapshot
+          items:
+            type: string
     BackupSnapshotList:
       type: object
       required: [items]
@@ -6813,8 +7560,8 @@ components:
             type: string
     ApprovalStatus:
       type: string
-      enum: [pending, approved, rejected, expired, executed, failed, cancelled]
-      description: "`approved`: enough approvals, the plan is being executed"
+      enum: [pending, scheduled, approved, rejected, expired, executed, failed, cancelled]
+      description: "`scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed"
     ApprovalLevel:
       type: string
       enum: [change, critical]
@@ -6885,6 +7632,19 @@ components:
           type: string
           enum: [low, medium, high]
           description: "Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive)"
+        number:
+          type: integer
+          description: Position of the step in the plan as it was proposed (1-based; stays when steps are split off)
+        auto:
+          type: string
+          enum: [backup, verify]
+          description: Inserted by the execution rules (backup before changes, health check with rollback); cannot be deselected on its own
+        boundTo:
+          type: integer
+          description: For automatic steps, the position (1-based, in this request) of the step they belong to
+        actions:
+          type: integer
+          description: Actions the step counts against the daily limit
     ApprovalDecision:
       type: object
       required: [username, decision, at]
@@ -6905,6 +7665,13 @@ components:
         comment:
           type: string
           maxLength: 2000
+        steps:
+          type: array
+          description: Approve only these steps (1-based positions in this request); omitted means all
+          items:
+            type: integer
+        schedule:
+          $ref: "#/components/schemas/ApprovalScheduleChoice"
     ApprovalRequest:
       type: object
       required: [id, title, reason, status, level, requiredApprovals, approvalCount, requestedBy, actorKind, connection,
@@ -6965,6 +7732,38 @@ components:
           description: "Why not: own_request, already_decided, session_required, service_account, forbidden, not_pending"
         canCancel:
           type: boolean
+        actions:
+          type: integer
+          description: Actions the plan counts against the daily limit of the assistant
+        scheduleMode:
+          type: string
+          enum: [immediate, window, at]
+        scheduledAt:
+          type: string
+          format: date-time
+        runUntil:
+          type: string
+          format: date-time
+          description: Latest start; a scheduled plan that has not started by then expires
+        windowId:
+          type: string
+        windowName:
+          type: string
+        selectedSteps:
+          type: array
+          description: Steps (1-based) chosen by the first approver while further approvals are missing
+          items:
+            type: integer
+        parentId:
+          type: string
+          description: The request these steps were left open from (partial approval)
+        jobId:
+          type: string
+          description: Job that runs the scheduled plan
+        canReschedule:
+          type: boolean
+        scheduleOptions:
+          $ref: "#/components/schemas/ApprovalScheduleOptions"
     ApprovalSummary:
       type: object
       required: [pendingForMe, myPending, assistantEnabled]
@@ -6977,6 +7776,9 @@ components:
           description: The caller's own pending requests
         assistantEnabled:
           type: boolean
+        scheduled:
+          type: integer
+          description: Scheduled plans the caller can see
     AssistantTool:
       type: object
       required: [name, title, description, category, permission, inputSchema, available]
@@ -7538,3 +8340,1043 @@ components:
         checkedAt:
           type: string
           format: date-time
+    GitProvider:
+      type: string
+      enum: [github, gitlab, gitea]
+      description: Hosting software of a repository; `gitea` also covers Forgejo
+    GitRequestState:
+      type: string
+      enum: [open, merged, closed]
+    GitRequest:
+      type: object
+      description: A branch with pull/merge request written from the stack editor
+      required: [id, branch, targetBranch, commit, draft, deployAfterMerge, state, createdAt, createdBy]
+      properties:
+        id:
+          type: string
+        provider:
+          $ref: "#/components/schemas/GitProvider"
+        branch:
+          type: string
+        targetBranch:
+          type: string
+        commit:
+          type: string
+        number:
+          type: integer
+          description: Number of the pull/merge request (missing when it was not opened through the API)
+        url:
+          type: string
+          description: Web page of the request, or the page to open it by hand
+        draft:
+          type: boolean
+        deployAfterMerge:
+          type: boolean
+        state:
+          $ref: "#/components/schemas/GitRequestState"
+        mergedCommit:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+    GitWritebackInfo:
+      type: object
+      required: [repoUrl, repository, composePath, baseBranch, baseCommit, upToDate, remoteChanged, repoCompose, apiAvailable,
+        webhookConfigured, pollIntervalSeconds, autoDeploy, author, committer, suggestedBranch, draftVersion, requests]
+      properties:
+        provider:
+          $ref: "#/components/schemas/GitProvider"
+        providerDetected:
+          type: boolean
+          description: The provider was recognised from the repository URL
+        repoUrl:
+          type: string
+        repository:
+          type: string
+          description: Host and path, e.g. github.com/acme/shop-infra
+        composePath:
+          type: string
+        envPath:
+          type: string
+        baseBranch:
+          type: string
+          description: Branch the commit builds on (the configured ref or the default branch)
+        baseCommit:
+          type: string
+          description: Current commit of the base branch
+        syncedCommit:
+          type: string
+        upToDate:
+          type: boolean
+          description: The draft was synced from the current commit of the branch
+        remoteChanged:
+          type: boolean
+          description: The files in the repository differ from what the draft was synced from
+        repoCompose:
+          type: string
+          description: Compose file at the base commit (for the diff)
+        repoEnv:
+          type: string
+          description: .env at the base commit (only with envPath)
+        credentialName:
+          type: string
+        credentialKind:
+          $ref: "#/components/schemas/GitCredentialKind"
+        apiAvailable:
+          type: boolean
+          description: Requests can be opened through the provider API (known provider and HTTPS token)
+        canPush:
+          type: boolean
+          description: The provider says the token may push (missing when unknown)
+        branchProtected:
+          type: boolean
+          description: The provider says the base branch is protected for this token (missing when unknown)
+        accessError:
+          type: string
+          description: Why the provider API could not be asked
+        webhookConfigured:
+          type: boolean
+        pollIntervalSeconds:
+          type: integer
+        autoDeploy:
+          type: boolean
+        author:
+          type: string
+          description: Author line of the commit, e.g. "Admin <admin@example.org>"
+        committer:
+          type: string
+        suggestedBranch:
+          type: string
+        draftVersion:
+          type: integer
+        requests:
+          type: array
+          items:
+            $ref: "#/components/schemas/GitRequest"
+    GitWritebackRequest:
+      type: object
+      required: [mode, draftVersion, baseCommit, message]
+      properties:
+        mode:
+          type: string
+          enum: [direct, request]
+        draftVersion:
+          type: integer
+          description: Version of the saved draft to write
+        baseCommit:
+          type: string
+          description: Commit of the base branch the caller looked at
+        message:
+          type: string
+          description: Commit message (first line is the title of the request)
+        provider:
+          $ref: "#/components/schemas/GitProvider"
+        branch:
+          type: string
+          description: New branch (mode `request`)
+        draft:
+          type: boolean
+          default: false
+          description: Open the request as draft
+        deployAfterMerge:
+          type: boolean
+          default: false
+        force:
+          type: boolean
+          default: false
+          description: Overwrite files that changed in the repository since the last sync
+    GitWritebackResult:
+      type: object
+      required: [mode, commit, branch, baseBranch, synced]
+      properties:
+        mode:
+          type: string
+          enum: [direct, request]
+        commit:
+          type: string
+        branch:
+          type: string
+        baseBranch:
+          type: string
+        synced:
+          type: boolean
+          description: The stack counts as synced with the new commit (direct commits)
+        request:
+          $ref: "#/components/schemas/GitRequest"
+        requestError:
+          type: string
+          description: The branch was pushed, but the request could not be opened through the API
+    StackLayoutPosition:
+      type: object
+      required: [x, y]
+      properties:
+        x:
+          type: number
+        y:
+          type: number
+    StackLayout:
+      type: object
+      required: [positions]
+      properties:
+        positions:
+          type: object
+          description: Node positions by node key (`service:<name>` or `volume:<name>`)
+          additionalProperties:
+            $ref: "#/components/schemas/StackLayoutPosition"
+    ApprovalScheduleChoice:
+      type: object
+      required: [mode]
+      properties:
+        mode:
+          type: string
+          enum: [immediate, window, at]
+          description: "immediate: right after the last approval; window: at the next start of a maintenance window; at: at a chosen time"
+        windowId:
+          type: string
+          description: With mode window
+        at:
+          type: string
+          format: date-time
+          description: With mode at
+    ScheduleOption:
+      type: object
+      required: [windowId, windowName, start, end]
+      properties:
+        windowId:
+          type: string
+        windowName:
+          type: string
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+    ApprovalScheduleOptions:
+      type: object
+      required: [timezone, windows, inWindow, immediateAllowed, immediateNeedsSecond, onlyInWindows, windowsApply]
+      properties:
+        timezone:
+          type: string
+        windows:
+          type: array
+          description: Next occurrence of every enabled window that covers all environments of the plan, soonest first
+          items:
+            $ref: "#/components/schemas/ScheduleOption"
+        current:
+          $ref: "#/components/schemas/ScheduleOption"
+        inWindow:
+          type: boolean
+          description: Now lies inside such a window
+        windowsApply:
+          type: boolean
+          description: At least one window covers the environments of the plan
+        onlyInWindows:
+          type: boolean
+        immediateAllowed:
+          type: boolean
+          description: "Whether \"immediately\" may be chosen now"
+        immediateNeedsSecond:
+          type: boolean
+          description: "\"Immediately\" outside a window needs a second approval"
+    AssistantRules:
+      type: object
+      required: [timezone, dailyLimit, onLimit, backupBeforeChange, backupRetentionDays, rollbackOnFailure, onlyInWindows,
+        immediateSecondApproval]
+      properties:
+        timezone:
+          type: string
+          description: IANA time zone of the maintenance windows (default the server's)
+        dailyLimit:
+          type: integer
+          description: Most actions the assistant may execute per day (server time zone)
+        onLimit:
+          type: string
+          enum: [pause_notify, fail_notify]
+          description: "When an approved plan would exceed the limit: hold it until the next day or fail it; both notify. New change plans are refused either way."
+        backupBeforeChange:
+          type: boolean
+        backupRepositoryId:
+          type: string
+        backupRepositoryName:
+          type: string
+        backupRetentionDays:
+          type: integer
+        rollbackOnFailure:
+          type: boolean
+          description: A failed health check after a deploy of the assistant rolls the stack back to the previous revision
+        onlyInWindows:
+          type: boolean
+          description: Changing steps run only in maintenance windows (for environments with a matching window)
+        immediateSecondApproval:
+          type: boolean
+          description: "\"Immediately\" outside the windows is allowed with a second approval"
+    AssistantRulesUpdate:
+      type: object
+      properties:
+        timezone:
+          type: string
+        dailyLimit:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        onLimit:
+          type: string
+          enum: [pause_notify, fail_notify]
+        backupBeforeChange:
+          type: boolean
+        backupRepositoryId:
+          type: string
+        backupRetentionDays:
+          type: integer
+          minimum: 1
+          maximum: 3650
+        rollbackOnFailure:
+          type: boolean
+        onlyInWindows:
+          type: boolean
+        immediateSecondApproval:
+          type: boolean
+    AssistantUsage:
+      type: object
+      required: [used, limit, day, resetsAt, timezone, backupBeforeChange, rollbackOnFailure, onlyInWindows,
+        immediateSecondApproval]
+      properties:
+        used:
+          type: integer
+        limit:
+          type: integer
+        day:
+          type: string
+          description: Calendar day of the counter (YYYY-MM-DD, server time zone)
+        resetsAt:
+          type: string
+          format: date-time
+        timezone:
+          type: string
+          description: Time zone of the maintenance windows
+        backupBeforeChange:
+          type: boolean
+        backupRepositoryName:
+          type: string
+        backupRetentionDays:
+          type: integer
+        rollbackOnFailure:
+          type: boolean
+        onlyInWindows:
+          type: boolean
+        immediateSecondApproval:
+          type: boolean
+    WindowEnvironment:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    MaintenanceWindowRequest:
+      type: object
+      required: [name, start, end, weekdays]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        start:
+          type: string
+          description: HH:MM
+          example: "23:00"
+        end:
+          type: string
+          description: HH:MM; at or before the start means the next day
+          example: "01:00"
+        weekdays:
+          type: array
+          description: Days the window starts on
+          items:
+            type: string
+            enum: [mon, tue, wed, thu, fri, sat, sun]
+        weekOfMonth:
+          type: integer
+          minimum: 0
+          maximum: 5
+          description: 0 every week, 1–4 the nth such weekday of the month, 5 the last
+        labels:
+          type: array
+          description: Environment labels (key=value) the window applies to; empty means all environments
+          items:
+            type: string
+        enabled:
+          type: boolean
+    MaintenanceWindow:
+      type: object
+      required: [id, name, start, end, weekdays, weekOfMonth, labels, enabled, active, environments, createdBy, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        start:
+          type: string
+        end:
+          type: string
+        weekdays:
+          type: array
+          items:
+            type: string
+            enum: [mon, tue, wed, thu, fri, sat, sun]
+        weekOfMonth:
+          type: integer
+        labels:
+          type: array
+          items:
+            type: string
+        enabled:
+          type: boolean
+        active:
+          type: boolean
+          description: Now lies inside the window
+        nextStart:
+          type: string
+          format: date-time
+        nextEnd:
+          type: string
+          format: date-time
+        environments:
+          type: array
+          description: Environments the window applies to
+          items:
+            $ref: "#/components/schemas/WindowEnvironment"
+        createdBy:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+    HostLabelCount:
+      type: object
+      required: [value, count]
+      properties:
+        value:
+          type: string
+        count:
+          type: integer
+    HostLabelSummary:
+      type: object
+      required: [locations, labels]
+      properties:
+        locations:
+          type: array
+          items:
+            $ref: "#/components/schemas/HostLabelCount"
+        labels:
+          type: array
+          items:
+            $ref: "#/components/schemas/HostLabelCount"
+    ScanPolicyAction:
+      type: string
+      enum: [show, warn, block]
+    ScanPolicyScope:
+      type: string
+      enum: [stack, label, default]
+    ScanPolicy:
+      type: object
+      required: [id, scope, label, enabled, criticalFixed, criticalUnfixed, highFixed, highThreshold, rescanHours,
+        adminOverride, affectedStacks, affectedImages, affectedEnvironments, updatedAt]
+      properties:
+        id:
+          type: string
+        scope:
+          $ref: "#/components/schemas/ScanPolicyScope"
+        stackId:
+          type: string
+        stackName:
+          type: string
+        environmentId:
+          type: string
+          description: Host of the stack (scope stack)
+        environmentName:
+          type: string
+        label:
+          type: array
+          description: Label selector (scope label); all terms must match
+          items:
+            type: string
+        enabled:
+          type: boolean
+        criticalFixed:
+          $ref: "#/components/schemas/ScanPolicyAction"
+        criticalUnfixed:
+          $ref: "#/components/schemas/ScanPolicyAction"
+        highFixed:
+          $ref: "#/components/schemas/ScanPolicyAction"
+        highThreshold:
+          type: integer
+          description: High findings with a fix count from this number on
+        rescanHours:
+          type: integer
+          description: Scan again before a deploy when the newest result is older (0 = never)
+        adminOverride:
+          type: boolean
+          description: Only holders of `scan:override` may deploy despite a block (always with a reason)
+        affectedStacks:
+          type: integer
+          description: Stacks this policy currently applies to (that the caller may see)
+        affectedImages:
+          type: integer
+          description: Distinct images of these stacks
+        affectedEnvironments:
+          type: integer
+          description: Hosts this policy applies to (label and default policies)
+        createdBy:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+    ScanPolicyInput:
+      type: object
+      required: [criticalFixed, criticalUnfixed, highFixed]
+      properties:
+        scope:
+          $ref: "#/components/schemas/ScanPolicyScope"
+        stackId:
+          type: string
+        label:
+          type: array
+          items:
+            type: string
+        enabled:
+          type: boolean
+          default: true
+        criticalFixed:
+          $ref: "#/components/schemas/ScanPolicyAction"
+        criticalUnfixed:
+          $ref: "#/components/schemas/ScanPolicyAction"
+        highFixed:
+          $ref: "#/components/schemas/ScanPolicyAction"
+        highThreshold:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          default: 1
+        rescanHours:
+          type: integer
+          minimum: 0
+          maximum: 720
+          default: 24
+        adminOverride:
+          type: boolean
+          default: true
+    ScanException:
+      type: object
+      required: [id, vulnId, image, reason, expiresAt, expired, createdBy, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        vulnId:
+          type: string
+        image:
+          type: string
+          description: Image reference; without tag it covers every tag
+        package:
+          type: string
+          description: Only this package (empty = every package)
+        severity:
+          type: string
+        reason:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        expired:
+          type: boolean
+          description: Expired exceptions are no longer applied
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+    ScanExceptionInput:
+      type: object
+      required: [vulnId, image, reason, expiresAt]
+      properties:
+        vulnId:
+          type: string
+          minLength: 1
+          maxLength: 100
+        image:
+          type: string
+          minLength: 1
+          maxLength: 512
+        package:
+          type: string
+          maxLength: 200
+        severity:
+          type: string
+          maxLength: 20
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        expiresAt:
+          type: string
+          format: date-time
+    ScanCheckRequest:
+      type: object
+      properties:
+        revision:
+          type: integer
+          description: Check this revision instead of the draft
+        scan:
+          type: boolean
+          default: false
+          description: Scan images whose result is missing or too old
+    ScanCheckImage:
+      type: object
+      required: [service, image, state]
+      properties:
+        service:
+          type: string
+        image:
+          type: string
+        state:
+          type: string
+          enum: [fresh, stale, missing]
+          description: fresh = a result within the policy's limit; stale = older; missing = never scanned
+        scanId:
+          type: string
+        scannedAt:
+          type: string
+          format: date-time
+        scanner:
+          type: string
+        scannerVersion:
+          type: string
+    ScanCheckItem:
+      type: object
+      required: [vulnId, severity, pkgName, installedVersion, image, service, class, action]
+      properties:
+        vulnId:
+          type: string
+        severity:
+          type: string
+        pkgName:
+          type: string
+        installedVersion:
+          type: string
+        fixedVersion:
+          type: string
+        image:
+          type: string
+        service:
+          type: string
+        class:
+          type: string
+          enum: [critical_fixed, critical_unfixed, high_fixed]
+        action:
+          type: string
+          enum: [warn, block]
+    ScanSuggestion:
+      type: object
+      required: [service, image, kind]
+      properties:
+        service:
+          type: string
+        image:
+          type: string
+        kind:
+          type: string
+          enum: [newer_tag, new_digest]
+          description: |
+            newer_tag: the registry lists a newer version tag (`newImage`); new_digest: the image
+            update check found a newer image under the same tag (deploy with pull).
+        newImage:
+          type: string
+    ScanCheck:
+      type: object
+      required: [decision, policy, images, items, excepted, needsScan, canOverride, overrideNeedsPermission, suggestions]
+      properties:
+        decision:
+          type: string
+          enum: [allow, warn, block]
+        policy:
+          $ref: "#/components/schemas/ScanPolicy"
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScanCheckImage"
+        items:
+          type: array
+          description: Findings whose class is set to warn or block (after exceptions), blocking first
+          items:
+            $ref: "#/components/schemas/ScanCheckItem"
+        excepted:
+          type: integer
+          description: Findings skipped because of an active exception
+        needsScan:
+          type: boolean
+          description: Some images have no result or one older than the policy allows
+        scanJobId:
+          type: string
+          description: Scan job started by this request
+        canOverride:
+          type: boolean
+          description: The caller may deploy despite a block (with a reason)
+        overrideNeedsPermission:
+          type: boolean
+          description: Overriding needs `scan:override` (policy option)
+        suggestions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScanSuggestion"
+    RegistryCredential:
+      type: object
+      required: [id, host, username, usePulls, useScans, label, hasPassword, hasCa, lastTestOk, createdBy, updatedAt]
+      properties:
+        id:
+          type: string
+        host:
+          type: string
+          description: Registry host, optionally with port and path prefix (ghcr.io/acme)
+        username:
+          type: string
+        description:
+          type: string
+        usePulls:
+          type: boolean
+        useScans:
+          type: boolean
+        label:
+          type: array
+          description: Only for hosts matching all these labels (empty = every host)
+          items:
+            type: string
+        hasPassword:
+          type: boolean
+        hasCa:
+          type: boolean
+        caName:
+          type: string
+        caExpiresAt:
+          type: string
+          format: date-time
+        lastTestAt:
+          type: string
+          format: date-time
+        lastTestOk:
+          type: boolean
+        lastTestMessage:
+          type: string
+        createdBy:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+    RegistryCredentialInput:
+      type: object
+      required: [host, username]
+      properties:
+        host:
+          type: string
+          minLength: 1
+          maxLength: 253
+        username:
+          type: string
+          minLength: 1
+          maxLength: 200
+        password:
+          type: string
+          maxLength: 8192
+          description: Token or password; required when creating, empty keeps the stored one
+        description:
+          type: string
+          maxLength: 200
+        usePulls:
+          type: boolean
+          default: true
+        useScans:
+          type: boolean
+          default: true
+        label:
+          type: array
+          items:
+            type: string
+        caCert:
+          type: string
+          maxLength: 65536
+          description: PEM certificate of an own CA for the registry; empty keeps the stored one
+        caName:
+          type: string
+          maxLength: 200
+        clearCa:
+          type: boolean
+          description: Remove the stored CA
+    RegistryTestRequest:
+      type: object
+      properties:
+        credentialId:
+          type: string
+        host:
+          type: string
+        username:
+          type: string
+        password:
+          type: string
+        caCert:
+          type: string
+    RegistryTestResult:
+      type: object
+      required: [ok, message, testedAt]
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+        testedAt:
+          type: string
+          format: date-time
+    BackupHostKey:
+      type: object
+      required: [type, key, fingerprint]
+      properties:
+        type:
+          type: string
+          example: ssh-ed25519
+        key:
+          type: string
+          description: Key in authorized_keys form without comment
+        fingerprint:
+          type: string
+          example: "SHA256:Xk3vT1nq8ZbR0wLpF2yHc7sJ4uM6eD9aG5iO1kP9QeT"
+    BackupHostKeyChange:
+      type: object
+      required: [changedAt]
+      description: An SFTP server presented a host key that differs from the pinned one
+      properties:
+        changedAt:
+          type: string
+          format: date-time
+        seen:
+          $ref: "#/components/schemas/BackupHostKey"
+    BackupUsage:
+      type: object
+      description: Cached storage usage of a target; fields the backend does not report are missing
+      properties:
+        usedBytes:
+          type: integer
+          format: int64
+        totalBytes:
+          type: integer
+          format: int64
+          description: Size of the storage, or the quota set on the target
+        totalIsQuota:
+          type: boolean
+          description: totalBytes is the quota set by the user
+        freeBytes:
+          type: integer
+          format: int64
+        repositorySize:
+          type: integer
+          format: int64
+          description: Size of the restic repository itself
+        refreshedAt:
+          type: string
+          format: date-time
+        error:
+          type: string
+    BackupSSHKeyRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          description: Comment of the public key, e.g. con10er@<target>
+    BackupSSHKey:
+      type: object
+      required: [publicKey, sealedKey, type]
+      properties:
+        type:
+          type: string
+        publicKey:
+          type: string
+        sealedKey:
+          type: string
+          description: Private key sealed with the server's secret key (opaque)
+    BackupHostKeyScanRequest:
+      type: object
+      required: [host]
+      properties:
+        host:
+          type: string
+        port:
+          type: integer
+        environmentId:
+          type: string
+          description: Host to fetch from (default the local host or any connected host)
+    BackupHostKeyScan:
+      type: object
+      required: [host, port, environmentId, environmentName, fetchedAt, keys]
+      properties:
+        host:
+          type: string
+        port:
+          type: integer
+        environmentId:
+          type: string
+        environmentName:
+          type: string
+        fetchedAt:
+          type: string
+          format: date-time
+        keys:
+          type: array
+          items:
+            $ref: "#/components/schemas/BackupHostKey"
+    BackupRepositoryTestRequest:
+      type: object
+      required: [kind, config]
+      properties:
+        repositoryId:
+          type: string
+          description: Saved target whose stored secrets fill in empty secret fields
+        name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/BackupRepositoryKind"
+        config:
+          $ref: "#/components/schemas/BackupRepositoryConfig"
+        environmentId:
+          type: string
+    BackupPolicySchedule:
+      type: object
+      required: [id, description, enabled]
+      properties:
+        id:
+          type: string
+        description:
+          type: string
+        enabled:
+          type: boolean
+        nextRunAt:
+          type: string
+          format: date-time
+    BackupDatabaseInfo:
+      type: object
+      required: [driver, version, method, schemaVersion]
+      properties:
+        driver:
+          type: string
+          enum: [sqlite, postgres]
+        version:
+          type: string
+          description: Engine version, e.g. 3.46.0
+        file:
+          type: string
+          description: Database file (SQLite)
+        method:
+          type: string
+          enum: [online-backup, pg_dump]
+        schemaVersion:
+          type: integer
+          format: int64
+    BackupOverview:
+      type: object
+      required: [policies, builtinPolicies, succeeded24h, failed24h, skipped24h, snapshots, repositories, usedBytes, repositoriesOver80, database]
+      properties:
+        policies:
+          type: integer
+        builtinPolicies:
+          type: integer
+        succeeded24h:
+          type: integer
+        failed24h:
+          type: integer
+        skipped24h:
+          type: integer
+        snapshots:
+          type: integer
+        repositories:
+          type: integer
+          description: Targets with snapshots
+        usedBytes:
+          type: integer
+          format: int64
+          description: Sum of the known usage of all targets
+        repositoriesOver80:
+          type: integer
+          description: Targets whose usage is above 80 % of their total or quota
+        database:
+          $ref: "#/components/schemas/BackupDatabaseInfo"
+    BackupDatabaseRestoreVariant:
+      type: object
+      required: [type, stopCommand, startCommand, script]
+      properties:
+        type:
+          type: string
+          enum: [container, binary, systemd]
+        stopCommand:
+          type: string
+        startCommand:
+          type: string
+        restoreCommand:
+          type: string
+          description: Commands that bring the snapshot back (shown in the code block)
+        script:
+          type: string
+          description: All steps as a shell script (for copying or downloading)
+    BackupDatabaseRestore:
+      type: object
+      required: [snapshotId, shortId, driver, detected, variants, currentSchemaVersion, needsSshAccess]
+      properties:
+        snapshotId:
+          type: string
+        shortId:
+          type: string
+        driver:
+          type: string
+          enum: [sqlite, postgres]
+        detected:
+          type: string
+          enum: [container, binary, systemd]
+          description: Installation type the server detected for itself
+        schemaVersion:
+          type: integer
+          format: int64
+          description: Schema version stored in the snapshot
+        currentSchemaVersion:
+          type: integer
+          format: int64
+          description: Schema the running server migrates to after the restore
+        needsSshAccess:
+          type: boolean
+          description: SFTP target; restic needs an SSH key for it where the commands run
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/BackupDatabaseRestoreVariant"
+    BackupBindMount:
+      type: object
+      required: [source, label, destination, services]
+      properties:
+        source:
+          type: string
+          description: Path on the host
+        label:
+          type: string
+          description: As written relative to the stack directory, e.g. ./uploads
+        destination:
+          type: string
+        services:
+          type: array
+          items:
+            type: string

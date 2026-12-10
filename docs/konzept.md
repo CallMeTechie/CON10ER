@@ -815,6 +815,7 @@ Abhängigkeiten (Laufzeit-Abstraktion vor Swarm und Kubernetes).
 | **M20** | Laufzeiten | Docker-TCP mit TLS ohne Agent, Podman (lokal, über Agent und TCP); gemeinsame Laufzeit-Abstraktion |
 | **M21** | Swarm | Swarm-Umgebungen: Nodes, Services, Stacks (`docker stack deploy`), Logs, Skalieren |
 | **M22** | Kubernetes | Cluster per Kubeconfig oder Dienstkonto: Namespaces, Workloads, Pods, Logs, Terminal, Manifeste anwenden mit Diff |
+| **M23** | Handbuch | Integriertes Handbuch (Kapitel, Suche, Hilfe an Ort und Stelle), aus `docs/` gebaut und in den Server eingebettet; Werkzeuge `handbook.search` und `handbook.read` für Assistent und MCP |
 
 Swarm und Kubernetes starten in 0.2.0 mit diesen Grundfunktionen; Backups, Dateien und Scans bleiben dort vorerst
 Docker- und Podman-Umgebungen vorbehalten.

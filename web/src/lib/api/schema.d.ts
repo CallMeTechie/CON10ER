@@ -2554,8 +2554,12 @@ export interface paths {
 		 * Approve a pending request (session only; never the requester, never a service account)
 		 * @description Needs `approval:decide` and the permissions of every step for the step's environment.
 		 *     Errors: `own_request`, `already_decided`, `not_pending`, `expired`, `session_required`,
-		 *     `forbidden`. With enough approvals (1, or 2 distinct people for four-eyes) the plan is
-		 *     executed right away.
+		 *     `forbidden`, `invalid_selection`, `invalid_schedule`, `selection_differs`. The first approver
+		 *     may approve only some steps (`steps`; a step needs every earlier step, automatically inserted
+		 *     steps go with the step they belong to) and choose when the plan runs (`schedule`): the rest
+		 *     stays open as a new request. With enough approvals (1, or 2 distinct people for four-eyes
+		 *     or for "immediately" outside a maintenance window when the rules ask for it) the plan runs
+		 *     right away or is `scheduled`.
 		 */
 		post: operations['approveApproval'];
 		delete?: never;
@@ -2590,7 +2594,11 @@ export interface paths {
 		};
 		get?: never;
 		put?: never;
-		/** Withdraw an own pending request (or any, with `assistant:manage`) */
+		/**
+		 * Withdraw an own pending request or cancel a scheduled plan
+		 * @description Pending: the requester or `assistant:manage`. Scheduled: additionally everyone who could
+		 *     decide the request.
+		 */
 		post: operations['cancelApproval'];
 		delete?: never;
 		options?: never;
@@ -3017,6 +3025,475 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/stacks/{stackId}/git/writeback': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		/**
+		 * What writing the draft back to the repository would do (needs `git:manage`)
+		 * @description Looks at the configured branch of the repository: its current commit and files, whether
+		 *     the files changed since the draft was synced, the hosting provider (detected from the
+		 *     repository URL) and, with an HTTPS token, what the provider API says about write access
+		 *     and branch protection. Also lists the pull/merge requests opened from the editor.
+		 *     `provider` overrides the detected provider (self-hosted instances on own domains).
+		 */
+		get: operations['getStackGitWriteback'];
+		put?: never;
+		/**
+		 * Commit the saved draft into the repository (needs `git:manage` and `stack:write`)
+		 * @description Writes the saved draft (compose file, and the `.env` when `envPath` is set) as one commit,
+		 *     either directly onto the configured branch (`direct`) or onto a new branch with a pull
+		 *     request (GitHub, Gitea/Forgejo) or merge request (GitLab) (`request`). Author is the
+		 *     signed-in user, committer CON10ER. Fails with 409 `draft_conflict` when the draft changed,
+		 *     `head_moved` when the branch has commits newer than `baseCommit`, `remote_changed` when
+		 *     the files in the repository differ from what the draft was synced from (unless `force`),
+		 *     `branch_exists`, `no_changes` or `push_rejected` (e.g. protected branch). After a direct
+		 *     commit the stack counts as synced with the new commit. A deploy follows as configured for
+		 *     the Git source (webhook or polling with automatic deploy); with `deployAfterMerge` the
+		 *     merge of the request is deployed when a webhook or poll brings it in.
+		 */
+		post: operations['writeStackGitBack'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/layout': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		/** Node positions of the graphical stack view (needs `stack:read`) */
+		get: operations['getStackLayout'];
+		/** Store the node positions of the graphical stack view (needs `stack:write`) */
+		put: operations['putStackLayout'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/approvals/{approvalId}/reschedule': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Move a scheduled plan to another time (same rules as the choice when approving)
+		 * @description Allowed for the requester, `assistant:manage` and everyone who could decide the request.
+		 *     `immediate` may need a second approval by the rules and is refused then.
+		 */
+		post: operations['rescheduleApproval'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/rules': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Execution rules of the assistant (needs `assistant:manage`) */
+		get: operations['getAssistantRules'];
+		/** Change the execution rules (needs `assistant:manage`; the backup target also `backup:read`) */
+		put: operations['updateAssistantRules'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/usage': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Actions of the assistant today against the daily limit, and which safety nets are on */
+		get: operations['getAssistantUsage'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/windows': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Maintenance windows with their next occurrence */
+		get: operations['listMaintenanceWindows'];
+		put?: never;
+		/** Add a maintenance window (needs `assistant:manage`) */
+		post: operations['createMaintenanceWindow'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/windows/{windowId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/** Change a maintenance window (needs `assistant:manage`) */
+		put: operations['updateMaintenanceWindow'];
+		post?: never;
+		/** Remove a maintenance window (needs `assistant:manage`; scheduled plans keep their time) */
+		delete: operations['deleteMaintenanceWindow'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/host-labels': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Locations and labels in use, with the number of hosts (for filters and suggestions)
+		 * @description Counts only environments the caller may read (`environment:read`).
+		 */
+		get: operations['getHostLabelSummary'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-policies': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Scan policies for deploys (needs `scan:read`) */
+		get: operations['listScanPolicies'];
+		put?: never;
+		/** Create a stack or label policy (needs `scan:policy`) */
+		post: operations['createScanPolicy'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-policies/{policyId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				policyId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Change a policy (needs `scan:policy`); scope and stack cannot change */
+		put: operations['updateScanPolicy'];
+		post?: never;
+		/** Delete a stack or label policy (needs `scan:policy`); the default policy stays */
+		delete: operations['deleteScanPolicy'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-exceptions': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Exceptions from the scan policies, including expired ones (needs `scan:read`) */
+		get: operations['listScanExceptions'];
+		put?: never;
+		/** Take a finding out of the evaluation until a date (needs `scan:policy`) */
+		post: operations['createScanException'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-exceptions/{exceptionId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				exceptionId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Change reason, package or expiry of an exception, e.g. extend it (needs `scan:policy`) */
+		put: operations['updateScanException'];
+		post?: never;
+		/** Delete an exception (needs `scan:policy`) */
+		delete: operations['deleteScanException'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/scan-check': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Evaluate the scan policy for the images of the draft (or a revision) before a deploy
+		 * @description Uses the newest successful scan of every image on the stack's host. With `scan`, images
+		 *     without a result, or whose result is older than the policy allows, are pulled if needed
+		 *     and scanned in a background job (`scanJobId`); call again when it has finished. Needs
+		 *     `stack:deploy`; starting the scan also `scan:run`.
+		 */
+		post: operations['checkStackScanPolicy'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/registry-credentials': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Registry credentials without secrets (needs `registry:manage`) */
+		get: operations['listRegistryCredentials'];
+		put?: never;
+		/** Store credentials for a registry (needs `registry:manage`) */
+		post: operations['createRegistryCredential'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/registry-credentials/test': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Log in to a registry from the server (needs `registry:manage`)
+		 * @description Tests the values in the body; with `credentialId`, missing values come from the stored
+		 *     credential and the outcome is stored with it.
+		 */
+		post: operations['testRegistryCredential'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/registry-credentials/{credentialId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				credentialId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Change a registry credential; an empty password keeps the stored one (needs `registry:manage`) */
+		put: operations['updateRegistryCredential'];
+		post?: never;
+		/** Remove a registry credential (needs `registry:manage`) */
+		delete: operations['deleteRegistryCredential'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-repositories/ssh-key': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Generate an ed25519 key pair for an SFTP target (needs global `backup:manage`)
+		 * @description Returns the public key and the private key sealed with the server's secret key. The
+		 *     browser never sees the private key; it passes `sealedKey` back as
+		 *     `config.sshKeySealed` when the target is saved.
+		 */
+		post: operations['generateBackupSSHKey'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-repositories/host-key': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Fetch the SSH host keys of an SFTP server (needs global `backup:manage`)
+		 * @description Runs `ssh-keyscan` in a helper container on a host (the given one, else the local
+		 *     host, else any connected host), because restic connects from there too. The user has to
+		 *     compare the fingerprint with the one the provider publishes before pinning the key.
+		 */
+		post: operations['scanBackupHostKey'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-repositories/test-config': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Test an unsaved target configuration (needs global `backup:manage`)
+		 * @description Opens the repository with restic on a host without saving anything. For SFTP it also
+		 *     reports the space on the target (statvfs) and whether the path is empty. With
+		 *     `repositoryId`, stored secrets fill in empty secret fields.
+		 */
+		post: operations['testBackupRepositoryConfig'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-repositories/{repositoryId}/usage': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Start a `backup_usage` job that measures the storage usage of a target (needs `backup:run`) */
+		post: operations['refreshBackupUsage'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-repositories/{repositoryId}/snapshots/{snapshotId}/database-restore': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Restore instructions for a snapshot of CON10ER's own database (needs global `backup:restore`)
+		 * @description The server never replaces its own running database. This returns the steps and
+		 *     commands for the detected installation type (and the other types) to restore the
+		 *     snapshot while the server is stopped. Secrets are not included: the commands read the
+		 *     repository password from `RESTIC_PASSWORD`.
+		 */
+		get: operations['getBackupDatabaseRestore'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-overview': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Key figures of the Backups page (needs `backup:read` globally or for any environment) */
+		get: operations['getBackupOverview'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-bind-mounts': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Bind mounts of a stack's containers that can be backed up (needs `backup:manage` for the environment) */
+		get: operations['listBackupBindMounts'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3271,6 +3748,10 @@ export interface components {
 			/** Format: int64 */
 			memoryBytes?: number;
 			containers?: components['schemas']['ContainerCounts'];
+			/** @description Free-text location of the host (Standort) */
+			location?: string;
+			/** @description Labels of the host ("key=value" or plain tags) */
+			labels?: string[];
 		};
 		CreateEnvironmentRequest: {
 			name: string;
@@ -3289,6 +3770,13 @@ export interface components {
 			scanner?: '' | 'grype' | 'trivy';
 			/** @description Scan the images of a stack after every successful deploy (needs `environment:manage`) */
 			scanAfterDeploy?: boolean;
+			/** @description Location of the host; empty removes it (needs `environment:manage`) */
+			location?: string;
+			/**
+			 * @description Labels of the host, "key=value" or plain tags of letters, digits and - _ . (needs
+			 *     `environment:manage`). Replaces the stored list.
+			 */
+			labels?: string[];
 		};
 		Enrollment: {
 			token: string;
@@ -3439,6 +3927,11 @@ export interface components {
 			 * @default false
 			 */
 			pull: boolean;
+			/**
+			 * @description Deploy although the scan policy blocks it. Mandatory reason, recorded in the audit
+			 *     log; needs `scan:override` when the policy demands it.
+			 */
+			overrideReason?: string;
 		};
 		/**
 		 * @description recreate runs "up -d --force-recreate --no-deps" for the given services
@@ -4348,18 +4841,41 @@ export interface components {
 		};
 		/**
 		 * @description `local`: a directory on the Docker host (`path`, bound into the restic container);
+		 *     `sftp`: a directory on an SSH server (own SSH key, pinned host key);
 		 *     `s3`: S3-compatible storage; `b2`: Backblaze B2; `rest`: restic REST server.
 		 * @enum {string}
 		 */
-		BackupRepositoryKind: 'local' | 's3' | 'b2' | 'rest';
+		BackupRepositoryKind: 'local' | 'sftp' | 's3' | 'b2' | 'rest';
 		/**
 		 * @description Fields by kind (secret fields marked *): `local`: path. `s3`: endpoint (http(s) URL
 		 *     without path), bucket, prefix, region, accessKeyId, secretAccessKey*. `b2`: bucket,
 		 *     prefix, accountId, accountKey*. `rest`: restUrl (may contain a user name, no password),
-		 *     restPassword*. Every kind: password* (the repository password).
+		 *     restPassword*. `sftp`: host, port (default 22), user, path, hostKey (pinned host key
+		 *     "type base64", required) and an SSH key: sshKeySealed (from `POST
+		 *     /backup-repositories/ssh-key`) or sshPrivateKey* (pasted, with sshKeyPassphrase if it is
+		 *     protected; stored decrypted but sealed). Every kind: password* (the repository password),
+		 *     quotaBytes (optional size limit shown as quota).
 		 */
 		BackupRepositoryConfig: {
 			path?: string;
+			host?: string;
+			port?: number;
+			user?: string;
+			/** @description Pinned SSH host key of an SFTP target ("type base64") */
+			hostKey?: string;
+			/** @description Write-only. Pasted private key (OpenSSH or PEM) */
+			sshPrivateKey?: string;
+			/** @description Write-only. Passphrase of a pasted key; only used to decrypt it once */
+			sshKeyPassphrase?: string;
+			/** @description Write-only. Key generated by `POST /backup-repositories/ssh-key` */
+			sshKeySealed?: string;
+			/** @description Read-only. Public key to put into authorized_keys on the target */
+			sshPublicKey?: string;
+			/**
+			 * Format: int64
+			 * @description Optional size limit of the target (shown where the backend reports none)
+			 */
+			quotaBytes?: number;
 			endpoint?: string;
 			bucket?: string;
 			prefix?: string;
@@ -4397,6 +4913,9 @@ export interface components {
 			/** @description Number of cached snapshots */
 			snapshotCount: number;
 			policyCount: number;
+			hostKey?: components['schemas']['BackupHostKey'];
+			hostKeyChanged?: components['schemas']['BackupHostKeyChange'];
+			usage?: components['schemas']['BackupUsage'];
 			/** Format: date-time */
 			createdAt: string;
 			createdBy: string;
@@ -4431,6 +4950,25 @@ export interface components {
 			snapshotCount?: number;
 			resticId?: string;
 			error?: string;
+			/** @description Host the test ran on */
+			environmentId?: string;
+			/** @description sftp: the server presented a different host key than the pinned one */
+			hostKeyMismatch?: boolean;
+			/**
+			 * Format: int64
+			 * @description sftp: size of the file system (statvfs), if the server reports it
+			 */
+			totalBytes?: number;
+			/** Format: int64 */
+			usedBytes?: number;
+			/** Format: int64 */
+			freeBytes?: number;
+			/** @description sftp: whether the repository path exists */
+			pathExists?: boolean;
+			/** @description sftp: entries in the repository path */
+			pathEntries?: number;
+			/** @description sftp: the path holds a restic repository */
+			pathIsRepository?: boolean;
 		};
 		BackupRepositoryStats: {
 			/** Format: int64 */
@@ -4447,16 +4985,25 @@ export interface components {
 		};
 		BackupSource: {
 			/**
-			 * @description `volume`: one named volume; `stack`: all named volumes of a managed stack and its compose file
+			 * @description `volume`: one named volume; `stack`: all named volumes of a managed stack and its
+			 *     compose file; `bindMount`: one bind mount of a managed stack (`stackId`, `path` = host
+			 *     path as listed by `GET /backup-bind-mounts`); `database`: CON10ER's own database (built
+			 *     in, must be the only source of its policy)
 			 * @enum {string}
 			 */
-			type: 'volume' | 'stack';
+			type: 'volume' | 'stack' | 'bindMount' | 'database';
 			/** @description Volume name (type volume) */
 			name?: string;
 			/** @description Stack (type stack) */
 			stackId?: string;
 			/** @description Read-only, name of the stack */
 			stackName?: string;
+			/** @description Host path of a bind mount (type bindMount) */
+			path?: string;
+			/** @description Read-only, bind mount as written in the stack, e.g. `./uploads` */
+			label?: string;
+			/** @description database: also back up automatically before CON10ER updates itself */
+			beforeUpdate?: boolean;
 		};
 		BackupHook: {
 			/** @enum {string} */
@@ -4505,10 +5052,21 @@ export interface components {
 			/** Format: date-time */
 			lastRunAt?: string;
 			/** @enum {string} */
-			lastStatus?: 'succeeded' | 'failed';
+			lastStatus?: 'succeeded' | 'failed' | 'skipped';
 			lastError?: string;
 			lastJobId?: string;
 			lastSnapshotId?: string;
+			/** @description The policy backs up CON10ER's own database */
+			builtin?: boolean;
+			/** @description Schedules that run this policy */
+			schedules?: components['schemas']['BackupPolicySchedule'][];
+			/** @description Duration of the last finished run */
+			lastDurationSeconds?: number;
+			/**
+			 * Format: int64
+			 * @description Size of the data in the last snapshot
+			 */
+			lastSnapshotSize?: number;
 			/** Format: date-time */
 			createdAt: string;
 			createdBy: string;
@@ -4560,6 +5118,30 @@ export interface components {
 			volumes: string[];
 			stacks: string[];
 			summary?: components['schemas']['BackupSnapshotSummary'];
+			/**
+			 * Format: int64
+			 * @description Size of the data in the snapshot (bytes processed)
+			 */
+			size?: number;
+			/**
+			 * @description Why the snapshot was made (database backups)
+			 * @enum {string}
+			 */
+			reason?: 'schedule' | 'manual' | 'update';
+			/** @description reason update: version CON10ER was updated to */
+			updateTo?: string;
+			/**
+			 * @description Set for snapshots of CON10ER's own database
+			 * @enum {string}
+			 */
+			database?: 'sqlite' | 'postgres';
+			/**
+			 * Format: int64
+			 * @description Schema version of a database snapshot
+			 */
+			schemaVersion?: number;
+			/** @description Paths of bind mounts in the snapshot */
+			bindMounts?: string[];
 		};
 		BackupSnapshotList: {
 			/** Format: date-time */
@@ -4603,11 +5185,18 @@ export interface components {
 			includes?: string[];
 		};
 		/**
-		 * @description `approved`: enough approvals, the plan is being executed
+		 * @description `scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed
 		 * @enum {string}
 		 */
 		ApprovalStatus:
-			'pending' | 'approved' | 'rejected' | 'expired' | 'executed' | 'failed' | 'cancelled';
+			| 'pending'
+			| 'scheduled'
+			| 'approved'
+			| 'rejected'
+			| 'expired'
+			| 'executed'
+			| 'failed'
+			| 'cancelled';
 		/** @enum {string} */
 		ApprovalLevel: 'change' | 'critical';
 		/**
@@ -4650,6 +5239,17 @@ export interface components {
 			 * @enum {string}
 			 */
 			risk?: 'low' | 'medium' | 'high';
+			/** @description Position of the step in the plan as it was proposed (1-based; stays when steps are split off) */
+			number?: number;
+			/**
+			 * @description Inserted by the execution rules (backup before changes, health check with rollback); cannot be deselected on its own
+			 * @enum {string}
+			 */
+			auto?: 'backup' | 'verify';
+			/** @description For automatic steps, the position (1-based, in this request) of the step they belong to */
+			boundTo?: number;
+			/** @description Actions the step counts against the daily limit */
+			actions?: number;
 		};
 		ApprovalDecision: {
 			username: string;
@@ -4661,6 +5261,9 @@ export interface components {
 		};
 		ApprovalDecisionRequest: {
 			comment?: string;
+			/** @description Approve only these steps (1-based positions in this request); omitted means all */
+			steps?: number[];
+			schedule?: components['schemas']['ApprovalScheduleChoice'];
 		};
 		ApprovalRequest: {
 			id: string;
@@ -4693,6 +5296,27 @@ export interface components {
 			/** @description Why not: own_request, already_decided, session_required, service_account, forbidden, not_pending */
 			cannotDecideReason?: string;
 			canCancel: boolean;
+			/** @description Actions the plan counts against the daily limit of the assistant */
+			actions?: number;
+			/** @enum {string} */
+			scheduleMode?: 'immediate' | 'window' | 'at';
+			/** Format: date-time */
+			scheduledAt?: string;
+			/**
+			 * Format: date-time
+			 * @description Latest start; a scheduled plan that has not started by then expires
+			 */
+			runUntil?: string;
+			windowId?: string;
+			windowName?: string;
+			/** @description Steps (1-based) chosen by the first approver while further approvals are missing */
+			selectedSteps?: number[];
+			/** @description The request these steps were left open from (partial approval) */
+			parentId?: string;
+			/** @description Job that runs the scheduled plan */
+			jobId?: string;
+			canReschedule?: boolean;
+			scheduleOptions?: components['schemas']['ApprovalScheduleOptions'];
 		};
 		ApprovalSummary: {
 			/** @description Pending requests the caller may decide */
@@ -4700,6 +5324,8 @@ export interface components {
 			/** @description The caller's own pending requests */
 			myPending: number;
 			assistantEnabled: boolean;
+			/** @description Scheduled plans the caller can see */
+			scheduled?: number;
 		};
 		AssistantTool: {
 			name: string;
@@ -5018,6 +5644,608 @@ export interface components {
 			autoDeploy: boolean;
 			/** Format: date-time */
 			checkedAt?: string;
+		};
+		/**
+		 * @description Hosting software of a repository; `gitea` also covers Forgejo
+		 * @enum {string}
+		 */
+		GitProvider: 'github' | 'gitlab' | 'gitea';
+		/** @enum {string} */
+		GitRequestState: 'open' | 'merged' | 'closed';
+		/** @description A branch with pull/merge request written from the stack editor */
+		GitRequest: {
+			id: string;
+			provider?: components['schemas']['GitProvider'];
+			branch: string;
+			targetBranch: string;
+			commit: string;
+			/** @description Number of the pull/merge request (missing when it was not opened through the API) */
+			number?: number;
+			/** @description Web page of the request, or the page to open it by hand */
+			url?: string;
+			draft: boolean;
+			deployAfterMerge: boolean;
+			state: components['schemas']['GitRequestState'];
+			mergedCommit?: string;
+			/** Format: date-time */
+			createdAt: string;
+			createdBy: string;
+		};
+		GitWritebackInfo: {
+			provider?: components['schemas']['GitProvider'];
+			/** @description The provider was recognised from the repository URL */
+			providerDetected?: boolean;
+			repoUrl: string;
+			/** @description Host and path, e.g. github.com/acme/shop-infra */
+			repository: string;
+			composePath: string;
+			envPath?: string;
+			/** @description Branch the commit builds on (the configured ref or the default branch) */
+			baseBranch: string;
+			/** @description Current commit of the base branch */
+			baseCommit: string;
+			syncedCommit?: string;
+			/** @description The draft was synced from the current commit of the branch */
+			upToDate: boolean;
+			/** @description The files in the repository differ from what the draft was synced from */
+			remoteChanged: boolean;
+			/** @description Compose file at the base commit (for the diff) */
+			repoCompose: string;
+			/** @description .env at the base commit (only with envPath) */
+			repoEnv?: string;
+			credentialName?: string;
+			credentialKind?: components['schemas']['GitCredentialKind'];
+			/** @description Requests can be opened through the provider API (known provider and HTTPS token) */
+			apiAvailable: boolean;
+			/** @description The provider says the token may push (missing when unknown) */
+			canPush?: boolean;
+			/** @description The provider says the base branch is protected for this token (missing when unknown) */
+			branchProtected?: boolean;
+			/** @description Why the provider API could not be asked */
+			accessError?: string;
+			webhookConfigured: boolean;
+			pollIntervalSeconds: number;
+			autoDeploy: boolean;
+			/** @description Author line of the commit, e.g. "Admin <admin@example.org>" */
+			author: string;
+			committer: string;
+			suggestedBranch: string;
+			draftVersion: number;
+			requests: components['schemas']['GitRequest'][];
+		};
+		GitWritebackRequest: {
+			/** @enum {string} */
+			mode: 'direct' | 'request';
+			/** @description Version of the saved draft to write */
+			draftVersion: number;
+			/** @description Commit of the base branch the caller looked at */
+			baseCommit: string;
+			/** @description Commit message (first line is the title of the request) */
+			message: string;
+			provider?: components['schemas']['GitProvider'];
+			/** @description New branch (mode `request`) */
+			branch?: string;
+			/**
+			 * @description Open the request as draft
+			 * @default false
+			 */
+			draft: boolean;
+			/** @default false */
+			deployAfterMerge: boolean;
+			/**
+			 * @description Overwrite files that changed in the repository since the last sync
+			 * @default false
+			 */
+			force: boolean;
+		};
+		GitWritebackResult: {
+			/** @enum {string} */
+			mode: 'direct' | 'request';
+			commit: string;
+			branch: string;
+			baseBranch: string;
+			/** @description The stack counts as synced with the new commit (direct commits) */
+			synced: boolean;
+			request?: components['schemas']['GitRequest'];
+			/** @description The branch was pushed, but the request could not be opened through the API */
+			requestError?: string;
+		};
+		StackLayoutPosition: {
+			x: number;
+			y: number;
+		};
+		StackLayout: {
+			/** @description Node positions by node key (`service:<name>` or `volume:<name>`) */
+			positions: {
+				[key: string]: components['schemas']['StackLayoutPosition'];
+			};
+		};
+		ApprovalScheduleChoice: {
+			/**
+			 * @description immediate: right after the last approval; window: at the next start of a maintenance window; at: at a chosen time
+			 * @enum {string}
+			 */
+			mode: 'immediate' | 'window' | 'at';
+			/** @description With mode window */
+			windowId?: string;
+			/**
+			 * Format: date-time
+			 * @description With mode at
+			 */
+			at?: string;
+		};
+		ScheduleOption: {
+			windowId: string;
+			windowName: string;
+			/** Format: date-time */
+			start: string;
+			/** Format: date-time */
+			end: string;
+		};
+		ApprovalScheduleOptions: {
+			timezone: string;
+			/** @description Next occurrence of every enabled window that covers all environments of the plan, soonest first */
+			windows: components['schemas']['ScheduleOption'][];
+			current?: components['schemas']['ScheduleOption'];
+			/** @description Now lies inside such a window */
+			inWindow: boolean;
+			/** @description At least one window covers the environments of the plan */
+			windowsApply: boolean;
+			onlyInWindows: boolean;
+			/** @description Whether "immediately" may be chosen now */
+			immediateAllowed: boolean;
+			/** @description "Immediately" outside a window needs a second approval */
+			immediateNeedsSecond: boolean;
+		};
+		AssistantRules: {
+			/** @description IANA time zone of the maintenance windows (default the server's) */
+			timezone: string;
+			/** @description Most actions the assistant may execute per day (server time zone) */
+			dailyLimit: number;
+			/**
+			 * @description When an approved plan would exceed the limit: hold it until the next day or fail it; both notify. New change plans are refused either way.
+			 * @enum {string}
+			 */
+			onLimit: 'pause_notify' | 'fail_notify';
+			backupBeforeChange: boolean;
+			backupRepositoryId?: string;
+			backupRepositoryName?: string;
+			backupRetentionDays: number;
+			/** @description A failed health check after a deploy of the assistant rolls the stack back to the previous revision */
+			rollbackOnFailure: boolean;
+			/** @description Changing steps run only in maintenance windows (for environments with a matching window) */
+			onlyInWindows: boolean;
+			/** @description "Immediately" outside the windows is allowed with a second approval */
+			immediateSecondApproval: boolean;
+		};
+		AssistantRulesUpdate: {
+			timezone?: string;
+			dailyLimit?: number;
+			/** @enum {string} */
+			onLimit?: 'pause_notify' | 'fail_notify';
+			backupBeforeChange?: boolean;
+			backupRepositoryId?: string;
+			backupRetentionDays?: number;
+			rollbackOnFailure?: boolean;
+			onlyInWindows?: boolean;
+			immediateSecondApproval?: boolean;
+		};
+		AssistantUsage: {
+			used: number;
+			limit: number;
+			/** @description Calendar day of the counter (YYYY-MM-DD, server time zone) */
+			day: string;
+			/** Format: date-time */
+			resetsAt: string;
+			/** @description Time zone of the maintenance windows */
+			timezone: string;
+			backupBeforeChange: boolean;
+			backupRepositoryName?: string;
+			backupRetentionDays?: number;
+			rollbackOnFailure: boolean;
+			onlyInWindows: boolean;
+			immediateSecondApproval: boolean;
+		};
+		WindowEnvironment: {
+			id: string;
+			name: string;
+		};
+		MaintenanceWindowRequest: {
+			name: string;
+			/**
+			 * @description HH:MM
+			 * @example 23:00
+			 */
+			start: string;
+			/**
+			 * @description HH:MM; at or before the start means the next day
+			 * @example 01:00
+			 */
+			end: string;
+			/** @description Days the window starts on */
+			weekdays: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[];
+			/** @description 0 every week, 1–4 the nth such weekday of the month, 5 the last */
+			weekOfMonth?: number;
+			/** @description Environment labels (key=value) the window applies to; empty means all environments */
+			labels?: string[];
+			enabled?: boolean;
+		};
+		MaintenanceWindow: {
+			id: string;
+			name: string;
+			start: string;
+			end: string;
+			weekdays: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[];
+			weekOfMonth: number;
+			labels: string[];
+			enabled: boolean;
+			/** @description Now lies inside the window */
+			active: boolean;
+			/** Format: date-time */
+			nextStart?: string;
+			/** Format: date-time */
+			nextEnd?: string;
+			/** @description Environments the window applies to */
+			environments: components['schemas']['WindowEnvironment'][];
+			createdBy: string;
+			/** Format: date-time */
+			updatedAt: string;
+		};
+		HostLabelCount: {
+			value: string;
+			count: number;
+		};
+		HostLabelSummary: {
+			locations: components['schemas']['HostLabelCount'][];
+			labels: components['schemas']['HostLabelCount'][];
+		};
+		/** @enum {string} */
+		ScanPolicyAction: 'show' | 'warn' | 'block';
+		/** @enum {string} */
+		ScanPolicyScope: 'stack' | 'label' | 'default';
+		ScanPolicy: {
+			id: string;
+			scope: components['schemas']['ScanPolicyScope'];
+			stackId?: string;
+			stackName?: string;
+			/** @description Host of the stack (scope stack) */
+			environmentId?: string;
+			environmentName?: string;
+			/** @description Label selector (scope label); all terms must match */
+			label: string[];
+			enabled: boolean;
+			criticalFixed: components['schemas']['ScanPolicyAction'];
+			criticalUnfixed: components['schemas']['ScanPolicyAction'];
+			highFixed: components['schemas']['ScanPolicyAction'];
+			/** @description High findings with a fix count from this number on */
+			highThreshold: number;
+			/** @description Scan again before a deploy when the newest result is older (0 = never) */
+			rescanHours: number;
+			/** @description Only holders of `scan:override` may deploy despite a block (always with a reason) */
+			adminOverride: boolean;
+			/** @description Stacks this policy currently applies to (that the caller may see) */
+			affectedStacks: number;
+			/** @description Distinct images of these stacks */
+			affectedImages: number;
+			/** @description Hosts this policy applies to (label and default policies) */
+			affectedEnvironments: number;
+			createdBy?: string;
+			/** Format: date-time */
+			updatedAt: string;
+			updatedBy?: string;
+		};
+		ScanPolicyInput: {
+			scope?: components['schemas']['ScanPolicyScope'];
+			stackId?: string;
+			label?: string[];
+			/** @default true */
+			enabled: boolean;
+			criticalFixed: components['schemas']['ScanPolicyAction'];
+			criticalUnfixed: components['schemas']['ScanPolicyAction'];
+			highFixed: components['schemas']['ScanPolicyAction'];
+			/** @default 1 */
+			highThreshold: number;
+			/** @default 24 */
+			rescanHours: number;
+			/** @default true */
+			adminOverride: boolean;
+		};
+		ScanException: {
+			id: string;
+			vulnId: string;
+			/** @description Image reference; without tag it covers every tag */
+			image: string;
+			/** @description Only this package (empty = every package) */
+			package?: string;
+			severity?: string;
+			reason: string;
+			/** Format: date-time */
+			expiresAt: string;
+			/** @description Expired exceptions are no longer applied */
+			expired: boolean;
+			createdBy: string;
+			/** Format: date-time */
+			createdAt: string;
+			updatedBy?: string;
+			/** Format: date-time */
+			updatedAt: string;
+		};
+		ScanExceptionInput: {
+			vulnId: string;
+			image: string;
+			package?: string;
+			severity?: string;
+			reason: string;
+			/** Format: date-time */
+			expiresAt: string;
+		};
+		ScanCheckRequest: {
+			/** @description Check this revision instead of the draft */
+			revision?: number;
+			/**
+			 * @description Scan images whose result is missing or too old
+			 * @default false
+			 */
+			scan: boolean;
+		};
+		ScanCheckImage: {
+			service: string;
+			image: string;
+			/**
+			 * @description fresh = a result within the policy's limit; stale = older; missing = never scanned
+			 * @enum {string}
+			 */
+			state: 'fresh' | 'stale' | 'missing';
+			scanId?: string;
+			/** Format: date-time */
+			scannedAt?: string;
+			scanner?: string;
+			scannerVersion?: string;
+		};
+		ScanCheckItem: {
+			vulnId: string;
+			severity: string;
+			pkgName: string;
+			installedVersion: string;
+			fixedVersion?: string;
+			image: string;
+			service: string;
+			/** @enum {string} */
+			class: 'critical_fixed' | 'critical_unfixed' | 'high_fixed';
+			/** @enum {string} */
+			action: 'warn' | 'block';
+		};
+		ScanSuggestion: {
+			service: string;
+			image: string;
+			/**
+			 * @description newer_tag: the registry lists a newer version tag (`newImage`); new_digest: the image
+			 *     update check found a newer image under the same tag (deploy with pull).
+			 * @enum {string}
+			 */
+			kind: 'newer_tag' | 'new_digest';
+			newImage?: string;
+		};
+		ScanCheck: {
+			/** @enum {string} */
+			decision: 'allow' | 'warn' | 'block';
+			policy: components['schemas']['ScanPolicy'];
+			images: components['schemas']['ScanCheckImage'][];
+			/** @description Findings whose class is set to warn or block (after exceptions), blocking first */
+			items: components['schemas']['ScanCheckItem'][];
+			/** @description Findings skipped because of an active exception */
+			excepted: number;
+			/** @description Some images have no result or one older than the policy allows */
+			needsScan: boolean;
+			/** @description Scan job started by this request */
+			scanJobId?: string;
+			/** @description The caller may deploy despite a block (with a reason) */
+			canOverride: boolean;
+			/** @description Overriding needs `scan:override` (policy option) */
+			overrideNeedsPermission: boolean;
+			suggestions: components['schemas']['ScanSuggestion'][];
+		};
+		RegistryCredential: {
+			id: string;
+			/** @description Registry host, optionally with port and path prefix (ghcr.io/acme) */
+			host: string;
+			username: string;
+			description?: string;
+			usePulls: boolean;
+			useScans: boolean;
+			/** @description Only for hosts matching all these labels (empty = every host) */
+			label: string[];
+			hasPassword: boolean;
+			hasCa: boolean;
+			caName?: string;
+			/** Format: date-time */
+			caExpiresAt?: string;
+			/** Format: date-time */
+			lastTestAt?: string;
+			lastTestOk: boolean;
+			lastTestMessage?: string;
+			createdBy: string;
+			/** Format: date-time */
+			updatedAt: string;
+			updatedBy?: string;
+		};
+		RegistryCredentialInput: {
+			host: string;
+			username: string;
+			/** @description Token or password; required when creating, empty keeps the stored one */
+			password?: string;
+			description?: string;
+			/** @default true */
+			usePulls: boolean;
+			/** @default true */
+			useScans: boolean;
+			label?: string[];
+			/** @description PEM certificate of an own CA for the registry; empty keeps the stored one */
+			caCert?: string;
+			caName?: string;
+			/** @description Remove the stored CA */
+			clearCa?: boolean;
+		};
+		RegistryTestRequest: {
+			credentialId?: string;
+			host?: string;
+			username?: string;
+			password?: string;
+			caCert?: string;
+		};
+		RegistryTestResult: {
+			ok: boolean;
+			message: string;
+			/** Format: date-time */
+			testedAt: string;
+		};
+		BackupHostKey: {
+			/** @example ssh-ed25519 */
+			type: string;
+			/** @description Key in authorized_keys form without comment */
+			key: string;
+			/** @example SHA256:Xk3vT1nq8ZbR0wLpF2yHc7sJ4uM6eD9aG5iO1kP9QeT */
+			fingerprint: string;
+		};
+		/** @description An SFTP server presented a host key that differs from the pinned one */
+		BackupHostKeyChange: {
+			/** Format: date-time */
+			changedAt: string;
+			seen?: components['schemas']['BackupHostKey'];
+		};
+		/** @description Cached storage usage of a target; fields the backend does not report are missing */
+		BackupUsage: {
+			/** Format: int64 */
+			usedBytes?: number;
+			/**
+			 * Format: int64
+			 * @description Size of the storage, or the quota set on the target
+			 */
+			totalBytes?: number;
+			/** @description totalBytes is the quota set by the user */
+			totalIsQuota?: boolean;
+			/** Format: int64 */
+			freeBytes?: number;
+			/**
+			 * Format: int64
+			 * @description Size of the restic repository itself
+			 */
+			repositorySize?: number;
+			/** Format: date-time */
+			refreshedAt?: string;
+			error?: string;
+		};
+		BackupSSHKeyRequest: {
+			/** @description Comment of the public key, e.g. con10er@<target> */
+			comment?: string;
+		};
+		BackupSSHKey: {
+			type: string;
+			publicKey: string;
+			/** @description Private key sealed with the server's secret key (opaque) */
+			sealedKey: string;
+		};
+		BackupHostKeyScanRequest: {
+			host: string;
+			port?: number;
+			/** @description Host to fetch from (default the local host or any connected host) */
+			environmentId?: string;
+		};
+		BackupHostKeyScan: {
+			host: string;
+			port: number;
+			environmentId: string;
+			environmentName: string;
+			/** Format: date-time */
+			fetchedAt: string;
+			keys: components['schemas']['BackupHostKey'][];
+		};
+		BackupRepositoryTestRequest: {
+			/** @description Saved target whose stored secrets fill in empty secret fields */
+			repositoryId?: string;
+			name?: string;
+			kind: components['schemas']['BackupRepositoryKind'];
+			config: components['schemas']['BackupRepositoryConfig'];
+			environmentId?: string;
+		};
+		BackupPolicySchedule: {
+			id: string;
+			description: string;
+			enabled: boolean;
+			/** Format: date-time */
+			nextRunAt?: string;
+		};
+		BackupDatabaseInfo: {
+			/** @enum {string} */
+			driver: 'sqlite' | 'postgres';
+			/** @description Engine version, e.g. 3.46.0 */
+			version: string;
+			/** @description Database file (SQLite) */
+			file?: string;
+			/** @enum {string} */
+			method: 'online-backup' | 'pg_dump';
+			/** Format: int64 */
+			schemaVersion: number;
+		};
+		BackupOverview: {
+			policies: number;
+			builtinPolicies: number;
+			succeeded24h: number;
+			failed24h: number;
+			skipped24h: number;
+			snapshots: number;
+			/** @description Targets with snapshots */
+			repositories: number;
+			/**
+			 * Format: int64
+			 * @description Sum of the known usage of all targets
+			 */
+			usedBytes: number;
+			/** @description Targets whose usage is above 80 % of their total or quota */
+			repositoriesOver80: number;
+			database: components['schemas']['BackupDatabaseInfo'];
+		};
+		BackupDatabaseRestoreVariant: {
+			/** @enum {string} */
+			type: 'container' | 'binary' | 'systemd';
+			stopCommand: string;
+			startCommand: string;
+			/** @description Commands that bring the snapshot back (shown in the code block) */
+			restoreCommand?: string;
+			/** @description All steps as a shell script (for copying or downloading) */
+			script: string;
+		};
+		BackupDatabaseRestore: {
+			snapshotId: string;
+			shortId: string;
+			/** @enum {string} */
+			driver: 'sqlite' | 'postgres';
+			/**
+			 * @description Installation type the server detected for itself
+			 * @enum {string}
+			 */
+			detected: 'container' | 'binary' | 'systemd';
+			/**
+			 * Format: int64
+			 * @description Schema version stored in the snapshot
+			 */
+			schemaVersion?: number;
+			/**
+			 * Format: int64
+			 * @description Schema the running server migrates to after the restore
+			 */
+			currentSchemaVersion: number;
+			/** @description SFTP target; restic needs an SSH key for it where the commands run */
+			needsSshAccess: boolean;
+			variants: components['schemas']['BackupDatabaseRestoreVariant'][];
+		};
+		BackupBindMount: {
+			/** @description Path on the host */
+			source: string;
+			/** @description As written relative to the stack directory, e.g. ./uploads */
+			label: string;
+			destination: string;
+			services: string[];
 		};
 	};
 	responses: {
@@ -9263,10 +10491,11 @@ export interface operations {
 	listApprovals: {
 		parameters: {
 			query?: {
-				/** @description Only requests with this status; `open` means pending or approved (running) */
+				/** @description Only requests with this status; `open` means pending, scheduled or approved (running) */
 				status?:
 					| 'open'
 					| 'pending'
+					| 'scheduled'
 					| 'approved'
 					| 'rejected'
 					| 'expired'
@@ -10095,6 +11324,789 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['StackGitUpdate'][];
+				};
+			};
+		};
+	};
+	getStackGitWriteback: {
+		parameters: {
+			query?: {
+				provider?: components['schemas']['GitProvider'];
+			};
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Write-back details */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GitWritebackInfo'];
+				};
+			};
+		};
+	};
+	writeStackGitBack: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['GitWritebackRequest'];
+			};
+		};
+		responses: {
+			/** @description Written */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GitWritebackResult'];
+				};
+			};
+		};
+	};
+	getStackLayout: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Layout (empty when none was saved) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackLayout'];
+				};
+			};
+		};
+	};
+	putStackLayout: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StackLayout'];
+			};
+		};
+		responses: {
+			/** @description Stored */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackLayout'];
+				};
+			};
+		};
+	};
+	rescheduleApproval: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				approvalId: components['parameters']['ApprovalId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ApprovalScheduleChoice'];
+			};
+		};
+		responses: {
+			/** @description Moved */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApprovalRequest'];
+				};
+			};
+		};
+	};
+	getAssistantRules: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Rules */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantRules'];
+				};
+			};
+		};
+	};
+	updateAssistantRules: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AssistantRulesUpdate'];
+			};
+		};
+		responses: {
+			/** @description Rules */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantRules'];
+				};
+			};
+		};
+	};
+	getAssistantUsage: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Usage */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantUsage'];
+				};
+			};
+		};
+	};
+	listMaintenanceWindows: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Windows */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MaintenanceWindow'][];
+				};
+			};
+		};
+	};
+	createMaintenanceWindow: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['MaintenanceWindowRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MaintenanceWindow'];
+				};
+			};
+		};
+	};
+	updateMaintenanceWindow: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				windowId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['MaintenanceWindowRequest'];
+			};
+		};
+		responses: {
+			/** @description Changed */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MaintenanceWindow'];
+				};
+			};
+		};
+	};
+	deleteMaintenanceWindow: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				windowId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	getHostLabelSummary: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Values in use, most frequent first */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['HostLabelSummary'];
+				};
+			};
+		};
+	};
+	listScanPolicies: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Policies, the default policy last */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanPolicy'][];
+				};
+			};
+		};
+	};
+	createScanPolicy: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ScanPolicyInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanPolicy'];
+				};
+			};
+		};
+	};
+	updateScanPolicy: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				policyId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ScanPolicyInput'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanPolicy'];
+				};
+			};
+		};
+	};
+	deleteScanPolicy: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				policyId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listScanExceptions: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Exceptions */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanException'][];
+				};
+			};
+		};
+	};
+	createScanException: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ScanExceptionInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanException'];
+				};
+			};
+		};
+	};
+	updateScanException: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				exceptionId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ScanExceptionInput'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanException'];
+				};
+			};
+		};
+	};
+	deleteScanException: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				exceptionId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	checkStackScanPolicy: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['ScanCheckRequest'];
+			};
+		};
+		responses: {
+			/** @description Outcome */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanCheck'];
+				};
+			};
+		};
+	};
+	listRegistryCredentials: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Credentials ordered by host */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RegistryCredential'][];
+				};
+			};
+		};
+	};
+	createRegistryCredential: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['RegistryCredentialInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RegistryCredential'];
+				};
+			};
+		};
+	};
+	testRegistryCredential: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['RegistryTestRequest'];
+			};
+		};
+		responses: {
+			/** @description Outcome of the login */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RegistryTestResult'];
+				};
+			};
+		};
+	};
+	updateRegistryCredential: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				credentialId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['RegistryCredentialInput'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RegistryCredential'];
+				};
+			};
+		};
+	};
+	deleteRegistryCredential: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				credentialId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	generateBackupSSHKey: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['BackupSSHKeyRequest'];
+			};
+		};
+		responses: {
+			/** @description Key pair */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupSSHKey'];
+				};
+			};
+		};
+	};
+	scanBackupHostKey: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['BackupHostKeyScanRequest'];
+			};
+		};
+		responses: {
+			/** @description Host keys, preferred first */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupHostKeyScan'];
+				};
+			};
+		};
+	};
+	testBackupRepositoryConfig: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['BackupRepositoryTestRequest'];
+			};
+		};
+		responses: {
+			/** @description Outcome */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupRepositoryTestResult'];
+				};
+			};
+		};
+	};
+	refreshBackupUsage: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				repositoryId: components['parameters']['RepositoryId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['BackupHostRequest'];
+			};
+		};
+		responses: {
+			/** @description Queued */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Job'];
+				};
+			};
+		};
+	};
+	getBackupDatabaseRestore: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				repositoryId: components['parameters']['RepositoryId'];
+				/** @description Full or short snapshot ID */
+				snapshotId: components['parameters']['SnapshotId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Instructions */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupDatabaseRestore'];
+				};
+			};
+		};
+	};
+	getBackupOverview: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Overview */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupOverview'];
+				};
+			};
+		};
+	};
+	listBackupBindMounts: {
+		parameters: {
+			query: {
+				environmentId: string;
+				stackId: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Bind mounts */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupBindMount'][];
 				};
 			};
 		};

@@ -37,6 +37,9 @@ var (
 	ErrCheckFailed = errors.New("restic: repository check found errors")
 	// ErrNotFound means restic is not installed or Binary is wrong.
 	ErrNotFound = errors.New("restic: binary not found")
+	// ErrHostKeyChanged means ssh refused an SFTP server whose host key
+	// differs from the pinned one.
+	ErrHostKeyChanged = errors.New("restic: SFTP host key has changed")
 )
 
 // ExitError is returned when restic exits with a non-zero code. Message has
@@ -45,6 +48,8 @@ type ExitError struct {
 	Op      string
 	Code    int
 	Message string
+	// HostKeyChanged is set when ssh reported a different host key.
+	HostKeyChanged bool
 }
 
 func (e *ExitError) Error() string {
@@ -58,7 +63,16 @@ func (e *ExitError) Error() string {
 // Is maps the exit code (and, for older restic versions, the message) to the
 // package's sentinel errors.
 func (e *ExitError) Is(target error) bool {
+	if target == ErrHostKeyChanged {
+		return e.HostKeyChanged
+	}
 	return e.kind() == target
+}
+
+// hostKeyChanged reports whether ssh's output (passed through by restic)
+// says that the host key verification failed.
+func hostKeyChanged(stderr string) bool {
+	return strings.Contains(stderr, "REMOTE HOST IDENTIFICATION HAS CHANGED") || strings.Contains(stderr, "Host key verification failed")
 }
 
 func (e *ExitError) kind() error {

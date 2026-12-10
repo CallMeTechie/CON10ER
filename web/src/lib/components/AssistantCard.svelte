@@ -17,8 +17,20 @@
 		return st && !st.chatConfigured ? m.shell_ai_not_configured() : m.shell_ai_connected();
 	});
 	const pending = $derived((approvalSummary.summary?.pendingForMe ?? 0) > 0);
+	const planned = $derived(approvalSummary.summary?.scheduled ?? 0);
 	const line = $derived(
-		[stateText, pending ? m.shell_ai_approval_needed() : ''].filter(Boolean).join(' · ')
+		[
+			stateText,
+			pending
+				? m.shell_ai_approval_needed()
+				: planned === 1
+					? m.asst2_planned_one()
+					: planned > 1
+						? m.asst2_planned_many({ count: planned })
+						: ''
+		]
+			.filter(Boolean)
+			.join(' · ')
 	);
 </script>
 

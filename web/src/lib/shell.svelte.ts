@@ -4,9 +4,11 @@
  */
 import { api, call, type Environment } from '#lib/api/client.ts';
 import type { AssistantStatus } from '#lib/approvals.svelte.ts';
+import { envMatchesFilter, type HostFilterValue } from '#lib/hostlabels.ts';
 import { session } from '#lib/session.svelte.ts';
 
 const STORAGE_KEY = 'con10er.environment';
+const FILTER_KEY = 'con10er.hostFilter';
 
 /** Host chosen in the sidebar; an empty id means "all hosts". */
 class EnvironmentSelection {
@@ -32,6 +34,82 @@ class EnvironmentSelection {
 }
 
 export const environmentSelection = new EnvironmentSelection();
+
+/**
+ * Label filter of the hosts page. With `sidebar` the environment switcher in the sidebar
+ * lists only the matching hosts. Kept in localStorage (without the free text).
+ */
+class HostFilter implements HostFilterValue {
+	labels = $state<string[]>([]);
+	location = $state('');
+	runtime = $state('');
+	text = $state('');
+	sidebar = $state(false);
+
+	constructor() {
+		if (typeof localStorage === 'undefined') return;
+		try {
+			const raw = JSON.parse(localStorage.getItem(FILTER_KEY) ?? '{}') as Partial<HostFilter>;
+			this.labels = Array.isArray(raw.labels)
+				? raw.labels.filter((l) => typeof l === 'string')
+				: [];
+			this.location = typeof raw.location === 'string' ? raw.location : '';
+			this.runtime = typeof raw.runtime === 'string' ? raw.runtime : '';
+			this.sidebar = raw.sidebar === true;
+		} catch {
+			// Unreadable: start without a filter.
+		}
+	}
+
+	/** Whether any criterion is set. */
+	get active(): boolean {
+		return !!(this.labels.length || this.location || this.runtime || this.text.trim());
+	}
+
+	/** Whether the sidebar switcher is filtered (the free text does not apply there). */
+	get sidebarActive(): boolean {
+		return this.sidebar && !!(this.labels.length || this.location || this.runtime);
+	}
+
+	matches(env: Environment): boolean {
+		return envMatchesFilter(env, this);
+	}
+
+	/** The part of the filter that the sidebar uses. */
+	matchesSidebar(env: Environment): boolean {
+		return envMatchesFilter(env, { ...this.value(), text: '' });
+	}
+
+	value(): HostFilterValue {
+		return { labels: this.labels, location: this.location, runtime: this.runtime, text: this.text };
+	}
+
+	reset() {
+		this.labels = [];
+		this.location = '';
+		this.runtime = '';
+		this.text = '';
+		this.save();
+	}
+
+	save() {
+		try {
+			localStorage.setItem(
+				FILTER_KEY,
+				JSON.stringify({
+					labels: this.labels,
+					location: this.location,
+					runtime: this.runtime,
+					sidebar: this.sidebar
+				})
+			);
+		} catch {
+			// Private browsing: the filter lasts for this page only.
+		}
+	}
+}
+
+export const hostFilter = new HostFilter();
 
 /**
  * Pages whose content belongs to one host and that read `?env=`. When the sidebar switcher

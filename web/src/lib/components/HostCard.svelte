@@ -3,6 +3,7 @@
 		KeyRound,
 		MoreHorizontal,
 		Pencil,
+		ShieldCheck,
 		SquareTerminal,
 		Trash2,
 		ToggleLeft,
@@ -20,6 +21,7 @@
 		envStatusTone,
 		percentOf
 	} from '#lib/environments.ts';
+	import { envRuntime, runtimeLabel, splitLabel } from '#lib/hostlabels.ts';
 	import { formatDateTime, formatRelative, m } from '#lib/i18n.ts';
 
 	let {
@@ -29,8 +31,10 @@
 		stackCount,
 		updateAvailable = false,
 		canManage,
+		selected = false,
 		onenroll,
 		onrename,
+		onscansettings,
 		ondelete,
 		onhostshell
 	}: {
@@ -42,8 +46,13 @@
 		/** The agent is older than the server. */
 		updateAvailable?: boolean;
 		canManage: boolean;
+		/** The card is open in the edit panel. */
+		selected?: boolean;
 		onenroll: () => void;
+		/** Opens the edit panel (name, location, labels). */
 		onrename: () => void;
+		/** Opens the scanner settings of the host. */
+		onscansettings?: () => void;
 		ondelete: () => void;
 		/** Switch the host terminal on or off (needs settings:manage). */
 		onhostshell?: (on: boolean) => void;
@@ -62,10 +71,16 @@
 	);
 	const disk = $derived(stats ? percentOf(stats.diskUsedBytes, stats.diskTotalBytes) : undefined);
 
+	const labels = $derived(env.labels ?? []);
+	// Location and the value of the env label ("Falkenstein · prod"); without them the
+	// technical description of the host.
+	const envLabel = $derived(labels.map(splitLabel).find((l) => l.key === 'env')?.value);
+	const placeText = $derived([env.location, envLabel].filter(Boolean).join(' · '));
 	const subtitle = $derived(
-		env.kind === 'local'
-			? m.host_card_local()
-			: [env.hostname, env.os].filter(Boolean).join(' · ') || m.host_card_agent()
+		placeText ||
+			(env.kind === 'local'
+				? m.host_card_local()
+				: [env.hostname, env.os].filter(Boolean).join(' · ') || m.host_card_agent())
 	);
 	const versions = $derived(
 		[
@@ -97,6 +112,9 @@
 			? [{ label: m.hosts_enroll_action(), icon: KeyRound, onselect: onenroll }]
 			: []),
 		...(canManage ? [{ label: m.scans_host_edit(), icon: Pencil, onselect: onrename }] : []),
+		...(canManage && onscansettings
+			? [{ label: m.host2_menu_scan_settings(), icon: ShieldCheck, onselect: onscansettings }]
+			: []),
 		...(env.hostShellEnabled && canOpenShell
 			? [
 					{
@@ -133,10 +151,21 @@
 	]);
 </script>
 
-<article class="card flex flex-col gap-3.5 p-[18px]" aria-labelledby={titleId}>
+<article
+	class="card flex flex-col gap-3.5 {selected ? 'border-2 border-brand-blue p-[17px]' : 'p-[18px]'}"
+	aria-labelledby={titleId}
+	aria-current={selected ? 'true' : undefined}
+>
 	<div class="flex items-start justify-between gap-2">
 		<div class="min-w-0">
-			<h2 id={titleId} class="truncate font-display text-base font-bold">{env.name}</h2>
+			<div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+				<h2 id={titleId} class="font-display text-base font-bold break-all">{env.name}</h2>
+				<span
+					class="shrink-0 rounded bg-select px-1.5 py-0.5 text-[11px] font-bold text-brand-blue"
+				>
+					{runtimeLabel(envRuntime(env))}
+				</span>
+			</div>
 			<p class="mt-1 truncate text-xs text-ink-muted" title={subtitle}>{subtitle}</p>
 		</div>
 		<div class="-mt-0.5 -mr-1.5 flex shrink-0 items-center gap-0.5">
@@ -154,6 +183,20 @@
 			{/if}
 		</div>
 	</div>
+
+	{#if labels.length}
+		<ul class="flex flex-wrap gap-1.5" aria-label={m.host2_field_labels()}>
+			{#each labels as l (l)}
+				<li
+					class="rounded-md px-2 py-0.5 font-mono text-xs {l.startsWith('env=')
+						? 'bg-select text-brand-blue'
+						: 'bg-[#f1f3f7] text-[#344054]'}"
+				>
+					{l}
+				</li>
+			{/each}
+		</ul>
+	{/if}
 
 	{#if env.status === 'pending'}
 		<div

@@ -3,6 +3,8 @@ package compose
 import (
 	"bytes"
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -76,5 +78,20 @@ func TestRunRedacts(t *testing.T) {
 	}
 	if strings.Contains(out.String(), "topsecret") || !strings.Contains(out.String(), "********") {
 		t.Fatalf("not redacted: %s", out.String())
+	}
+}
+
+func TestPrepareWritesDockerConfig(t *testing.T) {
+	r := &Runner{Binary: "/bin/false", WorkDir: t.TempDir()}
+	dir, _, err := r.prepare(Project{Name: "demo", Compose: "services: {}\n", DockerConfig: []byte(`{"auths":{}}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(dir, ".docker", "config.json"))
+	if err != nil || string(b) != `{"auths":{}}` {
+		t.Fatalf("config.json: %q, %v", b, err)
+	}
+	if st, _ := os.Stat(filepath.Join(dir, ".docker", "config.json")); st.Mode().Perm() != 0o600 {
+		t.Fatalf("mode %v", st.Mode())
 	}
 }

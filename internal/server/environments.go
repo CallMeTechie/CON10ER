@@ -89,6 +89,7 @@ func (h *handlers) describeEnvironment(ctx context.Context, e store.Environment)
 	if e.Kind == store.EnvironmentAgent {
 		out.HostShellEnabled = ptr(e.HostShellEnabled)
 	}
+	h.describeHostLabels(ctx, e.ID, &out)
 	if e.Hostname != "" {
 		out.Hostname = ptr(e.Hostname)
 	}
@@ -176,7 +177,8 @@ func (h *handlers) CreateEnvironment(ctx context.Context, req api.CreateEnvironm
 
 func (h *handlers) UpdateEnvironment(ctx context.Context, req api.UpdateEnvironmentRequestObject) (api.UpdateEnvironmentResponseObject, error) {
 	scanChange := req.Body.Scanner != nil || req.Body.ScanAfterDeploy != nil
-	if req.Body.Name != nil || scanChange || req.Body.HostShellEnabled == nil {
+	labelChange := req.Body.Location != nil || req.Body.Labels != nil
+	if req.Body.Name != nil || scanChange || labelChange || req.Body.HostShellEnabled == nil {
 		if _, err := require(ctx, auth.PermEnvironmentManage); err != nil {
 			return nil, err
 		}
@@ -240,6 +242,11 @@ func (h *handlers) UpdateEnvironment(ctx context.Context, req api.UpdateEnvironm
 				EnvironmentID: e.ID, Outcome: outcomeSuccess, Details: map[string]any{"scanner": scanner, "scanAfterDeploy": after,
 					"oldScanner": e.Scanner, "oldScanAfterDeploy": e.ScanAfterDeploy}})
 			e.Scanner, e.ScanAfterDeploy = scanner, after
+		}
+	}
+	if labelChange {
+		if err := h.updateHostLabels(ctx, e, req.Body.Location, req.Body.Labels); err != nil {
+			return nil, err
 		}
 	}
 	return api.UpdateEnvironment200JSONResponse(h.describeEnvironment(ctx, e)), nil

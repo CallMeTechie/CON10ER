@@ -56,7 +56,10 @@ export type Permission =
 	| 'host:shell'
 	| 'approval:decide'
 	| 'assistant:use'
-	| 'assistant:manage';
+	| 'assistant:manage'
+	| 'scan:policy'
+	| 'scan:override'
+	| 'registry:manage';
 
 /** How recent a second-factor confirmation must be for sensitive actions (server: 5 min). */
 export const STEP_UP_WINDOW_MS = 5 * 60 * 1000;
