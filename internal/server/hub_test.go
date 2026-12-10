@@ -95,8 +95,8 @@ func TestAgentTunnel(t *testing.T) {
 		t.Fatalf("list over tunnel: %v", err)
 	}
 	// Not on the allowlist.
-	if _, err := c.SwarmInspect(ctx, client.SwarmInspectOptions{}); err == nil {
-		t.Fatal("swarm call passed the allowlist")
+	if _, err := c.SwarmGetUnlockKey(ctx); err == nil {
+		t.Fatal("swarm unlock key call passed the allowlist")
 	}
 	sockHost, err := hub.DockerHostFor("e1", t.TempDir())
 	if err != nil {

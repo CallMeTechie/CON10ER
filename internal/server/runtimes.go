@@ -129,6 +129,10 @@ func probeClient(ctx context.Context, c *client.Client) (runtimes.Probe, error) 
 	if info, err := c.Info(ctx, client.InfoOptions{}); err == nil {
 		i := info.Info
 		p.Hostname, p.Containers, p.RunningCount = i.Name, i.Containers, i.ContainersRunning
+		p.SwarmManager = i.Swarm.ControlAvailable
+		if p.SwarmManager {
+			p.SwarmNodes = i.Swarm.Nodes
+		}
 		if i.OperatingSystem != "" {
 			p.OS = i.OperatingSystem
 		}
@@ -263,6 +267,9 @@ func probeWarnings(spec directSpec, p runtimes.Probe) []string {
 	if p.ComposeWarning != "" {
 		out = append(out, p.ComposeWarning)
 	}
+	if p.SwarmManager && p.Runtime == runtimes.Docker {
+		out = append(out, fmt.Sprintf("Dieser Host ist Manager eines Swarms mit %d Nodes. Füge ihn als Docker Swarm hinzu, um Services, Nodes und Stacks des Swarms zu verwalten.", p.SwarmNodes))
+	}
 	if p.Runtime == runtimes.Podman && spec.conn == runtimes.Socket && strings.Contains(spec.dockerHost, "/run/user/") {
 		out = append(out, "Rootless Podman: Container laufen mit den Rechten dieses Benutzers; Ports unter 1024 und manche Bind-Mounts gehen nur mit passender Freigabe.")
 	}
@@ -309,6 +316,10 @@ func (h *handlers) TestEnvironmentConnection(ctx context.Context, req api.TestEn
 	out.Runtime = ptr(api.EnvironmentRuntime(p.Runtime))
 	out.Version, out.ApiVersion, out.Os, out.Architecture = ptr(p.Version), ptr(p.APIVersion), ptr(p.OS), ptr(p.Architecture)
 	out.Hostname, out.Containers, out.Running = ptr(p.Hostname), ptr(p.Containers), ptr(p.RunningCount)
+	out.SwarmManager = ptr(p.SwarmManager)
+	if p.SwarmManager {
+		out.SwarmNodes = ptr(p.SwarmNodes)
+	}
 	if w := probeWarnings(spec, p); len(w) > 0 {
 		out.Warnings = &w
 	}
@@ -325,8 +336,15 @@ func (h *handlers) createDirect(ctx context.Context, name string, body *api.Crea
 	if err != nil {
 		return store.Environment{}, errStatus(http.StatusBadGateway, "connection_failed", probeMessage(err, spec.conn, spec.target))
 	}
+	rt := p.Runtime
+	if body.Runtime != nil && *body.Runtime == api.CreateEnvironmentRequestRuntimeSwarm {
+		if err := swarmProbeError(p); err != nil {
+			return store.Environment{}, err
+		}
+		rt = runtimes.Swarm
+	}
 	e := store.Environment{ID: uuid.NewString(), Name: name, DockerHost: spec.dockerHost, CreatedAt: time.Now(),
-		Runtime: string(p.Runtime), Connection: string(spec.conn), RuntimeVersion: p.Version}
+		Runtime: string(rt), Connection: string(spec.conn), RuntimeVersion: p.Version}
 	switch spec.conn {
 	case runtimes.Socket:
 		e.Kind = store.EnvironmentSocket
@@ -393,11 +411,18 @@ func (h *handlers) updateDirect(ctx context.Context, e store.Environment, b *api
 	if err := h.opts.Store.UpdateEnvironmentConnection(ctx, e.ID, spec.dockerHost, sealed); err != nil {
 		return e, envNotFound(err)
 	}
-	if err := h.opts.Store.SetEnvironmentRuntime(ctx, e.ID, string(p.Runtime), p.Version); err != nil {
+	rt := p.Runtime
+	if e.Runtime == string(runtimes.Swarm) {
+		if err := swarmProbeError(p); err != nil {
+			return e, err
+		}
+		rt = runtimes.Swarm
+	}
+	if err := h.opts.Store.SetEnvironmentRuntime(ctx, e.ID, string(rt), p.Version); err != nil {
 		return e, err
 	}
 	old := e.DockerHost
-	e.DockerHost, e.TLS, e.Runtime, e.RuntimeVersion = spec.dockerHost, sealed, string(p.Runtime), p.Version
+	e.DockerHost, e.TLS, e.Runtime, e.RuntimeVersion = spec.dockerHost, sealed, string(rt), p.Version
 	h.opts.Docker.Remove(e.ID)
 	if err := connectDirect(h.opts.Docker, h.opts.Secrets, e); err != nil {
 		return e, err
@@ -408,11 +433,31 @@ func (h *handlers) updateDirect(ctx context.Context, e store.Environment, b *api
 	return e, nil
 }
 
+// swarmProbeError explains why an engine cannot serve a Swarm environment.
+func swarmProbeError(p runtimes.Probe) error {
+	if p.Runtime != runtimes.Docker {
+		return errStatus(http.StatusUnprocessableEntity, "not_swarm_manager", "Swarm braucht Docker; "+string(p.Runtime)+" kann keinen Swarm verwalten")
+	}
+	if !p.SwarmManager {
+		return errStatus(http.StatusUnprocessableEntity, "not_swarm_manager",
+			"Dieser Docker-Host ist kein Swarm-Manager. Verbinde einen Manager-Node oder richte den Swarm mit docker swarm init ein.")
+	}
+	return nil
+}
+
 // detectRuntime refreshes the stored runtime when the engine version changed
 // (an upgrade, or Podman behind an agent that was registered as Docker).
-// Swarm and Kubernetes are set by their own milestones and kept here.
+// A Swarm environment keeps its runtime (the user chose it; the pages warn
+// when the engine is no longer a manager) and only records the new version.
+// Kubernetes is set by its own milestone and kept here.
 func (h *handlers) detectRuntime(ctx context.Context, e *store.Environment, c *client.Client, serverVersion string) {
 	if serverVersion == "" || serverVersion == e.RuntimeVersion {
+		return
+	}
+	if e.Runtime == string(runtimes.Swarm) {
+		if err := h.opts.Store.SetEnvironmentRuntime(context.WithoutCancel(ctx), e.ID, e.Runtime, serverVersion); err == nil {
+			e.RuntimeVersion = serverVersion
+		}
 		return
 	}
 	if e.Runtime != "" && e.Runtime != string(runtimes.Docker) && e.Runtime != string(runtimes.Podman) {
