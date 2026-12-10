@@ -15,7 +15,7 @@ CON10ER is a web interface for your containers. You see at a glance what runs on
 
 ## The most important terms {#begriffe}
 
-- **Host** (also *environment*): a server with Docker that CON10ER manages. The server CON10ER itself runs on is called `local`.
+- **Host** (also *environment*): a server with Docker or Podman that CON10ER manages. The server CON10ER itself runs on is there from the start. It is called `local` and marked “this server”. On a home server this is usually your only host, see [This server](hb:hosts/docker).
 - **Container:** a running program in its own isolated environment, for example a web server or a database.
 - **Image:** the template a container is created from, such as `nginx:1.27`.
 - **Stack:** an application made of one or more containers, described in a `compose.yaml`.
@@ -26,7 +26,7 @@ You find all terms in the [glossary](hb:glossar/begriffe).
 ## What CON10ER does for you {#funktionen}
 
 - **Containers and stacks:** create, start, stop, update and roll back.
-- **Several hosts** through a small agent, without opening ports.
+- **Several hosts** connected under **Hosts → Add host**: through a small agent without open ports, via Docker TCP with TLS or with Podman.
 - **Backups** of volumes, bind mounts and its own database with restic.
 - **Vulnerabilities:** find them in images and warn about or block unsafe deploys.
 - **Access** with roles, a second factor, single sign-on and an audit log.

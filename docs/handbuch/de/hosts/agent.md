@@ -1,28 +1,38 @@
 ---
 title: Weitere Hosts mit dem Agenten
-summary: Binde weitere Server über den CON10ER-Agenten an. Er baut eine ausgehende, verschlüsselte Verbindung auf – auf dem Host musst du keinen Port öffnen.
+summary: Binde weitere Server über den CON10ER-Agenten an, mit Docker oder Podman. Er baut eine ausgehende, verschlüsselte Verbindung auf – auf dem Host musst du keinen Port öffnen.
 order: 20
-runtimes: [docker]
-related: [hosts/docker, hosts/labels, betrieb/update, zugriff/host-terminal]
-open_in: /hosts
-open_in_label: Hosts
-keywords: [agent, host hinzufügen, remote, registrieren, enrollment, token, fingerprint, mtls, con10er-agent]
+runtimes: [docker, podman]
+related: [hosts/docker, hosts/podman, hosts/docker-tcp, hosts/labels, betrieb/update, zugriff/host-terminal]
+open_in: /hosts/new
+open_in_label: Host hinzufügen
+keywords: [agent, host hinzufügen, remote, registrieren, enrollment, token, fingerprint, mtls, con10er-agent, verbindungsart, später verbinden]
 updated: 0.2.0
 questions: Wie binde ich meinen zweiten Server an? | Warum verbindet sich mein Agent nicht?
 ---
 
-Mit dem **Agenten** verwaltest du beliebig viele weitere Docker-Server. Der Agent ist ein kleiner Container auf dem jeweiligen Server. Er meldet sich bei CON10ER an und reicht nur erlaubte Docker-Befehle weiter.
+Mit dem **Agenten** verwaltest du beliebig viele weitere Server mit Docker oder Podman. Der Agent ist ein kleiner Container auf dem jeweiligen Server. Er meldet sich bei CON10ER an und reicht nur erlaubte Docker-Befehle weiter.
+
+Den Server, auf dem CON10ER selbst läuft, brauchst du nicht anzubinden: Er ist als Umgebung `local` schon da, siehe [Dieser Server](hb:hosts/docker).
 
 ![Der Agent verbindet sich von sich aus mit CON10ER. Auf dem Host wird kein Port geöffnet.](agent-de.svg)
 
 ## Host hinzufügen {#hinzufuegen}
 
-1. Öffne **Hosts** und klicke auf **Host hinzufügen**. [In CON10ER öffnen: Hosts](app:/hosts)
-2. Vergib einen Namen und klicke auf **Befehl erzeugen**.
-3. Kopiere den Befehl und führe ihn auf dem neuen Server aus.
-4. Warte kurz: Sobald der Agent verbunden ist, zeigt CON10ER „… ist verbunden“.
+1. Öffne **Hosts** und klicke auf **Host hinzufügen**. [In CON10ER öffnen: Host hinzufügen](app:/hosts/new)
+2. Wähle unter **1 · Verbindungsart** die Karte **Agent**. Sie ist als „Empfohlen“ markiert und schon ausgewählt.
+3. Wähle bei **Laufzeit auf dem Host**, ob dort **Docker** oder **Podman** läuft.
+4. Trage rechts unter **3 · Name und Labels** einen Namen ein, optional Standort und Labels.
+5. Klicke auf **Host hinzufügen**. CON10ER zeigt jetzt den Befehl für den Agenten.
+6. Kopiere den Befehl und führe ihn auf dem neuen Server aus.
+7. Warte kurz: Sobald der Agent verbunden ist, zeigt CON10ER „… ist verbunden“.
 
 Damit das klappt, muss der neue Server CON10ER unter der Adresse aus `CON10ER_PUBLIC_URL` erreichen, zum Beispiel `https://con10er.example.com`.
+
+Hast du gerade keinen Zugriff auf den Server, klicke auf **Später verbinden**. Der Host steht dann mit dem Status **Wartet** in der Liste. Mit **Registrieren** an seiner Karte holst du dir später einen neuen Befehl.
+
+> [!TIPP]
+> Für Podman-Hosts erzeugt CON10ER einen `podman run`-Befehl. Was du bei rootless Podman ändern musst, steht unter [Podman](hb:hosts/podman#agent).
 
 ## Der Name {#name}
 

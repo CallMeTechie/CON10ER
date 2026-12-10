@@ -9,7 +9,7 @@ updated: 0.2.0
 questions: How do I install CON10ER on my NAS? | Do I need a domain for CON10ER?
 ---
 
-The easiest way: CON10ER runs as a container on your server and manages the Docker on exactly that server through the **Docker socket**. You can connect more servers later with an agent.
+The easiest way: CON10ER runs as a container on your server and manages the Docker on exactly that server through the **Docker socket**. After the installation this server shows up by itself as the host `local` (“this server”); you don't need to add it. You connect more servers later under **Hosts → Add host**, see [Agent](hb:hosts/agent).
 
 ## What you need {#voraussetzungen}
 
