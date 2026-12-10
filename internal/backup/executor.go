@@ -10,11 +10,11 @@ package backup
 
 import (
 	"archive/tar"
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"path"
 	"strings"
 	"time"
@@ -65,10 +65,20 @@ type Mount struct {
 }
 
 // File is written into the helper container before it starts (e.g. a
-// stack's compose file that is backed up with the volumes).
+// stack's compose file that is backed up with the volumes, or a database
+// dump). The content is Data, or the local file Source when set (streamed,
+// so it may be large).
 type File struct {
-	Path string // absolute
-	Data []byte
+	Path   string // absolute
+	Data   []byte
+	Source string
+	// Mode defaults to 0600; UID and GID to 0 (root).
+	Mode     int64
+	UID, GID int
+	// ParentsFromDisk takes owner and mode of the parent directories from
+	// the same directories on the local disk (for a file that is restored
+	// to where it came from, e.g. the server's database).
+	ParentsFromDisk bool
 }
 
 // ContainerExecutor runs restic in a helper container. It implements
@@ -88,6 +98,11 @@ type ContainerExecutor struct {
 	Cache bool
 	// Grace is how long restic gets after SIGINT (default restic.CancelGrace).
 	Grace time.Duration
+	// Entrypoint replaces the image's entrypoint (restic), e.g. for df or
+	// sftp in the same image.
+	Entrypoint []string
+	// NetworkMode is the container's network ("" for the default bridge).
+	NetworkMode string
 }
 
 var _ restic.Executor = (*ContainerExecutor)(nil)
@@ -123,15 +138,15 @@ func EnsureCacheVolume(ctx context.Context, c *client.Client) error {
 	return err
 }
 
-func tarFiles(files []File) (io.Reader, error) {
-	var buf bytes.Buffer
-	tw := tar.NewWriter(&buf)
+// tarFiles writes files as a tar archive to w.
+func tarFiles(w io.Writer, files []File) error {
+	tw := tar.NewWriter(w)
 	dirs := map[string]bool{}
 	now := time.Now()
 	for _, f := range files {
 		p := path.Clean(f.Path)
 		if !strings.HasPrefix(p, "/") || p == "/" {
-			return nil, fmt.Errorf("invalid file path %q", f.Path)
+			return fmt.Errorf("invalid file path %q", f.Path)
 		}
 		var parents []string
 		for d := path.Dir(p); d != "/" && !dirs[d]; d = path.Dir(d) {
@@ -139,21 +154,55 @@ func tarFiles(files []File) (io.Reader, error) {
 			dirs[d] = true
 		}
 		for _, d := range parents {
-			if err := tw.WriteHeader(&tar.Header{Typeflag: tar.TypeDir, Name: strings.TrimPrefix(d, "/") + "/", Mode: 0o755, ModTime: now}); err != nil {
-				return nil, err
+			hdr := &tar.Header{Typeflag: tar.TypeDir, Name: strings.TrimPrefix(d, "/") + "/", Mode: 0o755, ModTime: now}
+			if f.ParentsFromDisk {
+				diskOwner(d, hdr)
+			}
+			if err := tw.WriteHeader(hdr); err != nil {
+				return err
 			}
 		}
-		if err := tw.WriteHeader(&tar.Header{Typeflag: tar.TypeReg, Name: strings.TrimPrefix(p, "/"), Mode: 0o600, Size: int64(len(f.Data)), ModTime: now}); err != nil {
-			return nil, err
+		mode := f.Mode
+		if mode == 0 {
+			mode = 0o600
 		}
-		if _, err := tw.Write(f.Data); err != nil {
-			return nil, err
+		hdr := &tar.Header{Typeflag: tar.TypeReg, Name: strings.TrimPrefix(p, "/"), Mode: mode, Size: int64(len(f.Data)), ModTime: now,
+			Uid: f.UID, Gid: f.GID}
+		if f.Source == "" {
+			if err := tw.WriteHeader(hdr); err != nil {
+				return err
+			}
+			if _, err := tw.Write(f.Data); err != nil {
+				return err
+			}
+			continue
+		}
+		if err := copyFileInto(tw, hdr, f.Source); err != nil {
+			return err
 		}
 	}
-	if err := tw.Close(); err != nil {
-		return nil, err
+	return tw.Close()
+}
+
+// copyFileInto adds the local file src to tw under hdr.
+func copyFileInto(tw *tar.Writer, hdr *tar.Header, src string) error {
+	fh, err := os.Open(src) //nolint:gosec // src is a file the server wrote itself
+	if err != nil {
+		return err
 	}
-	return &buf, nil
+	defer func() { _ = fh.Close() }()
+	st, err := fh.Stat()
+	if err != nil {
+		return err
+	}
+	hdr.Size, hdr.ModTime = st.Size(), st.ModTime()
+	if err := tw.WriteHeader(hdr); err != nil {
+		return err
+	}
+	if _, err := io.CopyN(tw, fh, st.Size()); err != nil {
+		return fmt.Errorf("copy %s: %w", src, err)
+	}
+	return nil
 }
 
 // Execute implements restic.Executor: it creates the helper container,
@@ -196,6 +245,7 @@ func (e *ContainerExecutor) Execute(ctx context.Context, cmd restic.Command) (in
 	created, err := e.Client.ContainerCreate(ctx, client.ContainerCreateOptions{
 		Config: &container.Config{
 			Image:        e.image(),
+			Entrypoint:   e.Entrypoint,
 			Cmd:          cmd.Args,
 			Env:          cmd.Env,
 			Labels:       labels,
@@ -208,6 +258,7 @@ func (e *ContainerExecutor) Execute(ctx context.Context, cmd restic.Command) (in
 			CapDrop:     []string{"ALL"},
 			CapAdd:      caps,
 			SecurityOpt: []string{"no-new-privileges"},
+			NetworkMode: container.NetworkMode(e.NetworkMode),
 		},
 	})
 	if err != nil {
@@ -217,14 +268,16 @@ func (e *ContainerExecutor) Execute(ctx context.Context, cmd restic.Command) (in
 	defer func() {
 		rctx, cancel := context.WithTimeout(bg, 30*time.Second)
 		defer cancel()
-		_, _ = e.Client.ContainerRemove(rctx, id, client.ContainerRemoveOptions{Force: true})
+		// RemoveVolumes drops anonymous volumes the image declares (e.g. the
+		// data volume of the postgres image used for pg_dump); named volumes stay.
+		_, _ = e.Client.ContainerRemove(rctx, id, client.ContainerRemoveOptions{Force: true, RemoveVolumes: true})
 	}()
 	if len(e.Files) > 0 {
-		content, err := tarFiles(e.Files)
+		pr, pw := io.Pipe()
+		go func() { _ = pw.CloseWithError(tarFiles(pw, e.Files)) }()
+		_, err := e.Client.CopyToContainer(ctx, id, client.CopyToContainerOptions{DestinationPath: "/", Content: pr})
+		_ = pr.CloseWithError(errors.New("copy aborted"))
 		if err != nil {
-			return -1, err
-		}
-		if _, err := e.Client.CopyToContainer(ctx, id, client.CopyToContainerOptions{DestinationPath: "/", Content: content}); err != nil {
 			return -1, fmt.Errorf("copy files into restic container: %w", err)
 		}
 	}

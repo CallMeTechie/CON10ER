@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"path"
 	"regexp"
 	"slices"
@@ -34,6 +35,10 @@ const (
 
 type backupTarget struct {
 	PolicyID string `json:"policyId"`
+	// Reason and UpdateTo describe automatic database backups (see
+	// BackupDatabase).
+	Reason   string `json:"reason,omitempty"`
+	UpdateTo string `json:"updateTo,omitempty"`
 }
 
 type checkTarget struct {
@@ -66,11 +71,19 @@ func (h *handlers) registerBackupJobKinds() {
 		perms:       staticPerms(auth.PermBackupRun),
 		targetSchema: objectSchema(map[string]any{
 			"policyId": map[string]any{"type": "string", "description": "Backup-Richtlinie (muss zur Umgebung gehören)"},
+			"reason":   map[string]any{"type": "string", "enum": []string{DatabaseBackupManual, DatabaseBackupUpdate}, "description": "Anlass (nur Datenbank)"},
+			"updateTo": map[string]any{"type": "string", "description": "Version, auf die aktualisiert wird (Anlass update)"},
 		}, "policyId"),
 		prepare: func(ctx context.Context, envID string, raw json.RawMessage) (json.RawMessage, string, error) {
 			var t backupTarget
 			if err := decodeTarget(raw, &t); err != nil {
 				return nil, "", err
+			}
+			if t.Reason != "" && t.Reason != DatabaseBackupManual && t.Reason != DatabaseBackupUpdate {
+				return nil, "", badRequest("reason: manual oder update")
+			}
+			if t.UpdateTo != "" && restic.ValidateTags([]string{backup.UpdateToTag(t.UpdateTo)}) != nil {
+				return nil, "", badRequest("updateTo: ungültige Version")
 			}
 			p, err := h.opts.Store.GetBackupPolicy(ctx, t.PolicyID)
 			if err != nil || p.EnvironmentID != envID {
@@ -167,6 +180,7 @@ func (h *handlers) registerBackupJobKinds() {
 		timeout:     12 * time.Hour,
 		maxAttempts: 1,
 	})
+	h.registerBackupUsageJob()
 }
 
 // objectSchema builds the JSON schema of a job target.
@@ -205,6 +219,8 @@ func resticJobError(err error, repo restic.Repository) error {
 		return jobs.Permanent(fmt.Errorf("repository nicht initialisiert: %s", msg))
 	case errors.Is(err, restic.ErrWrongPassword):
 		return jobs.Permanent(errors.New("falsches Repository-Passwort"))
+	case errors.Is(err, restic.ErrHostKeyChanged):
+		return jobs.Permanent(errors.New("der Host-Schlüssel des SFTP-Servers hat sich geändert – bitte unter Backups › Ziele prüfen"))
 	case errors.Is(err, restic.ErrNotFound), errors.Is(err, restic.ErrIncomplete), errors.Is(err, restic.ErrCheckFailed):
 		return jobs.Permanent(e)
 	case jobs.IsPermanent(err):
@@ -213,11 +229,16 @@ func resticJobError(err error, repo restic.Repository) error {
 	return e
 }
 
-// resolvedSources are the volumes and files a backup covers.
+// resolvedSources are the volumes, bind mounts and files a backup covers.
 type resolvedSources struct {
 	volumes []string
 	stacks  []string
 	files   []backup.File
+	binds   []resolvedBind
+}
+
+type resolvedBind struct {
+	stack, source, target string
 }
 
 func (h *handlers) resolveSources(ctx context.Context, host backup.Host, sources []policySource) (resolvedSources, error) {
@@ -258,6 +279,20 @@ func (h *handlers) resolveSources(ctx context.Context, host backup.Host, sources
 			}
 			out.stacks = append(out.stacks, st.Name)
 			out.files = append(out.files, backup.File{Path: backup.StackConfigPath(st.Name), Data: []byte(compose)})
+		case sourceBindMount:
+			st, err := h.opts.Store.GetStack(ctx, s.StackID)
+			if err != nil {
+				return out, jobs.Permanent(fmt.Errorf("stack %s nicht gefunden", s.StackID))
+			}
+			mounts, err := host.ProjectBindMounts(ctx, st.Name)
+			if err != nil {
+				return out, fmt.Errorf("bind-Mounts des Stacks %s: %s", st.Name, cleanDockerMessage(err))
+			}
+			i := slices.IndexFunc(mounts, func(m backup.BindMount) bool { return m.Source == s.Path })
+			if i < 0 || !bindSourceAllowed(s.Path) {
+				return out, jobs.Permanent(fmt.Errorf("%s ist kein Bind-Mount des Stacks %s mehr", s.Path, st.Name))
+			}
+			out.binds = append(out.binds, resolvedBind{stack: st.Name, source: s.Path, target: backup.BindPath(st.Name, s.Path, mounts[i].WorkingDir)})
 		}
 	}
 	return out, nil
@@ -275,6 +310,9 @@ type backupResult struct {
 	DurationSeconds     float64  `json:"durationSeconds"`
 	Forgotten           int      `json:"forgotten"`
 	Pruned              bool     `json:"pruned"`
+	// Skipped: a scheduled run whose host was offline.
+	Skipped bool   `json:"skipped,omitempty"`
+	Reason  string `json:"reason,omitempty"`
 }
 
 // progressLogger logs backup progress in steps of 10 %.
@@ -299,11 +337,13 @@ func (h *handlers) runBackupJob(ctx context.Context, run *jobs.Run) (res any, er
 	if err != nil {
 		return nil, jobs.Permanent(fmt.Errorf("backup-Richtlinie nicht gefunden: %w", err))
 	}
-	snapshotID := ""
+	snapshotID, status := "", "succeeded"
 	defer func() {
-		status, msg := "succeeded", ""
+		msg := ""
 		if err != nil {
 			status, msg = "failed", truncate(errMessage(err), 1000)
+		} else if status == "skipped" {
+			msg = "Host offline"
 		}
 		if rerr := h.opts.Store.RecordBackupPolicyRun(context.WithoutCancel(ctx), p.ID, time.Now().UTC(), status, msg, run.Job.ID, snapshotID); rerr != nil {
 			h.log.Warn("record backup run", "policy", p.ID, "error", rerr)
@@ -314,36 +354,68 @@ func (h *handlers) runBackupJob(ctx context.Context, run *jobs.Run) (res any, er
 		return nil, jobs.Permanent(fmt.Errorf("backup-Ziel nicht gefunden: %w", err))
 	}
 	sources, hooks, retention := decodePolicyParts(p)
-	c, _, err := h.engine(ctx, p.EnvironmentID)
+	c, env, err := h.engine(ctx, p.EnvironmentID)
 	if err != nil {
+		var he *httpError
+		if run.Job.ScheduleID != "" && errors.As(err, &he) && he.Code == "environment_unavailable" {
+			// A scheduled run on a host that is offline is skipped, not
+			// failed: the next run will catch up.
+			status = "skipped"
+			run.Logf("Host %s ist offline – Lauf übersprungen", env.Name)
+			return backupResult{Skipped: true}, nil
+		}
 		return nil, errors.New(errMessage(err))
 	}
-	host := h.backupHost(c)
-	src, err := h.resolveSources(ctx, host, sources)
-	if err != nil {
-		return nil, err
-	}
-	if len(src.volumes) == 0 && len(src.files) == 0 {
-		return nil, jobs.Permanent(errors.New("keine Daten zu sichern (die Quellen enthalten keine Volumes)"))
-	}
-	mounts := make([]backup.Mount, 0, len(src.volumes))
-	paths := make([]string, 0, len(src.volumes)+len(src.files))
-	tags := []string{backup.TagCon10er, backup.PolicyTag(p.ID), backup.EnvTag(p.EnvironmentID)}
-	for _, v := range src.volumes {
-		mounts = append(mounts, backup.Mount{Volume: true, Source: v, Target: backup.VolumePath(v), ReadOnly: true})
-		paths = append(paths, backup.VolumePath(v))
-		tags = append(tags, backup.VolumeTag(v))
-	}
-	for i, f := range src.files {
-		paths = append(paths, path.Dir(f.Path))
-		tags = append(tags, backup.StackTag(src.stacks[i]))
+	var (
+		mounts []backup.Mount
+		files  []backup.File
+		paths  []string
+		tags   = []string{backup.TagCon10er, backup.PolicyTag(p.ID), backup.EnvTag(p.EnvironmentID)}
+		result backupResult
+	)
+	if isDatabasePolicy(sources) {
+		f, dbTags, err := h.dbBackupParts(ctx, run, c, env, t)
+		if err != nil {
+			return nil, err
+		}
+		defer func() { _ = os.Remove(f.Source) }()
+		f.ParentsFromDisk = true
+		files, paths, tags = []backup.File{f}, []string{f.Path}, append(tags, dbTags...)
+		result.Reason = backup.ParseTags(dbTags).Reason
+	} else {
+		host := h.backupHost(c)
+		src, err := h.resolveSources(ctx, host, sources)
+		if err != nil {
+			return nil, err
+		}
+		if len(src.volumes) == 0 && len(src.files) == 0 && len(src.binds) == 0 {
+			return nil, jobs.Permanent(errors.New("keine Daten zu sichern (die Quellen enthalten keine Volumes)"))
+		}
+		for _, v := range src.volumes {
+			mounts = append(mounts, backup.Mount{Volume: true, Source: v, Target: backup.VolumePath(v), ReadOnly: true})
+			paths = append(paths, backup.VolumePath(v))
+			tags = append(tags, backup.VolumeTag(v))
+		}
+		for _, b := range src.binds {
+			mounts = append(mounts, backup.Mount{Source: b.source, Target: b.target, ReadOnly: true})
+			paths = append(paths, b.target)
+			if tag := backup.BindTag(b.stack); !slices.Contains(tags, tag) {
+				tags = append(tags, tag)
+			}
+		}
+		for i, f := range src.files {
+			paths = append(paths, path.Dir(f.Path))
+			tags = append(tags, backup.StackTag(src.stacks[i]))
+		}
+		files = src.files
+		result.Volumes, result.Stacks = src.volumes, src.stacks
 	}
 	tags = append(tags, p.Tags...)
-	rr, err := h.resticOn(ctx, p.EnvironmentID, r, mounts, src.files, backup.ReadCaps)
+	rr, err := h.resticOn(ctx, p.EnvironmentID, r, mounts, files, backup.ReadCaps)
 	if err != nil {
 		return nil, errors.New(errMessage(err))
 	}
-	run.Redact(rr.repo.Password, rr.repo.SecretAccessKey, rr.repo.AccountKey, rr.repo.RESTPassword)
+	run.Redact(rr.repo.Secrets()...)
 	run.Logf("Sichere %s nach %s (%s) auf %s", strings.Join(paths, ", "), r.Name, rr.repo.URL(), rr.env.Name)
 
 	hookList := make([]restic.Hook, 0, len(hooks))
@@ -365,11 +437,14 @@ func (h *handlers) runBackupJob(ctx context.Context, run *jobs.Run) (res any, er
 			run.Logf("Snapshot %s wurde trotz Fehler angelegt", shortSnap(snapshotID))
 			_, _ = h.refreshSnapshots(context.WithoutCancel(ctx), rr, r.ID)
 		}
+		if rr.repo.Kind == restic.KindSFTP && errors.Is(err, restic.ErrHostKeyChanged) {
+			h.noteHostKeyChange(ctx, r, rr.repo, p.EnvironmentID)
+			return nil, jobs.Permanent(errors.New("der Host-Schlüssel des SFTP-Servers hat sich geändert – bitte unter Backups › Ziele prüfen"))
+		}
 		return nil, resticJobError(err, rr.repo)
 	}
-	result := backupResult{SnapshotID: sum.SnapshotID, Volumes: src.volumes, Stacks: src.stacks, FilesNew: sum.FilesNew,
-		FilesChanged: sum.FilesChanged, FilesUnmodified: sum.FilesUnmodified, DataAdded: sum.DataAdded,
-		TotalBytesProcessed: sum.TotalBytesProcessed, DurationSeconds: sum.TotalDuration}
+	result.SnapshotID, result.FilesNew, result.FilesChanged, result.FilesUnmodified = sum.SnapshotID, sum.FilesNew, sum.FilesChanged, sum.FilesUnmodified
+	result.DataAdded, result.TotalBytesProcessed, result.DurationSeconds = sum.DataAdded, sum.TotalBytesProcessed, sum.TotalDuration
 	run.Logf("Snapshot %s: %d neue, %d geänderte, %d unveränderte Dateien, %d Bytes hinzugefügt", shortSnap(sum.SnapshotID), sum.FilesNew,
 		sum.FilesChanged, sum.FilesUnmodified, sum.DataAdded)
 	if retention != nil {
@@ -391,6 +466,7 @@ func (h *handlers) runBackupJob(ctx context.Context, run *jobs.Run) (res any, er
 	if _, err := h.refreshSnapshots(ctx, rr, r.ID); err != nil {
 		run.Logf("Snapshot-Liste konnte nicht aktualisiert werden: %s", rr.repo.Redactor().Redact(err.Error()))
 	}
+	h.enqueueUsageRefresh(context.WithoutCancel(ctx), r.ID, p.EnvironmentID)
 	return result, nil
 }
 
@@ -414,7 +490,7 @@ func (h *handlers) runBackupCheckJob(ctx context.Context, run *jobs.Run) (any, e
 	if err != nil {
 		return nil, errors.New(errMessage(err))
 	}
-	run.Redact(rr.repo.Password, rr.repo.SecretAccessKey, rr.repo.AccountKey, rr.repo.RESTPassword)
+	run.Redact(rr.repo.Secrets()...)
 	run.Logf("Prüfe %s (%s)%s", r.Name, rr.repo.URL(), map[bool]string{true: ", lese " + t.ReadDataSubset + " der Daten", false: ""}[t.ReadDataSubset != ""])
 	res, err := rr.runner.Check(ctx, rr.repo, t.ReadDataSubset)
 	for _, e := range res.Errors {
@@ -443,7 +519,7 @@ func (h *handlers) runBackupPruneJob(ctx context.Context, run *jobs.Run) (any, e
 	if err != nil {
 		return nil, errors.New(errMessage(err))
 	}
-	run.Redact(rr.repo.Password, rr.repo.SecretAccessKey, rr.repo.AccountKey, rr.repo.RESTPassword)
+	run.Redact(rr.repo.Secrets()...)
 	result := map[string]any{"forgotten": 0}
 	if t.PolicyID != "" {
 		p, err := h.opts.Store.GetBackupPolicy(ctx, t.PolicyID)
@@ -476,6 +552,7 @@ func (h *handlers) runBackupPruneJob(ctx context.Context, run *jobs.Run) (any, e
 	if list, err := h.refreshSnapshots(ctx, rr, r.ID); err == nil {
 		result["snapshots"] = len(list)
 	}
+	h.enqueueUsageRefresh(context.WithoutCancel(ctx), r.ID, run.Job.EnvironmentID)
 	return result, nil
 }
 
@@ -571,7 +648,7 @@ func (h *handlers) runRestoreJob(ctx context.Context, run *jobs.Run) (any, error
 	if err != nil {
 		return nil, errors.New(errMessage(err))
 	}
-	run.Redact(rr.repo.Password, rr.repo.SecretAccessKey, rr.repo.AccountKey, rr.repo.RESTPassword)
+	run.Redact(rr.repo.Secrets()...)
 	var hooks []restic.Hook
 	if t.InPlace && t.StopContainers {
 		names, err := host.ContainersUsing(ctx, t.TargetVolume)

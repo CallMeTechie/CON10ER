@@ -29,10 +29,36 @@ type BackupRepository struct {
 	CreatedAt            time.Time
 	UpdatedBy            string
 	UpdatedAt            time.Time
+
+	// HostKeySeen is a host key an SFTP server presented that differs from
+	// the pinned one, HostKeyChangedAt when that was noticed.
+	HostKeySeen      string
+	HostKeyChangedAt *time.Time
+	// Usage is the cached storage usage of the target.
+	Usage BackupUsage
+}
+
+// BackupUsage is the storage usage of a target as last measured. Nil
+// fields are unknown (e.g. S3 reports no total).
+type BackupUsage struct {
+	Used        *int64
+	Total       *int64
+	Free        *int64
+	RepoSize    *int64
+	RefreshedAt *time.Time
+	Error       string
 }
 
 const backupRepoColumns = `id, name, kind, config, secrets, password, secret_fields, environment_id, restic_id, initialized_at,
-	last_check_at, last_check_status, last_check_error, snapshots_refreshed_at, created_by, created_at, updated_by, updated_at`
+	last_check_at, last_check_status, last_check_error, snapshots_refreshed_at, created_by, created_at, updated_by, updated_at,
+	host_key_seen, host_key_changed_at, usage_used, usage_total, usage_free, usage_repo_size, usage_refreshed_at, usage_error`
+
+func intPtr(v sql.NullInt64) *int64 {
+	if !v.Valid {
+		return nil
+	}
+	return &v.Int64
+}
 
 func scanBackupRepo(row interface{ Scan(...any) error }) (BackupRepository, error) {
 	var (
@@ -41,9 +67,12 @@ func scanBackupRepo(row interface{ Scan(...any) error }) (BackupRepository, erro
 		env                     sql.NullString
 		initAt, checkAt, snapAt sql.NullInt64
 		created, updated        int64
+		keyAt, used, total      sql.NullInt64
+		free, repoSize, usageAt sql.NullInt64
 	)
 	err := row.Scan(&r.ID, &r.Name, &r.Kind, &r.Config, &r.Secrets, &r.Password, &fields, &env, &r.ResticID, &initAt, &checkAt,
-		&r.LastCheckStatus, &r.LastCheckError, &snapAt, &r.CreatedBy, &created, &r.UpdatedBy, &updated)
+		&r.LastCheckStatus, &r.LastCheckError, &snapAt, &r.CreatedBy, &created, &r.UpdatedBy, &updated,
+		&r.HostKeySeen, &keyAt, &used, &total, &free, &repoSize, &usageAt, &r.Usage.Error)
 	if errors.Is(err, sql.ErrNoRows) {
 		return r, ErrNotFound
 	}
@@ -54,16 +83,21 @@ func scanBackupRepo(row interface{ Scan(...any) error }) (BackupRepository, erro
 	r.EnvironmentID = env.String
 	r.InitializedAt, r.LastCheckAt, r.SnapshotsRefreshedAt = fromNullMicros(initAt), fromNullMicros(checkAt), fromNullMicros(snapAt)
 	r.CreatedAt, r.UpdatedAt = fromMicros(created), fromMicros(updated)
+	r.HostKeyChangedAt = fromNullMicros(keyAt)
+	r.Usage.Used, r.Usage.Total, r.Usage.Free, r.Usage.RepoSize = intPtr(used), intPtr(total), intPtr(free), intPtr(repoSize)
+	r.Usage.RefreshedAt = fromNullMicros(usageAt)
 	return r, nil
 }
 
 // CreateBackupRepository inserts a repository.
 func (d *DB) CreateBackupRepository(ctx context.Context, r BackupRepository) error {
+	u := r.Usage
 	_, err := d.ExecContext(ctx, d.q(`INSERT INTO backup_repositories (`+backupRepoColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 		r.ID, r.Name, r.Kind, r.Config, r.Secrets, r.Password, jsonList(r.SecretFields), nullString(r.EnvironmentID), r.ResticID,
 		nullMicros(r.InitializedAt), nullMicros(r.LastCheckAt), r.LastCheckStatus, r.LastCheckError, nullMicros(r.SnapshotsRefreshedAt),
-		r.CreatedBy, micros(r.CreatedAt), r.UpdatedBy, micros(r.UpdatedAt))
+		r.CreatedBy, micros(r.CreatedAt), r.UpdatedBy, micros(r.UpdatedAt), r.HostKeySeen, nullMicros(r.HostKeyChangedAt),
+		nullInt(u.Used), nullInt(u.Total), nullInt(u.Free), nullInt(u.RepoSize), nullMicros(u.RefreshedAt), u.Error)
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -93,11 +127,13 @@ func (d *DB) ListBackupRepositories(ctx context.Context) ([]BackupRepository, er
 	return out, rows.Err()
 }
 
-// UpdateBackupRepository replaces name, configuration, secrets and host.
+// UpdateBackupRepository replaces name, configuration, secrets, host and
+// the host key state.
 func (d *DB) UpdateBackupRepository(ctx context.Context, r BackupRepository) error {
 	res, err := d.ExecContext(ctx, d.q(`UPDATE backup_repositories SET name = ?, config = ?, secrets = ?, password = ?,
-		secret_fields = ?, environment_id = ?, updated_by = ?, updated_at = ? WHERE id = ?`),
-		r.Name, r.Config, r.Secrets, r.Password, jsonList(r.SecretFields), nullString(r.EnvironmentID), r.UpdatedBy, micros(r.UpdatedAt), r.ID)
+		secret_fields = ?, environment_id = ?, updated_by = ?, updated_at = ?, host_key_seen = ?, host_key_changed_at = ? WHERE id = ?`),
+		r.Name, r.Config, r.Secrets, r.Password, jsonList(r.SecretFields), nullString(r.EnvironmentID), r.UpdatedBy, micros(r.UpdatedAt),
+		r.HostKeySeen, nullMicros(r.HostKeyChangedAt), r.ID)
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -118,6 +154,35 @@ func (d *DB) MarkBackupRepositoryInitialized(ctx context.Context, id, resticID s
 func (d *DB) RecordBackupRepositoryCheck(ctx context.Context, id string, at time.Time, status, errMsg string) error {
 	_, err := d.ExecContext(ctx, d.q(`UPDATE backup_repositories SET last_check_at = ?, last_check_status = ?, last_check_error = ? WHERE id = ?`),
 		micros(at), status, errMsg, id)
+	return err
+}
+
+// RecordBackupHostKeyChange remembers a host key that differs from the
+// pinned one ("" clears the state).
+func (d *DB) RecordBackupHostKeyChange(ctx context.Context, id, seen string, at time.Time) error {
+	var when sql.NullInt64
+	if seen != "" {
+		when = sql.NullInt64{Int64: micros(at), Valid: true}
+	}
+	_, err := d.ExecContext(ctx, d.q(`UPDATE backup_repositories SET host_key_seen = ?, host_key_changed_at = ? WHERE id = ?`), seen, when, id)
+	return err
+}
+
+// RecordBackupUsage stores a usage measurement. On error only the error and
+// time are updated; the last values are kept.
+func (d *DB) RecordBackupUsage(ctx context.Context, id string, u BackupUsage) error {
+	at := time.Now()
+	if u.RefreshedAt != nil {
+		at = *u.RefreshedAt
+	}
+	if u.Error != "" {
+		_, err := d.ExecContext(ctx, d.q(`UPDATE backup_repositories SET usage_error = ?, usage_refreshed_at = ? WHERE id = ?`),
+			u.Error, micros(at), id)
+		return err
+	}
+	_, err := d.ExecContext(ctx, d.q(`UPDATE backup_repositories SET usage_used = ?, usage_total = ?, usage_free = ?, usage_repo_size = ?,
+		usage_refreshed_at = ?, usage_error = '' WHERE id = ?`),
+		nullInt(u.Used), nullInt(u.Total), nullInt(u.Free), nullInt(u.RepoSize), micros(at), id)
 	return err
 }
 

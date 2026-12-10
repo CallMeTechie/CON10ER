@@ -23,6 +23,7 @@
 		type BackupPolicyRequest,
 		type BackupRepository,
 		type BackupRetention,
+		type BackupBindMount,
 		type BackupSource
 	} from '#lib/backups.ts';
 	import { getLocale, m } from '#lib/i18n.ts';
@@ -33,7 +34,8 @@
 		policy,
 		environments,
 		repositories,
-		onsaved
+		onsaved,
+		ondelete
 	}: {
 		open?: boolean;
 		/** Policy to edit; undefined to create one. */
@@ -42,6 +44,8 @@
 		environments: Environment[];
 		repositories: BackupRepository[];
 		onsaved: (p: BackupPolicy) => void;
+		/** Offered when editing: closes the dialog and asks for confirmation. */
+		ondelete?: (p: BackupPolicy) => void;
 	} = $props();
 
 	interface HookRow {
@@ -58,6 +62,10 @@
 	let repositoryId = $state('');
 	let volumes = $state<string[]>([]);
 	let stackIds = $state<string[]>([]);
+	/** Selected bind mounts as "<stackId>|<host path>". */
+	let binds = $state<string[]>([]);
+	let database = $state(false);
+	let beforeUpdate = $state(true);
 	let hooks = $state<HookRow[]>([]);
 	let tags = $state('');
 	let excludes = $state('');
@@ -72,6 +80,7 @@
 	let hostVolumes = $state<VolumeSummary[] | undefined>();
 	let hostStacks = $state<StackSummary[]>([]);
 	let hostContainers = $state<ContainerSummary[]>([]);
+	let hostBinds = $state<{ stack: StackSummary; mount: BackupBindMount }[]>([]);
 	let hostFailure = $state('');
 
 	const editing = $derived(!!policy);
@@ -115,6 +124,13 @@
 		repositoryId = p?.repositoryId ?? '';
 		volumes = p?.sources.filter((s) => s.type === 'volume').map((s) => s.name ?? '') ?? [];
 		stackIds = p?.sources.filter((s) => s.type === 'stack').map((s) => s.stackId ?? '') ?? [];
+		binds =
+			p?.sources
+				.filter((s) => s.type === 'bindMount')
+				.map((s) => `${s.stackId ?? ''}|${s.path ?? ''}`) ?? [];
+		const db = p?.sources.find((s) => s.type === 'database');
+		database = !!db;
+		beforeUpdate = db ? !!db.beforeUpdate : true;
 		hooks =
 			p?.hooks.map((h) => ({
 				key: nextKey++,
@@ -147,6 +163,7 @@
 
 	async function loadHost(envId: string) {
 		hostVolumes = undefined;
+		hostBinds = [];
 		hostFailure = '';
 		try {
 			const [v, s, c] = await Promise.all([
@@ -171,6 +188,19 @@
 				.sort((a, b) => a.name.localeCompare(b.name));
 			hostStacks = s.filter((x) => x.managed && x.id);
 			hostContainers = c;
+			const lists = await Promise.all(
+				hostStacks.map((st) =>
+					call(
+						api.GET('/backup-bind-mounts', {
+							params: { query: { environmentId: envId, stackId: st.id! } }
+						})
+					)
+						.then((list) => list.map((mount) => ({ stack: st, mount })))
+						.catch(() => [])
+				)
+			);
+			if (envId !== environmentId) return;
+			hostBinds = lists.flat();
 		} catch (err) {
 			if (envId !== environmentId) return;
 			hostVolumes = [];
@@ -227,7 +257,8 @@
 		if (!name.trim()) e.name = m.backup_field_required();
 		if (!environmentId) e.env = m.backup_field_required();
 		if (!repositoryId) e.repo = m.backup_field_required();
-		if (!volumes.length && !stackIds.length) e.sources = m.backup_sources_required();
+		if (!database && !volumes.length && !stackIds.length && !binds.length)
+			e.sources = m.backup_sources_required();
 		if (retention.keepWithin?.trim() && !/^(\d+[yMdh])+$/.test(retention.keepWithin.trim()))
 			e.keepWithin = m.backup_keep_within_invalid();
 		hooks.forEach((h, i) => {
@@ -244,16 +275,22 @@
 		if (Object.values(errors).some(Boolean)) return;
 		busy = true;
 		failure = '';
-		const sources: BackupSource[] = [
-			...volumes.map((v) => ({ type: 'volume' as const, name: v })),
-			...stackIds.map((id) => ({ type: 'stack' as const, stackId: id }))
-		];
+		const sources: BackupSource[] = database
+			? [{ type: 'database', beforeUpdate }]
+			: [
+					...volumes.map((v) => ({ type: 'volume' as const, name: v })),
+					...stackIds.map((id) => ({ type: 'stack' as const, stackId: id })),
+					...binds.map((b) => {
+						const [stackId, ...rest] = b.split('|');
+						return { type: 'bindMount' as const, stackId, path: rest.join('|') };
+					})
+				];
 		const body: BackupPolicyRequest = {
 			name: name.trim(),
 			environmentId,
 			repositoryId,
 			sources,
-			hooks: hooks.map((h) => ({
+			hooks: (database ? [] : hooks).map((h) => ({
 				when: h.when,
 				kind: h.kind,
 				container: h.container.trim(),
@@ -265,10 +302,12 @@
 				.split(/[,\s]+/)
 				.map((t) => t.trim())
 				.filter(Boolean),
-			excludes: excludes
-				.split('\n')
-				.map((x) => x.trim())
-				.filter(Boolean),
+			excludes: database
+				? []
+				: excludes
+						.split('\n')
+						.map((x) => x.trim())
+						.filter(Boolean),
 			retention: retentionValue,
 			prune: retentionValue ? prune : false
 		};
@@ -363,7 +402,35 @@
 				<legend class="text-sm font-semibold">{m.backup_sources()}</legend>
 				<p id="{formId}-src-hint" class="text-xs text-ink-faint">{m.backup_sources_hint()}</p>
 				{#if hostFailure}<Notice kind="error">{hostFailure}</Notice>{/if}
-				{#if !hostVolumes}
+				<div class="flex flex-col gap-1.5 rounded-lg border border-line p-3">
+					<label class="flex items-start gap-2 text-sm">
+						<input
+							type="checkbox"
+							class="mt-0.5 size-4 accent-brand-blue"
+							bind:checked={database}
+						/>
+						<span class="flex flex-col gap-0.5">
+							<span class="font-semibold">
+								{m.bkp2_source_database()}
+								<span
+									class="ml-1 rounded-full bg-brand-anthracite px-2 py-0.5 text-[10px] font-bold tracking-[.04em] text-white uppercase"
+								>
+									{m.bkp2_builtin()}
+								</span>
+							</span>
+							<span class="text-xs text-ink-muted">{m.bkp2_source_database_hint()}</span>
+						</span>
+					</label>
+					{#if database}
+						<label class="ml-6 flex items-center gap-2 text-sm">
+							<input type="checkbox" class="size-4 accent-brand-blue" bind:checked={beforeUpdate} />
+							{m.bkp2_source_before_update()}
+						</label>
+					{/if}
+				</div>
+				{#if database}
+					<!-- The database is the only source of its policy. -->
+				{:else if !hostVolumes}
 					<Spinner label={m.common_loading()} />
 				{:else}
 					<div class="grid gap-4 md:grid-cols-2">
@@ -423,15 +490,43 @@
 									<span class="text-sm text-ink-muted">{m.backup_sources_no_stacks()}</span>
 								{/each}
 							</div>
-							<p class="text-xs text-ink-faint">{m.backup_sources_stack_hint()}</p>
+							<p class="text-xs text-ink-faint">{m.bkp2_sources_stack_hint()}</p>
 						</div>
+					</div>
+					<div class="flex flex-col gap-1">
+						<span class="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+							{m.bkp2_sources_binds()}
+						</span>
+						<div
+							class="flex max-h-48 flex-col gap-1 overflow-y-auto rounded-lg border border-line p-2"
+						>
+							{#each hostBinds as b (b.stack.id + b.mount.source)}
+								{@const key = `${b.stack.id}|${b.mount.source}`}
+								<label class="flex items-center gap-2 text-sm">
+									<input
+										type="checkbox"
+										class="size-4 accent-brand-blue"
+										checked={binds.includes(key)}
+										onchange={(e) => (binds = toggle(binds, key, e.currentTarget.checked))}
+									/>
+									<span class="truncate" title={b.mount.source}>
+										{b.stack.name} ·
+										<span class="font-mono text-[13px]">{b.mount.label}</span>
+										<span class="text-xs text-ink-muted">→ {b.mount.destination}</span>
+									</span>
+								</label>
+							{:else}
+								<span class="text-sm text-ink-muted">{m.bkp2_sources_no_binds()}</span>
+							{/each}
+						</div>
+						<p class="text-xs text-ink-faint">{m.bkp2_sources_binds_hint()}</p>
 					</div>
 				{/if}
 				{#if errors.sources}<p class="text-xs font-medium text-danger-ink">{errors.sources}</p>{/if}
 			</fieldset>
 
 			<!-- Hooks -->
-			<fieldset class="flex flex-col gap-2">
+			<fieldset class="flex flex-col gap-2" hidden={database}>
 				<legend class="text-sm font-semibold">{m.backup_hooks()}</legend>
 				<p class="text-xs text-ink-faint">{m.backup_hooks_hint()}</p>
 				<datalist id="{formId}-containers">
@@ -612,6 +707,18 @@
 		</fieldset>
 	</form>
 	{#snippet footer()}
+		{#if policy && ondelete}
+			<button
+				type="button"
+				class="btn btn-ghost mr-auto text-danger-ink"
+				onclick={() => {
+					open = false;
+					ondelete(policy);
+				}}
+			>
+				{m.common_delete()}
+			</button>
+		{/if}
 		<button type="button" class="btn btn-ghost" onclick={() => (open = false)}>
 			{m.common_cancel()}
 		</button>

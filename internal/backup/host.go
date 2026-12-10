@@ -2,6 +2,7 @@ package backup
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"strings"
 
@@ -25,7 +26,27 @@ type Host interface {
 	// ContainersUsing returns the names of the running containers that
 	// mount a volume (CON10ER's helper containers left out).
 	ContainersUsing(ctx context.Context, volume string) ([]string, error)
+	// ProjectBindMounts returns the bind mounts of the containers of a
+	// compose project.
+	ProjectBindMounts(ctx context.Context, project string) ([]BindMount, error)
 }
+
+// BindMount is a host directory or file a compose project's containers
+// mount.
+type BindMount struct {
+	Source      string
+	Destination string
+	// WorkingDir is the project's directory on the host (from the compose
+	// labels), "" if unknown.
+	WorkingDir string
+	Services   []string
+}
+
+// Compose labels on containers.
+const (
+	ComposeServiceLabel    = "com.docker.compose.service"
+	ComposeWorkingDirLabel = "com.docker.compose.project.working_dir"
+)
 
 // ComposeProjectLabel is the label Docker Compose puts on project objects.
 const ComposeProjectLabel = "com.docker.compose.project"
@@ -93,5 +114,37 @@ func (d DockerHost) ContainersUsing(ctx context.Context, volume string) ([]strin
 		out = append(out, name)
 	}
 	sort.Strings(out)
+	return out, nil
+}
+
+// ProjectBindMounts implements Host.
+func (d DockerHost) ProjectBindMounts(ctx context.Context, project string) ([]BindMount, error) {
+	res, err := d.Client.ContainerList(ctx, client.ContainerListOptions{All: true,
+		Filters: client.Filters{}.Add("label", ComposeProjectLabel+"="+project)})
+	if err != nil {
+		return nil, err
+	}
+	bySource := map[string]*BindMount{}
+	for _, c := range res.Items {
+		for _, m := range c.Mounts {
+			if m.Type != "bind" || m.Source == "" {
+				continue
+			}
+			b := bySource[m.Source]
+			if b == nil {
+				b = &BindMount{Source: m.Source, Destination: m.Destination, WorkingDir: c.Labels[ComposeWorkingDirLabel]}
+				bySource[m.Source] = b
+			}
+			if svc := c.Labels[ComposeServiceLabel]; svc != "" && !slices.Contains(b.Services, svc) {
+				b.Services = append(b.Services, svc)
+			}
+		}
+	}
+	out := make([]BindMount, 0, len(bySource))
+	for _, b := range bySource {
+		sort.Strings(b.Services)
+		out = append(out, *b)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Source < out[j].Source })
 	return out, nil
 }

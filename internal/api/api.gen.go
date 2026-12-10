@@ -301,6 +301,102 @@ func (e AuthSource) Valid() bool {
 	}
 }
 
+// Defines values for BackupDatabaseInfoDriver.
+const (
+	BackupDatabaseInfoDriverPostgres BackupDatabaseInfoDriver = "postgres"
+	BackupDatabaseInfoDriverSqlite   BackupDatabaseInfoDriver = "sqlite"
+)
+
+// Valid indicates whether the value is a known member of the BackupDatabaseInfoDriver enum.
+func (e BackupDatabaseInfoDriver) Valid() bool {
+	switch e {
+	case BackupDatabaseInfoDriverPostgres:
+		return true
+	case BackupDatabaseInfoDriverSqlite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BackupDatabaseInfoMethod.
+const (
+	BackupDatabaseInfoMethodOnlineBackup BackupDatabaseInfoMethod = "online-backup"
+	BackupDatabaseInfoMethodPgDump       BackupDatabaseInfoMethod = "pg_dump"
+)
+
+// Valid indicates whether the value is a known member of the BackupDatabaseInfoMethod enum.
+func (e BackupDatabaseInfoMethod) Valid() bool {
+	switch e {
+	case BackupDatabaseInfoMethodOnlineBackup:
+		return true
+	case BackupDatabaseInfoMethodPgDump:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BackupDatabaseRestoreDetected.
+const (
+	BackupDatabaseRestoreDetectedBinary    BackupDatabaseRestoreDetected = "binary"
+	BackupDatabaseRestoreDetectedContainer BackupDatabaseRestoreDetected = "container"
+	BackupDatabaseRestoreDetectedSystemd   BackupDatabaseRestoreDetected = "systemd"
+)
+
+// Valid indicates whether the value is a known member of the BackupDatabaseRestoreDetected enum.
+func (e BackupDatabaseRestoreDetected) Valid() bool {
+	switch e {
+	case BackupDatabaseRestoreDetectedBinary:
+		return true
+	case BackupDatabaseRestoreDetectedContainer:
+		return true
+	case BackupDatabaseRestoreDetectedSystemd:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BackupDatabaseRestoreDriver.
+const (
+	BackupDatabaseRestoreDriverPostgres BackupDatabaseRestoreDriver = "postgres"
+	BackupDatabaseRestoreDriverSqlite   BackupDatabaseRestoreDriver = "sqlite"
+)
+
+// Valid indicates whether the value is a known member of the BackupDatabaseRestoreDriver enum.
+func (e BackupDatabaseRestoreDriver) Valid() bool {
+	switch e {
+	case BackupDatabaseRestoreDriverPostgres:
+		return true
+	case BackupDatabaseRestoreDriverSqlite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BackupDatabaseRestoreVariantType.
+const (
+	BackupDatabaseRestoreVariantTypeBinary    BackupDatabaseRestoreVariantType = "binary"
+	BackupDatabaseRestoreVariantTypeContainer BackupDatabaseRestoreVariantType = "container"
+	BackupDatabaseRestoreVariantTypeSystemd   BackupDatabaseRestoreVariantType = "systemd"
+)
+
+// Valid indicates whether the value is a known member of the BackupDatabaseRestoreVariantType enum.
+func (e BackupDatabaseRestoreVariantType) Valid() bool {
+	switch e {
+	case BackupDatabaseRestoreVariantTypeBinary:
+		return true
+	case BackupDatabaseRestoreVariantTypeContainer:
+		return true
+	case BackupDatabaseRestoreVariantTypeSystemd:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BackupHookKind.
 const (
 	BackupHookKindExec  BackupHookKind = "exec"
@@ -343,6 +439,7 @@ func (e BackupHookWhen) Valid() bool {
 // Defines values for BackupPolicyLastStatus.
 const (
 	BackupPolicyLastStatusFailed    BackupPolicyLastStatus = "failed"
+	BackupPolicyLastStatusSkipped   BackupPolicyLastStatus = "skipped"
 	BackupPolicyLastStatusSucceeded BackupPolicyLastStatus = "succeeded"
 )
 
@@ -350,6 +447,8 @@ const (
 func (e BackupPolicyLastStatus) Valid() bool {
 	switch e {
 	case BackupPolicyLastStatusFailed:
+		return true
+	case BackupPolicyLastStatusSkipped:
 		return true
 	case BackupPolicyLastStatusSucceeded:
 		return true
@@ -382,6 +481,7 @@ const (
 	BackupRepositoryKindLocal BackupRepositoryKind = "local"
 	BackupRepositoryKindRest  BackupRepositoryKind = "rest"
 	BackupRepositoryKindS3    BackupRepositoryKind = "s3"
+	BackupRepositoryKindSftp  BackupRepositoryKind = "sftp"
 )
 
 // Valid indicates whether the value is a known member of the BackupRepositoryKind enum.
@@ -395,6 +495,47 @@ func (e BackupRepositoryKind) Valid() bool {
 		return true
 	case BackupRepositoryKindS3:
 		return true
+	case BackupRepositoryKindSftp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BackupSnapshotDatabase.
+const (
+	BackupSnapshotDatabasePostgres BackupSnapshotDatabase = "postgres"
+	BackupSnapshotDatabaseSqlite   BackupSnapshotDatabase = "sqlite"
+)
+
+// Valid indicates whether the value is a known member of the BackupSnapshotDatabase enum.
+func (e BackupSnapshotDatabase) Valid() bool {
+	switch e {
+	case BackupSnapshotDatabasePostgres:
+		return true
+	case BackupSnapshotDatabaseSqlite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BackupSnapshotReason.
+const (
+	BackupSnapshotReasonManual   BackupSnapshotReason = "manual"
+	BackupSnapshotReasonSchedule BackupSnapshotReason = "schedule"
+	BackupSnapshotReasonUpdate   BackupSnapshotReason = "update"
+)
+
+// Valid indicates whether the value is a known member of the BackupSnapshotReason enum.
+func (e BackupSnapshotReason) Valid() bool {
+	switch e {
+	case BackupSnapshotReasonManual:
+		return true
+	case BackupSnapshotReasonSchedule:
+		return true
+	case BackupSnapshotReasonUpdate:
+		return true
 	default:
 		return false
 	}
@@ -402,13 +543,19 @@ func (e BackupRepositoryKind) Valid() bool {
 
 // Defines values for BackupSourceType.
 const (
-	BackupSourceTypeStack  BackupSourceType = "stack"
-	BackupSourceTypeVolume BackupSourceType = "volume"
+	BackupSourceTypeBindMount BackupSourceType = "bindMount"
+	BackupSourceTypeDatabase  BackupSourceType = "database"
+	BackupSourceTypeStack     BackupSourceType = "stack"
+	BackupSourceTypeVolume    BackupSourceType = "volume"
 )
 
 // Valid indicates whether the value is a known member of the BackupSourceType enum.
 func (e BackupSourceType) Valid() bool {
 	switch e {
+	case BackupSourceTypeBindMount:
+		return true
+	case BackupSourceTypeDatabase:
+		return true
 	case BackupSourceTypeStack:
 		return true
 	case BackupSourceTypeVolume:
@@ -2335,6 +2482,18 @@ type AuthStatus struct {
 	SetupRequired bool `json:"setupRequired"`
 }
 
+// BackupBindMount defines model for BackupBindMount.
+type BackupBindMount struct {
+	Destination string `json:"destination"`
+
+	// Label As written relative to the stack directory, e.g. ./uploads
+	Label    string   `json:"label"`
+	Services []string `json:"services"`
+
+	// Source Path on the host
+	Source string `json:"source"`
+}
+
 // BackupCheckRequest defines model for BackupCheckRequest.
 type BackupCheckRequest struct {
 	EnvironmentId *string `json:"environmentId,omitempty"`
@@ -2342,6 +2501,65 @@ type BackupCheckRequest struct {
 	// ReadDataSubset Additionally read this part of the data, e.g. `5%`, `1/10` or `500M`
 	ReadDataSubset *string `json:"readDataSubset,omitempty"`
 }
+
+// BackupDatabaseInfo defines model for BackupDatabaseInfo.
+type BackupDatabaseInfo struct {
+	Driver BackupDatabaseInfoDriver `json:"driver"`
+
+	// File Database file (SQLite)
+	File          *string                  `json:"file,omitempty"`
+	Method        BackupDatabaseInfoMethod `json:"method"`
+	SchemaVersion int64                    `json:"schemaVersion"`
+
+	// Version Engine version, e.g. 3.46.0
+	Version string `json:"version"`
+}
+
+// BackupDatabaseInfoDriver defines model for BackupDatabaseInfo.Driver.
+type BackupDatabaseInfoDriver string
+
+// BackupDatabaseInfoMethod defines model for BackupDatabaseInfo.Method.
+type BackupDatabaseInfoMethod string
+
+// BackupDatabaseRestore defines model for BackupDatabaseRestore.
+type BackupDatabaseRestore struct {
+	// CurrentSchemaVersion Schema the running server migrates to after the restore
+	CurrentSchemaVersion int64 `json:"currentSchemaVersion"`
+
+	// Detected Installation type the server detected for itself
+	Detected BackupDatabaseRestoreDetected `json:"detected"`
+	Driver   BackupDatabaseRestoreDriver   `json:"driver"`
+
+	// NeedsSshAccess SFTP target; restic needs an SSH key for it where the commands run
+	NeedsSshAccess bool `json:"needsSshAccess"`
+
+	// SchemaVersion Schema version stored in the snapshot
+	SchemaVersion *int64                         `json:"schemaVersion,omitempty"`
+	ShortId       string                         `json:"shortId"`
+	SnapshotId    string                         `json:"snapshotId"`
+	Variants      []BackupDatabaseRestoreVariant `json:"variants"`
+}
+
+// BackupDatabaseRestoreDetected Installation type the server detected for itself
+type BackupDatabaseRestoreDetected string
+
+// BackupDatabaseRestoreDriver defines model for BackupDatabaseRestore.Driver.
+type BackupDatabaseRestoreDriver string
+
+// BackupDatabaseRestoreVariant defines model for BackupDatabaseRestoreVariant.
+type BackupDatabaseRestoreVariant struct {
+	// RestoreCommand Commands that bring the snapshot back (shown in the code block)
+	RestoreCommand *string `json:"restoreCommand,omitempty"`
+
+	// Script All steps as a shell script (for copying or downloading)
+	Script       string                           `json:"script"`
+	StartCommand string                           `json:"startCommand"`
+	StopCommand  string                           `json:"stopCommand"`
+	Type         BackupDatabaseRestoreVariantType `json:"type"`
+}
+
+// BackupDatabaseRestoreVariantType defines model for BackupDatabaseRestoreVariant.Type.
+type BackupDatabaseRestoreVariantType string
 
 // BackupHook defines model for BackupHook.
 type BackupHook struct {
@@ -2368,26 +2586,90 @@ type BackupHookKind string
 // BackupHookWhen defines model for BackupHook.When.
 type BackupHookWhen string
 
+// BackupHostKey defines model for BackupHostKey.
+type BackupHostKey struct {
+	// Fingerprint Example: SHA256:Xk3vT1nq8ZbR0wLpF2yHc7sJ4uM6eD9aG5iO1kP9QeT
+	Fingerprint string `json:"fingerprint"`
+
+	// Key Key in authorized_keys form without comment
+	Key string `json:"key"`
+
+	// Type Example: ssh-ed25519
+	Type string `json:"type"`
+}
+
+// BackupHostKeyChange An SFTP server presented a host key that differs from the pinned one
+type BackupHostKeyChange struct {
+	ChangedAt time.Time      `json:"changedAt"`
+	Seen      *BackupHostKey `json:"seen,omitempty"`
+}
+
+// BackupHostKeyScan defines model for BackupHostKeyScan.
+type BackupHostKeyScan struct {
+	EnvironmentId   string          `json:"environmentId"`
+	EnvironmentName string          `json:"environmentName"`
+	FetchedAt       time.Time       `json:"fetchedAt"`
+	Host            string          `json:"host"`
+	Keys            []BackupHostKey `json:"keys"`
+	Port            int             `json:"port"`
+}
+
+// BackupHostKeyScanRequest defines model for BackupHostKeyScanRequest.
+type BackupHostKeyScanRequest struct {
+	// EnvironmentId Host to fetch from (default the local host or any connected host)
+	EnvironmentId *string `json:"environmentId,omitempty"`
+	Host          string  `json:"host"`
+	Port          *int    `json:"port,omitempty"`
+}
+
 // BackupHostRequest defines model for BackupHostRequest.
 type BackupHostRequest struct {
 	// EnvironmentId Host that runs restic (default the repository's host)
 	EnvironmentId *string `json:"environmentId,omitempty"`
 }
 
+// BackupOverview defines model for BackupOverview.
+type BackupOverview struct {
+	BuiltinPolicies int                `json:"builtinPolicies"`
+	Database        BackupDatabaseInfo `json:"database"`
+	Failed24h       int                `json:"failed24h"`
+	Policies        int                `json:"policies"`
+
+	// Repositories Targets with snapshots
+	Repositories int `json:"repositories"`
+
+	// RepositoriesOver80 Targets whose usage is above 80 % of their total or quota
+	RepositoriesOver80 int `json:"repositoriesOver80"`
+	Skipped24h         int `json:"skipped24h"`
+	Snapshots          int `json:"snapshots"`
+	Succeeded24h       int `json:"succeeded24h"`
+
+	// UsedBytes Sum of the known usage of all targets
+	UsedBytes int64 `json:"usedBytes"`
+}
+
 // BackupPolicy defines model for BackupPolicy.
 type BackupPolicy struct {
-	CreatedAt      time.Time               `json:"createdAt"`
-	CreatedBy      string                  `json:"createdBy"`
-	EnvironmentId  string                  `json:"environmentId"`
-	Excludes       []string                `json:"excludes"`
-	Hooks          []BackupHook            `json:"hooks"`
-	Id             string                  `json:"id"`
-	LastError      *string                 `json:"lastError,omitempty"`
-	LastJobId      *string                 `json:"lastJobId,omitempty"`
-	LastRunAt      *time.Time              `json:"lastRunAt,omitempty"`
-	LastSnapshotId *string                 `json:"lastSnapshotId,omitempty"`
-	LastStatus     *BackupPolicyLastStatus `json:"lastStatus,omitempty"`
-	Name           string                  `json:"name"`
+	// Builtin The policy backs up CON10ER's own database
+	Builtin       *bool        `json:"builtin,omitempty"`
+	CreatedAt     time.Time    `json:"createdAt"`
+	CreatedBy     string       `json:"createdBy"`
+	EnvironmentId string       `json:"environmentId"`
+	Excludes      []string     `json:"excludes"`
+	Hooks         []BackupHook `json:"hooks"`
+	Id            string       `json:"id"`
+
+	// LastDurationSeconds Duration of the last finished run
+	LastDurationSeconds *float32   `json:"lastDurationSeconds,omitempty"`
+	LastError           *string    `json:"lastError,omitempty"`
+	LastJobId           *string    `json:"lastJobId,omitempty"`
+	LastRunAt           *time.Time `json:"lastRunAt,omitempty"`
+	LastSnapshotId      *string    `json:"lastSnapshotId,omitempty"`
+
+	// LastSnapshotSize Size of the data in the last snapshot
+	LastSnapshotSize *int64                  `json:"lastSnapshotSize,omitempty"`
+	LastStatus       *BackupPolicyLastStatus `json:"lastStatus,omitempty"`
+	Name             string                  `json:"name"`
 
 	// Prune Run prune after forget (frees space, takes longer)
 	Prune        bool   `json:"prune"`
@@ -2399,11 +2681,14 @@ type BackupPolicy struct {
 	Retention *BackupRetention `json:"retention,omitempty"`
 
 	// RetentionDescription Plain-language summary of the retention
-	RetentionDescription *string        `json:"retentionDescription,omitempty"`
-	Sources              []BackupSource `json:"sources"`
-	Tags                 []string       `json:"tags"`
-	UpdatedAt            time.Time      `json:"updatedAt"`
-	UpdatedBy            *string        `json:"updatedBy,omitempty"`
+	RetentionDescription *string `json:"retentionDescription,omitempty"`
+
+	// Schedules Schedules that run this policy
+	Schedules *[]BackupPolicySchedule `json:"schedules,omitempty"`
+	Sources   []BackupSource          `json:"sources"`
+	Tags      []string                `json:"tags"`
+	UpdatedAt time.Time               `json:"updatedAt"`
+	UpdatedBy *string                 `json:"updatedBy,omitempty"`
 }
 
 // BackupPolicyLastStatus defines model for BackupPolicy.LastStatus.
@@ -2427,22 +2712,39 @@ type BackupPolicyRequest struct {
 	Tags      *[]string        `json:"tags,omitempty"`
 }
 
+// BackupPolicySchedule defines model for BackupPolicySchedule.
+type BackupPolicySchedule struct {
+	Description string     `json:"description"`
+	Enabled     bool       `json:"enabled"`
+	Id          string     `json:"id"`
+	NextRunAt   *time.Time `json:"nextRunAt,omitempty"`
+}
+
 // BackupRepository defines model for BackupRepository.
 type BackupRepository struct {
 	// Config Fields by kind (secret fields marked *): `local`: path. `s3`: endpoint (http(s) URL
 	// without path), bucket, prefix, region, accessKeyId, secretAccessKey*. `b2`: bucket,
 	// prefix, accountId, accountKey*. `rest`: restUrl (may contain a user name, no password),
-	// restPassword*. Every kind: password* (the repository password).
+	// restPassword*. `sftp`: host, port (default 22), user, path, hostKey (pinned host key
+	// "type base64", required) and an SSH key: sshKeySealed (from `POST
+	// /backup-repositories/ssh-key`) or sshPrivateKey* (pasted, with sshKeyPassphrase if it is
+	// protected; stored decrypted but sealed). Every kind: password* (the repository password),
+	// quotaBytes (optional size limit shown as quota).
 	Config    BackupRepositoryConfig `json:"config"`
 	CreatedAt time.Time              `json:"createdAt"`
 	CreatedBy string                 `json:"createdBy"`
 
 	// EnvironmentId Host the repository is bound to (restic for it only runs there)
-	EnvironmentId *string    `json:"environmentId,omitempty"`
-	Id            string     `json:"id"`
-	InitializedAt *time.Time `json:"initializedAt,omitempty"`
+	EnvironmentId *string        `json:"environmentId,omitempty"`
+	HostKey       *BackupHostKey `json:"hostKey,omitempty"`
+
+	// HostKeyChanged An SFTP server presented a host key that differs from the pinned one
+	HostKeyChanged *BackupHostKeyChange `json:"hostKeyChanged,omitempty"`
+	Id             string               `json:"id"`
+	InitializedAt  *time.Time           `json:"initializedAt,omitempty"`
 
 	// Kind `local`: a directory on the Docker host (`path`, bound into the restic container);
+	// `sftp`: a directory on an SSH server (own SSH key, pinned host key);
 	// `s3`: S3-compatible storage; `b2`: Backblaze B2; `rest`: restic REST server.
 	Kind            BackupRepositoryKind             `json:"kind"`
 	LastCheckAt     *time.Time                       `json:"lastCheckAt,omitempty"`
@@ -2462,6 +2764,9 @@ type BackupRepository struct {
 	SnapshotsRefreshedAt *time.Time `json:"snapshotsRefreshedAt,omitempty"`
 	UpdatedAt            time.Time  `json:"updatedAt"`
 	UpdatedBy            *string    `json:"updatedBy,omitempty"`
+
+	// Usage Cached storage usage of a target; fields the backend does not report are missing
+	Usage *BackupUsage `json:"usage,omitempty"`
 }
 
 // BackupRepositoryLastCheckStatus defines model for BackupRepository.LastCheckStatus.
@@ -2470,23 +2775,49 @@ type BackupRepositoryLastCheckStatus string
 // BackupRepositoryConfig Fields by kind (secret fields marked *): `local`: path. `s3`: endpoint (http(s) URL
 // without path), bucket, prefix, region, accessKeyId, secretAccessKey*. `b2`: bucket,
 // prefix, accountId, accountKey*. `rest`: restUrl (may contain a user name, no password),
-// restPassword*. Every kind: password* (the repository password).
+// restPassword*. `sftp`: host, port (default 22), user, path, hostKey (pinned host key
+// "type base64", required) and an SSH key: sshKeySealed (from `POST
+// /backup-repositories/ssh-key`) or sshPrivateKey* (pasted, with sshKeyPassphrase if it is
+// protected; stored decrypted but sealed). Every kind: password* (the repository password),
+// quotaBytes (optional size limit shown as quota).
 type BackupRepositoryConfig struct {
-	AccessKeyId     *string `json:"accessKeyId,omitempty"`
-	AccountId       *string `json:"accountId,omitempty"`
-	AccountKey      *string `json:"accountKey,omitempty"`
-	Bucket          *string `json:"bucket,omitempty"`
-	Endpoint        *string `json:"endpoint,omitempty"`
-	Password        *string `json:"password,omitempty"`
-	Path            *string `json:"path,omitempty"`
-	Prefix          *string `json:"prefix,omitempty"`
+	AccessKeyId *string `json:"accessKeyId,omitempty"`
+	AccountId   *string `json:"accountId,omitempty"`
+	AccountKey  *string `json:"accountKey,omitempty"`
+	Bucket      *string `json:"bucket,omitempty"`
+	Endpoint    *string `json:"endpoint,omitempty"`
+	Host        *string `json:"host,omitempty"`
+
+	// HostKey Pinned SSH host key of an SFTP target ("type base64")
+	HostKey  *string `json:"hostKey,omitempty"`
+	Password *string `json:"password,omitempty"`
+	Path     *string `json:"path,omitempty"`
+	Port     *int    `json:"port,omitempty"`
+	Prefix   *string `json:"prefix,omitempty"`
+
+	// QuotaBytes Optional size limit of the target (shown where the backend reports none)
+	QuotaBytes      *int64  `json:"quotaBytes,omitempty"`
 	Region          *string `json:"region,omitempty"`
 	RestPassword    *string `json:"restPassword,omitempty"`
 	RestUrl         *string `json:"restUrl,omitempty"`
 	SecretAccessKey *string `json:"secretAccessKey,omitempty"`
+
+	// SshKeyPassphrase Write-only. Passphrase of a pasted key; only used to decrypt it once
+	SshKeyPassphrase *string `json:"sshKeyPassphrase,omitempty"`
+
+	// SshKeySealed Write-only. Key generated by `POST /backup-repositories/ssh-key`
+	SshKeySealed *string `json:"sshKeySealed,omitempty"`
+
+	// SshPrivateKey Write-only. Pasted private key (OpenSSH or PEM)
+	SshPrivateKey *string `json:"sshPrivateKey,omitempty"`
+
+	// SshPublicKey Read-only. Public key to put into authorized_keys on the target
+	SshPublicKey *string `json:"sshPublicKey,omitempty"`
+	User         *string `json:"user,omitempty"`
 }
 
 // BackupRepositoryKind `local`: a directory on the Docker host (`path`, bound into the restic container);
+// `sftp`: a directory on an SSH server (own SSH key, pinned host key);
 // `s3`: S3-compatible storage; `b2`: Backblaze B2; `rest`: restic REST server.
 type BackupRepositoryKind string
 
@@ -2498,13 +2829,18 @@ type BackupRepositoryRequest struct {
 	// Config Fields by kind (secret fields marked *): `local`: path. `s3`: endpoint (http(s) URL
 	// without path), bucket, prefix, region, accessKeyId, secretAccessKey*. `b2`: bucket,
 	// prefix, accountId, accountKey*. `rest`: restUrl (may contain a user name, no password),
-	// restPassword*. Every kind: password* (the repository password).
+	// restPassword*. `sftp`: host, port (default 22), user, path, hostKey (pinned host key
+	// "type base64", required) and an SSH key: sshKeySealed (from `POST
+	// /backup-repositories/ssh-key`) or sshPrivateKey* (pasted, with sshKeyPassphrase if it is
+	// protected; stored decrypted but sealed). Every kind: password* (the repository password),
+	// quotaBytes (optional size limit shown as quota).
 	Config BackupRepositoryConfig `json:"config"`
 
 	// EnvironmentId Bind the repository to one host ("" for none). Recommended for `local`.
 	EnvironmentId *string `json:"environmentId,omitempty"`
 
 	// Kind `local`: a directory on the Docker host (`path`, bound into the restic container);
+	// `sftp`: a directory on an SSH server (own SSH key, pinned host key);
 	// `s3`: S3-compatible storage; `b2`: Backblaze B2; `rest`: restic REST server.
 	Kind BackupRepositoryKind `json:"kind"`
 	Name string               `json:"name"`
@@ -2520,17 +2856,60 @@ type BackupRepositoryStats struct {
 	TotalUncompressedSize *int64   `json:"totalUncompressedSize,omitempty"`
 }
 
+// BackupRepositoryTestRequest defines model for BackupRepositoryTestRequest.
+type BackupRepositoryTestRequest struct {
+	// Config Fields by kind (secret fields marked *): `local`: path. `s3`: endpoint (http(s) URL
+	// without path), bucket, prefix, region, accessKeyId, secretAccessKey*. `b2`: bucket,
+	// prefix, accountId, accountKey*. `rest`: restUrl (may contain a user name, no password),
+	// restPassword*. `sftp`: host, port (default 22), user, path, hostKey (pinned host key
+	// "type base64", required) and an SSH key: sshKeySealed (from `POST
+	// /backup-repositories/ssh-key`) or sshPrivateKey* (pasted, with sshKeyPassphrase if it is
+	// protected; stored decrypted but sealed). Every kind: password* (the repository password),
+	// quotaBytes (optional size limit shown as quota).
+	Config        BackupRepositoryConfig `json:"config"`
+	EnvironmentId *string                `json:"environmentId,omitempty"`
+
+	// Kind `local`: a directory on the Docker host (`path`, bound into the restic container);
+	// `sftp`: a directory on an SSH server (own SSH key, pinned host key);
+	// `s3`: S3-compatible storage; `b2`: Backblaze B2; `rest`: restic REST server.
+	Kind BackupRepositoryKind `json:"kind"`
+	Name *string              `json:"name,omitempty"`
+
+	// RepositoryId Saved target whose stored secrets fill in empty secret fields
+	RepositoryId *string `json:"repositoryId,omitempty"`
+}
+
 // BackupRepositoryTestResult defines model for BackupRepositoryTestResult.
 type BackupRepositoryTestResult struct {
 	// AlreadyInitialized init: the repository existed already
-	AlreadyInitialized *bool   `json:"alreadyInitialized,omitempty"`
-	Error              *string `json:"error,omitempty"`
+	AlreadyInitialized *bool `json:"alreadyInitialized,omitempty"`
+
+	// EnvironmentId Host the test ran on
+	EnvironmentId *string `json:"environmentId,omitempty"`
+	Error         *string `json:"error,omitempty"`
+	FreeBytes     *int64  `json:"freeBytes,omitempty"`
+
+	// HostKeyMismatch sftp: the server presented a different host key than the pinned one
+	HostKeyMismatch *bool `json:"hostKeyMismatch,omitempty"`
 
 	// Initialized Whether a restic repository exists at the location
-	Initialized   bool    `json:"initialized"`
-	Ok            bool    `json:"ok"`
-	ResticId      *string `json:"resticId,omitempty"`
-	SnapshotCount *int    `json:"snapshotCount,omitempty"`
+	Initialized bool `json:"initialized"`
+	Ok          bool `json:"ok"`
+
+	// PathEntries sftp: entries in the repository path
+	PathEntries *int `json:"pathEntries,omitempty"`
+
+	// PathExists sftp: whether the repository path exists
+	PathExists *bool `json:"pathExists,omitempty"`
+
+	// PathIsRepository sftp: the path holds a restic repository
+	PathIsRepository *bool   `json:"pathIsRepository,omitempty"`
+	ResticId         *string `json:"resticId,omitempty"`
+	SnapshotCount    *int    `json:"snapshotCount,omitempty"`
+
+	// TotalBytes sftp: size of the file system (statvfs), if the server reports it
+	TotalBytes *int64 `json:"totalBytes,omitempty"`
+	UsedBytes  *int64 `json:"usedBytes,omitempty"`
 }
 
 // BackupRestoreRequest defines model for BackupRestoreRequest.
@@ -2570,22 +2949,60 @@ type BackupRetention struct {
 	KeepYearly  *int    `json:"keepYearly,omitempty"`
 }
 
+// BackupSSHKey defines model for BackupSSHKey.
+type BackupSSHKey struct {
+	PublicKey string `json:"publicKey"`
+
+	// SealedKey Private key sealed with the server's secret key (opaque)
+	SealedKey string `json:"sealedKey"`
+	Type      string `json:"type"`
+}
+
+// BackupSSHKeyRequest defines model for BackupSSHKeyRequest.
+type BackupSSHKeyRequest struct {
+	// Comment Comment of the public key, e.g. con10er@<target>
+	Comment *string `json:"comment,omitempty"`
+}
+
 // BackupSnapshot defines model for BackupSnapshot.
 type BackupSnapshot struct {
-	EnvironmentId *string                `json:"environmentId,omitempty"`
-	Hostname      string                 `json:"hostname"`
-	Id            string                 `json:"id"`
-	Paths         []string               `json:"paths"`
-	PolicyId      *string                `json:"policyId,omitempty"`
-	ShortId       string                 `json:"shortId"`
-	Stacks        []string               `json:"stacks"`
-	Summary       *BackupSnapshotSummary `json:"summary,omitempty"`
-	Tags          []string               `json:"tags"`
-	Time          time.Time              `json:"time"`
+	// BindMounts Paths of bind mounts in the snapshot
+	BindMounts *[]string `json:"bindMounts,omitempty"`
+
+	// Database Set for snapshots of CON10ER's own database
+	Database      *BackupSnapshotDatabase `json:"database,omitempty"`
+	EnvironmentId *string                 `json:"environmentId,omitempty"`
+	Hostname      string                  `json:"hostname"`
+	Id            string                  `json:"id"`
+	Paths         []string                `json:"paths"`
+	PolicyId      *string                 `json:"policyId,omitempty"`
+
+	// Reason Why the snapshot was made (database backups)
+	Reason *BackupSnapshotReason `json:"reason,omitempty"`
+
+	// SchemaVersion Schema version of a database snapshot
+	SchemaVersion *int64 `json:"schemaVersion,omitempty"`
+	ShortId       string `json:"shortId"`
+
+	// Size Size of the data in the snapshot (bytes processed)
+	Size    *int64                 `json:"size,omitempty"`
+	Stacks  []string               `json:"stacks"`
+	Summary *BackupSnapshotSummary `json:"summary,omitempty"`
+	Tags    []string               `json:"tags"`
+	Time    time.Time              `json:"time"`
+
+	// UpdateTo reason update: version CON10ER was updated to
+	UpdateTo *string `json:"updateTo,omitempty"`
 
 	// Volumes Volumes in the snapshot (from its tags)
 	Volumes []string `json:"volumes"`
 }
+
+// BackupSnapshotDatabase Set for snapshots of CON10ER's own database
+type BackupSnapshotDatabase string
+
+// BackupSnapshotReason Why the snapshot was made (database backups)
+type BackupSnapshotReason string
 
 // BackupSnapshotEntry defines model for BackupSnapshotEntry.
 type BackupSnapshotEntry struct {
@@ -2628,8 +3045,17 @@ type BackupSnapshotSummary struct {
 
 // BackupSource defines model for BackupSource.
 type BackupSource struct {
+	// BeforeUpdate database: also back up automatically before CON10ER updates itself
+	BeforeUpdate *bool `json:"beforeUpdate,omitempty"`
+
+	// Label Read-only, bind mount as written in the stack, e.g. `./uploads`
+	Label *string `json:"label,omitempty"`
+
 	// Name Volume name (type volume)
 	Name *string `json:"name,omitempty"`
+
+	// Path Host path of a bind mount (type bindMount)
+	Path *string `json:"path,omitempty"`
 
 	// StackId Stack (type stack)
 	StackId *string `json:"stackId,omitempty"`
@@ -2637,12 +3063,35 @@ type BackupSource struct {
 	// StackName Read-only, name of the stack
 	StackName *string `json:"stackName,omitempty"`
 
-	// Type `volume`: one named volume; `stack`: all named volumes of a managed stack and its compose file
+	// Type `volume`: one named volume; `stack`: all named volumes of a managed stack and its
+	// compose file; `bindMount`: one bind mount of a managed stack (`stackId`, `path` = host
+	// path as listed by `GET /backup-bind-mounts`); `database`: CON10ER's own database (built
+	// in, must be the only source of its policy)
 	Type BackupSourceType `json:"type"`
 }
 
-// BackupSourceType `volume`: one named volume; `stack`: all named volumes of a managed stack and its compose file
+// BackupSourceType `volume`: one named volume; `stack`: all named volumes of a managed stack and its
+// compose file; `bindMount`: one bind mount of a managed stack (`stackId`, `path` = host
+// path as listed by `GET /backup-bind-mounts`); `database`: CON10ER's own database (built
+// in, must be the only source of its policy)
 type BackupSourceType string
+
+// BackupUsage Cached storage usage of a target; fields the backend does not report are missing
+type BackupUsage struct {
+	Error       *string    `json:"error,omitempty"`
+	FreeBytes   *int64     `json:"freeBytes,omitempty"`
+	RefreshedAt *time.Time `json:"refreshedAt,omitempty"`
+
+	// RepositorySize Size of the restic repository itself
+	RepositorySize *int64 `json:"repositorySize,omitempty"`
+
+	// TotalBytes Size of the storage, or the quota set on the target
+	TotalBytes *int64 `json:"totalBytes,omitempty"`
+
+	// TotalIsQuota totalBytes is the quota set by the user
+	TotalIsQuota *bool  `json:"totalIsQuota,omitempty"`
+	UsedBytes    *int64 `json:"usedBytes,omitempty"`
+}
 
 // ChangePasswordRequest defines model for ChangePasswordRequest.
 type ChangePasswordRequest struct {
@@ -5193,6 +5642,12 @@ type ListAuditEventsParams struct {
 	Actor *string `form:"actor,omitempty" json:"actor,omitempty"`
 }
 
+// ListBackupBindMountsParams defines parameters for ListBackupBindMounts.
+type ListBackupBindMountsParams struct {
+	EnvironmentId string `form:"environmentId" json:"environmentId"`
+	StackId       string `form:"stackId" json:"stackId"`
+}
+
 // ListBackupPoliciesParams defines parameters for ListBackupPolicies.
 type ListBackupPoliciesParams struct {
 	EnvironmentId *string `form:"environmentId,omitempty" json:"environmentId,omitempty"`
@@ -5558,6 +6013,15 @@ type UpdateBackupPolicyJSONRequestBody = BackupPolicyRequest
 // CreateBackupRepositoryJSONRequestBody defines body for CreateBackupRepository for application/json ContentType.
 type CreateBackupRepositoryJSONRequestBody = BackupRepositoryRequest
 
+// ScanBackupHostKeyJSONRequestBody defines body for ScanBackupHostKey for application/json ContentType.
+type ScanBackupHostKeyJSONRequestBody = BackupHostKeyScanRequest
+
+// GenerateBackupSSHKeyJSONRequestBody defines body for GenerateBackupSSHKey for application/json ContentType.
+type GenerateBackupSSHKeyJSONRequestBody = BackupSSHKeyRequest
+
+// TestBackupRepositoryConfigJSONRequestBody defines body for TestBackupRepositoryConfig for application/json ContentType.
+type TestBackupRepositoryConfigJSONRequestBody = BackupRepositoryTestRequest
+
 // UpdateBackupRepositoryJSONRequestBody defines body for UpdateBackupRepository for application/json ContentType.
 type UpdateBackupRepositoryJSONRequestBody = BackupRepositoryRequest
 
@@ -5578,6 +6042,9 @@ type RestoreBackupSnapshotJSONRequestBody = BackupRestoreRequest
 
 // TestBackupRepositoryJSONRequestBody defines body for TestBackupRepository for application/json ContentType.
 type TestBackupRepositoryJSONRequestBody = BackupHostRequest
+
+// RefreshBackupUsageJSONRequestBody defines body for RefreshBackupUsage for application/json ContentType.
+type RefreshBackupUsageJSONRequestBody = BackupHostRequest
 
 // CreateEnvironmentJSONRequestBody defines body for CreateEnvironment for application/json ContentType.
 type CreateEnvironmentJSONRequestBody = CreateEnvironmentRequest
@@ -5935,6 +6402,12 @@ type ServerInterface interface {
 	// RenameWebAuthnCredential Rename a passkey or security key
 	// (PATCH /auth/webauthn/credentials/{credentialId})
 	RenameWebAuthnCredential(w http.ResponseWriter, r *http.Request, credentialId CredentialId)
+	// ListBackupBindMounts Bind mounts of a stack's containers that can be backed up (needs `backup:manage` for the environment)
+	// (GET /backup-bind-mounts)
+	ListBackupBindMounts(w http.ResponseWriter, r *http.Request, params ListBackupBindMountsParams)
+	// GetBackupOverview Key figures of the Backups page (needs `backup:read` globally or for any environment)
+	// (GET /backup-overview)
+	GetBackupOverview(w http.ResponseWriter, r *http.Request)
 	// ListBackupPolicies Backup policies (only environments with `backup:read`)
 	// (GET /backup-policies)
 	ListBackupPolicies(w http.ResponseWriter, r *http.Request, params ListBackupPoliciesParams)
@@ -5959,6 +6432,15 @@ type ServerInterface interface {
 	// CreateBackupRepository Create a backup target (needs global `backup:manage`)
 	// (POST /backup-repositories)
 	CreateBackupRepository(w http.ResponseWriter, r *http.Request)
+	// ScanBackupHostKey Fetch the SSH host keys of an SFTP server (needs global `backup:manage`)
+	// (POST /backup-repositories/host-key)
+	ScanBackupHostKey(w http.ResponseWriter, r *http.Request)
+	// GenerateBackupSSHKey Generate an ed25519 key pair for an SFTP target (needs global `backup:manage`)
+	// (POST /backup-repositories/ssh-key)
+	GenerateBackupSSHKey(w http.ResponseWriter, r *http.Request)
+	// TestBackupRepositoryConfig Test an unsaved target configuration (needs global `backup:manage`)
+	// (POST /backup-repositories/test-config)
+	TestBackupRepositoryConfig(w http.ResponseWriter, r *http.Request)
 	// DeleteBackupRepository Forget a backup target (409 while policies use it; the data in the backend stays)
 	// (DELETE /backup-repositories/{repositoryId})
 	DeleteBackupRepository(w http.ResponseWriter, r *http.Request, repositoryId RepositoryId)
@@ -5983,6 +6465,9 @@ type ServerInterface interface {
 	// RefreshBackupSnapshots Read the snapshots from the repository now and replace the cache
 	// (POST /backup-repositories/{repositoryId}/snapshots/refresh)
 	RefreshBackupSnapshots(w http.ResponseWriter, r *http.Request, repositoryId RepositoryId)
+	// GetBackupDatabaseRestore Restore instructions for a snapshot of CON10ER's own database (needs global `backup:restore`)
+	// (GET /backup-repositories/{repositoryId}/snapshots/{snapshotId}/database-restore)
+	GetBackupDatabaseRestore(w http.ResponseWriter, r *http.Request, repositoryId RepositoryId, snapshotId SnapshotId)
 	// BrowseBackupSnapshot Entries of one directory in a snapshot
 	// (GET /backup-repositories/{repositoryId}/snapshots/{snapshotId}/ls)
 	BrowseBackupSnapshot(w http.ResponseWriter, r *http.Request, repositoryId RepositoryId, snapshotId SnapshotId, params BrowseBackupSnapshotParams)
@@ -5995,6 +6480,9 @@ type ServerInterface interface {
 	// TestBackupRepository Check that the repository can be opened from a host (lists its snapshots)
 	// (POST /backup-repositories/{repositoryId}/test)
 	TestBackupRepository(w http.ResponseWriter, r *http.Request, repositoryId RepositoryId)
+	// RefreshBackupUsage Start a `backup_usage` job that measures the storage usage of a target (needs `backup:run`)
+	// (POST /backup-repositories/{repositoryId}/usage)
+	RefreshBackupUsage(w http.ResponseWriter, r *http.Request, repositoryId RepositoryId)
 	// PreviewCron Check a cron expression and show its description and next runs
 	// (GET /cron-preview)
 	PreviewCron(w http.ResponseWriter, r *http.Request, params PreviewCronParams)
@@ -6843,6 +7331,18 @@ func (_ Unimplemented) RenameWebAuthnCredential(w http.ResponseWriter, r *http.R
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListBackupBindMounts Bind mounts of a stack's containers that can be backed up (needs `backup:manage` for the environment)
+// (GET /backup-bind-mounts)
+func (_ Unimplemented) ListBackupBindMounts(w http.ResponseWriter, r *http.Request, params ListBackupBindMountsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetBackupOverview Key figures of the Backups page (needs `backup:read` globally or for any environment)
+// (GET /backup-overview)
+func (_ Unimplemented) GetBackupOverview(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListBackupPolicies Backup policies (only environments with `backup:read`)
 // (GET /backup-policies)
 func (_ Unimplemented) ListBackupPolicies(w http.ResponseWriter, r *http.Request, params ListBackupPoliciesParams) {
@@ -6888,6 +7388,24 @@ func (_ Unimplemented) ListBackupRepositories(w http.ResponseWriter, r *http.Req
 // CreateBackupRepository Create a backup target (needs global `backup:manage`)
 // (POST /backup-repositories)
 func (_ Unimplemented) CreateBackupRepository(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ScanBackupHostKey Fetch the SSH host keys of an SFTP server (needs global `backup:manage`)
+// (POST /backup-repositories/host-key)
+func (_ Unimplemented) ScanBackupHostKey(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GenerateBackupSSHKey Generate an ed25519 key pair for an SFTP target (needs global `backup:manage`)
+// (POST /backup-repositories/ssh-key)
+func (_ Unimplemented) GenerateBackupSSHKey(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// TestBackupRepositoryConfig Test an unsaved target configuration (needs global `backup:manage`)
+// (POST /backup-repositories/test-config)
+func (_ Unimplemented) TestBackupRepositoryConfig(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -6939,6 +7457,12 @@ func (_ Unimplemented) RefreshBackupSnapshots(w http.ResponseWriter, r *http.Req
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetBackupDatabaseRestore Restore instructions for a snapshot of CON10ER's own database (needs global `backup:restore`)
+// (GET /backup-repositories/{repositoryId}/snapshots/{snapshotId}/database-restore)
+func (_ Unimplemented) GetBackupDatabaseRestore(w http.ResponseWriter, r *http.Request, repositoryId RepositoryId, snapshotId SnapshotId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // BrowseBackupSnapshot Entries of one directory in a snapshot
 // (GET /backup-repositories/{repositoryId}/snapshots/{snapshotId}/ls)
 func (_ Unimplemented) BrowseBackupSnapshot(w http.ResponseWriter, r *http.Request, repositoryId RepositoryId, snapshotId SnapshotId, params BrowseBackupSnapshotParams) {
@@ -6960,6 +7484,12 @@ func (_ Unimplemented) GetBackupRepositoryStats(w http.ResponseWriter, r *http.R
 // TestBackupRepository Check that the repository can be opened from a host (lists its snapshots)
 // (POST /backup-repositories/{repositoryId}/test)
 func (_ Unimplemented) TestBackupRepository(w http.ResponseWriter, r *http.Request, repositoryId RepositoryId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RefreshBackupUsage Start a `backup_usage` job that measures the storage usage of a target (needs `backup:run`)
+// (POST /backup-repositories/{repositoryId}/usage)
+func (_ Unimplemented) RefreshBackupUsage(w http.ResponseWriter, r *http.Request, repositoryId RepositoryId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -9092,6 +9622,66 @@ func (siw *ServerInterfaceWrapper) RenameWebAuthnCredential(w http.ResponseWrite
 	handler.ServeHTTP(w, r)
 }
 
+// ListBackupBindMounts operation middleware
+func (siw *ServerInterfaceWrapper) ListBackupBindMounts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListBackupBindMountsParams
+
+	// ------------- Required query parameter "environmentId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "environmentId", r.URL.Query(), &params.EnvironmentId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "environmentId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "environmentId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "stackId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "stackId", r.URL.Query(), &params.StackId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "stackId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListBackupBindMounts(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBackupOverview operation middleware
+func (siw *ServerInterfaceWrapper) GetBackupOverview(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBackupOverview(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListBackupPolicies operation middleware
 func (siw *ServerInterfaceWrapper) ListBackupPolicies(w http.ResponseWriter, r *http.Request) {
 
@@ -9339,6 +9929,48 @@ func (siw *ServerInterfaceWrapper) CreateBackupRepository(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateBackupRepository(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScanBackupHostKey operation middleware
+func (siw *ServerInterfaceWrapper) ScanBackupHostKey(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScanBackupHostKey(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GenerateBackupSSHKey operation middleware
+func (siw *ServerInterfaceWrapper) GenerateBackupSSHKey(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GenerateBackupSSHKey(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestBackupRepositoryConfig operation middleware
+func (siw *ServerInterfaceWrapper) TestBackupRepositoryConfig(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestBackupRepositoryConfig(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9598,6 +10230,41 @@ func (siw *ServerInterfaceWrapper) RefreshBackupSnapshots(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// GetBackupDatabaseRestore operation middleware
+func (siw *ServerInterfaceWrapper) GetBackupDatabaseRestore(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "repositoryId" -------------
+	var repositoryId RepositoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "repositoryId", chi.URLParam(r, "repositoryId"), &repositoryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "repositoryId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "snapshotId" -------------
+	var snapshotId SnapshotId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "snapshotId", chi.URLParam(r, "snapshotId"), &snapshotId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "snapshotId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBackupDatabaseRestore(w, r, repositoryId, snapshotId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // BrowseBackupSnapshot operation middleware
 func (siw *ServerInterfaceWrapper) BrowseBackupSnapshot(w http.ResponseWriter, r *http.Request) {
 
@@ -9769,6 +10436,32 @@ func (siw *ServerInterfaceWrapper) TestBackupRepository(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.TestBackupRepository(w, r, repositoryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RefreshBackupUsage operation middleware
+func (siw *ServerInterfaceWrapper) RefreshBackupUsage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "repositoryId" -------------
+	var repositoryId RepositoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "repositoryId", chi.URLParam(r, "repositoryId"), &repositoryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "repositoryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RefreshBackupUsage(w, r, repositoryId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -15399,6 +16092,27 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/registry-credentials/{credentialId}", wrapper.UpdateRegistryCredential)
 	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/backup-repositories/ssh-key", wrapper.GenerateBackupSSHKey)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/backup-repositories/host-key", wrapper.ScanBackupHostKey)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/backup-repositories/test-config", wrapper.TestBackupRepositoryConfig)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/backup-repositories/{repositoryId}/usage", wrapper.RefreshBackupUsage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/backup-repositories/{repositoryId}/snapshots/{snapshotId}/database-restore", wrapper.GetBackupDatabaseRestore)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/backup-overview", wrapper.GetBackupOverview)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/backup-bind-mounts", wrapper.ListBackupBindMounts)
+	})
 
 	return r
 }
@@ -16681,6 +17395,49 @@ func (response RenameWebAuthnCredential200JSONResponse) VisitRenameWebAuthnCrede
 	return err
 }
 
+type ListBackupBindMountsRequestObject struct {
+	Params ListBackupBindMountsParams
+}
+
+type ListBackupBindMountsResponseObject interface {
+	VisitListBackupBindMountsResponse(w http.ResponseWriter) error
+}
+
+type ListBackupBindMounts200JSONResponse []BackupBindMount
+
+func (response ListBackupBindMounts200JSONResponse) VisitListBackupBindMountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBackupOverviewRequestObject struct {
+}
+
+type GetBackupOverviewResponseObject interface {
+	VisitGetBackupOverviewResponse(w http.ResponseWriter) error
+}
+
+type GetBackupOverview200JSONResponse BackupOverview
+
+func (response GetBackupOverview200JSONResponse) VisitGetBackupOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListBackupPoliciesRequestObject struct {
 	Params ListBackupPoliciesParams
 }
@@ -16850,6 +17607,72 @@ func (response CreateBackupRepository201JSONResponse) VisitCreateBackupRepositor
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScanBackupHostKeyRequestObject struct {
+	Body *ScanBackupHostKeyJSONRequestBody
+}
+
+type ScanBackupHostKeyResponseObject interface {
+	VisitScanBackupHostKeyResponse(w http.ResponseWriter) error
+}
+
+type ScanBackupHostKey200JSONResponse BackupHostKeyScan
+
+func (response ScanBackupHostKey200JSONResponse) VisitScanBackupHostKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateBackupSSHKeyRequestObject struct {
+	Body *GenerateBackupSSHKeyJSONRequestBody
+}
+
+type GenerateBackupSSHKeyResponseObject interface {
+	VisitGenerateBackupSSHKeyResponse(w http.ResponseWriter) error
+}
+
+type GenerateBackupSSHKey200JSONResponse BackupSSHKey
+
+func (response GenerateBackupSSHKey200JSONResponse) VisitGenerateBackupSSHKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestBackupRepositoryConfigRequestObject struct {
+	Body *TestBackupRepositoryConfigJSONRequestBody
+}
+
+type TestBackupRepositoryConfigResponseObject interface {
+	VisitTestBackupRepositoryConfigResponse(w http.ResponseWriter) error
+}
+
+type TestBackupRepositoryConfig200JSONResponse BackupRepositoryTestResult
+
+func (response TestBackupRepositoryConfig200JSONResponse) VisitTestBackupRepositoryConfigResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -17030,6 +17853,29 @@ func (response RefreshBackupSnapshots200JSONResponse) VisitRefreshBackupSnapshot
 	return err
 }
 
+type GetBackupDatabaseRestoreRequestObject struct {
+	RepositoryId RepositoryId `json:"repositoryId"`
+	SnapshotId   SnapshotId   `json:"snapshotId"`
+}
+
+type GetBackupDatabaseRestoreResponseObject interface {
+	VisitGetBackupDatabaseRestoreResponse(w http.ResponseWriter) error
+}
+
+type GetBackupDatabaseRestore200JSONResponse BackupDatabaseRestore
+
+func (response GetBackupDatabaseRestore200JSONResponse) VisitGetBackupDatabaseRestoreResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type BrowseBackupSnapshotRequestObject struct {
 	RepositoryId RepositoryId `json:"repositoryId"`
 	SnapshotId   SnapshotId   `json:"snapshotId"`
@@ -17120,6 +17966,29 @@ func (response TestBackupRepository200JSONResponse) VisitTestBackupRepositoryRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshBackupUsageRequestObject struct {
+	RepositoryId RepositoryId `json:"repositoryId"`
+	Body         *RefreshBackupUsageJSONRequestBody
+}
+
+type RefreshBackupUsageResponseObject interface {
+	VisitRefreshBackupUsageResponse(w http.ResponseWriter) error
+}
+
+type RefreshBackupUsage202JSONResponse Job
+
+func (response RefreshBackupUsage202JSONResponse) VisitRefreshBackupUsageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -20784,6 +21653,12 @@ type StrictServerInterface interface {
 	// RenameWebAuthnCredential Rename a passkey or security key
 	// (PATCH /auth/webauthn/credentials/{credentialId})
 	RenameWebAuthnCredential(ctx context.Context, request RenameWebAuthnCredentialRequestObject) (RenameWebAuthnCredentialResponseObject, error)
+	// ListBackupBindMounts Bind mounts of a stack's containers that can be backed up (needs `backup:manage` for the environment)
+	// (GET /backup-bind-mounts)
+	ListBackupBindMounts(ctx context.Context, request ListBackupBindMountsRequestObject) (ListBackupBindMountsResponseObject, error)
+	// GetBackupOverview Key figures of the Backups page (needs `backup:read` globally or for any environment)
+	// (GET /backup-overview)
+	GetBackupOverview(ctx context.Context, request GetBackupOverviewRequestObject) (GetBackupOverviewResponseObject, error)
 	// ListBackupPolicies Backup policies (only environments with `backup:read`)
 	// (GET /backup-policies)
 	ListBackupPolicies(ctx context.Context, request ListBackupPoliciesRequestObject) (ListBackupPoliciesResponseObject, error)
@@ -20808,6 +21683,15 @@ type StrictServerInterface interface {
 	// CreateBackupRepository Create a backup target (needs global `backup:manage`)
 	// (POST /backup-repositories)
 	CreateBackupRepository(ctx context.Context, request CreateBackupRepositoryRequestObject) (CreateBackupRepositoryResponseObject, error)
+	// ScanBackupHostKey Fetch the SSH host keys of an SFTP server (needs global `backup:manage`)
+	// (POST /backup-repositories/host-key)
+	ScanBackupHostKey(ctx context.Context, request ScanBackupHostKeyRequestObject) (ScanBackupHostKeyResponseObject, error)
+	// GenerateBackupSSHKey Generate an ed25519 key pair for an SFTP target (needs global `backup:manage`)
+	// (POST /backup-repositories/ssh-key)
+	GenerateBackupSSHKey(ctx context.Context, request GenerateBackupSSHKeyRequestObject) (GenerateBackupSSHKeyResponseObject, error)
+	// TestBackupRepositoryConfig Test an unsaved target configuration (needs global `backup:manage`)
+	// (POST /backup-repositories/test-config)
+	TestBackupRepositoryConfig(ctx context.Context, request TestBackupRepositoryConfigRequestObject) (TestBackupRepositoryConfigResponseObject, error)
 	// DeleteBackupRepository Forget a backup target (409 while policies use it; the data in the backend stays)
 	// (DELETE /backup-repositories/{repositoryId})
 	DeleteBackupRepository(ctx context.Context, request DeleteBackupRepositoryRequestObject) (DeleteBackupRepositoryResponseObject, error)
@@ -20832,6 +21716,9 @@ type StrictServerInterface interface {
 	// RefreshBackupSnapshots Read the snapshots from the repository now and replace the cache
 	// (POST /backup-repositories/{repositoryId}/snapshots/refresh)
 	RefreshBackupSnapshots(ctx context.Context, request RefreshBackupSnapshotsRequestObject) (RefreshBackupSnapshotsResponseObject, error)
+	// GetBackupDatabaseRestore Restore instructions for a snapshot of CON10ER's own database (needs global `backup:restore`)
+	// (GET /backup-repositories/{repositoryId}/snapshots/{snapshotId}/database-restore)
+	GetBackupDatabaseRestore(ctx context.Context, request GetBackupDatabaseRestoreRequestObject) (GetBackupDatabaseRestoreResponseObject, error)
 	// BrowseBackupSnapshot Entries of one directory in a snapshot
 	// (GET /backup-repositories/{repositoryId}/snapshots/{snapshotId}/ls)
 	BrowseBackupSnapshot(ctx context.Context, request BrowseBackupSnapshotRequestObject) (BrowseBackupSnapshotResponseObject, error)
@@ -20844,6 +21731,9 @@ type StrictServerInterface interface {
 	// TestBackupRepository Check that the repository can be opened from a host (lists its snapshots)
 	// (POST /backup-repositories/{repositoryId}/test)
 	TestBackupRepository(ctx context.Context, request TestBackupRepositoryRequestObject) (TestBackupRepositoryResponseObject, error)
+	// RefreshBackupUsage Start a `backup_usage` job that measures the storage usage of a target (needs `backup:run`)
+	// (POST /backup-repositories/{repositoryId}/usage)
+	RefreshBackupUsage(ctx context.Context, request RefreshBackupUsageRequestObject) (RefreshBackupUsageResponseObject, error)
 	// PreviewCron Check a cron expression and show its description and next runs
 	// (GET /cron-preview)
 	PreviewCron(ctx context.Context, request PreviewCronRequestObject) (PreviewCronResponseObject, error)
@@ -23019,6 +23909,56 @@ func (sh *strictHandler) RenameWebAuthnCredential(w http.ResponseWriter, r *http
 	}
 }
 
+// ListBackupBindMounts operation middleware
+func (sh *strictHandler) ListBackupBindMounts(w http.ResponseWriter, r *http.Request, params ListBackupBindMountsParams) {
+	var request ListBackupBindMountsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListBackupBindMounts(ctx, request.(ListBackupBindMountsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListBackupBindMounts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListBackupBindMountsResponseObject); ok {
+		if err := validResponse.VisitListBackupBindMountsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetBackupOverview operation middleware
+func (sh *strictHandler) GetBackupOverview(w http.ResponseWriter, r *http.Request) {
+	var request GetBackupOverviewRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetBackupOverview(ctx, request.(GetBackupOverviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBackupOverview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetBackupOverviewResponseObject); ok {
+		if err := validResponse.VisitGetBackupOverviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListBackupPolicies operation middleware
 func (sh *strictHandler) ListBackupPolicies(w http.ResponseWriter, r *http.Request, params ListBackupPoliciesParams) {
 	var request ListBackupPoliciesRequestObject
@@ -23239,6 +24179,102 @@ func (sh *strictHandler) CreateBackupRepository(w http.ResponseWriter, r *http.R
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateBackupRepositoryResponseObject); ok {
 		if err := validResponse.VisitCreateBackupRepositoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScanBackupHostKey operation middleware
+func (sh *strictHandler) ScanBackupHostKey(w http.ResponseWriter, r *http.Request) {
+	var request ScanBackupHostKeyRequestObject
+
+	var body ScanBackupHostKeyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScanBackupHostKey(ctx, request.(ScanBackupHostKeyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScanBackupHostKey")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScanBackupHostKeyResponseObject); ok {
+		if err := validResponse.VisitScanBackupHostKeyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GenerateBackupSSHKey operation middleware
+func (sh *strictHandler) GenerateBackupSSHKey(w http.ResponseWriter, r *http.Request) {
+	var request GenerateBackupSSHKeyRequestObject
+
+	var body GenerateBackupSSHKeyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GenerateBackupSSHKey(ctx, request.(GenerateBackupSSHKeyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GenerateBackupSSHKey")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GenerateBackupSSHKeyResponseObject); ok {
+		if err := validResponse.VisitGenerateBackupSSHKeyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestBackupRepositoryConfig operation middleware
+func (sh *strictHandler) TestBackupRepositoryConfig(w http.ResponseWriter, r *http.Request) {
+	var request TestBackupRepositoryConfigRequestObject
+
+	var body TestBackupRepositoryConfigJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestBackupRepositoryConfig(ctx, request.(TestBackupRepositoryConfigRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestBackupRepositoryConfig")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestBackupRepositoryConfigResponseObject); ok {
+		if err := validResponse.VisitTestBackupRepositoryConfigResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -23502,6 +24538,33 @@ func (sh *strictHandler) RefreshBackupSnapshots(w http.ResponseWriter, r *http.R
 	}
 }
 
+// GetBackupDatabaseRestore operation middleware
+func (sh *strictHandler) GetBackupDatabaseRestore(w http.ResponseWriter, r *http.Request, repositoryId RepositoryId, snapshotId SnapshotId) {
+	var request GetBackupDatabaseRestoreRequestObject
+
+	request.RepositoryId = repositoryId
+	request.SnapshotId = snapshotId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetBackupDatabaseRestore(ctx, request.(GetBackupDatabaseRestoreRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBackupDatabaseRestore")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetBackupDatabaseRestoreResponseObject); ok {
+		if err := validResponse.VisitGetBackupDatabaseRestoreResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // BrowseBackupSnapshot operation middleware
 func (sh *strictHandler) BrowseBackupSnapshot(w http.ResponseWriter, r *http.Request, repositoryId RepositoryId, snapshotId SnapshotId, params BrowseBackupSnapshotParams) {
 	var request BrowseBackupSnapshotRequestObject
@@ -23620,6 +24683,42 @@ func (sh *strictHandler) TestBackupRepository(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(TestBackupRepositoryResponseObject); ok {
 		if err := validResponse.VisitTestBackupRepositoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RefreshBackupUsage operation middleware
+func (sh *strictHandler) RefreshBackupUsage(w http.ResponseWriter, r *http.Request, repositoryId RepositoryId) {
+	var request RefreshBackupUsageRequestObject
+
+	request.RepositoryId = repositoryId
+
+	var body RefreshBackupUsageJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RefreshBackupUsage(ctx, request.(RefreshBackupUsageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RefreshBackupUsage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RefreshBackupUsageResponseObject); ok {
+		if err := validResponse.VisitRefreshBackupUsageResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

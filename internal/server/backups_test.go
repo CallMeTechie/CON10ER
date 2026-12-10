@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/netip"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -34,6 +35,11 @@ type fakeRestic struct {
 	mu    sync.Mutex
 	repos map[string]*fakeRepo
 	calls []fakeCall
+	// hostKey is what ssh-keyscan reports; sftpMismatch makes ssh fail with
+	// a host key error; fileHeads records the start of files streamed in.
+	hostKey      string
+	sftpMismatch bool
+	fileHeads    map[string]string
 }
 
 type fakeCall struct {
@@ -114,8 +120,27 @@ func (e fakeExec) Execute(_ context.Context, cmd restic.Command) (int, error) {
 	f := e.f
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if len(e.ex.Entrypoint) > 0 {
+		return f.helper(e.ex, cmd)
+	}
 	c := fakeCall{args: cmd.Args, env: cmd.Env, mounts: e.ex.Mounts, files: e.ex.Files, caps: e.ex.CapAdd}
 	f.calls = append(f.calls, c)
+	for _, fl := range e.ex.Files {
+		if fl.Source != "" {
+			b, err := os.ReadFile(fl.Source)
+			if err != nil {
+				return -1, err
+			}
+			if f.fileHeads == nil {
+				f.fileHeads = map[string]string{}
+			}
+			f.fileHeads[fl.Path] = string(b[:min(len(b), 16)])
+		}
+	}
+	if f.sftpMismatch && strings.HasPrefix(envValue(cmd.Env, "RESTIC_REPOSITORY"), "sftp") {
+		_, _ = io.WriteString(cmd.Stderr, "subprocess ssh: Host key verification failed.\nFatal: unable to open repository\n")
+		return 1, nil
+	}
 	out := func(v any) {
 		b, _ := json.Marshal(v)
 		_, _ = cmd.Stdout.Write(append(b, '\n'))
@@ -203,6 +228,30 @@ func (e fakeExec) Execute(_ context.Context, cmd restic.Command) (int, error) {
 	return 0, nil
 }
 
+// helper emulates the non-restic commands of the restic image.
+func (f *fakeRestic) helper(ex *backup.ContainerExecutor, cmd restic.Command) (int, error) {
+	args := append(slices.Clone(ex.Entrypoint), cmd.Args...)
+	f.calls = append(f.calls, fakeCall{args: args, env: cmd.Env, mounts: ex.Mounts, files: ex.Files, caps: ex.CapAdd})
+	switch args[0] {
+	case "ssh-keyscan":
+		host := args[len(args)-1]
+		_, _ = fmt.Fprintf(cmd.Stdout, "# %s SSH-2.0-OpenSSH_10.3\n[%s]:23 %s\n", host, host, f.hostKey)
+	case "sftp":
+		if f.sftpMismatch {
+			_, _ = io.WriteString(cmd.Stderr, "@@@ WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED! @@@\nHost key verification failed.\n")
+			return 255, nil
+		}
+		_, _ = io.WriteString(cmd.Stdout, "sftp> -df /backups/con10er\nsftp> -df\n        Size         Used        Avail       (root)    %Capacity\n"+
+			"  1073741824    429496730    644245094    644245094          40%\nsftp> -ls -1a /backups/con10er\n")
+		_, _ = io.WriteString(cmd.Stderr, "Can't ls: \"/backups/con10er\" not found\n")
+	case "df":
+		_, _ = io.WriteString(cmd.Stdout, "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/sda1 1000 400 600 40% /srv\n")
+	default:
+		return 127, nil
+	}
+	return 0, nil
+}
+
 type failT struct{}
 
 func (failT) Fatal(args ...any) { panic(fmt.Sprint(args...)) }
@@ -215,12 +264,13 @@ type fakeHost struct {
 	using    map[string][]string
 	project  map[string][]string
 	execCode map[string]int
+	binds    map[string][]backup.BindMount
 	log      []string
 }
 
 func newFakeHost() *fakeHost {
 	return &fakeHost{volumes: map[string]bool{}, running: map[string]bool{}, using: map[string][]string{}, project: map[string][]string{},
-		execCode: map[string]int{}}
+		execCode: map[string]int{}, binds: map[string][]backup.BindMount{}}
 }
 
 func (h *fakeHost) record(s string) {
@@ -296,6 +346,12 @@ func (h *fakeHost) ProjectVolumes(_ context.Context, project string) ([]string, 
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	return h.project[project], nil
+}
+
+func (h *fakeHost) ProjectBindMounts(_ context.Context, project string) ([]backup.BindMount, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.binds[project], nil
 }
 
 func (h *fakeHost) ContainersUsing(_ context.Context, volume string) ([]string, error) {
@@ -425,6 +481,9 @@ func TestBackupRepositoryAPI(t *testing.T) {
 	}
 	// The password reaches restic only through the environment.
 	for _, c := range e.restic.calls {
+		if c.op() == "df" { // usage measurement after init
+			continue
+		}
 		if envValue(c.env, "RESTIC_PASSWORD") != "very secret password" || slices.ContainsFunc(c.args, func(a string) bool {
 			return strings.Contains(a, "very secret")
 		}) {

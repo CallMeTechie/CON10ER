@@ -16,6 +16,7 @@ import (
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/backup"
 	"github.com/callmetechie/con10er/internal/restic"
+	"github.com/callmetechie/con10er/internal/schedule"
 	"github.com/callmetechie/con10er/internal/store"
 )
 
@@ -24,6 +25,23 @@ type policySource struct {
 	Type    string `json:"type"`
 	Name    string `json:"name,omitempty"`
 	StackID string `json:"stackId,omitempty"`
+	// Path and Label of a bind mount (host path, as written in the stack).
+	Path  string `json:"path,omitempty"`
+	Label string `json:"label,omitempty"`
+	// BeforeUpdate: back up the database before CON10ER updates itself.
+	BeforeUpdate bool `json:"beforeUpdate,omitempty"`
+}
+
+// Source types besides volume and stack.
+const (
+	sourceDatabase  = "database"
+	sourceBindMount = "bindMount"
+)
+
+// isDatabasePolicy reports whether a policy backs up CON10ER's own
+// database (the built-in source).
+func isDatabasePolicy(sources []policySource) bool {
+	return len(sources) == 1 && sources[0].Type == sourceDatabase
 }
 
 // policyHook is a hook as stored (timeout in seconds).
@@ -41,7 +59,7 @@ func (p policyHook) restic() restic.Hook {
 }
 
 // reservedTagPrefixes are set by CON10ER itself.
-var reservedTagPrefixes = []string{"policy:", "env:", "volume:", "stack:"}
+var reservedTagPrefixes = []string{"policy:", "env:", "volume:", "stack:", "bind:", "db:", "schema:", "reason:", "update-to:"}
 
 func decodePolicyParts(p store.BackupPolicy) ([]policySource, []policyHook, *restic.Policy) {
 	var sources []policySource
@@ -73,8 +91,13 @@ func (h *handlers) toAPIPolicy(ctx context.Context, p store.BackupPolicy, langua
 	if p.LastStatus != "" {
 		out.LastStatus = ptr(api.BackupPolicyLastStatus(p.LastStatus))
 	}
+	out.Builtin = ptr(isDatabasePolicy(sources))
 	for _, s := range sources {
-		as := api.BackupSource{Type: api.BackupSourceType(s.Type), Name: nonEmpty(s.Name), StackId: nonEmpty(s.StackID)}
+		as := api.BackupSource{Type: api.BackupSourceType(s.Type), Name: nonEmpty(s.Name), StackId: nonEmpty(s.StackID), Path: nonEmpty(s.Path),
+			Label: nonEmpty(s.Label)}
+		if s.Type == sourceDatabase {
+			as.BeforeUpdate = ptr(s.BeforeUpdate)
+		}
 		if s.StackID != "" {
 			if st, err := h.opts.Store.GetStack(ctx, s.StackID); err == nil {
 				as.StackName = ptr(st.Name)
@@ -103,6 +126,38 @@ func (h *handlers) toAPIPolicy(ctx context.Context, p store.BackupPolicy, langua
 			KeepWeekly: nz(ret.KeepWeekly), KeepMonthly: nz(ret.KeepMonthly), KeepYearly: nz(ret.KeepYearly), KeepWithin: nonEmpty(ret.KeepWithin)}
 		out.RetentionDescription = ptr(ret.Describe(language))
 	}
+	out.Schedules = ptr(h.policySchedules(ctx, p.ID, language))
+	if p.LastJobID != "" {
+		if j, err := h.opts.Store.GetJob(ctx, p.LastJobID); err == nil && j.StartedAt != nil && j.FinishedAt != nil {
+			out.LastDurationSeconds = ptr(float32(j.FinishedAt.Sub(*j.StartedAt).Seconds()))
+		}
+	}
+	if p.LastSnapshotID != "" {
+		if snap, err := h.opts.Store.GetBackupSnapshot(ctx, p.RepositoryID, p.LastSnapshotID); err == nil {
+			out.LastSnapshotSize = snapshotSize(snap)
+		}
+	}
+	return out
+}
+
+// policySchedules returns the schedules that run a policy.
+func (h *handlers) policySchedules(ctx context.Context, policyID, language string) []api.BackupPolicySchedule {
+	out := []api.BackupPolicySchedule{}
+	list, err := h.opts.Store.ListSchedules(ctx)
+	if err != nil {
+		return out
+	}
+	for _, sc := range list {
+		if sc.JobType != jobBackup {
+			continue
+		}
+		var t backupTarget
+		if json.Unmarshal([]byte(sc.Target), &t) != nil || t.PolicyID != policyID {
+			continue
+		}
+		out = append(out, api.BackupPolicySchedule{Id: sc.ID, Description: schedule.Describe(sc.Cron, language), Enabled: sc.Enabled,
+			NextRunAt: sc.NextRunAt})
+	}
 	return out
 }
 
@@ -130,9 +185,43 @@ func (h *handlers) applyPolicyRequest(ctx context.Context, p *store.BackupPolicy
 	}
 	sources := []policySource{}
 	seen := map[string]bool{}
+	oldSources, _, _ := decodePolicyParts(*p)
+	bindMounts := map[string][]api.BackupBindMount{}
 	for _, s := range b.Sources {
 		var ps policySource
 		switch s.Type {
+		case api.BackupSourceTypeDatabase:
+			if len(b.Sources) != 1 {
+				return nil, badRequest("Die CON10ER-Datenbank muss die einzige Quelle ihrer Richtlinie sein")
+			}
+			if len(deref(b.Hooks)) > 0 || len(deref(b.Excludes)) > 0 {
+				return nil, badRequest("Eine Richtlinie für die CON10ER-Datenbank hat keine Hooks und Ausschlüsse")
+			}
+			ps = policySource{Type: sourceDatabase, BeforeUpdate: deref(s.BeforeUpdate)}
+		case api.BackupSourceTypeBindMount:
+			st, err := h.stackInEnv(ctx, p.EnvironmentID, deref(s.StackId))
+			if err != nil {
+				return nil, err
+			}
+			path := strings.TrimSpace(deref(s.Path))
+			if i := slices.IndexFunc(oldSources, func(o policySource) bool {
+				return o.Type == sourceBindMount && o.StackID == st.ID && o.Path == path
+			}); i >= 0 {
+				ps = oldSources[i] // unchanged: no need to ask the host again
+				break
+			}
+			mounts, ok := bindMounts[st.ID]
+			if !ok {
+				if mounts, err = h.stackBindMounts(ctx, p.EnvironmentID, st); err != nil {
+					return nil, err
+				}
+				bindMounts[st.ID] = mounts
+			}
+			i := slices.IndexFunc(mounts, func(m api.BackupBindMount) bool { return m.Source == path })
+			if i < 0 {
+				return nil, badRequest("Kein Bind-Mount des Stacks " + st.Name + ": " + path)
+			}
+			ps = policySource{Type: sourceBindMount, StackID: st.ID, Path: path, Label: mounts[i].Label}
 		case api.BackupSourceTypeVolume:
 			name := strings.TrimSpace(deref(s.Name))
 			if !backup.ValidVolumeName(name) {
@@ -148,7 +237,7 @@ func (h *handlers) applyPolicyRequest(ctx context.Context, p *store.BackupPolicy
 		default:
 			return nil, badRequest("Unbekannte Quellart: " + string(s.Type))
 		}
-		key := ps.Type + "/" + ps.Name + ps.StackID
+		key := ps.Type + "/" + ps.Name + ps.StackID + "/" + ps.Path
 		if seen[key] {
 			continue
 		}

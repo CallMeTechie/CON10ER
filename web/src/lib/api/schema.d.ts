@@ -3354,6 +3354,146 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/backup-repositories/ssh-key': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Generate an ed25519 key pair for an SFTP target (needs global `backup:manage`)
+		 * @description Returns the public key and the private key sealed with the server's secret key. The
+		 *     browser never sees the private key; it passes `sealedKey` back as
+		 *     `config.sshKeySealed` when the target is saved.
+		 */
+		post: operations['generateBackupSSHKey'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-repositories/host-key': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Fetch the SSH host keys of an SFTP server (needs global `backup:manage`)
+		 * @description Runs `ssh-keyscan` in a helper container on a host (the given one, else the local
+		 *     host, else any connected host), because restic connects from there too. The user has to
+		 *     compare the fingerprint with the one the provider publishes before pinning the key.
+		 */
+		post: operations['scanBackupHostKey'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-repositories/test-config': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Test an unsaved target configuration (needs global `backup:manage`)
+		 * @description Opens the repository with restic on a host without saving anything. For SFTP it also
+		 *     reports the space on the target (statvfs) and whether the path is empty. With
+		 *     `repositoryId`, stored secrets fill in empty secret fields.
+		 */
+		post: operations['testBackupRepositoryConfig'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-repositories/{repositoryId}/usage': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Start a `backup_usage` job that measures the storage usage of a target (needs `backup:run`) */
+		post: operations['refreshBackupUsage'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-repositories/{repositoryId}/snapshots/{snapshotId}/database-restore': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Restore instructions for a snapshot of CON10ER's own database (needs global `backup:restore`)
+		 * @description The server never replaces its own running database. This returns the steps and
+		 *     commands for the detected installation type (and the other types) to restore the
+		 *     snapshot while the server is stopped. Secrets are not included: the commands read the
+		 *     repository password from `RESTIC_PASSWORD`.
+		 */
+		get: operations['getBackupDatabaseRestore'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-overview': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Key figures of the Backups page (needs `backup:read` globally or for any environment) */
+		get: operations['getBackupOverview'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/backup-bind-mounts': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Bind mounts of a stack's containers that can be backed up (needs `backup:manage` for the environment) */
+		get: operations['listBackupBindMounts'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4701,18 +4841,41 @@ export interface components {
 		};
 		/**
 		 * @description `local`: a directory on the Docker host (`path`, bound into the restic container);
+		 *     `sftp`: a directory on an SSH server (own SSH key, pinned host key);
 		 *     `s3`: S3-compatible storage; `b2`: Backblaze B2; `rest`: restic REST server.
 		 * @enum {string}
 		 */
-		BackupRepositoryKind: 'local' | 's3' | 'b2' | 'rest';
+		BackupRepositoryKind: 'local' | 'sftp' | 's3' | 'b2' | 'rest';
 		/**
 		 * @description Fields by kind (secret fields marked *): `local`: path. `s3`: endpoint (http(s) URL
 		 *     without path), bucket, prefix, region, accessKeyId, secretAccessKey*. `b2`: bucket,
 		 *     prefix, accountId, accountKey*. `rest`: restUrl (may contain a user name, no password),
-		 *     restPassword*. Every kind: password* (the repository password).
+		 *     restPassword*. `sftp`: host, port (default 22), user, path, hostKey (pinned host key
+		 *     "type base64", required) and an SSH key: sshKeySealed (from `POST
+		 *     /backup-repositories/ssh-key`) or sshPrivateKey* (pasted, with sshKeyPassphrase if it is
+		 *     protected; stored decrypted but sealed). Every kind: password* (the repository password),
+		 *     quotaBytes (optional size limit shown as quota).
 		 */
 		BackupRepositoryConfig: {
 			path?: string;
+			host?: string;
+			port?: number;
+			user?: string;
+			/** @description Pinned SSH host key of an SFTP target ("type base64") */
+			hostKey?: string;
+			/** @description Write-only. Pasted private key (OpenSSH or PEM) */
+			sshPrivateKey?: string;
+			/** @description Write-only. Passphrase of a pasted key; only used to decrypt it once */
+			sshKeyPassphrase?: string;
+			/** @description Write-only. Key generated by `POST /backup-repositories/ssh-key` */
+			sshKeySealed?: string;
+			/** @description Read-only. Public key to put into authorized_keys on the target */
+			sshPublicKey?: string;
+			/**
+			 * Format: int64
+			 * @description Optional size limit of the target (shown where the backend reports none)
+			 */
+			quotaBytes?: number;
 			endpoint?: string;
 			bucket?: string;
 			prefix?: string;
@@ -4750,6 +4913,9 @@ export interface components {
 			/** @description Number of cached snapshots */
 			snapshotCount: number;
 			policyCount: number;
+			hostKey?: components['schemas']['BackupHostKey'];
+			hostKeyChanged?: components['schemas']['BackupHostKeyChange'];
+			usage?: components['schemas']['BackupUsage'];
 			/** Format: date-time */
 			createdAt: string;
 			createdBy: string;
@@ -4784,6 +4950,25 @@ export interface components {
 			snapshotCount?: number;
 			resticId?: string;
 			error?: string;
+			/** @description Host the test ran on */
+			environmentId?: string;
+			/** @description sftp: the server presented a different host key than the pinned one */
+			hostKeyMismatch?: boolean;
+			/**
+			 * Format: int64
+			 * @description sftp: size of the file system (statvfs), if the server reports it
+			 */
+			totalBytes?: number;
+			/** Format: int64 */
+			usedBytes?: number;
+			/** Format: int64 */
+			freeBytes?: number;
+			/** @description sftp: whether the repository path exists */
+			pathExists?: boolean;
+			/** @description sftp: entries in the repository path */
+			pathEntries?: number;
+			/** @description sftp: the path holds a restic repository */
+			pathIsRepository?: boolean;
 		};
 		BackupRepositoryStats: {
 			/** Format: int64 */
@@ -4800,16 +4985,25 @@ export interface components {
 		};
 		BackupSource: {
 			/**
-			 * @description `volume`: one named volume; `stack`: all named volumes of a managed stack and its compose file
+			 * @description `volume`: one named volume; `stack`: all named volumes of a managed stack and its
+			 *     compose file; `bindMount`: one bind mount of a managed stack (`stackId`, `path` = host
+			 *     path as listed by `GET /backup-bind-mounts`); `database`: CON10ER's own database (built
+			 *     in, must be the only source of its policy)
 			 * @enum {string}
 			 */
-			type: 'volume' | 'stack';
+			type: 'volume' | 'stack' | 'bindMount' | 'database';
 			/** @description Volume name (type volume) */
 			name?: string;
 			/** @description Stack (type stack) */
 			stackId?: string;
 			/** @description Read-only, name of the stack */
 			stackName?: string;
+			/** @description Host path of a bind mount (type bindMount) */
+			path?: string;
+			/** @description Read-only, bind mount as written in the stack, e.g. `./uploads` */
+			label?: string;
+			/** @description database: also back up automatically before CON10ER updates itself */
+			beforeUpdate?: boolean;
 		};
 		BackupHook: {
 			/** @enum {string} */
@@ -4858,10 +5052,21 @@ export interface components {
 			/** Format: date-time */
 			lastRunAt?: string;
 			/** @enum {string} */
-			lastStatus?: 'succeeded' | 'failed';
+			lastStatus?: 'succeeded' | 'failed' | 'skipped';
 			lastError?: string;
 			lastJobId?: string;
 			lastSnapshotId?: string;
+			/** @description The policy backs up CON10ER's own database */
+			builtin?: boolean;
+			/** @description Schedules that run this policy */
+			schedules?: components['schemas']['BackupPolicySchedule'][];
+			/** @description Duration of the last finished run */
+			lastDurationSeconds?: number;
+			/**
+			 * Format: int64
+			 * @description Size of the data in the last snapshot
+			 */
+			lastSnapshotSize?: number;
 			/** Format: date-time */
 			createdAt: string;
 			createdBy: string;
@@ -4913,6 +5118,30 @@ export interface components {
 			volumes: string[];
 			stacks: string[];
 			summary?: components['schemas']['BackupSnapshotSummary'];
+			/**
+			 * Format: int64
+			 * @description Size of the data in the snapshot (bytes processed)
+			 */
+			size?: number;
+			/**
+			 * @description Why the snapshot was made (database backups)
+			 * @enum {string}
+			 */
+			reason?: 'schedule' | 'manual' | 'update';
+			/** @description reason update: version CON10ER was updated to */
+			updateTo?: string;
+			/**
+			 * @description Set for snapshots of CON10ER's own database
+			 * @enum {string}
+			 */
+			database?: 'sqlite' | 'postgres';
+			/**
+			 * Format: int64
+			 * @description Schema version of a database snapshot
+			 */
+			schemaVersion?: number;
+			/** @description Paths of bind mounts in the snapshot */
+			bindMounts?: string[];
 		};
 		BackupSnapshotList: {
 			/** Format: date-time */
@@ -5869,6 +6098,154 @@ export interface components {
 			message: string;
 			/** Format: date-time */
 			testedAt: string;
+		};
+		BackupHostKey: {
+			/** @example ssh-ed25519 */
+			type: string;
+			/** @description Key in authorized_keys form without comment */
+			key: string;
+			/** @example SHA256:Xk3vT1nq8ZbR0wLpF2yHc7sJ4uM6eD9aG5iO1kP9QeT */
+			fingerprint: string;
+		};
+		/** @description An SFTP server presented a host key that differs from the pinned one */
+		BackupHostKeyChange: {
+			/** Format: date-time */
+			changedAt: string;
+			seen?: components['schemas']['BackupHostKey'];
+		};
+		/** @description Cached storage usage of a target; fields the backend does not report are missing */
+		BackupUsage: {
+			/** Format: int64 */
+			usedBytes?: number;
+			/**
+			 * Format: int64
+			 * @description Size of the storage, or the quota set on the target
+			 */
+			totalBytes?: number;
+			/** @description totalBytes is the quota set by the user */
+			totalIsQuota?: boolean;
+			/** Format: int64 */
+			freeBytes?: number;
+			/**
+			 * Format: int64
+			 * @description Size of the restic repository itself
+			 */
+			repositorySize?: number;
+			/** Format: date-time */
+			refreshedAt?: string;
+			error?: string;
+		};
+		BackupSSHKeyRequest: {
+			/** @description Comment of the public key, e.g. con10er@<target> */
+			comment?: string;
+		};
+		BackupSSHKey: {
+			type: string;
+			publicKey: string;
+			/** @description Private key sealed with the server's secret key (opaque) */
+			sealedKey: string;
+		};
+		BackupHostKeyScanRequest: {
+			host: string;
+			port?: number;
+			/** @description Host to fetch from (default the local host or any connected host) */
+			environmentId?: string;
+		};
+		BackupHostKeyScan: {
+			host: string;
+			port: number;
+			environmentId: string;
+			environmentName: string;
+			/** Format: date-time */
+			fetchedAt: string;
+			keys: components['schemas']['BackupHostKey'][];
+		};
+		BackupRepositoryTestRequest: {
+			/** @description Saved target whose stored secrets fill in empty secret fields */
+			repositoryId?: string;
+			name?: string;
+			kind: components['schemas']['BackupRepositoryKind'];
+			config: components['schemas']['BackupRepositoryConfig'];
+			environmentId?: string;
+		};
+		BackupPolicySchedule: {
+			id: string;
+			description: string;
+			enabled: boolean;
+			/** Format: date-time */
+			nextRunAt?: string;
+		};
+		BackupDatabaseInfo: {
+			/** @enum {string} */
+			driver: 'sqlite' | 'postgres';
+			/** @description Engine version, e.g. 3.46.0 */
+			version: string;
+			/** @description Database file (SQLite) */
+			file?: string;
+			/** @enum {string} */
+			method: 'online-backup' | 'pg_dump';
+			/** Format: int64 */
+			schemaVersion: number;
+		};
+		BackupOverview: {
+			policies: number;
+			builtinPolicies: number;
+			succeeded24h: number;
+			failed24h: number;
+			skipped24h: number;
+			snapshots: number;
+			/** @description Targets with snapshots */
+			repositories: number;
+			/**
+			 * Format: int64
+			 * @description Sum of the known usage of all targets
+			 */
+			usedBytes: number;
+			/** @description Targets whose usage is above 80 % of their total or quota */
+			repositoriesOver80: number;
+			database: components['schemas']['BackupDatabaseInfo'];
+		};
+		BackupDatabaseRestoreVariant: {
+			/** @enum {string} */
+			type: 'container' | 'binary' | 'systemd';
+			stopCommand: string;
+			startCommand: string;
+			/** @description Commands that bring the snapshot back (shown in the code block) */
+			restoreCommand?: string;
+			/** @description All steps as a shell script (for copying or downloading) */
+			script: string;
+		};
+		BackupDatabaseRestore: {
+			snapshotId: string;
+			shortId: string;
+			/** @enum {string} */
+			driver: 'sqlite' | 'postgres';
+			/**
+			 * @description Installation type the server detected for itself
+			 * @enum {string}
+			 */
+			detected: 'container' | 'binary' | 'systemd';
+			/**
+			 * Format: int64
+			 * @description Schema version stored in the snapshot
+			 */
+			schemaVersion?: number;
+			/**
+			 * Format: int64
+			 * @description Schema the running server migrates to after the restore
+			 */
+			currentSchemaVersion: number;
+			/** @description SFTP target; restic needs an SSH key for it where the commands run */
+			needsSshAccess: boolean;
+			variants: components['schemas']['BackupDatabaseRestoreVariant'][];
+		};
+		BackupBindMount: {
+			/** @description Path on the host */
+			source: string;
+			/** @description As written relative to the stack directory, e.g. ./uploads */
+			label: string;
+			destination: string;
+			services: string[];
 		};
 	};
 	responses: {
@@ -11566,6 +11943,171 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+		};
+	};
+	generateBackupSSHKey: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['BackupSSHKeyRequest'];
+			};
+		};
+		responses: {
+			/** @description Key pair */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupSSHKey'];
+				};
+			};
+		};
+	};
+	scanBackupHostKey: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['BackupHostKeyScanRequest'];
+			};
+		};
+		responses: {
+			/** @description Host keys, preferred first */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupHostKeyScan'];
+				};
+			};
+		};
+	};
+	testBackupRepositoryConfig: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['BackupRepositoryTestRequest'];
+			};
+		};
+		responses: {
+			/** @description Outcome */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupRepositoryTestResult'];
+				};
+			};
+		};
+	};
+	refreshBackupUsage: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				repositoryId: components['parameters']['RepositoryId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['BackupHostRequest'];
+			};
+		};
+		responses: {
+			/** @description Queued */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Job'];
+				};
+			};
+		};
+	};
+	getBackupDatabaseRestore: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				repositoryId: components['parameters']['RepositoryId'];
+				/** @description Full or short snapshot ID */
+				snapshotId: components['parameters']['SnapshotId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Instructions */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupDatabaseRestore'];
+				};
+			};
+		};
+	};
+	getBackupOverview: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Overview */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupOverview'];
+				};
+			};
+		};
+	};
+	listBackupBindMounts: {
+		parameters: {
+			query: {
+				environmentId: string;
+				stackId: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Bind mounts */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupBindMount'][];
+				};
 			};
 		};
 	};
