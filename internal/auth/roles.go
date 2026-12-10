@@ -64,6 +64,9 @@ const (
 	PermApprovalDecide     = "approval:decide"
 	PermAssistantUse       = "assistant:use"
 	PermAssistantManage    = "assistant:manage"
+	PermScanPolicy         = "scan:policy"
+	PermScanOverride       = "scan:override"
+	PermRegistryManage     = "registry:manage"
 )
 
 // Permission scopes.
@@ -108,6 +111,9 @@ var Catalog = []PermissionInfo{
 	{PermJobManage, "Jobs starten und abbrechen, Zeitpläne verwalten (zusätzlich zum Recht der jeweiligen Aktion)", ScopeEnvironment},
 	{PermScanRead, "Schwachstellen-Scans und Befunde sehen", ScopeEnvironment},
 	{PermScanRun, "Schwachstellen-Scans starten und löschen", ScopeEnvironment},
+	{PermScanPolicy, "Scan-Richtlinien für Deploys und Ausnahmen verwalten", ScopeGlobal},
+	{PermScanOverride, "Deploy trotz blockierender Scan-Richtlinie ausführen (mit Begründung im Audit-Log)", ScopeEnvironment},
+	{PermRegistryManage, "Zugangsdaten für Registries verwalten und testen", ScopeGlobal},
 	{PermBackupRead, "Backup-Richtlinien, Snapshots und Backup-Ziele (ohne Secrets) sehen, Snapshots durchsuchen", ScopeEnvironment},
 	{PermBackupRun, "Sicherungen, Prüfungen und Aufräumläufe von Backup-Zielen starten", ScopeEnvironment},
 	{PermBackupManage, "Backup-Richtlinien verwalten; global: Backup-Ziele (Repositories) verwalten", ScopeEnvironment},

@@ -4087,6 +4087,250 @@ paths:
       responses:
         "204":
           description: Removed
+  /host-labels:
+    get:
+      operationId: getHostLabelSummary
+      tags: [environments]
+      summary: Locations and labels in use, with the number of hosts (for filters and suggestions)
+      description: Counts only environments the caller may read (`environment:read`).
+      responses:
+        "200":
+          description: Values in use, most frequent first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HostLabelSummary"
+  /scan-policies:
+    get:
+      operationId: listScanPolicies
+      tags: [scans]
+      summary: Scan policies for deploys (needs `scan:read`)
+      responses:
+        "200":
+          description: Policies, the default policy last
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ScanPolicy"
+    post:
+      operationId: createScanPolicy
+      tags: [scans]
+      summary: Create a stack or label policy (needs `scan:policy`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScanPolicyInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanPolicy"
+  /scan-policies/{policyId}:
+    parameters:
+      - name: policyId
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      operationId: updateScanPolicy
+      tags: [scans]
+      summary: Change a policy (needs `scan:policy`); scope and stack cannot change
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScanPolicyInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanPolicy"
+    delete:
+      operationId: deleteScanPolicy
+      tags: [scans]
+      summary: Delete a stack or label policy (needs `scan:policy`); the default policy stays
+      responses:
+        "204":
+          description: Deleted
+  /scan-exceptions:
+    get:
+      operationId: listScanExceptions
+      tags: [scans]
+      summary: Exceptions from the scan policies, including expired ones (needs `scan:read`)
+      responses:
+        "200":
+          description: Exceptions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ScanException"
+    post:
+      operationId: createScanException
+      tags: [scans]
+      summary: Take a finding out of the evaluation until a date (needs `scan:policy`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScanExceptionInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanException"
+  /scan-exceptions/{exceptionId}:
+    parameters:
+      - name: exceptionId
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      operationId: updateScanException
+      tags: [scans]
+      summary: Change reason, package or expiry of an exception, e.g. extend it (needs `scan:policy`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScanExceptionInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanException"
+    delete:
+      operationId: deleteScanException
+      tags: [scans]
+      summary: Delete an exception (needs `scan:policy`)
+      responses:
+        "204":
+          description: Deleted
+  /stacks/{stackId}/scan-check:
+    post:
+      operationId: checkStackScanPolicy
+      tags: [stacks]
+      summary: Evaluate the scan policy for the images of the draft (or a revision) before a deploy
+      description: |
+        Uses the newest successful scan of every image on the stack's host. With `scan`, images
+        without a result, or whose result is older than the policy allows, are pulled if needed
+        and scanned in a background job (`scanJobId`); call again when it has finished. Needs
+        `stack:deploy`; starting the scan also `scan:run`.
+      parameters:
+        - $ref: "#/components/parameters/StackId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScanCheckRequest"
+      responses:
+        "200":
+          description: Outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanCheck"
+  /registry-credentials:
+    get:
+      operationId: listRegistryCredentials
+      tags: [settings]
+      summary: Registry credentials without secrets (needs `registry:manage`)
+      responses:
+        "200":
+          description: Credentials ordered by host
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RegistryCredential"
+    post:
+      operationId: createRegistryCredential
+      tags: [settings]
+      summary: Store credentials for a registry (needs `registry:manage`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistryCredentialInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegistryCredential"
+  /registry-credentials/test:
+    post:
+      operationId: testRegistryCredential
+      tags: [settings]
+      summary: Log in to a registry from the server (needs `registry:manage`)
+      description: |
+        Tests the values in the body; with `credentialId`, missing values come from the stored
+        credential and the outcome is stored with it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistryTestRequest"
+      responses:
+        "200":
+          description: Outcome of the login
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegistryTestResult"
+  /registry-credentials/{credentialId}:
+    parameters:
+      - name: credentialId
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      operationId: updateRegistryCredential
+      tags: [settings]
+      summary: Change a registry credential; an empty password keeps the stored one (needs `registry:manage`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistryCredentialInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegistryCredential"
+    delete:
+      operationId: deleteRegistryCredential
+      tags: [settings]
+      summary: Remove a registry credential (needs `registry:manage`)
+      responses:
+        "204":
+          description: Deleted
 components:
   securitySchemes:
     sessionCookie:
@@ -4681,6 +4925,14 @@ components:
           format: int64
         containers:
           $ref: "#/components/schemas/ContainerCounts"
+        location:
+          type: string
+          description: Free-text location of the host (Standort)
+        labels:
+          type: array
+          description: Labels of the host ("key=value" or plain tags)
+          items:
+            type: string
     CreateEnvironmentRequest:
       type: object
       required: [name]
@@ -4708,6 +4960,18 @@ components:
         scanAfterDeploy:
           type: boolean
           description: Scan the images of a stack after every successful deploy (needs `environment:manage`)
+        location:
+          type: string
+          maxLength: 100
+          description: Location of the host; empty removes it (needs `environment:manage`)
+        labels:
+          type: array
+          maxItems: 20
+          description: |
+            Labels of the host, "key=value" or plain tags of letters, digits and - _ . (needs
+            `environment:manage`). Replaces the stored list.
+          items:
+            type: string
     Enrollment:
       type: object
       required: [token, expiresAt, serverUrl, caFingerprint, command]
@@ -4983,6 +5247,12 @@ components:
           type: boolean
           default: false
           description: Pull images before starting
+        overrideReason:
+          type: string
+          maxLength: 500
+          description: |
+            Deploy although the scan policy blocks it. Mandatory reason, recorded in the audit
+            log; needs `scan:override` when the policy demands it.
     StackAction:
       type: string
       description: recreate runs "up -d --force-recreate --no-deps" for the given services
@@ -8229,5 +8499,396 @@ components:
         createdBy:
           type: string
         updatedAt:
+          type: string
+          format: date-time
+    HostLabelCount:
+      type: object
+      required: [value, count]
+      properties:
+        value:
+          type: string
+        count:
+          type: integer
+    HostLabelSummary:
+      type: object
+      required: [locations, labels]
+      properties:
+        locations:
+          type: array
+          items:
+            $ref: "#/components/schemas/HostLabelCount"
+        labels:
+          type: array
+          items:
+            $ref: "#/components/schemas/HostLabelCount"
+    ScanPolicyAction:
+      type: string
+      enum: [show, warn, block]
+    ScanPolicyScope:
+      type: string
+      enum: [stack, label, default]
+    ScanPolicy:
+      type: object
+      required: [id, scope, label, enabled, criticalFixed, criticalUnfixed, highFixed, highThreshold, rescanHours,
+        adminOverride, affectedStacks, affectedImages, affectedEnvironments, updatedAt]
+      properties:
+        id:
+          type: string
+        scope:
+          $ref: "#/components/schemas/ScanPolicyScope"
+        stackId:
+          type: string
+        stackName:
+          type: string
+        environmentId:
+          type: string
+          description: Host of the stack (scope stack)
+        environmentName:
+          type: string
+        label:
+          type: array
+          description: Label selector (scope label); all terms must match
+          items:
+            type: string
+        enabled:
+          type: boolean
+        criticalFixed:
+          $ref: "#/components/schemas/ScanPolicyAction"
+        criticalUnfixed:
+          $ref: "#/components/schemas/ScanPolicyAction"
+        highFixed:
+          $ref: "#/components/schemas/ScanPolicyAction"
+        highThreshold:
+          type: integer
+          description: High findings with a fix count from this number on
+        rescanHours:
+          type: integer
+          description: Scan again before a deploy when the newest result is older (0 = never)
+        adminOverride:
+          type: boolean
+          description: Only holders of `scan:override` may deploy despite a block (always with a reason)
+        affectedStacks:
+          type: integer
+          description: Stacks this policy currently applies to (that the caller may see)
+        affectedImages:
+          type: integer
+          description: Distinct images of these stacks
+        affectedEnvironments:
+          type: integer
+          description: Hosts this policy applies to (label and default policies)
+        createdBy:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+    ScanPolicyInput:
+      type: object
+      required: [criticalFixed, criticalUnfixed, highFixed]
+      properties:
+        scope:
+          $ref: "#/components/schemas/ScanPolicyScope"
+        stackId:
+          type: string
+        label:
+          type: array
+          items:
+            type: string
+        enabled:
+          type: boolean
+          default: true
+        criticalFixed:
+          $ref: "#/components/schemas/ScanPolicyAction"
+        criticalUnfixed:
+          $ref: "#/components/schemas/ScanPolicyAction"
+        highFixed:
+          $ref: "#/components/schemas/ScanPolicyAction"
+        highThreshold:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          default: 1
+        rescanHours:
+          type: integer
+          minimum: 0
+          maximum: 720
+          default: 24
+        adminOverride:
+          type: boolean
+          default: true
+    ScanException:
+      type: object
+      required: [id, vulnId, image, reason, expiresAt, expired, createdBy, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        vulnId:
+          type: string
+        image:
+          type: string
+          description: Image reference; without tag it covers every tag
+        package:
+          type: string
+          description: Only this package (empty = every package)
+        severity:
+          type: string
+        reason:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        expired:
+          type: boolean
+          description: Expired exceptions are no longer applied
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+    ScanExceptionInput:
+      type: object
+      required: [vulnId, image, reason, expiresAt]
+      properties:
+        vulnId:
+          type: string
+          minLength: 1
+          maxLength: 100
+        image:
+          type: string
+          minLength: 1
+          maxLength: 512
+        package:
+          type: string
+          maxLength: 200
+        severity:
+          type: string
+          maxLength: 20
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        expiresAt:
+          type: string
+          format: date-time
+    ScanCheckRequest:
+      type: object
+      properties:
+        revision:
+          type: integer
+          description: Check this revision instead of the draft
+        scan:
+          type: boolean
+          default: false
+          description: Scan images whose result is missing or too old
+    ScanCheckImage:
+      type: object
+      required: [service, image, state]
+      properties:
+        service:
+          type: string
+        image:
+          type: string
+        state:
+          type: string
+          enum: [fresh, stale, missing]
+          description: fresh = a result within the policy's limit; stale = older; missing = never scanned
+        scanId:
+          type: string
+        scannedAt:
+          type: string
+          format: date-time
+        scanner:
+          type: string
+        scannerVersion:
+          type: string
+    ScanCheckItem:
+      type: object
+      required: [vulnId, severity, pkgName, installedVersion, image, service, class, action]
+      properties:
+        vulnId:
+          type: string
+        severity:
+          type: string
+        pkgName:
+          type: string
+        installedVersion:
+          type: string
+        fixedVersion:
+          type: string
+        image:
+          type: string
+        service:
+          type: string
+        class:
+          type: string
+          enum: [critical_fixed, critical_unfixed, high_fixed]
+        action:
+          type: string
+          enum: [warn, block]
+    ScanSuggestion:
+      type: object
+      required: [service, image, kind]
+      properties:
+        service:
+          type: string
+        image:
+          type: string
+        kind:
+          type: string
+          enum: [newer_tag, new_digest]
+          description: |
+            newer_tag: the registry lists a newer version tag (`newImage`); new_digest: the image
+            update check found a newer image under the same tag (deploy with pull).
+        newImage:
+          type: string
+    ScanCheck:
+      type: object
+      required: [decision, policy, images, items, excepted, needsScan, canOverride, overrideNeedsPermission, suggestions]
+      properties:
+        decision:
+          type: string
+          enum: [allow, warn, block]
+        policy:
+          $ref: "#/components/schemas/ScanPolicy"
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScanCheckImage"
+        items:
+          type: array
+          description: Findings whose class is set to warn or block (after exceptions), blocking first
+          items:
+            $ref: "#/components/schemas/ScanCheckItem"
+        excepted:
+          type: integer
+          description: Findings skipped because of an active exception
+        needsScan:
+          type: boolean
+          description: Some images have no result or one older than the policy allows
+        scanJobId:
+          type: string
+          description: Scan job started by this request
+        canOverride:
+          type: boolean
+          description: The caller may deploy despite a block (with a reason)
+        overrideNeedsPermission:
+          type: boolean
+          description: Overriding needs `scan:override` (policy option)
+        suggestions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScanSuggestion"
+    RegistryCredential:
+      type: object
+      required: [id, host, username, usePulls, useScans, label, hasPassword, hasCa, lastTestOk, createdBy, updatedAt]
+      properties:
+        id:
+          type: string
+        host:
+          type: string
+          description: Registry host, optionally with port and path prefix (ghcr.io/acme)
+        username:
+          type: string
+        description:
+          type: string
+        usePulls:
+          type: boolean
+        useScans:
+          type: boolean
+        label:
+          type: array
+          description: Only for hosts matching all these labels (empty = every host)
+          items:
+            type: string
+        hasPassword:
+          type: boolean
+        hasCa:
+          type: boolean
+        caName:
+          type: string
+        caExpiresAt:
+          type: string
+          format: date-time
+        lastTestAt:
+          type: string
+          format: date-time
+        lastTestOk:
+          type: boolean
+        lastTestMessage:
+          type: string
+        createdBy:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+    RegistryCredentialInput:
+      type: object
+      required: [host, username]
+      properties:
+        host:
+          type: string
+          minLength: 1
+          maxLength: 253
+        username:
+          type: string
+          minLength: 1
+          maxLength: 200
+        password:
+          type: string
+          maxLength: 8192
+          description: Token or password; required when creating, empty keeps the stored one
+        description:
+          type: string
+          maxLength: 200
+        usePulls:
+          type: boolean
+          default: true
+        useScans:
+          type: boolean
+          default: true
+        label:
+          type: array
+          items:
+            type: string
+        caCert:
+          type: string
+          maxLength: 65536
+          description: PEM certificate of an own CA for the registry; empty keeps the stored one
+        caName:
+          type: string
+          maxLength: 200
+        clearCa:
+          type: boolean
+          description: Remove the stored CA
+    RegistryTestRequest:
+      type: object
+      properties:
+        credentialId:
+          type: string
+        host:
+          type: string
+        username:
+          type: string
+        password:
+          type: string
+        caCert:
+          type: string
+    RegistryTestResult:
+      type: object
+      required: [ok, message, testedAt]
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+        testedAt:
           type: string
           format: date-time

@@ -599,6 +599,7 @@
 		{validation}
 		{busy}
 		onsave={async () => (await editorPanel?.save()) ?? false}
+		ondraftchanged={load}
 		onstarted={(op) => {
 			started(op);
 			historyKey++;

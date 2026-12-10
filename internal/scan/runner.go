@@ -86,7 +86,10 @@ type Runner struct {
 	// SocketPath is the Docker socket on the host that is mounted into the
 	// scanner. Default /var/run/docker.sock.
 	SocketPath string
-	Now        func() time.Time
+	// RegistryEnv is added to the environment of the scanner container
+	// (registry credentials, see package registryauth).
+	RegistryEnv []string
+	Now         func() time.Time
 }
 
 // ErrScanFailed wraps a non-zero scanner exit.
@@ -165,6 +168,7 @@ func (r *Runner) Scan(ctx context.Context, scanner, image string) (Report, error
 	if err != nil {
 		return Report{}, err
 	}
+	spec.Env = append(spec.Env, r.RegistryEnv...)
 	timeout := r.Timeout
 	if timeout <= 0 {
 		timeout = 15 * time.Minute

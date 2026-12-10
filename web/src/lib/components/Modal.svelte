@@ -16,7 +16,7 @@
 		open?: boolean;
 		title: string;
 		description?: string;
-		size?: 'sm' | 'md' | 'lg' | 'wide' | 'xl';
+		size?: 'sm' | 'md' | 'lg' | 'dialog' | 'wide' | 'xl';
 		children: Snippet;
 		footer?: Snippet;
 		onclose?: () => void;
@@ -52,6 +52,7 @@
 		md: 'max-w-lg',
 		lg: 'max-w-2xl',
 		wide: 'max-w-[820px]',
+		dialog: 'max-w-[780px]',
 		xl: 'max-w-5xl'
 	};
 </script>

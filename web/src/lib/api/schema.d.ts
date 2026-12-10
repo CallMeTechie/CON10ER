@@ -3176,6 +3176,184 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/host-labels': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Locations and labels in use, with the number of hosts (for filters and suggestions)
+		 * @description Counts only environments the caller may read (`environment:read`).
+		 */
+		get: operations['getHostLabelSummary'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-policies': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Scan policies for deploys (needs `scan:read`) */
+		get: operations['listScanPolicies'];
+		put?: never;
+		/** Create a stack or label policy (needs `scan:policy`) */
+		post: operations['createScanPolicy'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-policies/{policyId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				policyId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Change a policy (needs `scan:policy`); scope and stack cannot change */
+		put: operations['updateScanPolicy'];
+		post?: never;
+		/** Delete a stack or label policy (needs `scan:policy`); the default policy stays */
+		delete: operations['deleteScanPolicy'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-exceptions': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Exceptions from the scan policies, including expired ones (needs `scan:read`) */
+		get: operations['listScanExceptions'];
+		put?: never;
+		/** Take a finding out of the evaluation until a date (needs `scan:policy`) */
+		post: operations['createScanException'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-exceptions/{exceptionId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				exceptionId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Change reason, package or expiry of an exception, e.g. extend it (needs `scan:policy`) */
+		put: operations['updateScanException'];
+		post?: never;
+		/** Delete an exception (needs `scan:policy`) */
+		delete: operations['deleteScanException'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/scan-check': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Evaluate the scan policy for the images of the draft (or a revision) before a deploy
+		 * @description Uses the newest successful scan of every image on the stack's host. With `scan`, images
+		 *     without a result, or whose result is older than the policy allows, are pulled if needed
+		 *     and scanned in a background job (`scanJobId`); call again when it has finished. Needs
+		 *     `stack:deploy`; starting the scan also `scan:run`.
+		 */
+		post: operations['checkStackScanPolicy'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/registry-credentials': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Registry credentials without secrets (needs `registry:manage`) */
+		get: operations['listRegistryCredentials'];
+		put?: never;
+		/** Store credentials for a registry (needs `registry:manage`) */
+		post: operations['createRegistryCredential'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/registry-credentials/test': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Log in to a registry from the server (needs `registry:manage`)
+		 * @description Tests the values in the body; with `credentialId`, missing values come from the stored
+		 *     credential and the outcome is stored with it.
+		 */
+		post: operations['testRegistryCredential'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/registry-credentials/{credentialId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				credentialId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Change a registry credential; an empty password keeps the stored one (needs `registry:manage`) */
+		put: operations['updateRegistryCredential'];
+		post?: never;
+		/** Remove a registry credential (needs `registry:manage`) */
+		delete: operations['deleteRegistryCredential'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3430,6 +3608,10 @@ export interface components {
 			/** Format: int64 */
 			memoryBytes?: number;
 			containers?: components['schemas']['ContainerCounts'];
+			/** @description Free-text location of the host (Standort) */
+			location?: string;
+			/** @description Labels of the host ("key=value" or plain tags) */
+			labels?: string[];
 		};
 		CreateEnvironmentRequest: {
 			name: string;
@@ -3448,6 +3630,13 @@ export interface components {
 			scanner?: '' | 'grype' | 'trivy';
 			/** @description Scan the images of a stack after every successful deploy (needs `environment:manage`) */
 			scanAfterDeploy?: boolean;
+			/** @description Location of the host; empty removes it (needs `environment:manage`) */
+			location?: string;
+			/**
+			 * @description Labels of the host, "key=value" or plain tags of letters, digits and - _ . (needs
+			 *     `environment:manage`). Replaces the stored list.
+			 */
+			labels?: string[];
 		};
 		Enrollment: {
 			token: string;
@@ -3598,6 +3787,11 @@ export interface components {
 			 * @default false
 			 */
 			pull: boolean;
+			/**
+			 * @description Deploy although the scan policy blocks it. Mandatory reason, recorded in the audit
+			 *     log; needs `scan:override` when the policy demands it.
+			 */
+			overrideReason?: string;
 		};
 		/**
 		 * @description recreate runs "up -d --force-recreate --no-deps" for the given services
@@ -5467,6 +5661,214 @@ export interface components {
 			createdBy: string;
 			/** Format: date-time */
 			updatedAt: string;
+		};
+		HostLabelCount: {
+			value: string;
+			count: number;
+		};
+		HostLabelSummary: {
+			locations: components['schemas']['HostLabelCount'][];
+			labels: components['schemas']['HostLabelCount'][];
+		};
+		/** @enum {string} */
+		ScanPolicyAction: 'show' | 'warn' | 'block';
+		/** @enum {string} */
+		ScanPolicyScope: 'stack' | 'label' | 'default';
+		ScanPolicy: {
+			id: string;
+			scope: components['schemas']['ScanPolicyScope'];
+			stackId?: string;
+			stackName?: string;
+			/** @description Host of the stack (scope stack) */
+			environmentId?: string;
+			environmentName?: string;
+			/** @description Label selector (scope label); all terms must match */
+			label: string[];
+			enabled: boolean;
+			criticalFixed: components['schemas']['ScanPolicyAction'];
+			criticalUnfixed: components['schemas']['ScanPolicyAction'];
+			highFixed: components['schemas']['ScanPolicyAction'];
+			/** @description High findings with a fix count from this number on */
+			highThreshold: number;
+			/** @description Scan again before a deploy when the newest result is older (0 = never) */
+			rescanHours: number;
+			/** @description Only holders of `scan:override` may deploy despite a block (always with a reason) */
+			adminOverride: boolean;
+			/** @description Stacks this policy currently applies to (that the caller may see) */
+			affectedStacks: number;
+			/** @description Distinct images of these stacks */
+			affectedImages: number;
+			/** @description Hosts this policy applies to (label and default policies) */
+			affectedEnvironments: number;
+			createdBy?: string;
+			/** Format: date-time */
+			updatedAt: string;
+			updatedBy?: string;
+		};
+		ScanPolicyInput: {
+			scope?: components['schemas']['ScanPolicyScope'];
+			stackId?: string;
+			label?: string[];
+			/** @default true */
+			enabled: boolean;
+			criticalFixed: components['schemas']['ScanPolicyAction'];
+			criticalUnfixed: components['schemas']['ScanPolicyAction'];
+			highFixed: components['schemas']['ScanPolicyAction'];
+			/** @default 1 */
+			highThreshold: number;
+			/** @default 24 */
+			rescanHours: number;
+			/** @default true */
+			adminOverride: boolean;
+		};
+		ScanException: {
+			id: string;
+			vulnId: string;
+			/** @description Image reference; without tag it covers every tag */
+			image: string;
+			/** @description Only this package (empty = every package) */
+			package?: string;
+			severity?: string;
+			reason: string;
+			/** Format: date-time */
+			expiresAt: string;
+			/** @description Expired exceptions are no longer applied */
+			expired: boolean;
+			createdBy: string;
+			/** Format: date-time */
+			createdAt: string;
+			updatedBy?: string;
+			/** Format: date-time */
+			updatedAt: string;
+		};
+		ScanExceptionInput: {
+			vulnId: string;
+			image: string;
+			package?: string;
+			severity?: string;
+			reason: string;
+			/** Format: date-time */
+			expiresAt: string;
+		};
+		ScanCheckRequest: {
+			/** @description Check this revision instead of the draft */
+			revision?: number;
+			/**
+			 * @description Scan images whose result is missing or too old
+			 * @default false
+			 */
+			scan: boolean;
+		};
+		ScanCheckImage: {
+			service: string;
+			image: string;
+			/**
+			 * @description fresh = a result within the policy's limit; stale = older; missing = never scanned
+			 * @enum {string}
+			 */
+			state: 'fresh' | 'stale' | 'missing';
+			scanId?: string;
+			/** Format: date-time */
+			scannedAt?: string;
+			scanner?: string;
+			scannerVersion?: string;
+		};
+		ScanCheckItem: {
+			vulnId: string;
+			severity: string;
+			pkgName: string;
+			installedVersion: string;
+			fixedVersion?: string;
+			image: string;
+			service: string;
+			/** @enum {string} */
+			class: 'critical_fixed' | 'critical_unfixed' | 'high_fixed';
+			/** @enum {string} */
+			action: 'warn' | 'block';
+		};
+		ScanSuggestion: {
+			service: string;
+			image: string;
+			/**
+			 * @description newer_tag: the registry lists a newer version tag (`newImage`); new_digest: the image
+			 *     update check found a newer image under the same tag (deploy with pull).
+			 * @enum {string}
+			 */
+			kind: 'newer_tag' | 'new_digest';
+			newImage?: string;
+		};
+		ScanCheck: {
+			/** @enum {string} */
+			decision: 'allow' | 'warn' | 'block';
+			policy: components['schemas']['ScanPolicy'];
+			images: components['schemas']['ScanCheckImage'][];
+			/** @description Findings whose class is set to warn or block (after exceptions), blocking first */
+			items: components['schemas']['ScanCheckItem'][];
+			/** @description Findings skipped because of an active exception */
+			excepted: number;
+			/** @description Some images have no result or one older than the policy allows */
+			needsScan: boolean;
+			/** @description Scan job started by this request */
+			scanJobId?: string;
+			/** @description The caller may deploy despite a block (with a reason) */
+			canOverride: boolean;
+			/** @description Overriding needs `scan:override` (policy option) */
+			overrideNeedsPermission: boolean;
+			suggestions: components['schemas']['ScanSuggestion'][];
+		};
+		RegistryCredential: {
+			id: string;
+			/** @description Registry host, optionally with port and path prefix (ghcr.io/acme) */
+			host: string;
+			username: string;
+			description?: string;
+			usePulls: boolean;
+			useScans: boolean;
+			/** @description Only for hosts matching all these labels (empty = every host) */
+			label: string[];
+			hasPassword: boolean;
+			hasCa: boolean;
+			caName?: string;
+			/** Format: date-time */
+			caExpiresAt?: string;
+			/** Format: date-time */
+			lastTestAt?: string;
+			lastTestOk: boolean;
+			lastTestMessage?: string;
+			createdBy: string;
+			/** Format: date-time */
+			updatedAt: string;
+			updatedBy?: string;
+		};
+		RegistryCredentialInput: {
+			host: string;
+			username: string;
+			/** @description Token or password; required when creating, empty keeps the stored one */
+			password?: string;
+			description?: string;
+			/** @default true */
+			usePulls: boolean;
+			/** @default true */
+			useScans: boolean;
+			label?: string[];
+			/** @description PEM certificate of an own CA for the registry; empty keeps the stored one */
+			caCert?: string;
+			caName?: string;
+			/** @description Remove the stored CA */
+			clearCa?: boolean;
+		};
+		RegistryTestRequest: {
+			credentialId?: string;
+			host?: string;
+			username?: string;
+			password?: string;
+			caCert?: string;
+		};
+		RegistryTestResult: {
+			ok: boolean;
+			message: string;
+			/** Format: date-time */
+			testedAt: string;
 		};
 	};
 	responses: {
@@ -10819,6 +11221,346 @@ export interface operations {
 		requestBody?: never;
 		responses: {
 			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	getHostLabelSummary: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Values in use, most frequent first */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['HostLabelSummary'];
+				};
+			};
+		};
+	};
+	listScanPolicies: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Policies, the default policy last */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanPolicy'][];
+				};
+			};
+		};
+	};
+	createScanPolicy: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ScanPolicyInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanPolicy'];
+				};
+			};
+		};
+	};
+	updateScanPolicy: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				policyId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ScanPolicyInput'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanPolicy'];
+				};
+			};
+		};
+	};
+	deleteScanPolicy: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				policyId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listScanExceptions: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Exceptions */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanException'][];
+				};
+			};
+		};
+	};
+	createScanException: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ScanExceptionInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanException'];
+				};
+			};
+		};
+	};
+	updateScanException: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				exceptionId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ScanExceptionInput'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanException'];
+				};
+			};
+		};
+	};
+	deleteScanException: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				exceptionId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	checkStackScanPolicy: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['ScanCheckRequest'];
+			};
+		};
+		responses: {
+			/** @description Outcome */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanCheck'];
+				};
+			};
+		};
+	};
+	listRegistryCredentials: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Credentials ordered by host */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RegistryCredential'][];
+				};
+			};
+		};
+	};
+	createRegistryCredential: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['RegistryCredentialInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RegistryCredential'];
+				};
+			};
+		};
+	};
+	testRegistryCredential: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['RegistryTestRequest'];
+			};
+		};
+		responses: {
+			/** @description Outcome of the login */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RegistryTestResult'];
+				};
+			};
+		};
+	};
+	updateRegistryCredential: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				credentialId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['RegistryCredentialInput'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RegistryCredential'];
+				};
+			};
+		};
+	};
+	deleteRegistryCredential: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				credentialId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
 			204: {
 				headers: {
 					[name: string]: unknown;

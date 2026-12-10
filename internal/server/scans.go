@@ -27,6 +27,9 @@ type scanTarget struct {
 	Images    []string `json:"images,omitempty"`
 	AllImages bool     `json:"allImages,omitempty"`
 	Scanner   string   `json:"scanner,omitempty"`
+	// Pull loads images that are not on the host before scanning them
+	// (scan before a deploy).
+	Pull bool `json:"pull,omitempty"`
 }
 
 func validImageRef(ref string) bool {
@@ -139,6 +142,11 @@ func (h *handlers) runScanJob(ctx context.Context, run *jobs.Run) (any, error) {
 			return nil, ctx.Err()
 		}
 		run.Logf("Scanne %s mit %s …", ref, scanner)
+		if t.Pull {
+			if err := h.ensureImage(ctx, c, e.ID, ref); err != nil {
+				run.Logf("  Image kann nicht geladen werden: %s", err)
+			}
+		}
 		sr, err := h.scanImage(ctx, run, c, e, scanner, ref)
 		it := item{Image: ref, ScanID: sr.ID, Total: sr.Total}
 		if err != nil {
@@ -178,8 +186,13 @@ func scanError(err error) error {
 
 // scanImage scans one image and stores the run with its findings.
 func (h *handlers) scanImage(ctx context.Context, run *jobs.Run, c *client.Client, e store.Environment, scanner, ref string) (store.ScanRun, error) {
+	return h.scanImageAs(ctx, run.Job.ID, run.Job.CreatedBy, c, e, scanner, ref)
+}
+
+// scanImageAs scans one image outside a job run (jobID may be empty).
+func (h *handlers) scanImageAs(ctx context.Context, jobID, by string, c *client.Client, e store.Environment, scanner, ref string) (store.ScanRun, error) {
 	sr := store.ScanRun{ID: uuid.NewString(), EnvironmentID: e.ID, ImageRef: ref, Scanner: scanner, Status: store.ScanRunning,
-		JobID: run.Job.ID, StartedAt: time.Now().UTC(), CreatedBy: run.Job.CreatedBy}
+		JobID: jobID, StartedAt: time.Now().UTC(), CreatedBy: by}
 	insp, err := c.ImageInspect(ctx, ref)
 	if err != nil {
 		if docker.IsNotFound(err) {
@@ -194,7 +207,8 @@ func (h *handlers) scanImage(ctx context.Context, run *jobs.Run, c *client.Clien
 	if err := h.opts.Store.CreateScanRun(ctx, sr); err != nil {
 		return sr, err
 	}
-	r := scan.Runner{Engine: h.scanEngine(c), GrypeImage: h.opts.ScanGrypeImage, TrivyImage: h.opts.ScanTrivyImage}
+	r := scan.Runner{Engine: h.scanEngine(c), GrypeImage: h.opts.ScanGrypeImage, TrivyImage: h.opts.ScanTrivyImage,
+		RegistryEnv: h.scannerEnvFor(ctx, e.ID, scanner, ref)}
 	rep, err := r.Scan(ctx, scanner, ref)
 	now := time.Now().UTC()
 	sr.FinishedAt = &now

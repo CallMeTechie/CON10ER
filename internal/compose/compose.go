@@ -31,6 +31,10 @@ type Project struct {
 	Compose string
 	Env     string
 	Secrets map[string]string
+	// DockerConfig is written as config.json of the private DOCKER_CONFIG
+	// directory of the command (registry logins for pulls); it is removed
+	// with the project directory.
+	DockerConfig []byte
 }
 
 // Runner executes docker-compose.
@@ -89,6 +93,16 @@ func (r *Runner) prepare(p Project) (dir string, args []string, err error) {
 	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(p.Env), 0o600); err != nil {
 		_ = os.RemoveAll(dir)
 		return "", nil, err
+	}
+	if len(p.DockerConfig) > 0 {
+		if err := os.Mkdir(filepath.Join(dir, ".docker"), 0o700); err != nil {
+			_ = os.RemoveAll(dir)
+			return "", nil, err
+		}
+		if err := os.WriteFile(filepath.Join(dir, ".docker", "config.json"), p.DockerConfig, 0o600); err != nil {
+			_ = os.RemoveAll(dir)
+			return "", nil, err
+		}
 	}
 	hostDir := r.HostDir
 	if hostDir == "" {

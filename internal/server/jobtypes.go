@@ -194,7 +194,12 @@ func (h *handlers) checkImages(ctx context.Context, run *jobs.Run, envID, projec
 		if insp, err := c.ImageInspect(ctx, used[ref]); err == nil {
 			digests = insp.RepoDigests
 		}
-		res, err := checker.Check(ctx, ref, digests, nil)
+		creds, ca := h.registryCredsFor(ctx, envID, ref)
+		chk1 := checker
+		if ca != "" {
+			chk1 = h.registryCheckerWithCA(ca)
+		}
+		res, err := chk1.Check(ctx, ref, digests, creds)
 		if err != nil {
 			chk.Status, chk.Error = "error", truncate(err.Error(), 500)
 			chk.LocalDigests = digests

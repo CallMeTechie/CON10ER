@@ -1,14 +1,25 @@
 <script lang="ts">
-	import { Plus } from '@lucide/svelte';
+	import { Check, ChevronDown, Funnel, Plus, X } from '@lucide/svelte';
 	import { tick } from 'svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import HostCard from '#lib/components/HostCard.svelte';
+	import HostEditPanel from '#lib/components/HostEditPanel.svelte';
+	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
 	import HostEnrollPanel from '#lib/components/HostEnrollPanel.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import RenameHostDialog from '#lib/components/RenameHostDialog.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
-	import { api, call, errorMessage, type Environment } from '#lib/api/client.ts';
+	import Toggle from '#lib/components/Toggle.svelte';
+	import {
+		api,
+		call,
+		errorMessage,
+		type Environment,
+		type HostLabelSummary
+	} from '#lib/api/client.ts';
+	import { envRuntime, runtimeLabel, validLabel } from '#lib/hostlabels.ts';
+	import { hostFilter } from '#lib/shell.svelte.ts';
 	import { olderVersion } from '#lib/agentcommand.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { useHostStats } from '#lib/hoststats.svelte.ts';
@@ -36,6 +47,9 @@
 	let shellOpen = $state(false);
 	let shellAck = $state(false);
 	let shellBusy = $state(false);
+	let labelSummary = $state<HostLabelSummary | undefined>();
+	let editId = $state('');
+	const editTarget = $derived(environments?.find((e) => e.id === editId));
 
 	const canManage = $derived(session.can('environment:manage'));
 
@@ -50,8 +64,17 @@
 			);
 			failure = '';
 			void loadStackCounts(list);
+			void loadLabelSummary();
 		} catch (err) {
 			failure = errorMessage(err);
+		}
+	}
+
+	async function loadLabelSummary() {
+		try {
+			labelSummary = await call(api.GET('/host-labels'));
+		} catch {
+			// Only the suggestions are missing then.
 		}
 	}
 
@@ -95,13 +118,119 @@
 		}
 	});
 
+	const shown = $derived((environments ?? []).filter((e) => hostFilter.matches(e)));
+	const hiddenCount = $derived((environments?.length ?? 0) - shown.length);
+
 	const summary = $derived.by(() => {
 		const list = environments ?? [];
-		return m.host_page_subtitle({
-			total: list.length,
-			online: list.filter((e) => e.status === 'online').length
-		});
+		const online = list.filter((e) => e.status === 'online').length;
+		return hostFilter.active
+			? m.host2_subtitle_filtered({ total: list.length, online, shown: shown.length })
+			: m.host_page_subtitle({ total: list.length, online });
 	});
+
+	// Filter bar
+	let filterText = $state(hostFilter.text);
+	const locations = $derived(labelSummary?.locations ?? []);
+	const runtimes = $derived(
+		[...new Set((environments ?? []).map(envRuntime))].sort((a, b) => a.localeCompare(b))
+	);
+	const frequent = $derived(
+		(labelSummary?.labels ?? [])
+			.map((l) => l.value)
+			.filter((v) => !hostFilter.labels.includes(v))
+			.slice(0, 5)
+	);
+
+	const locationText = $derived(
+		hostFilter.location
+			? m.host2_filter_location({ location: hostFilter.location })
+			: m.host2_filter_location_all()
+	);
+	const runtimeText = $derived(
+		hostFilter.runtime
+			? m.host2_filter_runtime({ runtime: runtimeLabel(hostFilter.runtime) })
+			: m.host2_filter_runtime_all()
+	);
+
+	const dropClass =
+		'inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-card px-3 text-[13px] font-medium hover:border-line-strong';
+
+	function setLocation(v: string) {
+		hostFilter.location = v;
+		hostFilter.save();
+	}
+
+	function setRuntime(v: string) {
+		hostFilter.runtime = v;
+		hostFilter.save();
+	}
+
+	const locationItems = $derived<MenuEntry[]>([
+		{
+			label: m.host2_filter_all(),
+			icon: hostFilter.location ? undefined : Check,
+			onselect: () => setLocation('')
+		},
+		...locations.map((l) => ({
+			label: `${l.value} (${l.count})`,
+			icon: hostFilter.location === l.value ? Check : undefined,
+			onselect: () => setLocation(l.value)
+		}))
+	]);
+
+	const runtimeItems = $derived<MenuEntry[]>([
+		{
+			label: m.host2_filter_all(),
+			icon: hostFilter.runtime ? undefined : Check,
+			onselect: () => setRuntime('')
+		},
+		...runtimes.map((r) => ({
+			label: runtimeLabel(r),
+			icon: hostFilter.runtime === r ? Check : undefined,
+			onselect: () => setRuntime(r)
+		}))
+	]);
+
+	function addFilterLabel(l: string) {
+		if (!hostFilter.labels.includes(l)) hostFilter.labels = [...hostFilter.labels, l];
+		hostFilter.save();
+	}
+
+	function removeFilterLabel(l: string) {
+		hostFilter.labels = hostFilter.labels.filter((x) => x !== l);
+		hostFilter.save();
+	}
+
+	$effect(() => {
+		hostFilter.text = filterText;
+	});
+
+	/** Enter turns a known label (or any key=value) into a chip; other text filters by name. */
+	function onFilterKey(e: KeyboardEvent) {
+		const v = filterText.trim();
+		if (e.key === 'Enter' && v) {
+			const known = (labelSummary?.labels ?? []).some((l) => l.value === v);
+			if (validLabel(v) && (known || v.includes('='))) {
+				e.preventDefault();
+				addFilterLabel(v);
+				filterText = '';
+			}
+		} else if (e.key === 'Backspace' && !filterText) {
+			const last = hostFilter.labels.at(-1);
+			if (last) removeFilterLabel(last);
+		}
+	}
+
+	function resetFilter() {
+		filterText = '';
+		hostFilter.reset();
+	}
+
+	function openEdit(env: Environment) {
+		editId = env.id;
+		void loadLabelSummary();
+	}
 
 	const shellHosts = $derived((environments ?? []).filter((e) => e.hostShellEnabled).length);
 
@@ -117,7 +246,7 @@
 		enrollPanel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 	}
 
-	function openRename(env: Environment) {
+	function openScanSettings(env: Environment) {
 		renameTarget = env;
 		renameOpen = true;
 	}
@@ -201,21 +330,131 @@
 	{:else if environments && environments.length === 0}
 		<div class="card p-6 text-sm text-ink-muted">{m.dashboard_no_hosts()}</div>
 	{:else if environments}
-		<div class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
-			{#each environments as env (env.id)}
-				<HostCard
-					{env}
-					{canManage}
-					stats={hostStats.state.stats[env.id]}
-					statsFailed={hostStats.state.failed[env.id]}
-					stackCount={stackCounts[env.id]}
-					updateAvailable={env.kind === 'agent' && olderVersion(env.agentVersion, serverVersion)}
-					onenroll={() => openEnroll(env)}
-					onrename={() => openRename(env)}
-					ondelete={() => openDelete(env)}
-					onhostshell={(on) => toggleHostShell(env, on)}
+		<div
+			class="grid items-start gap-4 {editTarget
+				? 'xl:grid-cols-[minmax(0,1fr)_460px]'
+				: 'grid-cols-1'}"
+		>
+			<div class="flex min-w-0 flex-col gap-4">
+				<section
+					aria-label={m.host2_filter_region()}
+					class="flex flex-col gap-2.5 rounded-xl border border-line bg-card px-3.5 py-3"
+				>
+					<div class="flex flex-wrap items-center gap-2">
+						<label
+							class="flex min-h-9 flex-[1_1_240px] items-center gap-2 rounded-lg border border-line-strong px-2.5 focus-within:border-brand-blue"
+						>
+							<Funnel class="size-[15px] shrink-0 text-ink-faint" aria-hidden="true" />
+							{#each hostFilter.labels as l (l)}
+								<span
+									class="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-brand-blue px-2 py-[3px] font-mono text-xs text-white"
+								>
+									{l}
+									<button
+										type="button"
+										class="grid"
+										aria-label={m.host2_filter_remove({ label: l })}
+										onclick={() => removeFilterLabel(l)}
+									>
+										<X class="size-2.5" strokeWidth={3} aria-hidden="true" />
+									</button>
+								</span>
+							{/each}
+							<input
+								class="min-w-0 flex-1 border-0 bg-transparent text-[13px] outline-none"
+								placeholder={m.host2_filter_placeholder()}
+								aria-label={m.host2_filter_label()}
+								bind:value={filterText}
+								onkeydown={onFilterKey}
+							/>
+						</label>
+						<Menu label={locationText} items={locationItems} align="start" triggerClass={dropClass}>
+							{#snippet trigger()}
+								{locationText}
+								<ChevronDown class="size-3 text-ink-muted" strokeWidth={2.4} aria-hidden="true" />
+							{/snippet}
+						</Menu>
+						<Menu label={runtimeText} items={runtimeItems} align="start" triggerClass={dropClass}>
+							{#snippet trigger()}
+								{runtimeText}
+								<ChevronDown class="size-3 text-ink-muted" strokeWidth={2.4} aria-hidden="true" />
+							{/snippet}
+						</Menu>
+						<span class="text-[13px]">
+							<Toggle
+								checked={hostFilter.sidebar}
+								label={m.host2_filter_sidebar()}
+								showLabel
+								onchange={(on) => {
+									hostFilter.sidebar = on;
+									hostFilter.save();
+								}}
+							/>
+						</span>
+					</div>
+					{#if frequent.length}
+						<div class="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+							<span>{m.host2_filter_frequent()}</span>
+							{#each frequent as l (l)}
+								<button
+									type="button"
+									class="h-[26px] rounded-md border border-line bg-brand-light px-[9px] font-mono text-xs text-ink hover:border-brand-blue"
+									onclick={() => addFilterLabel(l)}
+								>
+									{l}
+								</button>
+							{/each}
+						</div>
+					{/if}
+				</section>
+
+				<div
+					class="grid gap-4 {editTarget
+						? 'grid-cols-[repeat(auto-fill,minmax(260px,1fr))]'
+						: 'grid-cols-[repeat(auto-fill,minmax(280px,1fr))]'}"
+				>
+					{#each shown as env (env.id)}
+						<HostCard
+							{env}
+							{canManage}
+							selected={env.id === editId}
+							stats={hostStats.state.stats[env.id]}
+							statsFailed={hostStats.state.failed[env.id]}
+							stackCount={stackCounts[env.id]}
+							updateAvailable={env.kind === 'agent' &&
+								olderVersion(env.agentVersion, serverVersion)}
+							onenroll={() => openEnroll(env)}
+							onrename={() => openEdit(env)}
+							onscansettings={() => openScanSettings(env)}
+							ondelete={() => openDelete(env)}
+							onhostshell={(on) => toggleHostShell(env, on)}
+						/>
+					{/each}
+				</div>
+				{#if hiddenCount > 0}
+					<p class="text-[13px] text-ink-muted">
+						{hiddenCount === 1 ? m.host2_hidden_one() : m.host2_hidden({ count: hiddenCount })} ·
+						<button
+							type="button"
+							class="font-semibold text-brand-blue hover:underline"
+							onclick={resetFilter}
+						>
+							{m.common_reset_filter()}
+						</button>
+					</p>
+				{/if}
+			</div>
+			{#if editTarget}
+				<HostEditPanel
+					env={editTarget}
+					summary={labelSummary}
+					onclose={() => (editId = '')}
+					onsaved={() => {
+						editId = '';
+						void refresh();
+					}}
 				/>
-			{/each}
+			{/if}
 		</div>
 	{/if}
 

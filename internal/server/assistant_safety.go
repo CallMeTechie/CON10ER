@@ -141,7 +141,7 @@ func changedServices(before, after string) (changed []string, total int) {
 	return changed, len(b)
 }
 
-func serviceImage(block string) string {
+func serviceBlockImage(block string) string {
 	for _, l := range strings.Split(block, "\n") {
 		t := strings.TrimSpace(l)
 		if v, ok := strings.CutPrefix(t, "image:"); ok {
@@ -164,7 +164,7 @@ func imageChanges(before, after string) []string {
 		if strings.TrimSpace(o) == strings.TrimSpace(b[name]) {
 			continue
 		}
-		oi, ni := serviceImage(o), serviceImage(b[name])
+		oi, ni := serviceBlockImage(o), serviceBlockImage(b[name])
 		if oi == "" || ni == "" || oi == ni || strings.ReplaceAll(strings.TrimSpace(o), oi, ni) != strings.TrimSpace(b[name]) {
 			return nil
 		}

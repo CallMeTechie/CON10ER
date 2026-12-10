@@ -67,7 +67,7 @@ func (h *handlers) PullImage(ctx context.Context, req api.PullImageRequestObject
 	}
 	pctx, cancel := context.WithTimeout(ctx, 20*time.Minute)
 	defer cancel()
-	rc, err := c.ImagePull(pctx, ref, client.ImagePullOptions{})
+	rc, err := c.ImagePull(pctx, ref, client.ImagePullOptions{RegistryAuth: h.pullAuthFor(ctx, e.ID, ref)})
 	if err != nil {
 		h.audit(ctx, auditEntry{Action: "image.pull", ResourceType: "image", ResourceName: ref, EnvironmentID: e.ID, Outcome: "failure",
 			Details: map[string]any{"error": cleanDockerMessage(err)}})

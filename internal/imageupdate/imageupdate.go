@@ -407,7 +407,9 @@ func (s *session) fetchToken(ctx context.Context, params map[string]string) (str
 	if scope == "" {
 		scope = s.scope
 	}
-	q.Set("scope", scope)
+	if scope != "" {
+		q.Set("scope", scope)
+	}
 	realm.RawQuery = q.Encode()
 
 	req, err := s.newRequest(ctx, http.MethodGet, realm.String())
