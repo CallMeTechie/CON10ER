@@ -1,28 +1,38 @@
 ---
 title: More hosts with the agent
-summary: Connect more servers through the CON10ER agent. It opens an outbound, encrypted connection – you don't have to open any port on the host.
+summary: Connect more servers through the CON10ER agent, with Docker or Podman. It opens an outbound, encrypted connection – you don't have to open any port on the host.
 order: 20
-runtimes: [docker]
-related: [hosts/docker, hosts/labels, betrieb/update, zugriff/host-terminal]
-open_in: /hosts
-open_in_label: Hosts
-keywords: [agent, add host, remote, enroll, enrollment, token, fingerprint, mtls, con10er-agent]
+runtimes: [docker, podman]
+related: [hosts/docker, hosts/podman, hosts/docker-tcp, hosts/labels, betrieb/update, zugriff/host-terminal]
+open_in: /hosts/new
+open_in_label: Add host
+keywords: [agent, add host, remote, enroll, enrollment, token, fingerprint, mtls, con10er-agent, connection type, connect later]
 updated: 0.2.0
 questions: How do I connect my second server? | Why does my agent not connect?
 ---
 
-With the **agent** you manage any number of further Docker servers. The agent is a small container on the server. It signs in to CON10ER and only passes on allowed Docker commands.
+With the **agent** you manage any number of further servers with Docker or Podman. The agent is a small container on the server. It signs in to CON10ER and only passes on allowed Docker commands.
+
+You don't need to connect the server CON10ER itself runs on: it is already there as the environment `local`, see [This server](hb:hosts/docker).
 
 ![The agent connects to CON10ER on its own. No port is opened on the host.](agent-en.svg)
 
 ## Add a host {#hinzufuegen}
 
-1. Open **Hosts** and click **Add host**. [Open in CON10ER: Hosts](app:/hosts)
-2. Enter a name and click **Create command**.
-3. Copy the command and run it on the new server.
-4. Wait a moment: as soon as the agent is connected, CON10ER shows “… is connected”.
+1. Open **Hosts** and click **Add host**. [Open in CON10ER: Add host](app:/hosts/new)
+2. Under **1 · Connection type**, pick the card **Agent**. It is marked “Recommended” and already selected.
+3. Under **Runtime on the host**, choose whether **Docker** or **Podman** runs there.
+4. On the right, under **3 · Name and labels**, enter a name and optionally a location and labels.
+5. Click **Add host**. CON10ER now shows the command for the agent.
+6. Copy the command and run it on the new server.
+7. Wait a moment: as soon as the agent is connected, CON10ER shows “… is connected”.
 
 For this to work, the new server must reach CON10ER at the address in `CON10ER_PUBLIC_URL`, for example `https://con10er.example.com`.
+
+If you can't access the server right now, click **Connect later**. The host then shows up in the list with the status **Pending**. With **Enroll** on its card you get a new command later.
+
+> [!TIP]
+> For Podman hosts CON10ER creates a `podman run` command. What to change for rootless Podman is described in [Podman](hb:hosts/podman#agent).
 
 ## The name {#name}
 
