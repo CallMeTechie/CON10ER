@@ -60,6 +60,8 @@ url = "https://con10er.example.com/mcp"
 bearer_token_env_var = "CON10ER_TOKEN"
 ```
 
+Set the variable before starting Codex, for example with `export CON10ER_TOKEN=c10t_…`. The `codex mcp add` command has no option for a bearer token on HTTP servers, so add the server to the file as shown above (as documented by Codex in December 2026).
+
 The exact keys can change between client versions; if in doubt, check your client's documentation. What always matters: transport **HTTP** (Streamable HTTP), address `/mcp` and the header `Authorization: Bearer c10t_…`.
 
 ## When it doesn't work {#probleme}
