@@ -797,6 +797,28 @@ Das Audit-Log wird ab M1 mitgeschrieben, damit spätere Module keine Lücken hab
 Bis zum vollständigen RBAC (M4) hat jeder Benutzer genau eine der vordefinierten Rollen Administrator, Operator, Betrachter oder Auditor mit globalem Geltungsbereich; seit M4 wirkt diese Rolle als globale Bindung, weitere Bindungen kommen hinzu.
 Ein lesender MCP-Server (nur Stufe „Lesen“) kann als Vorabversion schon nach M4 kommen, weil er nur Dienstkonten und Tokens braucht.
 
+### 12.1 Version 0.2.0
+
+Version 0.1.0 enthält M1 bis M11. Für 0.2.0 sind diese Meilensteine geplant; die Reihenfolge ergibt sich aus den
+Abhängigkeiten (Laufzeit-Abstraktion vor Swarm und Kubernetes).
+
+| # | Meilenstein | Inhalt |
+|---|---|---|
+| **M12** | Eigene Datenbank sichern | SQLite (Online-Backup) und PostgreSQL (`pg_dump`) als eingebaute Backup-Quelle mit Richtlinie, Aufbewahrung und Wiederherstellungs-Anleitung |
+| **M13** | Assistent-Ausbau | Freigabe einzelner Schritte, Ausführung zu einem späteren Zeitpunkt (Wartungsfenster), Tageslimit für Aktionen, automatisches Backup vor ändernden Schritten |
+| **M14** | Host-Labels | Labels und Standort pro Host, Filter in Listen und Seitenleiste |
+| **M15** | Backup-Ausbau | SFTP-Ziele (SSH-Schlüssel, `known_hosts`), Bind-Mounts von Stacks, Belegung des Ziels für das Dashboard |
+| **M16** | Stack-Editor | Grafische Ansicht bearbeitbar; Änderungen als Commit oder Pull/Merge Request ins Git-Repository zurückschreiben |
+| **M17** | Scan-Richtlinien | Deploy warnen oder blockieren bei kritischen Lücken mit Fix, Ausnahmen mit Begründung und Ablaufdatum, Zugangsdaten für private Registries |
+| **M18** | TLS im Server | HTTPS direkt im Server (Port 8443) mit eigenem Zertifikat oder ACME, Weiterleitung von HTTP |
+| **M19** | Selbst-Update | Prüfung auf neue Releases, Signaturprüfung, Update des Servers (Container und Binary) und der Agenten aus der Oberfläche |
+| **M20** | Laufzeiten | Docker-TCP mit TLS ohne Agent, Podman (lokal, über Agent und TCP); gemeinsame Laufzeit-Abstraktion |
+| **M21** | Swarm | Swarm-Umgebungen: Nodes, Services, Stacks (`docker stack deploy`), Logs, Skalieren |
+| **M22** | Kubernetes | Cluster per Kubeconfig oder Dienstkonto: Namespaces, Workloads, Pods, Logs, Terminal, Manifeste anwenden mit Diff |
+
+Swarm und Kubernetes starten in 0.2.0 mit diesen Grundfunktionen; Backups, Dateien und Scans bleiben dort vorerst
+Docker- und Podman-Umgebungen vorbehalten.
+
 ---
 
 ## 13. Offene Entscheidungen
