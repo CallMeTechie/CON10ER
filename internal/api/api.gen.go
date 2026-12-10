@@ -919,6 +919,129 @@ func (e PlanStepStatus) Valid() bool {
 	}
 }
 
+// Defines values for ScanCheckDecision.
+const (
+	ScanCheckDecisionAllow ScanCheckDecision = "allow"
+	ScanCheckDecisionBlock ScanCheckDecision = "block"
+	ScanCheckDecisionWarn  ScanCheckDecision = "warn"
+)
+
+// Valid indicates whether the value is a known member of the ScanCheckDecision enum.
+func (e ScanCheckDecision) Valid() bool {
+	switch e {
+	case ScanCheckDecisionAllow:
+		return true
+	case ScanCheckDecisionBlock:
+		return true
+	case ScanCheckDecisionWarn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanCheckImageState.
+const (
+	ScanCheckImageStateFresh   ScanCheckImageState = "fresh"
+	ScanCheckImageStateMissing ScanCheckImageState = "missing"
+	ScanCheckImageStateStale   ScanCheckImageState = "stale"
+)
+
+// Valid indicates whether the value is a known member of the ScanCheckImageState enum.
+func (e ScanCheckImageState) Valid() bool {
+	switch e {
+	case ScanCheckImageStateFresh:
+		return true
+	case ScanCheckImageStateMissing:
+		return true
+	case ScanCheckImageStateStale:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanCheckItemAction.
+const (
+	ScanCheckItemActionBlock ScanCheckItemAction = "block"
+	ScanCheckItemActionWarn  ScanCheckItemAction = "warn"
+)
+
+// Valid indicates whether the value is a known member of the ScanCheckItemAction enum.
+func (e ScanCheckItemAction) Valid() bool {
+	switch e {
+	case ScanCheckItemActionBlock:
+		return true
+	case ScanCheckItemActionWarn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanCheckItemClass.
+const (
+	ScanCheckItemClassCriticalFixed   ScanCheckItemClass = "critical_fixed"
+	ScanCheckItemClassCriticalUnfixed ScanCheckItemClass = "critical_unfixed"
+	ScanCheckItemClassHighFixed       ScanCheckItemClass = "high_fixed"
+)
+
+// Valid indicates whether the value is a known member of the ScanCheckItemClass enum.
+func (e ScanCheckItemClass) Valid() bool {
+	switch e {
+	case ScanCheckItemClassCriticalFixed:
+		return true
+	case ScanCheckItemClassCriticalUnfixed:
+		return true
+	case ScanCheckItemClassHighFixed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanPolicyAction.
+const (
+	ScanPolicyActionBlock ScanPolicyAction = "block"
+	ScanPolicyActionShow  ScanPolicyAction = "show"
+	ScanPolicyActionWarn  ScanPolicyAction = "warn"
+)
+
+// Valid indicates whether the value is a known member of the ScanPolicyAction enum.
+func (e ScanPolicyAction) Valid() bool {
+	switch e {
+	case ScanPolicyActionBlock:
+		return true
+	case ScanPolicyActionShow:
+		return true
+	case ScanPolicyActionWarn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanPolicyScope.
+const (
+	ScanPolicyScopeDefault ScanPolicyScope = "default"
+	ScanPolicyScopeLabel   ScanPolicyScope = "label"
+	ScanPolicyScopeStack   ScanPolicyScope = "stack"
+)
+
+// Valid indicates whether the value is a known member of the ScanPolicyScope enum.
+func (e ScanPolicyScope) Valid() bool {
+	switch e {
+	case ScanPolicyScopeDefault:
+		return true
+	case ScanPolicyScopeLabel:
+		return true
+	case ScanPolicyScopeStack:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ScanRunScanner.
 const (
 	ScanRunScannerGrype ScanRunScanner = "grype"
@@ -952,6 +1075,24 @@ func (e ScanRunStatus) Valid() bool {
 	case ScanRunStatusRunning:
 		return true
 	case ScanRunStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanSuggestionKind.
+const (
+	ScanSuggestionKindNewDigest ScanSuggestionKind = "new_digest"
+	ScanSuggestionKindNewerTag  ScanSuggestionKind = "newer_tag"
+)
+
+// Valid indicates whether the value is a known member of the ScanSuggestionKind enum.
+func (e ScanSuggestionKind) Valid() bool {
+	switch e {
+	case ScanSuggestionKindNewDigest:
+		return true
+	case ScanSuggestionKindNewerTag:
 		return true
 	default:
 		return false
@@ -2413,6 +2554,10 @@ type CronPreview struct {
 type DeployRequest struct {
 	Comment *string `json:"comment,omitempty"`
 
+	// OverrideReason Deploy although the scan policy blocks it. Mandatory reason, recorded in the audit
+	// log; needs `scan:override` when the policy demands it.
+	OverrideReason *string `json:"overrideReason,omitempty"`
+
 	// Pull Pull images before starting
 	Pull *bool `json:"pull,omitempty"`
 
@@ -2463,10 +2608,16 @@ type Environment struct {
 	Hostname         *string         `json:"hostname,omitempty"`
 	Id               string          `json:"id"`
 	Kind             EnvironmentKind `json:"kind"`
-	LastSeenAt       *time.Time      `json:"lastSeenAt,omitempty"`
-	MemoryBytes      *int64          `json:"memoryBytes,omitempty"`
-	Name             string          `json:"name"`
-	Os               *string         `json:"os,omitempty"`
+
+	// Labels Labels of the host ("key=value" or plain tags)
+	Labels     *[]string  `json:"labels,omitempty"`
+	LastSeenAt *time.Time `json:"lastSeenAt,omitempty"`
+
+	// Location Free-text location of the host (Standort)
+	Location    *string `json:"location,omitempty"`
+	MemoryBytes *int64  `json:"memoryBytes,omitempty"`
+	Name        string  `json:"name"`
+	Os          *string `json:"os,omitempty"`
 
 	// ScanAfterDeploy Scan the images of a stack after every successful deploy
 	ScanAfterDeploy *bool `json:"scanAfterDeploy,omitempty"`
@@ -2760,6 +2911,18 @@ type HealthCheck struct {
 
 // HealthStatus defines model for HealthStatus.
 type HealthStatus string
+
+// HostLabelCount defines model for HostLabelCount.
+type HostLabelCount struct {
+	Count int    `json:"count"`
+	Value string `json:"value"`
+}
+
+// HostLabelSummary defines model for HostLabelSummary.
+type HostLabelSummary struct {
+	Labels    []HostLabelCount `json:"labels"`
+	Locations []HostLabelCount `json:"locations"`
+}
 
 // HostLoadHistory defines model for HostLoadHistory.
 type HostLoadHistory struct {
@@ -3369,6 +3532,66 @@ type RegisterWebAuthnRequest struct {
 	Name       *string        `json:"name,omitempty"`
 }
 
+// RegistryCredential defines model for RegistryCredential.
+type RegistryCredential struct {
+	CaExpiresAt *time.Time `json:"caExpiresAt,omitempty"`
+	CaName      *string    `json:"caName,omitempty"`
+	CreatedBy   string     `json:"createdBy"`
+	Description *string    `json:"description,omitempty"`
+	HasCa       bool       `json:"hasCa"`
+	HasPassword bool       `json:"hasPassword"`
+
+	// Host Registry host, optionally with port and path prefix (ghcr.io/acme)
+	Host string `json:"host"`
+	Id   string `json:"id"`
+
+	// Label Only for hosts matching all these labels (empty = every host)
+	Label           []string   `json:"label"`
+	LastTestAt      *time.Time `json:"lastTestAt,omitempty"`
+	LastTestMessage *string    `json:"lastTestMessage,omitempty"`
+	LastTestOk      bool       `json:"lastTestOk"`
+	UpdatedAt       time.Time  `json:"updatedAt"`
+	UpdatedBy       *string    `json:"updatedBy,omitempty"`
+	UsePulls        bool       `json:"usePulls"`
+	UseScans        bool       `json:"useScans"`
+	Username        string     `json:"username"`
+}
+
+// RegistryCredentialInput defines model for RegistryCredentialInput.
+type RegistryCredentialInput struct {
+	// CaCert PEM certificate of an own CA for the registry; empty keeps the stored one
+	CaCert *string `json:"caCert,omitempty"`
+	CaName *string `json:"caName,omitempty"`
+
+	// ClearCa Remove the stored CA
+	ClearCa     *bool     `json:"clearCa,omitempty"`
+	Description *string   `json:"description,omitempty"`
+	Host        string    `json:"host"`
+	Label       *[]string `json:"label,omitempty"`
+
+	// Password Token or password; required when creating, empty keeps the stored one
+	Password *string `json:"password,omitempty"`
+	UsePulls *bool   `json:"usePulls,omitempty"`
+	UseScans *bool   `json:"useScans,omitempty"`
+	Username string  `json:"username"`
+}
+
+// RegistryTestRequest defines model for RegistryTestRequest.
+type RegistryTestRequest struct {
+	CaCert       *string `json:"caCert,omitempty"`
+	CredentialId *string `json:"credentialId,omitempty"`
+	Host         *string `json:"host,omitempty"`
+	Password     *string `json:"password,omitempty"`
+	Username     *string `json:"username,omitempty"`
+}
+
+// RegistryTestResult defines model for RegistryTestResult.
+type RegistryTestResult struct {
+	Message  string    `json:"message"`
+	Ok       bool      `json:"ok"`
+	TestedAt time.Time `json:"testedAt"`
+}
+
 // RenameWebAuthnRequest defines model for RenameWebAuthnRequest.
 type RenameWebAuthnRequest struct {
 	Name string `json:"name"`
@@ -3433,6 +3656,78 @@ type SaveDraftRequest struct {
 	Version int     `json:"version"`
 }
 
+// ScanCheck defines model for ScanCheck.
+type ScanCheck struct {
+	// CanOverride The caller may deploy despite a block (with a reason)
+	CanOverride bool              `json:"canOverride"`
+	Decision    ScanCheckDecision `json:"decision"`
+
+	// Excepted Findings skipped because of an active exception
+	Excepted int              `json:"excepted"`
+	Images   []ScanCheckImage `json:"images"`
+
+	// Items Findings whose class is set to warn or block (after exceptions), blocking first
+	Items []ScanCheckItem `json:"items"`
+
+	// NeedsScan Some images have no result or one older than the policy allows
+	NeedsScan bool `json:"needsScan"`
+
+	// OverrideNeedsPermission Overriding needs `scan:override` (policy option)
+	OverrideNeedsPermission bool       `json:"overrideNeedsPermission"`
+	Policy                  ScanPolicy `json:"policy"`
+
+	// ScanJobId Scan job started by this request
+	ScanJobId   *string          `json:"scanJobId,omitempty"`
+	Suggestions []ScanSuggestion `json:"suggestions"`
+}
+
+// ScanCheckDecision defines model for ScanCheck.Decision.
+type ScanCheckDecision string
+
+// ScanCheckImage defines model for ScanCheckImage.
+type ScanCheckImage struct {
+	Image          string     `json:"image"`
+	ScanId         *string    `json:"scanId,omitempty"`
+	ScannedAt      *time.Time `json:"scannedAt,omitempty"`
+	Scanner        *string    `json:"scanner,omitempty"`
+	ScannerVersion *string    `json:"scannerVersion,omitempty"`
+	Service        string     `json:"service"`
+
+	// State fresh = a result within the policy's limit; stale = older; missing = never scanned
+	State ScanCheckImageState `json:"state"`
+}
+
+// ScanCheckImageState fresh = a result within the policy's limit; stale = older; missing = never scanned
+type ScanCheckImageState string
+
+// ScanCheckItem defines model for ScanCheckItem.
+type ScanCheckItem struct {
+	Action           ScanCheckItemAction `json:"action"`
+	Class            ScanCheckItemClass  `json:"class"`
+	FixedVersion     *string             `json:"fixedVersion,omitempty"`
+	Image            string              `json:"image"`
+	InstalledVersion string              `json:"installedVersion"`
+	PkgName          string              `json:"pkgName"`
+	Service          string              `json:"service"`
+	Severity         string              `json:"severity"`
+	VulnId           string              `json:"vulnId"`
+}
+
+// ScanCheckItemAction defines model for ScanCheckItem.Action.
+type ScanCheckItemAction string
+
+// ScanCheckItemClass defines model for ScanCheckItem.Class.
+type ScanCheckItemClass string
+
+// ScanCheckRequest defines model for ScanCheckRequest.
+type ScanCheckRequest struct {
+	// Revision Check this revision instead of the draft
+	Revision *int `json:"revision,omitempty"`
+
+	// Scan Scan images whose result is missing or too old
+	Scan *bool `json:"scan,omitempty"`
+}
+
 // ScanDetail defines model for ScanDetail.
 type ScanDetail struct {
 	Findings []Vulnerability `json:"findings"`
@@ -3442,11 +3737,102 @@ type ScanDetail struct {
 	Run           ScanRun `json:"run"`
 }
 
+// ScanException defines model for ScanException.
+type ScanException struct {
+	CreatedAt time.Time `json:"createdAt"`
+	CreatedBy string    `json:"createdBy"`
+
+	// Expired Expired exceptions are no longer applied
+	Expired   bool      `json:"expired"`
+	ExpiresAt time.Time `json:"expiresAt"`
+	Id        string    `json:"id"`
+
+	// Image Image reference; without tag it covers every tag
+	Image string `json:"image"`
+
+	// Package Only this package (empty = every package)
+	Package   *string   `json:"package,omitempty"`
+	Reason    string    `json:"reason"`
+	Severity  *string   `json:"severity,omitempty"`
+	UpdatedAt time.Time `json:"updatedAt"`
+	UpdatedBy *string   `json:"updatedBy,omitempty"`
+	VulnId    string    `json:"vulnId"`
+}
+
+// ScanExceptionInput defines model for ScanExceptionInput.
+type ScanExceptionInput struct {
+	ExpiresAt time.Time `json:"expiresAt"`
+	Image     string    `json:"image"`
+	Package   *string   `json:"package,omitempty"`
+	Reason    string    `json:"reason"`
+	Severity  *string   `json:"severity,omitempty"`
+	VulnId    string    `json:"vulnId"`
+}
+
 // ScanPage defines model for ScanPage.
 type ScanPage struct {
 	Items []ScanRun `json:"items"`
 	Total int       `json:"total"`
 }
+
+// ScanPolicy defines model for ScanPolicy.
+type ScanPolicy struct {
+	// AdminOverride Only holders of `scan:override` may deploy despite a block (always with a reason)
+	AdminOverride bool `json:"adminOverride"`
+
+	// AffectedEnvironments Hosts this policy applies to (label and default policies)
+	AffectedEnvironments int `json:"affectedEnvironments"`
+
+	// AffectedImages Distinct images of these stacks
+	AffectedImages int `json:"affectedImages"`
+
+	// AffectedStacks Stacks this policy currently applies to (that the caller may see)
+	AffectedStacks  int              `json:"affectedStacks"`
+	CreatedBy       *string          `json:"createdBy,omitempty"`
+	CriticalFixed   ScanPolicyAction `json:"criticalFixed"`
+	CriticalUnfixed ScanPolicyAction `json:"criticalUnfixed"`
+	Enabled         bool             `json:"enabled"`
+
+	// EnvironmentId Host of the stack (scope stack)
+	EnvironmentId   *string          `json:"environmentId,omitempty"`
+	EnvironmentName *string          `json:"environmentName,omitempty"`
+	HighFixed       ScanPolicyAction `json:"highFixed"`
+
+	// HighThreshold High findings with a fix count from this number on
+	HighThreshold int    `json:"highThreshold"`
+	Id            string `json:"id"`
+
+	// Label Label selector (scope label); all terms must match
+	Label []string `json:"label"`
+
+	// RescanHours Scan again before a deploy when the newest result is older (0 = never)
+	RescanHours int             `json:"rescanHours"`
+	Scope       ScanPolicyScope `json:"scope"`
+	StackId     *string         `json:"stackId,omitempty"`
+	StackName   *string         `json:"stackName,omitempty"`
+	UpdatedAt   time.Time       `json:"updatedAt"`
+	UpdatedBy   *string         `json:"updatedBy,omitempty"`
+}
+
+// ScanPolicyAction defines model for ScanPolicyAction.
+type ScanPolicyAction string
+
+// ScanPolicyInput defines model for ScanPolicyInput.
+type ScanPolicyInput struct {
+	AdminOverride   *bool            `json:"adminOverride,omitempty"`
+	CriticalFixed   ScanPolicyAction `json:"criticalFixed"`
+	CriticalUnfixed ScanPolicyAction `json:"criticalUnfixed"`
+	Enabled         *bool            `json:"enabled,omitempty"`
+	HighFixed       ScanPolicyAction `json:"highFixed"`
+	HighThreshold   *int             `json:"highThreshold,omitempty"`
+	Label           *[]string        `json:"label,omitempty"`
+	RescanHours     *int             `json:"rescanHours,omitempty"`
+	Scope           *ScanPolicyScope `json:"scope,omitempty"`
+	StackId         *string          `json:"stackId,omitempty"`
+}
+
+// ScanPolicyScope defines model for ScanPolicyScope.
+type ScanPolicyScope string
 
 // ScanRun defines model for ScanRun.
 type ScanRun struct {
@@ -3477,6 +3863,21 @@ type ScanRunScanner string
 
 // ScanRunStatus defines model for ScanRun.Status.
 type ScanRunStatus string
+
+// ScanSuggestion defines model for ScanSuggestion.
+type ScanSuggestion struct {
+	Image string `json:"image"`
+
+	// Kind newer_tag: the registry lists a newer version tag (`newImage`); new_digest: the image
+	// update check found a newer image under the same tag (deploy with pull).
+	Kind     ScanSuggestionKind `json:"kind"`
+	NewImage *string            `json:"newImage,omitempty"`
+	Service  string             `json:"service"`
+}
+
+// ScanSuggestionKind newer_tag: the registry lists a newer version tag (`newImage`); new_digest: the image
+// update check found a newer image under the same tag (deploy with pull).
+type ScanSuggestionKind string
 
 // ScanSummary defines model for ScanSummary.
 type ScanSummary struct {
@@ -3855,8 +4256,15 @@ type TotpEnrollment struct {
 type UpdateEnvironmentRequest struct {
 	// HostShellEnabled Switch the host terminal on or off (needs `settings:manage`, only for agent
 	// environments). Audited.
-	HostShellEnabled *bool   `json:"hostShellEnabled,omitempty"`
-	Name             *string `json:"name,omitempty"`
+	HostShellEnabled *bool `json:"hostShellEnabled,omitempty"`
+
+	// Labels Labels of the host, "key=value" or plain tags of letters, digits and - _ . (needs
+	// `environment:manage`). Replaces the stored list.
+	Labels *[]string `json:"labels,omitempty"`
+
+	// Location Location of the host; empty removes it (needs `environment:manage`)
+	Location *string `json:"location,omitempty"`
+	Name     *string `json:"name,omitempty"`
 
 	// ScanAfterDeploy Scan the images of a stack after every successful deploy (needs `environment:manage`)
 	ScanAfterDeploy *bool `json:"scanAfterDeploy,omitempty"`
@@ -4630,6 +5038,15 @@ type CreateNotificationRuleJSONRequestBody = NotificationRuleRequest
 // UpdateNotificationRuleJSONRequestBody defines body for UpdateNotificationRule for application/json ContentType.
 type UpdateNotificationRuleJSONRequestBody = NotificationRuleRequest
 
+// CreateRegistryCredentialJSONRequestBody defines body for CreateRegistryCredential for application/json ContentType.
+type CreateRegistryCredentialJSONRequestBody = RegistryCredentialInput
+
+// TestRegistryCredentialJSONRequestBody defines body for TestRegistryCredential for application/json ContentType.
+type TestRegistryCredentialJSONRequestBody = RegistryTestRequest
+
+// UpdateRegistryCredentialJSONRequestBody defines body for UpdateRegistryCredential for application/json ContentType.
+type UpdateRegistryCredentialJSONRequestBody = RegistryCredentialInput
+
 // CreateRoleBindingJSONRequestBody defines body for CreateRoleBinding for application/json ContentType.
 type CreateRoleBindingJSONRequestBody = CreateRoleBindingRequest
 
@@ -4638,6 +5055,18 @@ type CreateRoleJSONRequestBody = CreateRoleRequest
 
 // UpdateRoleJSONRequestBody defines body for UpdateRole for application/json ContentType.
 type UpdateRoleJSONRequestBody = UpdateRoleRequest
+
+// CreateScanExceptionJSONRequestBody defines body for CreateScanException for application/json ContentType.
+type CreateScanExceptionJSONRequestBody = ScanExceptionInput
+
+// UpdateScanExceptionJSONRequestBody defines body for UpdateScanException for application/json ContentType.
+type UpdateScanExceptionJSONRequestBody = ScanExceptionInput
+
+// CreateScanPolicyJSONRequestBody defines body for CreateScanPolicy for application/json ContentType.
+type CreateScanPolicyJSONRequestBody = ScanPolicyInput
+
+// UpdateScanPolicyJSONRequestBody defines body for UpdateScanPolicy for application/json ContentType.
+type UpdateScanPolicyJSONRequestBody = ScanPolicyInput
 
 // CreateScheduleJSONRequestBody defines body for CreateSchedule for application/json ContentType.
 type CreateScheduleJSONRequestBody = CreateScheduleRequest
@@ -4677,6 +5106,9 @@ type SyncStackGitJSONRequestBody = GitSyncRequest
 
 // PlanStackJSONRequestBody defines body for PlanStack for application/json ContentType.
 type PlanStackJSONRequestBody = StackContent
+
+// CheckStackScanPolicyJSONRequestBody defines body for CheckStackScanPolicy for application/json ContentType.
+type CheckStackScanPolicyJSONRequestBody = ScanCheckRequest
 
 // SetStackSecretJSONRequestBody defines body for SetStackSecret for application/json ContentType.
 type SetStackSecretJSONRequestBody = SetSecretRequest
@@ -5079,6 +5511,9 @@ type ServerInterface interface {
 	// AddGroupMember Add a user or service account to a group (idempotent)
 	// (PUT /groups/{groupId}/members/{userId})
 	AddGroupMember(w http.ResponseWriter, r *http.Request, groupId GroupId, userId UserId)
+	// GetHostLabelSummary Locations and labels in use, with the number of hosts (for filters and suggestions)
+	// (GET /host-labels)
+	GetHostLabelSummary(w http.ResponseWriter, r *http.Request)
 	// ListIdentityProviders Identity providers (needs `settings:manage`; secrets are never returned)
 	// (GET /identity-providers)
 	ListIdentityProviders(w http.ResponseWriter, r *http.Request)
@@ -5154,6 +5589,21 @@ type ServerInterface interface {
 	// ListPermissions Every permission the server knows, with description and scope
 	// (GET /permissions)
 	ListPermissions(w http.ResponseWriter, r *http.Request)
+	// ListRegistryCredentials Registry credentials without secrets (needs `registry:manage`)
+	// (GET /registry-credentials)
+	ListRegistryCredentials(w http.ResponseWriter, r *http.Request)
+	// CreateRegistryCredential Store credentials for a registry (needs `registry:manage`)
+	// (POST /registry-credentials)
+	CreateRegistryCredential(w http.ResponseWriter, r *http.Request)
+	// TestRegistryCredential Log in to a registry from the server (needs `registry:manage`)
+	// (POST /registry-credentials/test)
+	TestRegistryCredential(w http.ResponseWriter, r *http.Request)
+	// DeleteRegistryCredential Remove a registry credential (needs `registry:manage`)
+	// (DELETE /registry-credentials/{credentialId})
+	DeleteRegistryCredential(w http.ResponseWriter, r *http.Request, credentialId string)
+	// UpdateRegistryCredential Change a registry credential; an empty password keeps the stored one (needs `registry:manage`)
+	// (PUT /registry-credentials/{credentialId})
+	UpdateRegistryCredential(w http.ResponseWriter, r *http.Request, credentialId string)
 	// ListRoleBindings Role bindings (permission role:manage)
 	// (GET /role-bindings)
 	ListRoleBindings(w http.ResponseWriter, r *http.Request, params ListRoleBindingsParams)
@@ -5178,6 +5628,30 @@ type ServerInterface interface {
 	// UpdateRole Change description, permissions or MFA requirement of a role (permission role:manage)
 	// (PATCH /roles/{roleName})
 	UpdateRole(w http.ResponseWriter, r *http.Request, roleName RoleName)
+	// ListScanExceptions Exceptions from the scan policies, including expired ones (needs `scan:read`)
+	// (GET /scan-exceptions)
+	ListScanExceptions(w http.ResponseWriter, r *http.Request)
+	// CreateScanException Take a finding out of the evaluation until a date (needs `scan:policy`)
+	// (POST /scan-exceptions)
+	CreateScanException(w http.ResponseWriter, r *http.Request)
+	// DeleteScanException Delete an exception (needs `scan:policy`)
+	// (DELETE /scan-exceptions/{exceptionId})
+	DeleteScanException(w http.ResponseWriter, r *http.Request, exceptionId string)
+	// UpdateScanException Change reason, package or expiry of an exception, e.g. extend it (needs `scan:policy`)
+	// (PUT /scan-exceptions/{exceptionId})
+	UpdateScanException(w http.ResponseWriter, r *http.Request, exceptionId string)
+	// ListScanPolicies Scan policies for deploys (needs `scan:read`)
+	// (GET /scan-policies)
+	ListScanPolicies(w http.ResponseWriter, r *http.Request)
+	// CreateScanPolicy Create a stack or label policy (needs `scan:policy`)
+	// (POST /scan-policies)
+	CreateScanPolicy(w http.ResponseWriter, r *http.Request)
+	// DeleteScanPolicy Delete a stack or label policy (needs `scan:policy`); the default policy stays
+	// (DELETE /scan-policies/{policyId})
+	DeleteScanPolicy(w http.ResponseWriter, r *http.Request, policyId string)
+	// UpdateScanPolicy Change a policy (needs `scan:policy`); scope and stack cannot change
+	// (PUT /scan-policies/{policyId})
+	UpdateScanPolicy(w http.ResponseWriter, r *http.Request, policyId string)
 	// ListScans Scan runs, newest first (only environments with `scan:read`)
 	// (GET /scans)
 	ListScans(w http.ResponseWriter, r *http.Request, params ListScansParams)
@@ -5286,6 +5760,9 @@ type ServerInterface interface {
 	// GetStackRevision One revision with its content
 	// (GET /stacks/{stackId}/revisions/{revision})
 	GetStackRevision(w http.ResponseWriter, r *http.Request, stackId StackId, revision int)
+	// CheckStackScanPolicy Evaluate the scan policy for the images of the draft (or a revision) before a deploy
+	// (POST /stacks/{stackId}/scan-check)
+	CheckStackScanPolicy(w http.ResponseWriter, r *http.Request, stackId StackId)
 	// ListStackSecrets Secret names (values are never listed)
 	// (GET /stacks/{stackId}/secrets)
 	ListStackSecrets(w http.ResponseWriter, r *http.Request, stackId StackId)
@@ -6110,6 +6587,12 @@ func (_ Unimplemented) AddGroupMember(w http.ResponseWriter, r *http.Request, gr
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetHostLabelSummary Locations and labels in use, with the number of hosts (for filters and suggestions)
+// (GET /host-labels)
+func (_ Unimplemented) GetHostLabelSummary(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListIdentityProviders Identity providers (needs `settings:manage`; secrets are never returned)
 // (GET /identity-providers)
 func (_ Unimplemented) ListIdentityProviders(w http.ResponseWriter, r *http.Request) {
@@ -6260,6 +6743,36 @@ func (_ Unimplemented) ListPermissions(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListRegistryCredentials Registry credentials without secrets (needs `registry:manage`)
+// (GET /registry-credentials)
+func (_ Unimplemented) ListRegistryCredentials(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateRegistryCredential Store credentials for a registry (needs `registry:manage`)
+// (POST /registry-credentials)
+func (_ Unimplemented) CreateRegistryCredential(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// TestRegistryCredential Log in to a registry from the server (needs `registry:manage`)
+// (POST /registry-credentials/test)
+func (_ Unimplemented) TestRegistryCredential(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteRegistryCredential Remove a registry credential (needs `registry:manage`)
+// (DELETE /registry-credentials/{credentialId})
+func (_ Unimplemented) DeleteRegistryCredential(w http.ResponseWriter, r *http.Request, credentialId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateRegistryCredential Change a registry credential; an empty password keeps the stored one (needs `registry:manage`)
+// (PUT /registry-credentials/{credentialId})
+func (_ Unimplemented) UpdateRegistryCredential(w http.ResponseWriter, r *http.Request, credentialId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListRoleBindings Role bindings (permission role:manage)
 // (GET /role-bindings)
 func (_ Unimplemented) ListRoleBindings(w http.ResponseWriter, r *http.Request, params ListRoleBindingsParams) {
@@ -6305,6 +6818,54 @@ func (_ Unimplemented) GetRole(w http.ResponseWriter, r *http.Request, roleName 
 // UpdateRole Change description, permissions or MFA requirement of a role (permission role:manage)
 // (PATCH /roles/{roleName})
 func (_ Unimplemented) UpdateRole(w http.ResponseWriter, r *http.Request, roleName RoleName) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListScanExceptions Exceptions from the scan policies, including expired ones (needs `scan:read`)
+// (GET /scan-exceptions)
+func (_ Unimplemented) ListScanExceptions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateScanException Take a finding out of the evaluation until a date (needs `scan:policy`)
+// (POST /scan-exceptions)
+func (_ Unimplemented) CreateScanException(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteScanException Delete an exception (needs `scan:policy`)
+// (DELETE /scan-exceptions/{exceptionId})
+func (_ Unimplemented) DeleteScanException(w http.ResponseWriter, r *http.Request, exceptionId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateScanException Change reason, package or expiry of an exception, e.g. extend it (needs `scan:policy`)
+// (PUT /scan-exceptions/{exceptionId})
+func (_ Unimplemented) UpdateScanException(w http.ResponseWriter, r *http.Request, exceptionId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListScanPolicies Scan policies for deploys (needs `scan:read`)
+// (GET /scan-policies)
+func (_ Unimplemented) ListScanPolicies(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateScanPolicy Create a stack or label policy (needs `scan:policy`)
+// (POST /scan-policies)
+func (_ Unimplemented) CreateScanPolicy(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteScanPolicy Delete a stack or label policy (needs `scan:policy`); the default policy stays
+// (DELETE /scan-policies/{policyId})
+func (_ Unimplemented) DeleteScanPolicy(w http.ResponseWriter, r *http.Request, policyId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateScanPolicy Change a policy (needs `scan:policy`); scope and stack cannot change
+// (PUT /scan-policies/{policyId})
+func (_ Unimplemented) UpdateScanPolicy(w http.ResponseWriter, r *http.Request, policyId string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -6521,6 +7082,12 @@ func (_ Unimplemented) ListStackRevisions(w http.ResponseWriter, r *http.Request
 // GetStackRevision One revision with its content
 // (GET /stacks/{stackId}/revisions/{revision})
 func (_ Unimplemented) GetStackRevision(w http.ResponseWriter, r *http.Request, stackId StackId, revision int) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckStackScanPolicy Evaluate the scan policy for the images of the draft (or a revision) before a deploy
+// (POST /stacks/{stackId}/scan-check)
+func (_ Unimplemented) CheckStackScanPolicy(w http.ResponseWriter, r *http.Request, stackId StackId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -10295,6 +10862,20 @@ func (siw *ServerInterfaceWrapper) AddGroupMember(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetHostLabelSummary operation middleware
+func (siw *ServerInterfaceWrapper) GetHostLabelSummary(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHostLabelSummary(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListIdentityProviders operation middleware
 func (siw *ServerInterfaceWrapper) ListIdentityProviders(w http.ResponseWriter, r *http.Request) {
 
@@ -10916,6 +11497,100 @@ func (siw *ServerInterfaceWrapper) ListPermissions(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// ListRegistryCredentials operation middleware
+func (siw *ServerInterfaceWrapper) ListRegistryCredentials(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListRegistryCredentials(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateRegistryCredential operation middleware
+func (siw *ServerInterfaceWrapper) CreateRegistryCredential(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateRegistryCredential(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestRegistryCredential operation middleware
+func (siw *ServerInterfaceWrapper) TestRegistryCredential(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestRegistryCredential(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteRegistryCredential operation middleware
+func (siw *ServerInterfaceWrapper) DeleteRegistryCredential(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "credentialId" -------------
+	var credentialId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "credentialId", chi.URLParam(r, "credentialId"), &credentialId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "credentialId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteRegistryCredential(w, r, credentialId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateRegistryCredential operation middleware
+func (siw *ServerInterfaceWrapper) UpdateRegistryCredential(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "credentialId" -------------
+	var credentialId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "credentialId", chi.URLParam(r, "credentialId"), &credentialId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "credentialId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateRegistryCredential(w, r, credentialId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListRoleBindings operation middleware
 func (siw *ServerInterfaceWrapper) ListRoleBindings(w http.ResponseWriter, r *http.Request) {
 
@@ -11112,6 +11787,166 @@ func (siw *ServerInterfaceWrapper) UpdateRole(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateRole(w, r, roleName)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListScanExceptions operation middleware
+func (siw *ServerInterfaceWrapper) ListScanExceptions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListScanExceptions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateScanException operation middleware
+func (siw *ServerInterfaceWrapper) CreateScanException(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateScanException(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteScanException operation middleware
+func (siw *ServerInterfaceWrapper) DeleteScanException(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "exceptionId" -------------
+	var exceptionId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "exceptionId", chi.URLParam(r, "exceptionId"), &exceptionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "exceptionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteScanException(w, r, exceptionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateScanException operation middleware
+func (siw *ServerInterfaceWrapper) UpdateScanException(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "exceptionId" -------------
+	var exceptionId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "exceptionId", chi.URLParam(r, "exceptionId"), &exceptionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "exceptionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateScanException(w, r, exceptionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListScanPolicies operation middleware
+func (siw *ServerInterfaceWrapper) ListScanPolicies(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListScanPolicies(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateScanPolicy operation middleware
+func (siw *ServerInterfaceWrapper) CreateScanPolicy(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateScanPolicy(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteScanPolicy operation middleware
+func (siw *ServerInterfaceWrapper) DeleteScanPolicy(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "policyId" -------------
+	var policyId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "policyId", chi.URLParam(r, "policyId"), &policyId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "policyId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteScanPolicy(w, r, policyId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateScanPolicy operation middleware
+func (siw *ServerInterfaceWrapper) UpdateScanPolicy(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "policyId" -------------
+	var policyId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "policyId", chi.URLParam(r, "policyId"), &policyId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "policyId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateScanPolicy(w, r, policyId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -12251,6 +13086,32 @@ func (siw *ServerInterfaceWrapper) GetStackRevision(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetStackRevision(w, r, stackId, revision)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckStackScanPolicy operation middleware
+func (siw *ServerInterfaceWrapper) CheckStackScanPolicy(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckStackScanPolicy(w, r, stackId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -13452,6 +14313,51 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/dashboard/stack-updates", wrapper.ListStackGitUpdates)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/host-labels", wrapper.GetHostLabelSummary)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scan-policies", wrapper.ListScanPolicies)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/scan-policies", wrapper.CreateScanPolicy)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/scan-policies/{policyId}", wrapper.DeleteScanPolicy)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/scan-policies/{policyId}", wrapper.UpdateScanPolicy)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scan-exceptions", wrapper.ListScanExceptions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/scan-exceptions", wrapper.CreateScanException)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/scan-exceptions/{exceptionId}", wrapper.DeleteScanException)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/scan-exceptions/{exceptionId}", wrapper.UpdateScanException)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/scan-check", wrapper.CheckStackScanPolicy)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/registry-credentials", wrapper.ListRegistryCredentials)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/registry-credentials", wrapper.CreateRegistryCredential)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/registry-credentials/test", wrapper.TestRegistryCredential)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/registry-credentials/{credentialId}", wrapper.DeleteRegistryCredential)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/registry-credentials/{credentialId}", wrapper.UpdateRegistryCredential)
 	})
 
 	return r
@@ -16223,6 +17129,27 @@ func (response AddGroupMember200JSONResponse) VisitAddGroupMemberResponse(w http
 	return err
 }
 
+type GetHostLabelSummaryRequestObject struct {
+}
+
+type GetHostLabelSummaryResponseObject interface {
+	VisitGetHostLabelSummaryResponse(w http.ResponseWriter) error
+}
+
+type GetHostLabelSummary200JSONResponse HostLabelSummary
+
+func (response GetHostLabelSummary200JSONResponse) VisitGetHostLabelSummaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListIdentityProvidersRequestObject struct {
 }
 
@@ -16755,6 +17682,110 @@ func (response ListPermissions200JSONResponse) VisitListPermissionsResponse(w ht
 	return err
 }
 
+type ListRegistryCredentialsRequestObject struct {
+}
+
+type ListRegistryCredentialsResponseObject interface {
+	VisitListRegistryCredentialsResponse(w http.ResponseWriter) error
+}
+
+type ListRegistryCredentials200JSONResponse []RegistryCredential
+
+func (response ListRegistryCredentials200JSONResponse) VisitListRegistryCredentialsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRegistryCredentialRequestObject struct {
+	Body *CreateRegistryCredentialJSONRequestBody
+}
+
+type CreateRegistryCredentialResponseObject interface {
+	VisitCreateRegistryCredentialResponse(w http.ResponseWriter) error
+}
+
+type CreateRegistryCredential201JSONResponse RegistryCredential
+
+func (response CreateRegistryCredential201JSONResponse) VisitCreateRegistryCredentialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestRegistryCredentialRequestObject struct {
+	Body *TestRegistryCredentialJSONRequestBody
+}
+
+type TestRegistryCredentialResponseObject interface {
+	VisitTestRegistryCredentialResponse(w http.ResponseWriter) error
+}
+
+type TestRegistryCredential200JSONResponse RegistryTestResult
+
+func (response TestRegistryCredential200JSONResponse) VisitTestRegistryCredentialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRegistryCredentialRequestObject struct {
+	CredentialId string `json:"credentialId"`
+}
+
+type DeleteRegistryCredentialResponseObject interface {
+	VisitDeleteRegistryCredentialResponse(w http.ResponseWriter) error
+}
+
+type DeleteRegistryCredential204Response struct {
+}
+
+func (response DeleteRegistryCredential204Response) VisitDeleteRegistryCredentialResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateRegistryCredentialRequestObject struct {
+	CredentialId string `json:"credentialId"`
+	Body         *UpdateRegistryCredentialJSONRequestBody
+}
+
+type UpdateRegistryCredentialResponseObject interface {
+	VisitUpdateRegistryCredentialResponse(w http.ResponseWriter) error
+}
+
+type UpdateRegistryCredential200JSONResponse RegistryCredential
+
+func (response UpdateRegistryCredential200JSONResponse) VisitUpdateRegistryCredentialResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListRoleBindingsRequestObject struct {
 	Params ListRoleBindingsParams
 }
@@ -16908,6 +17939,170 @@ type UpdateRoleResponseObject interface {
 type UpdateRole200JSONResponse RoleDefinition
 
 func (response UpdateRole200JSONResponse) VisitUpdateRoleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListScanExceptionsRequestObject struct {
+}
+
+type ListScanExceptionsResponseObject interface {
+	VisitListScanExceptionsResponse(w http.ResponseWriter) error
+}
+
+type ListScanExceptions200JSONResponse []ScanException
+
+func (response ListScanExceptions200JSONResponse) VisitListScanExceptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateScanExceptionRequestObject struct {
+	Body *CreateScanExceptionJSONRequestBody
+}
+
+type CreateScanExceptionResponseObject interface {
+	VisitCreateScanExceptionResponse(w http.ResponseWriter) error
+}
+
+type CreateScanException201JSONResponse ScanException
+
+func (response CreateScanException201JSONResponse) VisitCreateScanExceptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteScanExceptionRequestObject struct {
+	ExceptionId string `json:"exceptionId"`
+}
+
+type DeleteScanExceptionResponseObject interface {
+	VisitDeleteScanExceptionResponse(w http.ResponseWriter) error
+}
+
+type DeleteScanException204Response struct {
+}
+
+func (response DeleteScanException204Response) VisitDeleteScanExceptionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateScanExceptionRequestObject struct {
+	ExceptionId string `json:"exceptionId"`
+	Body        *UpdateScanExceptionJSONRequestBody
+}
+
+type UpdateScanExceptionResponseObject interface {
+	VisitUpdateScanExceptionResponse(w http.ResponseWriter) error
+}
+
+type UpdateScanException200JSONResponse ScanException
+
+func (response UpdateScanException200JSONResponse) VisitUpdateScanExceptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListScanPoliciesRequestObject struct {
+}
+
+type ListScanPoliciesResponseObject interface {
+	VisitListScanPoliciesResponse(w http.ResponseWriter) error
+}
+
+type ListScanPolicies200JSONResponse []ScanPolicy
+
+func (response ListScanPolicies200JSONResponse) VisitListScanPoliciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateScanPolicyRequestObject struct {
+	Body *CreateScanPolicyJSONRequestBody
+}
+
+type CreateScanPolicyResponseObject interface {
+	VisitCreateScanPolicyResponse(w http.ResponseWriter) error
+}
+
+type CreateScanPolicy201JSONResponse ScanPolicy
+
+func (response CreateScanPolicy201JSONResponse) VisitCreateScanPolicyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteScanPolicyRequestObject struct {
+	PolicyId string `json:"policyId"`
+}
+
+type DeleteScanPolicyResponseObject interface {
+	VisitDeleteScanPolicyResponse(w http.ResponseWriter) error
+}
+
+type DeleteScanPolicy204Response struct {
+}
+
+func (response DeleteScanPolicy204Response) VisitDeleteScanPolicyResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateScanPolicyRequestObject struct {
+	PolicyId string `json:"policyId"`
+	Body     *UpdateScanPolicyJSONRequestBody
+}
+
+type UpdateScanPolicyResponseObject interface {
+	VisitUpdateScanPolicyResponse(w http.ResponseWriter) error
+}
+
+type UpdateScanPolicy200JSONResponse ScanPolicy
+
+func (response UpdateScanPolicy200JSONResponse) VisitUpdateScanPolicyResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -17675,6 +18870,29 @@ type GetStackRevisionResponseObject interface {
 type GetStackRevision200JSONResponse StackRevision
 
 func (response GetStackRevision200JSONResponse) VisitGetStackRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckStackScanPolicyRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Body    *CheckStackScanPolicyJSONRequestBody
+}
+
+type CheckStackScanPolicyResponseObject interface {
+	VisitCheckStackScanPolicyResponse(w http.ResponseWriter) error
+}
+
+type CheckStackScanPolicy200JSONResponse ScanCheck
+
+func (response CheckStackScanPolicy200JSONResponse) VisitCheckStackScanPolicyResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -18470,6 +19688,9 @@ type StrictServerInterface interface {
 	// AddGroupMember Add a user or service account to a group (idempotent)
 	// (PUT /groups/{groupId}/members/{userId})
 	AddGroupMember(ctx context.Context, request AddGroupMemberRequestObject) (AddGroupMemberResponseObject, error)
+	// GetHostLabelSummary Locations and labels in use, with the number of hosts (for filters and suggestions)
+	// (GET /host-labels)
+	GetHostLabelSummary(ctx context.Context, request GetHostLabelSummaryRequestObject) (GetHostLabelSummaryResponseObject, error)
 	// ListIdentityProviders Identity providers (needs `settings:manage`; secrets are never returned)
 	// (GET /identity-providers)
 	ListIdentityProviders(ctx context.Context, request ListIdentityProvidersRequestObject) (ListIdentityProvidersResponseObject, error)
@@ -18545,6 +19766,21 @@ type StrictServerInterface interface {
 	// ListPermissions Every permission the server knows, with description and scope
 	// (GET /permissions)
 	ListPermissions(ctx context.Context, request ListPermissionsRequestObject) (ListPermissionsResponseObject, error)
+	// ListRegistryCredentials Registry credentials without secrets (needs `registry:manage`)
+	// (GET /registry-credentials)
+	ListRegistryCredentials(ctx context.Context, request ListRegistryCredentialsRequestObject) (ListRegistryCredentialsResponseObject, error)
+	// CreateRegistryCredential Store credentials for a registry (needs `registry:manage`)
+	// (POST /registry-credentials)
+	CreateRegistryCredential(ctx context.Context, request CreateRegistryCredentialRequestObject) (CreateRegistryCredentialResponseObject, error)
+	// TestRegistryCredential Log in to a registry from the server (needs `registry:manage`)
+	// (POST /registry-credentials/test)
+	TestRegistryCredential(ctx context.Context, request TestRegistryCredentialRequestObject) (TestRegistryCredentialResponseObject, error)
+	// DeleteRegistryCredential Remove a registry credential (needs `registry:manage`)
+	// (DELETE /registry-credentials/{credentialId})
+	DeleteRegistryCredential(ctx context.Context, request DeleteRegistryCredentialRequestObject) (DeleteRegistryCredentialResponseObject, error)
+	// UpdateRegistryCredential Change a registry credential; an empty password keeps the stored one (needs `registry:manage`)
+	// (PUT /registry-credentials/{credentialId})
+	UpdateRegistryCredential(ctx context.Context, request UpdateRegistryCredentialRequestObject) (UpdateRegistryCredentialResponseObject, error)
 	// ListRoleBindings Role bindings (permission role:manage)
 	// (GET /role-bindings)
 	ListRoleBindings(ctx context.Context, request ListRoleBindingsRequestObject) (ListRoleBindingsResponseObject, error)
@@ -18569,6 +19805,30 @@ type StrictServerInterface interface {
 	// UpdateRole Change description, permissions or MFA requirement of a role (permission role:manage)
 	// (PATCH /roles/{roleName})
 	UpdateRole(ctx context.Context, request UpdateRoleRequestObject) (UpdateRoleResponseObject, error)
+	// ListScanExceptions Exceptions from the scan policies, including expired ones (needs `scan:read`)
+	// (GET /scan-exceptions)
+	ListScanExceptions(ctx context.Context, request ListScanExceptionsRequestObject) (ListScanExceptionsResponseObject, error)
+	// CreateScanException Take a finding out of the evaluation until a date (needs `scan:policy`)
+	// (POST /scan-exceptions)
+	CreateScanException(ctx context.Context, request CreateScanExceptionRequestObject) (CreateScanExceptionResponseObject, error)
+	// DeleteScanException Delete an exception (needs `scan:policy`)
+	// (DELETE /scan-exceptions/{exceptionId})
+	DeleteScanException(ctx context.Context, request DeleteScanExceptionRequestObject) (DeleteScanExceptionResponseObject, error)
+	// UpdateScanException Change reason, package or expiry of an exception, e.g. extend it (needs `scan:policy`)
+	// (PUT /scan-exceptions/{exceptionId})
+	UpdateScanException(ctx context.Context, request UpdateScanExceptionRequestObject) (UpdateScanExceptionResponseObject, error)
+	// ListScanPolicies Scan policies for deploys (needs `scan:read`)
+	// (GET /scan-policies)
+	ListScanPolicies(ctx context.Context, request ListScanPoliciesRequestObject) (ListScanPoliciesResponseObject, error)
+	// CreateScanPolicy Create a stack or label policy (needs `scan:policy`)
+	// (POST /scan-policies)
+	CreateScanPolicy(ctx context.Context, request CreateScanPolicyRequestObject) (CreateScanPolicyResponseObject, error)
+	// DeleteScanPolicy Delete a stack or label policy (needs `scan:policy`); the default policy stays
+	// (DELETE /scan-policies/{policyId})
+	DeleteScanPolicy(ctx context.Context, request DeleteScanPolicyRequestObject) (DeleteScanPolicyResponseObject, error)
+	// UpdateScanPolicy Change a policy (needs `scan:policy`); scope and stack cannot change
+	// (PUT /scan-policies/{policyId})
+	UpdateScanPolicy(ctx context.Context, request UpdateScanPolicyRequestObject) (UpdateScanPolicyResponseObject, error)
 	// ListScans Scan runs, newest first (only environments with `scan:read`)
 	// (GET /scans)
 	ListScans(ctx context.Context, request ListScansRequestObject) (ListScansResponseObject, error)
@@ -18677,6 +19937,9 @@ type StrictServerInterface interface {
 	// GetStackRevision One revision with its content
 	// (GET /stacks/{stackId}/revisions/{revision})
 	GetStackRevision(ctx context.Context, request GetStackRevisionRequestObject) (GetStackRevisionResponseObject, error)
+	// CheckStackScanPolicy Evaluate the scan policy for the images of the draft (or a revision) before a deploy
+	// (POST /stacks/{stackId}/scan-check)
+	CheckStackScanPolicy(ctx context.Context, request CheckStackScanPolicyRequestObject) (CheckStackScanPolicyResponseObject, error)
 	// ListStackSecrets Secret names (values are never listed)
 	// (GET /stacks/{stackId}/secrets)
 	ListStackSecrets(ctx context.Context, request ListStackSecretsRequestObject) (ListStackSecretsResponseObject, error)
@@ -22416,6 +23679,30 @@ func (sh *strictHandler) AddGroupMember(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// GetHostLabelSummary operation middleware
+func (sh *strictHandler) GetHostLabelSummary(w http.ResponseWriter, r *http.Request) {
+	var request GetHostLabelSummaryRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetHostLabelSummary(ctx, request.(GetHostLabelSummaryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetHostLabelSummary")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetHostLabelSummaryResponseObject); ok {
+		if err := validResponse.VisitGetHostLabelSummaryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListIdentityProviders operation middleware
 func (sh *strictHandler) ListIdentityProviders(w http.ResponseWriter, r *http.Request) {
 	var request ListIdentityProvidersRequestObject
@@ -23114,6 +24401,151 @@ func (sh *strictHandler) ListPermissions(w http.ResponseWriter, r *http.Request)
 	}
 }
 
+// ListRegistryCredentials operation middleware
+func (sh *strictHandler) ListRegistryCredentials(w http.ResponseWriter, r *http.Request) {
+	var request ListRegistryCredentialsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListRegistryCredentials(ctx, request.(ListRegistryCredentialsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListRegistryCredentials")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListRegistryCredentialsResponseObject); ok {
+		if err := validResponse.VisitListRegistryCredentialsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateRegistryCredential operation middleware
+func (sh *strictHandler) CreateRegistryCredential(w http.ResponseWriter, r *http.Request) {
+	var request CreateRegistryCredentialRequestObject
+
+	var body CreateRegistryCredentialJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateRegistryCredential(ctx, request.(CreateRegistryCredentialRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateRegistryCredential")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateRegistryCredentialResponseObject); ok {
+		if err := validResponse.VisitCreateRegistryCredentialResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestRegistryCredential operation middleware
+func (sh *strictHandler) TestRegistryCredential(w http.ResponseWriter, r *http.Request) {
+	var request TestRegistryCredentialRequestObject
+
+	var body TestRegistryCredentialJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestRegistryCredential(ctx, request.(TestRegistryCredentialRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestRegistryCredential")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestRegistryCredentialResponseObject); ok {
+		if err := validResponse.VisitTestRegistryCredentialResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteRegistryCredential operation middleware
+func (sh *strictHandler) DeleteRegistryCredential(w http.ResponseWriter, r *http.Request, credentialId string) {
+	var request DeleteRegistryCredentialRequestObject
+
+	request.CredentialId = credentialId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteRegistryCredential(ctx, request.(DeleteRegistryCredentialRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteRegistryCredential")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteRegistryCredentialResponseObject); ok {
+		if err := validResponse.VisitDeleteRegistryCredentialResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateRegistryCredential operation middleware
+func (sh *strictHandler) UpdateRegistryCredential(w http.ResponseWriter, r *http.Request, credentialId string) {
+	var request UpdateRegistryCredentialRequestObject
+
+	request.CredentialId = credentialId
+
+	var body UpdateRegistryCredentialJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateRegistryCredential(ctx, request.(UpdateRegistryCredentialRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateRegistryCredential")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateRegistryCredentialResponseObject); ok {
+		if err := validResponse.VisitUpdateRegistryCredentialResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListRoleBindings operation middleware
 func (sh *strictHandler) ListRoleBindings(w http.ResponseWriter, r *http.Request, params ListRoleBindingsParams) {
 	var request ListRoleBindingsRequestObject
@@ -23330,6 +24762,234 @@ func (sh *strictHandler) UpdateRole(w http.ResponseWriter, r *http.Request, role
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateRoleResponseObject); ok {
 		if err := validResponse.VisitUpdateRoleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListScanExceptions operation middleware
+func (sh *strictHandler) ListScanExceptions(w http.ResponseWriter, r *http.Request) {
+	var request ListScanExceptionsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListScanExceptions(ctx, request.(ListScanExceptionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListScanExceptions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListScanExceptionsResponseObject); ok {
+		if err := validResponse.VisitListScanExceptionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateScanException operation middleware
+func (sh *strictHandler) CreateScanException(w http.ResponseWriter, r *http.Request) {
+	var request CreateScanExceptionRequestObject
+
+	var body CreateScanExceptionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateScanException(ctx, request.(CreateScanExceptionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateScanException")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateScanExceptionResponseObject); ok {
+		if err := validResponse.VisitCreateScanExceptionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteScanException operation middleware
+func (sh *strictHandler) DeleteScanException(w http.ResponseWriter, r *http.Request, exceptionId string) {
+	var request DeleteScanExceptionRequestObject
+
+	request.ExceptionId = exceptionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteScanException(ctx, request.(DeleteScanExceptionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteScanException")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteScanExceptionResponseObject); ok {
+		if err := validResponse.VisitDeleteScanExceptionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateScanException operation middleware
+func (sh *strictHandler) UpdateScanException(w http.ResponseWriter, r *http.Request, exceptionId string) {
+	var request UpdateScanExceptionRequestObject
+
+	request.ExceptionId = exceptionId
+
+	var body UpdateScanExceptionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateScanException(ctx, request.(UpdateScanExceptionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateScanException")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateScanExceptionResponseObject); ok {
+		if err := validResponse.VisitUpdateScanExceptionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListScanPolicies operation middleware
+func (sh *strictHandler) ListScanPolicies(w http.ResponseWriter, r *http.Request) {
+	var request ListScanPoliciesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListScanPolicies(ctx, request.(ListScanPoliciesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListScanPolicies")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListScanPoliciesResponseObject); ok {
+		if err := validResponse.VisitListScanPoliciesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateScanPolicy operation middleware
+func (sh *strictHandler) CreateScanPolicy(w http.ResponseWriter, r *http.Request) {
+	var request CreateScanPolicyRequestObject
+
+	var body CreateScanPolicyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateScanPolicy(ctx, request.(CreateScanPolicyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateScanPolicy")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateScanPolicyResponseObject); ok {
+		if err := validResponse.VisitCreateScanPolicyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteScanPolicy operation middleware
+func (sh *strictHandler) DeleteScanPolicy(w http.ResponseWriter, r *http.Request, policyId string) {
+	var request DeleteScanPolicyRequestObject
+
+	request.PolicyId = policyId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteScanPolicy(ctx, request.(DeleteScanPolicyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteScanPolicy")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteScanPolicyResponseObject); ok {
+		if err := validResponse.VisitDeleteScanPolicyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateScanPolicy operation middleware
+func (sh *strictHandler) UpdateScanPolicy(w http.ResponseWriter, r *http.Request, policyId string) {
+	var request UpdateScanPolicyRequestObject
+
+	request.PolicyId = policyId
+
+	var body UpdateScanPolicyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateScanPolicy(ctx, request.(UpdateScanPolicyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateScanPolicy")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateScanPolicyResponseObject); ok {
+		if err := validResponse.VisitUpdateScanPolicyResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -24369,6 +26029,42 @@ func (sh *strictHandler) GetStackRevision(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetStackRevisionResponseObject); ok {
 		if err := validResponse.VisitGetStackRevisionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckStackScanPolicy operation middleware
+func (sh *strictHandler) CheckStackScanPolicy(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request CheckStackScanPolicyRequestObject
+
+	request.StackId = stackId
+
+	var body CheckStackScanPolicyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckStackScanPolicy(ctx, request.(CheckStackScanPolicyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckStackScanPolicy")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckStackScanPolicyResponseObject); ok {
+		if err := validResponse.VisitCheckStackScanPolicyResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
