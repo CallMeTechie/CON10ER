@@ -34,10 +34,9 @@ export function selectorMatches(terms: readonly string[], labels: readonly strin
 	return terms.every((t) => termMatches(t, labels));
 }
 
-/** Runtime of an environment; "docker" until environments report another one. */
+/** Runtime of an environment ("docker" for servers that do not report one). */
 export function envRuntime(env: Environment): string {
-	const r = (env as Environment & { runtime?: string }).runtime;
-	return r || 'docker';
+	return env.runtime || 'docker';
 }
 
 /** Display name of a runtime. */

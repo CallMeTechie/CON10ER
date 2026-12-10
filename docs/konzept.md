@@ -82,7 +82,8 @@ flowchart LR
 
 1. **Agent (Standard, empfohlen):** ausgehende WSS-Verbindung, mTLS mit vom Server signiertem Zertifikat, Multiplexing via `yamux`. Funktioniert hinter NAT.
 2. **Lokaler Socket:** nur der Host, auf dem der Server läuft.
-3. **Direkt Docker-TCP mit TLS (optional, später):** für Bestandsumgebungen; eingeschränkter Funktionsumfang (keine Datei-/Backup-Jobs ohne Hilfscontainer).
+3. **Direkt Docker-TCP mit TLS (seit M20):** für Bestandsumgebungen ohne Agent; Dateien und Backups laufen über Hilfscontainer, Host-Statistik und Host-Terminal fehlen.
+4. **Podman (seit M20):** über den Agenten, den Podman-Socket auf dem Server oder TCP mit TLS; Podman spricht eine Docker-kompatible API.
 
 ---
 
@@ -819,6 +820,55 @@ Abhängigkeiten (Laufzeit-Abstraktion vor Swarm und Kubernetes).
 
 Swarm und Kubernetes starten in 0.2.0 mit diesen Grundfunktionen; Backups, Dateien und Scans bleiben dort vorerst
 Docker- und Podman-Umgebungen vorbehalten.
+
+#### M20: Laufzeit-Abstraktion
+
+Jede Umgebung hat zwei voneinander unabhängige Eigenschaften (Spalten `runtime` und `connection` der Tabelle
+`environments`, Migration 00024):
+
+| Eigenschaft | Werte | Bedeutung |
+|---|---|---|
+| `runtime` | `docker`, `podman`, `swarm`*, `kubernetes`* | Plattform hinter der API; bei Docker und Podman aus der Versionsauskunft (`/version`, Komponente „Podman Engine“) erkannt und bei jeder Versionsänderung neu geprüft |
+| `connection` | `socket`, `agent`, `tcp-tls`, `kubeconfig`*, `token`* | Weg vom Server zur Umgebung |
+| `kind` | `local`, `socket`, `agent`, `tcp` | Wer den Client hält: die eingebaute Umgebung dieses Servers (`CON10ER_DOCKER_HOST`), weitere Sockets auf dieser Maschine, der Agent-Tunnel oder eine direkte TCP-Verbindung |
+
+\* vorbereitet, umgesetzt in M21/M22.
+
+Die eingebaute Umgebung `local` („dieser Server“) bleibt unverändert die erste Umgebung: Sie wird nicht über die
+Oberfläche angelegt oder gelöscht, liefert die Host-Statistik dieser Maschine und dient Backups und Datenbank-Dumps als
+bevorzugter Helfer-Host. Weitere Sockets (z. B. Podman neben Docker) sind eigene Umgebungen der Art `socket`.
+
+Docker-TCP mit TLS speichert CA, Client-Zertifikat und Schlüssel versiegelt (`secrets.Box`, AAD `environment-tls/<id>`)
+in `environments.tls`; die Verbindung wird vor dem Speichern getestet (`POST /environment-connection-tests`).
+`docker compose` bekommt einen privaten Unix-Socket, der über denselben TLS-Dialer weiterleitet, so dass der Schlüssel nie
+auf die Platte kommt.
+
+Funktionen je Laufzeit und Verbindung (`features` am Environment, Quelle `runtimes.Capabilities`):
+
+| | Container, Logs, Terminal | Stacks | Dateien, Backups | Scans | Host-Statistik | Host-Terminal |
+|---|---|---|---|---|---|---|
+| Docker/Podman über Socket | ja | ja | ja (Hilfscontainer) | ja | ja (diese Maschine) | nein |
+| Docker/Podman über Agent | ja | ja | ja (Hilfscontainer) | ja | ja | ja (optional) |
+| Docker/Podman über TCP mit TLS | ja | ja | ja (Hilfscontainer) | ja | nein | nein |
+
+Podman: unterstützt ab 4.1 (getestet mit 4.9). Stacks laufen mit `docker compose` gegen den Podman-Socket
+(`DOCKER_HOST`), Scanner binden den Podman-Socket ein (rootful `/run/podman/podman.sock`). Der Agent nimmt ohne
+`CON10ER_DOCKER_HOST` den ersten vorhandenen Socket aus `/var/run/docker.sock`, `/run/podman/podman.sock` und
+`$XDG_RUNTIME_DIR/podman/podman.sock` und meldet Laufzeit und Engine-Version in seiner Info.
+
+Erweiterungspunkte für Swarm und Kubernetes (Paket `internal/runtimes`):
+
+1. Konstanten für Laufzeit und Verbindung ergänzen und `Capabilities` um ihre Funktionen erweitern; die Oberfläche
+   blendet Seiten über `features` aus und zeigt Laufzeit-Badges über `web/src/lib/runtimes.ts`.
+2. Laufzeiten mit Docker-API (Swarm) nutzen den Dialer ihrer Verbindung weiter; die Erkennung in
+   `handlers.detectRuntime` setzt dann `swarm` (Info `Swarm.ControlAvailable`) und lässt gesetzte Werte unangetastet.
+3. Laufzeiten mit eigener API (Kubernetes) implementieren `runtimes.Prober` für den Verbindungstest, bekommen eine eigene
+   Verbindungsart (`kubeconfig`, `token`) in `CreateEnvironmentRequest` und einen eigenen Client neben
+   `docker.Registry`.
+4. Auf „Host hinzufügen“ schaltet `AVAILABLE_RUNTIMES` in `web/src/lib/runtimes.ts` die Karten frei; das Formular für
+   Kubernetes liegt als `KubernetesConnectForm.svelte` bereit.
+
+Einrichtung und Unterschiede für Betreiber: [Laufzeiten](laufzeiten.md).
 
 ---
 
