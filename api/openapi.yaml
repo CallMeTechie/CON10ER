@@ -618,7 +618,7 @@ paths:
     post:
       operationId: createEnvironment
       tags: [environments]
-      summary: Add a remote host (agent); enroll it afterwards
+      summary: Add a host (agent to enroll afterwards, a local socket or Docker TCP with TLS)
       requestBody:
         required: true
         content:
@@ -677,6 +677,13 @@ paths:
       summary: Issue a one-time enrollment token (valid 15 minutes); replaces any earlier token
       parameters:
         - $ref: "#/components/parameters/EnvId"
+        - name: runtime
+          in: query
+          required: false
+          description: Engine on the host; podman returns a podman command with the Podman socket
+          schema:
+            type: string
+            enum: [docker, podman]
       responses:
         "201":
           description: Token and install command
@@ -4472,6 +4479,278 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/BackupBindMount"
+  /environment-connection-tests:
+    post:
+      operationId: testEnvironmentConnection
+      tags: [environments]
+      summary: Test a socket or Docker TCP connection before adding or changing a host (needs `environment:manage`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EnvironmentConnectionTest"
+      responses:
+        "200":
+          description: Result; ok is false with a message when the engine is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnvironmentConnectionTestResult"
+  /handbook:
+    get:
+      operationId: getHandbook
+      tags: [handbook]
+      summary: Chapters and articles of the integrated handbook
+      parameters:
+        - $ref: "#/components/parameters/HandbookLang"
+      responses:
+        "200":
+          description: Table of contents
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HandbookIndex"
+  /handbook/articles/{chapter}/{article}:
+    get:
+      operationId: getHandbookArticle
+      tags: [handbook]
+      summary: One handbook article as sanitized HTML, split into sections
+      parameters:
+        - name: chapter
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: article
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/HandbookLang"
+      responses:
+        "200":
+          description: Article
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HandbookArticle"
+        "404":
+          $ref: "#/components/responses/Error"
+  /handbook/search:
+    get:
+      operationId: searchHandbook
+      tags: [handbook]
+      summary: Full-text search in the handbook (sections and glossary)
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 200
+        - $ref: "#/components/parameters/HandbookLang"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HandbookSearchResult"
+  /handbook/feedback:
+    post:
+      operationId: sendHandbookFeedback
+      tags: [handbook]
+      summary: Whether an article was understandable (recorded in the audit log as `handbook.feedback`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HandbookFeedback"
+      responses:
+        "204":
+          description: Recorded
+        "404":
+          $ref: "#/components/responses/Error"
+  /system/tls:
+    get:
+      operationId: getServerTLS
+      tags: [settings]
+      summary: HTTPS in the server, current certificate and history (needs `settings:manage`)
+      responses:
+        "200":
+          description: TLS state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServerTls"
+    put:
+      operationId: updateServerTLS
+      tags: [settings]
+      summary: Store the TLS settings and restart the HTTPS listeners in-process (needs `settings:manage`)
+      description: |
+        The plain listener (CON10ER_LISTEN) keeps running; only the HTTPS and the redirect listener are
+        replaced. When the new listeners cannot be opened the previous ones stay and the request fails.
+        Refused when CON10ER_TLS_MODE fixes the settings.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServerTlsInput"
+      responses:
+        "200":
+          description: New TLS state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServerTls"
+  /system/tls/renew:
+    post:
+      operationId: renewServerTLS
+      tags: [settings]
+      summary: Request a new ACME certificate now (needs `settings:manage`)
+      responses:
+        "200":
+          description: TLS state after the renewal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServerTls"
+  /system/tls/check-port:
+    post:
+      operationId: checkServerTLSPort
+      tags: [settings]
+      summary: Check from the server whether port 80 of the ACME domains reaches this server (needs `settings:manage`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [domains]
+              properties:
+                domains:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TlsPortCheck"
+  /system/updates:
+    get:
+      operationId: getUpdates
+      tags: [settings]
+      summary: Server version, newest release, agents and update history (needs `system:update`)
+      responses:
+        "200":
+          description: Update state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateStatus"
+  /system/updates/settings:
+    put:
+      operationId: updateUpdateSettings
+      tags: [settings]
+      summary: Channel, automatic check and notification (needs `system:update`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSettings"
+      responses:
+        "200":
+          description: Update state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateStatus"
+  /system/updates/check:
+    post:
+      operationId: checkUpdates
+      tags: [settings]
+      summary: Look for a new release now and verify its signature (needs `system:update`)
+      responses:
+        "200":
+          description: Update state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateStatus"
+  /system/updates/apply:
+    post:
+      operationId: applyServerUpdate
+      tags: [settings]
+      summary: Update the server to the newest verified release (needs `system:update`)
+      description: |
+        Verifies the signature again, optionally backs up the database first, then replaces the container
+        (helper container with rollback) or the binary (atomic replace and restart). Answers before the
+        server restarts; the result appears in the history.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version, backup]
+              properties:
+                version:
+                  type: string
+                  description: Version shown to the user; must still be the newest release
+                backup:
+                  type: boolean
+                  description: Back up the CON10ER database before updating
+      responses:
+        "202":
+          description: Update started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateRun"
+  /system/updates/agents:
+    post:
+      operationId: updateAgents
+      tags: [settings]
+      summary: Update agents to the server's version (needs `system:update`)
+      description: Offline agents are queued and updated when they connect again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                environmentIds:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: string
+                all:
+                  type: boolean
+                  description: Every agent with an older version
+      responses:
+        "202":
+          description: Runs started or queued
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UpdateRun"
 components:
   securitySchemes:
     sessionCookie:
@@ -4644,6 +4923,13 @@ components:
       required: true
       schema:
         type: string
+    HandbookLang:
+      name: lang
+      in: query
+      description: Language of the handbook (default German)
+      schema:
+        type: string
+        enum: [de, en]
   responses:
     Error:
       description: Error
@@ -5017,10 +5303,32 @@ components:
           type: string
         kind:
           type: string
-          enum: [local, agent]
+          description: |
+            Who holds the connection: local (the built-in engine of this server), socket (a further
+            Unix socket on this server, e.g. Podman), agent (agent tunnel)
+            or tcp (direct Docker API over TCP with TLS)
+          enum: [local, socket, agent, tcp]
         status:
           type: string
           enum: [online, offline, pending]
+        runtime:
+          $ref: "#/components/schemas/EnvironmentRuntime"
+        connection:
+          $ref: "#/components/schemas/EnvironmentConnection"
+        runtimeVersion:
+          type: string
+          description: Engine version seen last (Docker or Podman version)
+        primary:
+          type: boolean
+          description: The built-in environment of this server (CON10ER_DOCKER_HOST); it cannot be removed
+        endpoint:
+          type: string
+          description: Address of a socket or direct TCP connection (host:port or socket path); not set for agents
+        features:
+          type: array
+          description: What CON10ER offers on this environment; the UI hides or explains the rest
+          items:
+            $ref: "#/components/schemas/EnvironmentFeature"
         hostname:
           type: string
         agentVersion:
@@ -5082,6 +5390,36 @@ components:
           type: string
           minLength: 1
           maxLength: 64
+        connection:
+          type: string
+          description: |
+            agent (default; enroll it afterwards), socket (a Unix socket on this server, e.g. Podman)
+            or tcp-tls (Docker API over TCP with mutual TLS). The connection is tested before the
+            environment is stored.
+          enum: [agent, socket, tcp-tls]
+        runtime:
+          type: string
+          description: Expected runtime; the runtime actually stored is detected from the engine
+          enum: [docker, podman]
+        socket:
+          type: string
+          description: Socket path for connection socket, e.g. /run/podman/podman.sock
+        host:
+          type: string
+          description: Host name or IP address for connection tcp-tls
+        port:
+          type: integer
+          description: Port for connection tcp-tls (default 2376)
+        tls:
+          $ref: "#/components/schemas/EnvironmentTLS"
+        location:
+          type: string
+          maxLength: 100
+        labels:
+          type: array
+          maxItems: 20
+          items:
+            type: string
     UpdateEnvironmentRequest:
       type: object
       properties:
@@ -5113,6 +5451,16 @@ components:
             `environment:manage`). Replaces the stored list.
           items:
             type: string
+        host:
+          type: string
+          description: New host of a tcp-tls environment (needs `environment:manage`); tested before it is stored
+        port:
+          type: integer
+        tls:
+          $ref: "#/components/schemas/EnvironmentTLS"
+        socket:
+          type: string
+          description: New socket path of an added socket environment (not the built-in one)
     Enrollment:
       type: object
       required: [token, expiresAt, serverUrl, caFingerprint, command]
@@ -9385,3 +9733,646 @@ components:
           type: array
           items:
             type: string
+    EnvironmentRuntime:
+      type: string
+      description: Container runtime of an environment (swarm and kubernetes follow in later versions)
+      enum: [docker, podman, swarm, kubernetes]
+    EnvironmentConnection:
+      type: string
+      description: How the server reaches an environment
+      enum: [socket, agent, tcp-tls, kubeconfig, token]
+    EnvironmentFeature:
+      type: string
+      enum: [containers, stacks, files, backups, scans, host_stats, host_shell]
+    EnvironmentTLS:
+      type: object
+      description: |
+        PEM material of a Docker TCP connection with mutual TLS. Stored encrypted and never
+        returned. On update, leave out the whole object to keep the stored material.
+      required: [ca, cert, key]
+      properties:
+        ca:
+          type: string
+          description: CA certificate that signed the daemon's certificate (ca.pem)
+        cert:
+          type: string
+          description: Client certificate (cert.pem)
+        key:
+          type: string
+          description: Private key of the client certificate (key.pem)
+    EnvironmentConnectionTest:
+      type: object
+      required: [connection]
+      properties:
+        connection:
+          type: string
+          enum: [socket, tcp-tls]
+        socket:
+          type: string
+        host:
+          type: string
+        port:
+          type: integer
+        tls:
+          $ref: "#/components/schemas/EnvironmentTLS"
+        environmentId:
+          type: string
+          description: Test with the stored TLS material of this environment when tls is left out
+    EnvironmentConnectionTestResult:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+          description: Why the test failed (German)
+        runtime:
+          $ref: "#/components/schemas/EnvironmentRuntime"
+        version:
+          type: string
+        apiVersion:
+          type: string
+        os:
+          type: string
+        architecture:
+          type: string
+        hostname:
+          type: string
+        containers:
+          type: integer
+        running:
+          type: integer
+        clientCertExpiresAt:
+          type: string
+          format: date-time
+        caFingerprint:
+          type: string
+        warnings:
+          type: array
+          description: Things that work differently on this engine (German)
+          items:
+            type: string
+    HandbookIndex:
+      type: object
+      required: [version, lang, chapters]
+      properties:
+        version:
+          type: string
+          description: CON10ER version the handbook belongs to
+        lang:
+          type: string
+        chapters:
+          type: array
+          items:
+            $ref: "#/components/schemas/HandbookChapter"
+    HandbookChapter:
+      type: object
+      required: [slug, title, articles]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        articles:
+          type: array
+          items:
+            $ref: "#/components/schemas/HandbookArticleRef"
+    HandbookArticleRef:
+      type: object
+      required: [slug, title, summary, planned]
+      properties:
+        slug:
+          type: string
+          description: chapter/article
+        title:
+          type: string
+        summary:
+          type: string
+        planned:
+          type: boolean
+          description: Placeholder for a feature that is not there yet
+        openIn:
+          type: string
+          description: Route of the web interface the article is about
+        openInLabel:
+          type: string
+    HandbookLink:
+      type: object
+      required: [ref, title, chapterTitle]
+      properties:
+        ref:
+          type: string
+          description: chapter/article, optionally with #anchor
+        title:
+          type: string
+        chapterTitle:
+          type: string
+    HandbookHeading:
+      type: object
+      required: [id, title, level]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        level:
+          type: integer
+    HandbookSection:
+      type: object
+      required: [id, title, html, text]
+      properties:
+        id:
+          type: string
+          description: Anchor; empty for the introduction
+        title:
+          type: string
+        html:
+          type: string
+          description: Sanitized HTML of the section without its heading
+        text:
+          type: string
+          description: Plain text
+    HandbookArticle:
+      type: object
+      required: [slug, chapter, chapterTitle, title, summary, runtimes, minutes, planned, html, toc, sections, related, questions]
+      properties:
+        slug:
+          type: string
+        chapter:
+          type: string
+        chapterTitle:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        runtimes:
+          type: array
+          items:
+            type: string
+            enum: [docker, podman, swarm, kubernetes]
+        openIn:
+          type: string
+        openInLabel:
+          type: string
+        minutes:
+          type: integer
+          description: Reading time
+        updated:
+          type: string
+          description: Version the article was last updated with
+        planned:
+          type: boolean
+        html:
+          type: string
+          description: Sanitized HTML of the whole article
+        toc:
+          type: array
+          items:
+            $ref: "#/components/schemas/HandbookHeading"
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/HandbookSection"
+        related:
+          type: array
+          items:
+            $ref: "#/components/schemas/HandbookLink"
+        prev:
+          $ref: "#/components/schemas/HandbookLink"
+        next:
+          $ref: "#/components/schemas/HandbookLink"
+        questions:
+          type: array
+          description: Suggested questions for the assistant
+          items:
+            type: string
+    HandbookSnippetPart:
+      type: object
+      required: [text, match]
+      properties:
+        text:
+          type: string
+        match:
+          type: boolean
+    HandbookHit:
+      type: object
+      required: [ref, slug, chapter, chapterTitle, articleTitle, title, snippet]
+      properties:
+        ref:
+          type: string
+        slug:
+          type: string
+        anchor:
+          type: string
+        chapter:
+          type: string
+        chapterTitle:
+          type: string
+        articleTitle:
+          type: string
+        title:
+          type: string
+          description: Section heading, or the article title for its introduction
+        snippet:
+          type: array
+          items:
+            $ref: "#/components/schemas/HandbookSnippetPart"
+        openIn:
+          type: string
+        openInLabel:
+          type: string
+    HandbookGlossaryEntry:
+      type: object
+      required: [term, text, ref]
+      properties:
+        term:
+          type: string
+        text:
+          type: string
+        ref:
+          type: string
+    HandbookSearchResult:
+      type: object
+      required: [query, terms, alsoFound, hits, glossary]
+      properties:
+        query:
+          type: string
+        terms:
+          type: array
+          items:
+            type: string
+        alsoFound:
+          type: array
+          description: Spellings and synonyms that matched besides the terms as typed
+          items:
+            type: string
+        hits:
+          type: array
+          items:
+            $ref: "#/components/schemas/HandbookHit"
+        glossary:
+          type: array
+          items:
+            $ref: "#/components/schemas/HandbookGlossaryEntry"
+    HandbookFeedback:
+      type: object
+      required: [ref, helpful]
+      properties:
+        ref:
+          type: string
+          description: chapter/article
+        helpful:
+          type: boolean
+    ServerTlsSettings:
+      type: object
+      required: [mode, httpsPort, httpPort, redirect, hsts, certSource, certFile, keyFile, hasUploadedCertificate,
+        acmeDomains, acmeEmail, acmeDirectory, acmeDirectoryUrl]
+      properties:
+        mode:
+          type: string
+          enum: ["off", custom, acme]
+        httpsPort:
+          type: integer
+        httpPort:
+          type: integer
+          description: Plain HTTP port for the redirect and the ACME challenge (0 = none)
+        redirect:
+          type: boolean
+        hsts:
+          type: boolean
+        certSource:
+          type: string
+          enum: [upload, files]
+        certFile:
+          type: string
+        keyFile:
+          type: string
+        hasUploadedCertificate:
+          type: boolean
+        acmeDomains:
+          type: array
+          items:
+            type: string
+        acmeEmail:
+          type: string
+        acmeDirectory:
+          type: string
+          enum: [production, staging, custom]
+        acmeDirectoryUrl:
+          type: string
+    ServerTlsInput:
+      type: object
+      required: [mode, httpsPort, httpPort, redirect, hsts]
+      properties:
+        mode:
+          type: string
+          enum: ["off", custom, acme]
+        httpsPort:
+          type: integer
+        httpPort:
+          type: integer
+        redirect:
+          type: boolean
+        hsts:
+          type: boolean
+        certSource:
+          type: string
+          enum: [upload, files]
+        certFile:
+          type: string
+        keyFile:
+          type: string
+        certificatePem:
+          type: string
+          maxLength: 262144
+          description: New certificate chain (PEM); with privateKeyPem. Omit to keep the uploaded one.
+        privateKeyPem:
+          type: string
+          maxLength: 65536
+        acmeDomains:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+        acmeEmail:
+          type: string
+        acmeDirectory:
+          type: string
+          enum: [production, staging, custom]
+        acmeDirectoryUrl:
+          type: string
+    ServerTlsCertificate:
+      type: object
+      required: [issuer, subject, notBefore, notAfter, sans, keyType, sha256, serial, chainPem]
+      properties:
+        issuer:
+          type: string
+        subject:
+          type: string
+        notBefore:
+          type: string
+          format: date-time
+        notAfter:
+          type: string
+          format: date-time
+        sans:
+          type: array
+          items:
+            type: string
+        keyType:
+          type: string
+        sha256:
+          type: string
+        serial:
+          type: string
+        chainPem:
+          type: string
+          description: Certificate chain without key ("" when not served yet)
+    ServerTlsListener:
+      type: object
+      required: [addr, kind]
+      properties:
+        addr:
+          type: string
+        kind:
+          type: string
+          enum: [plain, https, http]
+        error:
+          type: string
+    ServerTlsEvent:
+      type: object
+      required: [at, kind, message]
+      properties:
+        at:
+          type: string
+          format: date-time
+        kind:
+          type: string
+          enum: [configured, issued, renewed, failed, uploaded]
+        message:
+          type: string
+    ServerTls:
+      type: object
+      required: [settings, managedByEnv, active, issuing, listeners, history]
+      properties:
+        settings:
+          $ref: "#/components/schemas/ServerTlsSettings"
+        managedByEnv:
+          type: boolean
+          description: CON10ER_TLS_MODE fixes the settings; the UI shows them read-only
+        active:
+          type: boolean
+          description: The HTTPS listener runs
+        issuing:
+          type: boolean
+          description: An ACME certificate is being requested
+        error:
+          type: string
+        listeners:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServerTlsListener"
+        certificate:
+          $ref: "#/components/schemas/ServerTlsCertificate"
+        renewBeforeDays:
+          type: integer
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServerTlsEvent"
+    TlsPortCheck:
+      type: object
+      required: [ok, message]
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+    UpdateSettings:
+      type: object
+      required: [channel, autoCheck, notify]
+      properties:
+        channel:
+          type: string
+          enum: [stable, prerelease]
+        autoCheck:
+          type: boolean
+        notify:
+          type: boolean
+    UpdateRelease:
+      type: object
+      required: [version, tag, publishedAt, prerelease, url, notes]
+      properties:
+        version:
+          type: string
+        tag:
+          type: string
+        publishedAt:
+          type: string
+          format: date-time
+        prerelease:
+          type: boolean
+        url:
+          type: string
+        notes:
+          type: array
+          description: Excerpt of the CHANGELOG.md section of this version
+          items:
+            type: string
+    UpdateVerification:
+      type: object
+      required: [verified, identity, issuer, artifact, message, checkedAt]
+      properties:
+        verified:
+          type: boolean
+        identity:
+          type: string
+          description: Expected signing identity (release workflow of the tag)
+        issuer:
+          type: string
+        artifact:
+          type: string
+          description: What was verified, e.g. the image digest or the binary name
+        message:
+          type: string
+        checkedAt:
+          type: string
+          format: date-time
+        skipped:
+          type: boolean
+          description: Test build with the signature check switched off (never in release builds)
+    UpdateRun:
+      type: object
+      required: [id, kind, batchId, environmentId, fromVersion, toVersion, status, step, steps, message, actor, startedAt]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [server, agent]
+        batchId:
+          type: string
+        environmentId:
+          type: string
+        environmentName:
+          type: string
+        fromVersion:
+          type: string
+        toVersion:
+          type: string
+        status:
+          type: string
+          enum: [queued, running, succeeded, failed, rolled_back]
+        step:
+          type: integer
+        steps:
+          type: integer
+        message:
+          type: string
+        actor:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+    UpdateHistoryEntry:
+      type: object
+      required: [kind, fromVersion, toVersion, status, actor, hosts, at]
+      properties:
+        kind:
+          type: string
+          enum: [server, agent]
+        fromVersion:
+          type: string
+        toVersion:
+          type: string
+        status:
+          type: string
+          enum: [queued, running, succeeded, failed, rolled_back]
+        message:
+          type: string
+        actor:
+          type: string
+        hosts:
+          type: integer
+          description: Agent updates started together
+        at:
+          type: string
+          format: date-time
+    UpdateAgent:
+      type: object
+      required: [environmentId, name, runtime, version, target, state, online]
+      properties:
+        environmentId:
+          type: string
+        name:
+          type: string
+        runtime:
+          type: string
+          enum: [docker, swarm, podman, unknown]
+        version:
+          type: string
+        target:
+          type: string
+        online:
+          type: boolean
+        state:
+          type: string
+          enum: [current, update, running, queued, offline, failed, unknown]
+        run:
+          $ref: "#/components/schemas/UpdateRun"
+    UpdateStatus:
+      type: object
+      required: [currentVersion, settings, checkEnabled, updateAvailable, installType, installDetail, canUpdate,
+        backupConfigured, agentTarget, agents, history]
+      properties:
+        currentVersion:
+          type: string
+        settings:
+          $ref: "#/components/schemas/UpdateSettings"
+        checkEnabled:
+          type: boolean
+          description: False when CON10ER_UPDATE_CHECK=false
+        checkHour:
+          type: integer
+          description: Local hour of the automatic daily check
+        lastCheckAt:
+          type: string
+          format: date-time
+        lastCheckError:
+          type: string
+        latest:
+          $ref: "#/components/schemas/UpdateRelease"
+        updateAvailable:
+          type: boolean
+        verification:
+          $ref: "#/components/schemas/UpdateVerification"
+        installType:
+          type: string
+          enum: [container, binary, systemd]
+        installDetail:
+          type: string
+          description: Image or binary path the update replaces
+        canUpdate:
+          type: boolean
+        cannotUpdateReason:
+          type: string
+        backupConfigured:
+          type: boolean
+          description: A backup policy for the CON10ER database with "before update" exists
+        run:
+          $ref: "#/components/schemas/UpdateRun"
+        agentTarget:
+          type: string
+        agents:
+          type: array
+          items:
+            $ref: "#/components/schemas/UpdateAgent"
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/UpdateHistoryEntry"

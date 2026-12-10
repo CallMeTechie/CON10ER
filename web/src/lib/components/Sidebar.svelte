@@ -5,7 +5,12 @@
 	import NavLink from './NavLink.svelte';
 	import { primaryNav, secondaryNav, visibleNav } from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import { updateHint } from '#lib/sysupdate.svelte.ts';
+	import { usePolling } from '#lib/polling.svelte.ts';
 	import { m } from '#lib/i18n.ts';
+
+	// The dot on "Einstellungen" when a newer, verified version exists.
+	usePolling(() => updateHint.refresh(), 10 * 60_000);
 
 	let { onnavigate }: { onnavigate?: () => void } = $props();
 </script>

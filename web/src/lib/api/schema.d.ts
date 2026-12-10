@@ -489,7 +489,7 @@ export interface paths {
 		/** Docker hosts with their current status */
 		get: operations['listEnvironments'];
 		put?: never;
-		/** Add a remote host (agent); enroll it afterwards */
+		/** Add a host (agent to enroll afterwards, a local socket or Docker TCP with TLS) */
 		post: operations['createEnvironment'];
 		delete?: never;
 		options?: never;
@@ -3494,6 +3494,241 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/environment-connection-tests': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Test a socket or Docker TCP connection before adding or changing a host (needs `environment:manage`) */
+		post: operations['testEnvironmentConnection'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/handbook': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Chapters and articles of the integrated handbook */
+		get: operations['getHandbook'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/handbook/articles/{chapter}/{article}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** One handbook article as sanitized HTML, split into sections */
+		get: operations['getHandbookArticle'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/handbook/search': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Full-text search in the handbook (sections and glossary) */
+		get: operations['searchHandbook'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/handbook/feedback': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Whether an article was understandable (recorded in the audit log as `handbook.feedback`) */
+		post: operations['sendHandbookFeedback'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/tls': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** HTTPS in the server, current certificate and history (needs `settings:manage`) */
+		get: operations['getServerTLS'];
+		/**
+		 * Store the TLS settings and restart the HTTPS listeners in-process (needs `settings:manage`)
+		 * @description The plain listener (CON10ER_LISTEN) keeps running; only the HTTPS and the redirect listener are
+		 *     replaced. When the new listeners cannot be opened the previous ones stay and the request fails.
+		 *     Refused when CON10ER_TLS_MODE fixes the settings.
+		 */
+		put: operations['updateServerTLS'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/tls/renew': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Request a new ACME certificate now (needs `settings:manage`) */
+		post: operations['renewServerTLS'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/tls/check-port': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Check from the server whether port 80 of the ACME domains reaches this server (needs `settings:manage`) */
+		post: operations['checkServerTLSPort'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/updates': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Server version, newest release, agents and update history (needs `system:update`) */
+		get: operations['getUpdates'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/updates/settings': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/** Channel, automatic check and notification (needs `system:update`) */
+		put: operations['updateUpdateSettings'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/updates/check': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Look for a new release now and verify its signature (needs `system:update`) */
+		post: operations['checkUpdates'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/updates/apply': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Update the server to the newest verified release (needs `system:update`)
+		 * @description Verifies the signature again, optionally backs up the database first, then replaces the container
+		 *     (helper container with rollback) or the binary (atomic replace and restart). Answers before the
+		 *     server restarts; the result appears in the history.
+		 */
+		post: operations['applyServerUpdate'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/updates/agents': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Update agents to the server's version (needs `system:update`)
+		 * @description Offline agents are queued and updated when they connect again.
+		 */
+		post: operations['updateAgents'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3711,10 +3946,25 @@ export interface components {
 		Environment: {
 			id: string;
 			name: string;
-			/** @enum {string} */
-			kind: 'local' | 'agent';
+			/**
+			 * @description Who holds the connection: local (the built-in engine of this server), socket (a further
+			 *     Unix socket on this server, e.g. Podman), agent (agent tunnel)
+			 *     or tcp (direct Docker API over TCP with TLS)
+			 * @enum {string}
+			 */
+			kind: 'local' | 'socket' | 'agent' | 'tcp';
 			/** @enum {string} */
 			status: 'online' | 'offline' | 'pending';
+			runtime?: components['schemas']['EnvironmentRuntime'];
+			connection?: components['schemas']['EnvironmentConnection'];
+			/** @description Engine version seen last (Docker or Podman version) */
+			runtimeVersion?: string;
+			/** @description The built-in environment of this server (CON10ER_DOCKER_HOST); it cannot be removed */
+			primary?: boolean;
+			/** @description Address of a socket or direct TCP connection (host:port or socket path); not set for agents */
+			endpoint?: string;
+			/** @description What CON10ER offers on this environment; the UI hides or explains the rest */
+			features?: components['schemas']['EnvironmentFeature'][];
 			hostname?: string;
 			agentVersion?: string;
 			/** Format: date-time */
@@ -3755,6 +4005,27 @@ export interface components {
 		};
 		CreateEnvironmentRequest: {
 			name: string;
+			/**
+			 * @description agent (default; enroll it afterwards), socket (a Unix socket on this server, e.g. Podman)
+			 *     or tcp-tls (Docker API over TCP with mutual TLS). The connection is tested before the
+			 *     environment is stored.
+			 * @enum {string}
+			 */
+			connection?: 'agent' | 'socket' | 'tcp-tls';
+			/**
+			 * @description Expected runtime; the runtime actually stored is detected from the engine
+			 * @enum {string}
+			 */
+			runtime?: 'docker' | 'podman';
+			/** @description Socket path for connection socket, e.g. /run/podman/podman.sock */
+			socket?: string;
+			/** @description Host name or IP address for connection tcp-tls */
+			host?: string;
+			/** @description Port for connection tcp-tls (default 2376) */
+			port?: number;
+			tls?: components['schemas']['EnvironmentTLS'];
+			location?: string;
+			labels?: string[];
 		};
 		UpdateEnvironmentRequest: {
 			name?: string;
@@ -3777,6 +4048,12 @@ export interface components {
 			 *     `environment:manage`). Replaces the stored list.
 			 */
 			labels?: string[];
+			/** @description New host of a tcp-tls environment (needs `environment:manage`); tested before it is stored */
+			host?: string;
+			port?: number;
+			tls?: components['schemas']['EnvironmentTLS'];
+			/** @description New socket path of an added socket environment (not the built-in one) */
+			socket?: string;
 		};
 		Enrollment: {
 			token: string;
@@ -6250,6 +6527,345 @@ export interface components {
 			destination: string;
 			services: string[];
 		};
+		/**
+		 * @description Container runtime of an environment (swarm and kubernetes follow in later versions)
+		 * @enum {string}
+		 */
+		EnvironmentRuntime: 'docker' | 'podman' | 'swarm' | 'kubernetes';
+		/**
+		 * @description How the server reaches an environment
+		 * @enum {string}
+		 */
+		EnvironmentConnection: 'socket' | 'agent' | 'tcp-tls' | 'kubeconfig' | 'token';
+		/** @enum {string} */
+		EnvironmentFeature:
+			'containers' | 'stacks' | 'files' | 'backups' | 'scans' | 'host_stats' | 'host_shell';
+		/**
+		 * @description PEM material of a Docker TCP connection with mutual TLS. Stored encrypted and never
+		 *     returned. On update, leave out the whole object to keep the stored material.
+		 */
+		EnvironmentTLS: {
+			/** @description CA certificate that signed the daemon's certificate (ca.pem) */
+			ca: string;
+			/** @description Client certificate (cert.pem) */
+			cert: string;
+			/** @description Private key of the client certificate (key.pem) */
+			key: string;
+		};
+		EnvironmentConnectionTest: {
+			/** @enum {string} */
+			connection: 'socket' | 'tcp-tls';
+			socket?: string;
+			host?: string;
+			port?: number;
+			tls?: components['schemas']['EnvironmentTLS'];
+			/** @description Test with the stored TLS material of this environment when tls is left out */
+			environmentId?: string;
+		};
+		EnvironmentConnectionTestResult: {
+			ok: boolean;
+			/** @description Why the test failed (German) */
+			message?: string;
+			runtime?: components['schemas']['EnvironmentRuntime'];
+			version?: string;
+			apiVersion?: string;
+			os?: string;
+			architecture?: string;
+			hostname?: string;
+			containers?: number;
+			running?: number;
+			/** Format: date-time */
+			clientCertExpiresAt?: string;
+			caFingerprint?: string;
+			/** @description Things that work differently on this engine (German) */
+			warnings?: string[];
+		};
+		HandbookIndex: {
+			/** @description CON10ER version the handbook belongs to */
+			version: string;
+			lang: string;
+			chapters: components['schemas']['HandbookChapter'][];
+		};
+		HandbookChapter: {
+			slug: string;
+			title: string;
+			articles: components['schemas']['HandbookArticleRef'][];
+		};
+		HandbookArticleRef: {
+			/** @description chapter/article */
+			slug: string;
+			title: string;
+			summary: string;
+			/** @description Placeholder for a feature that is not there yet */
+			planned: boolean;
+			/** @description Route of the web interface the article is about */
+			openIn?: string;
+			openInLabel?: string;
+		};
+		HandbookLink: {
+			/** @description chapter/article, optionally with */
+			ref: string;
+			title: string;
+			chapterTitle: string;
+		};
+		HandbookHeading: {
+			id: string;
+			title: string;
+			level: number;
+		};
+		HandbookSection: {
+			/** @description Anchor; empty for the introduction */
+			id: string;
+			title: string;
+			/** @description Sanitized HTML of the section without its heading */
+			html: string;
+			/** @description Plain text */
+			text: string;
+		};
+		HandbookArticle: {
+			slug: string;
+			chapter: string;
+			chapterTitle: string;
+			title: string;
+			summary: string;
+			runtimes: ('docker' | 'podman' | 'swarm' | 'kubernetes')[];
+			openIn?: string;
+			openInLabel?: string;
+			/** @description Reading time */
+			minutes: number;
+			/** @description Version the article was last updated with */
+			updated?: string;
+			planned: boolean;
+			/** @description Sanitized HTML of the whole article */
+			html: string;
+			toc: components['schemas']['HandbookHeading'][];
+			sections: components['schemas']['HandbookSection'][];
+			related: components['schemas']['HandbookLink'][];
+			prev?: components['schemas']['HandbookLink'];
+			next?: components['schemas']['HandbookLink'];
+			/** @description Suggested questions for the assistant */
+			questions: string[];
+		};
+		HandbookSnippetPart: {
+			text: string;
+			match: boolean;
+		};
+		HandbookHit: {
+			ref: string;
+			slug: string;
+			anchor?: string;
+			chapter: string;
+			chapterTitle: string;
+			articleTitle: string;
+			/** @description Section heading, or the article title for its introduction */
+			title: string;
+			snippet: components['schemas']['HandbookSnippetPart'][];
+			openIn?: string;
+			openInLabel?: string;
+		};
+		HandbookGlossaryEntry: {
+			term: string;
+			text: string;
+			ref: string;
+		};
+		HandbookSearchResult: {
+			query: string;
+			terms: string[];
+			/** @description Spellings and synonyms that matched besides the terms as typed */
+			alsoFound: string[];
+			hits: components['schemas']['HandbookHit'][];
+			glossary: components['schemas']['HandbookGlossaryEntry'][];
+		};
+		HandbookFeedback: {
+			/** @description chapter/article */
+			ref: string;
+			helpful: boolean;
+		};
+		ServerTlsSettings: {
+			/** @enum {string} */
+			mode: 'off' | 'custom' | 'acme';
+			httpsPort: number;
+			/** @description Plain HTTP port for the redirect and the ACME challenge (0 = none) */
+			httpPort: number;
+			redirect: boolean;
+			hsts: boolean;
+			/** @enum {string} */
+			certSource: 'upload' | 'files';
+			certFile: string;
+			keyFile: string;
+			hasUploadedCertificate: boolean;
+			acmeDomains: string[];
+			acmeEmail: string;
+			/** @enum {string} */
+			acmeDirectory: 'production' | 'staging' | 'custom';
+			acmeDirectoryUrl: string;
+		};
+		ServerTlsInput: {
+			/** @enum {string} */
+			mode: 'off' | 'custom' | 'acme';
+			httpsPort: number;
+			httpPort: number;
+			redirect: boolean;
+			hsts: boolean;
+			/** @enum {string} */
+			certSource?: 'upload' | 'files';
+			certFile?: string;
+			keyFile?: string;
+			/** @description New certificate chain (PEM); with privateKeyPem. Omit to keep the uploaded one. */
+			certificatePem?: string;
+			privateKeyPem?: string;
+			acmeDomains?: string[];
+			acmeEmail?: string;
+			/** @enum {string} */
+			acmeDirectory?: 'production' | 'staging' | 'custom';
+			acmeDirectoryUrl?: string;
+		};
+		ServerTlsCertificate: {
+			issuer: string;
+			subject: string;
+			/** Format: date-time */
+			notBefore: string;
+			/** Format: date-time */
+			notAfter: string;
+			sans: string[];
+			keyType: string;
+			sha256: string;
+			serial: string;
+			/** @description Certificate chain without key ("" when not served yet) */
+			chainPem: string;
+		};
+		ServerTlsListener: {
+			addr: string;
+			/** @enum {string} */
+			kind: 'plain' | 'https' | 'http';
+			error?: string;
+		};
+		ServerTlsEvent: {
+			/** Format: date-time */
+			at: string;
+			/** @enum {string} */
+			kind: 'configured' | 'issued' | 'renewed' | 'failed' | 'uploaded';
+			message: string;
+		};
+		ServerTls: {
+			settings: components['schemas']['ServerTlsSettings'];
+			/** @description CON10ER_TLS_MODE fixes the settings; the UI shows them read-only */
+			managedByEnv: boolean;
+			/** @description The HTTPS listener runs */
+			active: boolean;
+			/** @description An ACME certificate is being requested */
+			issuing: boolean;
+			error?: string;
+			listeners: components['schemas']['ServerTlsListener'][];
+			certificate?: components['schemas']['ServerTlsCertificate'];
+			renewBeforeDays?: number;
+			history: components['schemas']['ServerTlsEvent'][];
+		};
+		TlsPortCheck: {
+			ok: boolean;
+			message: string;
+		};
+		UpdateSettings: {
+			/** @enum {string} */
+			channel: 'stable' | 'prerelease';
+			autoCheck: boolean;
+			notify: boolean;
+		};
+		UpdateRelease: {
+			version: string;
+			tag: string;
+			/** Format: date-time */
+			publishedAt: string;
+			prerelease: boolean;
+			url: string;
+			/** @description Excerpt of the CHANGELOG.md section of this version */
+			notes: string[];
+		};
+		UpdateVerification: {
+			verified: boolean;
+			/** @description Expected signing identity (release workflow of the tag) */
+			identity: string;
+			issuer: string;
+			/** @description What was verified, e.g. the image digest or the binary name */
+			artifact: string;
+			message: string;
+			/** Format: date-time */
+			checkedAt: string;
+			/** @description Test build with the signature check switched off (never in release builds) */
+			skipped?: boolean;
+		};
+		UpdateRun: {
+			id: string;
+			/** @enum {string} */
+			kind: 'server' | 'agent';
+			batchId: string;
+			environmentId: string;
+			environmentName?: string;
+			fromVersion: string;
+			toVersion: string;
+			/** @enum {string} */
+			status: 'queued' | 'running' | 'succeeded' | 'failed' | 'rolled_back';
+			step: number;
+			steps: number;
+			message: string;
+			actor: string;
+			/** Format: date-time */
+			startedAt: string;
+			/** Format: date-time */
+			finishedAt?: string;
+		};
+		UpdateHistoryEntry: {
+			/** @enum {string} */
+			kind: 'server' | 'agent';
+			fromVersion: string;
+			toVersion: string;
+			/** @enum {string} */
+			status: 'queued' | 'running' | 'succeeded' | 'failed' | 'rolled_back';
+			message?: string;
+			actor: string;
+			/** @description Agent updates started together */
+			hosts: number;
+			/** Format: date-time */
+			at: string;
+		};
+		UpdateAgent: {
+			environmentId: string;
+			name: string;
+			/** @enum {string} */
+			runtime: 'docker' | 'swarm' | 'podman' | 'unknown';
+			version: string;
+			target: string;
+			online: boolean;
+			/** @enum {string} */
+			state: 'current' | 'update' | 'running' | 'queued' | 'offline' | 'failed' | 'unknown';
+			run?: components['schemas']['UpdateRun'];
+		};
+		UpdateStatus: {
+			currentVersion: string;
+			settings: components['schemas']['UpdateSettings'];
+			/** @description False when CON10ER_UPDATE_CHECK=false */
+			checkEnabled: boolean;
+			/** @description Local hour of the automatic daily check */
+			checkHour?: number;
+			/** Format: date-time */
+			lastCheckAt?: string;
+			lastCheckError?: string;
+			latest?: components['schemas']['UpdateRelease'];
+			updateAvailable: boolean;
+			verification?: components['schemas']['UpdateVerification'];
+			/** @enum {string} */
+			installType: 'container' | 'binary' | 'systemd';
+			/** @description Image or binary path the update replaces */
+			installDetail: string;
+			canUpdate: boolean;
+			cannotUpdateReason?: string;
+			/** @description A backup policy for the CON10ER database with "before update" exists */
+			backupConfigured: boolean;
+			run?: components['schemas']['UpdateRun'];
+			agentTarget: string;
+			agents: components['schemas']['UpdateAgent'][];
+			history: components['schemas']['UpdateHistoryEntry'][];
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -6293,6 +6909,8 @@ export interface components {
 		Limit: number;
 		Offset: number;
 		ProviderId: string;
+		/** @description Language of the handbook (default German) */
+		HandbookLang: 'de' | 'en';
 	};
 	requestBodies: never;
 	headers: never;
@@ -7105,7 +7723,10 @@ export interface operations {
 	};
 	createEnrollment: {
 		parameters: {
-			query?: never;
+			query?: {
+				/** @description Engine on the host; podman returns a podman command with the Podman socket */
+				runtime?: 'docker' | 'podman';
+			};
 			header?: never;
 			path: {
 				envId: components['parameters']['EnvId'];
@@ -12110,6 +12731,339 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['BackupBindMount'][];
+				};
+			};
+		};
+	};
+	testEnvironmentConnection: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['EnvironmentConnectionTest'];
+			};
+		};
+		responses: {
+			/** @description Result; ok is false with a message when the engine is not reachable */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['EnvironmentConnectionTestResult'];
+				};
+			};
+		};
+	};
+	getHandbook: {
+		parameters: {
+			query?: {
+				/** @description Language of the handbook (default German) */
+				lang?: components['parameters']['HandbookLang'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Table of contents */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['HandbookIndex'];
+				};
+			};
+		};
+	};
+	getHandbookArticle: {
+		parameters: {
+			query?: {
+				/** @description Language of the handbook (default German) */
+				lang?: components['parameters']['HandbookLang'];
+			};
+			header?: never;
+			path: {
+				chapter: string;
+				article: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Article */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['HandbookArticle'];
+				};
+			};
+			404: components['responses']['Error'];
+		};
+	};
+	searchHandbook: {
+		parameters: {
+			query: {
+				q: string;
+				/** @description Language of the handbook (default German) */
+				lang?: components['parameters']['HandbookLang'];
+				limit?: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Results */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['HandbookSearchResult'];
+				};
+			};
+		};
+	};
+	sendHandbookFeedback: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['HandbookFeedback'];
+			};
+		};
+		responses: {
+			/** @description Recorded */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			404: components['responses']['Error'];
+		};
+	};
+	getServerTLS: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description TLS state */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ServerTls'];
+				};
+			};
+		};
+	};
+	updateServerTLS: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ServerTlsInput'];
+			};
+		};
+		responses: {
+			/** @description New TLS state */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ServerTls'];
+				};
+			};
+		};
+	};
+	renewServerTLS: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description TLS state after the renewal */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ServerTls'];
+				};
+			};
+		};
+	};
+	checkServerTLSPort: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': {
+					domains: string[];
+				};
+			};
+		};
+		responses: {
+			/** @description Outcome */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TlsPortCheck'];
+				};
+			};
+		};
+	};
+	getUpdates: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Update state */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UpdateStatus'];
+				};
+			};
+		};
+	};
+	updateUpdateSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['UpdateSettings'];
+			};
+		};
+		responses: {
+			/** @description Update state */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UpdateStatus'];
+				};
+			};
+		};
+	};
+	checkUpdates: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Update state */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UpdateStatus'];
+				};
+			};
+		};
+	};
+	applyServerUpdate: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': {
+					/** @description Version shown to the user; must still be the newest release */
+					version: string;
+					/** @description Back up the CON10ER database before updating */
+					backup: boolean;
+				};
+			};
+		};
+		responses: {
+			/** @description Update started */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UpdateRun'];
+				};
+			};
+		};
+	};
+	updateAgents: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': {
+					environmentIds?: string[];
+					/** @description Every agent with an older version */
+					all?: boolean;
+				};
+			};
+		};
+		responses: {
+			/** @description Runs started or queued */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UpdateRun'][];
 				};
 			};
 		};

@@ -2,6 +2,7 @@
 	import { X } from '@lucide/svelte';
 	import { untrack } from 'svelte';
 	import Notice from './Notice.svelte';
+	import PemField from './PemField.svelte';
 	import {
 		api,
 		call,
@@ -10,6 +11,7 @@
 		type HostLabelSummary
 	} from '#lib/api/client.ts';
 	import { MAX_LABELS, envRuntime, runtimeLabel, validLabel } from '#lib/hostlabels.ts';
+	import { formatDay, runtimeLine } from '#lib/runtimes.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 
@@ -36,6 +38,14 @@
 	let labelError = $state('');
 	let locationOpen = $state(false);
 	let locationActive = $state(0);
+	// Direct connections (M20): address and certificates.
+	let renewTls = $state(false);
+	let tcpHost = $state('');
+	let tcpPort = $state(2376);
+	let tlsCa = $state('');
+	let tlsCert = $state('');
+	let tlsKey = $state('');
+	let socketPath = $state('');
 
 	// Start over when another host is opened.
 	$effect(() => {
@@ -48,17 +58,26 @@
 			failure = '';
 			labelError = '';
 			locationOpen = false;
+			renewTls = false;
+			tlsCa = tlsCert = tlsKey = '';
+			const ep = e.endpoint ?? '';
+			const i = ep.lastIndexOf(':');
+			tcpHost = e.kind === 'tcp' && i > 0 ? ep.slice(0, i).replace(/^\[|\]$/g, '') : '';
+			tcpPort = e.kind === 'tcp' && i > 0 ? Number(ep.slice(i + 1)) || 2376 : 2376;
+			socketPath = e.kind === 'socket' ? ep : '';
 		});
 	});
 
 	const subtitle = $derived(
 		env.kind === 'local'
 			? m.host2_edit_subtitle_local({ name: env.name, runtime: runtimeLabel(envRuntime(env)) })
-			: m.host2_edit_subtitle_agent({
-					name: env.name,
-					runtime: runtimeLabel(envRuntime(env)),
-					version: env.agentVersion ?? '–'
-				})
+			: env.kind === 'agent'
+				? m.host2_edit_subtitle_agent({
+						name: env.name,
+						runtime: runtimeLabel(envRuntime(env)),
+						version: env.agentVersion ?? '–'
+					})
+				: `${env.name} · ${runtimeLine(env)}`
 	);
 
 	// All known locations while the field holds one of them, otherwise those that match.
@@ -145,11 +164,27 @@
 		busy = true;
 		failure = '';
 		try {
-			const body: { name?: string; location: string; labels: string[] } = {
+			const body: {
+				name?: string;
+				location: string;
+				labels: string[];
+				host?: string;
+				port?: number;
+				tls?: { ca: string; cert: string; key: string };
+				socket?: string;
+			} = {
 				location: location.trim(),
 				labels
 			};
 			if (name.trim() !== env.name) body.name = name.trim();
+			if (env.kind === 'tcp' && renewTls) {
+				body.host = tcpHost.trim();
+				body.port = Number(tcpPort) || 2376;
+				if (tlsCa.trim() || tlsCert.trim() || tlsKey.trim())
+					body.tls = { ca: tlsCa.trim(), cert: tlsCert.trim(), key: tlsKey.trim() };
+			}
+			if (env.kind === 'socket' && socketPath.trim() && socketPath.trim() !== env.endpoint)
+				body.socket = socketPath.trim();
 			await call(api.PATCH('/environments/{envId}', { params: { path: { envId: env.id } }, body }));
 			toasts.success(m.host2_saved({ name: name.trim() }));
 			onsaved();
@@ -329,6 +364,67 @@
 					{/if}
 				</span>
 			</div>
+
+			{#if env.kind === 'tcp'}
+				<div class="flex flex-col gap-3 rounded-lg border border-line p-3">
+					<div class="flex items-start justify-between gap-2 text-xs leading-[1.6] text-ink-muted">
+						<span>
+							<b class="text-[13px] text-ink">{m.rt_edit_connection()}</b><br />
+							<code class="font-mono">{env.endpoint}</code>
+							{#if env.certificateExpiresAt}
+								· {m.rt_tcp_valid_until({ date: formatDay(env.certificateExpiresAt) })}
+							{/if}
+						</span>
+						<button
+							type="button"
+							class="shrink-0 text-xs font-semibold text-brand-blue hover:underline"
+							aria-expanded={renewTls}
+							onclick={() => (renewTls = !renewTls)}
+						>
+							{renewTls ? m.common_cancel() : m.rt_edit_change()}
+						</button>
+					</div>
+					{#if renewTls}
+						<div class="grid grid-cols-[minmax(0,1fr)_96px] gap-2">
+							<input
+								class="input h-10 font-mono text-[13px]"
+								bind:value={tcpHost}
+								aria-label={m.rt_tcp_host()}
+							/>
+							<input
+								class="input h-10 font-mono text-[13px]"
+								type="number"
+								min="1"
+								max="65535"
+								bind:value={tcpPort}
+								aria-label={m.rt_tcp_port()}
+							/>
+						</div>
+						<p class="text-xs text-ink-muted">{m.rt_edit_tls_hint()}</p>
+						<PemField bind:value={tlsCa} label={m.rt_tcp_ca()} />
+						<PemField bind:value={tlsCert} label={m.rt_tcp_cert()} />
+						<PemField
+							bind:value={tlsKey}
+							label={m.rt_tcp_key()}
+							placeholder="-----BEGIN PRIVATE KEY-----"
+							secret
+						/>
+					{/if}
+				</div>
+			{:else if env.kind === 'socket'}
+				<div class="flex flex-col gap-1.5">
+					<label for="{uid}-sock" class="text-xs font-semibold text-ink-muted">
+						{m.rt_socket_path()}
+					</label>
+					<input
+						id="{uid}-sock"
+						class="input h-10 font-mono text-[13px]"
+						bind:value={socketPath}
+						autocomplete="off"
+						spellcheck="false"
+					/>
+				</div>
+			{/if}
 
 			<div
 				class="flex flex-col gap-1.5 rounded-lg border border-line p-3 text-xs leading-[1.6] text-ink-muted"

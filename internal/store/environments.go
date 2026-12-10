@@ -29,17 +29,34 @@ type Environment struct {
 	ScanAfterDeploy bool
 	// Labels are the host labels (environment_labels); not a column, filled in by callers that need them.
 	Labels []string
+	// Runtime is the container runtime (runtimes.Runtime: docker, podman, …),
+	// detected from the engine's version information when it is reachable.
+	Runtime string
+	// Connection is how the server reaches the environment (runtimes.Connection).
+	Connection string
+	// RuntimeVersion is the engine version seen last.
+	RuntimeVersion string
+	// TLS is the sealed TLS bundle of a direct TCP connection (nil otherwise).
+	TLS []byte
 }
 
 // Environment kinds.
 const (
+	// EnvironmentLocal is the built-in environment of this server: the
+	// engine configured by CON10ER_DOCKER_HOST ("dieser Server").
 	EnvironmentLocal = "local"
+	// EnvironmentSocket is a further Unix socket on the server's machine that
+	// an administrator added (e.g. the Podman socket next to Docker).
+	EnvironmentSocket = "socket"
+	// EnvironmentAgent is reached through the agent tunnel.
 	EnvironmentAgent = "agent"
+	// EnvironmentTCP is a direct Docker API connection over TCP with TLS.
+	EnvironmentTCP = "tcp"
 )
 
 const envColumns = `id, name, kind, docker_host, created_at, agent_cert_serial, agent_cert_expires_at,
 	enroll_token_hash IS NOT NULL, enroll_expires_at, last_seen_at, agent_version, hostname, host_shell_enabled,
-	scanner, scan_after_deploy`
+	scanner, scan_after_deploy, runtime, connection, runtime_version, tls`
 
 func scanEnvironment(row interface{ Scan(...any) error }) (Environment, error) {
 	var (
@@ -48,7 +65,8 @@ func scanEnvironment(row interface{ Scan(...any) error }) (Environment, error) {
 		certExp, enrollExp, seen sql.NullInt64
 	)
 	err := row.Scan(&e.ID, &e.Name, &e.Kind, &e.DockerHost, &created, &e.AgentCertSerial, &certExp,
-		&e.EnrollPending, &enrollExp, &seen, &e.AgentVersion, &e.Hostname, &e.HostShellEnabled, &e.Scanner, &e.ScanAfterDeploy)
+		&e.EnrollPending, &enrollExp, &seen, &e.AgentVersion, &e.Hostname, &e.HostShellEnabled, &e.Scanner, &e.ScanAfterDeploy,
+		&e.Runtime, &e.Connection, &e.RuntimeVersion, &e.TLS)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Environment{}, ErrNotFound
 	}
@@ -91,8 +109,15 @@ func (d *DB) GetLocalEnvironment(ctx context.Context) (Environment, error) {
 
 // CreateEnvironment inserts an environment.
 func (d *DB) CreateEnvironment(ctx context.Context, e Environment) error {
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO environments (id, name, kind, docker_host, created_at) VALUES (?, ?, ?, ?, ?)`),
-		e.ID, e.Name, e.Kind, e.DockerHost, micros(e.CreatedAt))
+	if e.Runtime == "" {
+		e.Runtime = "docker"
+	}
+	if e.Connection == "" {
+		e.Connection = map[string]string{EnvironmentLocal: "socket", EnvironmentSocket: "socket", EnvironmentAgent: "agent", EnvironmentTCP: "tcp-tls"}[e.Kind]
+	}
+	_, err := d.ExecContext(ctx, d.q(`INSERT INTO environments (id, name, kind, docker_host, created_at, runtime, connection, runtime_version, tls)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		e.ID, e.Name, e.Kind, e.DockerHost, micros(e.CreatedAt), e.Runtime, e.Connection, e.RuntimeVersion, e.TLS)
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -192,6 +217,22 @@ func (d *DB) SetHostShellEnabled(ctx context.Context, id string, on bool) error 
 // SetScanSettings changes the scan settings of an environment.
 func (d *DB) SetScanSettings(ctx context.Context, id, scanner string, afterDeploy bool) error {
 	res, err := d.ExecContext(ctx, d.q(`UPDATE environments SET scanner = ?, scan_after_deploy = ? WHERE id = ?`), scanner, afterDeploy, id)
+	if err != nil {
+		return err
+	}
+	return mustAffect(res)
+}
+
+// SetEnvironmentRuntime records the detected runtime and engine version.
+func (d *DB) SetEnvironmentRuntime(ctx context.Context, id, runtime, version string) error {
+	_, err := d.ExecContext(ctx, d.q(`UPDATE environments SET runtime = ?, runtime_version = ? WHERE id = ?`), runtime, version, id)
+	return err
+}
+
+// UpdateEnvironmentConnection replaces the address and the sealed TLS bundle
+// of a direct connection.
+func (d *DB) UpdateEnvironmentConnection(ctx context.Context, id, dockerHost string, tls []byte) error {
+	res, err := d.ExecContext(ctx, d.q(`UPDATE environments SET docker_host = ?, tls = ? WHERE id = ?`), dockerHost, tls, id)
 	if err != nil {
 		return err
 	}

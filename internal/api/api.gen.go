@@ -694,10 +694,51 @@ func (e ContainerState) Valid() bool {
 	}
 }
 
+// Defines values for CreateEnvironmentRequestConnection.
+const (
+	CreateEnvironmentRequestConnectionAgent  CreateEnvironmentRequestConnection = "agent"
+	CreateEnvironmentRequestConnectionSocket CreateEnvironmentRequestConnection = "socket"
+	CreateEnvironmentRequestConnectionTcpTls CreateEnvironmentRequestConnection = "tcp-tls"
+)
+
+// Valid indicates whether the value is a known member of the CreateEnvironmentRequestConnection enum.
+func (e CreateEnvironmentRequestConnection) Valid() bool {
+	switch e {
+	case CreateEnvironmentRequestConnectionAgent:
+		return true
+	case CreateEnvironmentRequestConnectionSocket:
+		return true
+	case CreateEnvironmentRequestConnectionTcpTls:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateEnvironmentRequestRuntime.
+const (
+	CreateEnvironmentRequestRuntimeDocker CreateEnvironmentRequestRuntime = "docker"
+	CreateEnvironmentRequestRuntimePodman CreateEnvironmentRequestRuntime = "podman"
+)
+
+// Valid indicates whether the value is a known member of the CreateEnvironmentRequestRuntime enum.
+func (e CreateEnvironmentRequestRuntime) Valid() bool {
+	switch e {
+	case CreateEnvironmentRequestRuntimeDocker:
+		return true
+	case CreateEnvironmentRequestRuntimePodman:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EnvironmentKind.
 const (
-	EnvironmentKindAgent EnvironmentKind = "agent"
-	EnvironmentKindLocal EnvironmentKind = "local"
+	EnvironmentKindAgent  EnvironmentKind = "agent"
+	EnvironmentKindLocal  EnvironmentKind = "local"
+	EnvironmentKindSocket EnvironmentKind = "socket"
+	EnvironmentKindTcp    EnvironmentKind = "tcp"
 )
 
 // Valid indicates whether the value is a known member of the EnvironmentKind enum.
@@ -706,6 +747,10 @@ func (e EnvironmentKind) Valid() bool {
 	case EnvironmentKindAgent:
 		return true
 	case EnvironmentKindLocal:
+		return true
+	case EnvironmentKindSocket:
+		return true
+	case EnvironmentKindTcp:
 		return true
 	default:
 		return false
@@ -769,6 +814,108 @@ func (e EnvironmentStatusCode) Valid() bool {
 	case EnvironmentStatusCodeDockerUnreachable:
 		return true
 	case EnvironmentStatusCodeNotConnected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvironmentConnection.
+const (
+	EnvironmentConnectionAgent      EnvironmentConnection = "agent"
+	EnvironmentConnectionKubeconfig EnvironmentConnection = "kubeconfig"
+	EnvironmentConnectionSocket     EnvironmentConnection = "socket"
+	EnvironmentConnectionTcpTls     EnvironmentConnection = "tcp-tls"
+	EnvironmentConnectionToken      EnvironmentConnection = "token"
+)
+
+// Valid indicates whether the value is a known member of the EnvironmentConnection enum.
+func (e EnvironmentConnection) Valid() bool {
+	switch e {
+	case EnvironmentConnectionAgent:
+		return true
+	case EnvironmentConnectionKubeconfig:
+		return true
+	case EnvironmentConnectionSocket:
+		return true
+	case EnvironmentConnectionTcpTls:
+		return true
+	case EnvironmentConnectionToken:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvironmentConnectionTestConnection.
+const (
+	EnvironmentConnectionTestConnectionSocket EnvironmentConnectionTestConnection = "socket"
+	EnvironmentConnectionTestConnectionTcpTls EnvironmentConnectionTestConnection = "tcp-tls"
+)
+
+// Valid indicates whether the value is a known member of the EnvironmentConnectionTestConnection enum.
+func (e EnvironmentConnectionTestConnection) Valid() bool {
+	switch e {
+	case EnvironmentConnectionTestConnectionSocket:
+		return true
+	case EnvironmentConnectionTestConnectionTcpTls:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvironmentFeature.
+const (
+	EnvironmentFeatureBackups    EnvironmentFeature = "backups"
+	EnvironmentFeatureContainers EnvironmentFeature = "containers"
+	EnvironmentFeatureFiles      EnvironmentFeature = "files"
+	EnvironmentFeatureHostShell  EnvironmentFeature = "host_shell"
+	EnvironmentFeatureHostStats  EnvironmentFeature = "host_stats"
+	EnvironmentFeatureScans      EnvironmentFeature = "scans"
+	EnvironmentFeatureStacks     EnvironmentFeature = "stacks"
+)
+
+// Valid indicates whether the value is a known member of the EnvironmentFeature enum.
+func (e EnvironmentFeature) Valid() bool {
+	switch e {
+	case EnvironmentFeatureBackups:
+		return true
+	case EnvironmentFeatureContainers:
+		return true
+	case EnvironmentFeatureFiles:
+		return true
+	case EnvironmentFeatureHostShell:
+		return true
+	case EnvironmentFeatureHostStats:
+		return true
+	case EnvironmentFeatureScans:
+		return true
+	case EnvironmentFeatureStacks:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvironmentRuntime.
+const (
+	EnvironmentRuntimeDocker     EnvironmentRuntime = "docker"
+	EnvironmentRuntimeKubernetes EnvironmentRuntime = "kubernetes"
+	EnvironmentRuntimePodman     EnvironmentRuntime = "podman"
+	EnvironmentRuntimeSwarm      EnvironmentRuntime = "swarm"
+)
+
+// Valid indicates whether the value is a known member of the EnvironmentRuntime enum.
+func (e EnvironmentRuntime) Valid() bool {
+	switch e {
+	case EnvironmentRuntimeDocker:
+		return true
+	case EnvironmentRuntimeKubernetes:
+		return true
+	case EnvironmentRuntimePodman:
+		return true
+	case EnvironmentRuntimeSwarm:
 		return true
 	default:
 		return false
@@ -907,6 +1054,30 @@ func (e GitWritebackResultMode) Valid() bool {
 	case GitWritebackResultModeDirect:
 		return true
 	case GitWritebackResultModeRequest:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HandbookArticleRuntimes.
+const (
+	HandbookArticleRuntimesDocker     HandbookArticleRuntimes = "docker"
+	HandbookArticleRuntimesKubernetes HandbookArticleRuntimes = "kubernetes"
+	HandbookArticleRuntimesPodman     HandbookArticleRuntimes = "podman"
+	HandbookArticleRuntimesSwarm      HandbookArticleRuntimes = "swarm"
+)
+
+// Valid indicates whether the value is a known member of the HandbookArticleRuntimes enum.
+func (e HandbookArticleRuntimes) Valid() bool {
+	switch e {
+	case HandbookArticleRuntimesDocker:
+		return true
+	case HandbookArticleRuntimesKubernetes:
+		return true
+	case HandbookArticleRuntimesPodman:
+		return true
+	case HandbookArticleRuntimesSwarm:
 		return true
 	default:
 		return false
@@ -1510,6 +1681,174 @@ func (e SecondFactorMethod) Valid() bool {
 	}
 }
 
+// Defines values for ServerTlsEventKind.
+const (
+	ServerTlsEventKindConfigured ServerTlsEventKind = "configured"
+	ServerTlsEventKindFailed     ServerTlsEventKind = "failed"
+	ServerTlsEventKindIssued     ServerTlsEventKind = "issued"
+	ServerTlsEventKindRenewed    ServerTlsEventKind = "renewed"
+	ServerTlsEventKindUploaded   ServerTlsEventKind = "uploaded"
+)
+
+// Valid indicates whether the value is a known member of the ServerTlsEventKind enum.
+func (e ServerTlsEventKind) Valid() bool {
+	switch e {
+	case ServerTlsEventKindConfigured:
+		return true
+	case ServerTlsEventKindFailed:
+		return true
+	case ServerTlsEventKindIssued:
+		return true
+	case ServerTlsEventKindRenewed:
+		return true
+	case ServerTlsEventKindUploaded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServerTlsInputAcmeDirectory.
+const (
+	ServerTlsInputAcmeDirectoryCustom     ServerTlsInputAcmeDirectory = "custom"
+	ServerTlsInputAcmeDirectoryProduction ServerTlsInputAcmeDirectory = "production"
+	ServerTlsInputAcmeDirectoryStaging    ServerTlsInputAcmeDirectory = "staging"
+)
+
+// Valid indicates whether the value is a known member of the ServerTlsInputAcmeDirectory enum.
+func (e ServerTlsInputAcmeDirectory) Valid() bool {
+	switch e {
+	case ServerTlsInputAcmeDirectoryCustom:
+		return true
+	case ServerTlsInputAcmeDirectoryProduction:
+		return true
+	case ServerTlsInputAcmeDirectoryStaging:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServerTlsInputCertSource.
+const (
+	ServerTlsInputCertSourceFiles  ServerTlsInputCertSource = "files"
+	ServerTlsInputCertSourceUpload ServerTlsInputCertSource = "upload"
+)
+
+// Valid indicates whether the value is a known member of the ServerTlsInputCertSource enum.
+func (e ServerTlsInputCertSource) Valid() bool {
+	switch e {
+	case ServerTlsInputCertSourceFiles:
+		return true
+	case ServerTlsInputCertSourceUpload:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServerTlsInputMode.
+const (
+	ServerTlsInputModeAcme   ServerTlsInputMode = "acme"
+	ServerTlsInputModeCustom ServerTlsInputMode = "custom"
+	ServerTlsInputModeOff    ServerTlsInputMode = "off"
+)
+
+// Valid indicates whether the value is a known member of the ServerTlsInputMode enum.
+func (e ServerTlsInputMode) Valid() bool {
+	switch e {
+	case ServerTlsInputModeAcme:
+		return true
+	case ServerTlsInputModeCustom:
+		return true
+	case ServerTlsInputModeOff:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServerTlsListenerKind.
+const (
+	ServerTlsListenerKindHttp  ServerTlsListenerKind = "http"
+	ServerTlsListenerKindHttps ServerTlsListenerKind = "https"
+	ServerTlsListenerKindPlain ServerTlsListenerKind = "plain"
+)
+
+// Valid indicates whether the value is a known member of the ServerTlsListenerKind enum.
+func (e ServerTlsListenerKind) Valid() bool {
+	switch e {
+	case ServerTlsListenerKindHttp:
+		return true
+	case ServerTlsListenerKindHttps:
+		return true
+	case ServerTlsListenerKindPlain:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServerTlsSettingsAcmeDirectory.
+const (
+	ServerTlsSettingsAcmeDirectoryCustom     ServerTlsSettingsAcmeDirectory = "custom"
+	ServerTlsSettingsAcmeDirectoryProduction ServerTlsSettingsAcmeDirectory = "production"
+	ServerTlsSettingsAcmeDirectoryStaging    ServerTlsSettingsAcmeDirectory = "staging"
+)
+
+// Valid indicates whether the value is a known member of the ServerTlsSettingsAcmeDirectory enum.
+func (e ServerTlsSettingsAcmeDirectory) Valid() bool {
+	switch e {
+	case ServerTlsSettingsAcmeDirectoryCustom:
+		return true
+	case ServerTlsSettingsAcmeDirectoryProduction:
+		return true
+	case ServerTlsSettingsAcmeDirectoryStaging:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServerTlsSettingsCertSource.
+const (
+	ServerTlsSettingsCertSourceFiles  ServerTlsSettingsCertSource = "files"
+	ServerTlsSettingsCertSourceUpload ServerTlsSettingsCertSource = "upload"
+)
+
+// Valid indicates whether the value is a known member of the ServerTlsSettingsCertSource enum.
+func (e ServerTlsSettingsCertSource) Valid() bool {
+	switch e {
+	case ServerTlsSettingsCertSourceFiles:
+		return true
+	case ServerTlsSettingsCertSourceUpload:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServerTlsSettingsMode.
+const (
+	ServerTlsSettingsModeAcme   ServerTlsSettingsMode = "acme"
+	ServerTlsSettingsModeCustom ServerTlsSettingsMode = "custom"
+	ServerTlsSettingsModeOff    ServerTlsSettingsMode = "off"
+)
+
+// Valid indicates whether the value is a known member of the ServerTlsSettingsMode enum.
+func (e ServerTlsSettingsMode) Valid() bool {
+	switch e {
+	case ServerTlsSettingsModeAcme:
+		return true
+	case ServerTlsSettingsModeCustom:
+		return true
+	case ServerTlsSettingsModeOff:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StackAction.
 const (
 	StackActionDown     StackAction = "down"
@@ -1747,6 +2086,63 @@ func (e ToolCategory) Valid() bool {
 	}
 }
 
+// Defines values for UpdateAgentRuntime.
+const (
+	UpdateAgentRuntimeDocker  UpdateAgentRuntime = "docker"
+	UpdateAgentRuntimePodman  UpdateAgentRuntime = "podman"
+	UpdateAgentRuntimeSwarm   UpdateAgentRuntime = "swarm"
+	UpdateAgentRuntimeUnknown UpdateAgentRuntime = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the UpdateAgentRuntime enum.
+func (e UpdateAgentRuntime) Valid() bool {
+	switch e {
+	case UpdateAgentRuntimeDocker:
+		return true
+	case UpdateAgentRuntimePodman:
+		return true
+	case UpdateAgentRuntimeSwarm:
+		return true
+	case UpdateAgentRuntimeUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateAgentState.
+const (
+	UpdateAgentStateCurrent UpdateAgentState = "current"
+	UpdateAgentStateFailed  UpdateAgentState = "failed"
+	UpdateAgentStateOffline UpdateAgentState = "offline"
+	UpdateAgentStateQueued  UpdateAgentState = "queued"
+	UpdateAgentStateRunning UpdateAgentState = "running"
+	UpdateAgentStateUnknown UpdateAgentState = "unknown"
+	UpdateAgentStateUpdate  UpdateAgentState = "update"
+)
+
+// Valid indicates whether the value is a known member of the UpdateAgentState enum.
+func (e UpdateAgentState) Valid() bool {
+	switch e {
+	case UpdateAgentStateCurrent:
+		return true
+	case UpdateAgentStateFailed:
+		return true
+	case UpdateAgentStateOffline:
+		return true
+	case UpdateAgentStateQueued:
+		return true
+	case UpdateAgentStateRunning:
+		return true
+	case UpdateAgentStateUnknown:
+		return true
+	case UpdateAgentStateUpdate:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UpdateEnvironmentRequestScanner.
 const (
 	UpdateEnvironmentRequestScannerEmpty UpdateEnvironmentRequestScanner = ""
@@ -1762,6 +2158,135 @@ func (e UpdateEnvironmentRequestScanner) Valid() bool {
 	case UpdateEnvironmentRequestScannerGrype:
 		return true
 	case UpdateEnvironmentRequestScannerTrivy:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateHistoryEntryKind.
+const (
+	UpdateHistoryEntryKindAgent  UpdateHistoryEntryKind = "agent"
+	UpdateHistoryEntryKindServer UpdateHistoryEntryKind = "server"
+)
+
+// Valid indicates whether the value is a known member of the UpdateHistoryEntryKind enum.
+func (e UpdateHistoryEntryKind) Valid() bool {
+	switch e {
+	case UpdateHistoryEntryKindAgent:
+		return true
+	case UpdateHistoryEntryKindServer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateHistoryEntryStatus.
+const (
+	UpdateHistoryEntryStatusFailed     UpdateHistoryEntryStatus = "failed"
+	UpdateHistoryEntryStatusQueued     UpdateHistoryEntryStatus = "queued"
+	UpdateHistoryEntryStatusRolledBack UpdateHistoryEntryStatus = "rolled_back"
+	UpdateHistoryEntryStatusRunning    UpdateHistoryEntryStatus = "running"
+	UpdateHistoryEntryStatusSucceeded  UpdateHistoryEntryStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the UpdateHistoryEntryStatus enum.
+func (e UpdateHistoryEntryStatus) Valid() bool {
+	switch e {
+	case UpdateHistoryEntryStatusFailed:
+		return true
+	case UpdateHistoryEntryStatusQueued:
+		return true
+	case UpdateHistoryEntryStatusRolledBack:
+		return true
+	case UpdateHistoryEntryStatusRunning:
+		return true
+	case UpdateHistoryEntryStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateRunKind.
+const (
+	UpdateRunKindAgent  UpdateRunKind = "agent"
+	UpdateRunKindServer UpdateRunKind = "server"
+)
+
+// Valid indicates whether the value is a known member of the UpdateRunKind enum.
+func (e UpdateRunKind) Valid() bool {
+	switch e {
+	case UpdateRunKindAgent:
+		return true
+	case UpdateRunKindServer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateRunStatus.
+const (
+	UpdateRunStatusFailed     UpdateRunStatus = "failed"
+	UpdateRunStatusQueued     UpdateRunStatus = "queued"
+	UpdateRunStatusRolledBack UpdateRunStatus = "rolled_back"
+	UpdateRunStatusRunning    UpdateRunStatus = "running"
+	UpdateRunStatusSucceeded  UpdateRunStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the UpdateRunStatus enum.
+func (e UpdateRunStatus) Valid() bool {
+	switch e {
+	case UpdateRunStatusFailed:
+		return true
+	case UpdateRunStatusQueued:
+		return true
+	case UpdateRunStatusRolledBack:
+		return true
+	case UpdateRunStatusRunning:
+		return true
+	case UpdateRunStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateSettingsChannel.
+const (
+	UpdateSettingsChannelPrerelease UpdateSettingsChannel = "prerelease"
+	UpdateSettingsChannelStable     UpdateSettingsChannel = "stable"
+)
+
+// Valid indicates whether the value is a known member of the UpdateSettingsChannel enum.
+func (e UpdateSettingsChannel) Valid() bool {
+	switch e {
+	case UpdateSettingsChannelPrerelease:
+		return true
+	case UpdateSettingsChannelStable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateStatusInstallType.
+const (
+	UpdateStatusInstallTypeBinary    UpdateStatusInstallType = "binary"
+	UpdateStatusInstallTypeContainer UpdateStatusInstallType = "container"
+	UpdateStatusInstallTypeSystemd   UpdateStatusInstallType = "systemd"
+)
+
+// Valid indicates whether the value is a known member of the UpdateStatusInstallType enum.
+func (e UpdateStatusInstallType) Valid() bool {
+	switch e {
+	case UpdateStatusInstallTypeBinary:
+		return true
+	case UpdateStatusInstallTypeContainer:
+		return true
+	case UpdateStatusInstallTypeSystemd:
 		return true
 	default:
 		return false
@@ -1828,6 +2353,24 @@ func (e VulnerabilitySeverity) Valid() bool {
 	case VulnerabilitySeverityNegligible:
 		return true
 	case VulnerabilitySeverityUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HandbookLang.
+const (
+	HandbookLangDe HandbookLang = "de"
+	HandbookLangEn HandbookLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the HandbookLang enum.
+func (e HandbookLang) Valid() bool {
+	switch e {
+	case HandbookLangDe:
+		return true
+	case HandbookLangEn:
 		return true
 	default:
 		return false
@@ -2014,6 +2557,78 @@ func (e GetHostLoadHistoryParamsRange) Valid() bool {
 	case GetHostLoadHistoryParamsRangeN30d:
 		return true
 	case GetHostLoadHistoryParamsRangeN7d:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateEnrollmentParamsRuntime.
+const (
+	CreateEnrollmentParamsRuntimeDocker CreateEnrollmentParamsRuntime = "docker"
+	CreateEnrollmentParamsRuntimePodman CreateEnrollmentParamsRuntime = "podman"
+)
+
+// Valid indicates whether the value is a known member of the CreateEnrollmentParamsRuntime enum.
+func (e CreateEnrollmentParamsRuntime) Valid() bool {
+	switch e {
+	case CreateEnrollmentParamsRuntimeDocker:
+		return true
+	case CreateEnrollmentParamsRuntimePodman:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetHandbookParamsLang.
+const (
+	GetHandbookParamsLangDe GetHandbookParamsLang = "de"
+	GetHandbookParamsLangEn GetHandbookParamsLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the GetHandbookParamsLang enum.
+func (e GetHandbookParamsLang) Valid() bool {
+	switch e {
+	case GetHandbookParamsLangDe:
+		return true
+	case GetHandbookParamsLangEn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetHandbookArticleParamsLang.
+const (
+	GetHandbookArticleParamsLangDe GetHandbookArticleParamsLang = "de"
+	GetHandbookArticleParamsLangEn GetHandbookArticleParamsLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the GetHandbookArticleParamsLang enum.
+func (e GetHandbookArticleParamsLang) Valid() bool {
+	switch e {
+	case GetHandbookArticleParamsLangDe:
+		return true
+	case GetHandbookArticleParamsLangEn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SearchHandbookParamsLang.
+const (
+	SearchHandbookParamsLangDe SearchHandbookParamsLang = "de"
+	SearchHandbookParamsLangEn SearchHandbookParamsLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the SearchHandbookParamsLang enum.
+func (e SearchHandbookParamsLang) Valid() bool {
+	switch e {
+	case SearchHandbookParamsLangDe:
+		return true
+	case SearchHandbookParamsLangEn:
 		return true
 	default:
 		return false
@@ -3253,8 +3868,38 @@ type CreateApprovalRequest struct {
 
 // CreateEnvironmentRequest defines model for CreateEnvironmentRequest.
 type CreateEnvironmentRequest struct {
-	Name string `json:"name"`
+	// Connection agent (default; enroll it afterwards), socket (a Unix socket on this server, e.g. Podman)
+	// or tcp-tls (Docker API over TCP with mutual TLS). The connection is tested before the
+	// environment is stored.
+	Connection *CreateEnvironmentRequestConnection `json:"connection,omitempty"`
+
+	// Host Host name or IP address for connection tcp-tls
+	Host     *string   `json:"host,omitempty"`
+	Labels   *[]string `json:"labels,omitempty"`
+	Location *string   `json:"location,omitempty"`
+	Name     string    `json:"name"`
+
+	// Port Port for connection tcp-tls (default 2376)
+	Port *int `json:"port,omitempty"`
+
+	// Runtime Expected runtime; the runtime actually stored is detected from the engine
+	Runtime *CreateEnvironmentRequestRuntime `json:"runtime,omitempty"`
+
+	// Socket Socket path for connection socket, e.g. /run/podman/podman.sock
+	Socket *string `json:"socket,omitempty"`
+
+	// Tls PEM material of a Docker TCP connection with mutual TLS. Stored encrypted and never
+	// returned. On update, leave out the whole object to keep the stored material.
+	Tls *EnvironmentTLS `json:"tls,omitempty"`
 }
+
+// CreateEnvironmentRequestConnection agent (default; enroll it afterwards), socket (a Unix socket on this server, e.g. Podman)
+// or tcp-tls (Docker API over TCP with mutual TLS). The connection is tested before the
+// environment is stored.
+type CreateEnvironmentRequestConnection string
+
+// CreateEnvironmentRequestRuntime Expected runtime; the runtime actually stored is detected from the engine
+type CreateEnvironmentRequestRuntime string
 
 // CreateGitCredentialRequest defines model for CreateGitCredentialRequest.
 type CreateGitCredentialRequest struct {
@@ -3422,22 +4067,35 @@ type EnvVar struct {
 
 // Environment defines model for Environment.
 type Environment struct {
-	AgentVersion         *string          `json:"agentVersion,omitempty"`
-	ApiVersion           *string          `json:"apiVersion,omitempty"`
-	Architecture         *string          `json:"architecture,omitempty"`
-	CertificateExpiresAt *time.Time       `json:"certificateExpiresAt,omitempty"`
-	Containers           *ContainerCounts `json:"containers,omitempty"`
-	Cpus                 *int             `json:"cpus,omitempty"`
-	DockerVersion        *string          `json:"dockerVersion,omitempty"`
+	AgentVersion         *string    `json:"agentVersion,omitempty"`
+	ApiVersion           *string    `json:"apiVersion,omitempty"`
+	Architecture         *string    `json:"architecture,omitempty"`
+	CertificateExpiresAt *time.Time `json:"certificateExpiresAt,omitempty"`
+
+	// Connection How the server reaches an environment
+	Connection    *EnvironmentConnection `json:"connection,omitempty"`
+	Containers    *ContainerCounts       `json:"containers,omitempty"`
+	Cpus          *int                   `json:"cpus,omitempty"`
+	DockerVersion *string                `json:"dockerVersion,omitempty"`
+
+	// Endpoint Address of a socket or direct TCP connection (host:port or socket path); not set for agents
+	Endpoint *string `json:"endpoint,omitempty"`
+
+	// Features What CON10ER offers on this environment; the UI hides or explains the rest
+	Features *[]EnvironmentFeature `json:"features,omitempty"`
 
 	// HostShellAvailable The agent offers the host terminal (CON10ER_AGENT_HOST_SHELL=true); only known while connected
 	HostShellAvailable *bool `json:"hostShellAvailable,omitempty"`
 
 	// HostShellEnabled An administrator has switched the host terminal on for this environment
-	HostShellEnabled *bool           `json:"hostShellEnabled,omitempty"`
-	Hostname         *string         `json:"hostname,omitempty"`
-	Id               string          `json:"id"`
-	Kind             EnvironmentKind `json:"kind"`
+	HostShellEnabled *bool   `json:"hostShellEnabled,omitempty"`
+	Hostname         *string `json:"hostname,omitempty"`
+	Id               string  `json:"id"`
+
+	// Kind Who holds the connection: local (the built-in engine of this server), socket (a further
+	// Unix socket on this server, e.g. Podman), agent (agent tunnel)
+	// or tcp (direct Docker API over TCP with TLS)
+	Kind EnvironmentKind `json:"kind"`
 
 	// Labels Labels of the host ("key=value" or plain tags)
 	Labels     *[]string  `json:"labels,omitempty"`
@@ -3448,6 +4106,15 @@ type Environment struct {
 	MemoryBytes *int64  `json:"memoryBytes,omitempty"`
 	Name        string  `json:"name"`
 	Os          *string `json:"os,omitempty"`
+
+	// Primary The built-in environment of this server (CON10ER_DOCKER_HOST); it cannot be removed
+	Primary *bool `json:"primary,omitempty"`
+
+	// Runtime Container runtime of an environment (swarm and kubernetes follow in later versions)
+	Runtime *EnvironmentRuntime `json:"runtime,omitempty"`
+
+	// RuntimeVersion Engine version seen last (Docker or Podman version)
+	RuntimeVersion *string `json:"runtimeVersion,omitempty"`
 
 	// ScanAfterDeploy Scan the images of a stack after every successful deploy
 	ScanAfterDeploy *bool `json:"scanAfterDeploy,omitempty"`
@@ -3463,7 +4130,9 @@ type Environment struct {
 	StatusMessage *string `json:"statusMessage,omitempty"`
 }
 
-// EnvironmentKind defines model for Environment.Kind.
+// EnvironmentKind Who holds the connection: local (the built-in engine of this server), socket (a further
+// Unix socket on this server, e.g. Podman), agent (agent tunnel)
+// or tcp (direct Docker API over TCP with TLS)
 type EnvironmentKind string
 
 // EnvironmentScanner Scanner used for this environment (the server default if not set explicitly)
@@ -3474,6 +4143,69 @@ type EnvironmentStatus string
 
 // EnvironmentStatusCode Machine-readable reason for offline/pending
 type EnvironmentStatusCode string
+
+// EnvironmentConnection How the server reaches an environment
+type EnvironmentConnection string
+
+// EnvironmentConnectionTest defines model for EnvironmentConnectionTest.
+type EnvironmentConnectionTest struct {
+	Connection EnvironmentConnectionTestConnection `json:"connection"`
+
+	// EnvironmentId Test with the stored TLS material of this environment when tls is left out
+	EnvironmentId *string `json:"environmentId,omitempty"`
+	Host          *string `json:"host,omitempty"`
+	Port          *int    `json:"port,omitempty"`
+	Socket        *string `json:"socket,omitempty"`
+
+	// Tls PEM material of a Docker TCP connection with mutual TLS. Stored encrypted and never
+	// returned. On update, leave out the whole object to keep the stored material.
+	Tls *EnvironmentTLS `json:"tls,omitempty"`
+}
+
+// EnvironmentConnectionTestConnection defines model for EnvironmentConnectionTest.Connection.
+type EnvironmentConnectionTestConnection string
+
+// EnvironmentConnectionTestResult defines model for EnvironmentConnectionTestResult.
+type EnvironmentConnectionTestResult struct {
+	ApiVersion          *string    `json:"apiVersion,omitempty"`
+	Architecture        *string    `json:"architecture,omitempty"`
+	CaFingerprint       *string    `json:"caFingerprint,omitempty"`
+	ClientCertExpiresAt *time.Time `json:"clientCertExpiresAt,omitempty"`
+	Containers          *int       `json:"containers,omitempty"`
+	Hostname            *string    `json:"hostname,omitempty"`
+
+	// Message Why the test failed (German)
+	Message *string `json:"message,omitempty"`
+	Ok      bool    `json:"ok"`
+	Os      *string `json:"os,omitempty"`
+	Running *int    `json:"running,omitempty"`
+
+	// Runtime Container runtime of an environment (swarm and kubernetes follow in later versions)
+	Runtime *EnvironmentRuntime `json:"runtime,omitempty"`
+	Version *string             `json:"version,omitempty"`
+
+	// Warnings Things that work differently on this engine (German)
+	Warnings *[]string `json:"warnings,omitempty"`
+}
+
+// EnvironmentFeature defines model for EnvironmentFeature.
+type EnvironmentFeature string
+
+// EnvironmentRuntime Container runtime of an environment (swarm and kubernetes follow in later versions)
+type EnvironmentRuntime string
+
+// EnvironmentTLS PEM material of a Docker TCP connection with mutual TLS. Stored encrypted and never
+// returned. On update, leave out the whole object to keep the stored material.
+type EnvironmentTLS struct {
+	// Ca CA certificate that signed the daemon's certificate (ca.pem)
+	Ca string `json:"ca"`
+
+	// Cert Client certificate (cert.pem)
+	Cert string `json:"cert"`
+
+	// Key Private key of the client certificate (key.pem)
+	Key string `json:"key"`
+}
 
 // Error defines model for Error.
 type Error struct {
@@ -3858,6 +4590,146 @@ type GroupMember struct {
 type GroupRequest struct {
 	Description *string `json:"description,omitempty"`
 	Name        string  `json:"name"`
+}
+
+// HandbookArticle defines model for HandbookArticle.
+type HandbookArticle struct {
+	Chapter      string `json:"chapter"`
+	ChapterTitle string `json:"chapterTitle"`
+
+	// Html Sanitized HTML of the whole article
+	Html string `json:"html"`
+
+	// Minutes Reading time
+	Minutes     int           `json:"minutes"`
+	Next        *HandbookLink `json:"next,omitempty"`
+	OpenIn      *string       `json:"openIn,omitempty"`
+	OpenInLabel *string       `json:"openInLabel,omitempty"`
+	Planned     bool          `json:"planned"`
+	Prev        *HandbookLink `json:"prev,omitempty"`
+
+	// Questions Suggested questions for the assistant
+	Questions []string                  `json:"questions"`
+	Related   []HandbookLink            `json:"related"`
+	Runtimes  []HandbookArticleRuntimes `json:"runtimes"`
+	Sections  []HandbookSection         `json:"sections"`
+	Slug      string                    `json:"slug"`
+	Summary   string                    `json:"summary"`
+	Title     string                    `json:"title"`
+	Toc       []HandbookHeading         `json:"toc"`
+
+	// Updated Version the article was last updated with
+	Updated *string `json:"updated,omitempty"`
+}
+
+// HandbookArticleRuntimes defines model for HandbookArticle.Runtimes.
+type HandbookArticleRuntimes string
+
+// HandbookArticleRef defines model for HandbookArticleRef.
+type HandbookArticleRef struct {
+	// OpenIn Route of the web interface the article is about
+	OpenIn      *string `json:"openIn,omitempty"`
+	OpenInLabel *string `json:"openInLabel,omitempty"`
+
+	// Planned Placeholder for a feature that is not there yet
+	Planned bool `json:"planned"`
+
+	// Slug chapter/article
+	Slug    string `json:"slug"`
+	Summary string `json:"summary"`
+	Title   string `json:"title"`
+}
+
+// HandbookChapter defines model for HandbookChapter.
+type HandbookChapter struct {
+	Articles []HandbookArticleRef `json:"articles"`
+	Slug     string               `json:"slug"`
+	Title    string               `json:"title"`
+}
+
+// HandbookFeedback defines model for HandbookFeedback.
+type HandbookFeedback struct {
+	Helpful bool `json:"helpful"`
+
+	// Ref chapter/article
+	Ref string `json:"ref"`
+}
+
+// HandbookGlossaryEntry defines model for HandbookGlossaryEntry.
+type HandbookGlossaryEntry struct {
+	Ref  string `json:"ref"`
+	Term string `json:"term"`
+	Text string `json:"text"`
+}
+
+// HandbookHeading defines model for HandbookHeading.
+type HandbookHeading struct {
+	Id    string `json:"id"`
+	Level int    `json:"level"`
+	Title string `json:"title"`
+}
+
+// HandbookHit defines model for HandbookHit.
+type HandbookHit struct {
+	Anchor       *string               `json:"anchor,omitempty"`
+	ArticleTitle string                `json:"articleTitle"`
+	Chapter      string                `json:"chapter"`
+	ChapterTitle string                `json:"chapterTitle"`
+	OpenIn       *string               `json:"openIn,omitempty"`
+	OpenInLabel  *string               `json:"openInLabel,omitempty"`
+	Ref          string                `json:"ref"`
+	Slug         string                `json:"slug"`
+	Snippet      []HandbookSnippetPart `json:"snippet"`
+
+	// Title Section heading, or the article title for its introduction
+	Title string `json:"title"`
+}
+
+// HandbookIndex defines model for HandbookIndex.
+type HandbookIndex struct {
+	Chapters []HandbookChapter `json:"chapters"`
+	Lang     string            `json:"lang"`
+
+	// Version CON10ER version the handbook belongs to
+	Version string `json:"version"`
+}
+
+// HandbookLink defines model for HandbookLink.
+type HandbookLink struct {
+	ChapterTitle string `json:"chapterTitle"`
+
+	// Ref chapter/article, optionally with
+	Ref   string `json:"ref"`
+	Title string `json:"title"`
+}
+
+// HandbookSearchResult defines model for HandbookSearchResult.
+type HandbookSearchResult struct {
+	// AlsoFound Spellings and synonyms that matched besides the terms as typed
+	AlsoFound []string                `json:"alsoFound"`
+	Glossary  []HandbookGlossaryEntry `json:"glossary"`
+	Hits      []HandbookHit           `json:"hits"`
+	Query     string                  `json:"query"`
+	Terms     []string                `json:"terms"`
+}
+
+// HandbookSection defines model for HandbookSection.
+type HandbookSection struct {
+	// Html Sanitized HTML of the section without its heading
+	Html string `json:"html"`
+
+	// Id Anchor; empty for the introduction
+	Id string `json:"id"`
+
+	// Text Plain text
+	Text  string `json:"text"`
+	Title string `json:"title"`
+}
+
+// HandbookSnippetPart defines model for HandbookSnippetPart.
+type HandbookSnippetPart struct {
+	Match bool   `json:"match"`
+	Text  string `json:"text"`
 }
 
 // Health defines model for Health.
@@ -4976,6 +5848,115 @@ type SecretValue struct {
 	Value string `json:"value"`
 }
 
+// ServerTls defines model for ServerTls.
+type ServerTls struct {
+	// Active The HTTPS listener runs
+	Active      bool                  `json:"active"`
+	Certificate *ServerTlsCertificate `json:"certificate,omitempty"`
+	Error       *string               `json:"error,omitempty"`
+	History     []ServerTlsEvent      `json:"history"`
+
+	// Issuing An ACME certificate is being requested
+	Issuing   bool                `json:"issuing"`
+	Listeners []ServerTlsListener `json:"listeners"`
+
+	// ManagedByEnv CON10ER_TLS_MODE fixes the settings; the UI shows them read-only
+	ManagedByEnv    bool              `json:"managedByEnv"`
+	RenewBeforeDays *int              `json:"renewBeforeDays,omitempty"`
+	Settings        ServerTlsSettings `json:"settings"`
+}
+
+// ServerTlsCertificate defines model for ServerTlsCertificate.
+type ServerTlsCertificate struct {
+	// ChainPem Certificate chain without key ("" when not served yet)
+	ChainPem  string    `json:"chainPem"`
+	Issuer    string    `json:"issuer"`
+	KeyType   string    `json:"keyType"`
+	NotAfter  time.Time `json:"notAfter"`
+	NotBefore time.Time `json:"notBefore"`
+	Sans      []string  `json:"sans"`
+	Serial    string    `json:"serial"`
+	Sha256    string    `json:"sha256"`
+	Subject   string    `json:"subject"`
+}
+
+// ServerTlsEvent defines model for ServerTlsEvent.
+type ServerTlsEvent struct {
+	At      time.Time          `json:"at"`
+	Kind    ServerTlsEventKind `json:"kind"`
+	Message string             `json:"message"`
+}
+
+// ServerTlsEventKind defines model for ServerTlsEvent.Kind.
+type ServerTlsEventKind string
+
+// ServerTlsInput defines model for ServerTlsInput.
+type ServerTlsInput struct {
+	AcmeDirectory    *ServerTlsInputAcmeDirectory `json:"acmeDirectory,omitempty"`
+	AcmeDirectoryUrl *string                      `json:"acmeDirectoryUrl,omitempty"`
+	AcmeDomains      *[]string                    `json:"acmeDomains,omitempty"`
+	AcmeEmail        *string                      `json:"acmeEmail,omitempty"`
+	CertFile         *string                      `json:"certFile,omitempty"`
+	CertSource       *ServerTlsInputCertSource    `json:"certSource,omitempty"`
+
+	// CertificatePem New certificate chain (PEM); with privateKeyPem. Omit to keep the uploaded one.
+	CertificatePem *string            `json:"certificatePem,omitempty"`
+	Hsts           bool               `json:"hsts"`
+	HttpPort       int                `json:"httpPort"`
+	HttpsPort      int                `json:"httpsPort"`
+	KeyFile        *string            `json:"keyFile,omitempty"`
+	Mode           ServerTlsInputMode `json:"mode"`
+	PrivateKeyPem  *string            `json:"privateKeyPem,omitempty"`
+	Redirect       bool               `json:"redirect"`
+}
+
+// ServerTlsInputAcmeDirectory defines model for ServerTlsInput.AcmeDirectory.
+type ServerTlsInputAcmeDirectory string
+
+// ServerTlsInputCertSource defines model for ServerTlsInput.CertSource.
+type ServerTlsInputCertSource string
+
+// ServerTlsInputMode defines model for ServerTlsInput.Mode.
+type ServerTlsInputMode string
+
+// ServerTlsListener defines model for ServerTlsListener.
+type ServerTlsListener struct {
+	Addr  string                `json:"addr"`
+	Error *string               `json:"error,omitempty"`
+	Kind  ServerTlsListenerKind `json:"kind"`
+}
+
+// ServerTlsListenerKind defines model for ServerTlsListener.Kind.
+type ServerTlsListenerKind string
+
+// ServerTlsSettings defines model for ServerTlsSettings.
+type ServerTlsSettings struct {
+	AcmeDirectory          ServerTlsSettingsAcmeDirectory `json:"acmeDirectory"`
+	AcmeDirectoryUrl       string                         `json:"acmeDirectoryUrl"`
+	AcmeDomains            []string                       `json:"acmeDomains"`
+	AcmeEmail              string                         `json:"acmeEmail"`
+	CertFile               string                         `json:"certFile"`
+	CertSource             ServerTlsSettingsCertSource    `json:"certSource"`
+	HasUploadedCertificate bool                           `json:"hasUploadedCertificate"`
+	Hsts                   bool                           `json:"hsts"`
+
+	// HttpPort Plain HTTP port for the redirect and the ACME challenge (0 = none)
+	HttpPort  int                   `json:"httpPort"`
+	HttpsPort int                   `json:"httpsPort"`
+	KeyFile   string                `json:"keyFile"`
+	Mode      ServerTlsSettingsMode `json:"mode"`
+	Redirect  bool                  `json:"redirect"`
+}
+
+// ServerTlsSettingsAcmeDirectory defines model for ServerTlsSettings.AcmeDirectory.
+type ServerTlsSettingsAcmeDirectory string
+
+// ServerTlsSettingsCertSource defines model for ServerTlsSettings.CertSource.
+type ServerTlsSettingsCertSource string
+
+// ServerTlsSettingsMode defines model for ServerTlsSettings.Mode.
+type ServerTlsSettingsMode string
+
 // Session defines model for Session.
 type Session struct {
 	CreatedAt  time.Time `json:"createdAt"`
@@ -5287,6 +6268,12 @@ type TerminalSession struct {
 // TerminalSessionKind container (exec in a container) or host (host terminal; containerId/containerName are empty)
 type TerminalSessionKind string
 
+// TlsPortCheck defines model for TlsPortCheck.
+type TlsPortCheck struct {
+	Message string `json:"message"`
+	Ok      bool   `json:"ok"`
+}
+
 // ToolCategory `read` runs directly; `change` and `critical` only through an approved plan
 type ToolCategory string
 
@@ -5304,8 +6291,29 @@ type TotpEnrollment struct {
 	Uri string `json:"uri"`
 }
 
+// UpdateAgent defines model for UpdateAgent.
+type UpdateAgent struct {
+	EnvironmentId string             `json:"environmentId"`
+	Name          string             `json:"name"`
+	Online        bool               `json:"online"`
+	Run           *UpdateRun         `json:"run,omitempty"`
+	Runtime       UpdateAgentRuntime `json:"runtime"`
+	State         UpdateAgentState   `json:"state"`
+	Target        string             `json:"target"`
+	Version       string             `json:"version"`
+}
+
+// UpdateAgentRuntime defines model for UpdateAgent.Runtime.
+type UpdateAgentRuntime string
+
+// UpdateAgentState defines model for UpdateAgent.State.
+type UpdateAgentState string
+
 // UpdateEnvironmentRequest defines model for UpdateEnvironmentRequest.
 type UpdateEnvironmentRequest struct {
+	// Host New host of a tcp-tls environment (needs `environment:manage`); tested before it is stored
+	Host *string `json:"host,omitempty"`
+
 	// HostShellEnabled Switch the host terminal on or off (needs `settings:manage`, only for agent
 	// environments). Audited.
 	HostShellEnabled *bool `json:"hostShellEnabled,omitempty"`
@@ -5317,12 +6325,20 @@ type UpdateEnvironmentRequest struct {
 	// Location Location of the host; empty removes it (needs `environment:manage`)
 	Location *string `json:"location,omitempty"`
 	Name     *string `json:"name,omitempty"`
+	Port     *int    `json:"port,omitempty"`
 
 	// ScanAfterDeploy Scan the images of a stack after every successful deploy (needs `environment:manage`)
 	ScanAfterDeploy *bool `json:"scanAfterDeploy,omitempty"`
 
 	// Scanner Vulnerability scanner of this environment ("" = server default `CON10ER_SCANNER`); needs `environment:manage`
 	Scanner *UpdateEnvironmentRequestScanner `json:"scanner,omitempty"`
+
+	// Socket New socket path of an added socket environment (not the built-in one)
+	Socket *string `json:"socket,omitempty"`
+
+	// Tls PEM material of a Docker TCP connection with mutual TLS. Stored encrypted and never
+	// returned. On update, leave out the whole object to keep the stored material.
+	Tls *EnvironmentTLS `json:"tls,omitempty"`
 }
 
 // UpdateEnvironmentRequestScanner Vulnerability scanner of this environment ("" = server default `CON10ER_SCANNER`); needs `environment:manage`
@@ -5346,12 +6362,67 @@ type UpdateGroupRequest struct {
 	Name        *string `json:"name,omitempty"`
 }
 
+// UpdateHistoryEntry defines model for UpdateHistoryEntry.
+type UpdateHistoryEntry struct {
+	Actor       string    `json:"actor"`
+	At          time.Time `json:"at"`
+	FromVersion string    `json:"fromVersion"`
+
+	// Hosts Agent updates started together
+	Hosts     int                      `json:"hosts"`
+	Kind      UpdateHistoryEntryKind   `json:"kind"`
+	Message   *string                  `json:"message,omitempty"`
+	Status    UpdateHistoryEntryStatus `json:"status"`
+	ToVersion string                   `json:"toVersion"`
+}
+
+// UpdateHistoryEntryKind defines model for UpdateHistoryEntry.Kind.
+type UpdateHistoryEntryKind string
+
+// UpdateHistoryEntryStatus defines model for UpdateHistoryEntry.Status.
+type UpdateHistoryEntryStatus string
+
+// UpdateRelease defines model for UpdateRelease.
+type UpdateRelease struct {
+	// Notes Excerpt of the CHANGELOG.md section of this version
+	Notes       []string  `json:"notes"`
+	Prerelease  bool      `json:"prerelease"`
+	PublishedAt time.Time `json:"publishedAt"`
+	Tag         string    `json:"tag"`
+	Url         string    `json:"url"`
+	Version     string    `json:"version"`
+}
+
 // UpdateRoleRequest defines model for UpdateRoleRequest.
 type UpdateRoleRequest struct {
 	Description *string   `json:"description,omitempty"`
 	Permissions *[]string `json:"permissions,omitempty"`
 	RequireMfa  *bool     `json:"requireMfa,omitempty"`
 }
+
+// UpdateRun defines model for UpdateRun.
+type UpdateRun struct {
+	Actor           string          `json:"actor"`
+	BatchId         string          `json:"batchId"`
+	EnvironmentId   string          `json:"environmentId"`
+	EnvironmentName *string         `json:"environmentName,omitempty"`
+	FinishedAt      *time.Time      `json:"finishedAt,omitempty"`
+	FromVersion     string          `json:"fromVersion"`
+	Id              string          `json:"id"`
+	Kind            UpdateRunKind   `json:"kind"`
+	Message         string          `json:"message"`
+	StartedAt       time.Time       `json:"startedAt"`
+	Status          UpdateRunStatus `json:"status"`
+	Step            int             `json:"step"`
+	Steps           int             `json:"steps"`
+	ToVersion       string          `json:"toVersion"`
+}
+
+// UpdateRunKind defines model for UpdateRun.Kind.
+type UpdateRunKind string
+
+// UpdateRunStatus defines model for UpdateRun.Status.
+type UpdateRunStatus string
 
 // UpdateScheduleRequest defines model for UpdateScheduleRequest.
 type UpdateScheduleRequest struct {
@@ -5376,6 +6447,49 @@ type UpdateServiceAccountRequest struct {
 	Role *Role `json:"role,omitempty"`
 }
 
+// UpdateSettings defines model for UpdateSettings.
+type UpdateSettings struct {
+	AutoCheck bool                  `json:"autoCheck"`
+	Channel   UpdateSettingsChannel `json:"channel"`
+	Notify    bool                  `json:"notify"`
+}
+
+// UpdateSettingsChannel defines model for UpdateSettings.Channel.
+type UpdateSettingsChannel string
+
+// UpdateStatus defines model for UpdateStatus.
+type UpdateStatus struct {
+	AgentTarget string        `json:"agentTarget"`
+	Agents      []UpdateAgent `json:"agents"`
+
+	// BackupConfigured A backup policy for the CON10ER database with "before update" exists
+	BackupConfigured   bool    `json:"backupConfigured"`
+	CanUpdate          bool    `json:"canUpdate"`
+	CannotUpdateReason *string `json:"cannotUpdateReason,omitempty"`
+
+	// CheckEnabled False when CON10ER_UPDATE_CHECK=false
+	CheckEnabled bool `json:"checkEnabled"`
+
+	// CheckHour Local hour of the automatic daily check
+	CheckHour      *int                 `json:"checkHour,omitempty"`
+	CurrentVersion string               `json:"currentVersion"`
+	History        []UpdateHistoryEntry `json:"history"`
+
+	// InstallDetail Image or binary path the update replaces
+	InstallDetail   string                  `json:"installDetail"`
+	InstallType     UpdateStatusInstallType `json:"installType"`
+	LastCheckAt     *time.Time              `json:"lastCheckAt,omitempty"`
+	LastCheckError  *string                 `json:"lastCheckError,omitempty"`
+	Latest          *UpdateRelease          `json:"latest,omitempty"`
+	Run             *UpdateRun              `json:"run,omitempty"`
+	Settings        UpdateSettings          `json:"settings"`
+	UpdateAvailable bool                    `json:"updateAvailable"`
+	Verification    *UpdateVerification     `json:"verification,omitempty"`
+}
+
+// UpdateStatusInstallType defines model for UpdateStatus.InstallType.
+type UpdateStatusInstallType string
+
 // UpdateUserRequest defines model for UpdateUserRequest.
 type UpdateUserRequest struct {
 	Disabled    *bool   `json:"disabled,omitempty"`
@@ -5391,6 +6505,22 @@ type UpdateUserRequest struct {
 	//
 	// Example: operator
 	Role *Role `json:"role,omitempty"`
+}
+
+// UpdateVerification defines model for UpdateVerification.
+type UpdateVerification struct {
+	// Artifact What was verified, e.g. the image digest or the binary name
+	Artifact  string    `json:"artifact"`
+	CheckedAt time.Time `json:"checkedAt"`
+
+	// Identity Expected signing identity (release workflow of the tag)
+	Identity string `json:"identity"`
+	Issuer   string `json:"issuer"`
+	Message  string `json:"message"`
+
+	// Skipped Test build with the signature check switched off (never in release builds)
+	Skipped  *bool `json:"skipped,omitempty"`
+	Verified bool  `json:"verified"`
 }
 
 // User defines model for User.
@@ -5547,6 +6677,9 @@ type GitCredentialId = string
 
 // GroupId defines model for GroupId.
 type GroupId = string
+
+// HandbookLang defines model for HandbookLang.
+type HandbookLang string
 
 // JobId defines model for JobId.
 type JobId = string
@@ -5786,6 +6919,15 @@ type GetContainerLogsParams struct {
 	Timestamps *bool   `form:"timestamps,omitempty" json:"timestamps,omitempty"`
 }
 
+// CreateEnrollmentParams defines parameters for CreateEnrollment.
+type CreateEnrollmentParams struct {
+	// Runtime Engine on the host; podman returns a podman command with the Podman socket
+	Runtime *CreateEnrollmentParamsRuntime `form:"runtime,omitempty" json:"runtime,omitempty"`
+}
+
+// CreateEnrollmentParamsRuntime defines parameters for CreateEnrollment.
+type CreateEnrollmentParamsRuntime string
+
 // ListImageUpdatesParams defines parameters for ListImageUpdates.
 type ListImageUpdatesParams struct {
 	// StackId Only images used by the containers of this stack
@@ -5830,6 +6972,36 @@ type StatVolumeFileParams struct {
 type DeleteGitCredentialParams struct {
 	Force *bool `form:"force,omitempty" json:"force,omitempty"`
 }
+
+// GetHandbookParams defines parameters for GetHandbook.
+type GetHandbookParams struct {
+	// Lang Language of the handbook (default German)
+	Lang *GetHandbookParamsLang `form:"lang,omitempty" json:"lang,omitempty"`
+}
+
+// GetHandbookParamsLang defines parameters for GetHandbook.
+type GetHandbookParamsLang string
+
+// GetHandbookArticleParams defines parameters for GetHandbookArticle.
+type GetHandbookArticleParams struct {
+	// Lang Language of the handbook (default German)
+	Lang *GetHandbookArticleParamsLang `form:"lang,omitempty" json:"lang,omitempty"`
+}
+
+// GetHandbookArticleParamsLang defines parameters for GetHandbookArticle.
+type GetHandbookArticleParamsLang string
+
+// SearchHandbookParams defines parameters for SearchHandbook.
+type SearchHandbookParams struct {
+	Q string `form:"q" json:"q"`
+
+	// Lang Language of the handbook (default German)
+	Lang  *SearchHandbookParamsLang `form:"lang,omitempty" json:"lang,omitempty"`
+	Limit *int                      `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// SearchHandbookParamsLang defines parameters for SearchHandbook.
+type SearchHandbookParamsLang string
 
 // ListJobsParams defines parameters for ListJobs.
 type ListJobsParams struct {
@@ -5932,6 +7104,27 @@ type DeleteStackParams struct {
 // GetStackGitWritebackParams defines parameters for GetStackGitWriteback.
 type GetStackGitWritebackParams struct {
 	Provider *GitProvider `form:"provider,omitempty" json:"provider,omitempty"`
+}
+
+// CheckServerTLSPortJSONBody defines body for CheckServerTLSPort for application/json ContentType.
+type CheckServerTLSPortJSONBody struct {
+	Domains []string `json:"domains"`
+}
+
+// UpdateAgentsJSONBody defines body for UpdateAgents for application/json ContentType.
+type UpdateAgentsJSONBody struct {
+	// All Every agent with an older version
+	All            *bool     `json:"all,omitempty"`
+	EnvironmentIds *[]string `json:"environmentIds,omitempty"`
+}
+
+// ApplyServerUpdateJSONBody defines body for ApplyServerUpdate for application/json ContentType.
+type ApplyServerUpdateJSONBody struct {
+	// Backup Back up the CON10ER database before updating
+	Backup bool `json:"backup"`
+
+	// Version Version shown to the user; must still be the newest release
+	Version string `json:"version"`
 }
 
 // ListTerminalSessionsParams defines parameters for ListTerminalSessions.
@@ -6050,6 +7243,9 @@ type TestBackupRepositoryJSONRequestBody = BackupHostRequest
 // RefreshBackupUsageJSONRequestBody defines body for RefreshBackupUsage for application/json ContentType.
 type RefreshBackupUsageJSONRequestBody = BackupHostRequest
 
+// TestEnvironmentConnectionJSONRequestBody defines body for TestEnvironmentConnection for application/json ContentType.
+type TestEnvironmentConnectionJSONRequestBody = EnvironmentConnectionTest
+
 // CreateEnvironmentJSONRequestBody defines body for CreateEnvironment for application/json ContentType.
 type CreateEnvironmentJSONRequestBody = CreateEnvironmentRequest
 
@@ -6103,6 +7299,9 @@ type CreateGroupJSONRequestBody = GroupRequest
 
 // UpdateGroupJSONRequestBody defines body for UpdateGroup for application/json ContentType.
 type UpdateGroupJSONRequestBody = UpdateGroupRequest
+
+// SendHandbookFeedbackJSONRequestBody defines body for SendHandbookFeedback for application/json ContentType.
+type SendHandbookFeedbackJSONRequestBody = HandbookFeedback
 
 // CreateIdentityProviderJSONRequestBody defines body for CreateIdentityProvider for application/json ContentType.
 type CreateIdentityProviderJSONRequestBody = IdentityProviderRequest
@@ -6214,6 +7413,21 @@ type SetStackSecretJSONRequestBody = SetSecretRequest
 
 // ValidateStackJSONRequestBody defines body for ValidateStack for application/json ContentType.
 type ValidateStackJSONRequestBody = StackContent
+
+// UpdateServerTLSJSONRequestBody defines body for UpdateServerTLS for application/json ContentType.
+type UpdateServerTLSJSONRequestBody = ServerTlsInput
+
+// CheckServerTLSPortJSONRequestBody defines body for CheckServerTLSPort for application/json ContentType.
+type CheckServerTLSPortJSONRequestBody CheckServerTLSPortJSONBody
+
+// UpdateAgentsJSONRequestBody defines body for UpdateAgents for application/json ContentType.
+type UpdateAgentsJSONRequestBody UpdateAgentsJSONBody
+
+// ApplyServerUpdateJSONRequestBody defines body for ApplyServerUpdate for application/json ContentType.
+type ApplyServerUpdateJSONRequestBody ApplyServerUpdateJSONBody
+
+// UpdateUpdateSettingsJSONRequestBody defines body for UpdateUpdateSettings for application/json ContentType.
+type UpdateUpdateSettingsJSONRequestBody = UpdateSettings
 
 // CreateUserJSONRequestBody defines body for CreateUser for application/json ContentType.
 type CreateUserJSONRequestBody = CreateUserRequest
@@ -6496,10 +7710,13 @@ type ServerInterface interface {
 	// ListStackGitUpdates Stacks whose Git repository has a commit that is not deployed (needs `stack:read` per environment)
 	// (GET /dashboard/stack-updates)
 	ListStackGitUpdates(w http.ResponseWriter, r *http.Request)
+	// TestEnvironmentConnection Test a socket or Docker TCP connection before adding or changing a host (needs `environment:manage`)
+	// (POST /environment-connection-tests)
+	TestEnvironmentConnection(w http.ResponseWriter, r *http.Request)
 	// ListEnvironments Docker hosts with their current status
 	// (GET /environments)
 	ListEnvironments(w http.ResponseWriter, r *http.Request)
-	// CreateEnvironment Add a remote host (agent); enroll it afterwards
+	// CreateEnvironment Add a host (agent to enroll afterwards, a local socket or Docker TCP with TLS)
 	// (POST /environments)
 	CreateEnvironment(w http.ResponseWriter, r *http.Request)
 	// DeleteEnvironment Remove a remote host and revoke its agent certificate
@@ -6555,7 +7772,7 @@ type ServerInterface interface {
 	GetContainerLogs(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params GetContainerLogsParams)
 	// CreateEnrollment Issue a one-time enrollment token (valid 15 minutes); replaces any earlier token
 	// (POST /environments/{envId}/enrollment)
-	CreateEnrollment(w http.ResponseWriter, r *http.Request, envId EnvId)
+	CreateEnrollment(w http.ResponseWriter, r *http.Request, envId EnvId, params CreateEnrollmentParams)
 	// ListImageUpdates Results of the last image update checks (needs `image:read`)
 	// (GET /environments/{envId}/image-updates)
 	ListImageUpdates(w http.ResponseWriter, r *http.Request, envId EnvId, params ListImageUpdatesParams)
@@ -6655,6 +7872,18 @@ type ServerInterface interface {
 	// AddGroupMember Add a user or service account to a group (idempotent)
 	// (PUT /groups/{groupId}/members/{userId})
 	AddGroupMember(w http.ResponseWriter, r *http.Request, groupId GroupId, userId UserId)
+	// GetHandbook Chapters and articles of the integrated handbook
+	// (GET /handbook)
+	GetHandbook(w http.ResponseWriter, r *http.Request, params GetHandbookParams)
+	// GetHandbookArticle One handbook article as sanitized HTML, split into sections
+	// (GET /handbook/articles/{chapter}/{article})
+	GetHandbookArticle(w http.ResponseWriter, r *http.Request, chapter string, article string, params GetHandbookArticleParams)
+	// SendHandbookFeedback Whether an article was understandable (recorded in the audit log as `handbook.feedback`)
+	// (POST /handbook/feedback)
+	SendHandbookFeedback(w http.ResponseWriter, r *http.Request)
+	// SearchHandbook Full-text search in the handbook (sections and glossary)
+	// (GET /handbook/search)
+	SearchHandbook(w http.ResponseWriter, r *http.Request, params SearchHandbookParams)
 	// GetHostLabelSummary Locations and labels in use, with the number of hosts (for filters and suggestions)
 	// (GET /host-labels)
 	GetHostLabelSummary(w http.ResponseWriter, r *http.Request)
@@ -6940,6 +8169,33 @@ type ServerInterface interface {
 	// GetSystemInfo Server version and runtime information
 	// (GET /system/info)
 	GetSystemInfo(w http.ResponseWriter, r *http.Request)
+	// GetServerTLS HTTPS in the server, current certificate and history (needs `settings:manage`)
+	// (GET /system/tls)
+	GetServerTLS(w http.ResponseWriter, r *http.Request)
+	// UpdateServerTLS Store the TLS settings and restart the HTTPS listeners in-process (needs `settings:manage`)
+	// (PUT /system/tls)
+	UpdateServerTLS(w http.ResponseWriter, r *http.Request)
+	// CheckServerTLSPort Check from the server whether port 80 of the ACME domains reaches this server (needs `settings:manage`)
+	// (POST /system/tls/check-port)
+	CheckServerTLSPort(w http.ResponseWriter, r *http.Request)
+	// RenewServerTLS Request a new ACME certificate now (needs `settings:manage`)
+	// (POST /system/tls/renew)
+	RenewServerTLS(w http.ResponseWriter, r *http.Request)
+	// GetUpdates Server version, newest release, agents and update history (needs `system:update`)
+	// (GET /system/updates)
+	GetUpdates(w http.ResponseWriter, r *http.Request)
+	// UpdateAgents Update agents to the server's version (needs `system:update`)
+	// (POST /system/updates/agents)
+	UpdateAgents(w http.ResponseWriter, r *http.Request)
+	// ApplyServerUpdate Update the server to the newest verified release (needs `system:update`)
+	// (POST /system/updates/apply)
+	ApplyServerUpdate(w http.ResponseWriter, r *http.Request)
+	// CheckUpdates Look for a new release now and verify its signature (needs `system:update`)
+	// (POST /system/updates/check)
+	CheckUpdates(w http.ResponseWriter, r *http.Request)
+	// UpdateUpdateSettings Channel, automatic check and notification (needs `system:update`)
+	// (PUT /system/updates/settings)
+	UpdateUpdateSettings(w http.ResponseWriter, r *http.Request)
 	// ListTerminalSessions Recent interactive terminal sessions
 	// (GET /terminal-sessions)
 	ListTerminalSessions(w http.ResponseWriter, r *http.Request, params ListTerminalSessionsParams)
@@ -7515,13 +8771,19 @@ func (_ Unimplemented) ListStackGitUpdates(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// TestEnvironmentConnection Test a socket or Docker TCP connection before adding or changing a host (needs `environment:manage`)
+// (POST /environment-connection-tests)
+func (_ Unimplemented) TestEnvironmentConnection(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListEnvironments Docker hosts with their current status
 // (GET /environments)
 func (_ Unimplemented) ListEnvironments(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// CreateEnvironment Add a remote host (agent); enroll it afterwards
+// CreateEnvironment Add a host (agent to enroll afterwards, a local socket or Docker TCP with TLS)
 // (POST /environments)
 func (_ Unimplemented) CreateEnvironment(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -7631,7 +8893,7 @@ func (_ Unimplemented) GetContainerLogs(w http.ResponseWriter, r *http.Request, 
 
 // CreateEnrollment Issue a one-time enrollment token (valid 15 minutes); replaces any earlier token
 // (POST /environments/{envId}/enrollment)
-func (_ Unimplemented) CreateEnrollment(w http.ResponseWriter, r *http.Request, envId EnvId) {
+func (_ Unimplemented) CreateEnrollment(w http.ResponseWriter, r *http.Request, envId EnvId, params CreateEnrollmentParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -7830,6 +9092,30 @@ func (_ Unimplemented) RemoveGroupMember(w http.ResponseWriter, r *http.Request,
 // AddGroupMember Add a user or service account to a group (idempotent)
 // (PUT /groups/{groupId}/members/{userId})
 func (_ Unimplemented) AddGroupMember(w http.ResponseWriter, r *http.Request, groupId GroupId, userId UserId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetHandbook Chapters and articles of the integrated handbook
+// (GET /handbook)
+func (_ Unimplemented) GetHandbook(w http.ResponseWriter, r *http.Request, params GetHandbookParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetHandbookArticle One handbook article as sanitized HTML, split into sections
+// (GET /handbook/articles/{chapter}/{article})
+func (_ Unimplemented) GetHandbookArticle(w http.ResponseWriter, r *http.Request, chapter string, article string, params GetHandbookArticleParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SendHandbookFeedback Whether an article was understandable (recorded in the audit log as `handbook.feedback`)
+// (POST /handbook/feedback)
+func (_ Unimplemented) SendHandbookFeedback(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SearchHandbook Full-text search in the handbook (sections and glossary)
+// (GET /handbook/search)
+func (_ Unimplemented) SearchHandbook(w http.ResponseWriter, r *http.Request, params SearchHandbookParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -8400,6 +9686,60 @@ func (_ Unimplemented) GetSystemHealth(w http.ResponseWriter, r *http.Request) {
 // GetSystemInfo Server version and runtime information
 // (GET /system/info)
 func (_ Unimplemented) GetSystemInfo(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetServerTLS HTTPS in the server, current certificate and history (needs `settings:manage`)
+// (GET /system/tls)
+func (_ Unimplemented) GetServerTLS(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateServerTLS Store the TLS settings and restart the HTTPS listeners in-process (needs `settings:manage`)
+// (PUT /system/tls)
+func (_ Unimplemented) UpdateServerTLS(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckServerTLSPort Check from the server whether port 80 of the ACME domains reaches this server (needs `settings:manage`)
+// (POST /system/tls/check-port)
+func (_ Unimplemented) CheckServerTLSPort(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RenewServerTLS Request a new ACME certificate now (needs `settings:manage`)
+// (POST /system/tls/renew)
+func (_ Unimplemented) RenewServerTLS(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetUpdates Server version, newest release, agents and update history (needs `system:update`)
+// (GET /system/updates)
+func (_ Unimplemented) GetUpdates(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateAgents Update agents to the server's version (needs `system:update`)
+// (POST /system/updates/agents)
+func (_ Unimplemented) UpdateAgents(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApplyServerUpdate Update the server to the newest verified release (needs `system:update`)
+// (POST /system/updates/apply)
+func (_ Unimplemented) ApplyServerUpdate(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckUpdates Look for a new release now and verify its signature (needs `system:update`)
+// (POST /system/updates/check)
+func (_ Unimplemented) CheckUpdates(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateUpdateSettings Channel, automatic check and notification (needs `system:update`)
+// (PUT /system/updates/settings)
+func (_ Unimplemented) UpdateUpdateSettings(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -10607,6 +11947,20 @@ func (siw *ServerInterfaceWrapper) ListStackGitUpdates(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// TestEnvironmentConnection operation middleware
+func (siw *ServerInterfaceWrapper) TestEnvironmentConnection(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestEnvironmentConnection(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListEnvironments operation middleware
 func (siw *ServerInterfaceWrapper) ListEnvironments(w http.ResponseWriter, r *http.Request) {
 
@@ -11373,8 +12727,24 @@ func (siw *ServerInterfaceWrapper) CreateEnrollment(w http.ResponseWriter, r *ht
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateEnrollmentParams
+
+	// ------------- Optional query parameter "runtime" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "runtime", r.URL.Query(), &params.Runtime, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "runtime"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "runtime", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.CreateEnrollment(w, r, envId)
+		siw.Handler.CreateEnrollment(w, r, envId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -12434,6 +13804,163 @@ func (siw *ServerInterfaceWrapper) AddGroupMember(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.AddGroupMember(w, r, groupId, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetHandbook operation middleware
+func (siw *ServerInterfaceWrapper) GetHandbook(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetHandbookParams
+
+	// ------------- Optional query parameter "lang" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lang", r.URL.Query(), &params.Lang, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lang"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lang", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHandbook(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetHandbookArticle operation middleware
+func (siw *ServerInterfaceWrapper) GetHandbookArticle(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "chapter" -------------
+	var chapter string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "chapter", chi.URLParam(r, "chapter"), &chapter, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "chapter", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "article" -------------
+	var article string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "article", chi.URLParam(r, "article"), &article, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "article", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetHandbookArticleParams
+
+	// ------------- Optional query parameter "lang" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lang", r.URL.Query(), &params.Lang, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lang"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lang", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHandbookArticle(w, r, chapter, article, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SendHandbookFeedback operation middleware
+func (siw *ServerInterfaceWrapper) SendHandbookFeedback(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendHandbookFeedback(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SearchHandbook operation middleware
+func (siw *ServerInterfaceWrapper) SearchHandbook(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SearchHandbookParams
+
+	// ------------- Required query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "lang" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lang", r.URL.Query(), &params.Lang, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lang"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lang", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SearchHandbook(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -15007,6 +16534,132 @@ func (siw *ServerInterfaceWrapper) GetSystemInfo(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// GetServerTLS operation middleware
+func (siw *ServerInterfaceWrapper) GetServerTLS(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetServerTLS(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateServerTLS operation middleware
+func (siw *ServerInterfaceWrapper) UpdateServerTLS(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateServerTLS(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckServerTLSPort operation middleware
+func (siw *ServerInterfaceWrapper) CheckServerTLSPort(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckServerTLSPort(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RenewServerTLS operation middleware
+func (siw *ServerInterfaceWrapper) RenewServerTLS(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenewServerTLS(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetUpdates operation middleware
+func (siw *ServerInterfaceWrapper) GetUpdates(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetUpdates(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAgents operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAgents(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAgents(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApplyServerUpdate operation middleware
+func (siw *ServerInterfaceWrapper) ApplyServerUpdate(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApplyServerUpdate(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckUpdates operation middleware
+func (siw *ServerInterfaceWrapper) CheckUpdates(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckUpdates(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateUpdateSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateUpdateSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateUpdateSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListTerminalSessions operation middleware
 func (siw *ServerInterfaceWrapper) ListTerminalSessions(w http.ResponseWriter, r *http.Request) {
 
@@ -16116,6 +17769,48 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/backup-bind-mounts", wrapper.ListBackupBindMounts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environment-connection-tests", wrapper.TestEnvironmentConnection)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/handbook", wrapper.GetHandbook)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/handbook/articles/{chapter}/{article}", wrapper.GetHandbookArticle)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/handbook/search", wrapper.SearchHandbook)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/handbook/feedback", wrapper.SendHandbookFeedback)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/system/tls", wrapper.GetServerTLS)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/system/tls", wrapper.UpdateServerTLS)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/system/tls/renew", wrapper.RenewServerTLS)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/system/tls/check-port", wrapper.CheckServerTLSPort)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/system/updates", wrapper.GetUpdates)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/system/updates/settings", wrapper.UpdateUpdateSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/system/updates/check", wrapper.CheckUpdates)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/system/updates/apply", wrapper.ApplyServerUpdate)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/system/updates/agents", wrapper.UpdateAgents)
 	})
 
 	return r
@@ -18062,6 +19757,28 @@ func (response ListStackGitUpdates200JSONResponse) VisitListStackGitUpdatesRespo
 	return err
 }
 
+type TestEnvironmentConnectionRequestObject struct {
+	Body *TestEnvironmentConnectionJSONRequestBody
+}
+
+type TestEnvironmentConnectionResponseObject interface {
+	VisitTestEnvironmentConnectionResponse(w http.ResponseWriter) error
+}
+
+type TestEnvironmentConnection200JSONResponse EnvironmentConnectionTestResult
+
+func (response TestEnvironmentConnection200JSONResponse) VisitTestEnvironmentConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListEnvironmentsRequestObject struct {
 }
 
@@ -18478,7 +20195,8 @@ func (response GetContainerLogs200TextResponse) VisitGetContainerLogsResponse(w 
 }
 
 type CreateEnrollmentRequestObject struct {
-	EnvId EnvId `json:"envId"`
+	EnvId  EnvId `json:"envId"`
+	Params CreateEnrollmentParams
 }
 
 type CreateEnrollmentResponseObject interface {
@@ -19200,6 +20918,118 @@ type AddGroupMemberResponseObject interface {
 type AddGroupMember200JSONResponse Group
 
 func (response AddGroupMember200JSONResponse) VisitAddGroupMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHandbookRequestObject struct {
+	Params GetHandbookParams
+}
+
+type GetHandbookResponseObject interface {
+	VisitGetHandbookResponse(w http.ResponseWriter) error
+}
+
+type GetHandbook200JSONResponse HandbookIndex
+
+func (response GetHandbook200JSONResponse) VisitGetHandbookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHandbookArticleRequestObject struct {
+	Chapter string `json:"chapter"`
+	Article string `json:"article"`
+	Params  GetHandbookArticleParams
+}
+
+type GetHandbookArticleResponseObject interface {
+	VisitGetHandbookArticleResponse(w http.ResponseWriter) error
+}
+
+type GetHandbookArticle200JSONResponse HandbookArticle
+
+func (response GetHandbookArticle200JSONResponse) VisitGetHandbookArticleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHandbookArticle404JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetHandbookArticle404JSONResponse) VisitGetHandbookArticleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendHandbookFeedbackRequestObject struct {
+	Body *SendHandbookFeedbackJSONRequestBody
+}
+
+type SendHandbookFeedbackResponseObject interface {
+	VisitSendHandbookFeedbackResponse(w http.ResponseWriter) error
+}
+
+type SendHandbookFeedback204Response struct {
+}
+
+func (response SendHandbookFeedback204Response) VisitSendHandbookFeedbackResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SendHandbookFeedback404JSONResponse struct{ ErrorJSONResponse }
+
+func (response SendHandbookFeedback404JSONResponse) VisitSendHandbookFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchHandbookRequestObject struct {
+	Params SearchHandbookParams
+}
+
+type SearchHandbookResponseObject interface {
+	VisitSearchHandbookResponse(w http.ResponseWriter) error
+}
+
+type SearchHandbook200JSONResponse HandbookSearchResult
+
+func (response SearchHandbook200JSONResponse) VisitSearchHandbookResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -21259,6 +23089,200 @@ func (response GetSystemInfodefaultJSONResponse) VisitGetSystemInfoResponse(w ht
 	return err
 }
 
+type GetServerTLSRequestObject struct {
+}
+
+type GetServerTLSResponseObject interface {
+	VisitGetServerTLSResponse(w http.ResponseWriter) error
+}
+
+type GetServerTLS200JSONResponse ServerTls
+
+func (response GetServerTLS200JSONResponse) VisitGetServerTLSResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateServerTLSRequestObject struct {
+	Body *UpdateServerTLSJSONRequestBody
+}
+
+type UpdateServerTLSResponseObject interface {
+	VisitUpdateServerTLSResponse(w http.ResponseWriter) error
+}
+
+type UpdateServerTLS200JSONResponse ServerTls
+
+func (response UpdateServerTLS200JSONResponse) VisitUpdateServerTLSResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckServerTLSPortRequestObject struct {
+	Body *CheckServerTLSPortJSONRequestBody
+}
+
+type CheckServerTLSPortResponseObject interface {
+	VisitCheckServerTLSPortResponse(w http.ResponseWriter) error
+}
+
+type CheckServerTLSPort200JSONResponse TlsPortCheck
+
+func (response CheckServerTLSPort200JSONResponse) VisitCheckServerTLSPortResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenewServerTLSRequestObject struct {
+}
+
+type RenewServerTLSResponseObject interface {
+	VisitRenewServerTLSResponse(w http.ResponseWriter) error
+}
+
+type RenewServerTLS200JSONResponse ServerTls
+
+func (response RenewServerTLS200JSONResponse) VisitRenewServerTLSResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUpdatesRequestObject struct {
+}
+
+type GetUpdatesResponseObject interface {
+	VisitGetUpdatesResponse(w http.ResponseWriter) error
+}
+
+type GetUpdates200JSONResponse UpdateStatus
+
+func (response GetUpdates200JSONResponse) VisitGetUpdatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAgentsRequestObject struct {
+	Body *UpdateAgentsJSONRequestBody
+}
+
+type UpdateAgentsResponseObject interface {
+	VisitUpdateAgentsResponse(w http.ResponseWriter) error
+}
+
+type UpdateAgents202JSONResponse []UpdateRun
+
+func (response UpdateAgents202JSONResponse) VisitUpdateAgentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyServerUpdateRequestObject struct {
+	Body *ApplyServerUpdateJSONRequestBody
+}
+
+type ApplyServerUpdateResponseObject interface {
+	VisitApplyServerUpdateResponse(w http.ResponseWriter) error
+}
+
+type ApplyServerUpdate202JSONResponse UpdateRun
+
+func (response ApplyServerUpdate202JSONResponse) VisitApplyServerUpdateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckUpdatesRequestObject struct {
+}
+
+type CheckUpdatesResponseObject interface {
+	VisitCheckUpdatesResponse(w http.ResponseWriter) error
+}
+
+type CheckUpdates200JSONResponse UpdateStatus
+
+func (response CheckUpdates200JSONResponse) VisitCheckUpdatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateUpdateSettingsRequestObject struct {
+	Body *UpdateUpdateSettingsJSONRequestBody
+}
+
+type UpdateUpdateSettingsResponseObject interface {
+	VisitUpdateUpdateSettingsResponse(w http.ResponseWriter) error
+}
+
+type UpdateUpdateSettings200JSONResponse UpdateStatus
+
+func (response UpdateUpdateSettings200JSONResponse) VisitUpdateUpdateSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListTerminalSessionsRequestObject struct {
 	Params ListTerminalSessionsParams
 }
@@ -21747,10 +23771,13 @@ type StrictServerInterface interface {
 	// ListStackGitUpdates Stacks whose Git repository has a commit that is not deployed (needs `stack:read` per environment)
 	// (GET /dashboard/stack-updates)
 	ListStackGitUpdates(ctx context.Context, request ListStackGitUpdatesRequestObject) (ListStackGitUpdatesResponseObject, error)
+	// TestEnvironmentConnection Test a socket or Docker TCP connection before adding or changing a host (needs `environment:manage`)
+	// (POST /environment-connection-tests)
+	TestEnvironmentConnection(ctx context.Context, request TestEnvironmentConnectionRequestObject) (TestEnvironmentConnectionResponseObject, error)
 	// ListEnvironments Docker hosts with their current status
 	// (GET /environments)
 	ListEnvironments(ctx context.Context, request ListEnvironmentsRequestObject) (ListEnvironmentsResponseObject, error)
-	// CreateEnvironment Add a remote host (agent); enroll it afterwards
+	// CreateEnvironment Add a host (agent to enroll afterwards, a local socket or Docker TCP with TLS)
 	// (POST /environments)
 	CreateEnvironment(ctx context.Context, request CreateEnvironmentRequestObject) (CreateEnvironmentResponseObject, error)
 	// DeleteEnvironment Remove a remote host and revoke its agent certificate
@@ -21906,6 +23933,18 @@ type StrictServerInterface interface {
 	// AddGroupMember Add a user or service account to a group (idempotent)
 	// (PUT /groups/{groupId}/members/{userId})
 	AddGroupMember(ctx context.Context, request AddGroupMemberRequestObject) (AddGroupMemberResponseObject, error)
+	// GetHandbook Chapters and articles of the integrated handbook
+	// (GET /handbook)
+	GetHandbook(ctx context.Context, request GetHandbookRequestObject) (GetHandbookResponseObject, error)
+	// GetHandbookArticle One handbook article as sanitized HTML, split into sections
+	// (GET /handbook/articles/{chapter}/{article})
+	GetHandbookArticle(ctx context.Context, request GetHandbookArticleRequestObject) (GetHandbookArticleResponseObject, error)
+	// SendHandbookFeedback Whether an article was understandable (recorded in the audit log as `handbook.feedback`)
+	// (POST /handbook/feedback)
+	SendHandbookFeedback(ctx context.Context, request SendHandbookFeedbackRequestObject) (SendHandbookFeedbackResponseObject, error)
+	// SearchHandbook Full-text search in the handbook (sections and glossary)
+	// (GET /handbook/search)
+	SearchHandbook(ctx context.Context, request SearchHandbookRequestObject) (SearchHandbookResponseObject, error)
 	// GetHostLabelSummary Locations and labels in use, with the number of hosts (for filters and suggestions)
 	// (GET /host-labels)
 	GetHostLabelSummary(ctx context.Context, request GetHostLabelSummaryRequestObject) (GetHostLabelSummaryResponseObject, error)
@@ -22191,6 +24230,33 @@ type StrictServerInterface interface {
 	// GetSystemInfo Server version and runtime information
 	// (GET /system/info)
 	GetSystemInfo(ctx context.Context, request GetSystemInfoRequestObject) (GetSystemInfoResponseObject, error)
+	// GetServerTLS HTTPS in the server, current certificate and history (needs `settings:manage`)
+	// (GET /system/tls)
+	GetServerTLS(ctx context.Context, request GetServerTLSRequestObject) (GetServerTLSResponseObject, error)
+	// UpdateServerTLS Store the TLS settings and restart the HTTPS listeners in-process (needs `settings:manage`)
+	// (PUT /system/tls)
+	UpdateServerTLS(ctx context.Context, request UpdateServerTLSRequestObject) (UpdateServerTLSResponseObject, error)
+	// CheckServerTLSPort Check from the server whether port 80 of the ACME domains reaches this server (needs `settings:manage`)
+	// (POST /system/tls/check-port)
+	CheckServerTLSPort(ctx context.Context, request CheckServerTLSPortRequestObject) (CheckServerTLSPortResponseObject, error)
+	// RenewServerTLS Request a new ACME certificate now (needs `settings:manage`)
+	// (POST /system/tls/renew)
+	RenewServerTLS(ctx context.Context, request RenewServerTLSRequestObject) (RenewServerTLSResponseObject, error)
+	// GetUpdates Server version, newest release, agents and update history (needs `system:update`)
+	// (GET /system/updates)
+	GetUpdates(ctx context.Context, request GetUpdatesRequestObject) (GetUpdatesResponseObject, error)
+	// UpdateAgents Update agents to the server's version (needs `system:update`)
+	// (POST /system/updates/agents)
+	UpdateAgents(ctx context.Context, request UpdateAgentsRequestObject) (UpdateAgentsResponseObject, error)
+	// ApplyServerUpdate Update the server to the newest verified release (needs `system:update`)
+	// (POST /system/updates/apply)
+	ApplyServerUpdate(ctx context.Context, request ApplyServerUpdateRequestObject) (ApplyServerUpdateResponseObject, error)
+	// CheckUpdates Look for a new release now and verify its signature (needs `system:update`)
+	// (POST /system/updates/check)
+	CheckUpdates(ctx context.Context, request CheckUpdatesRequestObject) (CheckUpdatesResponseObject, error)
+	// UpdateUpdateSettings Channel, automatic check and notification (needs `system:update`)
+	// (PUT /system/updates/settings)
+	UpdateUpdateSettings(ctx context.Context, request UpdateUpdateSettingsRequestObject) (UpdateUpdateSettingsResponseObject, error)
 	// ListTerminalSessions Recent interactive terminal sessions
 	// (GET /terminal-sessions)
 	ListTerminalSessions(ctx context.Context, request ListTerminalSessionsRequestObject) (ListTerminalSessionsResponseObject, error)
@@ -24806,6 +26872,37 @@ func (sh *strictHandler) ListStackGitUpdates(w http.ResponseWriter, r *http.Requ
 	}
 }
 
+// TestEnvironmentConnection operation middleware
+func (sh *strictHandler) TestEnvironmentConnection(w http.ResponseWriter, r *http.Request) {
+	var request TestEnvironmentConnectionRequestObject
+
+	var body TestEnvironmentConnectionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestEnvironmentConnection(ctx, request.(TestEnvironmentConnectionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestEnvironmentConnection")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestEnvironmentConnectionResponseObject); ok {
+		if err := validResponse.VisitTestEnvironmentConnectionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListEnvironments operation middleware
 func (sh *strictHandler) ListEnvironments(w http.ResponseWriter, r *http.Request) {
 	var request ListEnvironmentsRequestObject
@@ -25362,10 +27459,11 @@ func (sh *strictHandler) GetContainerLogs(w http.ResponseWriter, r *http.Request
 }
 
 // CreateEnrollment operation middleware
-func (sh *strictHandler) CreateEnrollment(w http.ResponseWriter, r *http.Request, envId EnvId) {
+func (sh *strictHandler) CreateEnrollment(w http.ResponseWriter, r *http.Request, envId EnvId, params CreateEnrollmentParams) {
 	var request CreateEnrollmentRequestObject
 
 	request.EnvId = envId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.CreateEnrollment(ctx, request.(CreateEnrollmentRequestObject))
@@ -26337,6 +28435,117 @@ func (sh *strictHandler) AddGroupMember(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(AddGroupMemberResponseObject); ok {
 		if err := validResponse.VisitAddGroupMemberResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetHandbook operation middleware
+func (sh *strictHandler) GetHandbook(w http.ResponseWriter, r *http.Request, params GetHandbookParams) {
+	var request GetHandbookRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetHandbook(ctx, request.(GetHandbookRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetHandbook")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetHandbookResponseObject); ok {
+		if err := validResponse.VisitGetHandbookResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetHandbookArticle operation middleware
+func (sh *strictHandler) GetHandbookArticle(w http.ResponseWriter, r *http.Request, chapter string, article string, params GetHandbookArticleParams) {
+	var request GetHandbookArticleRequestObject
+
+	request.Chapter = chapter
+	request.Article = article
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetHandbookArticle(ctx, request.(GetHandbookArticleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetHandbookArticle")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetHandbookArticleResponseObject); ok {
+		if err := validResponse.VisitGetHandbookArticleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SendHandbookFeedback operation middleware
+func (sh *strictHandler) SendHandbookFeedback(w http.ResponseWriter, r *http.Request) {
+	var request SendHandbookFeedbackRequestObject
+
+	var body SendHandbookFeedbackJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SendHandbookFeedback(ctx, request.(SendHandbookFeedbackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SendHandbookFeedback")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SendHandbookFeedbackResponseObject); ok {
+		if err := validResponse.VisitSendHandbookFeedbackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SearchHandbook operation middleware
+func (sh *strictHandler) SearchHandbook(w http.ResponseWriter, r *http.Request, params SearchHandbookParams) {
+	var request SearchHandbookRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SearchHandbook(ctx, request.(SearchHandbookRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SearchHandbook")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SearchHandbookResponseObject); ok {
+		if err := validResponse.VisitSearchHandbookResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -29044,6 +31253,257 @@ func (sh *strictHandler) GetSystemInfo(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetSystemInfoResponseObject); ok {
 		if err := validResponse.VisitGetSystemInfoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetServerTLS operation middleware
+func (sh *strictHandler) GetServerTLS(w http.ResponseWriter, r *http.Request) {
+	var request GetServerTLSRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetServerTLS(ctx, request.(GetServerTLSRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetServerTLS")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetServerTLSResponseObject); ok {
+		if err := validResponse.VisitGetServerTLSResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateServerTLS operation middleware
+func (sh *strictHandler) UpdateServerTLS(w http.ResponseWriter, r *http.Request) {
+	var request UpdateServerTLSRequestObject
+
+	var body UpdateServerTLSJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateServerTLS(ctx, request.(UpdateServerTLSRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateServerTLS")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateServerTLSResponseObject); ok {
+		if err := validResponse.VisitUpdateServerTLSResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckServerTLSPort operation middleware
+func (sh *strictHandler) CheckServerTLSPort(w http.ResponseWriter, r *http.Request) {
+	var request CheckServerTLSPortRequestObject
+
+	var body CheckServerTLSPortJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckServerTLSPort(ctx, request.(CheckServerTLSPortRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckServerTLSPort")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckServerTLSPortResponseObject); ok {
+		if err := validResponse.VisitCheckServerTLSPortResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RenewServerTLS operation middleware
+func (sh *strictHandler) RenewServerTLS(w http.ResponseWriter, r *http.Request) {
+	var request RenewServerTLSRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RenewServerTLS(ctx, request.(RenewServerTLSRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RenewServerTLS")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RenewServerTLSResponseObject); ok {
+		if err := validResponse.VisitRenewServerTLSResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetUpdates operation middleware
+func (sh *strictHandler) GetUpdates(w http.ResponseWriter, r *http.Request) {
+	var request GetUpdatesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetUpdates(ctx, request.(GetUpdatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetUpdates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetUpdatesResponseObject); ok {
+		if err := validResponse.VisitGetUpdatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAgents operation middleware
+func (sh *strictHandler) UpdateAgents(w http.ResponseWriter, r *http.Request) {
+	var request UpdateAgentsRequestObject
+
+	var body UpdateAgentsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAgents(ctx, request.(UpdateAgentsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAgents")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAgentsResponseObject); ok {
+		if err := validResponse.VisitUpdateAgentsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApplyServerUpdate operation middleware
+func (sh *strictHandler) ApplyServerUpdate(w http.ResponseWriter, r *http.Request) {
+	var request ApplyServerUpdateRequestObject
+
+	var body ApplyServerUpdateJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ApplyServerUpdate(ctx, request.(ApplyServerUpdateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApplyServerUpdate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApplyServerUpdateResponseObject); ok {
+		if err := validResponse.VisitApplyServerUpdateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckUpdates operation middleware
+func (sh *strictHandler) CheckUpdates(w http.ResponseWriter, r *http.Request) {
+	var request CheckUpdatesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckUpdates(ctx, request.(CheckUpdatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckUpdates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckUpdatesResponseObject); ok {
+		if err := validResponse.VisitCheckUpdatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateUpdateSettings operation middleware
+func (sh *strictHandler) UpdateUpdateSettings(w http.ResponseWriter, r *http.Request) {
+	var request UpdateUpdateSettingsRequestObject
+
+	var body UpdateUpdateSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateUpdateSettings(ctx, request.(UpdateUpdateSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateUpdateSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateUpdateSettingsResponseObject); ok {
+		if err := validResponse.VisitUpdateUpdateSettingsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

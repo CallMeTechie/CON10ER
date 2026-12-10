@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { Languages, Layers, LogOut, Search, Server } from '@lucide/svelte';
+	import { BookText, Languages, Layers, LogOut, Search, Server } from '@lucide/svelte';
 	import type { Component } from 'svelte';
 	import AssistantIcon from './icons/AssistantIcon.svelte';
 	import ContainerIcon from './icons/ContainerIcon.svelte';
@@ -10,16 +10,19 @@
 	import { session } from '#lib/session.svelte.ts';
 	import { shellData } from '#lib/shell.svelte.ts';
 	import { stackHref } from '#lib/stacks.ts';
+	import { handbookHref, loadHandbookIndex, type HandbookIndex } from '#lib/handbook.ts';
 	import { getLocale, m, setLocale } from '#lib/i18n.ts';
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 
-	type Group = 'pages' | 'commands' | 'hosts' | 'containers' | 'stacks';
+	type Group = 'pages' | 'commands' | 'hosts' | 'containers' | 'stacks' | 'handbook';
 	interface Entry {
 		key: string;
 		group: Group;
 		label: string;
 		hint?: string;
+		/** Further text the search looks at (not shown). */
+		extra?: string;
 		icon: Component<{ class?: string; strokeWidth?: number }>;
 		href?: string;
 		run?: () => void;
@@ -33,13 +36,15 @@
 	let loading = $state(false);
 	let containers = $state<{ envId: string; host: string; c: ContainerSummary }[]>([]);
 	let stacks = $state<{ envId: string; host: string; s: StackSummary }[]>([]);
+	let handbook = $state<HandbookIndex | undefined>();
 
 	const groupLabel: Record<Group, () => string> = {
 		pages: m.shell_palette_group_pages,
 		commands: m.shell_palette_group_commands,
 		hosts: m.shell_palette_group_hosts,
 		containers: m.shell_palette_group_containers,
-		stacks: m.shell_palette_group_stacks
+		stacks: m.shell_palette_group_stacks,
+		handbook: m.hb_palette_group
 	};
 
 	$effect(() => {
@@ -57,6 +62,10 @@
 	/** Loads hosts, containers and stacks for the search; a failing host is left out. */
 	async function load() {
 		loading = true;
+		loadHandbookIndex().then(
+			(i) => (handbook = i),
+			() => undefined
+		);
 		if (!shellData.environments) await shellData.refresh();
 		const online = (shellData.environments ?? []).filter((e) => e.status === 'online');
 		const cs: typeof containers = [];
@@ -147,7 +156,18 @@
 			icon: Layers,
 			href: s.id ? stackHref(s.id) : `/stacks?env=${encodeURIComponent(envId)}`
 		}));
-		return [...pages, ...commands, ...hosts, ...cs, ...ss];
+		const hb: Entry[] = (handbook?.chapters ?? []).flatMap((c) =>
+			c.articles.map((a) => ({
+				key: `handbook:${a.slug}`,
+				group: 'handbook' as const,
+				label: a.title,
+				hint: c.title,
+				extra: a.summary,
+				icon: BookText,
+				href: handbookHref(a.slug)
+			}))
+		);
+		return [...pages, ...commands, ...hosts, ...cs, ...ss, ...hb];
 	});
 
 	const results = $derived.by(() => {
@@ -162,20 +182,31 @@
 						? 1
 						: (e.hint ?? '').toLowerCase().includes(q)
 							? 2
-							: -1;
+							: (e.extra ?? '').toLowerCase().includes(q)
+								? 3
+								: -1;
 				return { e, score };
 			})
 			.filter((x) => x.score >= 0);
-		const order: Group[] = ['pages', 'hosts', 'containers', 'stacks', 'commands'];
+		const order: Group[] = ['pages', 'hosts', 'containers', 'stacks', 'handbook', 'commands'];
 		const out: Entry[] = [];
 		for (const g of order) {
 			out.push(
 				...scored
 					.filter((x) => x.e.group === g)
 					.sort((a, b) => a.score - b.score)
-					.slice(0, g === 'pages' || g === 'commands' ? 20 : 8)
+					.slice(0, g === 'pages' || g === 'commands' ? 20 : g === 'handbook' ? 5 : 8)
 					.map((x) => x.e)
 			);
+			if (g === 'handbook') {
+				out.push({
+					key: 'handbook:search',
+					group: 'handbook',
+					label: m.hb_palette_search({ query: query.trim() }),
+					icon: Search,
+					href: `/handbook/search?q=${encodeURIComponent(query.trim())}`
+				});
+			}
 		}
 		return out;
 	});

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import HelpButton from './HelpButton.svelte';
+	import PageHelpButton from './PageHelpButton.svelte';
 	import Notice from './Notice.svelte';
 	import ScanExceptionDialog from './ScanExceptionDialog.svelte';
 	import Spinner from './Spinner.svelte';
@@ -302,7 +304,10 @@
 				<h2 id="scan2-policies-title" class="font-display text-base font-bold">
 					{m.scan2_policies_title()}
 				</h2>
-				<span class="text-xs text-ink-muted">{m.scan2_policies_rule()}</span>
+				<span class="flex items-center gap-3">
+					<span class="text-xs text-ink-muted">{m.scan2_policies_rule()}</span>
+					<PageHelpButton id="scans.policies" compact />
+				</span>
 			</div>
 			<table class="t w-full">
 				<thead>
@@ -401,7 +406,10 @@
 					{#if editFailure}<Notice kind="error">{editFailure}</Notice>{/if}
 					{#if creating}
 						<fieldset class="flex flex-col gap-2">
-							<legend class="mb-2 text-[13px] font-semibold">{m.scan2_col_scope()}</legend>
+							<legend class="mb-2 flex items-center gap-1.5 text-[13px] font-semibold">
+								{m.scan2_col_scope()}
+								<HelpButton id="scans.policies.scope" label={m.scan2_col_scope()} />
+							</legend>
 							<div class="flex gap-4 text-[13px]">
 								<label class="flex items-center gap-2">
 									<input type="radio" class="accent-brand-blue" value="label" bind:group={scope} />
@@ -438,7 +446,10 @@
 					{/if}
 					{#each groups as g (g.key)}
 						<div class="flex flex-col gap-2">
-							<span class="text-[13px] font-semibold">{g.label()}</span>
+							<span class="flex items-center gap-1.5 text-[13px] font-semibold">
+								{g.label()}
+								<HelpButton id="scans.policies.action" label={g.label()} />
+							</span>
 							{@render segmented(g.key, g.label(), g.short)}
 						</div>
 					{/each}
@@ -521,8 +532,9 @@
 			class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-[18px] py-4"
 		>
 			<div>
-				<h2 id="scan2-ex-title" class="font-display text-base font-bold">
+				<h2 id="scan2-ex-title" class="flex items-center gap-1.5 font-display text-base font-bold">
 					{m.scan2_exceptions_title()}
+					<HelpButton id="scans.exceptions" label={m.scan2_exceptions_title()} />
 				</h2>
 				<p class="mt-1 text-xs text-ink-muted">{m.scan2_exceptions_text()}</p>
 			</div>

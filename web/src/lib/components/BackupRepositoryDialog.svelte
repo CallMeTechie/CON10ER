@@ -1,4 +1,6 @@
 <script lang="ts">
+	import HelpButton from './HelpButton.svelte';
+	import PageHelpButton from './PageHelpButton.svelte';
 	import { untrack } from 'svelte';
 	import { Check } from '@lucide/svelte';
 	import CopyButton from './CopyButton.svelte';
@@ -431,7 +433,16 @@
 			<legend class="sr-only">{title}</legend>
 			{#if !editing}
 				<div class="flex flex-col gap-2">
-					<span id="{formId}-kind" class={labelCls}>{m.backup_field_kind()}</span>
+					<div class="flex items-center justify-between gap-3">
+						<span class="flex items-center gap-1.5">
+							<span id="{formId}-kind" class={labelCls}>{m.backup_field_kind()}</span>
+							<HelpButton id="backups.target.type" label={m.backup_field_kind()} />
+						</span>
+						<PageHelpButton
+							id={kind === 'sftp' ? 'backups.target.sftp' : 'backups.target'}
+							compact
+						/>
+					</div>
 					<div role="radiogroup" aria-labelledby="{formId}-kind" class="flex flex-wrap gap-1.5">
 						{#each repositoryKinds as k (k)}
 							<button
@@ -524,7 +535,10 @@
 				</div>
 
 				<fieldset class="flex min-w-0 flex-col gap-2.5">
-					<legend class="mb-2 {labelCls}">{m.bkp2_ssh_key()}</legend>
+					<legend class="mb-2 flex items-center gap-1.5 {labelCls}">
+						{m.bkp2_ssh_key()}
+						<HelpButton id="backups.target.key" label={m.bkp2_ssh_key()} />
+					</legend>
 					<div class="grid gap-2.5 sm:grid-cols-2">
 						{#each keyOptions as opt (opt.mode)}
 							<label
@@ -604,7 +618,10 @@
 				<div class="flex flex-col gap-2.5 rounded-[10px] border border-line bg-brand-light p-3.5">
 					<div class="flex items-center justify-between gap-3">
 						<span class="flex min-w-0 flex-col gap-0.5">
-							<b class="text-[13px]">{m.bkp2_hostkey_title()}</b>
+							<b class="flex items-center gap-1.5 text-[13px]">
+								{m.bkp2_hostkey_title()}
+								<HelpButton id="backups.target.hostkey" label={m.bkp2_hostkey_title()} />
+							</b>
 							<span class="text-xs text-ink-muted">
 								{#if scan}
 									{m.bkp2_hostkey_fetched({
@@ -795,7 +812,12 @@
 			<div class="flex flex-col gap-1.5">
 				<div class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
 					<div class="flex flex-col gap-1.5">
-						<label for="{formId}-password" class={labelCls}>{m.bkp2_field_restic_password()}</label>
+						<span class="flex items-center gap-1.5">
+							<label for="{formId}-password" class={labelCls}>
+								{m.bkp2_field_restic_password()}
+							</label>
+							<HelpButton id="backups.target.password" label={m.bkp2_field_restic_password()} />
+						</span>
 						<input
 							id="{formId}-password"
 							class="input h-10"

@@ -1,19 +1,10 @@
 <script lang="ts">
-	import {
-		KeyRound,
-		MoreHorizontal,
-		Pencil,
-		ShieldCheck,
-		SquareTerminal,
-		Trash2,
-		ToggleLeft,
-		ToggleRight
-	} from '@lucide/svelte';
-	import Menu, { type MenuEntry } from './Menu.svelte';
+	import { KeyRound, MoreHorizontal, SquareTerminal } from '@lucide/svelte';
+	import Menu from './Menu.svelte';
+	import { hostMenuEntries } from '#lib/hostmenu.ts';
 	import StatusChip from './StatusChip.svelte';
 	import UsageBar from './UsageBar.svelte';
 	import type { Environment, HostStats } from '#lib/api/client.ts';
-	import { session } from '#lib/session.svelte.ts';
 	import {
 		daysUntil,
 		envStatusLabel,
@@ -21,7 +12,9 @@
 		envStatusTone,
 		percentOf
 	} from '#lib/environments.ts';
-	import { envRuntime, runtimeLabel, splitLabel } from '#lib/hostlabels.ts';
+	import { splitLabel } from '#lib/hostlabels.ts';
+	import { hasFeature, runtimeLine } from '#lib/runtimes.ts';
+	import RuntimeBadge from './RuntimeBadge.svelte';
 	import { formatDateTime, formatRelative, m } from '#lib/i18n.ts';
 
 	let {
@@ -59,11 +52,8 @@
 	} = $props();
 
 	const titleId = $props.id();
-	const isAgent = $derived(env.kind === 'agent');
 	const online = $derived(env.status === 'online');
 	const certDays = $derived(daysUntil(env.certificateExpiresAt));
-	const canSwitchShell = $derived(session.can('settings:manage'));
-	const canOpenShell = $derived(session.canEnv('host:shell', env.id));
 
 	const cpu = $derived(stats ? Math.min(100, Math.max(0, stats.cpuPercent)) : undefined);
 	const ram = $derived(
@@ -78,22 +68,12 @@
 	const placeText = $derived([env.location, envLabel].filter(Boolean).join(' · '));
 	const subtitle = $derived(
 		placeText ||
-			(env.kind === 'local'
+			(env.kind === 'local' || env.kind === 'socket'
 				? m.host_card_local()
 				: [env.hostname, env.os].filter(Boolean).join(' · ') || m.host_card_agent())
 	);
-	const versions = $derived(
-		[
-			isAgent
-				? env.agentVersion
-					? m.host_card_agent_version({ version: env.agentVersion })
-					: m.host_card_agent()
-				: m.host_card_socket(),
-			env.dockerVersion ? m.host_card_docker_version({ version: env.dockerVersion }) : ''
-		]
-			.filter(Boolean)
-			.join(' · ')
-	);
+	const versions = $derived(runtimeLine(env));
+	const hostStats = $derived(hasFeature(env, 'host_stats'));
 
 	const containersText = $derived(
 		env.containers?.total === 1
@@ -107,48 +87,16 @@
 			: `${containersText} · ${stackCount === 1 ? m.host_card_stack_one() : m.host_card_stacks({ count: stackCount })}`
 	);
 
-	const menu = $derived<MenuEntry[]>([
-		...(isAgent && env.status === 'pending' && canManage
-			? [{ label: m.hosts_enroll_action(), icon: KeyRound, onselect: onenroll }]
-			: []),
-		...(canManage ? [{ label: m.scans_host_edit(), icon: Pencil, onselect: onrename }] : []),
-		...(canManage && onscansettings
-			? [{ label: m.host2_menu_scan_settings(), icon: ShieldCheck, onselect: onscansettings }]
-			: []),
-		...(env.hostShellEnabled && canOpenShell
-			? [
-					{
-						label: m.host_shell_open(),
-						icon: SquareTerminal,
-						href: `/hosts/${encodeURIComponent(env.id)}/terminal`
-					}
-				]
-			: []),
-		...(isAgent && canSwitchShell && onhostshell
-			? [
-					{
-						label: env.hostShellEnabled
-							? m.host_card_shell_turn_off()
-							: m.host_card_shell_turn_on(),
-						icon: env.hostShellEnabled ? ToggleRight : ToggleLeft,
-						onselect: () => onhostshell(!env.hostShellEnabled)
-					}
-				]
-			: []),
-		...(canManage
-			? [
-					'separator' as const,
-					{
-						label: m.hosts_delete(),
-						icon: Trash2,
-						danger: true,
-						disabled: !isAgent,
-						hint: isAgent ? undefined : m.hosts_delete_local_hint_short(),
-						onselect: ondelete
-					}
-				]
-			: [])
-	]);
+	const menu = $derived(
+		hostMenuEntries(env, {
+			canManage,
+			onenroll,
+			onrename,
+			onscansettings,
+			ondelete,
+			onhostshell
+		})
+	);
 </script>
 
 <article
@@ -160,11 +108,7 @@
 		<div class="min-w-0">
 			<div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
 				<h2 id={titleId} class="font-display text-base font-bold break-all">{env.name}</h2>
-				<span
-					class="shrink-0 rounded bg-select px-1.5 py-0.5 text-[11px] font-bold text-brand-blue"
-				>
-					{runtimeLabel(envRuntime(env))}
-				</span>
+				<RuntimeBadge {env} />
 			</div>
 			<p class="mt-1 truncate text-xs text-ink-muted" title={subtitle}>{subtitle}</p>
 		</div>
@@ -209,6 +153,10 @@
 				</button>
 			{/if}
 		</div>
+	{:else if !hostStats}
+		<p class="rounded-lg bg-page px-3 py-2.5 text-xs leading-normal text-ink-muted">
+			{m.rt_card_no_host_stats()}
+		</p>
 	{:else}
 		<section
 			class="flex flex-col gap-2.5 {online ? '' : 'opacity-60'}"

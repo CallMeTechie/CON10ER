@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import HelpPanel from '#lib/components/HelpPanel.svelte';
 	import AssistantOffBanner from '#lib/components/AssistantOffBanner.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import Sidebar from '#lib/components/Sidebar.svelte';
@@ -7,6 +9,8 @@
 	import Topbar from '#lib/components/Topbar.svelte';
 	import { session } from '#lib/session.svelte.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
+	import { helpForPath } from '#lib/help.ts';
+	import { helpPanel } from '#lib/helppanel.svelte.ts';
 	import { assistantState, environmentSelection, isEnvPage, shellData } from '#lib/shell.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import type { LayoutProps } from './$types';
@@ -14,6 +18,7 @@
 	let { children }: LayoutProps = $props();
 
 	let mobileNav = $state(false);
+	let helpDocked = $state(false);
 	let drawer: HTMLDialogElement | undefined = $state();
 
 	$effect(() => {
@@ -34,10 +39,28 @@
 		}
 	});
 
-	// Close the mobile navigation after every navigation.
+	// Close the mobile navigation and the help after every navigation.
 	$effect(() => {
 		void page.url.pathname;
 		mobileNav = false;
+		helpPanel.close();
+	});
+
+	// "?" opens the help for the current page (or the handbook when there is none).
+	$effect(() => {
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+			const t = e.target as HTMLElement | null;
+			if (t?.closest('input, textarea, select, [contenteditable="true"], .cm-editor, .xterm'))
+				return;
+			if (document.querySelector('dialog:modal')) return;
+			e.preventDefault();
+			const ref = helpForPath(page.url.pathname);
+			if (ref && !page.url.pathname.startsWith('/handbook')) helpPanel.show(`page:${ref}`, ref);
+			else void goto('/handbook');
+		};
+		window.addEventListener('keydown', onKey);
+		return () => window.removeEventListener('keydown', onKey);
 	});
 </script>
 
@@ -65,7 +88,13 @@
 
 	<div class="flex min-w-0 flex-1 flex-col">
 		<Topbar menuOpen={mobileNav} onmenu={() => (mobileNav = !mobileNav)} />
-		<main id="main" class="mx-auto w-full max-w-[1360px] flex-1 p-4 sm:p-6 lg:p-8" tabindex="-1">
+		<main
+			id="main"
+			class="mx-auto w-full max-w-[1360px] flex-1 p-4 sm:p-6 lg:p-8 {helpDocked
+				? 'lg:pr-[472px]'
+				: ''}"
+			tabindex="-1"
+		>
 			{#if session.mfaSetupRequired}
 				<div class="mb-6">
 					<Notice kind="warning" title={m.mfa_setup_required_title()}>
@@ -88,3 +117,4 @@
 </div>
 
 <StepUpDialog />
+<HelpPanel bind:docked={helpDocked} />

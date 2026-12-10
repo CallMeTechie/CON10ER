@@ -160,6 +160,42 @@ type Server struct {
 	// AssistantRetentionDays deletes chat conversations not used for this
 	// many days (CON10ER_ASSISTANT_RETENTION_DAYS, default 90, 0 keeps them).
 	AssistantRetentionDays int
+
+	// TLSMode switches HTTPS in the server on and fixes the TLS settings
+	// (CON10ER_TLS_MODE: off, custom or acme). Empty: the settings come
+	// from the web interface (database).
+	TLSMode string
+	// TLSPort is the HTTPS port (CON10ER_TLS_PORT, default 8443).
+	TLSPort int
+	// TLSHTTPPort serves the redirect and the ACME challenge
+	// (CON10ER_TLS_HTTP_PORT, default 80, 0 = none).
+	TLSHTTPPort int
+	// TLSRedirect answers plain HTTP with 308 to HTTPS (CON10ER_TLS_REDIRECT, default true).
+	TLSRedirect bool
+	// TLSHSTS sends Strict-Transport-Security (CON10ER_TLS_HSTS, default false).
+	TLSHSTS bool
+	// TLSCertFile and TLSKeyFile are the PEM files of mode custom
+	// (CON10ER_TLS_CERT_FILE, CON10ER_TLS_KEY_FILE); re-read when they change.
+	TLSCertFile string
+	TLSKeyFile  string
+	// TLSACMEDomains, TLSACMEEmail and TLSACMEDirectory configure mode acme
+	// (CON10ER_TLS_ACME_DOMAINS comma separated, CON10ER_TLS_ACME_EMAIL,
+	// CON10ER_TLS_ACME_DIRECTORY: production, staging or an https URL).
+	TLSACMEDomains   []string
+	TLSACMEEmail     string
+	TLSACMEDirectory string
+	// TLSACMECAFile adds trusted roots for the ACME server, e.g. a private
+	// CA (CON10ER_TLS_ACME_CA_FILE).
+	TLSACMECAFile string
+
+	// UpdateCheck allows the update check against GitHub releases
+	// (CON10ER_UPDATE_CHECK, default true).
+	UpdateCheck bool
+	// UpdateInsecureSkipVerify and UpdateAPIURL exist for the end-to-end
+	// test of the self-update; they only take effect in test builds
+	// (build tag con10er_insecure_update).
+	UpdateInsecureSkipVerify bool
+	UpdateAPIURL             string
 }
 
 func splitList(s string) []string {
@@ -273,6 +309,37 @@ func loadServer(getenv func(string) string) (Server, error) {
 	if c.AssistantRetentionDays, err = strconv.Atoi(get("CON10ER_ASSISTANT_RETENTION_DAYS", "90")); err != nil || c.AssistantRetentionDays < 0 {
 		errs = append(errs, fmt.Errorf("CON10ER_ASSISTANT_RETENTION_DAYS: must be a number >= 0"))
 	}
+	c.TLSMode = strings.ToLower(get("CON10ER_TLS_MODE", ""))
+	switch c.TLSMode {
+	case "", "off", "custom", "acme":
+	default:
+		errs = append(errs, fmt.Errorf("CON10ER_TLS_MODE: must be off, custom or acme, got %q", c.TLSMode))
+	}
+	if c.TLSPort, err = strconv.Atoi(get("CON10ER_TLS_PORT", "8443")); err != nil || c.TLSPort < 1 || c.TLSPort > 65535 {
+		errs = append(errs, fmt.Errorf("CON10ER_TLS_PORT: must be a port number"))
+	}
+	if c.TLSHTTPPort, err = strconv.Atoi(get("CON10ER_TLS_HTTP_PORT", "80")); err != nil || c.TLSHTTPPort < 0 || c.TLSHTTPPort > 65535 {
+		errs = append(errs, fmt.Errorf("CON10ER_TLS_HTTP_PORT: must be a port number or 0"))
+	}
+	if c.TLSRedirect, err = strconv.ParseBool(get("CON10ER_TLS_REDIRECT", "true")); err != nil {
+		errs = append(errs, fmt.Errorf("CON10ER_TLS_REDIRECT: %w", err))
+	}
+	if c.TLSHSTS, err = strconv.ParseBool(get("CON10ER_TLS_HSTS", "false")); err != nil {
+		errs = append(errs, fmt.Errorf("CON10ER_TLS_HSTS: %w", err))
+	}
+	c.TLSCertFile = get("CON10ER_TLS_CERT_FILE", "")
+	c.TLSKeyFile = get("CON10ER_TLS_KEY_FILE", "")
+	c.TLSACMEDomains = splitList(get("CON10ER_TLS_ACME_DOMAINS", ""))
+	c.TLSACMEEmail = get("CON10ER_TLS_ACME_EMAIL", "")
+	c.TLSACMEDirectory = get("CON10ER_TLS_ACME_DIRECTORY", "production")
+	c.TLSACMECAFile = get("CON10ER_TLS_ACME_CA_FILE", "")
+	if c.UpdateCheck, err = strconv.ParseBool(get("CON10ER_UPDATE_CHECK", "true")); err != nil {
+		errs = append(errs, fmt.Errorf("CON10ER_UPDATE_CHECK: %w", err))
+	}
+	if c.UpdateInsecureSkipVerify, err = strconv.ParseBool(get("CON10ER_UPDATE_INSECURE_SKIP_VERIFY", "false")); err != nil {
+		errs = append(errs, fmt.Errorf("CON10ER_UPDATE_INSECURE_SKIP_VERIFY: %w", err))
+	}
+	c.UpdateAPIURL = get("CON10ER_UPDATE_API_URL", "")
 	if c.PublicURL != "" && !strings.HasPrefix(c.PublicURL, "https://") && !strings.HasPrefix(c.PublicURL, "http://") {
 		errs = append(errs, fmt.Errorf("CON10ER_PUBLIC_URL: must start with http:// or https://"))
 	}

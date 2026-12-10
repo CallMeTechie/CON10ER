@@ -26,7 +26,16 @@ export function envStatusLabel(e: Pick<Environment, 'status'>): string {
 }
 
 export function envKindLabel(e: Pick<Environment, 'kind'>): string {
-	return e.kind === 'local' ? m.env_kind_local() : m.env_kind_agent();
+	switch (e.kind) {
+		case 'local':
+			return m.env_kind_local();
+		case 'socket':
+			return m.rt_kind_socket();
+		case 'tcp':
+			return m.rt_kind_tcp();
+		default:
+			return m.env_kind_agent();
+	}
 }
 
 /** Share of `used` in `total` as 0–100, or undefined when the total is unknown. */

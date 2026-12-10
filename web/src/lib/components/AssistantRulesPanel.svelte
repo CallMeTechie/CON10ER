@@ -1,4 +1,5 @@
 <script lang="ts">
+	import HelpButton from './HelpButton.svelte';
 	import { ChevronDown, Plus, Trash2, X } from '@lucide/svelte';
 	import ActionMeter from './ActionMeter.svelte';
 	import ConfirmDialog from './ConfirmDialog.svelte';
@@ -295,8 +296,9 @@
 		<section class="card overflow-hidden" aria-labelledby="asst2-windows">
 			<div class="flex items-start justify-between gap-4 px-5 pt-[18px] pb-3.5">
 				<div>
-					<h2 id="asst2-windows" class="font-display text-base font-bold">
+					<h2 id="asst2-windows" class="flex items-center gap-1.5 font-display text-base font-bold">
 						{m.asst2_windows_title()}
+						<HelpButton id="assistant.settings.rules" label={m.asst2_windows_title()} />
 					</h2>
 					<p class="mt-1 text-[13px] text-ink-muted">{m.asst2_windows_text()}</p>
 				</div>

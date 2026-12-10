@@ -67,6 +67,7 @@ const (
 	PermScanPolicy         = "scan:policy"
 	PermScanOverride       = "scan:override"
 	PermRegistryManage     = "registry:manage"
+	PermSystemUpdate       = "system:update"
 )
 
 // Permission scopes.
@@ -133,7 +134,8 @@ var Catalog = []PermissionInfo{
 	{PermApprovalDecide, "Freigabe-Anfragen (Pläne) freigeben oder ablehnen; zusätzlich nötig sind die Rechte jedes Schritts", ScopeEnvironment},
 	{PermAssistantUse, "Den eingebauten KI-Chat benutzen (der Assistent erhält höchstens die Rechte des Benutzers und der Rolle Assistent)", ScopeGlobal},
 	{PermAssistantManage, "KI-Assistent einstellen: Not-Aus, Modellanbieter, Freigabestufen", ScopeGlobal},
-	{PermSettingsManage, "Sicherheitseinstellungen ändern, z. B. Host-Terminal freischalten", ScopeGlobal},
+	{PermSettingsManage, "Sicherheitseinstellungen ändern, z. B. Host-Terminal freischalten oder HTTPS im Server einrichten", ScopeGlobal},
+	{PermSystemUpdate, "Nach Updates suchen, CON10ER-Server und Agenten aktualisieren", ScopeGlobal},
 	{PermHostShell, "Shell direkt auf dem Docker-Host öffnen (nur pro Umgebung bindbar)", ScopeEnvironmentOnly},
 }
 

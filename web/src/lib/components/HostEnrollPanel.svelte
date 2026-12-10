@@ -1,4 +1,6 @@
 <script lang="ts">
+	import HelpButton from './HelpButton.svelte';
+	import PageHelpButton from './PageHelpButton.svelte';
 	import { CircleCheck, RefreshCw } from '@lucide/svelte';
 	import { untrack } from 'svelte';
 	import CopyButton from './CopyButton.svelte';
@@ -6,12 +8,15 @@
 	import Spinner from './Spinner.svelte';
 	import { api, call, errorMessage, type Enrollment, type Environment } from '#lib/api/client.ts';
 	import { composeFromRun, highlightLine } from '#lib/agentcommand.ts';
+	import { engineText } from '#lib/runtimes.ts';
 	import { formatDateTime, m } from '#lib/i18n.ts';
 
 	let {
 		target,
 		onchange,
-		nameInput = $bindable()
+		nameInput = $bindable(),
+		runtime = 'docker',
+		onreset
 	}: {
 		/** A pending host to enroll; changing it issues a token for that host. */
 		target?: Environment;
@@ -19,6 +24,10 @@
 		onchange: () => void;
 		/** The name field, so the page can focus it. */
 		nameInput?: HTMLInputElement;
+		/** Engine on the host; Podman gets a podman command with its socket. */
+		runtime?: 'docker' | 'podman';
+		/** Called instead of returning to the name step ("later" or "another host"). */
+		onreset?: () => void;
 	} = $props();
 
 	type Step = 'name' | 'enroll' | 'done';
@@ -71,7 +80,9 @@
 		failure = '';
 		try {
 			enrollment = await call(
-				api.POST('/environments/{envId}/enrollment', { params: { path: { envId } } })
+				api.POST('/environments/{envId}/enrollment', {
+					params: { path: { envId }, query: { runtime } }
+				})
 			);
 			now = Date.now();
 		} catch (err) {
@@ -88,6 +99,7 @@
 		enrollment = undefined;
 		failure = '';
 		showCompose = false;
+		onreset?.();
 	}
 
 	const remaining = $derived(
@@ -142,6 +154,7 @@
 					? m.hosts_enroll_title({ name: env?.name ?? '' })
 					: m.hosts_enrolled_title({ name: env?.name ?? '' })}
 		</h2>
+		<PageHelpButton id="hosts.add" compact />
 		{#if step === 'enroll' && enrollment}
 			<span class="text-xs text-ink-muted" title={formatDateTime(enrollment.expiresAt)}>
 				{#if expired}
@@ -165,9 +178,7 @@
 			<span class="font-semibold">{m.hosts_enrolled_text({ name: env?.name ?? '' })}</span>
 			{#if env?.hostname || env?.dockerVersion}
 				<span class="text-ink-muted">
-					{[env.hostname, env.dockerVersion ? `Docker ${env.dockerVersion}` : '']
-						.filter(Boolean)
-						.join(' · ')}
+					{[env.hostname, engineText(env)].filter(Boolean).join(' · ')}
 				</span>
 			{/if}
 			<span class="flex-1"></span>
@@ -187,7 +198,10 @@
 		{#if step === 'name'}
 			<form class="flex flex-wrap items-end gap-2" onsubmit={create} novalidate>
 				<label class="flex min-w-56 flex-1 flex-col gap-1.5">
-					<span class="text-xs font-semibold text-ink-muted">{m.hosts_field_name()}</span>
+					<span class="flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
+						{m.hosts_field_name()}
+						<HelpButton id="hosts.add.name" label={m.hosts_field_name()} />
+					</span>
 					<input
 						bind:this={nameInput}
 						class="input"
@@ -224,7 +238,8 @@
 								class="text-[#7dd3fc]">{part.text}</span
 							>{:else if part.kind === 'secret'}<span class="text-[#5eead4]">{part.text}</span
 							>{:else}{part.text}{/if}{/each}{'\n'}{/each}</pre>
-			<p class="text-xs text-ink-muted">
+			<p class="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+				<HelpButton id="hosts.add.command" label={m.hosts_enroll_command()} />
 				{m.host_enroll_fingerprint()}
 				<code class="font-mono break-all">{enrollment.caFingerprint}</code>
 			</p>

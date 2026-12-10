@@ -1,0 +1,146 @@
+---
+title: Glossary
+summary: The most important terms around containers, stacks, backups and security – explained briefly.
+order: 10
+related: [erste-schritte/ueberblick]
+keywords: [glossary, terms, explanation, what is, meaning]
+updated: 0.2.0
+---
+
+Short explanations of the terms you meet in CON10ER and in this handbook.
+
+## Agent {#agent}
+
+A small CON10ER program that runs on another server and connects it to CON10ER. It opens the connection itself; no port has to be open on the server.
+
+## Audit log {#audit-log}
+
+Log of all actions with person, time and result. A hash chain shows whether entries were changed afterwards.
+
+## Backup target {#backup-ziel}
+
+Place where CON10ER stores backups, such as an SFTP server, an S3 bucket or a directory. Technically a restic repository.
+
+## Bind mount {#bind-mount}
+
+A directory or file of the host that is mounted into a container, such as `./config:/config`.
+
+## Compose {#compose}
+
+Docker Compose describes applications made of several containers in one file, the `compose.yaml`. CON10ER uses Compose for stacks.
+
+## Container {#container}
+
+A running program with everything it needs, isolated from the rest of the system. Created from an image.
+
+## CVE {#cve}
+
+Unique number of a known security hole, such as `CVE-2024-3094`. Vulnerability scans report findings with their CVE.
+
+## Deploy {#deploy}
+
+Rolling out a stack: CON10ER writes the files to the host and starts or updates the containers. Every deploy results in a revision.
+
+## Service {#dienst}
+
+An entry under `services:` in the `compose.yaml`, such as `web` or `db`. Every service becomes one or more containers.
+
+## Service account {#dienstkonto}
+
+An account for programs only, for example for scripts or AI assistants. It signs in with API tokens, not with a password.
+
+## Draft {#entwurf}
+
+The editable version of a stack. Changes to the draft only take effect with the next deploy.
+
+## Fingerprint {#fingerprint}
+
+Short checksum of a key or certificate. If you compare it with the provider's details, you know you are talking to the right server.
+
+## Approval {#freigabe}
+
+A person's consent to a plan of the AI assistant. Only then does CON10ER carry out the change.
+
+## Healthcheck {#healthcheck}
+
+A test with which a container regularly reports whether the application inside is healthy.
+
+## Host {#host}
+
+A server with Docker (or Podman) that CON10ER manages. Also called environment in the interface.
+
+## Image {#image}
+
+The template containers are created from, such as `nginx:1.27`. Images live in registries.
+
+## known_hosts {#known-hosts}
+
+List of servers whose fingerprint you confirmed. It protects against a foreign server posing as your target.
+
+## MCP {#mcp}
+
+Model Context Protocol: an open standard through which AI clients such as Claude Code use tools of programs like CON10ER.
+
+## Kill switch {#not-aus}
+
+Locks the AI assistant immediately, on all paths: chat, MCP and API.
+
+## OIDC {#oidc}
+
+OpenID Connect: a standard for single sign-on. Users sign in with a central provider such as Keycloak or Entra ID.
+
+## Passkey {#passkey}
+
+Sign-in without a password using a fingerprint, your face or a security key, following the WebAuthn standard.
+
+## Registry {#registry}
+
+A server that provides images, such as Docker Hub or `ghcr.io`.
+
+## restic {#restic}
+
+The backup program CON10ER uses. It encrypts, deduplicates and stores snapshots.
+
+## Revision {#revision}
+
+Saved state of a stack at a deploy. You can roll back to an earlier revision.
+
+## Role {#rolle}
+
+A set of permissions, such as Operator or Viewer. Role bindings grant roles for all hosts or single environments.
+
+## Secret {#secret}
+
+A secret value such as a password, stored encrypted and passed as a variable on deploy.
+
+## SFTP {#sftp}
+
+File transfer over SSH. CON10ER uses it to write backups encrypted to another server.
+
+## Snapshot {#snapshot}
+
+A state of a backup at a point in time. Every snapshot can be restored on its own.
+
+## Stack {#stack}
+
+An application made of one or more containers, described in a `compose.yaml`.
+
+## Token {#token}
+
+A long secret key programs sign in with. CON10ER tokens start with `c10t_`.
+
+## TOTP {#totp}
+
+Six-digit one-time codes from an authenticator app, used as a second factor.
+
+## Volume {#volume}
+
+Storage for data that Docker manages. It survives when a container is recreated.
+
+## Maintenance window {#wartungsfenster}
+
+Period in which approved plans of the AI assistant may run, such as Sunday nights.
+
+## Webhook {#webhook}
+
+A call with which one service informs another about an event, such as GitHub telling CON10ER about a push.

@@ -10,7 +10,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -28,11 +31,14 @@ var ErrUnknownEnvironment = errors.New("unknown environment")
 type Registry struct {
 	mu      sync.RWMutex
 	clients map[string]*client.Client
+	dialers map[string]func(ctx context.Context) (net.Conn, error)
+	socks   map[string]net.Listener
 }
 
 // NewRegistry returns an empty registry.
 func NewRegistry() *Registry {
-	return &Registry{clients: map[string]*client.Client{}}
+	return &Registry{clients: map[string]*client.Client{}, dialers: map[string]func(ctx context.Context) (net.Conn, error){},
+		socks: map[string]net.Listener{}}
 }
 
 // AddLocal connects an environment to a Docker host address such as
@@ -55,8 +61,8 @@ func (r *Registry) AddLocal(envID, host string) error {
 }
 
 // AddRemote registers an environment whose Docker API is reached through
-// dial (an agent tunnel). dial is called per connection, so a reconnecting
-// agent is picked up without re-registering.
+// dial (an agent tunnel or a TLS connection). dial is called per connection,
+// so a reconnecting agent is picked up without re-registering.
 func (r *Registry) AddRemote(envID string, dial func(ctx context.Context) (net.Conn, error)) error {
 	c, err := client.New(
 		client.WithHost("tcp://agent.con10er.invalid:2375"),
@@ -72,6 +78,7 @@ func (r *Registry) AddRemote(envID string, dial func(ctx context.Context) (net.C
 		_ = old.Close()
 	}
 	r.clients[envID] = c
+	r.dialers[envID] = dial
 	return nil
 }
 
@@ -82,6 +89,11 @@ func (r *Registry) Remove(envID string) {
 	if c, ok := r.clients[envID]; ok {
 		_ = c.Close()
 		delete(r.clients, envID)
+	}
+	delete(r.dialers, envID)
+	if l, ok := r.socks[envID]; ok {
+		_ = l.Close()
+		delete(r.socks, envID)
 	}
 }
 
@@ -96,7 +108,7 @@ func (r *Registry) Get(envID string) (*client.Client, error) {
 	return c, nil
 }
 
-// Close closes all clients.
+// Close closes all clients and proxy sockets.
 func (r *Registry) Close() {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -104,6 +116,63 @@ func (r *Registry) Close() {
 		_ = c.Close()
 		delete(r.clients, id)
 	}
+	for id, l := range r.socks {
+		_ = l.Close()
+		delete(r.socks, id)
+	}
+}
+
+// SocketFor returns a DOCKER_HOST value for tools such as docker compose that
+// cannot use the registry's dialer: a private Unix socket in dir that forwards
+// every connection through the environment's dial function (TLS material stays
+// in memory). ErrUnknownEnvironment for environments without a dialer.
+func (r *Registry) SocketFor(envID, dir string) (string, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if l, ok := r.socks[envID]; ok {
+		return "unix://" + l.Addr().String(), nil
+	}
+	dial, ok := r.dialers[envID]
+	if !ok {
+		return "", ErrUnknownEnvironment
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
+	path := filepath.Join(dir, "direct-"+envID+".sock")
+	_ = os.Remove(path)
+	var lc net.ListenConfig
+	l, err := lc.Listen(context.Background(), "unix", path)
+	if err != nil {
+		return "", err
+	}
+	_ = os.Chmod(path, 0o600)
+	r.socks[envID] = l
+	go func() {
+		for {
+			c, err := l.Accept()
+			if err != nil {
+				return
+			}
+			go pipe(c, dial)
+		}
+	}()
+	return "unix://" + path, nil
+}
+
+func pipe(c net.Conn, dial func(ctx context.Context) (net.Conn, error)) {
+	defer func() { _ = c.Close() }()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	up, err := dial(ctx)
+	cancel()
+	if err != nil {
+		return
+	}
+	defer func() { _ = up.Close() }()
+	done := make(chan struct{}, 2)
+	go func() { _, _ = io.Copy(up, c); done <- struct{}{} }()
+	go func() { _, _ = io.Copy(c, up); done <- struct{}{} }()
+	<-done
 }
 
 // Ping checks reachability with a short timeout.

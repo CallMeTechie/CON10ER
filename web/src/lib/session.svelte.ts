@@ -59,7 +59,8 @@ export type Permission =
 	| 'assistant:manage'
 	| 'scan:policy'
 	| 'scan:override'
-	| 'registry:manage';
+	| 'registry:manage'
+	| 'system:update';
 
 /** How recent a second-factor confirmation must be for sensitive actions (server: 5 min). */
 export const STEP_UP_WINDOW_MS = 5 * 60 * 1000;

@@ -18,10 +18,14 @@ import (
 
 	"github.com/callmetechie/con10er/internal/agent"
 	"github.com/callmetechie/con10er/internal/logging"
+	"github.com/callmetechie/con10er/internal/selfupdate"
 	"github.com/callmetechie/con10er/internal/version"
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == selfupdate.HelperCommand {
+		os.Exit(selfupdate.RunHelper(os.Args[2:], os.Stderr))
+	}
 	showVersion := flag.Bool("version", false, "print version and exit")
 	flag.Parse()
 	if *showVersion {
@@ -53,7 +57,7 @@ func run(log *slog.Logger) error {
 	denyPrivileged, _ := strconv.ParseBool(env("CON10ER_AGENT_DENY_PRIVILEGED", "false"))
 	cfg := agent.Config{
 		DataDir:    env("CON10ER_AGENT_DATA_DIR", "/var/lib/con10er-agent"),
-		DockerHost: env("CON10ER_DOCKER_HOST", "unix:///var/run/docker.sock"),
+		DockerHost: env("CON10ER_DOCKER_HOST", agent.DefaultDockerHost(os.Getenv("XDG_RUNTIME_DIR"))),
 		ProcDir:    env("CON10ER_PROC_DIR", "/proc"),
 		DiskPath:   env("CON10ER_DISK_PATH", "/"),
 		HostShell:  hostShell,
@@ -84,7 +88,8 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	log.Info("con10er-agent starting", "version", version.Version, "server", cfg.ServerURL,
+	go agent.CleanupUpdateHelpers(ctx, cfg.DockerHost)
+	log.Info("con10er-agent starting", "version", version.Version, "server", cfg.ServerURL, "docker_host", cfg.DockerHost,
 		"host_shell", cfg.HostShell, "deny_privileged", cfg.DenyPrivileged)
 	return a.Run(ctx)
 }
