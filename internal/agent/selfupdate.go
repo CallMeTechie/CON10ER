@@ -79,7 +79,14 @@ func (a *Agent) selfUpdate(ctx context.Context, req UpdateRequest) (string, erro
 	defer cancel()
 	res, err := dc.ContainerInspect(ictx, host, client.ContainerInspectOptions{})
 	if err != nil || res.Container.Config == nil || !strings.HasPrefix(res.Container.ID, host) {
-		return "", errors.New("der Agent läuft nicht als Container; bitte von Hand aktualisieren")
+		// Host network: the hostname is the host's; use the ID from the mount table.
+		id := selfupdate.OwnContainerID()
+		if id == "" {
+			return "", errors.New("der Agent läuft nicht als Container; bitte von Hand aktualisieren")
+		}
+		if res, err = dc.ContainerInspect(ictx, id, client.ContainerInspectOptions{}); err != nil || res.Container.Config == nil {
+			return "", errors.New("der eigene Container ist nicht lesbar; bitte von Hand aktualisieren")
+		}
 	}
 	same, err := sameRepository(res.Container.Config.Image, req.Image)
 	if err != nil {
@@ -123,4 +130,25 @@ func sameRepository(current, next string) (bool, error) {
 		return false, fmt.Errorf("ungültiges Image: %w", err)
 	}
 	return a.Name() == b.Name(), nil
+}
+
+// CleanupUpdateHelpers removes the helper container of a finished
+// self-update; after an update it is still waiting for the new agent to be
+// stable, so it is checked a few times.
+func CleanupUpdateHelpers(ctx context.Context, dockerHost string) {
+	dc, err := client.New(client.WithHost(dockerHost))
+	if err != nil {
+		return
+	}
+	defer func() { _ = dc.Close() }()
+	for range 60 {
+		if selfupdate.RemoveHelpers(ctx, dc) == 0 {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(5 * time.Second):
+		}
+	}
 }

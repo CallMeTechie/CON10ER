@@ -5984,7 +5984,10 @@ type UpdateVerification struct {
 	Identity string `json:"identity"`
 	Issuer   string `json:"issuer"`
 	Message  string `json:"message"`
-	Verified bool   `json:"verified"`
+
+	// Skipped Test build with the signature check switched off (never in release builds)
+	Skipped  *bool `json:"skipped,omitempty"`
+	Verified bool  `json:"verified"`
 }
 
 // User defines model for User.

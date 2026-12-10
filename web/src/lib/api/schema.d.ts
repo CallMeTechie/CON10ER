@@ -3494,6 +3494,156 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/system/tls': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** HTTPS in the server, current certificate and history (needs `settings:manage`) */
+		get: operations['getServerTLS'];
+		/**
+		 * Store the TLS settings and restart the HTTPS listeners in-process (needs `settings:manage`)
+		 * @description The plain listener (CON10ER_LISTEN) keeps running; only the HTTPS and the redirect listener are
+		 *     replaced. When the new listeners cannot be opened the previous ones stay and the request fails.
+		 *     Refused when CON10ER_TLS_MODE fixes the settings.
+		 */
+		put: operations['updateServerTLS'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/tls/renew': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Request a new ACME certificate now (needs `settings:manage`) */
+		post: operations['renewServerTLS'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/tls/check-port': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Check from the server whether port 80 of the ACME domains reaches this server (needs `settings:manage`) */
+		post: operations['checkServerTLSPort'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/updates': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Server version, newest release, agents and update history (needs `system:update`) */
+		get: operations['getUpdates'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/updates/settings': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/** Channel, automatic check and notification (needs `system:update`) */
+		put: operations['updateUpdateSettings'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/updates/check': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Look for a new release now and verify its signature (needs `system:update`) */
+		post: operations['checkUpdates'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/updates/apply': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Update the server to the newest verified release (needs `system:update`)
+		 * @description Verifies the signature again, optionally backs up the database first, then replaces the container
+		 *     (helper container with rollback) or the binary (atomic replace and restart). Answers before the
+		 *     server restarts; the result appears in the history.
+		 */
+		post: operations['applyServerUpdate'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/updates/agents': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Update agents to the server's version (needs `system:update`)
+		 * @description Offline agents are queued and updated when they connect again.
+		 */
+		post: operations['updateAgents'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6246,6 +6396,191 @@ export interface components {
 			label: string;
 			destination: string;
 			services: string[];
+		};
+		ServerTlsSettings: {
+			/** @enum {string} */
+			mode: 'off' | 'custom' | 'acme';
+			httpsPort: number;
+			/** @description Plain HTTP port for the redirect and the ACME challenge (0 = none) */
+			httpPort: number;
+			redirect: boolean;
+			hsts: boolean;
+			/** @enum {string} */
+			certSource: 'upload' | 'files';
+			certFile: string;
+			keyFile: string;
+			hasUploadedCertificate: boolean;
+			acmeDomains: string[];
+			acmeEmail: string;
+			/** @enum {string} */
+			acmeDirectory: 'production' | 'staging' | 'custom';
+			acmeDirectoryUrl: string;
+		};
+		ServerTlsInput: {
+			/** @enum {string} */
+			mode: 'off' | 'custom' | 'acme';
+			httpsPort: number;
+			httpPort: number;
+			redirect: boolean;
+			hsts: boolean;
+			/** @enum {string} */
+			certSource?: 'upload' | 'files';
+			certFile?: string;
+			keyFile?: string;
+			/** @description New certificate chain (PEM); with privateKeyPem. Omit to keep the uploaded one. */
+			certificatePem?: string;
+			privateKeyPem?: string;
+			acmeDomains?: string[];
+			acmeEmail?: string;
+			/** @enum {string} */
+			acmeDirectory?: 'production' | 'staging' | 'custom';
+			acmeDirectoryUrl?: string;
+		};
+		ServerTlsCertificate: {
+			issuer: string;
+			subject: string;
+			/** Format: date-time */
+			notBefore: string;
+			/** Format: date-time */
+			notAfter: string;
+			sans: string[];
+			keyType: string;
+			sha256: string;
+			serial: string;
+			/** @description Certificate chain without key ("" when not served yet) */
+			chainPem: string;
+		};
+		ServerTlsListener: {
+			addr: string;
+			/** @enum {string} */
+			kind: 'plain' | 'https' | 'http';
+			error?: string;
+		};
+		ServerTlsEvent: {
+			/** Format: date-time */
+			at: string;
+			/** @enum {string} */
+			kind: 'configured' | 'issued' | 'renewed' | 'failed' | 'uploaded';
+			message: string;
+		};
+		ServerTls: {
+			settings: components['schemas']['ServerTlsSettings'];
+			/** @description CON10ER_TLS_MODE fixes the settings; the UI shows them read-only */
+			managedByEnv: boolean;
+			/** @description The HTTPS listener runs */
+			active: boolean;
+			/** @description An ACME certificate is being requested */
+			issuing: boolean;
+			error?: string;
+			listeners: components['schemas']['ServerTlsListener'][];
+			certificate?: components['schemas']['ServerTlsCertificate'];
+			renewBeforeDays?: number;
+			history: components['schemas']['ServerTlsEvent'][];
+		};
+		TlsPortCheck: {
+			ok: boolean;
+			message: string;
+		};
+		UpdateSettings: {
+			/** @enum {string} */
+			channel: 'stable' | 'prerelease';
+			autoCheck: boolean;
+			notify: boolean;
+		};
+		UpdateRelease: {
+			version: string;
+			tag: string;
+			/** Format: date-time */
+			publishedAt: string;
+			prerelease: boolean;
+			url: string;
+			/** @description Excerpt of the CHANGELOG.md section of this version */
+			notes: string[];
+		};
+		UpdateVerification: {
+			verified: boolean;
+			/** @description Expected signing identity (release workflow of the tag) */
+			identity: string;
+			issuer: string;
+			/** @description What was verified, e.g. the image digest or the binary name */
+			artifact: string;
+			message: string;
+			/** Format: date-time */
+			checkedAt: string;
+			/** @description Test build with the signature check switched off (never in release builds) */
+			skipped?: boolean;
+		};
+		UpdateRun: {
+			id: string;
+			/** @enum {string} */
+			kind: 'server' | 'agent';
+			batchId: string;
+			environmentId: string;
+			environmentName?: string;
+			fromVersion: string;
+			toVersion: string;
+			/** @enum {string} */
+			status: 'queued' | 'running' | 'succeeded' | 'failed' | 'rolled_back';
+			step: number;
+			steps: number;
+			message: string;
+			actor: string;
+			/** Format: date-time */
+			startedAt: string;
+			/** Format: date-time */
+			finishedAt?: string;
+		};
+		UpdateHistoryEntry: {
+			/** @enum {string} */
+			kind: 'server' | 'agent';
+			fromVersion: string;
+			toVersion: string;
+			/** @enum {string} */
+			status: 'queued' | 'running' | 'succeeded' | 'failed' | 'rolled_back';
+			message?: string;
+			actor: string;
+			/** @description Agent updates started together */
+			hosts: number;
+			/** Format: date-time */
+			at: string;
+		};
+		UpdateAgent: {
+			environmentId: string;
+			name: string;
+			/** @enum {string} */
+			runtime: 'docker' | 'swarm' | 'podman' | 'unknown';
+			version: string;
+			target: string;
+			online: boolean;
+			/** @enum {string} */
+			state: 'current' | 'update' | 'running' | 'queued' | 'offline' | 'failed' | 'unknown';
+			run?: components['schemas']['UpdateRun'];
+		};
+		UpdateStatus: {
+			currentVersion: string;
+			settings: components['schemas']['UpdateSettings'];
+			/** @description False when CON10ER_UPDATE_CHECK=false */
+			checkEnabled: boolean;
+			/** @description Local hour of the automatic daily check */
+			checkHour?: number;
+			/** Format: date-time */
+			lastCheckAt?: string;
+			lastCheckError?: string;
+			latest?: components['schemas']['UpdateRelease'];
+			updateAvailable: boolean;
+			verification?: components['schemas']['UpdateVerification'];
+			/** @enum {string} */
+			installType: 'container' | 'binary' | 'systemd';
+			/** @description Image or binary path the update replaces */
+			installDetail: string;
+			canUpdate: boolean;
+			cannotUpdateReason?: string;
+			/** @description A backup policy for the CON10ER database with "before update" exists */
+			backupConfigured: boolean;
+			run?: components['schemas']['UpdateRun'];
+			agentTarget: string;
+			agents: components['schemas']['UpdateAgent'][];
+			history: components['schemas']['UpdateHistoryEntry'][];
 		};
 	};
 	responses: {
@@ -12107,6 +12442,217 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['BackupBindMount'][];
+				};
+			};
+		};
+	};
+	getServerTLS: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description TLS state */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ServerTls'];
+				};
+			};
+		};
+	};
+	updateServerTLS: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ServerTlsInput'];
+			};
+		};
+		responses: {
+			/** @description New TLS state */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ServerTls'];
+				};
+			};
+		};
+	};
+	renewServerTLS: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description TLS state after the renewal */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ServerTls'];
+				};
+			};
+		};
+	};
+	checkServerTLSPort: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': {
+					domains: string[];
+				};
+			};
+		};
+		responses: {
+			/** @description Outcome */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TlsPortCheck'];
+				};
+			};
+		};
+	};
+	getUpdates: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Update state */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UpdateStatus'];
+				};
+			};
+		};
+	};
+	updateUpdateSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['UpdateSettings'];
+			};
+		};
+		responses: {
+			/** @description Update state */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UpdateStatus'];
+				};
+			};
+		};
+	};
+	checkUpdates: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Update state */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UpdateStatus'];
+				};
+			};
+		};
+	};
+	applyServerUpdate: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': {
+					/** @description Version shown to the user; must still be the newest release */
+					version: string;
+					/** @description Back up the CON10ER database before updating */
+					backup: boolean;
+				};
+			};
+		};
+		responses: {
+			/** @description Update started */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UpdateRun'];
+				};
+			};
+		};
+	};
+	updateAgents: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': {
+					environmentIds?: string[];
+					/** @description Every agent with an older version */
+					all?: boolean;
+				};
+			};
+		};
+		responses: {
+			/** @description Runs started or queued */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UpdateRun'][];
 				};
 			};
 		};

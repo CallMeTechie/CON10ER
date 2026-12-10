@@ -8,6 +8,9 @@
 	import RegistryCredentialsPanel from '#lib/components/RegistryCredentialsPanel.svelte';
 	import Tabs, { tabIds, type TabItem } from '#lib/components/Tabs.svelte';
 	import UsersPanel from '#lib/components/UsersPanel.svelte';
+	import ServerTlsPanel from '#lib/components/ServerTlsPanel.svelte';
+	import UpdatesPanel from '#lib/components/UpdatesPanel.svelte';
+	import { updateHint } from '#lib/sysupdate.svelte.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { m } from '#lib/i18n.ts';
@@ -16,12 +19,15 @@
 	const canLogin = $derived(session.can('settings:manage'));
 	const canAssistant = $derived(session.canAny(['assistant:manage', 'settings:manage']));
 	const canRegistries = $derived(session.can('registry:manage'));
+	const canUpdates = $derived(session.can('system:update'));
 	const tabs: TabItem[] = $derived([
 		...(canManage ? [{ id: 'users', label: m.settings_tab_users() }] : []),
 		...(canLogin ? [{ id: 'login', label: m.idp_settings_tab() }] : []),
 		{ id: 'account', label: m.settings_tab_account() },
 		...(canAssistant ? [{ id: 'assistant', label: m.ai_settings_tab() }] : []),
-		...(canRegistries ? [{ id: 'registries', label: m.scan2_registry_tab() }] : [])
+		...(canRegistries ? [{ id: 'registries', label: m.scan2_registry_tab() }] : []),
+		...(canLogin ? [{ id: 'tls', label: m.tls_tab() }] : []),
+		...(canUpdates ? [{ id: 'updates', label: m.upd_tab(), dot: updateHint.available }] : [])
 	]);
 
 	function allowed(t: string | null): boolean {
@@ -30,7 +36,9 @@
 			(t === 'users' && session.can('user:manage')) ||
 			(t === 'login' && session.can('settings:manage')) ||
 			(t === 'assistant' && session.canAny(['assistant:manage', 'settings:manage'])) ||
-			(t === 'registries' && session.can('registry:manage'))
+			(t === 'registries' && session.can('registry:manage')) ||
+			(t === 'tls' && session.can('settings:manage')) ||
+			(t === 'updates' && session.can('system:update'))
 		);
 	}
 
@@ -45,13 +53,17 @@
 			label:
 				tab === 'users'
 					? m.settings_tab_users()
-					: tab === 'registries'
-						? m.scan2_registry_tab()
-						: tab === 'assistant'
-							? m.ai_settings_tab()
-							: tab === 'login'
-								? m.idp_settings_tab()
-								: m.settings_tab_account()
+					: tab === 'tls'
+						? m.tls_tab()
+						: tab === 'updates'
+							? m.upd_tab()
+							: tab === 'registries'
+								? m.scan2_registry_tab()
+								: tab === 'assistant'
+									? m.ai_settings_tab()
+									: tab === 'login'
+										? m.idp_settings_tab()
+										: m.settings_tab_account()
 		}
 	]);
 
@@ -95,6 +107,16 @@
 		{@const ids = tabIds('settings', 'registries')}
 		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab}>
 			<RegistryCredentialsPanel />
+		</div>
+	{:else if tab === 'tls' && canLogin}
+		{@const ids = tabIds('settings', 'tls')}
+		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab}>
+			<ServerTlsPanel />
+		</div>
+	{:else if tab === 'updates' && canUpdates}
+		{@const ids = tabIds('settings', 'updates')}
+		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab}>
+			<UpdatesPanel />
 		</div>
 	{:else if tab === 'login' && canLogin}
 		{@const ids = tabIds('settings', 'login')}

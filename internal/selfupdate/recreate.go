@@ -2,12 +2,15 @@ package selfupdate
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"maps"
+	"os"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -215,11 +218,20 @@ func WaitHealthy(ctx context.Context, dc client.APIClient, id string, timeout, s
 }
 
 func tailLogs(ctx context.Context, dc client.APIClient, id string) string {
+	lines := tailLines(ctx, dc, id)
+	if len(lines) == 0 {
+		return ""
+	}
+	return ": " + strings.Join(lines, " | ")
+}
+
+// tailLines returns the last log lines of a container.
+func tailLines(ctx context.Context, dc client.APIClient, id string) []string {
 	lctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 	rc, err := dc.ContainerLogs(lctx, id, client.ContainerLogsOptions{ShowStdout: true, ShowStderr: true, Tail: "5"})
 	if err != nil {
-		return ""
+		return nil
 	}
 	defer func() { _ = rc.Close() }()
 	b, _ := io.ReadAll(io.LimitReader(rc, 4096))
@@ -233,10 +245,7 @@ func tailLogs(ctx context.Context, dc client.APIClient, id string) string {
 		lines = append(lines, strings.TrimSpace(string(b[8:8+n])))
 		b = b[8+n:]
 	}
-	if len(lines) == 0 {
-		return ""
-	}
-	return ": " + strings.Join(lines, " | ")
+	return lines
 }
 
 func short(id string) string {
@@ -339,19 +348,54 @@ func HelperResult(ctx context.Context, dc client.APIClient, runID string) (exit 
 	if err != nil || res.Container.State == nil || res.Container.State.Running {
 		return 0, "", false
 	}
-	return res.Container.State.ExitCode, strings.TrimPrefix(tailLogs(ctx, dc, id), ": "), true
+	return res.Container.State.ExitCode, helperError(tailLines(ctx, dc, id)), true
 }
 
-// RemoveHelpers removes finished helper containers.
-func RemoveHelpers(ctx context.Context, dc client.APIClient) {
+// helperError picks the error of the helper's last JSON log line that has
+// one; other output is returned as is.
+func helperError(lines []string) string {
+	for i := len(lines) - 1; i >= 0; i-- {
+		var line struct {
+			Error string `json:"error"`
+		}
+		if json.Unmarshal([]byte(lines[i]), &line) == nil && line.Error != "" {
+			return line.Error
+		}
+	}
+	return strings.Join(lines, " | ")
+}
+
+// RemoveHelpers removes finished helper containers. It returns how many
+// are still running.
+func RemoveHelpers(ctx context.Context, dc client.APIClient) int {
 	list, err := dc.ContainerList(ctx, client.ContainerListOptions{All: true,
 		Filters: make(client.Filters).Add("label", LabelPurpose+"="+PurposeUpdate)})
 	if err != nil {
-		return
+		return 0
 	}
+	running := 0
 	for _, c := range list.Items {
-		if c.State != container.StateRunning {
-			_, _ = dc.ContainerRemove(ctx, c.ID, client.ContainerRemoveOptions{Force: true})
+		if c.State == container.StateRunning {
+			running++
+			continue
 		}
+		_, _ = dc.ContainerRemove(ctx, c.ID, client.ContainerRemoveOptions{Force: true})
 	}
+	return running
+}
+
+var mountIDRE = regexp.MustCompile(`/containers/([0-9a-f]{64})/(hostname|hosts|resolv\.conf)`)
+
+// OwnContainerID returns the ID of the Docker container this process runs
+// in, read from the bind mounts Docker adds (/etc/hostname and friends), or
+// "" outside containers.
+func OwnContainerID() string {
+	b, err := os.ReadFile("/proc/self/mountinfo")
+	if err != nil {
+		return ""
+	}
+	if m := mountIDRE.FindSubmatch(b); m != nil {
+		return string(m[1])
+	}
+	return ""
 }

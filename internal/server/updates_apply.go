@@ -237,8 +237,20 @@ func (h *handlers) reconcileUpdateRuns(ctx context.Context) {
 			h.setRun(ctx, &r, store.UpdateFailed, r.Step, "Unterbrochen durch Neustart des Servers")
 		}
 	}
-	if dc != nil {
-		selfupdate.RemoveHelpers(ctx, dc)
+	if dc == nil {
+		return
+	}
+	// The helper of an update that just finished still waits for this
+	// container to become healthy; remove it once it is done.
+	for range 60 {
+		if selfupdate.RemoveHelpers(ctx, dc) == 0 {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(5 * time.Second):
+		}
 	}
 }
 

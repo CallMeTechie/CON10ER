@@ -199,7 +199,14 @@ func ChangelogSection(doc, version string, maxItems int) []string {
 	)
 	flush := func() {
 		if current != nil {
-			out = append(out, prefix+cleanMarkdown(current.String()))
+			text := current.String()
+			// A bullet with its own bold title ("**Backups (M12):** …") needs
+			// no section prefix.
+			p := prefix
+			if strings.HasPrefix(text, "**") {
+				p = ""
+			}
+			out = append(out, p+cleanMarkdown(text))
 			current = nil
 		}
 	}
@@ -264,8 +271,12 @@ func cleanMarkdown(s string) string {
 		s = s[:j] + s[j+1:i] + s[i+k+1:]
 	}
 	s = strings.Join(strings.Fields(s), " ")
-	if len([]rune(s)) > 220 {
-		s = string([]rune(s)[:219]) + "…"
+	if r := []rune(s); len(r) > 140 {
+		cut := string(r[:140])
+		if i := strings.LastIndexAny(cut, " ,;"); i > 80 {
+			cut = cut[:i]
+		}
+		s = strings.TrimRight(cut, " ,;") + " …"
 	}
 	return s
 }

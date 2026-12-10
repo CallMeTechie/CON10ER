@@ -87,6 +87,7 @@ type updateVerification struct {
 	CheckedAt time.Time `json:"checkedAt"`
 	Version   string    `json:"version"`
 	Digest    string    `json:"digest,omitempty"`
+	Skipped   bool      `json:"skipped,omitempty"`
 }
 
 // updateState holds the self-update machinery.
@@ -298,8 +299,13 @@ func (h *handlers) runUpdateCheck(ctx context.Context) error {
 
 // verifyRelease checks the signature of what an update would install: the
 // image for container installs, SHA256SUMS (and later the binary) else.
-func (h *handlers) verifyRelease(ctx context.Context, rel selfupdate.Release) updateVerification {
-	v := updateVerification{CheckedAt: time.Now().UTC(), Version: rel.Version()}
+func (h *handlers) verifyRelease(ctx context.Context, rel selfupdate.Release) (v updateVerification) {
+	v = updateVerification{CheckedAt: time.Now().UTC(), Version: rel.Version(), Skipped: selfupdate.Skipped(h.upd.verifier)}
+	defer func() {
+		if v.Skipped && v.Verified {
+			v.Message = "Signaturprüfung abgeschaltet (Test-Build)"
+		}
+	}()
 	self := h.detectInstall(ctx)
 	if self.kind == "container" {
 		ref := h.selfImageRepo(ctx) + ":" + rel.Version()
@@ -372,6 +378,9 @@ func (h *handlers) updateStatus(ctx context.Context) (api.UpdateStatus, error) {
 	if v := c.Verification; v != nil && out.Latest != nil && v.Version == out.Latest.Version {
 		out.Verification = &api.UpdateVerification{Verified: v.Verified, Identity: selfupdate.Identity(v.Version), Issuer: selfupdate.Issuer,
 			Artifact: v.Artifact, Message: v.Message, CheckedAt: v.CheckedAt}
+		if v.Skipped {
+			out.Verification.Skipped = ptr(true)
+		}
 	}
 	target := ""
 	if out.Latest != nil {
@@ -488,11 +497,12 @@ func updateHistory(runs []store.UpdateRun, limit int) []api.UpdateHistoryEntry {
 		if r.Kind == store.UpdateKindAgent && r.BatchID != "" {
 			if i, ok := batches[r.BatchID]; ok {
 				e := &out[i]
-				if r.Status == store.UpdateSucceeded {
+				switch {
+				case r.Status == store.UpdateSucceeded && e.Status != api.UpdateHistoryEntryStatusSucceeded:
+					// Hosts counts the successful updates once one succeeded.
+					e.Status, e.Hosts = api.UpdateHistoryEntryStatusSucceeded, 1
+				case r.Status == store.UpdateSucceeded || e.Status != api.UpdateHistoryEntryStatusSucceeded:
 					e.Hosts++
-					if e.Status != api.UpdateHistoryEntryStatusSucceeded {
-						e.Status = api.UpdateHistoryEntryStatusSucceeded
-					}
 				}
 				if r.FromVersion != "" && selfupdate.Newer(e.FromVersion, r.FromVersion) {
 					e.FromVersion = r.FromVersion
@@ -508,7 +518,7 @@ func updateHistory(runs []store.UpdateRun, limit int) []api.UpdateHistoryEntry {
 		if r.Message != "" {
 			e.Message = ptr(r.Message)
 		}
-		if r.Kind == store.UpdateKindAgent && r.Status == store.UpdateSucceeded {
+		if r.Kind == store.UpdateKindAgent {
 			e.Hosts = 1
 		}
 		if r.Kind == store.UpdateKindAgent && r.BatchID != "" {

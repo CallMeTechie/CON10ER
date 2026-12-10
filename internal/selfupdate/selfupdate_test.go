@@ -69,6 +69,7 @@ const changelog = `# Changelog
 
 ### Sicherheit
 
+- **Assistent:** Wartungsfenster über Mitternacht
 - Go 1.26.1, [golang.org/x/net](https://pkg.go.dev/golang.org/x/net) 0.33
 
 ## [0.2.0] – 2026-12-01
@@ -128,6 +129,7 @@ func TestGitHubReleasesAndChangelog(t *testing.T) {
 	want := []string{
 		"Behoben: SFTP-Ziele mit Port ≠ 22 im known_hosts-Abgleich",
 		"Behoben: Kubernetes-Logs brechen nach 10 min ab, jetzt nicht mehr",
+		"Assistent: Wartungsfenster über Mitternacht",
 		"Sicherheit: Go 1.26.1, golang.org/x/net 0.33",
 	}
 	if strings.Join(notes, "\n") != strings.Join(want, "\n") {
@@ -426,5 +428,16 @@ func TestNewContainerConfig(t *testing.T) {
 	got.Config.Labels["x"] = "y"
 	if _, ok := old.Config.Labels["x"]; ok {
 		t.Fatal("labels shared")
+	}
+}
+
+func TestHelperError(t *testing.T) {
+	logs := []string{`{"level":"INFO","msg":"stopping"}`, `{"level":"WARN","error":"first | with bar"}`,
+		`{"level":"ERROR","msg":"update failed","error":"neuer Container läuft nicht: a | b (zurückgerollt)"}`}
+	if got := helperError(logs); got != "neuer Container läuft nicht: a | b (zurückgerollt)" {
+		t.Fatalf("got %q", got)
+	}
+	if got := helperError([]string{"plain text"}); got != "plain text" {
+		t.Fatalf("got %q", got)
 	}
 }

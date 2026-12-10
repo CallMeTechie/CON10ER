@@ -9767,6 +9767,9 @@ components:
         checkedAt:
           type: string
           format: date-time
+        skipped:
+          type: boolean
+          description: Test build with the signature check switched off (never in release builds)
     UpdateRun:
       type: object
       required: [id, kind, batchId, environmentId, fromVersion, toVersion, status, step, steps, message, actor, startedAt]

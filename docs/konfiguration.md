@@ -19,7 +19,7 @@ Formate:
 
 | Variable | Standard | Bedeutung |
 |---|---|---|
-| `CON10ER_LISTEN` | `:8080` | Adresse des HTTP-Servers. CON10ER spricht selbst nur HTTP; TLS übernimmt ein Reverse-Proxy (siehe [Reverse-Proxy](reverse-proxy.md)). |
+| `CON10ER_LISTEN` | `:8080` | Adresse des HTTP-Servers. Er läuft immer (Healthcheck, Agenten, Reverse-Proxy); TLS übernimmt ein Reverse-Proxy (siehe [Reverse-Proxy](reverse-proxy.md)) oder CON10ER selbst (siehe [HTTPS im Server](#https-im-server)). |
 | `CON10ER_DATA_DIR` | `./data` (Image: `/data`) | Datenverzeichnis: SQLite-Datenbank, `secret.key`, interne CA (`pki/`), Terminal-Aufzeichnungen (`recordings/`), Arbeits- und Upload-Verzeichnisse. |
 | `CON10ER_DB_DRIVER` | `sqlite` | `sqlite` oder `postgres`. |
 | `CON10ER_DB_DSN` | `<DATA_DIR>/con10er.db` | Verbindung zur Datenbank. Bei SQLite ein Dateipfad (oder `file:…?…`), bei PostgreSQL Pflicht, z. B. `postgres://con10er:geheim@db:5432/con10er?sslmode=verify-full`. Der DSN wird nie geloggt. |
@@ -36,6 +36,58 @@ Formate:
 | `CON10ER_COOKIE_SECURE` | `auto` | `auto`: Secure-Flag der Cookies, wenn die Anfrage über HTTPS kam (direkt oder laut vertrauenswürdigem Proxy); `true`: immer; `false`: nie. Hinter einem TLS-Proxy `true` setzen. |
 | `CON10ER_SESSION_IDLE` | `12h` | Sitzung endet nach dieser Zeit ohne Aktivität. |
 | `CON10ER_SESSION_MAX_AGE` | `168h` | Sitzung endet spätestens nach dieser Zeit. |
+
+### HTTPS im Server
+
+Ohne diese Variablen ist HTTPS aus und wird in der Oberfläche unter **Einstellungen → Server & TLS** eingerichtet (in der
+Datenbank gespeichert, Recht `settings:manage`). Ist `CON10ER_TLS_MODE` gesetzt, gelten nur die Variablen; die
+Oberfläche zeigt sie dann schreibgeschützt an.
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `CON10ER_TLS_MODE` | – | `off`, `custom` (eigenes Zertifikat aus Dateien) oder `acme` (Let’s Encrypt oder eine andere ACME-CA, HTTP-01). |
+| `CON10ER_TLS_PORT` | `8443` | HTTPS-Port. Die Adresse (Host) kommt aus `CON10ER_LISTEN`. |
+| `CON10ER_TLS_HTTP_PORT` | `80` | Port für die Weiterleitung auf HTTPS und die ACME-Challenge (`0` = keiner). Ist er gleich dem Port von `CON10ER_LISTEN`, übernimmt dieser Listener beides. HTTP-01 prüft die CA immer auf Port 80 von außen; ein anderer Port braucht eine Port-Weiterleitung 80 → Port. |
+| `CON10ER_TLS_REDIRECT` | `true` | Klartext-Anfragen mit `308` auf HTTPS umleiten. Ausgenommen: `/healthz`, `/readyz`, `/agent/*` (Agenten-Tunnel), `/.well-known/acme-challenge/*` und Anfragen, die ein Proxy schon mit `X-Forwarded-Proto: https` weiterreicht. |
+| `CON10ER_TLS_HSTS` | `false` | `Strict-Transport-Security: max-age=31536000` senden. Erst einschalten, wenn HTTPS dauerhaft funktioniert. |
+| `CON10ER_TLS_CERT_FILE` | – | Modus `custom`: Zertifikatskette (PEM, Server-Zertifikat zuerst). Änderungen an den Dateien werden ohne Neustart übernommen (Prüfung alle 10 s). |
+| `CON10ER_TLS_KEY_FILE` | – | Modus `custom`: privater Schlüssel (PEM). |
+| `CON10ER_TLS_ACME_DOMAINS` | – | Modus `acme`: Domains (Liste), müssen per DNS auf den Server zeigen. Keine Wildcards (HTTP-01). |
+| `CON10ER_TLS_ACME_EMAIL` | – | Kontakt für das ACME-Konto (Ablaufhinweise der CA). |
+| `CON10ER_TLS_ACME_DIRECTORY` | `production` | `production` (Let’s Encrypt), `staging` (Let’s Encrypt Staging) oder die `https://`-URL eines anderen ACME-Verzeichnisses. |
+| `CON10ER_TLS_ACME_CA_FILE` | – | Zusätzliche Wurzelzertifikate (PEM) für die Verbindung zum ACME-Server, z. B. eine eigene CA (step-ca) oder Pebble beim Testen. Gilt auch für Einstellungen aus der Oberfläche. |
+
+Verhalten:
+
+- TLS 1.2 oder neuer, für TLS 1.2 nur ECDHE mit AES-GCM oder ChaCha20-Poly1305; HTTP/2 wird angeboten.
+- ACME: Konto-Schlüssel und Zertifikat liegen verschlüsselt (mit `CON10ER_SECRET_KEY`) in der Datenbank. Das Zertifikat
+  (ECDSA P-256) wird 30 Tage vor Ablauf erneuert, die Prüfung läuft alle 12 Stunden; „Jetzt erneuern“ holt sofort ein
+  neues. Fehlschläge erscheinen im Verlauf der Seite.
+- Ein hochgeladenes Zertifikat (Oberfläche) wird mit dem Schlüssel verschlüsselt gespeichert.
+- Änderungen in der Oberfläche starten nur den HTTPS- und den Weiterleitungs-Listener neu, im laufenden Prozess. Der
+  Listener von `CON10ER_LISTEN` bleibt, offene Sitzungen bleiben gültig. Lässt sich ein Port nicht öffnen, bleiben die
+  bisherigen Listener aktiv und die Änderung wird abgelehnt.
+- Der Agenten-Tunnel ist davon unabhängig: Agenten sprechen immer gegenseitig geprüftes TLS mit der internen CA und
+  funktionieren über `http://`- wie über `https://`-Adressen. Ein vorhandener Reverse-Proxy auf `CON10ER_LISTEN`
+  funktioniert weiter (Modus `off` ist der Standard).
+- Im Container darf der Server als Nicht-root Ports unter 1024 öffnen (Docker erlaubt das seit 20.10); die Ports im
+  Compose-File veröffentlichen, z. B. `"80:80"` und `"443:8443"`.
+
+### Selbst-Update
+
+Die Update-Prüfung liest die Releases von `CallMeTechie/CON10ER` auf GitHub (Kanal, Zeitpunkt und Benachrichtigung unter
+**Einstellungen → Updates**, Recht `system:update`). Vor jeder Installation wird die keylose cosign-Signatur des
+Release-Workflows geprüft (Identität `https://github.com/CallMeTechie/CON10ER/.github/workflows/release.yml@refs/tags/v<Version>`,
+Aussteller `https://token.actions.githubusercontent.com`, Vertrauensanker der öffentlichen Sigstore-Instanz per TUF, im
+Cache `<DATA_DIR>/sigstore`); ohne gültige Signatur wird nichts installiert. Container-Installationen prüfen die
+Signatur des Images (Sigstore-Bundle als OCI-Referrer), Binary-Installationen `SHA256SUMS` und das Binary. Ablauf und Grenzen: [Selbst-Update](selbst-update.md).
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `CON10ER_UPDATE_CHECK` | `true` | Update-Prüfung bei GitHub erlauben. `false`: keine Verbindung zu GitHub, keine Updates aus der Oberfläche. |
+
+Erreichbar sein müssen dafür `api.github.com`, `raw.githubusercontent.com`, `github.com` (Binaries), `ghcr.io`
+(Images) und `tuf-repo-cdn.sigstore.dev` (Sigstore-Vertrauensanker).
 
 ### Docker, Agenten und Stacks
 
@@ -116,6 +168,7 @@ Anbieter-URL, Modell und API-Schlüssel werden in der Oberfläche unter Einstell
 |---|---|
 | `con10er-server -version` | Version, Commit, Build-Datum und Go-Version ausgeben. |
 | `con10er-server -healthcheck` | `/healthz` des laufenden Servers (Adresse aus `CON10ER_LISTEN`, Wildcard-Adressen über Loopback) prüfen; Exit-Code 0 = gesund. Wird vom `HEALTHCHECK` des Images genutzt. |
+| `con10er-server update-helper …` | Intern: läuft im kurzlebigen Hilfscontainer eines Selbst-Updates und ersetzt den Container (siehe [Selbst-Update](selbst-update.md)). Gibt es ebenso beim Agenten. |
 
 ## Agent (`con10er-agent`)
 
@@ -142,7 +195,14 @@ Ungültige Bool-Werte beim Agenten gelten als `false`.
 
 Diese Variablen wertet nur die Testsuite aus (`go test`), nie der Server oder Agent:
 `CON10ER_TEST_POSTGRES_DSN` (PostgreSQL-Tests), `CON10ER_TEST_DOCKER`, `CON10ER_TEST_DOCKER_IMAGE`,
-`CON10ER_TEST_RESTIC_IMAGE`, `CON10ER_TEST_SCAN`, `CON10ER_TEST_SCAN_IMAGE`.
+`CON10ER_TEST_RESTIC_IMAGE`, `CON10ER_TEST_SCAN`, `CON10ER_TEST_SCAN_IMAGE`, `CON10ER_TEST_PEBBLE_*`
+(ACME gegen Pebble, gesetzt von `scripts/test-acme-pebble.sh`), `CON10ER_TEST_REAL_SIGSTORE` (Prüfung eines echten
+Sigstore-Bundles von ghcr.io).
+
+`CON10ER_UPDATE_INSECURE_SKIP_VERIFY` und `CON10ER_UPDATE_API_URL` wirken nur in Test-Builds mit dem Build-Tag
+`con10er_insecure_update` (Ende-zu-Ende-Test `scripts/e2e-selfupdate.sh` mit lokal gebauten, unsignierten Images). In
+regulären Builds bricht der Server mit diesen Variablen den Start ab; die Signaturprüfung lässt sich dort nicht
+abschalten.
 
 ## Feste Grenzen
 

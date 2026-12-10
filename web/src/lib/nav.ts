@@ -22,6 +22,7 @@ import { m } from '#lib/i18n.ts';
 import { canAnywhere } from '#lib/git.ts';
 import { session, type Permission } from '#lib/session.svelte.ts';
 import { shellData } from '#lib/shell.svelte.ts';
+import { updateHint } from '#lib/sysupdate.svelte.ts';
 
 export interface NavItem {
 	label: () => string;
@@ -43,6 +44,10 @@ export interface NavItem {
 	envPermission?: Permission;
 	/** Hidden unless this returns true (checked in addition to the fields above). */
 	visible?: () => boolean;
+	/** Small orange dot after the label, e.g. an available update. */
+	dot?: () => boolean;
+	/** Accessible text of the dot. */
+	dotLabel?: () => string;
 }
 
 export const primaryNav: NavItem[] = [
@@ -102,7 +107,13 @@ export const secondaryNav: NavItem[] = [
 		icon: Users,
 		anyPermission: ['role:manage', 'user:manage', 'token:manage']
 	},
-	{ label: m.nav_settings, href: '/settings', icon: Settings }
+	{
+		label: m.nav_settings,
+		href: '/settings',
+		icon: Settings,
+		dot: () => updateHint.available,
+		dotLabel: m.upd_available_label
+	}
 ];
 
 /** Navigation entries the user may see. */

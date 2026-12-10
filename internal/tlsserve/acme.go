@@ -295,9 +295,6 @@ func (m *Manager) ensureCert(ctx context.Context, force bool) error {
 	if old != nil {
 		kind, msg = store.TLSEventRenewed, "Zertifikat erneuert"
 	}
-	if leaf := leafOf(c); leaf != nil {
-		msg += " (gültig bis " + leaf.NotAfter.Format("02.01.2006") + ")"
-	}
 	m.event(ctx, kind, msg)
 	m.o.Log.Info("ACME certificate obtained", "domains", iss.s.ACMEDomains)
 	return nil

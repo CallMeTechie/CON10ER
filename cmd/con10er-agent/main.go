@@ -88,6 +88,7 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	go agent.CleanupUpdateHelpers(ctx, cfg.DockerHost)
 	log.Info("con10er-agent starting", "version", version.Version, "server", cfg.ServerURL,
 		"host_shell", cfg.HostShell, "deny_privileged", cfg.DenyPrivileged)
 	return a.Run(ctx)

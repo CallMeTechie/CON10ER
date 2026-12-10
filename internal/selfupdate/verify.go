@@ -123,6 +123,12 @@ type insecureVerifier struct{}
 
 func (insecureVerifier) VerifyDigest(context.Context, []byte, string, string, bool) error { return nil }
 
+// Skipped reports whether v does not check signatures (test builds).
+func Skipped(v Verifier) bool {
+	_, ok := v.(insecureVerifier)
+	return ok
+}
+
 // InsecureVerifier returns a verifier that skips the signature check, or an
 // error in production builds, where it cannot be enabled.
 func InsecureVerifier() (Verifier, error) {
