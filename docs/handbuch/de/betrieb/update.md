@@ -1,9 +1,11 @@
 ---
 title: Update
-summary: CON10ER sicher aktualisieren – mit Sicherung vorher, automatischen Migrationen und Agenten in derselben Version.
+summary: CON10ER sicher aktualisieren – aus der Oberfläche mit geprüfter Signatur und Zurückrollen, oder von Hand; mit Sicherung vorher und Agenten in derselben Version.
 order: 50
 related: [backups/con10er-datenbank, betrieb/sicherung, hosts/agent]
-keywords: [update, upgrade, aktualisieren, migration, neue version, downgrade, agent aktualisieren, backup vor update]
+keywords: [update, upgrade, aktualisieren, selbst-update, signatur, cosign, migration, neue version, downgrade, agent aktualisieren, backup vor update, zurückrollen]
+open_in: /settings?tab=updates
+open_in_label: Updates
 updated: 0.2.0
 questions: Wie aktualisiere ich CON10ER? | Kann ich auf die alte Version zurück?
 ---
@@ -17,7 +19,20 @@ Vor jedem Server-Update kann CON10ER automatisch ein Backup der eigenen Datenban
 > [!ACHTUNG]
 > Es gibt kein Downgrade. Zurück geht es nur mit der Sicherung vom Stand **vor** dem Update.
 
+## Aus der Oberfläche {#oberflaeche}
+
+Unter **Einstellungen › Updates** (Recht `system:update`) zeigt CON10ER die installierte und die neueste Version mit den Neuerungen aus dem Changelog. [In CON10ER öffnen: Updates](app:/settings?tab=updates)
+
+- **Jetzt prüfen** fragt sofort bei GitHub nach; sonst prüft CON10ER täglich. Den **Kanal** (Stabil oder Vorabversionen) und **Bei neuer Version benachrichtigen** stellst du darunter ein.
+- Vor jeder Installation prüft CON10ER die **Signatur** des Releases (cosign). Ohne gültige Signatur bleibt **Jetzt aktualisieren** gesperrt.
+- **Jetzt aktualisieren** legt auf Wunsch vorher ein Backup der Datenbank an, lädt die neue Version und startet neu. Im Container ersetzt ein kurzlebiger Hilfscontainer den Server mit gleicher Konfiguration; startet die neue Version nicht sauber, **rollt er zurück**. Als Binary oder systemd-Dienst wird die Datei atomar ersetzt.
+- Die Seite lädt sich nach dem Neustart selbst neu; jeder Lauf steht im Verlauf und im Audit-Log.
+
+Der KI-Assistent kann ein Update ebenfalls vorschlagen. Es ist ein Plan mit hohem Risiko und läuft erst, wenn Menschen ihn freigeben.
+
 ## Update mit Docker Compose {#compose}
+
+Ohne Docker-Socket im Server-Container oder wenn du lieber selbst aktualisierst:
 
 1. Lies im Changelog, was sich ändert.
 2. Sichere Datenbank und Datenvolume.
@@ -30,11 +45,11 @@ docker compose pull
 docker compose up -d
 ```
 
-Die Datenbank wird beim Start automatisch migriert. Im Log siehst du `applied migration` und `database ready`.
+Die Datenbank wird beim Start automatisch migriert. Im Log siehst du `applied migration` und `database ready`. Damit ein späteres `docker compose up` nach einem Update aus der Oberfläche nicht die alte Version startet, passe auch dann `CON10ER_VERSION` an.
 
 ## Agenten nachziehen {#agenten}
 
-Server und Agenten sollten dieselbe Version haben. Auf jedem Host startest du den Agenten mit dem neuen Image neu. Volume und Einstellungen bleiben, ein neues Token ist nicht nötig.
+Server und Agenten sollten dieselbe Version haben. Unter **Einstellungen › Updates** aktualisierst du einzelne Agenten oder mit **Alle Agenten aktualisieren** alle auf die Version des Servers; die Signatur wird auch hier geprüft. Offline-Agenten folgen, sobald sie sich verbinden. Ältere Agenten (vor 0.2.0) und Agenten ohne Container startest du auf dem Host von Hand mit dem neuen Image neu. Volume und Einstellungen bleiben, ein neues Token ist nicht nötig.
 
 ## Wenn etwas schiefgeht {#probleme}
 

@@ -21,7 +21,7 @@ You find the settings under **Settings › AI assistant**. They are split into f
 
 ## Tools {#werkzeuge}
 
-The list shows every tool with description, level and the permission it needs. A tool is only available to the assistant if its account has that permission. An overview is in [What external assistants can do](hb:mcp/werkzeuge).
+The list shows every tool with description, level and the permission it needs. A tool is only available to the assistant if its account has that permission. There are tools for almost every function of CON10ER; what is missing on purpose is listed under [What external assistants can do](hb:mcp/werkzeuge#fehlt).
 
 ## Kill switch {#not-aus}
 

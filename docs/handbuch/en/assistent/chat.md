@@ -32,4 +32,4 @@ Above the answer you see which tools the assistant read. A click shows the outpu
 
 ## Your permissions {#rechte}
 
-In the chat the assistant acts with **your** permissions, but never with more than the Assistant role allows. Whoever has `assistant:use` (Operator and Administrator) may use the chat. Conversations without activity are deleted after `CON10ER_ASSISTANT_RETENTION_DAYS`.
+In the chat the assistant acts with **your** permissions, but never with more than the Assistant role allows. By default the Assistant role doesn't manage backups, jobs or Git; if backup targets, schedules or Git sources should work through the chat too, an administrator extends the role under **Access › Roles**. Whoever has `assistant:use` (Operator and Administrator) may use the chat. Conversations without activity are deleted after `CON10ER_ASSISTANT_RETENTION_DAYS`.

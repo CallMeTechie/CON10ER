@@ -21,7 +21,7 @@ Die Einstellungen findest du unter **Einstellungen › KI-Assistent**. Sie sind 
 
 ## Werkzeuge {#werkzeuge}
 
-Die Liste zeigt jedes Werkzeug mit Beschreibung, Stufe und dem Recht, das es braucht. Ein Werkzeug steht dem Assistenten nur zur Verfügung, wenn sein Konto dieses Recht hat. Eine Übersicht steht unter [Was externe Assistenten können](hb:mcp/werkzeuge).
+Die Liste zeigt jedes Werkzeug mit Beschreibung, Stufe und dem Recht, das es braucht. Ein Werkzeug steht dem Assistenten nur zur Verfügung, wenn sein Konto dieses Recht hat. Es gibt Werkzeuge für fast jede Funktion von CON10ER; was bewusst fehlt, steht unter [Was externe Assistenten können](hb:mcp/werkzeuge#fehlt).
 
 ## Not-Aus {#not-aus}
 

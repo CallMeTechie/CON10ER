@@ -405,11 +405,20 @@ type changeTarget struct {
 // backupTargetOf returns what a step changes on disk, if anything.
 func (h *handlers) backupTargetOf(ctx context.Context, s planStep) (changeTarget, bool) {
 	switch s.Tool {
-	case "stack_update_draft", "stack_deploy", "stack_redeploy":
+	case "volume_remove":
+		var a struct {
+			EnvID      string `json:"envId"`
+			VolumeName string `json:"volumeName"`
+		}
+		if json.Unmarshal(s.Arguments, &a) != nil || !backup.ValidVolumeName(a.VolumeName) {
+			return changeTarget{}, false
+		}
+		return changeTarget{key: "volumes:" + a.VolumeName, args: assistantBackupArgs{EnvironmentID: a.EnvID, Volumes: []string{a.VolumeName}}}, true
+	case "stack_update_draft", "stack_deploy", "stack_redeploy", "stack_delete", "stack_action", "stack_git_apply":
 		var a struct {
 			StackID string `json:"stackId"`
 		}
-		if json.Unmarshal(s.Arguments, &a) != nil || a.StackID == "" {
+		if json.Unmarshal(s.Arguments, &a) != nil || a.StackID == "" || strings.HasPrefix(a.StackID, "$") {
 			return changeTarget{}, false
 		}
 		return changeTarget{key: "stack:" + a.StackID, args: assistantBackupArgs{EnvironmentID: s.EnvironmentID, StackID: a.StackID}}, true

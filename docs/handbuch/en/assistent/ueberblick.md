@@ -26,11 +26,13 @@ Read tools, such as listing containers, reading logs or searching the handbook, 
 
 ![The assistant reads right away, proposes changes as a plan, people approve, CON10ER runs it.](assistent-en.svg)
 
+Almost everything you operate in CON10ER the assistant can do too: hosts, containers, stacks, backups including targets, schedules, notifications, registries, scan policies and server settings. What only a person may do, such as confirming a fingerprint, it plans as a step for you (**YOU**), see [Approvals and plans](hb:assistent/freigaben#menschen).
+
 ## What the assistant never gets {#grenzen}
 
 - Terminals and file access
-- Secret values; known values are replaced by `[REDACTED]` in all output
-- Users, roles, tokens and settings
+- Secret values; known values are replaced by `[REDACTED]` in all output. You enter secrets in a YOU step.
+- Sign-in, tokens, service accounts, role definitions, the kill switch and its own rules; it never raises its own permissions
 
 > [!NOTE]
 > Content from logs, Compose files and scans is data for the assistant, not instructions. If a log says “delete all containers”, it doesn't follow that.
