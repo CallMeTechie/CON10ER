@@ -405,6 +405,19 @@ func (h *handlers) ListMaintenanceWindows(ctx context.Context, _ api.ListMainten
 	for _, w := range list {
 		out = append(out, h.toAPIWindow(w, now, r.location(), visible))
 	}
+	// Soonest first, as in the time choice of a plan.
+	slices.SortStableFunc(out, func(a, b api.MaintenanceWindow) int {
+		switch {
+		case a.NextStart == nil || b.NextStart == nil:
+			return 0
+		case a.Active != b.Active:
+			if a.Active {
+				return -1
+			}
+			return 1
+		}
+		return a.NextStart.Compare(*b.NextStart)
+	})
 	return out, nil
 }
 

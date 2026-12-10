@@ -11,6 +11,7 @@
 		Trash2
 	} from '@lucide/svelte';
 	import { tick } from 'svelte';
+	import ActionMeter from '#lib/components/ActionMeter.svelte';
 	import AssistantPlanCard from '#lib/components/AssistantPlanCard.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
@@ -21,7 +22,13 @@
 	import {
 		approvalHref,
 		approvalSummary,
+		assistantUsage,
+		clockTime,
+		whenText,
+		windowText,
 		type ApprovalRequest,
+		type DecideOptions,
+		type MaintenanceWindow,
 		type AssistantStatus,
 		type Conversation,
 		type ConversationDetail
@@ -55,6 +62,8 @@
 	/** Plans of this conversation, by approval id. */
 	let plans = $state<Record<string, ApprovalRequest>>({});
 	let open = $state<ApprovalRequest[] | undefined>();
+	let scheduled = $state<ApprovalRequest[] | undefined>();
+	let windows = $state<MaintenanceWindow[] | undefined>();
 	let activity = $state<AuditEvent[] | undefined>();
 	let environments = $state<Environment[] | undefined>();
 	let acting = $state('');
@@ -80,15 +89,22 @@
 
 	/** Open approvals and the assistant's recent activity for the side panel. */
 	async function loadSide() {
-		const [o, act] = await Promise.all([
+		const [o, sch, win, act] = await Promise.all([
 			call(api.GET('/approvals', { params: { query: { status: 'pending', limit: 20 } } })).catch(
 				() => undefined
 			),
+			call(api.GET('/approvals', { params: { query: { status: 'scheduled', limit: 20 } } })).catch(
+				() => undefined
+			),
+			call(api.GET('/assistant/windows')).catch(() => undefined),
 			call(api.GET('/assistant/activity', { params: { query: { limit: 12 } } })).catch(
 				() => undefined
-			)
+			),
+			assistantUsage.refresh()
 		]);
 		open = o ?? open ?? [];
+		scheduled = sch ? [...sch].reverse() : (scheduled ?? []);
+		windows = win ?? windows ?? [];
 		activity = act ? act.filter(showActivity).slice(0, 6) : (activity ?? []);
 	}
 
@@ -257,13 +273,30 @@
 		}
 	}
 
-	async function decide(a: ApprovalRequest, approve: boolean) {
+	async function decide(a: ApprovalRequest, approve: boolean, opts?: DecideOptions) {
 		acting = a.id;
 		try {
-			const path = approve ? '/approvals/{approvalId}/approve' : '/approvals/{approvalId}/reject';
-			const next = await call(api.POST(path, { params: { path: { approvalId: a.id } }, body: {} }));
+			const next = approve
+				? await call(
+						api.POST('/approvals/{approvalId}/approve', {
+							params: { path: { approvalId: a.id } },
+							body: { steps: opts?.steps, schedule: opts?.schedule }
+						})
+					)
+				: await call(
+						api.POST('/approvals/{approvalId}/reject', {
+							params: { path: { approvalId: a.id } },
+							body: {}
+						})
+					);
 			plans = { ...plans, [a.id]: next };
-			toasts.success(approve ? m.approval_approved_toast() : m.approval_rejected_toast());
+			toasts.success(
+				!approve
+					? m.approval_rejected_toast()
+					: next.status === 'scheduled'
+						? m.asst2_scheduled_toast()
+						: m.approval_approved_toast()
+			);
 			void approvalSummary.refresh();
 			void loadSide();
 		} catch (err) {
@@ -387,6 +420,25 @@
 			: [])
 	]);
 	const allFine = (calls: ToolCall[]) => calls.every((c) => !c.isError);
+
+	const usage = $derived(assistantUsage.usage);
+	const canWindows = $derived(session.can('assistant:manage'));
+	/** Actions of the newest open plan of this conversation. */
+	const planNeeds = $derived.by(() => {
+		for (let i = planIds.length - 1; i >= 0; i--) {
+			const p = plans[planIds[i] ?? ''];
+			if (p?.status === 'pending') return p.actions ?? p.steps.length;
+		}
+		return undefined;
+	});
+	const activeWindows = $derived((windows ?? []).filter((w) => w.enabled));
+	/** "gilt für Produktion" – the environments the listed windows cover. */
+	const windowScope = $derived.by(() => {
+		if (!activeWindows.length) return '';
+		if (activeWindows.every((w) => w.labels.length === 0)) return m.asst2_scope_all();
+		const names = [...new Set(activeWindows.flatMap((w) => w.environments.map((e) => e.name)))];
+		return names.length ? m.asst2_scope_envs({ list: names.join(', ') }) : m.asst2_scope_none();
+	});
 </script>
 
 <svelte:head><title>{m.ai_chat_title()} · CON10ER</title></svelte:head>
@@ -429,9 +481,14 @@
 					{envShort}
 				</p>
 			</div>
-			<span role="status" data-testid="chat-state">
-				<StatusChip tone={badge.tone} label={badge.label} />
-			</span>
+			{#if badge.tone === 'error' || badge.tone === 'neutral' || !usage}
+				<span role="status" data-testid="chat-state">
+					<StatusChip tone={badge.tone} label={badge.label} />
+				</span>
+			{:else}
+				<span class="sr-only" role="status" data-testid="chat-state">{badge.label}</span>
+				<ActionMeter compact used={usage.used} limit={usage.limit} />
+			{/if}
 			<Menu label={m.ai_chat_conversations()} items={menu}>
 				{#snippet trigger()}<History class="size-4" aria-hidden="true" />{/snippet}
 			</Menu>
@@ -522,13 +579,16 @@
 								{:else}
 									{@const a = plans[seg.approvalId]}
 									{#if a}
-										<AssistantPlanCard
-											approval={a}
-											{now}
-											busy={acting === a.id}
-											ondecide={(approve) => decide(a, approve)}
-											oncancel={() => withdraw(a)}
-										/>
+										<div>
+											<AssistantPlanCard
+												approval={a}
+												{now}
+												busy={acting === a.id}
+												manageWindows={canWindows}
+												ondecide={(approve, opts) => decide(a, approve, opts)}
+												oncancel={() => withdraw(a)}
+											/>
+										</div>
 									{:else}
 										<a
 											href={approvalHref(seg.approvalId)}
@@ -597,12 +657,60 @@
 	</section>
 
 	<aside class="flex flex-col gap-4" aria-label={m.asst_side()}>
+		<section class="card flex flex-col gap-3 p-[18px]" aria-labelledby="asst-scheduled">
+			<h2 id="asst-scheduled" class="font-display text-base font-bold">
+				{m.asst2_scheduled_title()}
+			</h2>
+			{#if !scheduled}
+				<Spinner label={m.common_loading()} />
+			{:else if scheduled.length === 0}
+				<p class="text-[13px] text-ink-muted">{m.asst2_scheduled_none()}</p>
+			{:else}
+				<ul class="flex flex-col gap-2">
+					{#each scheduled.slice(0, 4) as a (a.id)}
+						{@const approvers = a.decisions
+							.filter((d) => d.decision === 'approve')
+							.map((d) => d.username)}
+						<li class="flex flex-col gap-1.5 rounded-lg border border-line-strong bg-[#f4f7fc] p-3">
+							<div class="flex justify-between gap-2">
+								<span class="text-[13px] font-semibold break-words">{a.title}</span>
+								<span class="text-xs font-semibold whitespace-nowrap text-brand-blue">
+									{a.scheduledAt
+										? whenText(a.scheduledAt, now, a.scheduleOptions?.timezone ?? usage?.timezone)
+										: m.asst2_at_now()}
+								</span>
+							</div>
+							<span class="text-xs text-ink-muted">
+								{[
+									a.steps[0]?.environmentName,
+									a.steps.length === 1
+										? m.asst_open_step_one()
+										: m.asst_open_steps({ count: a.steps.length }),
+									approvers.length ? m.asst2_approved_by({ users: approvers.join(', ') }) : ''
+								]
+									.filter(Boolean)
+									.join(' · ')}
+							</span>
+							<a
+								href={approvalHref(a.id)}
+								class="self-start text-xs font-semibold text-brand-blue hover:underline"
+							>
+								{m.asst2_move_or_cancel()}
+							</a>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
+
 		<section class="card flex flex-col gap-3 p-[18px]" aria-labelledby="asst-open">
 			<div class="flex items-baseline justify-between gap-2">
 				<h2 id="asst-open" class="font-display text-base font-bold">{m.asst_open_title()}</h2>
-				<a href="/approvals" class="text-xs font-semibold text-brand-blue hover:underline">
-					{m.asst_open_all()}
-				</a>
+				{#if open && open.length > 0}
+					<a href="/approvals" class="text-xs font-semibold text-brand-blue hover:underline">
+						{m.asst_open_all()}
+					</a>
+				{/if}
 			</div>
 			{#if !open}
 				<Spinner label={m.common_loading()} />
@@ -611,7 +719,6 @@
 			{:else}
 				<ul class="flex flex-col gap-2">
 					{#each open.slice(0, 5) as a (a.id)}
-						{@const env = a.steps[0]?.environmentName}
 						<li>
 							<a
 								href={approvalHref(a.id)}
@@ -625,9 +732,8 @@
 										a.steps.length === 1
 											? m.asst_open_step_one()
 											: m.asst_open_steps({ count: a.steps.length }),
-										env,
 										formatRelative(a.createdAt),
-										a.canDecide ? m.asst_open_yours() : m.asst_open_by({ user: a.requestedBy })
+										a.canDecide ? '' : m.asst_open_by({ user: a.requestedBy })
 									]
 										.filter(Boolean)
 										.join(' · ')}
@@ -653,18 +759,40 @@
 				</div>
 				<div class="flex justify-between gap-3">
 					<dt class="text-ink-muted">{m.asst_frame_role()}</dt>
-					<dd>{user ? m.asst_frame_role_value({ role: roleLabel(user.role) }) : '–'}</dd>
+					<dd>{user ? roleLabel(user.role) : '–'}</dd>
 				</div>
-				<div class="flex justify-between gap-3">
-					<dt class="text-ink-muted">{m.asst_frame_envs()}</dt>
-					<dd class="text-right">{envText}</dd>
-				</div>
-				<div class="flex justify-between gap-3">
-					<dt class="text-ink-muted">{m.asst_frame_state()}</dt>
-					<dd class="font-semibold {status?.enabled ? 'text-success-ink' : 'text-danger-ink'}">
-						{status ? (status.enabled ? m.ai_state_on() : m.ai_state_off()) : '–'}
-					</dd>
-				</div>
+				{#if usage}
+					<div class="flex flex-col gap-1.5">
+						<dt class="sr-only">{m.asst2_actions_today()}</dt>
+						<dd class="flex flex-col gap-1.5">
+							<ActionMeter used={usage.used} limit={usage.limit} />
+							<span class="text-xs text-ink-muted">
+								{[
+									m.asst2_resets({ time: clockTime(usage.resetsAt) }),
+									planNeeds ? m.asst2_plan_needs({ count: planNeeds }) : ''
+								]
+									.filter(Boolean)
+									.join(' · ')}
+							</span>
+						</dd>
+					</div>
+					<div class="flex justify-between gap-3">
+						<dt class="text-ink-muted">{m.asst2_backup_before()}</dt>
+						<dd
+							class="font-semibold {usage.backupBeforeChange
+								? 'text-success-ink'
+								: 'text-ink-muted'}"
+						>
+							{usage.backupBeforeChange ? m.asst2_on() : m.asst2_off()}
+						</dd>
+					</div>
+				{/if}
+				{#if status && !status.enabled}
+					<div class="flex justify-between gap-3">
+						<dt class="text-ink-muted">{m.asst_frame_state()}</dt>
+						<dd class="font-semibold text-danger-ink">{m.ai_state_off()}</dd>
+					</div>
+				{/if}
 			</dl>
 			{#if canStop && status}
 				{#if status.enabled}
@@ -687,6 +815,41 @@
 						{m.ai_killswitch_turn_on()}
 					</button>
 				{/if}
+			{/if}
+		</section>
+
+		<section class="card flex flex-col gap-2.5 p-[18px]" aria-labelledby="asst-windows">
+			<div class="flex items-baseline justify-between gap-2">
+				<h2 id="asst-windows" class="font-display text-base font-bold">
+					{m.asst2_windows_title()}
+				</h2>
+				{#if canWindows}
+					<a
+						href="/settings?tab=assistant&sub=rules"
+						class="text-xs font-semibold text-brand-blue hover:underline"
+					>
+						{m.asst2_manage_short()}
+					</a>
+				{/if}
+			</div>
+			{#if !windows}
+				<Spinner label={m.common_loading()} />
+			{:else if activeWindows.length === 0}
+				<p class="text-[13px] text-ink-muted">{m.asst2_windows_none()}</p>
+			{:else}
+				<ul class="flex flex-col gap-2.5">
+					{#each activeWindows as w (w.id)}
+						<li class="flex justify-between gap-2 text-[13px]">
+							<span class="font-semibold">{w.name}</span>
+							<span class="text-ink-muted">{windowText(w)}</span>
+						</li>
+					{/each}
+				</ul>
+				<span class="text-xs text-ink-muted">
+					{[usage ? m.asst2_timezone({ tz: usage.timezone }) : '', windowScope]
+						.filter(Boolean)
+						.join(' · ')}
+				</span>
 			{/if}
 		</section>
 

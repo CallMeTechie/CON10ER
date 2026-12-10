@@ -1,6 +1,9 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { ChevronDown, Save } from '@lucide/svelte';
 	import { untrack } from 'svelte';
+	import AssistantRulesPanel from './AssistantRulesPanel.svelte';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import CopyButton from './CopyButton.svelte';
 	import Field from './Field.svelte';
@@ -18,6 +21,7 @@
 		type AssistantStatus,
 		type AssistantTool
 	} from '#lib/approvals.svelte.ts';
+	import { breadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { formatDateTime, formatRelative, m, roleLabel } from '#lib/i18n.ts';
@@ -50,6 +54,36 @@
 	let createAccountOpen = $state(false);
 	let tokensOpen = $state(false);
 	let tokensCreate = $state(false);
+
+	type Sub = 'connection' | 'levels' | 'rules' | 'tools' | 'kill';
+	const subs: { id: Sub; label: () => string; crumb: () => string }[] = [
+		{ id: 'connection', label: m.asst2_sub_connection, crumb: m.asst2_sub_connection },
+		{ id: 'levels', label: m.asst2_sub_levels, crumb: m.asst2_sub_levels },
+		{ id: 'rules', label: m.asst2_sub_rules, crumb: m.asst2_crumb_rules },
+		{ id: 'tools', label: m.asst2_sub_tools, crumb: m.asst2_sub_tools },
+		{ id: 'kill', label: m.asst2_sub_kill, crumb: m.asst2_sub_kill }
+	];
+	const sub = $derived.by((): Sub => {
+		const v = page.url.searchParams.get('sub');
+		return subs.some((x) => x.id === v) ? (v as Sub) : 'connection';
+	});
+	function pickSub(id: Sub) {
+		const url = new URL(page.url.href);
+		url.searchParams.set('sub', id);
+		url.hash = '';
+		void goto(url, { replace: true, shallow: true });
+	}
+	// Third level of the trail: Einstellungen / KI-Assistent / <section>.
+	$effect(() => {
+		const label = subs.find((x) => x.id === sub)?.crumb() ?? '';
+		queueMicrotask(() => {
+			breadcrumbs.items = [
+				{ label: m.nav_settings(), href: '/settings' },
+				{ label: m.ai_settings_tab(), href: '/settings?tab=assistant' },
+				{ label }
+			];
+		});
+	});
 
 	const canToggle = $derived(session.can('settings:manage'));
 	const canManage = $derived(session.can('assistant:manage'));
@@ -278,179 +312,367 @@
 	<Notice kind="error" title={m.ai_settings_load_failed()}>{failure}</Notice>
 {/if}
 
-{#if !status}
+<nav class="mb-5 flex flex-wrap gap-1.5" aria-label={m.asst2_sub_nav()}>
+	{#each subs as x (x.id)}
+		<a
+			href="/settings?tab=assistant&sub={x.id}"
+			class="inline-flex h-8 items-center rounded-full border px-3 text-[13px] {sub === x.id
+				? 'border-brand-blue bg-[#eaf1fc] font-semibold text-brand-blue'
+				: 'border-line bg-card font-medium text-ink hover:border-line-strong'}"
+			aria-current={sub === x.id ? 'page' : undefined}
+			onclick={(e) => {
+				e.preventDefault();
+				pickSub(x.id);
+			}}
+		>
+			{x.label()}
+		</a>
+	{/each}
+</nav>
+
+{#if sub === 'rules'}
+	<AssistantRulesPanel />
+{:else if !status}
 	{#if !failure}<Spinner label={m.common_loading()} />{/if}
 {:else}
 	<div class="flex flex-col gap-5">
-		<div class="flex flex-wrap items-end justify-between gap-4">
-			<div class="min-w-0">
-				<h2 class="font-display text-[28px] leading-tight font-bold">{m.asst_set_title()}</h2>
-				<p class="mt-1.5 max-w-[720px] text-sm text-ink-muted">{m.asst_set_intro()}</p>
-			</div>
-			<div class="flex flex-col items-end gap-1">
-				<button
-					type="button"
-					role="switch"
-					aria-checked={status.enabled}
-					class="flex items-center gap-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
-					disabled={!canToggle || busy}
-					title={canToggle ? undefined : m.ai_killswitch_no_permission()}
-					onclick={toggle}
-					data-testid="ai-state"
-				>
-					<span
-						class="relative h-[22px] w-10 flex-none rounded-full transition-colors {status.enabled
-							? 'bg-brand-blue'
-							: 'bg-line-strong'}"
-						aria-hidden="true"
+		{#if sub === 'connection'}
+			<div class="flex flex-wrap items-end justify-between gap-4">
+				<div class="min-w-0">
+					<h2 class="font-display text-[28px] leading-tight font-bold">{m.asst_set_title()}</h2>
+					<p class="mt-1.5 max-w-[720px] text-sm text-ink-muted">{m.asst_set_intro()}</p>
+				</div>
+				<div class="flex flex-col items-end gap-1">
+					<button
+						type="button"
+						role="switch"
+						aria-checked={status.enabled}
+						class="flex items-center gap-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+						disabled={!canToggle || busy}
+						title={canToggle ? undefined : m.ai_killswitch_no_permission()}
+						onclick={toggle}
+						data-testid="ai-state"
 					>
 						<span
-							class="absolute top-[3px] left-[3px] size-4 rounded-full bg-white transition-transform {status.enabled
-								? 'translate-x-[18px]'
-								: ''}"
-						></span>
-					</span>
-					{status.enabled ? m.ai_state_on() : m.asst_set_locked()}
-				</button>
-				{#if status.changedBy && status.changedAt}
-					<span class="text-xs text-ink-muted">
-						{m.ai_killswitch_changed({
-							user: status.changedBy,
-							at: formatDateTime(status.changedAt)
-						})}
-					</span>
-				{/if}
+							class="relative h-[22px] w-10 flex-none rounded-full transition-colors {status.enabled
+								? 'bg-brand-blue'
+								: 'bg-line-strong'}"
+							aria-hidden="true"
+						>
+							<span
+								class="absolute top-[3px] left-[3px] size-4 rounded-full bg-white transition-transform {status.enabled
+									? 'translate-x-[18px]'
+									: ''}"
+							></span>
+						</span>
+						{status.enabled ? m.ai_state_on() : m.asst_set_locked()}
+					</button>
+					{#if status.changedBy && status.changedAt}
+						<span class="text-xs text-ink-muted">
+							{m.ai_killswitch_changed({
+								user: status.changedBy,
+								at: formatDateTime(status.changedAt)
+							})}
+						</span>
+					{/if}
+				</div>
 			</div>
-		</div>
 
-		{#if !status.enabled}
-			<Notice kind="error" title={m.ai_killswitch_banner()}>{m.ai_killswitch_active_text()}</Notice>
-		{/if}
+			{#if !status.enabled}
+				<Notice kind="error" title={m.ai_killswitch_banner()}>
+					{m.ai_killswitch_active_text()}
+				</Notice>
+			{/if}
 
-		<div class="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-4">
-			<section
-				class="flex flex-col gap-2.5 rounded-xl border-2 border-brand-blue bg-card p-[18px]"
-				aria-labelledby="asst-mcp"
-			>
-				<div class="flex items-center justify-between gap-2">
-					<h3 id="asst-mcp" class="text-[15px] font-bold">{m.asst_set_mcp_title()}</h3>
-					{#if !status.enabled}
-						{@render connState('error', m.asst_set_state_locked())}
-					{:else if accounts && allActive.length === 0}
-						{@render connState('neutral', m.asst_set_state_no_token())}
-					{:else}
-						{@render connState('ok', m.asst_set_state_ready())}
-					{/if}
-				</div>
-				<p class="text-[13px] leading-[1.55] text-ink-muted">{m.asst_set_mcp_text()}</p>
-				<div
-					class="on-dark flex items-center gap-2 rounded-lg bg-brand-anthracite py-1.5 pr-1.5 pl-3 font-mono text-xs text-[#e2e8f0]"
+			<div class="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-4">
+				<section
+					class="flex flex-col gap-2.5 rounded-xl border-2 border-brand-blue bg-card p-[18px]"
+					aria-labelledby="asst-mcp"
 				>
-					<span class="min-w-0 flex-1 truncate" data-testid="mcp-url">{status.mcpUrl}</span>
-					<CopyButton
-						text={status.mcpUrl}
-						label={m.asst_set_copy()}
-						class="btn btn-sm h-7 shrink-0 bg-white/10 px-2 text-xs text-white hover:bg-white/20"
-					/>
-				</div>
-				<button
-					type="button"
-					class="self-start text-[13px] font-semibold text-brand-blue hover:underline"
-					aria-expanded={showClients}
-					aria-controls="asst-clients"
-					onclick={() => (showClients = !showClients)}
-				>
-					{showClients ? m.asst_set_clients_hide() : m.asst_set_clients_show()}
-				</button>
-			</section>
-
-			<section
-				class="flex flex-col gap-2.5 rounded-xl border border-line bg-card p-[18px]"
-				aria-labelledby="asst-chat"
-			>
-				<div class="flex items-center justify-between gap-2">
-					<h3 id="asst-chat" class="text-[15px] font-bold">{m.asst_set_chat_title()}</h3>
-					{#if status.chatConfigured}
-						{@render connState('ok', m.asst_set_state_connected())}
-					{:else}
-						{@render connState('neutral', m.asst_set_state_not_set_up())}
-					{/if}
-				</div>
-				<p class="text-[13px] leading-[1.55] text-ink-muted">{m.asst_set_chat_text()}</p>
-				<div class="flex flex-wrap gap-2 text-[13px]">
-					<span class="rounded-md bg-page px-2.5 py-1.5">{m.asst_set_chat_kind_api()}</span>
-					<span class="rounded-md bg-page px-2.5 py-1.5">{m.asst_set_chat_kind_local()}</span>
-				</div>
-				{#if canManage}
-					<a
-						href="#asst-provider"
-						class="self-start text-[13px] font-semibold text-brand-blue hover:underline"
+					<div class="flex items-center justify-between gap-2">
+						<h3 id="asst-mcp" class="text-[15px] font-bold">{m.asst_set_mcp_title()}</h3>
+						{#if !status.enabled}
+							{@render connState('error', m.asst_set_state_locked())}
+						{:else if accounts && allActive.length === 0}
+							{@render connState('neutral', m.asst_set_state_no_token())}
+						{:else}
+							{@render connState('ok', m.asst_set_state_ready())}
+						{/if}
+					</div>
+					<p class="text-[13px] leading-[1.55] text-ink-muted">{m.asst_set_mcp_text()}</p>
+					<div
+						class="on-dark flex items-center gap-2 rounded-lg bg-brand-anthracite py-1.5 pr-1.5 pl-3 font-mono text-xs text-[#e2e8f0]"
 					>
-						{m.asst_set_chat_configure()}
-					</a>
-				{/if}
-			</section>
-
-			<section
-				class="flex flex-col gap-2.5 rounded-xl border border-line bg-card p-[18px]"
-				aria-labelledby="asst-rest"
-			>
-				<div class="flex items-center justify-between gap-2">
-					<h3 id="asst-rest" class="text-[15px] font-bold">{m.asst_set_rest_title()}</h3>
-					{#if accounts && allActive.length}
-						{@render connState(
-							'ok',
-							allActive.length === 1
-								? m.asst_set_state_token_one()
-								: m.asst_set_state_tokens({ count: allActive.length })
-						)}
-					{:else if accounts}
-						{@render connState('neutral', m.asst_set_state_not_set_up())}
-					{/if}
-				</div>
-				<p class="text-[13px] leading-[1.55] text-ink-muted">{m.asst_set_rest_text()}</p>
-				{#if canTokens}
+						<span class="min-w-0 flex-1 truncate" data-testid="mcp-url">{status.mcpUrl}</span>
+						<CopyButton
+							text={status.mcpUrl}
+							label={m.asst_set_copy()}
+							class="btn btn-sm h-7 shrink-0 bg-white/10 px-2 text-xs text-white hover:bg-white/20"
+						/>
+					</div>
 					<button
 						type="button"
 						class="self-start text-[13px] font-semibold text-brand-blue hover:underline"
-						onclick={() => openTokens(true)}
+						aria-expanded={showClients}
+						aria-controls="asst-clients"
+						onclick={() => (showClients = !showClients)}
 					>
-						{m.asst_set_token_create()}
+						{showClients ? m.asst_set_clients_hide() : m.asst_set_clients_show()}
 					</button>
-				{:else}
-					<p class="text-xs text-ink-muted">{m.asst_set_token_no_permission()}</p>
-				{/if}
-			</section>
-		</div>
+				</section>
 
-		{#if showClients}
-			<section
-				id="asst-clients"
-				class="card flex flex-col gap-3 p-5"
-				aria-labelledby="asst-clients-title"
-			>
-				<h3 id="asst-clients-title" class="font-display text-base font-bold">
-					{m.asst_set_clients_title()}
-				</h3>
-				<p class="text-[13px] text-ink-muted">{m.ai_mcp_text()}</p>
-				<div class="flex items-center justify-between gap-2">
-					<p class="text-sm font-medium">{m.ai_mcp_claude_code()}</p>
-					<CopyButton text={claudeCodeCmd} />
-				</div>
-				<pre
-					class="overflow-auto rounded-lg border border-line bg-page px-3 py-2 font-mono text-[12.5px]">{claudeCodeCmd}</pre>
-				<div class="flex items-center justify-between gap-2">
-					<p class="text-sm font-medium">{m.ai_mcp_json()}</p>
-					<CopyButton text={desktopJson} />
-				</div>
-				<pre
-					class="overflow-auto rounded-lg border border-line bg-page px-3 py-2 font-mono text-[12.5px]">{desktopJson}</pre>
-				<p class="text-xs text-ink-muted">{m.asst_set_clients_hint()}</p>
-			</section>
-		{/if}
+				<section
+					class="flex flex-col gap-2.5 rounded-xl border border-line bg-card p-[18px]"
+					aria-labelledby="asst-chat"
+				>
+					<div class="flex items-center justify-between gap-2">
+						<h3 id="asst-chat" class="text-[15px] font-bold">{m.asst_set_chat_title()}</h3>
+						{#if status.chatConfigured}
+							{@render connState('ok', m.asst_set_state_connected())}
+						{:else}
+							{@render connState('neutral', m.asst_set_state_not_set_up())}
+						{/if}
+					</div>
+					<p class="text-[13px] leading-[1.55] text-ink-muted">{m.asst_set_chat_text()}</p>
+					<div class="flex flex-wrap gap-2 text-[13px]">
+						<span class="rounded-md bg-page px-2.5 py-1.5">{m.asst_set_chat_kind_api()}</span>
+						<span class="rounded-md bg-page px-2.5 py-1.5">{m.asst_set_chat_kind_local()}</span>
+					</div>
+					{#if canManage}
+						<a
+							href="#asst-provider"
+							class="self-start text-[13px] font-semibold text-brand-blue hover:underline"
+						>
+							{m.asst_set_chat_configure()}
+						</a>
+					{/if}
+				</section>
 
-		<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
-			<div class="flex flex-col gap-4">
+				<section
+					class="flex flex-col gap-2.5 rounded-xl border border-line bg-card p-[18px]"
+					aria-labelledby="asst-rest"
+				>
+					<div class="flex items-center justify-between gap-2">
+						<h3 id="asst-rest" class="text-[15px] font-bold">{m.asst_set_rest_title()}</h3>
+						{#if accounts && allActive.length}
+							{@render connState(
+								'ok',
+								allActive.length === 1
+									? m.asst_set_state_token_one()
+									: m.asst_set_state_tokens({ count: allActive.length })
+							)}
+						{:else if accounts}
+							{@render connState('neutral', m.asst_set_state_not_set_up())}
+						{/if}
+					</div>
+					<p class="text-[13px] leading-[1.55] text-ink-muted">{m.asst_set_rest_text()}</p>
+					{#if canTokens}
+						<button
+							type="button"
+							class="self-start text-[13px] font-semibold text-brand-blue hover:underline"
+							onclick={() => openTokens(true)}
+						>
+							{m.asst_set_token_create()}
+						</button>
+					{:else}
+						<p class="text-xs text-ink-muted">{m.asst_set_token_no_permission()}</p>
+					{/if}
+				</section>
+			</div>
+
+			{#if showClients}
+				<section
+					id="asst-clients"
+					class="card flex flex-col gap-3 p-5"
+					aria-labelledby="asst-clients-title"
+				>
+					<h3 id="asst-clients-title" class="font-display text-base font-bold">
+						{m.asst_set_clients_title()}
+					</h3>
+					<p class="text-[13px] text-ink-muted">{m.ai_mcp_text()}</p>
+					<div class="flex items-center justify-between gap-2">
+						<p class="text-sm font-medium">{m.ai_mcp_claude_code()}</p>
+						<CopyButton text={claudeCodeCmd} />
+					</div>
+					<pre
+						class="overflow-auto rounded-lg border border-line bg-page px-3 py-2 font-mono text-[12.5px]">{claudeCodeCmd}</pre>
+					<div class="flex items-center justify-between gap-2">
+						<p class="text-sm font-medium">{m.ai_mcp_json()}</p>
+						<CopyButton text={desktopJson} />
+					</div>
+					<pre
+						class="overflow-auto rounded-lg border border-line bg-page px-3 py-2 font-mono text-[12.5px]">{desktopJson}</pre>
+					<p class="text-xs text-ink-muted">{m.asst_set_clients_hint()}</p>
+				</section>
+			{/if}
+
+			<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
+				<div class="flex flex-col gap-4">
+					{#if canManage && settings}
+						<form
+							id="asst-provider"
+							class="card flex scroll-mt-24 flex-col gap-4 p-5"
+							onsubmit={saveProvider}
+							aria-labelledby="asst-provider-title"
+							novalidate
+						>
+							<div>
+								<h3 id="asst-provider-title" class="font-display text-base font-bold">
+									{m.asst_set_provider_title()}
+								</h3>
+								<p class="mt-1 text-[13px] text-ink-muted">{m.ai_provider_text()}</p>
+							</div>
+							<div class="grid gap-4 md:grid-cols-2">
+								<Field
+									label={m.ai_provider_url()}
+									bind:value={providerUrl}
+									hint={m.ai_provider_url_hint()}
+								/>
+								<Field
+									label={m.asst_set_model_label()}
+									bind:value={model}
+									required
+									aria-required="true"
+									error={modelError}
+									hint={m.asst_set_model_hint()}
+								/>
+								<Field
+									label={m.ai_provider_key()}
+									type="password"
+									autocomplete="off"
+									bind:value={apiKey}
+									placeholder={settings.apiKeySet
+										? m.ai_provider_key_set()
+										: m.ai_provider_key_missing()}
+									hint={m.ai_provider_key_hint()}
+								/>
+								{#if settings.apiKeySet}
+									<label class="flex items-center gap-2 self-center text-sm">
+										<input
+											type="checkbox"
+											class="size-4 accent-brand-blue"
+											bind:checked={clearKey}
+										/>
+										{m.ai_provider_key_clear()}
+									</label>
+								{/if}
+							</div>
+							<div>
+								<button type="submit" class="btn btn-primary btn-sm" disabled={busy}>
+									<Save class="size-3.5" aria-hidden="true" />{m.common_save()}
+								</button>
+							</div>
+						</form>
+					{/if}
+				</div>
+				<div class="flex flex-col gap-4">
+					<section class="card flex flex-col gap-3.5 p-5" aria-labelledby="asst-account">
+						<h3 id="asst-account" class="font-display text-base font-bold">
+							{m.asst_set_account_title()}
+						</h3>
+						{#if !canTokens}
+							<p class="text-[13px] text-ink-muted">{m.asst_set_account_no_permission()}</p>
+						{:else if !accounts}
+							<Spinner label={m.common_loading()} />
+						{:else if accounts.length === 0}
+							<p class="text-[13px] text-ink-muted">{m.asst_set_account_none()}</p>
+							<button
+								type="button"
+								class="btn btn-secondary btn-sm self-start"
+								onclick={() => (createAccountOpen = true)}
+							>
+								{m.asst_set_account_create()}
+							</button>
+						{:else}
+							<label class="flex flex-col gap-1.5">
+								<span class="text-xs font-semibold text-ink-muted">
+									{m.asst_set_account_label()}
+								</span>
+								{#if accounts.length > 1}
+									<select
+										class="input h-10 border-line-strong font-mono text-[13px]"
+										bind:value={accountId}
+									>
+										{#each accounts as u (u.id)}
+											<option value={u.id}>{u.username}</option>
+										{/each}
+									</select>
+								{:else}
+									<span
+										class="flex h-10 items-center rounded-lg border border-line-strong px-3 font-mono text-[13px]"
+									>
+										{account?.username}
+									</span>
+								{/if}
+							</label>
+							{#if account}
+								<dl class="flex flex-col gap-3.5">
+									<div class="flex flex-col gap-1.5">
+										<dt class="text-xs font-semibold text-ink-muted">
+											{m.asst_set_account_role()}
+										</dt>
+										<dd
+											class="flex h-10 items-center rounded-lg border border-line-strong px-3 text-sm"
+										>
+											{roleLabel(account.role)}{#if account.disabled}<span
+													class="ml-2 text-xs font-semibold text-danger-ink"
+												>
+													{m.asst_set_account_disabled()}
+												</span>{/if}
+										</dd>
+									</div>
+									<div class="flex flex-col gap-1.5">
+										<dt class="text-xs font-semibold text-ink-muted">
+											{m.asst_set_account_tokens()}
+										</dt>
+										<dd
+											class="flex h-10 items-center rounded-lg border border-line-strong px-3 text-sm"
+										>
+											{accountTokens.length === 1
+												? m.asst_set_tokens_one()
+												: m.asst_set_tokens({ count: accountTokens.length })}{#if lastUsed}<span
+													class="ml-auto text-xs text-ink-muted"
+													title={formatDateTime(lastUsed)}
+												>
+													{m.asst_set_last_used({ when: formatRelative(lastUsed) })}
+												</span>{/if}
+										</dd>
+									</div>
+									<div class="flex flex-col gap-1.5">
+										<dt class="text-xs font-semibold text-ink-muted">
+											{m.asst_set_account_valid()}
+										</dt>
+										<dd
+											class="flex h-10 items-center rounded-lg border border-line-strong px-3 text-sm"
+										>
+											{validUntil ?? '–'}
+										</dd>
+									</div>
+								</dl>
+								<div class="flex flex-wrap gap-2">
+									<button
+										type="button"
+										class="btn btn-secondary btn-sm"
+										onclick={() => openTokens(true)}
+									>
+										{m.asst_set_token_create()}
+									</button>
+									<button
+										type="button"
+										class="btn btn-ghost btn-sm"
+										onclick={() => openTokens(false)}
+									>
+										{m.asst_set_tokens_manage()}
+									</button>
+								</div>
+								<p class="text-xs text-ink-muted">{m.asst_set_account_scope()}</p>
+							{/if}
+						{/if}
+					</section>
+				</div>
+			</div>
+		{:else if sub === 'levels'}
+			<div class="max-w-[960px]">
 				<form class="card p-5" onsubmit={saveRules} aria-labelledby="asst-rules">
 					<h3 id="asst-rules" class="font-display text-base font-bold">
 						{m.asst_set_rules_title()}
@@ -526,185 +748,55 @@
 							</button>
 						</div>
 					{/if}
-					{#if tools.length}
-						<details class="mt-4 text-[13px]">
-							<summary class="cursor-pointer font-semibold text-brand-blue">
-								{m.asst_set_tools_show({ count: tools.length })}
-							</summary>
-							<ul class="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
-								{#each tools as t (t.name)}
-									<li class="flex items-baseline gap-2">
-										<StatusChip
-											small
-											tone={t.category === 'read'
-												? 'ok'
-												: t.category === 'critical'
-													? 'error'
-													: 'warn'}
-											label={categoryLabel(t.category)}
-										/>
-										<span class="font-mono text-xs">{t.name}</span>
-										<span class="truncate text-xs text-ink-muted">{t.title}</span>
-									</li>
-								{/each}
-							</ul>
-						</details>
-					{/if}
 				</form>
-
-				{#if canManage && settings}
-					<form
-						id="asst-provider"
-						class="card flex scroll-mt-24 flex-col gap-4 p-5"
-						onsubmit={saveProvider}
-						aria-labelledby="asst-provider-title"
-						novalidate
-					>
-						<div>
-							<h3 id="asst-provider-title" class="font-display text-base font-bold">
-								{m.asst_set_provider_title()}
-							</h3>
-							<p class="mt-1 text-[13px] text-ink-muted">{m.ai_provider_text()}</p>
-						</div>
-						<div class="grid gap-4 md:grid-cols-2">
-							<Field
-								label={m.ai_provider_url()}
-								bind:value={providerUrl}
-								hint={m.ai_provider_url_hint()}
-							/>
-							<Field
-								label={m.asst_set_model_label()}
-								bind:value={model}
-								required
-								aria-required="true"
-								error={modelError}
-								hint={m.asst_set_model_hint()}
-							/>
-							<Field
-								label={m.ai_provider_key()}
-								type="password"
-								autocomplete="off"
-								bind:value={apiKey}
-								placeholder={settings.apiKeySet
-									? m.ai_provider_key_set()
-									: m.ai_provider_key_missing()}
-								hint={m.ai_provider_key_hint()}
-							/>
-							{#if settings.apiKeySet}
-								<label class="flex items-center gap-2 self-center text-sm">
-									<input type="checkbox" class="size-4 accent-brand-blue" bind:checked={clearKey} />
-									{m.ai_provider_key_clear()}
-								</label>
-							{/if}
-						</div>
-						<div>
-							<button type="submit" class="btn btn-primary btn-sm" disabled={busy}>
-								<Save class="size-3.5" aria-hidden="true" />{m.common_save()}
-							</button>
-						</div>
-					</form>
-				{/if}
 			</div>
-
-			<div class="flex flex-col gap-4">
-				<section class="card flex flex-col gap-3.5 p-5" aria-labelledby="asst-account">
-					<h3 id="asst-account" class="font-display text-base font-bold">
-						{m.asst_set_account_title()}
-					</h3>
-					{#if !canTokens}
-						<p class="text-[13px] text-ink-muted">{m.asst_set_account_no_permission()}</p>
-					{:else if !accounts}
-						<Spinner label={m.common_loading()} />
-					{:else if accounts.length === 0}
-						<p class="text-[13px] text-ink-muted">{m.asst_set_account_none()}</p>
-						<button
-							type="button"
-							class="btn btn-secondary btn-sm self-start"
-							onclick={() => (createAccountOpen = true)}
-						>
-							{m.asst_set_account_create()}
-						</button>
-					{:else}
-						<label class="flex flex-col gap-1.5">
-							<span class="text-xs font-semibold text-ink-muted">{m.asst_set_account_label()}</span>
-							{#if accounts.length > 1}
-								<select
-									class="input h-10 border-line-strong font-mono text-[13px]"
-									bind:value={accountId}
-								>
-									{#each accounts as u (u.id)}
-										<option value={u.id}>{u.username}</option>
-									{/each}
-								</select>
-							{:else}
-								<span
-									class="flex h-10 items-center rounded-lg border border-line-strong px-3 font-mono text-[13px]"
-								>
-									{account?.username}
-								</span>
-							{/if}
-						</label>
-						{#if account}
-							<dl class="flex flex-col gap-3.5">
-								<div class="flex flex-col gap-1.5">
-									<dt class="text-xs font-semibold text-ink-muted">{m.asst_set_account_role()}</dt>
-									<dd
-										class="flex h-10 items-center rounded-lg border border-line-strong px-3 text-sm"
-									>
-										{roleLabel(account.role)}{#if account.disabled}<span
-												class="ml-2 text-xs font-semibold text-danger-ink"
-											>
-												{m.asst_set_account_disabled()}
-											</span>{/if}
-									</dd>
-								</div>
-								<div class="flex flex-col gap-1.5">
-									<dt class="text-xs font-semibold text-ink-muted">
-										{m.asst_set_account_tokens()}
-									</dt>
-									<dd
-										class="flex h-10 items-center rounded-lg border border-line-strong px-3 text-sm"
-									>
-										{accountTokens.length === 1
-											? m.asst_set_tokens_one()
-											: m.asst_set_tokens({ count: accountTokens.length })}{#if lastUsed}<span
-												class="ml-auto text-xs text-ink-muted"
-												title={formatDateTime(lastUsed)}
-											>
-												{m.asst_set_last_used({ when: formatRelative(lastUsed) })}
-											</span>{/if}
-									</dd>
-								</div>
-								<div class="flex flex-col gap-1.5">
-									<dt class="text-xs font-semibold text-ink-muted">{m.asst_set_account_valid()}</dt>
-									<dd
-										class="flex h-10 items-center rounded-lg border border-line-strong px-3 text-sm"
-									>
-										{validUntil ?? '–'}
-									</dd>
-								</div>
-							</dl>
-							<div class="flex flex-wrap gap-2">
-								<button
-									type="button"
-									class="btn btn-secondary btn-sm"
-									onclick={() => openTokens(true)}
-								>
-									{m.asst_set_token_create()}
-								</button>
-								<button
-									type="button"
-									class="btn btn-ghost btn-sm"
-									onclick={() => openTokens(false)}
-								>
-									{m.asst_set_tokens_manage()}
-								</button>
-							</div>
-							<p class="text-xs text-ink-muted">{m.asst_set_account_scope()}</p>
-						{/if}
-					{/if}
-				</section>
-
+		{:else if sub === 'tools'}
+			<section class="card overflow-hidden" aria-labelledby="asst2-tools">
+				<div class="px-5 pt-[18px] pb-3.5">
+					<h2 id="asst2-tools" class="font-display text-base font-bold">{m.ai_tools_title()}</h2>
+					<p class="mt-1 text-[13px] text-ink-muted">{m.ai_tools_text()}</p>
+				</div>
+				<table class="data-table">
+					<thead>
+						<tr>
+							<th scope="col">{m.ai_tools_col_name()}</th>
+							<th scope="col">{m.ai_tools_col_category()}</th>
+							<th scope="col">{m.ai_tools_col_permission()}</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each tools as t (t.name)}
+							<tr>
+								<td>
+									<div class="flex flex-col gap-0.5">
+										<span class="font-mono text-[13px]">{t.name}</span>
+										<span class="text-xs text-ink-muted">{t.title} – {t.description}</span>
+									</div>
+								</td>
+								<td>
+									<StatusChip
+										small
+										tone={t.category === 'read'
+											? 'ok'
+											: t.category === 'critical'
+												? 'error'
+												: 'warn'}
+										label={categoryLabel(t.category)}
+									/>
+								</td>
+								<td class="font-mono text-xs">{t.permission || '–'}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</section>
+		{:else}
+			{#if !status.enabled}
+				<Notice kind="error" title={m.ai_killswitch_banner()}>
+					{m.ai_killswitch_active_text()}
+				</Notice>
+			{/if}
+			<div class="max-w-[640px]">
 				<section
 					class="flex flex-col gap-2.5 rounded-xl border border-[#f5b5b5] bg-card p-5"
 					aria-labelledby="asst-kill"
@@ -740,7 +832,7 @@
 					{/if}
 				</section>
 			</div>
-		</div>
+		{/if}
 	</div>
 
 	<ConfirmDialog

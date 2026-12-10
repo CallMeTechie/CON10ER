@@ -534,6 +534,10 @@ func assistantTools() []toolDef {
 				}
 				sum := fmt.Sprintf("Compose-Entwurf von Stack %s ändern (ohne Deploy)", s.Name)
 				if ch := imageChanges(cur, a.Compose); len(ch) > 0 {
+					for i, c := range ch {
+						from, to, _ := strings.Cut(c, " → ")
+						ch[i] = "`" + from + "` → `" + to + "`"
+					}
 					sum = fmt.Sprintf("compose.yaml von %s ändern: %s", s.Name, strings.Join(ch, ", "))
 				}
 				return toolPrep{envID: s.EnvironmentID, summary: sum, stackID: s.ID,
@@ -590,7 +594,11 @@ func assistantTools() []toolDef {
 				sum := fmt.Sprintf("Stack %s auf %s deployen (Entwurf Version %d)", s.Name, h.envName(ctx, s.EnvironmentID), version)
 				changed, total := changedServices(active, draft)
 				if active != "" && len(changed) > 0 && len(changed) < total {
-					sum = fmt.Sprintf("Stack %s auf %s deployen, nur %s neu starten", s.Name, h.envName(ctx, s.EnvironmentID), joinAnd(changed))
+					bold := make([]string, len(changed))
+					for i, c := range changed {
+						bold[i] = "**" + c + "**"
+					}
+					sum = fmt.Sprintf("Stack %s auf %s deployen, nur %s neu starten", s.Name, h.envName(ctx, s.EnvironmentID), joinAnd(bold))
 				}
 				if a.Pull {
 					sum += ", Images vorher laden"

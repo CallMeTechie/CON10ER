@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { Ban, Check, Timer, X } from '@lucide/svelte';
+	import { Ban, CalendarClock, Timer } from '@lucide/svelte';
+	import AssistantPlanCard from '#lib/components/AssistantPlanCard.svelte';
+	import PlanTimeChoice, { type TimeChoice } from '#lib/components/PlanTimeChoice.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
@@ -19,8 +21,12 @@
 		levelLabel,
 		stepStatusLabel,
 		stepStatusTone,
-		type ApprovalRequest
+		whenText,
+		type ApprovalRequest,
+		type DecideOptions
 	} from '#lib/approvals.svelte.ts';
+	import { inlineMarkdown } from '#lib/assistantchat.ts';
+	import { session } from '#lib/session.svelte.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { formatDateTime, m } from '#lib/i18n.ts';
@@ -33,6 +39,8 @@
 	let comment = $state('');
 	let acting = $state(false);
 	let cancelOpen = $state(false);
+	let moving = $state(false);
+	let moveTo = $state<TimeChoice | undefined>();
 	let now = $state(Date.now());
 
 	useBreadcrumbs(() => [
@@ -59,7 +67,7 @@
 		const poll = async () => {
 			await load();
 			if (stopped) return;
-			if (!a || a.status === 'pending' || a.status === 'approved') {
+			if (!a || a.status === 'pending' || a.status === 'approved' || a.status === 'scheduled') {
 				timer = setTimeout(poll, document.visibilityState === 'visible' ? 3000 : 10000);
 			}
 		};
@@ -75,7 +83,7 @@
 		return () => clearInterval(t);
 	});
 
-	async function decide(approve: boolean) {
+	async function decide(approve: boolean, opts?: DecideOptions) {
 		if (!a) return;
 		acting = true;
 		try {
@@ -83,15 +91,44 @@
 			a = await call(
 				api.POST(path, {
 					params: { path: { approvalId: a.id } },
-					body: { comment: comment.trim() || undefined }
+					body: {
+						comment: comment.trim() || undefined,
+						steps: approve ? opts?.steps : undefined,
+						schedule: approve ? opts?.schedule : undefined
+					}
 				})
 			);
 			comment = '';
-			toasts.success(approve ? m.approval_approved_toast() : m.approval_rejected_toast());
+			toasts.success(
+				!approve
+					? m.approval_rejected_toast()
+					: a.status === 'scheduled'
+						? m.asst2_scheduled_toast()
+						: m.approval_approved_toast()
+			);
 			void approvalSummary.refresh();
 		} catch (err) {
 			toasts.error(m.approval_decide_failed(), errorMessage(err));
 			await load();
+		} finally {
+			acting = false;
+		}
+	}
+
+	async function reschedule() {
+		if (!a || !moveTo?.valid) return;
+		acting = true;
+		try {
+			a = await call(
+				api.POST('/approvals/{approvalId}/reschedule', {
+					params: { path: { approvalId: a.id } },
+					body: moveTo.choice
+				})
+			);
+			moving = false;
+			toasts.success(m.asst2_moved_toast());
+		} catch (err) {
+			toasts.error(m.asst2_move_failed(), errorMessage(err));
 		} finally {
 			acting = false;
 		}
@@ -153,20 +190,73 @@
 					})}
 				</p>
 			</div>
-			{#if a.canCancel && a.status === 'pending'}
-				<button
-					type="button"
-					class="btn btn-secondary"
-					disabled={acting}
-					onclick={() => (cancelOpen = true)}
-				>
-					<Ban class="size-4" aria-hidden="true" />{m.approval_cancel()}
-				</button>
-			{/if}
+			<div class="flex flex-wrap gap-2">
+				{#if a.status === 'scheduled' && a.canReschedule}
+					<button
+						type="button"
+						class="btn btn-secondary"
+						disabled={acting}
+						aria-expanded={moving}
+						onclick={() => (moving = !moving)}
+					>
+						<CalendarClock class="size-4" aria-hidden="true" />{m.asst2_move()}
+					</button>
+				{/if}
+				{#if a.canCancel && (a.status === 'pending' || a.status === 'scheduled')}
+					<button
+						type="button"
+						class="btn btn-secondary"
+						disabled={acting}
+						onclick={() => (cancelOpen = true)}
+					>
+						<Ban class="size-4" aria-hidden="true" />{a.status === 'scheduled'
+							? m.asst2_cancel_plan()
+							: m.approval_cancel()}
+					</button>
+				{/if}
+			</div>
 		</div>
 
 		{#if failure}
 			<Notice kind="warning" title={m.detail_refresh_failed()}>{failure}</Notice>
+		{/if}
+		{#if a.status === 'scheduled'}
+			<Notice
+				kind="info"
+				title={m.asst2_scheduled_notice({
+					when: a.scheduledAt
+						? whenText(a.scheduledAt, now, a.scheduleOptions?.timezone)
+						: m.asst2_at_now()
+				})}
+			>
+				{a.windowName ? m.asst2_window_named({ name: a.windowName }) + ' · ' : ''}{a.runUntil
+					? m.asst2_run_until({ time: formatDateTime(a.runUntil) })
+					: ''}
+			</Notice>
+			{#if moving && a.scheduleOptions}
+				<section class="card overflow-hidden" aria-label={m.asst2_move()}>
+					<PlanTimeChoice
+						options={a.scheduleOptions}
+						{now}
+						manageWindows={session.can('assistant:manage')}
+						disabled={acting}
+						bind:value={moveTo}
+					/>
+					<div class="flex justify-end gap-2 border-t border-line px-4 py-3">
+						<button type="button" class="btn btn-ghost btn-sm" onclick={() => (moving = false)}>
+							{m.common_cancel()}
+						</button>
+						<button
+							type="button"
+							class="btn btn-primary btn-sm"
+							disabled={acting || !moveTo?.valid}
+							onclick={reschedule}
+						>
+							{m.asst2_move_save()}
+						</button>
+					</div>
+				</section>
+			{/if}
 		{/if}
 		{#if a.error}
 			<Notice kind="error" title={m.approval_error_title()}>
@@ -250,7 +340,13 @@
 					aria-label={m.approval_step_label({ n: i + 1 })}
 				>
 					<div class="flex flex-wrap items-center gap-2">
-						<span class="font-semibold">{i + 1}. {s.summary}</span>
+						<span class="font-semibold">
+							{i + 1}. {#each inlineMarkdown(s.summary) as p, k (k)}{#if p.kind === 'code'}<code
+										class="font-mono text-[14px]"
+									>
+										{p.text}
+									</code>{:else}{p.text}{/if}{/each}
+						</span>
 						<StatusChip small tone={stepStatusTone(s.status)} label={stepStatusLabel(s.status)} />
 						<StatusChip
 							small
@@ -334,24 +430,13 @@
 							<span class="font-medium">{m.approval_comment()}</span>
 							<textarea class="input min-h-20" maxlength="2000" bind:value={comment}></textarea>
 						</label>
-						<div class="flex flex-wrap gap-2">
-							<button
-								type="button"
-								class="btn btn-primary"
-								disabled={acting}
-								onclick={() => decide(true)}
-							>
-								<Check class="size-4" aria-hidden="true" />{m.approval_approve()}
-							</button>
-							<button
-								type="button"
-								class="btn btn-danger"
-								disabled={acting}
-								onclick={() => decide(false)}
-							>
-								<X class="size-4" aria-hidden="true" />{m.approval_reject()}
-							</button>
-						</div>
+						<AssistantPlanCard
+							approval={a}
+							{now}
+							busy={acting}
+							manageWindows={session.can('assistant:manage')}
+							ondecide={(approve, opts) => decide(approve, opts)}
+						/>
 						<p class="text-xs text-ink-muted">{m.approval_decide_hint()}</p>
 					</div>
 				{:else if whyNot}
@@ -363,8 +448,8 @@
 
 	<ConfirmDialog
 		bind:open={cancelOpen}
-		title={m.approval_cancel_title()}
-		confirmLabel={m.approval_cancel()}
+		title={a.status === 'scheduled' ? m.asst2_cancel_plan() : m.approval_cancel_title()}
+		confirmLabel={a.status === 'scheduled' ? m.asst2_cancel_plan() : m.approval_cancel()}
 		danger
 		busy={acting}
 		onconfirm={cancel}

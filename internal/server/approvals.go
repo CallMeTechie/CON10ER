@@ -238,7 +238,7 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 	var body strings.Builder
 	fmt.Fprintf(&body, "%s beantragt (%s, %s):\n", r.RequestedBy, kind, map[int]string{1: "eine Freigabe", 2: "Vier-Augen-Prinzip"}[required])
 	for i, s := range steps {
-		fmt.Fprintf(&body, "%d. %s\n", i+1, s.Summary)
+		fmt.Fprintf(&body, "%d. %s\n", i+1, plainText(s.Summary))
 	}
 	if r.Reason != "" {
 		fmt.Fprintf(&body, "Begründung: %s\n", truncate(r.Reason, 500))
@@ -279,6 +279,12 @@ func planLevel(steps []planStep) (string, []string) {
 		}
 	}
 	return level, envs
+}
+
+// plainText removes the inline markup (**bold**, `code`) of step summaries
+// for channels that show plain text.
+func plainText(s string) string {
+	return strings.NewReplacer("**", "", "`", "").Replace(s)
 }
 
 func first(s []string) string {
@@ -407,7 +413,7 @@ func (h *handlers) toAPIApproval(ctx context.Context, p *principal, r store.Appr
 		m := canManageScheduled(ctx, p, r, steps)
 		out.CanCancel, out.CanReschedule = m, ptr(m)
 	}
-	if status == store.ApprovalPending {
+	if status == store.ApprovalPending || status == store.ApprovalScheduled {
 		_, envs := planLevel(steps)
 		sc, err := h.scheduleContextFor(ctx, envs)
 		if err != nil {

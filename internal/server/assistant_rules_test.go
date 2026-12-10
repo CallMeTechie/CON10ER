@@ -365,7 +365,7 @@ func TestBackupBeforeChange(t *testing.T) {
 	admin2.do("GET", "/approvals/"+id, nil, &p)
 	if len(p.Steps) != 4 || deref(p.Steps[0].Auto) != api.PlanStepAutoBackup || deref(p.Steps[0].BoundTo) != 2 ||
 		!strings.Contains(p.Steps[0].Summary, "shopdb_db-data") || !strings.Contains(p.Steps[0].Summary, "storagebox") ||
-		!strings.Contains(p.Steps[1].Summary, "postgres:16.2 → 16.6") ||
+		!strings.Contains(p.Steps[1].Summary, "`postgres:16.2` → `16.6`") ||
 		deref(p.Steps[3].Auto) != api.PlanStepAutoVerify || deref(p.Steps[3].BoundTo) != 3 || deref(p.Actions) != 6 {
 		for _, s := range p.Steps {
 			t.Logf("%+v %s", s.Auto, s.Summary)

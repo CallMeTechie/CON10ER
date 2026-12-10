@@ -474,7 +474,10 @@ func (h *handlers) prepareAssistantBackup(ctx context.Context, a *assistantBacku
 	if err != nil {
 		return toolPrep{}, err
 	}
-	parts := slices.Clone(a.Volumes)
+	parts := make([]string, 0, len(a.Volumes)+2)
+	for _, v := range a.Volumes {
+		parts = append(parts, "**"+v+"**")
+	}
 	actions := len(a.Volumes)
 	if a.StackID != "" {
 		st, err := h.opts.Store.GetStack(ctx, a.StackID)
@@ -482,8 +485,10 @@ func (h *handlers) prepareAssistantBackup(ctx context.Context, a *assistantBacku
 			return toolPrep{}, badRequest("Stack nicht gefunden")
 		}
 		vols := h.stackVolumes(ctx, st.EnvironmentID, st.Name)
-		parts = append(parts, vols...)
-		parts = append(parts, "Compose-Datei von "+st.Name)
+		for _, v := range vols {
+			parts = append(parts, "**"+v+"**")
+		}
+		parts = append(parts, "Compose-Datei von **"+st.Name+"**")
 		actions += len(vols) + 1
 	}
 	return toolPrep{envID: a.EnvironmentID, summary: fmt.Sprintf("Backup von %s nach %s", joinAnd(parts), repo.Name),
