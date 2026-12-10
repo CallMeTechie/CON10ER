@@ -78,6 +78,43 @@ func newGitEnv(t *testing.T) *env {
 	})
 }
 
+// waitStackIdle waits until no operation of the stack runs any more (an
+// asynchronous deploy would otherwise create containers after the cleanup).
+func waitStackIdle(c *cl, id string) {
+	for deadline := time.Now().Add(90 * time.Second); time.Now().Before(deadline); time.Sleep(500 * time.Millisecond) {
+		var d struct {
+			Busy bool `json:"busy"`
+		}
+		if c.do("GET", "/stacks/"+id, nil, &d) != 200 || !d.Busy {
+			return
+		}
+	}
+}
+
+// removeComposeProject force-removes the containers of a test compose project.
+// A deploy started asynchronously (webhook, poll, deploy after merge) may still
+// create containers after the test's DELETE, so it keeps looking until none
+// has appeared for a few seconds.
+func removeComposeProject(dc *client.Client, name string) {
+	quiet := 0
+	for deadline := time.Now().Add(30 * time.Second); quiet < 3 && time.Now().Before(deadline); {
+		res, err := dc.ContainerList(context.Background(), client.ContainerListOptions{All: true,
+			Filters: client.Filters{}.Add("label", docker.ComposeProjectLabel+"="+name)})
+		if err != nil {
+			return
+		}
+		if len(res.Items) == 0 {
+			quiet++
+		} else {
+			quiet = 0
+			for _, c := range res.Items {
+				_, _ = dc.ContainerRemove(context.Background(), c.ID, client.ContainerRemoveOptions{Force: true})
+			}
+		}
+		time.Sleep(time.Second)
+	}
+}
+
 func uniqueName(prefix string) string {
 	b := make([]byte, 4)
 	_, _ = rand.Read(b)
@@ -461,15 +498,11 @@ func TestGitApply(t *testing.T) {
 		admin.do("GET", "/environments/"+e.envID+"/stacks", nil, &list)
 		for _, s := range list {
 			if s.Id != nil && s.Name == name {
+				waitStackIdle(admin, *s.Id)
 				admin.do("DELETE", "/stacks/"+*s.Id+"?down=true&volumes=true", nil, nil)
 			}
 		}
-		if res, err := dc.ContainerList(context.Background(), client.ContainerListOptions{All: true,
-			Filters: client.Filters{}.Add("label", docker.ComposeProjectLabel+"="+name)}); err == nil {
-			for _, c := range res.Items {
-				_, _ = dc.ContainerRemove(context.Background(), c.ID, client.ContainerRemoveOptions{Force: true})
-			}
-		}
+		removeComposeProject(dc, name)
 	})
 	compose := "services:\n  app:\n    image: busybox:1.37\n    command: [\"sh\", \"-c\", \"sleep 300\"]\n" +
 		"    environment:\n      GREETING: ${GREETING}\n      PASSWORD: ${DB_PASSWORD}\n"
