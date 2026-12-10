@@ -3017,6 +3017,64 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/stacks/{stackId}/git/writeback': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		/**
+		 * What writing the draft back to the repository would do (needs `git:manage`)
+		 * @description Looks at the configured branch of the repository: its current commit and files, whether
+		 *     the files changed since the draft was synced, the hosting provider (detected from the
+		 *     repository URL) and, with an HTTPS token, what the provider API says about write access
+		 *     and branch protection. Also lists the pull/merge requests opened from the editor.
+		 */
+		get: operations['getStackGitWriteback'];
+		put?: never;
+		/**
+		 * Commit the saved draft into the repository (needs `git:manage` and `stack:write`)
+		 * @description Writes the saved draft (compose file, and the `.env` when `envPath` is set) as one commit,
+		 *     either directly onto the configured branch (`direct`) or onto a new branch with a pull
+		 *     request (GitHub, Gitea/Forgejo) or merge request (GitLab) (`request`). Author is the
+		 *     signed-in user, committer CON10ER. Fails with 409 `draft_conflict` when the draft changed,
+		 *     `head_moved` when the branch has commits newer than `baseCommit`, `remote_changed` when
+		 *     the files in the repository differ from what the draft was synced from (unless `force`),
+		 *     `branch_exists`, `no_changes` or `push_rejected` (e.g. protected branch). After a direct
+		 *     commit the stack counts as synced with the new commit. A deploy follows as configured for
+		 *     the Git source (webhook or polling with automatic deploy); with `deployAfterMerge` the
+		 *     merge of the request is deployed when a webhook or poll brings it in.
+		 */
+		post: operations['writeStackGitBack'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/layout': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		/** Node positions of the graphical stack view (needs `stack:read`) */
+		get: operations['getStackLayout'];
+		/** Store the node positions of the graphical stack view (needs `stack:write`) */
+		put: operations['putStackLayout'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5018,6 +5076,121 @@ export interface components {
 			autoDeploy: boolean;
 			/** Format: date-time */
 			checkedAt?: string;
+		};
+		/**
+		 * @description Hosting software of a repository; `gitea` also covers Forgejo
+		 * @enum {string}
+		 */
+		GitProvider: 'github' | 'gitlab' | 'gitea';
+		/** @enum {string} */
+		GitRequestState: 'open' | 'merged' | 'closed';
+		/** @description A branch with pull/merge request written from the stack editor */
+		GitRequest: {
+			id: string;
+			provider?: components['schemas']['GitProvider'];
+			branch: string;
+			targetBranch: string;
+			commit: string;
+			/** @description Number of the pull/merge request (missing when it was not opened through the API) */
+			number?: number;
+			/** @description Web page of the request, or the page to open it by hand */
+			url?: string;
+			draft: boolean;
+			deployAfterMerge: boolean;
+			state: components['schemas']['GitRequestState'];
+			mergedCommit?: string;
+			/** Format: date-time */
+			createdAt: string;
+			createdBy: string;
+		};
+		GitWritebackInfo: {
+			provider?: components['schemas']['GitProvider'];
+			/** @description The provider was recognised from the repository URL */
+			providerDetected?: boolean;
+			repoUrl: string;
+			/** @description Host and path, e.g. github.com/acme/shop-infra */
+			repository: string;
+			composePath: string;
+			envPath?: string;
+			/** @description Branch the commit builds on (the configured ref or the default branch) */
+			baseBranch: string;
+			/** @description Current commit of the base branch */
+			baseCommit: string;
+			syncedCommit?: string;
+			/** @description The draft was synced from the current commit of the branch */
+			upToDate: boolean;
+			/** @description The files in the repository differ from what the draft was synced from */
+			remoteChanged: boolean;
+			/** @description Compose file at the base commit (for the diff) */
+			repoCompose: string;
+			/** @description .env at the base commit (only with envPath) */
+			repoEnv?: string;
+			credentialName?: string;
+			credentialKind?: components['schemas']['GitCredentialKind'];
+			/** @description Requests can be opened through the provider API (known provider and HTTPS token) */
+			apiAvailable: boolean;
+			/** @description The provider says the token may push (missing when unknown) */
+			canPush?: boolean;
+			/** @description The provider says the base branch is protected for this token (missing when unknown) */
+			branchProtected?: boolean;
+			/** @description Why the provider API could not be asked */
+			accessError?: string;
+			webhookConfigured: boolean;
+			pollIntervalSeconds: number;
+			autoDeploy: boolean;
+			/** @description Author line of the commit, e.g. "Admin <admin@example.org>" */
+			author: string;
+			committer: string;
+			suggestedBranch: string;
+			draftVersion: number;
+			requests: components['schemas']['GitRequest'][];
+		};
+		GitWritebackRequest: {
+			/** @enum {string} */
+			mode: 'direct' | 'request';
+			/** @description Version of the saved draft to write */
+			draftVersion: number;
+			/** @description Commit of the base branch the caller looked at */
+			baseCommit: string;
+			/** @description Commit message (first line is the title of the request) */
+			message: string;
+			provider?: components['schemas']['GitProvider'];
+			/** @description New branch (mode `request`) */
+			branch?: string;
+			/**
+			 * @description Open the request as draft
+			 * @default false
+			 */
+			draft: boolean;
+			/** @default false */
+			deployAfterMerge: boolean;
+			/**
+			 * @description Overwrite files that changed in the repository since the last sync
+			 * @default false
+			 */
+			force: boolean;
+		};
+		GitWritebackResult: {
+			/** @enum {string} */
+			mode: 'direct' | 'request';
+			commit: string;
+			branch: string;
+			baseBranch: string;
+			/** @description The stack counts as synced with the new commit (direct commits) */
+			synced: boolean;
+			request?: components['schemas']['GitRequest'];
+			/** @description The branch was pushed, but the request could not be opened through the API */
+			requestError?: string;
+		};
+		StackLayoutPosition: {
+			x: number;
+			y: number;
+		};
+		StackLayout: {
+			/** @description Node positions by node key (`service:<name>` or `volume:<name>`) */
+			positions: {
+				[key: string]: components['schemas']['StackLayoutPosition'];
+			};
 		};
 	};
 	responses: {
@@ -10095,6 +10268,102 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['StackGitUpdate'][];
+				};
+			};
+		};
+	};
+	getStackGitWriteback: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Write-back details */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GitWritebackInfo'];
+				};
+			};
+		};
+	};
+	writeStackGitBack: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['GitWritebackRequest'];
+			};
+		};
+		responses: {
+			/** @description Written */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GitWritebackResult'];
+				};
+			};
+		};
+	};
+	getStackLayout: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Layout (empty when none was saved) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackLayout'];
+				};
+			};
+		};
+	};
+	putStackLayout: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StackLayout'];
+			};
+		};
+		responses: {
+			/** @description Stored */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackLayout'];
 				};
 			};
 		};

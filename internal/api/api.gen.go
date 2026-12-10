@@ -607,6 +607,84 @@ func (e GitCredentialKind) Valid() bool {
 	}
 }
 
+// Defines values for GitProvider.
+const (
+	GitProviderGitea  GitProvider = "gitea"
+	GitProviderGithub GitProvider = "github"
+	GitProviderGitlab GitProvider = "gitlab"
+)
+
+// Valid indicates whether the value is a known member of the GitProvider enum.
+func (e GitProvider) Valid() bool {
+	switch e {
+	case GitProviderGitea:
+		return true
+	case GitProviderGithub:
+		return true
+	case GitProviderGitlab:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GitRequestState.
+const (
+	GitRequestStateClosed GitRequestState = "closed"
+	GitRequestStateMerged GitRequestState = "merged"
+	GitRequestStateOpen   GitRequestState = "open"
+)
+
+// Valid indicates whether the value is a known member of the GitRequestState enum.
+func (e GitRequestState) Valid() bool {
+	switch e {
+	case GitRequestStateClosed:
+		return true
+	case GitRequestStateMerged:
+		return true
+	case GitRequestStateOpen:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GitWritebackRequestMode.
+const (
+	GitWritebackRequestModeDirect  GitWritebackRequestMode = "direct"
+	GitWritebackRequestModeRequest GitWritebackRequestMode = "request"
+)
+
+// Valid indicates whether the value is a known member of the GitWritebackRequestMode enum.
+func (e GitWritebackRequestMode) Valid() bool {
+	switch e {
+	case GitWritebackRequestModeDirect:
+		return true
+	case GitWritebackRequestModeRequest:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GitWritebackResultMode.
+const (
+	GitWritebackResultModeDirect  GitWritebackResultMode = "direct"
+	GitWritebackResultModeRequest GitWritebackResultMode = "request"
+)
+
+// Valid indicates whether the value is a known member of the GitWritebackResultMode enum.
+func (e GitWritebackResultMode) Valid() bool {
+	switch e {
+	case GitWritebackResultModeDirect:
+		return true
+	case GitWritebackResultModeRequest:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HealthStatus.
 const (
 	HealthStatusError HealthStatus = "error"
@@ -2639,6 +2717,35 @@ type GitCredential struct {
 // GitCredentialKind defines model for GitCredentialKind.
 type GitCredentialKind string
 
+// GitProvider Hosting software of a repository; `gitea` also covers Forgejo
+type GitProvider string
+
+// GitRequest A branch with pull/merge request written from the stack editor
+type GitRequest struct {
+	Branch           string    `json:"branch"`
+	Commit           string    `json:"commit"`
+	CreatedAt        time.Time `json:"createdAt"`
+	CreatedBy        string    `json:"createdBy"`
+	DeployAfterMerge bool      `json:"deployAfterMerge"`
+	Draft            bool      `json:"draft"`
+	Id               string    `json:"id"`
+	MergedCommit     *string   `json:"mergedCommit,omitempty"`
+
+	// Number Number of the pull/merge request (missing when it was not opened through the API)
+	Number *int `json:"number,omitempty"`
+
+	// Provider Hosting software of a repository; `gitea` also covers Forgejo
+	Provider     *GitProvider    `json:"provider,omitempty"`
+	State        GitRequestState `json:"state"`
+	TargetBranch string          `json:"targetBranch"`
+
+	// Url Web page of the request, or the page to open it by hand
+	Url *string `json:"url,omitempty"`
+}
+
+// GitRequestState defines model for GitRequestState.
+type GitRequestState string
+
 // GitSyncRequest defines model for GitSyncRequest.
 type GitSyncRequest struct {
 	// DryRun Only fetch and return the content
@@ -2684,6 +2791,113 @@ type GitWebhookSecret struct {
 	// Url Webhook URL to enter at the Git host
 	Url string `json:"url"`
 }
+
+// GitWritebackInfo defines model for GitWritebackInfo.
+type GitWritebackInfo struct {
+	// AccessError Why the provider API could not be asked
+	AccessError *string `json:"accessError,omitempty"`
+
+	// ApiAvailable Requests can be opened through the provider API (known provider and HTTPS token)
+	ApiAvailable bool `json:"apiAvailable"`
+
+	// Author Author line of the commit, e.g. "Admin <admin@example.org>"
+	Author     string `json:"author"`
+	AutoDeploy bool   `json:"autoDeploy"`
+
+	// BaseBranch Branch the commit builds on (the configured ref or the default branch)
+	BaseBranch string `json:"baseBranch"`
+
+	// BaseCommit Current commit of the base branch
+	BaseCommit string `json:"baseCommit"`
+
+	// BranchProtected The provider says the base branch is protected for this token (missing when unknown)
+	BranchProtected *bool `json:"branchProtected,omitempty"`
+
+	// CanPush The provider says the token may push (missing when unknown)
+	CanPush             *bool              `json:"canPush,omitempty"`
+	Committer           string             `json:"committer"`
+	ComposePath         string             `json:"composePath"`
+	CredentialKind      *GitCredentialKind `json:"credentialKind,omitempty"`
+	CredentialName      *string            `json:"credentialName,omitempty"`
+	DraftVersion        int                `json:"draftVersion"`
+	EnvPath             *string            `json:"envPath,omitempty"`
+	PollIntervalSeconds int                `json:"pollIntervalSeconds"`
+
+	// Provider Hosting software of a repository; `gitea` also covers Forgejo
+	Provider *GitProvider `json:"provider,omitempty"`
+
+	// ProviderDetected The provider was recognised from the repository URL
+	ProviderDetected *bool `json:"providerDetected,omitempty"`
+
+	// RemoteChanged The files in the repository differ from what the draft was synced from
+	RemoteChanged bool `json:"remoteChanged"`
+
+	// RepoCompose Compose file at the base commit (for the diff)
+	RepoCompose string `json:"repoCompose"`
+
+	// RepoEnv .env at the base commit (only with envPath)
+	RepoEnv *string `json:"repoEnv,omitempty"`
+	RepoUrl string  `json:"repoUrl"`
+
+	// Repository Host and path, e.g. github.com/acme/shop-infra
+	Repository      string       `json:"repository"`
+	Requests        []GitRequest `json:"requests"`
+	SuggestedBranch string       `json:"suggestedBranch"`
+	SyncedCommit    *string      `json:"syncedCommit,omitempty"`
+
+	// UpToDate The draft was synced from the current commit of the branch
+	UpToDate          bool `json:"upToDate"`
+	WebhookConfigured bool `json:"webhookConfigured"`
+}
+
+// GitWritebackRequest defines model for GitWritebackRequest.
+type GitWritebackRequest struct {
+	// BaseCommit Commit of the base branch the caller looked at
+	BaseCommit string `json:"baseCommit"`
+
+	// Branch New branch (mode `request`)
+	Branch           *string `json:"branch,omitempty"`
+	DeployAfterMerge *bool   `json:"deployAfterMerge,omitempty"`
+
+	// Draft Open the request as draft
+	Draft *bool `json:"draft,omitempty"`
+
+	// DraftVersion Version of the saved draft to write
+	DraftVersion int `json:"draftVersion"`
+
+	// Force Overwrite files that changed in the repository since the last sync
+	Force *bool `json:"force,omitempty"`
+
+	// Message Commit message (first line is the title of the request)
+	Message string                  `json:"message"`
+	Mode    GitWritebackRequestMode `json:"mode"`
+
+	// Provider Hosting software of a repository; `gitea` also covers Forgejo
+	Provider *GitProvider `json:"provider,omitempty"`
+}
+
+// GitWritebackRequestMode defines model for GitWritebackRequest.Mode.
+type GitWritebackRequestMode string
+
+// GitWritebackResult defines model for GitWritebackResult.
+type GitWritebackResult struct {
+	BaseBranch string                 `json:"baseBranch"`
+	Branch     string                 `json:"branch"`
+	Commit     string                 `json:"commit"`
+	Mode       GitWritebackResultMode `json:"mode"`
+
+	// Request A branch with pull/merge request written from the stack editor
+	Request *GitRequest `json:"request,omitempty"`
+
+	// RequestError The branch was pushed, but the request could not be opened through the API
+	RequestError *string `json:"requestError,omitempty"`
+
+	// Synced The stack counts as synced with the new commit (direct commits)
+	Synced bool `json:"synced"`
+}
+
+// GitWritebackResultMode defines model for GitWritebackResult.Mode.
+type GitWritebackResultMode string
 
 // Group defines model for Group.
 type Group struct {
@@ -3688,6 +3902,18 @@ type StackGitUpdate struct {
 	StackName string  `json:"stackName"`
 }
 
+// StackLayout defines model for StackLayout.
+type StackLayout struct {
+	// Positions Node positions by node key (`service:<name>` or `volume:<name>`)
+	Positions map[string]StackLayoutPosition `json:"positions"`
+}
+
+// StackLayoutPosition defines model for StackLayoutPosition.
+type StackLayoutPosition struct {
+	X float32 `json:"x"`
+	Y float32 `json:"y"`
+}
+
 // StackOperation defines model for StackOperation.
 type StackOperation struct {
 	FinishedAt *time.Time           `json:"finishedAt,omitempty"`
@@ -4675,6 +4901,12 @@ type ApplyStackGitJSONRequestBody = GitApplyRequest
 // SyncStackGitJSONRequestBody defines body for SyncStackGit for application/json ContentType.
 type SyncStackGitJSONRequestBody = GitSyncRequest
 
+// WriteStackGitBackJSONRequestBody defines body for WriteStackGitBack for application/json ContentType.
+type WriteStackGitBackJSONRequestBody = GitWritebackRequest
+
+// PutStackLayoutJSONRequestBody defines body for PutStackLayout for application/json ContentType.
+type PutStackLayoutJSONRequestBody = StackLayout
+
 // PlanStackJSONRequestBody defines body for PlanStack for application/json ContentType.
 type PlanStackJSONRequestBody = StackContent
 
@@ -5271,6 +5503,18 @@ type ServerInterface interface {
 	// RotateStackGitWebhookSecret Create or replace the webhook secret; the secret is shown only in this response
 	// (POST /stacks/{stackId}/git/webhook-secret)
 	RotateStackGitWebhookSecret(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// GetStackGitWriteback What writing the draft back to the repository would do (needs `git:manage`)
+	// (GET /stacks/{stackId}/git/writeback)
+	GetStackGitWriteback(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// WriteStackGitBack Commit the saved draft into the repository (needs `git:manage` and `stack:write`)
+	// (POST /stacks/{stackId}/git/writeback)
+	WriteStackGitBack(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// GetStackLayout Node positions of the graphical stack view (needs `stack:read`)
+	// (GET /stacks/{stackId}/layout)
+	GetStackLayout(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// PutStackLayout Store the node positions of the graphical stack view (needs `stack:write`)
+	// (PUT /stacks/{stackId}/layout)
+	PutStackLayout(w http.ResponseWriter, r *http.Request, stackId StackId)
 	// ListStackOperations Recent operations of a stack
 	// (GET /stacks/{stackId}/operations)
 	ListStackOperations(w http.ResponseWriter, r *http.Request, stackId StackId)
@@ -6491,6 +6735,30 @@ func (_ Unimplemented) DeleteStackGitWebhookSecret(w http.ResponseWriter, r *htt
 // RotateStackGitWebhookSecret Create or replace the webhook secret; the secret is shown only in this response
 // (POST /stacks/{stackId}/git/webhook-secret)
 func (_ Unimplemented) RotateStackGitWebhookSecret(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetStackGitWriteback What writing the draft back to the repository would do (needs `git:manage`)
+// (GET /stacks/{stackId}/git/writeback)
+func (_ Unimplemented) GetStackGitWriteback(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// WriteStackGitBack Commit the saved draft into the repository (needs `git:manage` and `stack:write`)
+// (POST /stacks/{stackId}/git/writeback)
+func (_ Unimplemented) WriteStackGitBack(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetStackLayout Node positions of the graphical stack view (needs `stack:read`)
+// (GET /stacks/{stackId}/layout)
+func (_ Unimplemented) GetStackLayout(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PutStackLayout Store the node positions of the graphical stack view (needs `stack:write`)
+// (PUT /stacks/{stackId}/layout)
+func (_ Unimplemented) PutStackLayout(w http.ResponseWriter, r *http.Request, stackId StackId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -12112,6 +12380,110 @@ func (siw *ServerInterfaceWrapper) RotateStackGitWebhookSecret(w http.ResponseWr
 	handler.ServeHTTP(w, r)
 }
 
+// GetStackGitWriteback operation middleware
+func (siw *ServerInterfaceWrapper) GetStackGitWriteback(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStackGitWriteback(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WriteStackGitBack operation middleware
+func (siw *ServerInterfaceWrapper) WriteStackGitBack(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WriteStackGitBack(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetStackLayout operation middleware
+func (siw *ServerInterfaceWrapper) GetStackLayout(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStackLayout(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutStackLayout operation middleware
+func (siw *ServerInterfaceWrapper) PutStackLayout(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutStackLayout(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListStackOperations operation middleware
 func (siw *ServerInterfaceWrapper) ListStackOperations(w http.ResponseWriter, r *http.Request) {
 
@@ -13452,6 +13824,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/dashboard/stack-updates", wrapper.ListStackGitUpdates)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/stacks/{stackId}/git/writeback", wrapper.GetStackGitWriteback)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/git/writeback", wrapper.WriteStackGitBack)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/stacks/{stackId}/layout", wrapper.GetStackLayout)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/stacks/{stackId}/layout", wrapper.PutStackLayout)
 	})
 
 	return r
@@ -17573,6 +17957,96 @@ func (response RotateStackGitWebhookSecret200JSONResponse) VisitRotateStackGitWe
 	return err
 }
 
+type GetStackGitWritebackRequestObject struct {
+	StackId StackId `json:"stackId"`
+}
+
+type GetStackGitWritebackResponseObject interface {
+	VisitGetStackGitWritebackResponse(w http.ResponseWriter) error
+}
+
+type GetStackGitWriteback200JSONResponse GitWritebackInfo
+
+func (response GetStackGitWriteback200JSONResponse) VisitGetStackGitWritebackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteStackGitBackRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Body    *WriteStackGitBackJSONRequestBody
+}
+
+type WriteStackGitBackResponseObject interface {
+	VisitWriteStackGitBackResponse(w http.ResponseWriter) error
+}
+
+type WriteStackGitBack200JSONResponse GitWritebackResult
+
+func (response WriteStackGitBack200JSONResponse) VisitWriteStackGitBackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStackLayoutRequestObject struct {
+	StackId StackId `json:"stackId"`
+}
+
+type GetStackLayoutResponseObject interface {
+	VisitGetStackLayoutResponse(w http.ResponseWriter) error
+}
+
+type GetStackLayout200JSONResponse StackLayout
+
+func (response GetStackLayout200JSONResponse) VisitGetStackLayoutResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutStackLayoutRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Body    *PutStackLayoutJSONRequestBody
+}
+
+type PutStackLayoutResponseObject interface {
+	VisitPutStackLayoutResponse(w http.ResponseWriter) error
+}
+
+type PutStackLayout200JSONResponse StackLayout
+
+func (response PutStackLayout200JSONResponse) VisitPutStackLayoutResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListStackOperationsRequestObject struct {
 	StackId StackId `json:"stackId"`
 }
@@ -18662,6 +19136,18 @@ type StrictServerInterface interface {
 	// RotateStackGitWebhookSecret Create or replace the webhook secret; the secret is shown only in this response
 	// (POST /stacks/{stackId}/git/webhook-secret)
 	RotateStackGitWebhookSecret(ctx context.Context, request RotateStackGitWebhookSecretRequestObject) (RotateStackGitWebhookSecretResponseObject, error)
+	// GetStackGitWriteback What writing the draft back to the repository would do (needs `git:manage`)
+	// (GET /stacks/{stackId}/git/writeback)
+	GetStackGitWriteback(ctx context.Context, request GetStackGitWritebackRequestObject) (GetStackGitWritebackResponseObject, error)
+	// WriteStackGitBack Commit the saved draft into the repository (needs `git:manage` and `stack:write`)
+	// (POST /stacks/{stackId}/git/writeback)
+	WriteStackGitBack(ctx context.Context, request WriteStackGitBackRequestObject) (WriteStackGitBackResponseObject, error)
+	// GetStackLayout Node positions of the graphical stack view (needs `stack:read`)
+	// (GET /stacks/{stackId}/layout)
+	GetStackLayout(ctx context.Context, request GetStackLayoutRequestObject) (GetStackLayoutResponseObject, error)
+	// PutStackLayout Store the node positions of the graphical stack view (needs `stack:write`)
+	// (PUT /stacks/{stackId}/layout)
+	PutStackLayout(ctx context.Context, request PutStackLayoutRequestObject) (PutStackLayoutResponseObject, error)
 	// ListStackOperations Recent operations of a stack
 	// (GET /stacks/{stackId}/operations)
 	ListStackOperations(ctx context.Context, request ListStackOperationsRequestObject) (ListStackOperationsResponseObject, error)
@@ -24227,6 +24713,124 @@ func (sh *strictHandler) RotateStackGitWebhookSecret(w http.ResponseWriter, r *h
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RotateStackGitWebhookSecretResponseObject); ok {
 		if err := validResponse.VisitRotateStackGitWebhookSecretResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetStackGitWriteback operation middleware
+func (sh *strictHandler) GetStackGitWriteback(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request GetStackGitWritebackRequestObject
+
+	request.StackId = stackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetStackGitWriteback(ctx, request.(GetStackGitWritebackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetStackGitWriteback")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetStackGitWritebackResponseObject); ok {
+		if err := validResponse.VisitGetStackGitWritebackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// WriteStackGitBack operation middleware
+func (sh *strictHandler) WriteStackGitBack(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request WriteStackGitBackRequestObject
+
+	request.StackId = stackId
+
+	var body WriteStackGitBackJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.WriteStackGitBack(ctx, request.(WriteStackGitBackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "WriteStackGitBack")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(WriteStackGitBackResponseObject); ok {
+		if err := validResponse.VisitWriteStackGitBackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetStackLayout operation middleware
+func (sh *strictHandler) GetStackLayout(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request GetStackLayoutRequestObject
+
+	request.StackId = stackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetStackLayout(ctx, request.(GetStackLayoutRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetStackLayout")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetStackLayoutResponseObject); ok {
+		if err := validResponse.VisitGetStackLayoutResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutStackLayout operation middleware
+func (sh *strictHandler) PutStackLayout(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request PutStackLayoutRequestObject
+
+	request.StackId = stackId
+
+	var body PutStackLayoutJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutStackLayout(ctx, request.(PutStackLayoutRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutStackLayout")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutStackLayoutResponseObject); ok {
+		if err := validResponse.VisitPutStackLayoutResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

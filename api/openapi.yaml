@@ -3864,6 +3864,84 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/StackGitUpdate"
+  /stacks/{stackId}/git/writeback:
+    parameters:
+      - $ref: "#/components/parameters/StackId"
+    get:
+      operationId: getStackGitWriteback
+      tags: [git]
+      summary: What writing the draft back to the repository would do (needs `git:manage`)
+      description: |
+        Looks at the configured branch of the repository: its current commit and files, whether
+        the files changed since the draft was synced, the hosting provider (detected from the
+        repository URL) and, with an HTTPS token, what the provider API says about write access
+        and branch protection. Also lists the pull/merge requests opened from the editor.
+      responses:
+        "200":
+          description: Write-back details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GitWritebackInfo"
+    post:
+      operationId: writeStackGitBack
+      tags: [git]
+      summary: Commit the saved draft into the repository (needs `git:manage` and `stack:write`)
+      description: |
+        Writes the saved draft (compose file, and the `.env` when `envPath` is set) as one commit,
+        either directly onto the configured branch (`direct`) or onto a new branch with a pull
+        request (GitHub, Gitea/Forgejo) or merge request (GitLab) (`request`). Author is the
+        signed-in user, committer CON10ER. Fails with 409 `draft_conflict` when the draft changed,
+        `head_moved` when the branch has commits newer than `baseCommit`, `remote_changed` when
+        the files in the repository differ from what the draft was synced from (unless `force`),
+        `branch_exists`, `no_changes` or `push_rejected` (e.g. protected branch). After a direct
+        commit the stack counts as synced with the new commit. A deploy follows as configured for
+        the Git source (webhook or polling with automatic deploy); with `deployAfterMerge` the
+        merge of the request is deployed when a webhook or poll brings it in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GitWritebackRequest"
+      responses:
+        "200":
+          description: Written
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GitWritebackResult"
+  /stacks/{stackId}/layout:
+    parameters:
+      - $ref: "#/components/parameters/StackId"
+    get:
+      operationId: getStackLayout
+      tags: [stacks]
+      summary: Node positions of the graphical stack view (needs `stack:read`)
+      responses:
+        "200":
+          description: Layout (empty when none was saved)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackLayout"
+    put:
+      operationId: putStackLayout
+      tags: [stacks]
+      summary: Store the node positions of the graphical stack view (needs `stack:write`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StackLayout"
+      responses:
+        "200":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackLayout"
 components:
   securitySchemes:
     sessionCookie:
@@ -7538,3 +7616,188 @@ components:
         checkedAt:
           type: string
           format: date-time
+    GitProvider:
+      type: string
+      enum: [github, gitlab, gitea]
+      description: Hosting software of a repository; `gitea` also covers Forgejo
+    GitRequestState:
+      type: string
+      enum: [open, merged, closed]
+    GitRequest:
+      type: object
+      description: A branch with pull/merge request written from the stack editor
+      required: [id, branch, targetBranch, commit, draft, deployAfterMerge, state, createdAt, createdBy]
+      properties:
+        id:
+          type: string
+        provider:
+          $ref: "#/components/schemas/GitProvider"
+        branch:
+          type: string
+        targetBranch:
+          type: string
+        commit:
+          type: string
+        number:
+          type: integer
+          description: Number of the pull/merge request (missing when it was not opened through the API)
+        url:
+          type: string
+          description: Web page of the request, or the page to open it by hand
+        draft:
+          type: boolean
+        deployAfterMerge:
+          type: boolean
+        state:
+          $ref: "#/components/schemas/GitRequestState"
+        mergedCommit:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+    GitWritebackInfo:
+      type: object
+      required: [repoUrl, repository, composePath, baseBranch, baseCommit, upToDate, remoteChanged, repoCompose, apiAvailable,
+        webhookConfigured, pollIntervalSeconds, autoDeploy, author, committer, suggestedBranch, draftVersion, requests]
+      properties:
+        provider:
+          $ref: "#/components/schemas/GitProvider"
+        providerDetected:
+          type: boolean
+          description: The provider was recognised from the repository URL
+        repoUrl:
+          type: string
+        repository:
+          type: string
+          description: Host and path, e.g. github.com/acme/shop-infra
+        composePath:
+          type: string
+        envPath:
+          type: string
+        baseBranch:
+          type: string
+          description: Branch the commit builds on (the configured ref or the default branch)
+        baseCommit:
+          type: string
+          description: Current commit of the base branch
+        syncedCommit:
+          type: string
+        upToDate:
+          type: boolean
+          description: The draft was synced from the current commit of the branch
+        remoteChanged:
+          type: boolean
+          description: The files in the repository differ from what the draft was synced from
+        repoCompose:
+          type: string
+          description: Compose file at the base commit (for the diff)
+        repoEnv:
+          type: string
+          description: .env at the base commit (only with envPath)
+        credentialName:
+          type: string
+        credentialKind:
+          $ref: "#/components/schemas/GitCredentialKind"
+        apiAvailable:
+          type: boolean
+          description: Requests can be opened through the provider API (known provider and HTTPS token)
+        canPush:
+          type: boolean
+          description: The provider says the token may push (missing when unknown)
+        branchProtected:
+          type: boolean
+          description: The provider says the base branch is protected for this token (missing when unknown)
+        accessError:
+          type: string
+          description: Why the provider API could not be asked
+        webhookConfigured:
+          type: boolean
+        pollIntervalSeconds:
+          type: integer
+        autoDeploy:
+          type: boolean
+        author:
+          type: string
+          description: Author line of the commit, e.g. "Admin <admin@example.org>"
+        committer:
+          type: string
+        suggestedBranch:
+          type: string
+        draftVersion:
+          type: integer
+        requests:
+          type: array
+          items:
+            $ref: "#/components/schemas/GitRequest"
+    GitWritebackRequest:
+      type: object
+      required: [mode, draftVersion, baseCommit, message]
+      properties:
+        mode:
+          type: string
+          enum: [direct, request]
+        draftVersion:
+          type: integer
+          description: Version of the saved draft to write
+        baseCommit:
+          type: string
+          description: Commit of the base branch the caller looked at
+        message:
+          type: string
+          description: Commit message (first line is the title of the request)
+        provider:
+          $ref: "#/components/schemas/GitProvider"
+        branch:
+          type: string
+          description: New branch (mode `request`)
+        draft:
+          type: boolean
+          default: false
+          description: Open the request as draft
+        deployAfterMerge:
+          type: boolean
+          default: false
+        force:
+          type: boolean
+          default: false
+          description: Overwrite files that changed in the repository since the last sync
+    GitWritebackResult:
+      type: object
+      required: [mode, commit, branch, baseBranch, synced]
+      properties:
+        mode:
+          type: string
+          enum: [direct, request]
+        commit:
+          type: string
+        branch:
+          type: string
+        baseBranch:
+          type: string
+        synced:
+          type: boolean
+          description: The stack counts as synced with the new commit (direct commits)
+        request:
+          $ref: "#/components/schemas/GitRequest"
+        requestError:
+          type: string
+          description: The branch was pushed, but the request could not be opened through the API
+    StackLayoutPosition:
+      type: object
+      required: [x, y]
+      properties:
+        x:
+          type: number
+        y:
+          type: number
+    StackLayout:
+      type: object
+      required: [positions]
+      properties:
+        positions:
+          type: object
+          description: Node positions by node key (`service:<name>` or `volume:<name>`)
+          additionalProperties:
+            $ref: "#/components/schemas/StackLayoutPosition"

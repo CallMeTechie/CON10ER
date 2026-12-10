@@ -222,6 +222,9 @@ type syncOutcome struct {
 	newEnv           string
 	version          int64
 	envFromRepo      bool
+	// deployMerged: the sync brought a request from the editor that asked
+	// for a deploy after its merge.
+	deployMerged bool
 }
 
 // gitSync fetches the repository and writes compose file (and .env) into
@@ -302,6 +305,7 @@ func (h *handlers) gitSync(ctx context.Context, stackID string, o syncOpts) (syn
 	if err := h.opts.Store.RecordStackGitCheck(ctx, s.ID, check); err != nil {
 		return out, err
 	}
+	out.deployMerged = h.closeMergedRequests(ctx, s, g, out.res, out.newEnv)
 
 	if out.updated || o.trigger == "manual" || g.LastError != "" {
 		audit.Outcome = outcomeSuccess
@@ -583,7 +587,7 @@ func (h *handlers) gitAutomatic(ctx context.Context, stackID, trigger string) {
 		return
 	}
 	g, err := h.opts.Store.GetStackGit(ctx, stackID)
-	if err != nil || !g.AutoDeploy || out.res.Commit == g.DeployedCommit {
+	if err != nil || (!g.AutoDeploy && !out.deployMerged) || out.res.Commit == g.DeployedCommit {
 		return
 	}
 	s, err := h.opts.Store.GetStack(ctx, stackID)
