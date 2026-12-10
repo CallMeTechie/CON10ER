@@ -1,0 +1,643 @@
+package server
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"strings"
+
+	"github.com/google/uuid"
+
+	"github.com/callmetechie/con10er/internal/api"
+	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/backup"
+	"github.com/callmetechie/con10er/internal/notify"
+)
+
+// The tool catalog of M24: one tool per operation of the API, except the
+// operations listed in excludedOperations. TestToolInventory fails when an
+// operation is neither covered nor excluded, and writes
+// docs/assistent-werkzeuge.md.
+//
+// Runtimes: the tools work on every environment through the API; tools of
+// further runtimes (e.g. Swarm services, Kubernetes workloads) are added to
+// apiToolCatalog with their operations in the same way.
+
+// specOpt adjusts an apiToolSpec.
+type specOpt func(*apiToolSpec)
+
+func withRisk(r api.PlanStepRisk) specOpt { return func(s *apiToolSpec) { s.risk = r } }
+func withSecrets(p ...string) specOpt     { return func(s *apiToolSpec) { s.secrets = p } }
+func withDrop(p ...string) specOpt        { return func(s *apiToolSpec) { s.drop = p } }
+func withDesc(d string) specOpt           { return func(s *apiToolSpec) { s.description = d } }
+func withCategory(c string) specOpt       { return func(s *apiToolSpec) { s.category = c } }
+func withFixed(m map[string]any) specOpt  { return func(s *apiToolSpec) { s.fixed = m } }
+func withCheck(f func(context.Context, *handlers, map[string]any) error) specOpt {
+	return func(s *apiToolSpec) { s.check = f }
+}
+
+// readTool is a tool that only reads and runs directly.
+func readTool(name, op, perm, title string, opts ...specOpt) toolDef {
+	s := apiToolSpec{name: name, op: op, title: title, category: catRead, perm: perm}
+	for _, o := range opts {
+		o(&s)
+	}
+	return apiTool(s)
+}
+
+// changeTool becomes a plan step that needs approval.
+func changeTool(name, op, perm, title, summary string, opts ...specOpt) toolDef {
+	s := apiToolSpec{name: name, op: op, title: title, category: catChange, perm: perm, summary: summary}
+	for _, o := range opts {
+		o(&s)
+	}
+	return apiTool(s)
+}
+
+// criticalTool needs approval at the critical level (by default two people).
+func criticalTool(name, op, perm, title, summary string, opts ...specOpt) toolDef {
+	opts = append([]specOpt{withCategory(catCritical)}, opts...)
+	return changeTool(name, op, perm, title, summary, opts...)
+}
+
+const low, medium, high, critical = api.PlanStepRiskLow, api.PlanStepRiskMedium, api.PlanStepRiskHigh, api.PlanStepRiskCritical
+
+// notSelf refuses changes that would widen the rights of the caller: the
+// assistant never raises its own privileges (nor those of the person it
+// acts for in the chat).
+func notSelf(field string) func(context.Context, *handlers, map[string]any) error {
+	return func(ctx context.Context, _ *handlers, args map[string]any) error {
+		p, err := require(ctx, "")
+		if err != nil {
+			return err
+		}
+		if id, _ := args[field].(string); id != "" && (id == p.User.ID || strings.EqualFold(id, p.User.Username)) {
+			return errStatus(http.StatusForbidden, "own_privileges", "Eigene Rechte und das eigene Konto ändert der Assistent nie")
+		}
+		return nil
+	}
+}
+
+// bindingNotSelf refuses role bindings for the caller or a group of theirs.
+func bindingNotSelf(ctx context.Context, h *handlers, args map[string]any) error {
+	if err := notSelf("subjectId")(ctx, h, args); err != nil {
+		return err
+	}
+	p, _ := require(ctx, "")
+	if t, _ := args["subjectType"].(string); t == "group" {
+		id, _ := args["subjectId"].(string)
+		if g, err := h.opts.Store.GetGroup(ctx, id); err == nil {
+			members, _ := h.opts.Store.ListGroupMembers(ctx, g.ID)
+			for _, m := range members {
+				if m.UserID == p.User.ID {
+					return errStatus(http.StatusForbidden, "own_privileges", "Eigene Rechte ändert der Assistent nie (du bist Mitglied der Gruppe)")
+				}
+			}
+		}
+	}
+	return nil
+}
+
+var backupSecretFields = []string{"config.password", "config.secretAccessKey", "config.accountKey", "config.restPassword",
+	"config.sshPrivateKey", "config.sshKeyPassphrase"}
+
+func channelSecrets(args map[string]any) []string {
+	kind, _ := args["kind"].(string)
+	var out []string
+	for _, f := range notify.SecretFields(kind) {
+		out = append(out, "config."+f)
+	}
+	return out
+}
+
+// apiToolCatalog returns the tools that wrap one API operation each.
+func apiToolCatalog() []toolDef {
+	return []toolDef{
+		// System and the own account.
+		readTool("get_system_info", "getSystemInfo", "", "Server-Version und Laufzeit"),
+		readTool("get_system_health", "getSystemHealth", "", "Zustand des Servers"),
+		readTool("get_me", "getMe", "", "Eigenes Konto und Rechte",
+			withDesc("Das Konto, mit dem du arbeitest, mit Rolle und Rechten. Rechte bestimmen, welche Werkzeuge gehen.")),
+		readTool("get_handbook_index", "getHandbook", "", "Inhaltsverzeichnis des Handbuchs"),
+		readTool("get_dashboard_load", "getHostLoadHistory", auth.PermEnvironmentRead, "CPU- und Speicherverlauf"),
+
+		// Environments.
+		readTool("get_environment", "getEnvironment", auth.PermEnvironmentRead, "Umgebung"),
+		readTool("list_host_labels", "getHostLabelSummary", auth.PermEnvironmentRead, "Standorte und Labels"),
+		readTool("test_environment_connection", "testEnvironmentConnection", auth.PermEnvironmentManage, "Verbindung testen",
+			withDesc("Testet eine Socket- oder Docker-TCP-Verbindung, bevor ein Host angelegt wird (ändert nichts)."),
+			withSecrets("tls.key")),
+		environmentCreateTool(),
+		changeTool("environment_update", "updateEnvironment", auth.PermEnvironmentManage, "Umgebung ändern",
+			"Umgebung {env} ändern (Name, Standort, Labels oder Verbindung)", withRisk(medium), withSecrets("tls.key"),
+			withDrop("hostShellEnabled")),
+		criticalTool("environment_delete", "deleteEnvironment", auth.PermEnvironmentManage, "Umgebung entfernen",
+			"Umgebung {env} entfernen (Agent-Zertifikat wird widerrufen)", withRisk(critical)),
+
+		// Containers.
+		readTool("list_container_stats", "listContainerStats", auth.PermContainerRead, "Container-Auslastung"),
+
+		// Stacks.
+		changeTool("stack_create", "createStack", auth.PermStackWrite, "Stack anlegen",
+			"Stack {name} auf {env} anlegen (Entwurf, ohne Deploy)", withRisk(low), withDrop("env"),
+			withDesc("Legt einen Compose-Stack als Entwurf an (deployt nicht). Secrets nicht in die Compose-Datei, sondern mit stack_secret_set als ${NAME}.")),
+		criticalTool("stack_delete", "deleteStack", auth.PermStackDeploy, "Stack löschen", "Stack {stack} löschen", withRisk(high)),
+		readTool("stack_validate", "validateStack", auth.PermStackRead, "Compose prüfen", withDrop("env")),
+		readTool("stack_plan", "planStack", auth.PermStackDeploy, "Probelauf eines Deploys", withDrop("env")),
+		changeTool("stack_action", "stackAction", auth.PermStackDeploy, "Compose-Befehl", "Compose {action} für Stack {stack}",
+			withRisk(medium)),
+		readTool("list_stack_operations", "listStackOperations", auth.PermStackRead, "Stack-Vorgänge"),
+		readTool("get_stack_operation", "getStackOperation", auth.PermStackRead, "Stack-Vorgang mit Ausgabe"),
+		readTool("list_stack_revisions", "listStackRevisions", auth.PermStackRead, "Revisionen"),
+		readTool("get_stack_revision", "getStackRevision", auth.PermStackRead, "Revision mit Inhalt"),
+		readTool("list_stack_secrets", "listStackSecrets", auth.PermStackRead, "Namen der Secrets",
+			withDesc("Namen der Secrets eines Stacks. Werte bekommst du nie.")),
+		changeTool("stack_secret_set", "setStackSecret", auth.PermStackWrite, "Secret setzen", "Secret {name} von Stack {stack} setzen",
+			withRisk(medium), withSecrets("value"),
+			withDesc("Setzt ein Secret eines Stacks (in Compose als ${NAME}). Den Wert trägt am besten ein Mensch ein: human_step "+
+				"(kind secret) davor und value \"$step:N\".")),
+		changeTool("stack_secret_delete", "deleteStackSecret", auth.PermStackWrite, "Secret löschen",
+			"Secret {name} von Stack {stack} löschen", withRisk(medium)),
+		readTool("check_stack_scan_policy", "checkStackScanPolicy", auth.PermStackDeploy, "Scan-Richtlinie prüfen"),
+		readTool("list_stack_git_updates", "listStackGitUpdates", auth.PermStackRead, "Neue Commits"),
+
+		// Git.
+		readTool("list_git_credentials", "listGitCredentials", auth.PermGitRead, "Git-Zugangsdaten"),
+		changeTool("git_credential_create", "createGitCredential", auth.PermGitManage, "Git-Zugangsdaten anlegen",
+			"Git-Zugangsdaten {name} ({kind}) anlegen", withRisk(low), withSecrets("secret")),
+		changeTool("git_credential_update", "updateGitCredential", auth.PermGitManage, "Git-Zugangsdaten ändern",
+			"Git-Zugangsdaten {gitCredentialId} ändern", withRisk(medium), withSecrets("secret")),
+		changeTool("git_credential_delete", "deleteGitCredential", auth.PermGitManage, "Git-Zugangsdaten löschen",
+			"Git-Zugangsdaten {gitCredentialId} löschen", withRisk(medium)),
+		readTool("get_stack_git", "getStackGit", auth.PermGitRead, "Git-Quelle eines Stacks"),
+		changeTool("stack_git_configure", "putStackGit", auth.PermGitManage, "Stack mit Git verbinden",
+			"Stack {stack} mit {repoUrl} ({ref}) verbinden", withRisk(medium)),
+		changeTool("stack_git_disconnect", "deleteStackGit", auth.PermGitManage, "Git trennen", "Stack {stack} von Git trennen",
+			withRisk(low)),
+		changeTool("stack_git_sync", "syncStackGit", auth.PermGitManage, "Git abgleichen",
+			"Git-Repository von Stack {stack} abgleichen (Entwurf aktualisieren)", withRisk(low)),
+		changeTool("stack_git_apply", "applyStackGit", auth.PermGitManage, "Git abgleichen und deployen",
+			"Stack {stack} aus Git abgleichen und deployen", withRisk(medium)),
+		changeTool("stack_git_webhook_secret_delete", "deleteStackGitWebhookSecret", auth.PermGitManage, "Webhook-Secret entfernen",
+			"Webhook-Secret von Stack {stack} entfernen", withRisk(low)),
+		readTool("get_stack_git_writeback", "getStackGitWriteback", auth.PermGitManage, "Zurückschreiben prüfen"),
+		changeTool("stack_git_writeback", "writeStackGitBack", auth.PermGitManage, "Entwurf ins Repository schreiben",
+			"Entwurf von Stack {stack} ins Repository schreiben ({mode})", withRisk(medium)),
+
+		// Images, networks, volumes.
+		changeTool("image_remove", "removeImage", auth.PermImageManage, "Image entfernen", "Image {imageId} auf {env} entfernen",
+			withRisk(medium)),
+		readTool("list_image_updates", "listImageUpdates", auth.PermImageRead, "Image-Updates"),
+		changeTool("image_updates_check", "checkImageUpdates", auth.PermJobManage, "Nach Image-Updates suchen",
+			"Auf {env} nach neuen Image-Versionen suchen", withRisk(low)),
+		readTool("list_networks", "listNetworks", auth.PermNetworkRead, "Netzwerke"),
+		changeTool("network_remove", "removeNetwork", auth.PermNetworkManage, "Netzwerk entfernen",
+			"Netzwerk {networkId} auf {env} entfernen", withRisk(medium)),
+		readTool("list_volumes", "listVolumes", auth.PermVolumeRead, "Volumes"),
+		criticalTool("volume_remove", "removeVolume", auth.PermVolumeManage, "Volume entfernen",
+			"Volume {volumeName} auf {env} entfernen (Daten gehen verloren)", withRisk(high)),
+		criticalTool("prune_resources", "pruneResources", auth.PermImageManage, "Unbenutztes entfernen",
+			"Auf {env} Unbenutztes entfernen (Images {images}, Netzwerke {networks}, Volumes {volumes})", withRisk(high)),
+
+		// Audit.
+		readTool("list_audit_events", "listAuditEvents", auth.PermAuditRead, "Audit-Log"),
+		readTool("verify_audit_log", "verifyAuditLog", auth.PermAuditRead, "Audit-Log prüfen"),
+		readTool("list_terminal_sessions", "listTerminalSessions", auth.PermAuditRead, "Terminal-Sitzungen"),
+
+		// Users, groups, roles (see the safety rules in docs/assistent-werkzeuge.md).
+		readTool("list_permissions", "listPermissions", "", "Rechte"),
+		readTool("list_roles", "listRoles", "", "Rollen"),
+		readTool("get_role", "getRole", "", "Rolle"),
+		readTool("list_users", "listUsers", auth.PermUserManage, "Benutzer"),
+		readTool("get_user", "getUser", auth.PermUserManage, "Benutzer"),
+		readTool("list_user_identities", "listUserIdentities", auth.PermUserManage, "Externe Konten eines Benutzers"),
+		criticalTool("user_update", "updateUser", auth.PermUserManage, "Benutzer ändern",
+			"Benutzer {user} ändern (Rolle, Anzeigename oder Sperre)", withRisk(high), withDrop("password", "resetMfa"),
+			withCheck(notSelf("userId"))),
+		criticalTool("user_delete", "deleteUser", auth.PermUserManage, "Benutzer löschen", "Benutzer {user} löschen",
+			withRisk(critical), withCheck(notSelf("userId"))),
+		readTool("list_groups", "listGroups", auth.PermUserManage, "Gruppen"),
+		readTool("get_group", "getGroup", auth.PermUserManage, "Gruppe"),
+		changeTool("group_create", "createGroup", auth.PermUserManage, "Gruppe anlegen", "Gruppe {name} anlegen", withRisk(low)),
+		changeTool("group_update", "updateGroup", auth.PermUserManage, "Gruppe ändern", "Gruppe {group} umbenennen oder beschreiben",
+			withRisk(low)),
+		criticalTool("group_delete", "deleteGroup", auth.PermUserManage, "Gruppe löschen",
+			"Gruppe {group} mit ihren Rollen-Zuweisungen löschen", withRisk(high)),
+		criticalTool("group_member_add", "addGroupMember", auth.PermUserManage, "Mitglied hinzufügen",
+			"{user} zur Gruppe {group} hinzufügen", withRisk(high), withCheck(notSelf("userId"))),
+		changeTool("group_member_remove", "removeGroupMember", auth.PermUserManage, "Mitglied entfernen",
+			"{user} aus Gruppe {group} entfernen", withRisk(medium)),
+		readTool("list_role_bindings", "listRoleBindings", auth.PermRoleManage, "Rollen-Zuweisungen"),
+		criticalTool("role_binding_create", "createRoleBinding", auth.PermRoleManage, "Rolle zuweisen",
+			"Rolle {role} an {subjectType} {subjectId} vergeben", withRisk(critical), withCheck(bindingNotSelf)),
+		criticalTool("role_binding_delete", "deleteRoleBinding", auth.PermRoleManage, "Rollen-Zuweisung entfernen",
+			"Rollen-Zuweisung {bindingId} entfernen", withRisk(high)),
+		readTool("list_service_accounts", "listServiceAccounts", auth.PermTokenManage, "Dienstkonten"),
+		readTool("get_service_account", "getServiceAccount", auth.PermTokenManage, "Dienstkonto"),
+		readTool("list_identity_providers", "listIdentityProviders", auth.PermSettingsManage, "Identitätsanbieter"),
+		readTool("get_identity_provider", "getIdentityProvider", auth.PermSettingsManage, "Identitätsanbieter"),
+		readTool("list_group_mappings", "listGroupMappings", auth.PermSettingsManage, "Gruppen-Zuordnungen"),
+		readTool("get_auth_settings", "getAuthSettings", auth.PermSettingsManage, "Anmelde-Richtlinie"),
+
+		// Jobs and schedules.
+		readTool("list_job_types", "listJobTypes", "", "Job-Typen"),
+		changeTool("job_cancel", "cancelJob", auth.PermJobManage, "Job abbrechen", "Job {jobId} abbrechen", withRisk(low)),
+		readTool("list_schedules", "listSchedules", auth.PermJobRead, "Zeitpläne"),
+		readTool("get_schedule", "getSchedule", auth.PermJobRead, "Zeitplan"),
+		readTool("preview_cron", "previewCron", "", "Cron-Ausdruck prüfen"),
+		changeTool("schedule_create", "createSchedule", auth.PermJobManage, "Zeitplan anlegen",
+			"Zeitplan {name} anlegen: {jobType} auf {env}, {cron}", withRisk(low)),
+		changeTool("schedule_update", "updateSchedule", auth.PermJobManage, "Zeitplan ändern", "Zeitplan {schedule} ändern",
+			withRisk(low)),
+		changeTool("schedule_delete", "deleteSchedule", auth.PermJobManage, "Zeitplan löschen", "Zeitplan {schedule} löschen",
+			withRisk(medium)),
+		changeTool("schedule_run", "runSchedule", auth.PermJobManage, "Zeitplan jetzt ausführen", "Zeitplan {schedule} jetzt ausführen",
+			withRisk(medium)),
+
+		// Scans.
+		readTool("list_scan_runs", "listScans", auth.PermScanRead, "Scan-Läufe"),
+		changeTool("scan_delete", "deleteScan", auth.PermScanRun, "Scan löschen", "Scan {scanId} löschen", withRisk(low)),
+		readTool("list_scan_policies", "listScanPolicies", auth.PermScanRead, "Scan-Richtlinien"),
+		changeTool("scan_policy_create", "createScanPolicy", auth.PermScanPolicy, "Scan-Richtlinie anlegen",
+			"Scan-Richtlinie für {scope} {stackId}{label} anlegen", withRisk(medium)),
+		changeTool("scan_policy_update", "updateScanPolicy", auth.PermScanPolicy, "Scan-Richtlinie ändern",
+			"Scan-Richtlinie {policyId} ändern", withRisk(medium)),
+		changeTool("scan_policy_delete", "deleteScanPolicy", auth.PermScanPolicy, "Scan-Richtlinie löschen",
+			"Scan-Richtlinie {policyId} löschen", withRisk(medium)),
+		readTool("list_scan_exceptions", "listScanExceptions", auth.PermScanRead, "Ausnahmen"),
+		changeTool("scan_exception_create", "createScanException", auth.PermScanPolicy, "Ausnahme anlegen",
+			"Ausnahme für {vulnId} in {image} bis {expiresAt} anlegen", withRisk(medium)),
+		changeTool("scan_exception_update", "updateScanException", auth.PermScanPolicy, "Ausnahme ändern",
+			"Ausnahme für {vulnId} in {image} ändern (bis {expiresAt})", withRisk(medium)),
+		changeTool("scan_exception_delete", "deleteScanException", auth.PermScanPolicy, "Ausnahme löschen",
+			"Ausnahme {exceptionId} löschen", withRisk(low)),
+
+		// Notifications.
+		readTool("list_notification_events", "listNotificationEvents", "", "Ereignisse"),
+		readTool("list_notification_channels", "listNotificationChannels", auth.PermNotificationRead, "Kanäle"),
+		readTool("get_notification_channel", "getNotificationChannel", auth.PermNotificationRead, "Kanal"),
+		readTool("list_notification_rules", "listNotificationRules", auth.PermNotificationRead, "Regeln"),
+		apiTool(apiToolSpec{name: "notification_channel_create", op: "createNotificationChannel", title: "Kanal anlegen",
+			category: catChange, perm: auth.PermNotificationManage, risk: low, summary: "Benachrichtigungskanal {name} ({kind}) anlegen",
+			secretsFn: channelSecrets}),
+		apiTool(apiToolSpec{name: "notification_channel_update", op: "updateNotificationChannel", title: "Kanal ändern",
+			category: catChange, perm: auth.PermNotificationManage, risk: low, summary: "Kanal {channel} ändern", secretsFn: channelSecrets}),
+		changeTool("notification_channel_delete", "deleteNotificationChannel", auth.PermNotificationManage, "Kanal löschen",
+			"Kanal {channel} mit seinen Regeln löschen", withRisk(medium)),
+		changeTool("notification_channel_test", "testNotificationChannel", auth.PermNotificationManage, "Testnachricht",
+			"Testnachricht über {channel} senden", withRisk(low)),
+		changeTool("notification_rule_create", "createNotificationRule", auth.PermNotificationManage, "Regel anlegen",
+			"Regel anlegen: {events} → {channel}", withRisk(low)),
+		changeTool("notification_rule_update", "updateNotificationRule", auth.PermNotificationManage, "Regel ändern",
+			"Regel {ruleId} ändern: {events} → {channel}", withRisk(low)),
+		changeTool("notification_rule_delete", "deleteNotificationRule", auth.PermNotificationManage, "Regel löschen",
+			"Regel {ruleId} löschen", withRisk(low)),
+
+		// Registries.
+		readTool("list_registry_credentials", "listRegistryCredentials", auth.PermRegistryManage, "Registry-Zugänge"),
+		readTool("test_registry_credential", "testRegistryCredential", auth.PermRegistryManage, "Registry-Anmeldung testen",
+			withDrop("password"), withDesc("Meldet sich mit gespeicherten Zugangsdaten (credentialId) an einer Registry an.")),
+		changeTool("registry_credential_create", "createRegistryCredential", auth.PermRegistryManage, "Registry-Zugang anlegen",
+			"Registry-Zugang für {host} (Benutzer {username}) anlegen", withRisk(low), withSecrets("password"),
+			withDesc("Speichert Zugangsdaten einer Registry. Das Token trägt am besten ein Mensch ein: human_step (kind secret) "+
+				"davor und password \"$step:N\".")),
+		changeTool("registry_credential_update", "updateRegistryCredential", auth.PermRegistryManage, "Registry-Zugang ändern",
+			"Registry-Zugang für {host} ändern", withRisk(low), withSecrets("password")),
+		changeTool("registry_credential_delete", "deleteRegistryCredential", auth.PermRegistryManage, "Registry-Zugang löschen",
+			"Registry-Zugang {credentialId} löschen", withRisk(medium)),
+
+		// Backups.
+		readTool("get_backup_overview", "getBackupOverview", auth.PermBackupRead, "Backups im Überblick"),
+		readTool("list_backup_targets", "listBackupRepositories", auth.PermBackupRead, "Backup-Ziele"),
+		readTool("get_backup_target", "getBackupRepository", auth.PermBackupRead, "Backup-Ziel"),
+		backupTargetCreateTool(),
+		changeTool("backup_target_update", "updateBackupRepository", auth.PermBackupManage, "Backup-Ziel ändern",
+			"Backup-Ziel {repo} ändern", withRisk(medium), withSecrets(backupSecretFields...)),
+		criticalTool("backup_target_delete", "deleteBackupRepository", auth.PermBackupManage, "Backup-Ziel vergessen",
+			"Backup-Ziel {repo} aus CON10ER entfernen (die Daten im Ziel bleiben)", withRisk(high)),
+		changeTool("backup_target_init", "initBackupRepository", auth.PermBackupManage, "restic-Repository initialisieren",
+			"restic-Repository im Backup-Ziel {repo} initialisieren", withRisk(medium)),
+		readTool("backup_target_test", "testBackupRepository", auth.PermBackupManage, "Backup-Ziel testen"),
+		readTool("get_backup_target_stats", "getBackupRepositoryStats", auth.PermBackupRead, "Größe des Repositorys"),
+		changeTool("backup_target_check", "checkBackupRepository", auth.PermBackupRun, "Repository prüfen",
+			"Repository {repo} prüfen (restic check)", withRisk(low)),
+		criticalTool("backup_target_prune", "pruneBackupRepository", auth.PermBackupRun, "Repository aufräumen",
+			"Repository {repo} aufräumen (nicht mehr genutzte Daten löschen)", withRisk(high)),
+		changeTool("backup_target_usage", "refreshBackupUsage", auth.PermBackupRun, "Belegung messen",
+			"Belegung von {repo} messen", withRisk(low)),
+		readTool("scan_backup_host_key", "scanBackupHostKey", auth.PermBackupManage, "Host-Schlüssel abrufen",
+			withDesc("Ruft die SSH-Host-Schlüssel eines SFTP-Servers ab (zum Zeigen). Bestätigen darf den Fingerprint nur ein "+
+				"Mensch: dafür human_step mit kind host_key.")),
+		readTool("list_backup_snapshots", "listBackupSnapshots", auth.PermBackupRead, "Snapshots"),
+		readTool("refresh_backup_snapshots", "refreshBackupSnapshots", auth.PermBackupRead, "Snapshots neu einlesen"),
+		readTool("browse_backup_snapshot", "browseBackupSnapshot", auth.PermBackupRead, "Snapshot durchsuchen"),
+		criticalTool("backup_restore", "restoreBackupSnapshot", auth.PermBackupRestore, "Snapshot wiederherstellen",
+			"{sourcePath} aus Snapshot {snapshotId} wiederherstellen (inPlace {inPlace}, Ziel-Volume {targetVolume})", withRisk(critical)),
+		readTool("get_database_restore_instructions", "getBackupDatabaseRestore", auth.PermBackupRestore,
+			"Anleitung: CON10ER-Datenbank wiederherstellen"),
+		readTool("list_backup_bind_mounts", "listBackupBindMounts", auth.PermBackupManage, "Bind-Mounts eines Stacks"),
+		readTool("get_backup_policy", "getBackupPolicy", auth.PermBackupRead, "Backup-Richtlinie"),
+		changeTool("backup_policy_create", "createBackupPolicy", auth.PermBackupManage, "Backup-Richtlinie anlegen",
+			"Backup-Richtlinie {name} auf {env} nach {repo} anlegen", withRisk(medium)),
+		changeTool("backup_policy_update", "updateBackupPolicy", auth.PermBackupManage, "Backup-Richtlinie ändern",
+			"Richtlinie {policy} ändern (Ziel {repo})", withRisk(medium)),
+		criticalTool("backup_policy_delete", "deleteBackupPolicy", auth.PermBackupManage, "Backup-Richtlinie löschen",
+			"Richtlinie {policy} löschen (Snapshots bleiben)", withRisk(high)),
+
+		// The assistant itself (reading only).
+		readTool("get_assistant_status", "getAssistantStatus", "", "Status des Assistenten"),
+		readTool("get_assistant_usage", "getAssistantUsage", "", "Tageslimit und Sicherheitsnetze",
+			withDesc("Aktionen heute gegen das Tageslimit und welche Sicherheitsnetze an sind.")),
+		readTool("list_assistant_activity", "listAssistantActivity", auth.PermAssistantUse, "Aktivität des Assistenten"),
+		readTool("list_maintenance_windows", "listMaintenanceWindows", auth.PermEnvironmentRead, "Wartungsfenster"),
+		readTool("list_approvals", "listApprovals", "", "Freigabe-Anfragen",
+			withDesc("Freigabe-Anfragen, die du gestellt hast (mine=true) oder sehen darfst, mit Schritten und Status. "+
+				"Status waiting: der Plan wartet auf einen Schritt für einen Menschen (DU).")),
+
+		// TLS and updates of the server.
+		readTool("get_server_tls", "getServerTLS", auth.PermSettingsManage, "HTTPS im Server"),
+		criticalTool("server_tls_update", "updateServerTLS", auth.PermSettingsManage, "HTTPS-Einstellungen ändern",
+			"HTTPS-Einstellungen ändern (Modus {mode}, Port {httpsPort})", withRisk(high), withSecrets("privateKeyPem")),
+		changeTool("server_tls_renew", "renewServerTLS", auth.PermSettingsManage, "Zertifikat erneuern",
+			"ACME-Zertifikat jetzt erneuern", withRisk(low)),
+		readTool("check_server_tls_port", "checkServerTLSPort", auth.PermSettingsManage, "Port 80 prüfen"),
+		readTool("get_updates", "getUpdates", auth.PermSystemUpdate, "Updates"),
+		readTool("check_updates", "checkUpdates", auth.PermSystemUpdate, "Nach Updates suchen",
+			withDesc("Sucht jetzt nach einer neuen Version und prüft ihre Signatur (installiert nichts).")),
+		changeTool("update_settings", "updateUpdateSettings", auth.PermSystemUpdate, "Update-Einstellungen",
+			"Update-Einstellungen ändern (Kanal {channel})", withRisk(low)),
+		criticalTool("server_update_apply", "applyServerUpdate", auth.PermSystemUpdate, "Server aktualisieren",
+			"CON10ER-Server auf Version {version} aktualisieren (Backup vorher: {backup})", withRisk(high),
+			withDesc("Aktualisiert den Server auf die neueste geprüfte Version (Neustart). Hohes Risiko.")),
+		criticalTool("agents_update", "updateAgents", auth.PermSystemUpdate, "Agenten aktualisieren",
+			"Agenten aktualisieren (alle: {all})", withRisk(high)),
+	}
+}
+
+// backupTargetCreateTool creates a backup target. For SFTP it plans the
+// steps only people may do: confirming the host key (before) and putting
+// the generated public key on the target (after). Without a password a
+// person enters it in a step before.
+func backupTargetCreateTool() toolDef {
+	return apiTool(apiToolSpec{name: "backup_target_create", op: "createBackupRepository", title: "Backup-Ziel anlegen", category: catChange,
+		perm: auth.PermBackupManage, risk: medium, secrets: backupSecretFields, drop: []string{"clearSecrets"},
+		summary: "Backup-Ziel {name} ({kind}) anlegen",
+		description: "Legt ein Backup-Ziel (restic-Repository) an: local, sftp, s3, b2 oder rest. Ohne config.password plant CON10ER " +
+			"einen Schritt, in dem ein Mensch das restic-Passwort einträgt. SFTP: host, port, user, path; ohne sshPrivateKey erzeugt " +
+			"CON10ER einen ed25519-Schlüssel, ohne hostKey plant es einen Schritt, in dem ein Mensch den Host-Schlüssel abruft und " +
+			"den Fingerprint bestätigt (das darfst du nie selbst), und danach einen Schritt zum Eintragen des öffentlichen Schlüssels " +
+			"auf dem Ziel. Initialisieren danach mit backup_target_init (repositoryId \"$result:N\").",
+		prepare: func(ctx context.Context, h *handlers, args map[string]any, p *toolPrep) error {
+			cfg, _ := args["config"].(map[string]any)
+			if cfg == nil {
+				cfg = map[string]any{}
+				args["config"] = cfg
+			}
+			if cfg["sshKeySealed"] != nil || cfg["sshPublicKey"] != nil {
+				return badRequest("config.sshKeySealed und sshPublicKey setzt CON10ER selbst")
+			}
+			if _, ok := cfg["password"]; !ok {
+				ref := newRef()
+				p.humanBefore = append(p.humanBefore, humanArgs{Kind: humanSecret, Label: "restic-Passwort", Ref: ref,
+					Instruction: "restic-Passwort für " + fmt.Sprint(args["name"]) + " eintragen",
+					Detail:      "Ohne dieses Passwort lassen sich die Backups nicht lesen. Bewahre es zusätzlich außerhalb von CON10ER auf.",
+					Perms:       []string{auth.PermBackupManage}})
+				cfg["password"] = secretRefPrefix + ref
+			}
+			if args["kind"] != "sftp" {
+				return nil
+			}
+			host, _ := cfg["host"].(string)
+			port := intArg(cfg["port"], 22)
+			if strings.TrimSpace(host) == "" {
+				return badRequest("config.host fehlt")
+			}
+			env, _ := args["environmentId"].(string)
+			if hk, _ := cfg["hostKey"].(string); hk == "" {
+				if ps := planStateFrom(ctx); ps == nil || !ps.hostKeys[fmt.Sprintf("%s:%d", host, port)] {
+					p.humanBefore = append(p.humanBefore, humanArgs{Kind: humanHostKey, Host: host, Port: port, EnvironmentID: env})
+				}
+			}
+			if cfg["sshPrivateKey"] == nil {
+				p.summary += ", SSH-Schlüssel (ed25519) erzeugen"
+				p.humanAfter = append(p.humanAfter, humanArgs{Kind: humanManual,
+					Instruction: "Öffentlichen Schlüssel auf dem Ziel in ~/.ssh/authorized_keys eintragen",
+					Detail:      "Den Schlüssel zeigt das Backup-Ziel unter Backups › Ziele.", Link: "/backups?tab=repositories",
+					LinkLabel: "Backup-Ziele öffnen", Perms: []string{auth.PermBackupManage}})
+			}
+			p.summary += fmt.Sprintf(" – %v@%s:%d%v", cfg["user"], host, port, cfg["path"])
+			return nil
+		},
+		before: func(ctx context.Context, h *handlers, args map[string]any) error {
+			cfg, _ := args["config"].(map[string]any)
+			if args["kind"] != "sftp" || cfg == nil {
+				return nil
+			}
+			host, _ := cfg["host"].(string)
+			port := intArg(cfg["port"], 22)
+			if hk, _ := cfg["hostKey"].(string); hk == "" {
+				hk = h.hostKeyFromPlan(ctx, host, port)
+				if hk == "" {
+					return errStatus(http.StatusConflict, "host_key_missing",
+						"Der Host-Schlüssel wurde noch nicht von einem Menschen bestätigt")
+				}
+				cfg["hostKey"] = hk
+			}
+			if cfg["sshPrivateKey"] == nil {
+				priv, _, err := backup.GenerateSSHKey(sshKeyComment(fmt.Sprint(args["name"])))
+				if err != nil {
+					return err
+				}
+				cfg["sshPrivateKey"] = priv
+			}
+			return nil
+		},
+		result: func(_ context.Context, _ *handlers, _ map[string]any, res any) (any, error) {
+			m, ok := res.(map[string]any)
+			if !ok {
+				return res, nil
+			}
+			out := map[string]any{"id": m["id"], "name": m["name"], "kind": m["kind"]}
+			if c, ok := m["config"].(map[string]any); ok && c["sshPublicKey"] != nil {
+				out["sshPublicKey"] = c["sshPublicKey"]
+			}
+			if hk, ok := m["hostKey"].(map[string]any); ok {
+				out["hostKeyFingerprint"] = hk["fingerprint"]
+			}
+			return out, nil
+		},
+	})
+}
+
+// environmentCreateTool adds a host. An agent host needs a person to run
+// the enrollment command on it; the plan waits until the agent connects.
+func environmentCreateTool() toolDef {
+	return apiTool(apiToolSpec{name: "environment_create", op: "createEnvironment", title: "Umgebung hinzufügen", category: catChange,
+		perm: auth.PermEnvironmentManage, risk: medium, secrets: []string{"tls.key"},
+		summary: "Umgebung {name} hinzufügen ({connection})",
+		description: "Fügt einen Host hinzu: connection agent (Standard; ein Mensch führt danach den Agent-Befehl auf dem Host aus – " +
+			"CON10ER plant dafür einen Schritt und macht weiter, sobald der Agent verbunden ist), socket (Unix-Socket auf dem " +
+			"Server, z. B. Podman: /run/podman/podman.sock) oder tcp-tls (Docker-API über TCP mit gegenseitigem TLS; den privaten " +
+			"Schlüssel tls.key trägt am besten ein Mensch ein). runtime docker oder podman; labels und location für Wartungsfenster und Filter.",
+		prepare: func(_ context.Context, _ *handlers, args map[string]any, p *toolPrep) error {
+			if c, _ := args["connection"].(string); c == "" || c == "agent" {
+				p.humanAfter = append(p.humanAfter, humanArgs{Kind: humanManual,
+					Instruction: "Agent auf dem Host einrichten: den Befehl kopieren und dort ausführen",
+					Detail:      "Der Plan läuft weiter, sobald der Agent verbunden ist.", Link: "/hosts/new?enroll={id}",
+					LinkLabel: "Befehl anzeigen", Check: &humanCheck{Kind: "environment_connected", EnvironmentID: "{id}"},
+					Perms: []string{auth.PermEnvironmentManage}})
+			}
+			return nil
+		},
+	})
+}
+
+func intArg(v any, def int) int {
+	switch t := v.(type) {
+	case nil:
+		return def
+	case float64:
+		return int(t)
+	case int:
+		return t
+	case interface{ Int64() (int64, error) }:
+		if n, err := t.Int64(); err == nil {
+			return int(n)
+		}
+	}
+	return def
+}
+
+func newRef() string { return uuid.NewString() }
+
+// excludedOperations are API operations without a tool, with the reason.
+var excludedOperations = map[string]string{
+	// Signing in, sessions and the own account: only people, in their browser.
+	"getAuthStatus":              "Anmeldung und Sitzung: nur im Browser eines Menschen",
+	"setup":                      "Ersteinrichtung: nur ein Mensch",
+	"login":                      "Anmeldung: nur Menschen",
+	"completeLogin":              "Anmeldung (zweiter Faktor): nur Menschen",
+	"beginLoginWebAuthn":         "Anmeldung (Passkey): nur Menschen",
+	"beginPasskeyLogin":          "Anmeldung (Passkey): nur Menschen",
+	"passkeyLogin":               "Anmeldung (Passkey): nur Menschen",
+	"ldapLogin":                  "Anmeldung (Verzeichnis): nur Menschen",
+	"listLoginProviders":         "Anmeldeseite: nur Menschen",
+	"getPendingLogin":            "Anmeldung: nur Menschen",
+	"logout":                     "Sitzung: nur Menschen",
+	"getMfaStatus":               "Zweiter Faktor: gehört zum eigenen Konto eines Menschen",
+	"stepUpMfa":                  "Zweiter Faktor: nur Menschen",
+	"beginStepUpWebAuthn":        "Zweiter Faktor: nur Menschen",
+	"beginTotp":                  "MFA-Einrichtung: nur der Mensch selbst",
+	"confirmTotp":                "MFA-Einrichtung: nur der Mensch selbst",
+	"disableTotp":                "MFA: nur der Mensch selbst",
+	"regenerateRecoveryCodes":    "MFA-Wiederherstellungscodes sind Secrets",
+	"listWebAuthnCredentials":    "Passkeys: gehören zum eigenen Konto eines Menschen",
+	"registerWebAuthnCredential": "Passkeys: nur der Mensch selbst",
+	"beginWebAuthnRegistration":  "Passkeys: nur der Mensch selbst",
+	"renameWebAuthnCredential":   "Passkeys: nur der Mensch selbst",
+	"deleteWebAuthnCredential":   "Passkeys: nur der Mensch selbst",
+	"changeOwnPassword":          "Eigenes Passwort: nur der Mensch selbst",
+	"listOwnSessions":            "Eigene Sitzungen: nur der Mensch selbst",
+	"revokeOwnSession":           "Eigene Sitzungen: nur der Mensch selbst",
+	"listOwnTokens":              "Tokens für sich selbst: nie durch den Assistenten",
+	"createOwnToken":             "Tokens für sich selbst: nie durch den Assistenten (das Token wäre ein Secret für das Modell)",
+	"revokeOwnToken":             "Tokens für sich selbst: nie durch den Assistenten",
+	// Credentials and the definition of rights: kept with people.
+	"listAllTokens":             "Token-Verwaltung bleibt Menschen vorbehalten",
+	"revokeToken":               "Token-Verwaltung bleibt Menschen vorbehalten",
+	"createServiceAccount":      "Dienstkonten sind Zugänge: nur Menschen legen sie an",
+	"updateServiceAccount":      "Rolle und Sperre von Dienstkonten (auch dem des Assistenten): nur Menschen",
+	"deleteServiceAccount":      "Dienstkonten: nur Menschen",
+	"listServiceAccountTokens":  "Token-Verwaltung bleibt Menschen vorbehalten",
+	"createServiceAccountToken": "Ein neues Token wäre ein Secret für das Modell",
+	"revokeServiceAccountToken": "Token-Verwaltung bleibt Menschen vorbehalten",
+	"createUser":                "Neue Benutzer brauchen ein Passwort: legt ein Mensch an",
+	"createRole":                "Rollen definieren die Rechte aller (auch des Assistenten): nur Menschen",
+	"updateRole":                "Rollen definieren die Rechte aller (auch des Assistenten): nur Menschen",
+	"deleteRole":                "Rollen definieren die Rechte aller: nur Menschen",
+	"linkUserIdentity":          "Verknüpfung externer Konten ist Anmeldung: nur Menschen",
+	"unlinkUserIdentity":        "Verknüpfung externer Konten ist Anmeldung: nur Menschen",
+	"createIdentityProvider":    "Identitätsanbieter steuern die Anmeldung und enthalten Secrets: nur Menschen",
+	"updateIdentityProvider":    "Identitätsanbieter steuern die Anmeldung und enthalten Secrets: nur Menschen",
+	"deleteIdentityProvider":    "Identitätsanbieter steuern die Anmeldung: nur Menschen",
+	"testIdentityProvider":      "Test mit Passwort eines Benutzers: nur Menschen",
+	"replaceGroupMappings":      "Gruppen-Zuordnungen vergeben Rollen bei der Anmeldung: nur Menschen",
+	"updateAuthSettings":        "Anmelde-Richtlinie (MFA): nur Menschen",
+	// The assistant and approvals.
+	"setAssistantEnabled":     "Der Not-Aus gehört den Menschen",
+	"getAssistantSettings":    "Einstellungen des Assistenten (Anbieter, Schlüssel): nur Menschen",
+	"updateAssistantSettings": "Einstellungen des Assistenten: der Assistent ändert seine eigenen Grenzen nie",
+	"getAssistantRules":       "Regeln des Assistenten: Werte über get_assistant_usage",
+	"updateAssistantRules":    "Regeln des Assistenten (Tageslimit, Backup vor Änderungen): der Assistent ändert seine Grenzen nie",
+	"createMaintenanceWindow": "Wartungsfenster begrenzen den Assistenten: nur Menschen",
+	"updateMaintenanceWindow": "Wartungsfenster begrenzen den Assistenten: nur Menschen",
+	"deleteMaintenanceWindow": "Wartungsfenster begrenzen den Assistenten: nur Menschen",
+	"approveApproval":         "Freigeben dürfen nur Menschen",
+	"rejectApproval":          "Ablehnen dürfen nur Menschen",
+	"rescheduleApproval":      "Den Zeitpunkt wählen die Menschen, die freigeben",
+	"cancelApproval":          "Zurückziehen in der Oberfläche; der Assistent schlägt stattdessen einen neuen Plan vor",
+	"completeApprovalStep":    "Schritte für Menschen (DU) erledigen nur Menschen",
+	"getApprovalSummary":      "Zähler der Glocke für die Oberfläche; list_approvals liefert die Anfragen",
+	"listAssistantTools":      "Der Werkzeugkatalog selbst (MCP: tools/list)",
+	"listConversations":       "Chat-Verläufe: der Chat ist der Assistent",
+	"createConversation":      "Chat-Verläufe: der Chat ist der Assistent",
+	"getConversation":         "Chat-Verläufe: der Chat ist der Assistent",
+	"deleteConversation":      "Chat-Verläufe: der Chat ist der Assistent",
+	"sendChatMessage":         "Chat-Verläufe: der Chat ist der Assistent",
+	"sendHandbookFeedback":    "Rückmeldung zum Handbuch gibt ein Mensch",
+	// Secrets that must never reach a model.
+	"revealStackSecret":           "Secret-Werte erreichen nie ein Modell",
+	"rotateStackGitWebhookSecret": "Das neue Webhook-Secret würde nur in der Antwort stehen (Secret für das Modell)",
+	"createEnrollment":            "Das Einmal-Token des Agenten ist ein Secret: den Befehl holt ein Mensch (Schritt nach environment_create)",
+	"generateBackupSSHKey":        "Teil von backup_target_create (der Schlüssel entsteht im Server, nie beim Modell)",
+	"testBackupRepositoryConfig":  "Test mit eingegebenen Secrets gehört ins Formular; gespeicherte Ziele testet backup_target_test",
+	"inspectContainer":            "Rohdaten mit Werten von Umgebungsvariablen; get_container liefert Details ohne Werte",
+	"getTerminalRecording":        "Terminal-Aufzeichnungen können eingetippte Secrets enthalten",
+	// Terminals and files: deliberately not offered.
+	"listContainerFiles":       "Dateizugriff in Containern bleibt Menschen vorbehalten (Secrets in Dateien)",
+	"statContainerFile":        "Dateizugriff in Containern bleibt Menschen vorbehalten",
+	"readContainerFile":        "Dateizugriff in Containern bleibt Menschen vorbehalten (Secrets in Dateien)",
+	"writeContainerFile":       "Dateizugriff in Containern bleibt Menschen vorbehalten",
+	"deleteContainerFile":      "Dateizugriff in Containern bleibt Menschen vorbehalten",
+	"createContainerDirectory": "Dateizugriff in Containern bleibt Menschen vorbehalten",
+	"renameContainerFile":      "Dateizugriff in Containern bleibt Menschen vorbehalten",
+	"listVolumeFiles":          "Dateizugriff in Volumes bleibt Menschen vorbehalten (Secrets in Dateien)",
+	"statVolumeFile":           "Dateizugriff in Volumes bleibt Menschen vorbehalten",
+	"readVolumeFile":           "Dateizugriff in Volumes bleibt Menschen vorbehalten (Secrets in Dateien)",
+	"writeVolumeFile":          "Dateizugriff in Volumes bleibt Menschen vorbehalten",
+	"deleteVolumeFile":         "Dateizugriff in Volumes bleibt Menschen vorbehalten",
+	"createVolumeDirectory":    "Dateizugriff in Volumes bleibt Menschen vorbehalten",
+	"renameVolumeFile":         "Dateizugriff in Volumes bleibt Menschen vorbehalten",
+	// Display only.
+	"getStackLayout": "Nur Darstellung (Positionen der grafischen Ansicht)",
+	"putStackLayout": "Nur Darstellung (Positionen der grafischen Ansicht)",
+}
+
+// handWrittenOps names the operations of the tools written by hand.
+var handWrittenOps = map[string][]string{
+	"list_environments":    {"listEnvironments"},
+	"get_host_stats":       {"getHostStats"},
+	"list_containers":      {"listContainers"},
+	"get_container":        {"getContainer"},
+	"get_container_logs":   {"getContainerLogs"},
+	"list_stacks":          {"listStacks"},
+	"get_stack":            {"getStack"},
+	"list_images":          {"listImages"},
+	"list_scans":           {"listLatestScans"},
+	"get_scan":             {"getScan"},
+	"list_jobs":            {"listJobs"},
+	"get_job":              {"getJob"},
+	"list_backup_policies": {"listBackupPolicies"},
+	"get_approval":         {"getApproval"},
+	"container_start":      {"containerAction"},
+	"container_remove":     {"removeContainer"},
+	"stack_update_draft":   {"saveStackDraft"},
+	"stack_deploy":         {"deployStack"},
+	"image_pull":           {"pullImage"},
+	"scan_image":           {"startScan"},
+	"backup_run":           {"runBackupPolicy"},
+	"job_create":           {"createJob"},
+	"propose_plan":         {"createApproval"},
+	toolHandbookSearch:     {"searchHandbook"},
+	toolHandbookRead:       {"getHandbookArticle"},
+}

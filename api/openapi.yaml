@@ -3219,10 +3219,10 @@ paths:
       parameters:
         - name: status
           in: query
-          description: Only requests with this status; `open` means pending, scheduled or approved (running)
+          description: Only requests with this status; `open` means pending, scheduled, approved (running) or waiting (for a person)
           schema:
             type: string
-            enum: [open, pending, scheduled, approved, rejected, expired, executed, failed, cancelled]
+            enum: [open, pending, scheduled, approved, rejected, expired, executed, failed, cancelled, waiting]
         - name: mine
           in: query
           description: Only the caller's own requests
@@ -4751,6 +4751,36 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/UpdateRun"
+  /approvals/{approvalId}/steps/{stepNumber}/complete:
+    post:
+      operationId: completeApprovalStep
+      tags: [approvals]
+      summary: Mark a step for a person (`human_step`) as done; the paused plan continues
+      description: |
+        Only people with a session (never service accounts or the assistant): the requester or
+        everyone who could decide the request. `host_key` steps need the confirmed `hostKey` (from
+        `POST /backup-repositories/host-key`), `secret` steps the `secret`; it is sealed and only
+        handed to the step that uses it, never to a model.
+      parameters:
+        - $ref: "#/components/parameters/ApprovalId"
+        - name: stepNumber
+          in: path
+          required: true
+          description: Position of the step in this request (1-based)
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalStepCompletion"
+      responses:
+        "200":
+          description: Done; the plan continues
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalRequest"
 components:
   securitySchemes:
     sessionCookie:
@@ -7908,8 +7938,8 @@ components:
             type: string
     ApprovalStatus:
       type: string
-      enum: [pending, scheduled, approved, rejected, expired, executed, failed, cancelled]
-      description: "`scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed"
+      enum: [pending, scheduled, approved, rejected, expired, executed, failed, cancelled, waiting]
+      description: "`scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed; `waiting`: the plan paused at a step for a person (`human`) and continues when it is done"
     ApprovalLevel:
       type: string
       enum: [change, critical]
@@ -7971,28 +8001,31 @@ components:
           description: Unified diff for stack changes (secret values filtered)
         status:
           type: string
-          enum: [pending, running, succeeded, failed, skipped]
+          enum: [pending, running, succeeded, failed, skipped, waiting]
+          description: "`waiting`: a step for a person (tool `human_step`) is due; the plan continues when it is marked done"
         result:
           description: Result of the step (JSON, secret values filtered)
         error:
           type: string
         risk:
           type: string
-          enum: [low, medium, high]
-          description: "Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive)"
+          enum: [low, medium, high, critical, human]
+          description: "Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive), critical (hard to undo, e.g. restore or server update); human: a step a person does (shown as DU)"
         number:
           type: integer
           description: Position of the step in the plan as it was proposed (1-based; stays when steps are split off)
         auto:
           type: string
-          enum: [backup, verify]
-          description: Inserted by the execution rules (backup before changes, health check with rollback); cannot be deselected on its own
+          enum: [backup, verify, human]
+          description: Inserted by the execution rules (backup before changes, health check with rollback) or by a tool (human, a step for a person); backup and verify cannot be deselected on their own
         boundTo:
           type: integer
           description: For automatic steps, the position (1-based, in this request) of the step they belong to
         actions:
           type: integer
           description: Actions the step counts against the daily limit
+        human:
+          $ref: "#/components/schemas/PlanStepHuman"
     ApprovalDecision:
       type: object
       required: [username, decision, at]
@@ -10376,3 +10409,57 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/UpdateHistoryEntry"
+    PlanStepHuman:
+      type: object
+      required: [kind, instruction]
+      description: A step a person does (shown as "DU"); the plan pauses there
+      properties:
+        kind:
+          type: string
+          enum: [manual, host_key, secret]
+          description: "`manual`: do something and mark it done; `host_key`: fetch the SSH host key and confirm its fingerprint; `secret`: enter a secret that a later step uses"
+        instruction:
+          type: string
+        detail:
+          type: string
+        link:
+          type: string
+          description: Place in the web interface where the person does it (relative path)
+        linkLabel:
+          type: string
+        host:
+          type: string
+        port:
+          type: integer
+        environmentId:
+          type: string
+        label:
+          type: string
+          description: "`secret`: name of the value to enter"
+        autoCheck:
+          type: string
+          description: What completes the step by itself when CON10ER sees it done
+        canComplete:
+          type: boolean
+          description: Whether the caller may mark the step done now
+        completedBy:
+          type: string
+        completedAt:
+          type: string
+          format: date-time
+        fingerprint:
+          type: string
+          description: "`host_key`: fingerprint of the confirmed key"
+    ApprovalStepCompletion:
+      type: object
+      properties:
+        hostKey:
+          type: string
+          description: "`host_key`: the confirmed key (\"type base64\")"
+        secret:
+          type: string
+          maxLength: 8192
+          description: "`secret`: the value; sealed, never returned"
+        comment:
+          type: string
+          maxLength: 500

@@ -54,6 +54,14 @@ const tagAssistantBackup = "assistant-backup"
 type planState struct {
 	drafts   map[string]pendingDraft
 	deployed map[string]int64 // stack → active revision before the plan (0: none)
+	// pos is the position (as proposed, 1-based) of the step being prepared.
+	pos int
+	// secretRefs maps positions of secret steps for people to their reference.
+	secretRefs map[int]string
+	// hostKeys are host:port pairs whose host key a person confirms in the plan.
+	hostKeys map[string]bool
+	// stepRefs maps positions as proposed to the references of the steps.
+	stepRefs map[int]string
 }
 
 type pendingDraft struct {
@@ -64,7 +72,8 @@ type pendingDraft struct {
 const ctxPlanState ctxKey = 101
 
 func withPlanState(ctx context.Context) (context.Context, *planState) {
-	ps := &planState{drafts: map[string]pendingDraft{}, deployed: map[string]int64{}}
+	ps := &planState{drafts: map[string]pendingDraft{}, deployed: map[string]int64{}, secretRefs: map[int]string{},
+		hostKeys: map[string]bool{}, stepRefs: map[int]string{}}
 	return context.WithValue(ctx, ctxPlanState, ps), ps
 }
 

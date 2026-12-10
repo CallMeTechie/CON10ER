@@ -452,7 +452,12 @@ func (h *handlers) holdForLimit(ctx context.Context, r store.ApprovalRequest, st
 	if err != nil {
 		return true, "Tageszähler nicht lesbar"
 	}
-	need := planActions(steps)
+	need := 0
+	for _, s := range steps {
+		if s.Status == stepPending {
+			need += s.actions()
+		}
+	}
 	if used+need <= rules.DailyLimit {
 		return false, ""
 	}

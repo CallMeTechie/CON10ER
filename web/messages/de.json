@@ -3961,5 +3961,21 @@
 	"upd_history_rolled_back": "zurückgerollt",
 	"upd_history_empty": "Noch keine Updates.",
 	"upd_cannot": "Update nicht möglich: {reason}",
-	"upd_sig_skipped": "Signaturprüfung abgeschaltet (Test-Build)"
+	"upd_sig_skipped": "Signaturprüfung abgeschaltet (Test-Build)",
+	"tool_du": "DU",
+	"tool_du_hint": "Diesen Schritt erledigt ein Mensch; der Plan wartet darauf.",
+	"tool_risk_critical": "Kritisch",
+	"tool_status_waiting": "Wartet auf einen Menschen",
+	"tool_step_waiting": "Wartet",
+	"tool_human_waiting": "Dein Schritt: Der Plan wartet, bis du ihn erledigt hast.",
+	"tool_human_waiting_other": "Der Plan wartet auf einen Menschen mit den nötigen Rechten.",
+	"tool_human_open": "In CON10ER öffnen",
+	"tool_human_auto_check": "CON10ER erkennt es selbst, sobald es erledigt ist.",
+	"tool_human_confirm_key": "Bestätigen und weiter",
+	"tool_human_save_secret": "Speichern und weiter",
+	"tool_human_mark_done": "Erledigt – weiter",
+	"tool_human_done_toast": "Schritt erledigt – der Plan läuft weiter",
+	"tool_human_completed": "Erledigt von {user}",
+	"tool_human_completed_auto": "Von CON10ER als erledigt erkannt",
+	"tool_plan_waiting": "Der Plan wartet auf Schritt {n}: {text}"
 }

@@ -44,6 +44,9 @@ type toolPrep struct {
 	actions int
 	// stackID is the stack the step works on, if any.
 	stackID string
+	// human are steps for a person inserted before (and after) this step,
+	// e.g. confirming an SSH host key before an SFTP target is created.
+	humanBefore, humanAfter []humanArgs
 }
 
 type toolDef struct {
@@ -53,6 +56,13 @@ type toolDef struct {
 	schema                   map[string]any
 	prepare                  func(ctx context.Context, h *handlers, raw json.RawMessage) (toolPrep, error)
 	run                      func(ctx context.Context, h *handlers, raw json.RawMessage) (any, error)
+	// ops are the API operations the tool covers (see the inventory in
+	// docs/assistent-werkzeuge.md).
+	ops []string
+	// risk overrides the risk derived from the category.
+	risk api.PlanStepRisk
+	// api is set for tools that wrap one API operation.
+	api *apiToolSpec
 }
 
 // decodeArgs decodes tool arguments strictly.
@@ -212,7 +222,7 @@ func envRead(field string) func(ctx context.Context, a *envArgs) error {
 // assistantTools returns the catalog.
 func assistantTools() []toolDef {
 	envSchema := objSchema(map[string]any{"environmentId": strProp("ID der Umgebung (aus list_environments)")}, "environmentId")
-	return append(handbookTools(), []toolDef{
+	out := append(handbookTools(), []toolDef{
 		readOnly(toolDef{name: "list_environments", title: "Umgebungen auflisten", perm: auth.PermEnvironmentRead,
 			description: "Listet die Umgebungen (Docker- und Podman-Hosts) mit Status, Laufzeit (runtime), Verbindung (connection: socket, agent, tcp-tls) und verfügbaren Funktionen (features), die du sehen darfst. " +
 				"Alle Container- und Stack-Werkzeuge arbeiten auf jeder Laufzeit gleich; host_stats und Host-Terminal gibt es nur, wenn features sie nennt.", schema: objSchema(map[string]any{})},
@@ -734,9 +744,23 @@ func assistantTools() []toolDef {
 				return h.CreateJob(ctx, api.CreateJobRequestObject{Body: &api.CreateJobJSONRequestBody{Type: a.Type,
 					EnvironmentId: a.EnvironmentID, Target: &a.Target}})
 			}),
+		containerTool(api.ContainerActionKill, auth.PermContainerKill, "Container hart beenden", "hart beenden (kill)"),
+		containerTool(api.ContainerActionPause, auth.PermContainerPause, "Container pausieren", "pausieren"),
+		containerTool(api.ContainerActionUnpause, auth.PermContainerPause, "Container fortsetzen", "fortsetzen"),
 		verifyTool(),
+		humanStepTool(),
 		proposePlanTool(),
 	}...)
+	out = append(out, apiToolCatalog()...)
+	for i := range out {
+		if out[i].ops == nil {
+			out[i].ops = handWrittenOps[out[i].name]
+		}
+		if out[i].ops == nil && strings.HasPrefix(out[i].name, "container_") && out[i].name != "container_remove" {
+			out[i].ops = []string{"containerAction"}
+		}
+	}
+	return out
 }
 
 // internalTools run inside plans but are never offered to the model.
@@ -902,18 +926,10 @@ func (h *handlers) callTool(ctx context.Context, name string, args json.RawMessa
 			var ap api.ApprovalRequest
 			if ap, err = h.proposePlan(ctx, p, in); err == nil {
 				entry.Details["approvalId"] = ap.Id
-				summaries := make([]string, 0, len(ap.Steps))
-				for i, st := range ap.Steps {
-					line := fmt.Sprintf("%d. %s", i+1, st.Summary)
-					if st.Auto != nil {
-						line += " (automatisch eingefügt)"
-					}
-					summaries = append(summaries, line)
-				}
 				out = map[string]any{"approvalId": ap.Id, "status": ap.Status, "level": ap.Level, "requiredApprovals": ap.RequiredApprovals,
-					"expiresAt": ap.ExpiresAt, "steps": summaries, "actions": deref(ap.Actions),
+					"expiresAt": ap.ExpiresAt, "steps": stepLines(ap), "actions": deref(ap.Actions),
 					"message": "Nicht ausgeführt: Der Plan wartet auf Freigabe durch Menschen. Sie können einzelne Schritte freigeben " +
-						"und einen Zeitpunkt wählen. Den Stand liefert get_approval."}
+						"und einen Zeitpunkt wählen. " + humanNote(ap) + "Den Stand liefert get_approval."}
 			}
 		}
 	case t.category == catRead:
@@ -924,10 +940,14 @@ func (h *handlers) callTool(ctx context.Context, name string, args json.RawMessa
 			conversationID: conversationID, reason: reasonOf(args)})
 		if err == nil {
 			entry.Details["approvalId"] = a.Id
-			out = map[string]any{"approvalId": a.Id, "status": a.Status, "level": a.Level, "requiredApprovals": a.RequiredApprovals,
+			m := map[string]any{"approvalId": a.Id, "status": a.Status, "level": a.Level, "requiredApprovals": a.RequiredApprovals,
 				"expiresAt": a.ExpiresAt, "summary": a.Steps[0].Summary,
-				"message": "Nicht ausgeführt: Die Aktion wartet auf Freigabe durch Menschen (Bereich „Freigaben“). " +
+				"message": "Nicht ausgeführt: Die Aktion wartet auf Freigabe durch Menschen (Bereich „Freigaben“). " + humanNote(a) +
 					"Den Stand liefert get_approval."}
+			if len(a.Steps) > 1 {
+				m["steps"] = stepLines(a)
+			}
+			out = m
 		}
 	}
 	if err != nil {
@@ -952,6 +972,33 @@ func (h *handlers) callTool(ctx context.Context, name string, args json.RawMessa
 }
 
 var errUnknownTool = errors.New("unknown tool")
+
+// stepLines describes the steps of a plan for the model.
+func stepLines(ap api.ApprovalRequest) []string {
+	out := make([]string, 0, len(ap.Steps))
+	for i, st := range ap.Steps {
+		line := fmt.Sprintf("%d. %s", i+1, st.Summary)
+		switch {
+		case st.Human != nil:
+			line += " (DU: erledigt ein Mensch)"
+		case st.Auto != nil:
+			line += " (automatisch eingefügt)"
+		}
+		out = append(out, line)
+	}
+	return out
+}
+
+// humanNote explains steps for people to the model.
+func humanNote(ap api.ApprovalRequest) string {
+	for _, st := range ap.Steps {
+		if st.Human != nil {
+			return "Schritte mit DU erledigt ein Mensch; dort hält der Plan an (Status waiting), bis die Person fertig ist. " +
+				"Sag der Person, was sie tun muss. "
+		}
+	}
+	return ""
+}
 
 func reasonOf(args json.RawMessage) string {
 	var r struct {

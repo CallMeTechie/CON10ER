@@ -257,25 +257,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 		ar.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
 			writeError(w, r, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
 		})
-		api.HandlerWithOptions(api.NewStrictHandlerWithOptions(h, nil, api.StrictHTTPServerOptions{
-			RequestErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
-				var mbe *http.MaxBytesError
-				if errors.As(err, &mbe) {
-					writeError(w, r, http.StatusRequestEntityTooLarge, "too_large", "Die Anfrage ist zu groß")
-					return
-				}
-				writeError(w, r, http.StatusBadRequest, "bad_request", err.Error())
-			},
-			ResponseErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
-				var he *httpError
-				if errors.As(err, &he) {
-					writeError(w, r, he.Status, he.Code, he.Message)
-					return
-				}
-				o.Logger.ErrorContext(r.Context(), "api handler failed", "error", err, "path", r.URL.Path)
-				writeError(w, r, http.StatusInternalServerError, "internal", "internal server error")
-			},
-		}), api.ChiServerOptions{BaseRouter: ar})
+		api.HandlerWithOptions(api.NewStrictHandlerWithOptions(h, nil, h.strictOptions()), api.ChiServerOptions{BaseRouter: ar})
 	})
 	r.Handle("/api/*", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, http.StatusNotFound, "not_found", "no such API endpoint")
@@ -327,6 +309,9 @@ type handlers struct {
 	loops     sync.WaitGroup // background loops of the job system
 
 	assistant *assistantState
+	// apiRouter serves API tools in-process (see internalAPI).
+	apiOnce   sync.Once
+	apiRouter http.Handler
 	secretsMu sync.Mutex
 	secrets   *secretCache
 

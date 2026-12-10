@@ -3961,5 +3961,21 @@
 	"upd_history_rolled_back": "rolled back",
 	"upd_history_empty": "No updates yet.",
 	"upd_cannot": "Update not possible: {reason}",
-	"upd_sig_skipped": "Signature check switched off (test build)"
+	"upd_sig_skipped": "Signature check switched off (test build)",
+	"tool_du": "YOU",
+	"tool_du_hint": "A person does this step; the plan waits for it.",
+	"tool_risk_critical": "Critical",
+	"tool_status_waiting": "Waiting for a person",
+	"tool_step_waiting": "Waiting",
+	"tool_human_waiting": "Your step: the plan waits until you have done it.",
+	"tool_human_waiting_other": "The plan waits for a person with the required permissions.",
+	"tool_human_open": "Open in CON10ER",
+	"tool_human_auto_check": "CON10ER notices by itself once it is done.",
+	"tool_human_confirm_key": "Confirm and continue",
+	"tool_human_save_secret": "Save and continue",
+	"tool_human_mark_done": "Done – continue",
+	"tool_human_done_toast": "Step done – the plan continues",
+	"tool_human_completed": "Done by {user}",
+	"tool_human_completed_auto": "Recognised as done by CON10ER",
+	"tool_plan_waiting": "The plan waits for step {n}: {text}"
 }

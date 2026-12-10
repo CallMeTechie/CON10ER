@@ -3729,6 +3729,29 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/approvals/{approvalId}/steps/{stepNumber}/complete': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Mark a step for a person (`human_step`) as done; the paused plan continues
+		 * @description Only people with a session (never service accounts or the assistant): the requester or
+		 *     everyone who could decide the request. `host_key` steps need the confirmed `hostKey` (from
+		 *     `POST /backup-repositories/host-key`), `secret` steps the `secret`; it is sealed and only
+		 *     handed to the step that uses it, never to a model.
+		 */
+		post: operations['completeApprovalStep'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5462,7 +5485,7 @@ export interface components {
 			includes?: string[];
 		};
 		/**
-		 * @description `scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed
+		 * @description `scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed; `waiting`: the plan paused at a step for a person (`human`) and continues when it is done
 		 * @enum {string}
 		 */
 		ApprovalStatus:
@@ -5473,7 +5496,8 @@ export interface components {
 			| 'expired'
 			| 'executed'
 			| 'failed'
-			| 'cancelled';
+			| 'cancelled'
+			| 'waiting';
 		/** @enum {string} */
 		ApprovalLevel: 'change' | 'critical';
 		/**
@@ -5506,27 +5530,31 @@ export interface components {
 			};
 			/** @description Unified diff for stack changes (secret values filtered) */
 			diff?: string;
-			/** @enum {string} */
-			status: 'pending' | 'running' | 'succeeded' | 'failed' | 'skipped';
+			/**
+			 * @description `waiting`: a step for a person (tool `human_step`) is due; the plan continues when it is marked done
+			 * @enum {string}
+			 */
+			status: 'pending' | 'running' | 'succeeded' | 'failed' | 'skipped' | 'waiting';
 			/** @description Result of the step (JSON, secret values filtered) */
 			result?: unknown;
 			error?: string;
 			/**
-			 * @description Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive)
+			 * @description Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive), critical (hard to undo, e.g. restore or server update); human: a step a person does (shown as DU)
 			 * @enum {string}
 			 */
-			risk?: 'low' | 'medium' | 'high';
+			risk?: 'low' | 'medium' | 'high' | 'critical' | 'human';
 			/** @description Position of the step in the plan as it was proposed (1-based; stays when steps are split off) */
 			number?: number;
 			/**
-			 * @description Inserted by the execution rules (backup before changes, health check with rollback); cannot be deselected on its own
+			 * @description Inserted by the execution rules (backup before changes, health check with rollback) or by a tool (human, a step for a person); backup and verify cannot be deselected on their own
 			 * @enum {string}
 			 */
-			auto?: 'backup' | 'verify';
+			auto?: 'backup' | 'verify' | 'human';
 			/** @description For automatic steps, the position (1-based, in this request) of the step they belong to */
 			boundTo?: number;
 			/** @description Actions the step counts against the daily limit */
 			actions?: number;
+			human?: components['schemas']['PlanStepHuman'];
 		};
 		ApprovalDecision: {
 			username: string;
@@ -6865,6 +6893,40 @@ export interface components {
 			agentTarget: string;
 			agents: components['schemas']['UpdateAgent'][];
 			history: components['schemas']['UpdateHistoryEntry'][];
+		};
+		/** @description A step a person does (shown as "DU"); the plan pauses there */
+		PlanStepHuman: {
+			/**
+			 * @description `manual`: do something and mark it done; `host_key`: fetch the SSH host key and confirm its fingerprint; `secret`: enter a secret that a later step uses
+			 * @enum {string}
+			 */
+			kind: 'manual' | 'host_key' | 'secret';
+			instruction: string;
+			detail?: string;
+			/** @description Place in the web interface where the person does it (relative path) */
+			link?: string;
+			linkLabel?: string;
+			host?: string;
+			port?: number;
+			environmentId?: string;
+			/** @description `secret`: name of the value to enter */
+			label?: string;
+			/** @description What completes the step by itself when CON10ER sees it done */
+			autoCheck?: string;
+			/** @description Whether the caller may mark the step done now */
+			canComplete?: boolean;
+			completedBy?: string;
+			/** Format: date-time */
+			completedAt?: string;
+			/** @description `host_key`: fingerprint of the confirmed key */
+			fingerprint?: string;
+		};
+		ApprovalStepCompletion: {
+			/** @description `host_key`: the confirmed key ("type base64") */
+			hostKey?: string;
+			/** @description `secret`: the value; sealed, never returned */
+			secret?: string;
+			comment?: string;
 		};
 	};
 	responses: {
@@ -11115,7 +11177,7 @@ export interface operations {
 	listApprovals: {
 		parameters: {
 			query?: {
-				/** @description Only requests with this status; `open` means pending, scheduled or approved (running) */
+				/** @description Only requests with this status; `open` means pending, scheduled, approved (running) or waiting (for a person) */
 				status?:
 					| 'open'
 					| 'pending'
@@ -11125,7 +11187,8 @@ export interface operations {
 					| 'expired'
 					| 'executed'
 					| 'failed'
-					| 'cancelled';
+					| 'cancelled'
+					| 'waiting';
 				/** @description Only the caller's own requests */
 				mine?: boolean;
 				limit?: number;
@@ -13064,6 +13127,34 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['UpdateRun'][];
+				};
+			};
+		};
+	};
+	completeApprovalStep: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				approvalId: components['parameters']['ApprovalId'];
+				/** @description Position of the step in this request (1-based) */
+				stepNumber: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['ApprovalStepCompletion'];
+			};
+		};
+		responses: {
+			/** @description Done; the plan continues */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApprovalRequest'];
 				};
 			};
 		};

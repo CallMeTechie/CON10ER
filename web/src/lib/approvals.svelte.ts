@@ -42,13 +42,15 @@ export function approvalStatusLabel(s: ApprovalStatus): string {
 		expired: m.approval_status_expired,
 		executed: m.approval_status_executed,
 		failed: m.approval_status_failed,
-		cancelled: m.approval_status_cancelled
+		cancelled: m.approval_status_cancelled,
+		waiting: m.tool_status_waiting
 	}[s]();
 }
 
 export function approvalStatusTone(s: ApprovalStatus): Tone {
 	switch (s) {
 		case 'pending':
+		case 'waiting':
 			return 'warn';
 		case 'approved':
 		case 'scheduled':
@@ -69,12 +71,28 @@ export function stepStatusLabel(s: PlanStep['status']): string {
 		running: m.approval_step_running,
 		succeeded: m.approval_step_succeeded,
 		failed: m.approval_step_failed,
-		skipped: m.approval_step_skipped
+		skipped: m.approval_step_skipped,
+		waiting: m.tool_step_waiting
 	}[s]();
 }
 
 export function stepStatusTone(s: PlanStep['status']): Tone {
-	return s === 'succeeded' ? 'ok' : s === 'failed' ? 'error' : s === 'running' ? 'info' : 'neutral';
+	return s === 'succeeded'
+		? 'ok'
+		: s === 'failed'
+			? 'error'
+			: s === 'running'
+				? 'info'
+				: s === 'waiting'
+					? 'warn'
+					: 'neutral';
+}
+
+/** The step a waiting plan waits for (a step for a person). */
+export function waitingStep(a: ApprovalRequest): { step: PlanStep; n: number } | undefined {
+	const i = a.steps.findIndex((s) => s.status === 'waiting');
+	const step = a.steps[i];
+	return step ? { step, n: i + 1 } : undefined;
 }
 
 export function levelLabel(level: ApprovalRequest['level']): string {

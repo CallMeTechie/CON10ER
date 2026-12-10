@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Archive, ExternalLink, HeartPulse } from '@lucide/svelte';
+	import HumanStepPanel from './HumanStepPanel.svelte';
 	import PlanTimeChoice, { type TimeChoice } from './PlanTimeChoice.svelte';
 	import StatusChip from './StatusChip.svelte';
 	import UnifiedDiffText from './UnifiedDiffText.svelte';
@@ -13,6 +14,7 @@
 		stepStatusTone,
 		atText,
 		stepsText,
+		waitingStep,
 		whenText,
 		type ApprovalRequest,
 		type DecideOptions,
@@ -27,7 +29,8 @@
 		busy = false,
 		manageWindows = false,
 		ondecide,
-		oncancel
+		oncancel,
+		onupdated
 	}: {
 		approval: ApprovalRequest;
 		/** Current time in ms, ticking, for countdowns. */
@@ -37,6 +40,8 @@
 		manageWindows?: boolean;
 		ondecide?: (approve: boolean, opts?: DecideOptions) => void;
 		oncancel?: () => void;
+		/** A step for a person was completed (the request as it is now). */
+		onupdated?: (a: ApprovalRequest) => void;
 	} = $props();
 
 	const titleId = $props.id();
@@ -45,19 +50,37 @@
 
 	type Risk = NonNullable<PlanStep['risk']>;
 	const riskOf = (s: PlanStep): Risk =>
-		s.risk ?? (s.category === 'critical' ? 'high' : s.category === 'read' ? 'low' : 'medium');
+		s.risk ??
+		(s.human
+			? 'human'
+			: s.category === 'critical'
+				? 'high'
+				: s.category === 'read'
+					? 'low'
+					: 'medium');
 	const riskLabel = (r: Risk) =>
-		({ low: m.asst_risk_low, medium: m.asst_risk_medium, high: m.asst_risk_high })[r]();
+		({
+			low: m.asst_risk_low,
+			medium: m.asst_risk_medium,
+			high: m.asst_risk_high,
+			critical: m.tool_risk_critical,
+			human: m.tool_du
+		})[r]();
 	const riskText: Record<Risk, string> = {
 		low: 'text-success-ink',
 		medium: 'text-[#92400e]',
-		high: 'text-danger-ink'
+		high: 'text-danger-ink',
+		critical: 'text-danger-ink',
+		human: 'text-brand-blue'
 	};
 	const riskDot: Record<Risk, string> = {
 		low: 'bg-chip-ok text-success-ink',
 		medium: 'bg-chip-warn text-[#92400e]',
-		high: 'bg-chip-error text-danger-ink'
+		high: 'bg-chip-error text-danger-ink',
+		critical: 'bg-chip-error text-danger-ink',
+		human: 'bg-[#e8f0fb] text-brand-blue'
 	};
+	const due = $derived(a.status === 'waiting' ? waitingStep(a) : undefined);
 
 	const n = $derived(a.steps.length);
 	const pending = $derived(a.status === 'pending');
@@ -244,7 +267,10 @@
 							</button>
 						{/if}
 					</span>
-					{#if s.auto}
+					{#if s.human}
+						<HumanStepPanel approvalId={a.id} step={s} number={i + 1} {onupdated} />
+					{/if}
+					{#if s.auto && s.auto !== 'human'}
 						<span
 							class="inline-flex items-center gap-1.5 self-start rounded-full bg-[#e8f7fd] px-2 py-0.5 text-[11px] font-semibold text-[#075985]"
 						>
@@ -267,7 +293,7 @@
 						<span class="text-xs text-danger-ink">{s.error}</span>
 					{/if}
 				</span>
-				{#if s.status !== 'pending' || !pending}
+				{#if (s.status !== 'pending' || !pending) && !(s.human && s.status === 'waiting')}
 					<StatusChip small tone={stepStatusTone(s.status)} label={stepStatusLabel(s.status)} />
 				{/if}
 				<span
@@ -375,6 +401,18 @@
 					</button>
 				{/if}
 			{/if}
+		</div>
+	{:else if due}
+		<div
+			class="flex flex-wrap items-center justify-between gap-2 border-t border-[#f6ddb0] bg-[#fffaf0] px-4 py-3 text-[13px] text-[#92400e]"
+			data-testid="plan-footer"
+		>
+			<span>
+				{m.tool_plan_waiting({ n: due.n, text: due.step.human?.instruction ?? due.step.summary })}
+			</span>
+			<a href={approvalHref(a.id)} class="text-xs font-semibold text-brand-blue hover:underline">
+				{m.asst_plan_details()}
+			</a>
 		</div>
 	{:else if a.status === 'scheduled'}
 		<div
