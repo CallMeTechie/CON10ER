@@ -714,9 +714,18 @@ func TestChatWithFakeProvider(t *testing.T) {
 	if code := admin.do("GET", "/assistant/activity", nil, &adminAct); code != 200 || len(adminAct) != 0 {
 		t.Fatalf("admin activity: %d %d", code, len(adminAct))
 	}
-	// Even the requester's own chat request needs someone else.
+	// Own chat plans may be approved by the requester (selfApproveChat, default on);
+	// with the setting off, the requester's own chat request needs someone else.
+	var own api.ApprovalRequest
+	if code := op.do("GET", "/approvals/"+approvalID, nil, &own); code != 200 || !own.CanDecide {
+		t.Fatalf("own chat plan not decidable by default: %d %+v", code, own.CannotDecideReason)
+	}
+	off := false
+	if code := admin.do("PUT", "/assistant/rules", api.AssistantRulesUpdate{SelfApproveChat: &off}, nil); code != 200 {
+		t.Fatalf("rules: %d", code)
+	}
 	if code := op.do("POST", "/approvals/"+approvalID+"/approve", api.ApprovalDecisionRequest{}, nil); code != 403 {
-		t.Fatalf("own chat approval: %d", code)
+		t.Fatalf("own chat approval with setting off: %d", code)
 	}
 
 	var detail api.ConversationDetail

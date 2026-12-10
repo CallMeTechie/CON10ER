@@ -8584,8 +8584,11 @@ components:
     AssistantRules:
       type: object
       required: [timezone, dailyLimit, onLimit, backupBeforeChange, backupRetentionDays, rollbackOnFailure, onlyInWindows,
-        immediateSecondApproval]
+        immediateSecondApproval, selfApproveChat]
       properties:
+        selfApproveChat:
+          type: boolean
+          description: A person may approve plans their own built-in chat proposed (MCP and API plans still need another account)
         timezone:
           type: string
           description: IANA time zone of the maintenance windows (default the server's)
@@ -8638,6 +8641,8 @@ components:
         onlyInWindows:
           type: boolean
         immediateSecondApproval:
+          type: boolean
+        selfApproveChat:
           type: boolean
     AssistantUsage:
       type: object

@@ -306,7 +306,8 @@ func decodePlan(r store.ApprovalRequest) []planStep {
 }
 
 // canDecide tells whether p may approve or reject r now, and if not, why.
-func canDecide(ctx context.Context, p *principal, r store.ApprovalRequest, steps []planStep, decisions []store.ApprovalDecision) (bool, string) {
+// selfChat allows the requester to decide their own chat plans (setting selfApproveChat).
+func canDecide(ctx context.Context, p *principal, r store.ApprovalRequest, steps []planStep, decisions []store.ApprovalDecision, selfChat bool) (bool, string) {
 	switch {
 	case r.Status != store.ApprovalPending || !time.Now().Before(r.ExpiresAt):
 		return false, "not_pending"
@@ -314,7 +315,7 @@ func canDecide(ctx context.Context, p *principal, r store.ApprovalRequest, steps
 		return false, "service_account"
 	case p.Token != nil:
 		return false, "session_required"
-	case r.RequestedByID == p.User.ID:
+	case r.RequestedByID == p.User.ID && (!selfChat || r.Connection != "chat"):
 		return false, "own_request"
 	case slices.ContainsFunc(decisions, func(d store.ApprovalDecision) bool { return d.UserID == p.User.ID }):
 		return false, "already_decided"
@@ -385,7 +386,7 @@ func (h *handlers) toAPIApproval(ctx context.Context, p *principal, r store.Appr
 			out.ApprovalCount++
 		}
 	}
-	ok, why := canDecide(ctx, p, r, steps, decisions)
+	ok, why := canDecide(ctx, p, r, steps, decisions, h.selfApproveChat(ctx))
 	out.CanDecide = ok
 	if !ok {
 		out.CannotDecideReason = ptr(why)
@@ -540,13 +541,16 @@ func (h *handlers) GetApprovalSummary(ctx context.Context, _ api.GetApprovalSumm
 		}
 	}
 	out.Scheduled = ptr(n)
+	selfChat := h.selfApproveChat(ctx)
 	for _, r := range list {
 		if !time.Now().Before(r.ExpiresAt) {
 			continue
 		}
 		if r.RequestedByID == p.User.ID {
 			out.MyPending++
-			continue
+			if !selfChat || r.Connection != "chat" {
+				continue
+			}
 		}
 		if !p.Grants.HasAnyEnv(auth.PermApprovalDecide) {
 			continue
@@ -555,7 +559,7 @@ func (h *handlers) GetApprovalSummary(ctx context.Context, _ api.GetApprovalSumm
 		if err != nil {
 			return nil, err
 		}
-		if ok, _ := canDecide(ctx, p, r, decodePlan(r), decisions); ok {
+		if ok, _ := canDecide(ctx, p, r, decodePlan(r), decisions, selfChat); ok {
 			out.PendingForMe++
 		}
 	}
@@ -603,7 +607,7 @@ func (h *handlers) decide(ctx context.Context, id string, approve bool, comment 
 	}
 	entry := auditEntry{Action: action, ResourceType: "approval", ResourceID: r.ID, ResourceName: r.Title,
 		EnvironmentID: first(stepEnvs(steps)), Details: map[string]any{"comment": comment, "requestedBy": r.RequestedBy}}
-	if ok, why := canDecide(ctx, p, r, steps, decisions); !ok {
+	if ok, why := canDecide(ctx, p, r, steps, decisions, h.selfApproveChat(ctx)); !ok {
 		entry.Outcome, entry.Details["reason"] = outcomeDenied, why
 		h.audit(ctx, entry)
 		return api.ApprovalRequest{}, decideErrors[why]

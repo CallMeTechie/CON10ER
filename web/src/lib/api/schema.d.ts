@@ -5798,6 +5798,8 @@ export interface components {
 			immediateNeedsSecond: boolean;
 		};
 		AssistantRules: {
+			/** @description A person may approve plans their own built-in chat proposed (MCP and API plans still need another account) */
+			selfApproveChat: boolean;
 			/** @description IANA time zone of the maintenance windows (default the server's) */
 			timezone: string;
 			/** @description Most actions the assistant may execute per day (server time zone) */
@@ -5829,6 +5831,7 @@ export interface components {
 			rollbackOnFailure?: boolean;
 			onlyInWindows?: boolean;
 			immediateSecondApproval?: boolean;
+			selfApproveChat?: boolean;
 		};
 		AssistantUsage: {
 			used: number;

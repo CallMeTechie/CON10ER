@@ -671,6 +671,15 @@
 						<span class="text-ink-muted">{m.asst2_second_text()}</span>
 					</span>
 				</div>
+				<div class="flex items-start gap-3">
+					{@render toggle(rules.selfApproveChat, m.asst2_self_chat(), () =>
+						putRules({ selfApproveChat: !rules?.selfApproveChat })
+					)}
+					<span class="flex flex-col gap-1 text-[13px]">
+						<b class="font-semibold">{m.asst2_self_chat()}</b>
+						<span class="text-ink-muted">{m.asst2_self_chat_text()}</span>
+					</span>
+				</div>
 			</section>
 		</div>
 	</div>

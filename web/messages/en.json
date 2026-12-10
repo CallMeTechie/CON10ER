@@ -3610,5 +3610,7 @@
 	"bkp2_sources_no_binds": "The stacks of this host have no bind mounts.",
 	"bkp2_sources_binds_hint": "Directories and files the containers of a stack mount from the host.",
 	"bkp2_col_content": "Content",
-	"bkp2_sources_stack_hint": "Pick bind mounts of a stack individually below."
+	"bkp2_sources_stack_hint": "Pick bind mounts of a stack individually below.",
+	"asst2_self_chat": "Approve your own chat plans",
+	"asst2_self_chat_text": "Plans from your own chat run with your permissions; when off, the four-eyes principle applies here too. Plans over MCP or the API always need another account."
 }
