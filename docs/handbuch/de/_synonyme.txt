@@ -1,0 +1,20 @@
+# Begriffe, die die Suche gleich behandelt (eine Gruppe pro Zeile).
+sftp, storage-box, storage box, storagebox
+schlüssel, ssh-schlüssel
+backup, sicherung, datensicherung
+wiederherstellen, restore, zurückspielen
+stack, compose, anwendung
+container, docker
+host, umgebung, server
+token, api-token
+zweiter faktor, 2fa, totp, mfa
+passkey, webauthn
+anmeldung, login, sso
+assistent, ki, ki-assistent, chat
+schwachstelle, cve, lücke, scan
+registry, registries
+update, upgrade, aktualisieren
+proxy, reverse-proxy, caddy, nginx, traefik
+https, tls, zertifikat
+löschen, entfernen
+rechte, berechtigung, rolle

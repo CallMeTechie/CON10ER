@@ -212,7 +212,7 @@ func envRead(field string) func(ctx context.Context, a *envArgs) error {
 // assistantTools returns the catalog.
 func assistantTools() []toolDef {
 	envSchema := objSchema(map[string]any{"environmentId": strProp("ID der Umgebung (aus list_environments)")}, "environmentId")
-	return []toolDef{
+	return append(handbookTools(), []toolDef{
 		readOnly(toolDef{name: "list_environments", title: "Umgebungen auflisten", perm: auth.PermEnvironmentRead,
 			description: "Listet die Docker-Hosts (Umgebungen) mit Status, die du sehen darfst.", schema: objSchema(map[string]any{})},
 			noCheck[struct{}],
@@ -735,7 +735,7 @@ func assistantTools() []toolDef {
 			}),
 		verifyTool(),
 		proposePlanTool(),
-	}
+	}...)
 }
 
 // internalTools run inside plans but are never offered to the model.

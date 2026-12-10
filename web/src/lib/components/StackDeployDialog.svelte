@@ -1,4 +1,6 @@
 <script lang="ts">
+	import HelpButton from './HelpButton.svelte';
+	import PageHelpButton from './PageHelpButton.svelte';
 	import { Ban, Check, Info, Rocket, TriangleAlert } from '@lucide/svelte';
 	import Modal from './Modal.svelte';
 	import Notice from './Notice.svelte';
@@ -311,6 +313,10 @@
 	size="dialog"
 >
 	<div class="flex flex-col gap-4">
+		<div class="-mt-1 flex items-center justify-end gap-2">
+			<HelpButton id="stacks.deploy.scan" label={m.scan2_check_scanned()} />
+			<PageHelpButton id="stacks.deploy" compact />
+		</div>
 		{#if failure}
 			<Notice kind="error" title={m.deploy_failed_start()}>{failure}</Notice>
 		{/if}
@@ -565,7 +571,10 @@
 			<label class="flex items-start gap-3 text-sm">
 				<input type="checkbox" class="mt-0.5 size-4 accent-brand-blue" bind:checked={pull} />
 				<span>
-					<span class="font-medium">{m.deploy_pull()}</span>
+					<span class="flex items-center gap-1.5 font-medium">
+						{m.deploy_pull()}
+						<HelpButton id="stacks.deploy.pull" label={m.deploy_pull()} />
+					</span>
 					<span class="block text-ink-muted">{m.deploy_pull_hint()}</span>
 				</span>
 			</label>

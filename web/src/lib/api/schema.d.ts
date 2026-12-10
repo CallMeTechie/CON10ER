@@ -3494,6 +3494,74 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/handbook': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Chapters and articles of the integrated handbook */
+		get: operations['getHandbook'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/handbook/articles/{chapter}/{article}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** One handbook article as sanitized HTML, split into sections */
+		get: operations['getHandbookArticle'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/handbook/search': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Full-text search in the handbook (sections and glossary) */
+		get: operations['searchHandbook'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/handbook/feedback': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Whether an article was understandable (recorded in the audit log as `handbook.feedback`) */
+		post: operations['sendHandbookFeedback'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6247,6 +6315,107 @@ export interface components {
 			destination: string;
 			services: string[];
 		};
+		HandbookIndex: {
+			/** @description CON10ER version the handbook belongs to */
+			version: string;
+			lang: string;
+			chapters: components['schemas']['HandbookChapter'][];
+		};
+		HandbookChapter: {
+			slug: string;
+			title: string;
+			articles: components['schemas']['HandbookArticleRef'][];
+		};
+		HandbookArticleRef: {
+			/** @description chapter/article */
+			slug: string;
+			title: string;
+			summary: string;
+			/** @description Placeholder for a feature that is not there yet */
+			planned: boolean;
+			/** @description Route of the web interface the article is about */
+			openIn?: string;
+			openInLabel?: string;
+		};
+		HandbookLink: {
+			/** @description chapter/article, optionally with */
+			ref: string;
+			title: string;
+			chapterTitle: string;
+		};
+		HandbookHeading: {
+			id: string;
+			title: string;
+			level: number;
+		};
+		HandbookSection: {
+			/** @description Anchor; empty for the introduction */
+			id: string;
+			title: string;
+			/** @description Sanitized HTML of the section without its heading */
+			html: string;
+			/** @description Plain text */
+			text: string;
+		};
+		HandbookArticle: {
+			slug: string;
+			chapter: string;
+			chapterTitle: string;
+			title: string;
+			summary: string;
+			runtimes: ('docker' | 'podman' | 'swarm' | 'kubernetes')[];
+			openIn?: string;
+			openInLabel?: string;
+			/** @description Reading time */
+			minutes: number;
+			/** @description Version the article was last updated with */
+			updated?: string;
+			planned: boolean;
+			/** @description Sanitized HTML of the whole article */
+			html: string;
+			toc: components['schemas']['HandbookHeading'][];
+			sections: components['schemas']['HandbookSection'][];
+			related: components['schemas']['HandbookLink'][];
+			prev?: components['schemas']['HandbookLink'];
+			next?: components['schemas']['HandbookLink'];
+			/** @description Suggested questions for the assistant */
+			questions: string[];
+		};
+		HandbookSnippetPart: {
+			text: string;
+			match: boolean;
+		};
+		HandbookHit: {
+			ref: string;
+			slug: string;
+			anchor?: string;
+			chapter: string;
+			chapterTitle: string;
+			articleTitle: string;
+			/** @description Section heading, or the article title for its introduction */
+			title: string;
+			snippet: components['schemas']['HandbookSnippetPart'][];
+			openIn?: string;
+			openInLabel?: string;
+		};
+		HandbookGlossaryEntry: {
+			term: string;
+			text: string;
+			ref: string;
+		};
+		HandbookSearchResult: {
+			query: string;
+			terms: string[];
+			/** @description Spellings and synonyms that matched besides the terms as typed */
+			alsoFound: string[];
+			hits: components['schemas']['HandbookHit'][];
+			glossary: components['schemas']['HandbookGlossaryEntry'][];
+		};
+		HandbookFeedback: {
+			/** @description chapter/article */
+			ref: string;
+			helpful: boolean;
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -6290,6 +6459,8 @@ export interface components {
 		Limit: number;
 		Offset: number;
 		ProviderId: string;
+		/** @description Language of the handbook (default German) */
+		HandbookLang: 'de' | 'en';
 	};
 	requestBodies: never;
 	headers: never;
@@ -12109,6 +12280,104 @@ export interface operations {
 					'application/json': components['schemas']['BackupBindMount'][];
 				};
 			};
+		};
+	};
+	getHandbook: {
+		parameters: {
+			query?: {
+				/** @description Language of the handbook (default German) */
+				lang?: components['parameters']['HandbookLang'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Table of contents */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['HandbookIndex'];
+				};
+			};
+		};
+	};
+	getHandbookArticle: {
+		parameters: {
+			query?: {
+				/** @description Language of the handbook (default German) */
+				lang?: components['parameters']['HandbookLang'];
+			};
+			header?: never;
+			path: {
+				chapter: string;
+				article: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Article */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['HandbookArticle'];
+				};
+			};
+			404: components['responses']['Error'];
+		};
+	};
+	searchHandbook: {
+		parameters: {
+			query: {
+				q: string;
+				/** @description Language of the handbook (default German) */
+				lang?: components['parameters']['HandbookLang'];
+				limit?: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Results */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['HandbookSearchResult'];
+				};
+			};
+		};
+	};
+	sendHandbookFeedback: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['HandbookFeedback'];
+			};
+		};
+		responses: {
+			/** @description Recorded */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			404: components['responses']['Error'];
 		};
 	};
 }

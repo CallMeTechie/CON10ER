@@ -913,6 +913,30 @@ func (e GitWritebackResultMode) Valid() bool {
 	}
 }
 
+// Defines values for HandbookArticleRuntimes.
+const (
+	HandbookArticleRuntimesDocker     HandbookArticleRuntimes = "docker"
+	HandbookArticleRuntimesKubernetes HandbookArticleRuntimes = "kubernetes"
+	HandbookArticleRuntimesPodman     HandbookArticleRuntimes = "podman"
+	HandbookArticleRuntimesSwarm      HandbookArticleRuntimes = "swarm"
+)
+
+// Valid indicates whether the value is a known member of the HandbookArticleRuntimes enum.
+func (e HandbookArticleRuntimes) Valid() bool {
+	switch e {
+	case HandbookArticleRuntimesDocker:
+		return true
+	case HandbookArticleRuntimesKubernetes:
+		return true
+	case HandbookArticleRuntimesPodman:
+		return true
+	case HandbookArticleRuntimesSwarm:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HealthStatus.
 const (
 	HealthStatusError HealthStatus = "error"
@@ -1834,6 +1858,24 @@ func (e VulnerabilitySeverity) Valid() bool {
 	}
 }
 
+// Defines values for HandbookLang.
+const (
+	HandbookLangDe HandbookLang = "de"
+	HandbookLangEn HandbookLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the HandbookLang enum.
+func (e HandbookLang) Valid() bool {
+	switch e {
+	case HandbookLangDe:
+		return true
+	case HandbookLangEn:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Lang.
 const (
 	LangDe Lang = "de"
@@ -2014,6 +2056,60 @@ func (e GetHostLoadHistoryParamsRange) Valid() bool {
 	case GetHostLoadHistoryParamsRangeN30d:
 		return true
 	case GetHostLoadHistoryParamsRangeN7d:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetHandbookParamsLang.
+const (
+	GetHandbookParamsLangDe GetHandbookParamsLang = "de"
+	GetHandbookParamsLangEn GetHandbookParamsLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the GetHandbookParamsLang enum.
+func (e GetHandbookParamsLang) Valid() bool {
+	switch e {
+	case GetHandbookParamsLangDe:
+		return true
+	case GetHandbookParamsLangEn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetHandbookArticleParamsLang.
+const (
+	GetHandbookArticleParamsLangDe GetHandbookArticleParamsLang = "de"
+	GetHandbookArticleParamsLangEn GetHandbookArticleParamsLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the GetHandbookArticleParamsLang enum.
+func (e GetHandbookArticleParamsLang) Valid() bool {
+	switch e {
+	case GetHandbookArticleParamsLangDe:
+		return true
+	case GetHandbookArticleParamsLangEn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SearchHandbookParamsLang.
+const (
+	SearchHandbookParamsLangDe SearchHandbookParamsLang = "de"
+	SearchHandbookParamsLangEn SearchHandbookParamsLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the SearchHandbookParamsLang enum.
+func (e SearchHandbookParamsLang) Valid() bool {
+	switch e {
+	case SearchHandbookParamsLangDe:
+		return true
+	case SearchHandbookParamsLangEn:
 		return true
 	default:
 		return false
@@ -3856,6 +3952,146 @@ type GroupRequest struct {
 	Name        string  `json:"name"`
 }
 
+// HandbookArticle defines model for HandbookArticle.
+type HandbookArticle struct {
+	Chapter      string `json:"chapter"`
+	ChapterTitle string `json:"chapterTitle"`
+
+	// Html Sanitized HTML of the whole article
+	Html string `json:"html"`
+
+	// Minutes Reading time
+	Minutes     int           `json:"minutes"`
+	Next        *HandbookLink `json:"next,omitempty"`
+	OpenIn      *string       `json:"openIn,omitempty"`
+	OpenInLabel *string       `json:"openInLabel,omitempty"`
+	Planned     bool          `json:"planned"`
+	Prev        *HandbookLink `json:"prev,omitempty"`
+
+	// Questions Suggested questions for the assistant
+	Questions []string                  `json:"questions"`
+	Related   []HandbookLink            `json:"related"`
+	Runtimes  []HandbookArticleRuntimes `json:"runtimes"`
+	Sections  []HandbookSection         `json:"sections"`
+	Slug      string                    `json:"slug"`
+	Summary   string                    `json:"summary"`
+	Title     string                    `json:"title"`
+	Toc       []HandbookHeading         `json:"toc"`
+
+	// Updated Version the article was last updated with
+	Updated *string `json:"updated,omitempty"`
+}
+
+// HandbookArticleRuntimes defines model for HandbookArticle.Runtimes.
+type HandbookArticleRuntimes string
+
+// HandbookArticleRef defines model for HandbookArticleRef.
+type HandbookArticleRef struct {
+	// OpenIn Route of the web interface the article is about
+	OpenIn      *string `json:"openIn,omitempty"`
+	OpenInLabel *string `json:"openInLabel,omitempty"`
+
+	// Planned Placeholder for a feature that is not there yet
+	Planned bool `json:"planned"`
+
+	// Slug chapter/article
+	Slug    string `json:"slug"`
+	Summary string `json:"summary"`
+	Title   string `json:"title"`
+}
+
+// HandbookChapter defines model for HandbookChapter.
+type HandbookChapter struct {
+	Articles []HandbookArticleRef `json:"articles"`
+	Slug     string               `json:"slug"`
+	Title    string               `json:"title"`
+}
+
+// HandbookFeedback defines model for HandbookFeedback.
+type HandbookFeedback struct {
+	Helpful bool `json:"helpful"`
+
+	// Ref chapter/article
+	Ref string `json:"ref"`
+}
+
+// HandbookGlossaryEntry defines model for HandbookGlossaryEntry.
+type HandbookGlossaryEntry struct {
+	Ref  string `json:"ref"`
+	Term string `json:"term"`
+	Text string `json:"text"`
+}
+
+// HandbookHeading defines model for HandbookHeading.
+type HandbookHeading struct {
+	Id    string `json:"id"`
+	Level int    `json:"level"`
+	Title string `json:"title"`
+}
+
+// HandbookHit defines model for HandbookHit.
+type HandbookHit struct {
+	Anchor       *string               `json:"anchor,omitempty"`
+	ArticleTitle string                `json:"articleTitle"`
+	Chapter      string                `json:"chapter"`
+	ChapterTitle string                `json:"chapterTitle"`
+	OpenIn       *string               `json:"openIn,omitempty"`
+	OpenInLabel  *string               `json:"openInLabel,omitempty"`
+	Ref          string                `json:"ref"`
+	Slug         string                `json:"slug"`
+	Snippet      []HandbookSnippetPart `json:"snippet"`
+
+	// Title Section heading, or the article title for its introduction
+	Title string `json:"title"`
+}
+
+// HandbookIndex defines model for HandbookIndex.
+type HandbookIndex struct {
+	Chapters []HandbookChapter `json:"chapters"`
+	Lang     string            `json:"lang"`
+
+	// Version CON10ER version the handbook belongs to
+	Version string `json:"version"`
+}
+
+// HandbookLink defines model for HandbookLink.
+type HandbookLink struct {
+	ChapterTitle string `json:"chapterTitle"`
+
+	// Ref chapter/article, optionally with
+	Ref   string `json:"ref"`
+	Title string `json:"title"`
+}
+
+// HandbookSearchResult defines model for HandbookSearchResult.
+type HandbookSearchResult struct {
+	// AlsoFound Spellings and synonyms that matched besides the terms as typed
+	AlsoFound []string                `json:"alsoFound"`
+	Glossary  []HandbookGlossaryEntry `json:"glossary"`
+	Hits      []HandbookHit           `json:"hits"`
+	Query     string                  `json:"query"`
+	Terms     []string                `json:"terms"`
+}
+
+// HandbookSection defines model for HandbookSection.
+type HandbookSection struct {
+	// Html Sanitized HTML of the section without its heading
+	Html string `json:"html"`
+
+	// Id Anchor; empty for the introduction
+	Id string `json:"id"`
+
+	// Text Plain text
+	Text  string `json:"text"`
+	Title string `json:"title"`
+}
+
+// HandbookSnippetPart defines model for HandbookSnippetPart.
+type HandbookSnippetPart struct {
+	Match bool   `json:"match"`
+	Text  string `json:"text"`
+}
+
 // Health defines model for Health.
 type Health struct {
 	Checks []HealthCheck `json:"checks"`
@@ -5544,6 +5780,9 @@ type GitCredentialId = string
 // GroupId defines model for GroupId.
 type GroupId = string
 
+// HandbookLang defines model for HandbookLang.
+type HandbookLang string
+
 // JobId defines model for JobId.
 type JobId = string
 
@@ -5827,6 +6066,36 @@ type DeleteGitCredentialParams struct {
 	Force *bool `form:"force,omitempty" json:"force,omitempty"`
 }
 
+// GetHandbookParams defines parameters for GetHandbook.
+type GetHandbookParams struct {
+	// Lang Language of the handbook (default German)
+	Lang *GetHandbookParamsLang `form:"lang,omitempty" json:"lang,omitempty"`
+}
+
+// GetHandbookParamsLang defines parameters for GetHandbook.
+type GetHandbookParamsLang string
+
+// GetHandbookArticleParams defines parameters for GetHandbookArticle.
+type GetHandbookArticleParams struct {
+	// Lang Language of the handbook (default German)
+	Lang *GetHandbookArticleParamsLang `form:"lang,omitempty" json:"lang,omitempty"`
+}
+
+// GetHandbookArticleParamsLang defines parameters for GetHandbookArticle.
+type GetHandbookArticleParamsLang string
+
+// SearchHandbookParams defines parameters for SearchHandbook.
+type SearchHandbookParams struct {
+	Q string `form:"q" json:"q"`
+
+	// Lang Language of the handbook (default German)
+	Lang  *SearchHandbookParamsLang `form:"lang,omitempty" json:"lang,omitempty"`
+	Limit *int                      `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// SearchHandbookParamsLang defines parameters for SearchHandbook.
+type SearchHandbookParamsLang string
+
 // ListJobsParams defines parameters for ListJobs.
 type ListJobsParams struct {
 	EnvironmentId *string    `form:"environmentId,omitempty" json:"environmentId,omitempty"`
@@ -6099,6 +6368,9 @@ type CreateGroupJSONRequestBody = GroupRequest
 
 // UpdateGroupJSONRequestBody defines body for UpdateGroup for application/json ContentType.
 type UpdateGroupJSONRequestBody = UpdateGroupRequest
+
+// SendHandbookFeedbackJSONRequestBody defines body for SendHandbookFeedback for application/json ContentType.
+type SendHandbookFeedbackJSONRequestBody = HandbookFeedback
 
 // CreateIdentityProviderJSONRequestBody defines body for CreateIdentityProvider for application/json ContentType.
 type CreateIdentityProviderJSONRequestBody = IdentityProviderRequest
@@ -6651,6 +6923,18 @@ type ServerInterface interface {
 	// AddGroupMember Add a user or service account to a group (idempotent)
 	// (PUT /groups/{groupId}/members/{userId})
 	AddGroupMember(w http.ResponseWriter, r *http.Request, groupId GroupId, userId UserId)
+	// GetHandbook Chapters and articles of the integrated handbook
+	// (GET /handbook)
+	GetHandbook(w http.ResponseWriter, r *http.Request, params GetHandbookParams)
+	// GetHandbookArticle One handbook article as sanitized HTML, split into sections
+	// (GET /handbook/articles/{chapter}/{article})
+	GetHandbookArticle(w http.ResponseWriter, r *http.Request, chapter string, article string, params GetHandbookArticleParams)
+	// SendHandbookFeedback Whether an article was understandable (recorded in the audit log as `handbook.feedback`)
+	// (POST /handbook/feedback)
+	SendHandbookFeedback(w http.ResponseWriter, r *http.Request)
+	// SearchHandbook Full-text search in the handbook (sections and glossary)
+	// (GET /handbook/search)
+	SearchHandbook(w http.ResponseWriter, r *http.Request, params SearchHandbookParams)
 	// GetHostLabelSummary Locations and labels in use, with the number of hosts (for filters and suggestions)
 	// (GET /host-labels)
 	GetHostLabelSummary(w http.ResponseWriter, r *http.Request)
@@ -7826,6 +8110,30 @@ func (_ Unimplemented) RemoveGroupMember(w http.ResponseWriter, r *http.Request,
 // AddGroupMember Add a user or service account to a group (idempotent)
 // (PUT /groups/{groupId}/members/{userId})
 func (_ Unimplemented) AddGroupMember(w http.ResponseWriter, r *http.Request, groupId GroupId, userId UserId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetHandbook Chapters and articles of the integrated handbook
+// (GET /handbook)
+func (_ Unimplemented) GetHandbook(w http.ResponseWriter, r *http.Request, params GetHandbookParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetHandbookArticle One handbook article as sanitized HTML, split into sections
+// (GET /handbook/articles/{chapter}/{article})
+func (_ Unimplemented) GetHandbookArticle(w http.ResponseWriter, r *http.Request, chapter string, article string, params GetHandbookArticleParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SendHandbookFeedback Whether an article was understandable (recorded in the audit log as `handbook.feedback`)
+// (POST /handbook/feedback)
+func (_ Unimplemented) SendHandbookFeedback(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SearchHandbook Full-text search in the handbook (sections and glossary)
+// (GET /handbook/search)
+func (_ Unimplemented) SearchHandbook(w http.ResponseWriter, r *http.Request, params SearchHandbookParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -12439,6 +12747,163 @@ func (siw *ServerInterfaceWrapper) AddGroupMember(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetHandbook operation middleware
+func (siw *ServerInterfaceWrapper) GetHandbook(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetHandbookParams
+
+	// ------------- Optional query parameter "lang" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lang", r.URL.Query(), &params.Lang, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lang"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lang", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHandbook(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetHandbookArticle operation middleware
+func (siw *ServerInterfaceWrapper) GetHandbookArticle(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "chapter" -------------
+	var chapter string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "chapter", chi.URLParam(r, "chapter"), &chapter, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "chapter", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "article" -------------
+	var article string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "article", chi.URLParam(r, "article"), &article, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "article", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetHandbookArticleParams
+
+	// ------------- Optional query parameter "lang" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lang", r.URL.Query(), &params.Lang, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lang"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lang", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHandbookArticle(w, r, chapter, article, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SendHandbookFeedback operation middleware
+func (siw *ServerInterfaceWrapper) SendHandbookFeedback(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendHandbookFeedback(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SearchHandbook operation middleware
+func (siw *ServerInterfaceWrapper) SearchHandbook(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SearchHandbookParams
+
+	// ------------- Required query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "lang" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lang", r.URL.Query(), &params.Lang, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lang"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lang", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SearchHandbook(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetHostLabelSummary operation middleware
 func (siw *ServerInterfaceWrapper) GetHostLabelSummary(w http.ResponseWriter, r *http.Request) {
 
@@ -16113,6 +16578,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/backup-bind-mounts", wrapper.ListBackupBindMounts)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/handbook", wrapper.GetHandbook)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/handbook/articles/{chapter}/{article}", wrapper.GetHandbookArticle)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/handbook/search", wrapper.SearchHandbook)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/handbook/feedback", wrapper.SendHandbookFeedback)
+	})
 
 	return r
 }
@@ -19207,6 +19684,118 @@ func (response AddGroupMember200JSONResponse) VisitAddGroupMemberResponse(w http
 	return err
 }
 
+type GetHandbookRequestObject struct {
+	Params GetHandbookParams
+}
+
+type GetHandbookResponseObject interface {
+	VisitGetHandbookResponse(w http.ResponseWriter) error
+}
+
+type GetHandbook200JSONResponse HandbookIndex
+
+func (response GetHandbook200JSONResponse) VisitGetHandbookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHandbookArticleRequestObject struct {
+	Chapter string `json:"chapter"`
+	Article string `json:"article"`
+	Params  GetHandbookArticleParams
+}
+
+type GetHandbookArticleResponseObject interface {
+	VisitGetHandbookArticleResponse(w http.ResponseWriter) error
+}
+
+type GetHandbookArticle200JSONResponse HandbookArticle
+
+func (response GetHandbookArticle200JSONResponse) VisitGetHandbookArticleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHandbookArticle404JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetHandbookArticle404JSONResponse) VisitGetHandbookArticleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendHandbookFeedbackRequestObject struct {
+	Body *SendHandbookFeedbackJSONRequestBody
+}
+
+type SendHandbookFeedbackResponseObject interface {
+	VisitSendHandbookFeedbackResponse(w http.ResponseWriter) error
+}
+
+type SendHandbookFeedback204Response struct {
+}
+
+func (response SendHandbookFeedback204Response) VisitSendHandbookFeedbackResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SendHandbookFeedback404JSONResponse struct{ ErrorJSONResponse }
+
+func (response SendHandbookFeedback404JSONResponse) VisitSendHandbookFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchHandbookRequestObject struct {
+	Params SearchHandbookParams
+}
+
+type SearchHandbookResponseObject interface {
+	VisitSearchHandbookResponse(w http.ResponseWriter) error
+}
+
+type SearchHandbook200JSONResponse HandbookSearchResult
+
+func (response SearchHandbook200JSONResponse) VisitSearchHandbookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetHostLabelSummaryRequestObject struct {
 }
 
@@ -21902,6 +22491,18 @@ type StrictServerInterface interface {
 	// AddGroupMember Add a user or service account to a group (idempotent)
 	// (PUT /groups/{groupId}/members/{userId})
 	AddGroupMember(ctx context.Context, request AddGroupMemberRequestObject) (AddGroupMemberResponseObject, error)
+	// GetHandbook Chapters and articles of the integrated handbook
+	// (GET /handbook)
+	GetHandbook(ctx context.Context, request GetHandbookRequestObject) (GetHandbookResponseObject, error)
+	// GetHandbookArticle One handbook article as sanitized HTML, split into sections
+	// (GET /handbook/articles/{chapter}/{article})
+	GetHandbookArticle(ctx context.Context, request GetHandbookArticleRequestObject) (GetHandbookArticleResponseObject, error)
+	// SendHandbookFeedback Whether an article was understandable (recorded in the audit log as `handbook.feedback`)
+	// (POST /handbook/feedback)
+	SendHandbookFeedback(ctx context.Context, request SendHandbookFeedbackRequestObject) (SendHandbookFeedbackResponseObject, error)
+	// SearchHandbook Full-text search in the handbook (sections and glossary)
+	// (GET /handbook/search)
+	SearchHandbook(ctx context.Context, request SearchHandbookRequestObject) (SearchHandbookResponseObject, error)
 	// GetHostLabelSummary Locations and labels in use, with the number of hosts (for filters and suggestions)
 	// (GET /host-labels)
 	GetHostLabelSummary(ctx context.Context, request GetHostLabelSummaryRequestObject) (GetHostLabelSummaryResponseObject, error)
@@ -26333,6 +26934,117 @@ func (sh *strictHandler) AddGroupMember(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(AddGroupMemberResponseObject); ok {
 		if err := validResponse.VisitAddGroupMemberResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetHandbook operation middleware
+func (sh *strictHandler) GetHandbook(w http.ResponseWriter, r *http.Request, params GetHandbookParams) {
+	var request GetHandbookRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetHandbook(ctx, request.(GetHandbookRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetHandbook")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetHandbookResponseObject); ok {
+		if err := validResponse.VisitGetHandbookResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetHandbookArticle operation middleware
+func (sh *strictHandler) GetHandbookArticle(w http.ResponseWriter, r *http.Request, chapter string, article string, params GetHandbookArticleParams) {
+	var request GetHandbookArticleRequestObject
+
+	request.Chapter = chapter
+	request.Article = article
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetHandbookArticle(ctx, request.(GetHandbookArticleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetHandbookArticle")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetHandbookArticleResponseObject); ok {
+		if err := validResponse.VisitGetHandbookArticleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SendHandbookFeedback operation middleware
+func (sh *strictHandler) SendHandbookFeedback(w http.ResponseWriter, r *http.Request) {
+	var request SendHandbookFeedbackRequestObject
+
+	var body SendHandbookFeedbackJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SendHandbookFeedback(ctx, request.(SendHandbookFeedbackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SendHandbookFeedback")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SendHandbookFeedbackResponseObject); ok {
+		if err := validResponse.VisitSendHandbookFeedbackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SearchHandbook operation middleware
+func (sh *strictHandler) SearchHandbook(w http.ResponseWriter, r *http.Request, params SearchHandbookParams) {
+	var request SearchHandbookRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SearchHandbook(ctx, request.(SearchHandbookRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SearchHandbook")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SearchHandbookResponseObject); ok {
+		if err := validResponse.VisitSearchHandbookResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -1,0 +1,74 @@
+/**
+ * Context help: which handbook section explains a page or a field. Each target is a
+ * reference chapter/article#anchor; a Go test (internal/handbook) checks that every
+ * reference here exists in both languages, so keep one target per line.
+ */
+
+export const helpTargets = {
+	// Hosts
+	'hosts.add': { ref: 'hosts/agent#hinzufuegen' },
+	'hosts.add.name': { ref: 'hosts/agent#name' },
+	'hosts.add.command': { ref: 'hosts/agent#befehl' },
+	'hosts.labels': { ref: 'hosts/labels#labels' },
+	// Backups
+	'backups.target': { ref: 'backups/ziele' },
+	'backups.target.type': { ref: 'backups/ziele#arten' },
+	'backups.target.sftp': { ref: 'backups/ziele#sftp' },
+	'backups.target.key': { ref: 'backups/ziele#schluessel' },
+	'backups.target.hostkey': { ref: 'backups/ziele#host-schluessel' },
+	'backups.target.password': { ref: 'backups/ziele#passwort' },
+	// Vulnerabilities
+	'scans.policies': { ref: 'schwachstellen/richtlinien' },
+	'scans.policies.action': { ref: 'schwachstellen/richtlinien#aktionen' },
+	'scans.policies.scope': { ref: 'schwachstellen/richtlinien#geltung' },
+	'scans.exceptions': { ref: 'schwachstellen/ausnahmen' },
+	registries: { ref: 'schwachstellen/registries' },
+	'registries.scope': { ref: 'schwachstellen/registries#geltung' },
+	// Stacks
+	'stacks.deploy': { ref: 'stacks/deploy-und-rollback#deploy' },
+	'stacks.deploy.pull': { ref: 'stacks/deploy-und-rollback#images-laden' },
+	'stacks.deploy.scan': { ref: 'schwachstellen/richtlinien#beim-deploy' },
+	// Assistant
+	'assistant.settings': { ref: 'assistent/einstellungen' },
+	'assistant.settings.provider': { ref: 'assistent/chat#einrichten' },
+	'assistant.settings.levels': { ref: 'assistent/freigaben#stufen' },
+	'assistant.settings.rules': { ref: 'assistent/regeln' },
+	'assistant.settings.tools': { ref: 'assistent/einstellungen#werkzeuge' },
+	'assistant.settings.killswitch': { ref: 'assistent/einstellungen#not-aus' },
+	'assistant.settings.mcp': { ref: 'mcp/einrichten' }
+} as const satisfies Record<string, { ref: string }>;
+
+export type HelpId = keyof typeof helpTargets;
+
+/** Help for whole pages, used by the `?` key: the longest matching path prefix wins. */
+export const pageHelp: { path: string; ref: string }[] = [
+	{ path: '/', ref: 'erste-schritte/ueberblick' },
+	{ path: '/containers', ref: 'container/container' },
+	{ path: '/stacks', ref: 'stacks/was-ist-ein-stack' },
+	{ path: '/hosts', ref: 'hosts/agent' },
+	{ path: '/images', ref: 'container/images' },
+	{ path: '/networks', ref: 'container/images' },
+	{ path: '/volumes', ref: 'container/dateien' },
+	{ path: '/backups', ref: 'backups/grundlagen' },
+	{ path: '/scans', ref: 'schwachstellen/scans' },
+	{ path: '/schedules', ref: 'betrieb/zeitplaene' },
+	{ path: '/jobs', ref: 'betrieb/zeitplaene' },
+	{ path: '/approvals', ref: 'assistent/freigaben' },
+	{ path: '/notifications', ref: 'betrieb/benachrichtigungen' },
+	{ path: '/audit', ref: 'zugriff/audit-log' },
+	{ path: '/git-credentials', ref: 'git/zugangsdaten' },
+	{ path: '/access', ref: 'zugriff/benutzer-und-rollen' },
+	{ path: '/settings', ref: 'betrieb/konfiguration' },
+	{ path: '/assistant', ref: 'assistent/chat' },
+	{ path: '/account/security', ref: 'zugriff/zwei-faktor' }
+];
+
+/** The help reference of a page, if there is one. */
+export function helpForPath(pathname: string): string | undefined {
+	let best: { path: string; ref: string } | undefined;
+	for (const p of pageHelp) {
+		const hit = p.path === '/' ? pathname === '/' : pathname.startsWith(p.path);
+		if (hit && (!best || p.path.length > best.path.length)) best = p;
+	}
+	return best?.ref;
+}

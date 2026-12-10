@@ -273,6 +273,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 		writeError(w, r, http.StatusNotFound, "not_found", "no such API endpoint")
 	}))
 
+	r.Handle("/handbook-assets/*", handbookAssets())
 	r.Handle("/*", spaHandler(o.WebUI))
 	return h, r
 }

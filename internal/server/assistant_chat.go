@@ -139,6 +139,8 @@ func chatSystemPrompt(user string) string {
 - Du sprichst mit ` + user + ` in der Weboberfläche von CON10ER. Antworte knapp und auf Deutsch, außer der Mensch
   schreibt in einer anderen Sprache. Nutze Werkzeuge, statt zu raten.
 - Nach einem ändernden Werkzeug: Nenne die Freigabe-ID und dass die Aktion unter „Freigaben“ entschieden wird.
+- Quellen aus dem Handbuch zitierst du im Chat als [hb:kapitel/artikel#abschnitt] direkt hinter der Aussage (ref aus
+  handbook.search oder handbook.read, ohne Link). Die Oberfläche macht daraus nummerierte Quellen.
 Heute ist ` + time.Now().UTC().Format("2006-01-02") + `.`
 }
 
@@ -238,7 +240,7 @@ func (h *handlers) SendChatMessage(ctx context.Context, req api.SendChatMessageR
 			if t.category != catRead {
 				desc += " Führt nichts aus, sondern legt eine Freigabe-Anfrage an."
 			}
-			tools = append(tools, assistant.Tool{Name: t.name, Description: desc, InputSchema: t.schema})
+			tools = append(tools, assistant.Tool{Name: chatToolName(t.name), Description: desc, InputSchema: t.schema})
 		}
 	}
 	client := &assistant.Client{BaseURL: cfg.ProviderURL, APIKey: key, Model: cfg.Model, HTTP: h.providerClient()}
@@ -275,7 +277,7 @@ func (h *handlers) SendChatMessage(ctx context.Context, req api.SendChatMessageR
 			if b.Type != "tool_use" {
 				continue
 			}
-			out, isErr, err := h.callTool(actx, b.Name, b.Input, connChat, c.ID)
+			out, isErr, err := h.callTool(actx, toolFromChat(b.Name), b.Input, connChat, c.ID)
 			switch {
 			case errors.Is(err, errUnknownTool):
 				out, isErr = "Unbekanntes Werkzeug: "+b.Name, true
@@ -343,7 +345,7 @@ func toolNames(msgs []store.ChatMessage) map[string]string {
 	for _, m := range msgs {
 		for _, b := range parseBlocks(m.Content) {
 			if b.Type == "tool_use" {
-				names[b.ID] = b.Name
+				names[b.ID] = toolFromChat(b.Name)
 			}
 		}
 	}
@@ -362,6 +364,7 @@ func toAPIChatMessages(msgs []store.ChatMessage, names map[string]string) []api.
 			case "text":
 				blocks = append(blocks, api.ChatBlock{Type: api.ChatBlockTypeText, Text: ptr(b.Text)})
 			case "tool_use":
+				b.Name = toolFromChat(b.Name)
 				names[b.ID] = b.Name
 				var in map[string]any
 				_ = json.Unmarshal(b.Input, &in)
@@ -412,6 +415,20 @@ func resultText(raw json.RawMessage) string {
 		return strings.Join(parts, "\n")
 	}
 	return string(raw)
+}
+
+// The Messages API only allows letters, digits, "_" and "-" in tool names;
+// the catalog's dotted names (handbook.search) go to the model with "_".
+func chatToolName(name string) string { return strings.ReplaceAll(name, ".", "_") }
+
+// toolFromChat maps a tool name the model used back to the catalog's name.
+func toolFromChat(name string) string {
+	for _, t := range []string{toolHandbookSearch, toolHandbookRead} {
+		if chatToolName(t) == name {
+			return t
+		}
+	}
+	return name
 }
 
 // truncRunes shortens s to at most n runes, adding "…" when cut.

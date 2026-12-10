@@ -13,6 +13,7 @@
 	import { tick } from 'svelte';
 	import ActionMeter from '#lib/components/ActionMeter.svelte';
 	import AssistantPlanCard from '#lib/components/AssistantPlanCard.svelte';
+	import HandbookSources from '#lib/components/HandbookSources.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
 	import Notice from '#lib/components/Notice.svelte';
@@ -42,9 +43,16 @@
 		type ToolCall
 	} from '#lib/assistantchat.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
+	import {
+		citations,
+		handbookHref,
+		loadHandbookIndex,
+		splitCitations,
+		type HandbookIndex
+	} from '#lib/handbook.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
-	import { formatDateTime, formatRelative, m, roleLabel } from '#lib/i18n.ts';
+	import { formatDateTime, formatRelative, getLocale, m, roleLabel } from '#lib/i18n.ts';
 
 	let status = $state<AssistantStatus | undefined>();
 	let conversations = $state<Conversation[] | undefined>();
@@ -69,6 +77,7 @@
 	let acting = $state('');
 	let openTool = $state('');
 	let now = $state(Date.now());
+	let handbook = $state<HandbookIndex | undefined>();
 
 	const selected = $derived(page.url.searchParams.get('c') ?? '');
 	const canStop = $derived(session.can('settings:manage'));
@@ -150,6 +159,10 @@
 	$effect(() => {
 		void loadList();
 		void loadSide();
+		loadHandbookIndex().then(
+			(i) => (handbook = i),
+			() => undefined
+		);
 		if (session.can('environment:read')) {
 			call(api.GET('/environments')).then(
 				(list) => (environments = list),
@@ -420,6 +433,21 @@
 			: [])
 	]);
 	const allFine = (calls: ToolCall[]) => calls.every((c) => !c.isError);
+	/** Handbook sources an assistant turn cites, numbered in order of appearance. */
+	const turnRefs = (t: (typeof turns)[number]) =>
+		t.kind === 'assistant'
+			? citations(t.segments.flatMap((s) => (s.kind === 'text' ? [s.text] : [])))
+			: [];
+	/** Sources of the newest answer that cites the handbook. */
+	const lastRefs = $derived.by(() => {
+		for (let i = turns.length - 1; i >= 0; i--) {
+			const t = turns[i];
+			if (t?.kind !== 'assistant') continue;
+			const r = turnRefs(t);
+			if (r.length) return r;
+		}
+		return [];
+	});
 
 	const usage = $derived(assistantUsage.usage);
 	const canWindows = $derived(session.can('assistant:manage'));
@@ -443,7 +471,7 @@
 
 <svelte:head><title>{m.ai_chat_title()} · CON10ER</title></svelte:head>
 
-{#snippet rich(text: string)}{#each inlineMarkdown(text) as p, i (i)}{#if p.kind === 'bold'}<b
+{#snippet md(text: string)}{#each inlineMarkdown(text) as p, i (i)}{#if p.kind === 'bold'}<b
 				class="font-semibold"
 			>
 				{p.text}
@@ -452,6 +480,16 @@
 			>
 				{p.text}
 			</code>{:else}{p.text}{/if}{/each}{/snippet}
+{#snippet rich(
+	text: string,
+	refs: string[]
+)}{#each splitCitations(text, refs) as c, i (i)}{#if c.kind === 'cite'}<a
+				href={handbookHref(c.ref)}
+				class="mx-0.5 inline-grid h-[18px] min-w-[18px] place-items-center rounded bg-select px-1 align-[1px] text-[11px] leading-none font-bold text-brand-blue hover:bg-line-strong"
+				aria-label={m.hb_source_n({ n: c.n })}
+			>
+				{c.n}
+			</a>{:else}{@render md(c.text)}{/if}{/each}{/snippet}
 
 {#if failure}
 	<div class="mb-4"><Notice kind="error" title={m.ai_chat_load_failed()}>{failure}</Notice></div>
@@ -479,6 +517,7 @@
 					<b class="font-semibold">{user ? roleLabel(user.role) : '–'}</b>
 					· {m.asst_envs()}
 					{envShort}
+					{#if handbook}· {m.hb_chat_uses({ version: handbook.version })}{/if}
 				</p>
 			</div>
 			{#if badge.tone === 'error' || badge.tone === 'neutral' || !usage}
@@ -532,6 +571,7 @@
 							{turn.text}
 						</div>
 					{:else}
+						{@const refs = turnRefs(turn)}
 						<div class="flex flex-col gap-[18px]">
 							{#each turn.segments as seg, i (i)}
 								{#if seg.kind === 'text'}
@@ -539,7 +579,7 @@
 										class="max-w-[86%] text-sm leading-[1.6] break-words whitespace-pre-wrap"
 										data-testid="chat-assistant-text"
 									>
-										{@render rich(seg.text)}
+										{@render rich(seg.text, refs)}
 									</p>
 								{:else if seg.kind === 'tools'}
 									<div class="-mt-2 flex max-w-[86%] flex-col gap-2">
@@ -599,6 +639,9 @@
 									{/if}
 								{/if}
 							{/each}
+							{#if refs.length}
+								<div class="-mt-1.5 max-w-[92%]"><HandbookSources {refs} /></div>
+							{/if}
 						</div>
 					{/if}
 				{/each}
@@ -657,6 +700,12 @@
 	</section>
 
 	<aside class="flex flex-col gap-4" aria-label={m.asst_side()}>
+		{#if lastRefs.length}
+			<section class="card flex flex-col gap-2.5 p-[18px]" aria-labelledby="asst-sources">
+				<h2 id="asst-sources" class="font-display text-base font-bold">{m.hb_sources_title()}</h2>
+				<HandbookSources refs={lastRefs} variant="list" />
+			</section>
+		{/if}
 		<section class="card flex flex-col gap-3 p-[18px]" aria-labelledby="asst-scheduled">
 			<h2 id="asst-scheduled" class="font-display text-base font-bold">
 				{m.asst2_scheduled_title()}
@@ -882,6 +931,29 @@
 					{m.asst_log_open()}
 				</a>
 			{/if}
+		</section>
+		<section class="card flex flex-col gap-2.5 p-[18px]" aria-labelledby="asst-handbook">
+			<h2 id="asst-handbook" class="font-display text-base font-bold">{m.hb_for_assistant()}</h2>
+			<dl class="flex flex-col gap-2.5 text-[13px]">
+				<div class="flex justify-between gap-3">
+					<dt class="text-ink-muted">{m.hb_for_assistant_tools()}</dt>
+					<dd class="text-right font-mono">handbook.search, handbook.read</dd>
+				</div>
+				<div class="flex justify-between gap-3">
+					<dt class="text-ink-muted">{m.hb_for_assistant_level()}</dt>
+					<dd class="text-right">{m.hb_for_assistant_level_value()}</dd>
+				</div>
+				<div class="flex justify-between gap-3">
+					<dt class="text-ink-muted">{m.hb_for_assistant_state()}</dt>
+					<dd class="text-right">
+						{m.hb_for_assistant_state_value({
+							version: handbook?.version ?? '–',
+							language: getLocale() === 'en' ? m.shell_language_en() : m.shell_language_de()
+						})}
+					</dd>
+				</div>
+			</dl>
+			<p class="text-xs leading-normal text-ink-muted">{m.hb_for_assistant_note()}</p>
 		</section>
 	</aside>
 </div>
