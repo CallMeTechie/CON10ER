@@ -140,3 +140,18 @@ func countList(m map[string]int) []api.HostLabelCount {
 	})
 	return out
 }
+
+// validateHostLabelInput checks location and labels without storing them.
+func validateHostLabelInput(location *string, list *[]string) error {
+	if location != nil {
+		if _, err := validLocation(*location); err != nil {
+			return err
+		}
+	}
+	if list != nil {
+		if _, err := labels.Normalize(*list); err != nil {
+			return badRequest(err.Error())
+		}
+	}
+	return nil
+}

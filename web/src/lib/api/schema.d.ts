@@ -489,7 +489,7 @@ export interface paths {
 		/** Docker hosts with their current status */
 		get: operations['listEnvironments'];
 		put?: never;
-		/** Add a remote host (agent); enroll it afterwards */
+		/** Add a host (agent to enroll afterwards, a local socket or Docker TCP with TLS) */
 		post: operations['createEnvironment'];
 		delete?: never;
 		options?: never;
@@ -3494,6 +3494,23 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/environment-connection-tests': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Test a socket or Docker TCP connection before adding or changing a host (needs `environment:manage`) */
+		post: operations['testEnvironmentConnection'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3711,10 +3728,25 @@ export interface components {
 		Environment: {
 			id: string;
 			name: string;
-			/** @enum {string} */
-			kind: 'local' | 'agent';
+			/**
+			 * @description Who holds the connection: local (the built-in engine of this server), socket (a further
+			 *     Unix socket on this server, e.g. Podman), agent (agent tunnel)
+			 *     or tcp (direct Docker API over TCP with TLS)
+			 * @enum {string}
+			 */
+			kind: 'local' | 'socket' | 'agent' | 'tcp';
 			/** @enum {string} */
 			status: 'online' | 'offline' | 'pending';
+			runtime?: components['schemas']['EnvironmentRuntime'];
+			connection?: components['schemas']['EnvironmentConnection'];
+			/** @description Engine version seen last (Docker or Podman version) */
+			runtimeVersion?: string;
+			/** @description The built-in environment of this server (CON10ER_DOCKER_HOST); it cannot be removed */
+			primary?: boolean;
+			/** @description Address of a socket or direct TCP connection (host:port or socket path); not set for agents */
+			endpoint?: string;
+			/** @description What CON10ER offers on this environment; the UI hides or explains the rest */
+			features?: components['schemas']['EnvironmentFeature'][];
 			hostname?: string;
 			agentVersion?: string;
 			/** Format: date-time */
@@ -3755,6 +3787,27 @@ export interface components {
 		};
 		CreateEnvironmentRequest: {
 			name: string;
+			/**
+			 * @description agent (default; enroll it afterwards), socket (a Unix socket on this server, e.g. Podman)
+			 *     or tcp-tls (Docker API over TCP with mutual TLS). The connection is tested before the
+			 *     environment is stored.
+			 * @enum {string}
+			 */
+			connection?: 'agent' | 'socket' | 'tcp-tls';
+			/**
+			 * @description Expected runtime; the runtime actually stored is detected from the engine
+			 * @enum {string}
+			 */
+			runtime?: 'docker' | 'podman';
+			/** @description Socket path for connection socket, e.g. /run/podman/podman.sock */
+			socket?: string;
+			/** @description Host name or IP address for connection tcp-tls */
+			host?: string;
+			/** @description Port for connection tcp-tls (default 2376) */
+			port?: number;
+			tls?: components['schemas']['EnvironmentTLS'];
+			location?: string;
+			labels?: string[];
 		};
 		UpdateEnvironmentRequest: {
 			name?: string;
@@ -3777,6 +3830,12 @@ export interface components {
 			 *     `environment:manage`). Replaces the stored list.
 			 */
 			labels?: string[];
+			/** @description New host of a tcp-tls environment (needs `environment:manage`); tested before it is stored */
+			host?: string;
+			port?: number;
+			tls?: components['schemas']['EnvironmentTLS'];
+			/** @description New socket path of an added socket environment (not the built-in one) */
+			socket?: string;
 		};
 		Enrollment: {
 			token: string;
@@ -6250,6 +6309,59 @@ export interface components {
 			destination: string;
 			services: string[];
 		};
+		/**
+		 * @description Container runtime of an environment (swarm and kubernetes follow in later versions)
+		 * @enum {string}
+		 */
+		EnvironmentRuntime: 'docker' | 'podman' | 'swarm' | 'kubernetes';
+		/**
+		 * @description How the server reaches an environment
+		 * @enum {string}
+		 */
+		EnvironmentConnection: 'socket' | 'agent' | 'tcp-tls' | 'kubeconfig' | 'token';
+		/** @enum {string} */
+		EnvironmentFeature:
+			'containers' | 'stacks' | 'files' | 'backups' | 'scans' | 'host_stats' | 'host_shell';
+		/**
+		 * @description PEM material of a Docker TCP connection with mutual TLS. Stored encrypted and never
+		 *     returned. On update, leave out the whole object to keep the stored material.
+		 */
+		EnvironmentTLS: {
+			/** @description CA certificate that signed the daemon's certificate (ca.pem) */
+			ca: string;
+			/** @description Client certificate (cert.pem) */
+			cert: string;
+			/** @description Private key of the client certificate (key.pem) */
+			key: string;
+		};
+		EnvironmentConnectionTest: {
+			/** @enum {string} */
+			connection: 'socket' | 'tcp-tls';
+			socket?: string;
+			host?: string;
+			port?: number;
+			tls?: components['schemas']['EnvironmentTLS'];
+			/** @description Test with the stored TLS material of this environment when tls is left out */
+			environmentId?: string;
+		};
+		EnvironmentConnectionTestResult: {
+			ok: boolean;
+			/** @description Why the test failed (German) */
+			message?: string;
+			runtime?: components['schemas']['EnvironmentRuntime'];
+			version?: string;
+			apiVersion?: string;
+			os?: string;
+			architecture?: string;
+			hostname?: string;
+			containers?: number;
+			running?: number;
+			/** Format: date-time */
+			clientCertExpiresAt?: string;
+			caFingerprint?: string;
+			/** @description Things that work differently on this engine (German) */
+			warnings?: string[];
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -7105,7 +7217,10 @@ export interface operations {
 	};
 	createEnrollment: {
 		parameters: {
-			query?: never;
+			query?: {
+				/** @description Engine on the host; podman returns a podman command with the Podman socket */
+				runtime?: 'docker' | 'podman';
+			};
 			header?: never;
 			path: {
 				envId: components['parameters']['EnvId'];
@@ -12110,6 +12225,30 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['BackupBindMount'][];
+				};
+			};
+		};
+	};
+	testEnvironmentConnection: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['EnvironmentConnectionTest'];
+			};
+		};
+		responses: {
+			/** @description Result; ok is false with a message when the engine is not reachable */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['EnvironmentConnectionTestResult'];
 				};
 			};
 		};

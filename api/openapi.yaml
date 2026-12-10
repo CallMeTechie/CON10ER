@@ -618,7 +618,7 @@ paths:
     post:
       operationId: createEnvironment
       tags: [environments]
-      summary: Add a remote host (agent); enroll it afterwards
+      summary: Add a host (agent to enroll afterwards, a local socket or Docker TCP with TLS)
       requestBody:
         required: true
         content:
@@ -677,6 +677,13 @@ paths:
       summary: Issue a one-time enrollment token (valid 15 minutes); replaces any earlier token
       parameters:
         - $ref: "#/components/parameters/EnvId"
+        - name: runtime
+          in: query
+          required: false
+          description: Engine on the host; podman returns a podman command with the Podman socket
+          schema:
+            type: string
+            enum: [docker, podman]
       responses:
         "201":
           description: Token and install command
@@ -4472,6 +4479,24 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/BackupBindMount"
+  /environment-connection-tests:
+    post:
+      operationId: testEnvironmentConnection
+      tags: [environments]
+      summary: Test a socket or Docker TCP connection before adding or changing a host (needs `environment:manage`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EnvironmentConnectionTest"
+      responses:
+        "200":
+          description: Result; ok is false with a message when the engine is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnvironmentConnectionTestResult"
 components:
   securitySchemes:
     sessionCookie:
@@ -5017,10 +5042,32 @@ components:
           type: string
         kind:
           type: string
-          enum: [local, agent]
+          description: |
+            Who holds the connection: local (the built-in engine of this server), socket (a further
+            Unix socket on this server, e.g. Podman), agent (agent tunnel)
+            or tcp (direct Docker API over TCP with TLS)
+          enum: [local, socket, agent, tcp]
         status:
           type: string
           enum: [online, offline, pending]
+        runtime:
+          $ref: "#/components/schemas/EnvironmentRuntime"
+        connection:
+          $ref: "#/components/schemas/EnvironmentConnection"
+        runtimeVersion:
+          type: string
+          description: Engine version seen last (Docker or Podman version)
+        primary:
+          type: boolean
+          description: The built-in environment of this server (CON10ER_DOCKER_HOST); it cannot be removed
+        endpoint:
+          type: string
+          description: Address of a socket or direct TCP connection (host:port or socket path); not set for agents
+        features:
+          type: array
+          description: What CON10ER offers on this environment; the UI hides or explains the rest
+          items:
+            $ref: "#/components/schemas/EnvironmentFeature"
         hostname:
           type: string
         agentVersion:
@@ -5082,6 +5129,36 @@ components:
           type: string
           minLength: 1
           maxLength: 64
+        connection:
+          type: string
+          description: |
+            agent (default; enroll it afterwards), socket (a Unix socket on this server, e.g. Podman)
+            or tcp-tls (Docker API over TCP with mutual TLS). The connection is tested before the
+            environment is stored.
+          enum: [agent, socket, tcp-tls]
+        runtime:
+          type: string
+          description: Expected runtime; the runtime actually stored is detected from the engine
+          enum: [docker, podman]
+        socket:
+          type: string
+          description: Socket path for connection socket, e.g. /run/podman/podman.sock
+        host:
+          type: string
+          description: Host name or IP address for connection tcp-tls
+        port:
+          type: integer
+          description: Port for connection tcp-tls (default 2376)
+        tls:
+          $ref: "#/components/schemas/EnvironmentTLS"
+        location:
+          type: string
+          maxLength: 100
+        labels:
+          type: array
+          maxItems: 20
+          items:
+            type: string
     UpdateEnvironmentRequest:
       type: object
       properties:
@@ -5113,6 +5190,16 @@ components:
             `environment:manage`). Replaces the stored list.
           items:
             type: string
+        host:
+          type: string
+          description: New host of a tcp-tls environment (needs `environment:manage`); tested before it is stored
+        port:
+          type: integer
+        tls:
+          $ref: "#/components/schemas/EnvironmentTLS"
+        socket:
+          type: string
+          description: New socket path of an added socket environment (not the built-in one)
     Enrollment:
       type: object
       required: [token, expiresAt, serverUrl, caFingerprint, command]
@@ -9383,5 +9470,85 @@ components:
           type: string
         services:
           type: array
+          items:
+            type: string
+    EnvironmentRuntime:
+      type: string
+      description: Container runtime of an environment (swarm and kubernetes follow in later versions)
+      enum: [docker, podman, swarm, kubernetes]
+    EnvironmentConnection:
+      type: string
+      description: How the server reaches an environment
+      enum: [socket, agent, tcp-tls, kubeconfig, token]
+    EnvironmentFeature:
+      type: string
+      enum: [containers, stacks, files, backups, scans, host_stats, host_shell]
+    EnvironmentTLS:
+      type: object
+      description: |
+        PEM material of a Docker TCP connection with mutual TLS. Stored encrypted and never
+        returned. On update, leave out the whole object to keep the stored material.
+      required: [ca, cert, key]
+      properties:
+        ca:
+          type: string
+          description: CA certificate that signed the daemon's certificate (ca.pem)
+        cert:
+          type: string
+          description: Client certificate (cert.pem)
+        key:
+          type: string
+          description: Private key of the client certificate (key.pem)
+    EnvironmentConnectionTest:
+      type: object
+      required: [connection]
+      properties:
+        connection:
+          type: string
+          enum: [socket, tcp-tls]
+        socket:
+          type: string
+        host:
+          type: string
+        port:
+          type: integer
+        tls:
+          $ref: "#/components/schemas/EnvironmentTLS"
+        environmentId:
+          type: string
+          description: Test with the stored TLS material of this environment when tls is left out
+    EnvironmentConnectionTestResult:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+          description: Why the test failed (German)
+        runtime:
+          $ref: "#/components/schemas/EnvironmentRuntime"
+        version:
+          type: string
+        apiVersion:
+          type: string
+        os:
+          type: string
+        architecture:
+          type: string
+        hostname:
+          type: string
+        containers:
+          type: integer
+        running:
+          type: integer
+        clientCertExpiresAt:
+          type: string
+          format: date-time
+        caFingerprint:
+          type: string
+        warnings:
+          type: array
+          description: Things that work differently on this engine (German)
           items:
             type: string

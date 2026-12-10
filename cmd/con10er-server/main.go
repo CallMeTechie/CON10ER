@@ -106,6 +106,9 @@ func run(cfg config.Server, log *slog.Logger) error {
 			return err
 		}
 	}
+	if err := server.RegisterDirectEnvironments(ctx, db, registry, box, log); err != nil {
+		return err
+	}
 	var hub *server.Hub
 	if cfg.Agents {
 		ca, err := pki.LoadOrCreateCA(filepath.Join(cfg.DataDir, "pki"))
@@ -261,7 +264,8 @@ func setupLocalEnvironment(ctx context.Context, db *store.DB, reg *docker.Regist
 	env, err := db.GetLocalEnvironment(ctx)
 	switch {
 	case errors.Is(err, store.ErrNotFound):
-		env = store.Environment{ID: uuid.NewString(), Name: "local", Kind: store.EnvironmentLocal, DockerHost: host, CreatedAt: time.Now()}
+		env = store.Environment{ID: uuid.NewString(), Name: "local", Kind: store.EnvironmentLocal, DockerHost: host, CreatedAt: time.Now(),
+			Connection: "socket"}
 		if err := db.CreateEnvironment(ctx, env); err != nil {
 			return fmt.Errorf("create local environment: %w", err)
 		}

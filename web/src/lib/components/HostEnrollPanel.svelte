@@ -6,12 +6,15 @@
 	import Spinner from './Spinner.svelte';
 	import { api, call, errorMessage, type Enrollment, type Environment } from '#lib/api/client.ts';
 	import { composeFromRun, highlightLine } from '#lib/agentcommand.ts';
+	import { engineText } from '#lib/runtimes.ts';
 	import { formatDateTime, m } from '#lib/i18n.ts';
 
 	let {
 		target,
 		onchange,
-		nameInput = $bindable()
+		nameInput = $bindable(),
+		runtime = 'docker',
+		onreset
 	}: {
 		/** A pending host to enroll; changing it issues a token for that host. */
 		target?: Environment;
@@ -19,6 +22,10 @@
 		onchange: () => void;
 		/** The name field, so the page can focus it. */
 		nameInput?: HTMLInputElement;
+		/** Engine on the host; Podman gets a podman command with its socket. */
+		runtime?: 'docker' | 'podman';
+		/** Called instead of returning to the name step ("later" or "another host"). */
+		onreset?: () => void;
 	} = $props();
 
 	type Step = 'name' | 'enroll' | 'done';
@@ -71,7 +78,9 @@
 		failure = '';
 		try {
 			enrollment = await call(
-				api.POST('/environments/{envId}/enrollment', { params: { path: { envId } } })
+				api.POST('/environments/{envId}/enrollment', {
+					params: { path: { envId }, query: { runtime } }
+				})
 			);
 			now = Date.now();
 		} catch (err) {
@@ -88,6 +97,7 @@
 		enrollment = undefined;
 		failure = '';
 		showCompose = false;
+		onreset?.();
 	}
 
 	const remaining = $derived(
@@ -165,9 +175,7 @@
 			<span class="font-semibold">{m.hosts_enrolled_text({ name: env?.name ?? '' })}</span>
 			{#if env?.hostname || env?.dockerVersion}
 				<span class="text-ink-muted">
-					{[env.hostname, env.dockerVersion ? `Docker ${env.dockerVersion}` : '']
-						.filter(Boolean)
-						.join(' · ')}
+					{[env.hostname, engineText(env)].filter(Boolean).join(' · ')}
 				</span>
 			{/if}
 			<span class="flex-1"></span>

@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { Check, ChevronDown, Funnel, Plus, X } from '@lucide/svelte';
-	import { tick } from 'svelte';
+	import { goto } from '$app/navigation';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import HostCard from '#lib/components/HostCard.svelte';
 	import HostEditPanel from '#lib/components/HostEditPanel.svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
-	import HostEnrollPanel from '#lib/components/HostEnrollPanel.svelte';
+	import HostTable from '#lib/components/HostTable.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import RenameHostDialog from '#lib/components/RenameHostDialog.svelte';
@@ -19,6 +19,7 @@
 		type HostLabelSummary
 	} from '#lib/api/client.ts';
 	import { envRuntime, runtimeLabel, validLabel } from '#lib/hostlabels.ts';
+	import { badgeKind } from '#lib/runtimes.ts';
 	import { hostFilter } from '#lib/shell.svelte.ts';
 	import { olderVersion } from '#lib/agentcommand.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
@@ -33,9 +34,6 @@
 	let environments = $state<Environment[] | undefined>();
 	let failure = $state('');
 
-	let enrollTarget = $state<Environment | undefined>();
-	let nameInput = $state<HTMLInputElement | undefined>();
-	let enrollPanel = $state<HTMLDivElement | undefined>();
 	let serverVersion = $state<string | undefined>();
 	let stackCounts = $state<Record<string, number>>({});
 	let renameOpen = $state(false);
@@ -126,8 +124,40 @@
 		const online = list.filter((e) => e.status === 'online').length;
 		return hostFilter.active
 			? m.host2_subtitle_filtered({ total: list.length, online, shown: shown.length })
-			: m.host_page_subtitle({ total: list.length, online });
+			: runtimeCount(list) === 1
+				? m.rt_subtitle_one({ total: list.length, online })
+				: m.rt_subtitle({ total: list.length, online, runtimes: runtimeCount(list) });
 	});
+
+	/** Distinct runtime badges (Docker, Podman, TCP, …) among the hosts. */
+	function runtimeCount(list: Environment[]): number {
+		return new Set(list.map(badgeKind)).size;
+	}
+
+	// Cards or list; remembered in this browser.
+	const VIEW_KEY = 'con10er.hosts.view';
+	let view = $state<'cards' | 'list'>(readView());
+
+	function readView(): 'cards' | 'list' {
+		try {
+			return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'cards';
+		} catch {
+			return 'cards';
+		}
+	}
+
+	function setView(v: 'cards' | 'list') {
+		view = v;
+		if (v === 'list') editId = '';
+		try {
+			localStorage.setItem(VIEW_KEY, v);
+		} catch {
+			// Private browsing: the choice lasts for this page only.
+		}
+	}
+
+	const agentUpdate = (env: Environment) =>
+		env.kind === 'agent' && olderVersion(env.agentVersion, serverVersion);
 
 	// Filter bar
 	let filterText = $state(hostFilter.text);
@@ -154,7 +184,7 @@
 	);
 
 	const dropClass =
-		'inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-card px-3 text-[13px] font-medium hover:border-line-strong';
+		'inline-flex h-[38px] items-center gap-2 rounded-lg border border-line bg-card px-3 text-[13px] font-medium hover:border-line-strong';
 
 	function setLocation(v: string) {
 		hostFilter.location = v;
@@ -229,21 +259,13 @@
 
 	function openEdit(env: Environment) {
 		editId = env.id;
+		if (view === 'list') setView('cards');
 		void loadLabelSummary();
 	}
 
-	const shellHosts = $derived((environments ?? []).filter((e) => e.hostShellEnabled).length);
-
-	async function openAdd() {
-		enrollTarget = undefined;
-		enrollPanel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-		await tick();
-		nameInput?.focus({ preventScroll: true });
-	}
-
+	/** Enrolling a pending agent happens on "Host hinzufügen". */
 	function openEnroll(env: Environment) {
-		enrollTarget = env;
-		enrollPanel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+		void goto(`/hosts/new?enroll=${encodeURIComponent(env.id)}`);
 	}
 
 	function openScanSettings(env: Environment) {
@@ -313,10 +335,10 @@
 	<PageHeader title={m.nav_hosts()} subtitle={environments ? summary : undefined}>
 		{#snippet actions()}
 			{#if canManage}
-				<button type="button" class="btn btn-primary" onclick={openAdd}>
+				<a href="/hosts/new" class="btn btn-primary">
 					<Plus class="size-4" aria-hidden="true" />
 					{m.hosts_add()}
-				</button>
+				</a>
 			{/if}
 		{/snippet}
 	</PageHeader>
@@ -336,13 +358,10 @@
 				: 'grid-cols-1'}"
 		>
 			<div class="flex min-w-0 flex-col gap-4">
-				<section
-					aria-label={m.host2_filter_region()}
-					class="flex flex-col gap-2.5 rounded-xl border border-line bg-card px-3.5 py-3"
-				>
+				<section aria-label={m.host2_filter_region()} class="flex flex-col gap-2">
 					<div class="flex flex-wrap items-center gap-2">
 						<label
-							class="flex min-h-9 flex-[1_1_240px] items-center gap-2 rounded-lg border border-line-strong px-2.5 focus-within:border-brand-blue"
+							class="flex min-h-[38px] flex-[1_1_320px] items-center gap-2 rounded-lg border border-line-strong bg-card px-2.5 focus-within:border-brand-blue"
 						>
 							<Funnel class="size-[15px] shrink-0 text-ink-faint" aria-hidden="true" />
 							{#each hostFilter.labels as l (l)}
@@ -380,57 +399,99 @@
 								<ChevronDown class="size-3 text-ink-muted" strokeWidth={2.4} aria-hidden="true" />
 							{/snippet}
 						</Menu>
-						<span class="text-[13px]">
-							<Toggle
-								checked={hostFilter.sidebar}
-								label={m.host2_filter_sidebar()}
-								showLabel
-								onchange={(on) => {
-									hostFilter.sidebar = on;
-									hostFilter.save();
-								}}
-							/>
-						</span>
+						<div
+							role="group"
+							aria-label={m.rt_view_label()}
+							class="inline-flex gap-0.5 rounded-[9px] bg-[#e9edf3] p-[3px]"
+						>
+							<button
+								type="button"
+								aria-pressed={view === 'cards'}
+								class="h-[30px] rounded-[7px] px-3 text-[13px] {view === 'cards'
+									? 'bg-card font-semibold text-ink shadow-[0_1px_2px_rgba(16,24,40,.12)]'
+									: 'font-medium text-ink-muted'}"
+								onclick={() => setView('cards')}
+							>
+								{m.rt_view_cards()}
+							</button>
+							<button
+								type="button"
+								aria-pressed={view === 'list'}
+								class="h-[30px] rounded-[7px] px-3 text-[13px] {view === 'list'
+									? 'bg-card font-semibold text-ink shadow-[0_1px_2px_rgba(16,24,40,.12)]'
+									: 'font-medium text-ink-muted'}"
+								onclick={() => setView('list')}
+							>
+								{m.rt_view_list()}
+							</button>
+						</div>
 					</div>
-					{#if frequent.length}
+					{#if frequent.length || hostFilter.active || hostFilter.sidebar}
 						<div class="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
-							<span>{m.host2_filter_frequent()}</span>
-							{#each frequent as l (l)}
-								<button
-									type="button"
-									class="h-[26px] rounded-md border border-line bg-brand-light px-[9px] font-mono text-xs text-ink hover:border-brand-blue"
-									onclick={() => addFilterLabel(l)}
-								>
-									{l}
-								</button>
-							{/each}
+							{#if frequent.length}
+								<span>{m.host2_filter_frequent()}</span>
+								{#each frequent as l (l)}
+									<button
+										type="button"
+										class="h-[26px] rounded-md border border-line bg-card px-[9px] font-mono text-xs text-ink hover:border-brand-blue"
+										onclick={() => addFilterLabel(l)}
+									>
+										{l}
+									</button>
+								{/each}
+							{/if}
+							<span class="flex-1"></span>
+							<span class="text-[13px]">
+								<Toggle
+									checked={hostFilter.sidebar}
+									label={m.host2_filter_sidebar()}
+									showLabel
+									onchange={(on) => {
+										hostFilter.sidebar = on;
+										hostFilter.save();
+									}}
+								/>
+							</span>
 						</div>
 					{/if}
 				</section>
 
-				<div
-					class="grid gap-4 {editTarget
-						? 'grid-cols-[repeat(auto-fill,minmax(260px,1fr))]'
-						: 'grid-cols-[repeat(auto-fill,minmax(280px,1fr))]'}"
-				>
-					{#each shown as env (env.id)}
-						<HostCard
-							{env}
-							{canManage}
-							selected={env.id === editId}
-							stats={hostStats.state.stats[env.id]}
-							statsFailed={hostStats.state.failed[env.id]}
-							stackCount={stackCounts[env.id]}
-							updateAvailable={env.kind === 'agent' &&
-								olderVersion(env.agentVersion, serverVersion)}
-							onenroll={() => openEnroll(env)}
-							onrename={() => openEdit(env)}
-							onscansettings={() => openScanSettings(env)}
-							ondelete={() => openDelete(env)}
-							onhostshell={(on) => toggleHostShell(env, on)}
-						/>
-					{/each}
-				</div>
+				{#if view === 'list'}
+					<HostTable
+						environments={shown}
+						{stackCounts}
+						updateAvailable={agentUpdate}
+						{canManage}
+						onenroll={openEnroll}
+						onrename={openEdit}
+						onscansettings={openScanSettings}
+						ondelete={openDelete}
+						onhostshell={toggleHostShell}
+					/>
+				{:else}
+					<div
+						class="grid gap-4 {editTarget
+							? 'grid-cols-[repeat(auto-fill,minmax(260px,1fr))]'
+							: 'grid-cols-[repeat(auto-fill,minmax(280px,1fr))]'}"
+					>
+						{#each shown as env (env.id)}
+							<HostCard
+								{env}
+								{canManage}
+								selected={env.id === editId}
+								stats={hostStats.state.stats[env.id]}
+								statsFailed={hostStats.state.failed[env.id]}
+								stackCount={stackCounts[env.id]}
+								updateAvailable={agentUpdate(env)}
+								onenroll={() => openEnroll(env)}
+								onrename={() => openEdit(env)}
+								onscansettings={() => openScanSettings(env)}
+								ondelete={() => openDelete(env)}
+								onhostshell={(on) => toggleHostShell(env, on)}
+							/>
+						{/each}
+					</div>
+				{/if}
 				{#if hiddenCount > 0}
 					<p class="text-[13px] text-ink-muted">
 						{hiddenCount === 1 ? m.host2_hidden_one() : m.host2_hidden({ count: hiddenCount })} ·
@@ -458,43 +519,6 @@
 		</div>
 	{/if}
 
-	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(280px,1fr)]">
-		{#if canManage}
-			<div bind:this={enrollPanel}>
-				<HostEnrollPanel target={enrollTarget} bind:nameInput onchange={() => refresh()} />
-			</div>
-		{/if}
-		<section class="card flex flex-col gap-3 p-5" aria-labelledby="agent-rights-title">
-			<h2 id="agent-rights-title" class="font-display text-base font-bold">
-				{m.host_rights_title()}
-			</h2>
-			<p class="text-[13px] leading-relaxed text-ink-muted">{m.host_rights_text()}</p>
-			<dl class="flex flex-col gap-2 text-[13px]">
-				<div class="flex justify-between gap-3">
-					<dt>{m.host_rights_docker()}</dt>
-					<dd class="font-semibold text-success-ink">{m.host_rights_allowed()}</dd>
-				</div>
-				<div class="flex justify-between gap-3">
-					<dt>{m.host_rights_exec()}</dt>
-					<dd class="font-semibold text-success-ink">{m.host_rights_allowed_logged()}</dd>
-				</div>
-				<div class="flex justify-between gap-3">
-					<dt>{m.host_rights_files()}</dt>
-					<dd class="font-semibold text-success-ink">{m.host_rights_allowed()}</dd>
-				</div>
-				<div class="flex justify-between gap-3">
-					<dt>{m.host_rights_shell()}</dt>
-					<dd class="font-semibold {shellHosts ? 'text-warning-ink' : 'text-danger-ink'}">
-						{shellHosts ? m.host_rights_shell_on({ count: shellHosts }) : m.host_rights_off()}
-					</dd>
-				</div>
-			</dl>
-			<p class="rounded-lg bg-page p-2.5 text-xs leading-normal text-ink-muted">
-				{m.host_rights_shell_note_before()}
-				<code class="font-mono">host:shell</code>{m.host_rights_shell_note_after()}
-			</p>
-		</section>
-	</div>
 	{#if environments?.length}
 		<p class="text-[13px] text-ink-muted">{m.hosts_auto_refresh()}</p>
 	{/if}
@@ -529,6 +553,8 @@
 		busy={deleting}
 		onconfirm={confirmDelete}
 	>
-		<p class="text-sm text-ink-muted">{m.hosts_delete_agent_note()}</p>
+		<p class="text-sm text-ink-muted">
+			{deleteTarget?.kind === 'agent' ? m.hosts_delete_agent_note() : m.rt_delete_direct_note()}
+		</p>
 	</ConfirmDialog>
 {/if}

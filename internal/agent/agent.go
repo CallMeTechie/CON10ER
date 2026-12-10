@@ -72,6 +72,10 @@ type Info struct {
 	Hostname     string `json:"hostname"`
 	OS           string `json:"os"`
 	HostShell    bool   `json:"hostShell"`
+	// Runtime is the engine behind the agent's socket (docker or podman) and
+	// EngineVersion its version; empty while the engine is not reachable.
+	Runtime       string `json:"runtime,omitempty"`
+	EngineVersion string `json:"engineVersion,omitempty"`
 }
 
 type savedConf struct {
@@ -197,6 +201,7 @@ type Agent struct {
 	log     *slog.Logger
 	sampler *hoststats.Sampler
 	docker  http.Handler
+	engine  *engineInfo
 }
 
 // New prepares an agent; credentials must exist in cfg.DataDir.
@@ -226,7 +231,8 @@ func New(cfg Config) (*Agent, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Agent{cfg: cfg, log: cfg.Logger, sampler: hoststats.NewSampler(cfg.ProcDir, cfg.DiskPath), docker: dp}, nil
+	return &Agent{cfg: cfg, log: cfg.Logger, sampler: hoststats.NewSampler(cfg.ProcDir, cfg.DiskPath), docker: dp,
+		engine: &engineInfo{host: cfg.DockerHost}}, nil
 }
 
 func (a *Agent) loadCreds() (tls.Certificate, *x509.CertPool, error) {
@@ -307,7 +313,7 @@ func (a *Agent) session(ctx context.Context) error {
 
 func (a *Agent) handler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET "+InfoPath, func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET "+InfoPath, func(w http.ResponseWriter, r *http.Request) {
 		host, _ := os.Hostname()
 		if b, err := os.ReadFile("/etc/hostname"); err == nil && len(bytes.TrimSpace(b)) > 0 && os.Getenv("CON10ER_AGENT_HOSTNAME") == "" {
 			host = strings.TrimSpace(string(b))
@@ -315,7 +321,9 @@ func (a *Agent) handler() http.Handler {
 		if h := os.Getenv("CON10ER_AGENT_HOSTNAME"); h != "" {
 			host = h
 		}
-		writeJSON(w, Info{AgentVersion: version.Version, Hostname: host, OS: osName(a.cfg.ProcDir), HostShell: a.cfg.HostShell})
+		rt, ver := a.engine.get(r.Context())
+		writeJSON(w, Info{AgentVersion: version.Version, Hostname: host, OS: osName(a.cfg.ProcDir), HostShell: a.cfg.HostShell,
+			Runtime: string(rt), EngineVersion: ver})
 	})
 	mux.HandleFunc("GET "+StatsPath, func(w http.ResponseWriter, _ *http.Request) {
 		st, ok := a.sampler.Latest()
