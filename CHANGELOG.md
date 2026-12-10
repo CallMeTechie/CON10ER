@@ -6,6 +6,11 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Geändert
+
+- **Release-Signaturen:** Images, SBOM-Attestations und Binaries werden mit cosign 3 im Sigstore-Bundle-Format
+  signiert. Zum Prüfen wird cosign 3 benötigt; für 0.1.0 siehe den Hinweis in `docs/release-verifizierung.md`.
+
 ## [0.1.0] – 2026-12
 
 Erste Vorabversion. Sie fasst die Meilensteine M1 bis M11 zusammen. Bis Version 1.0 können sich

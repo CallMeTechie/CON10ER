@@ -2,7 +2,7 @@ name: Release
 
 # Builds, signs and publishes a release for every version tag (v0.1.0, v0.2.0-rc.1, v1.0.0, …):
 #   - multi-arch images ghcr.io/callmetechie/con10er and ghcr.io/callmetechie/con10er-agent
-#   - keyless cosign signatures (Sigstore, GitHub OIDC identity of this workflow)
+#   - keyless cosign signatures in the Sigstore bundle format (cosign 3, GitHub OIDC identity of this workflow)
 #   - SBOM (SPDX, syft) as signed cosign attestation
 #   - build provenance (SLSA) as GitHub attestation pushed to the registry (public repository only)
 #   - Go binaries for linux/amd64 and linux/arm64 with checksums and signature bundles
@@ -54,7 +54,7 @@ jobs:
 
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
-      - uses: sigstore/cosign-installer@v3
+      - uses: sigstore/cosign-installer@v4.1.4 # cosign 3 (Sigstore bundle format); v4 has no floating major tag
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
@@ -144,7 +144,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - uses: sigstore/cosign-installer@v3
+      - uses: sigstore/cosign-installer@v4.1.4 # cosign 3 (Sigstore bundle format); v4 has no floating major tag
 
       - name: Build web interface
         run: |
