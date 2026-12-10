@@ -16,13 +16,20 @@ veröffentlicht. Dabei entstehen:
 Benötigt werden [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) ≥ 2.4 und für die
 Provenienz die GitHub CLI (`gh`).
 
+Die Images und ihre SBOM sind im bisherigen cosign-Format signiert (Signatur und Attestation als eigene Tags
+`sha256-….sig`/`.att` neben dem Image). cosign 3 sucht beim Prüfen von Images standardmäßig das neue Bundle-Format und
+meldet sonst `no matching signatures exist` bzw. findet für `--type spdxjson` nur die Provenienz. Die Befehle unten
+enthalten deshalb `--new-bundle-format=false` (geprüft mit cosign 3.1.6; cosign 3 meldet dazu nur einen
+Veraltet-Hinweis). **Mit cosign 2.x diesen Schalter weglassen.** Für die Binaries gilt das nicht, ihre
+Signatur-Bundles prüft jede Version.
+
 ## Images prüfen
 
 ```bash
 VERSION=0.1.0
 IMAGE=ghcr.io/callmetechie/con10er:$VERSION   # bzw. …/con10er-agent:$VERSION
 
-cosign verify "$IMAGE" \
+cosign verify "$IMAGE" --new-bundle-format=false \
   --certificate-identity "https://github.com/CallMeTechie/CON10ER/.github/workflows/release.yml@refs/tags/v$VERSION" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
@@ -44,7 +51,7 @@ docker buildx imagetools inspect "$IMAGE" --format '{{.Manifest.Digest}}'
 ## SBOM
 
 ```bash
-cosign verify-attestation "$IMAGE" --type spdxjson \
+cosign verify-attestation "$IMAGE" --new-bundle-format=false --type spdxjson \
   --certificate-identity "https://github.com/CallMeTechie/CON10ER/.github/workflows/release.yml@refs/tags/v$VERSION" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   | jq -r '.payload' | base64 -d | jq '.predicate' > con10er-sbom.spdx.json
