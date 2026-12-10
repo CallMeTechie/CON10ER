@@ -1,4 +1,6 @@
 <script lang="ts">
+	import HelpButton from './HelpButton.svelte';
+	import PageHelpButton from './PageHelpButton.svelte';
 	import { CircleAlert, CircleCheck, X } from '@lucide/svelte';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import Notice from './Notice.svelte';
@@ -234,9 +236,16 @@
 				</h2>
 				<p class="mt-1 text-[13px] text-ink-muted">{m.scan2_registry_text()}</p>
 			</div>
-			<button type="button" class="btn btn-primary h-9 shrink-0 text-[13px]" onclick={startCreate}>
-				+ {m.scan2_registry_add()}
-			</button>
+			<span class="flex shrink-0 items-center gap-2">
+				<PageHelpButton id="registries" compact />
+				<button
+					type="button"
+					class="btn btn-primary h-9 shrink-0 text-[13px]"
+					onclick={startCreate}
+				>
+					+ {m.scan2_registry_add()}
+				</button>
+			</span>
 		</div>
 		{#if !list}
 			{#if !failure}<div class="p-6"><Spinner label={m.common_loading()} /></div>{/if}
@@ -424,8 +433,12 @@
 					</fieldset>
 				</div>
 				<div class="flex flex-col gap-1.5">
-					<label for="{uid}-labels" class="text-xs font-semibold text-ink-muted">
+					<label
+						for="{uid}-labels"
+						class="flex items-center gap-1.5 text-xs font-semibold text-ink-muted"
+					>
 						{m.scan2_registry_scope_label()}
+						<HelpButton id="registries.scope" label={m.scan2_registry_scope_label()} />
 					</label>
 					<div
 						class="flex min-h-10 flex-wrap items-center gap-1.5 rounded-lg border border-line-strong px-2 py-[5px] focus-within:border-brand-blue"

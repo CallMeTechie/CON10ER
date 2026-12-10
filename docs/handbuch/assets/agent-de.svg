@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="150" viewBox="0 0 520 150" font-family="Inter, system-ui, sans-serif" role="img" aria-label="Der Agent auf dem Host verbindet sich ausgehend per WebSocket mit gegenseitigem TLS mit dem CON10ER-Server">
+  <rect x="1" y="1" width="236" height="148" rx="12" fill="#F8FAFC" stroke="#E4E8F0" stroke-width="1.5"/>
+  <text x="14" y="22" font-size="11.5" font-weight="700" fill="#4B5568">Host web-01</text>
+  <rect x="14" y="36" width="96" height="52" rx="10" fill="#FFFFFF" stroke="#C9D4E8" stroke-width="1.5"/>
+  <text x="26" y="58" font-size="13" font-weight="700" fill="#101828">Docker</text>
+  <text x="26" y="75" font-size="11.5" fill="#4B5568">Docker-Socket</text>
+  <rect x="128" y="36" width="96" height="52" rx="10" fill="#EAF1FC" stroke="#1F4B99" stroke-width="1.5"/>
+  <text x="140" y="58" font-size="13" font-weight="700" fill="#101828">Agent</text>
+  <text x="140" y="75" font-size="11.5" fill="#4B5568">con10er-agent</text>
+  <text x="14" y="122" font-size="11.5" fill="#4B5568">kein offener Port nötig</text>
+  <path d="M120 62h-6" stroke="#64748B" stroke-width="2"/>
+  <path d="M240 62h82" stroke="#64748B" stroke-width="2"/>
+  <path d="M320 57l7 5-7 5z" fill="#64748B"/>
+  <text x="248" y="52" font-size="11" fill="#4B5568">ausgehend</text>
+  <text x="248" y="82" font-size="11" fill="#4B5568">wss · mTLS 1.3</text>
+  <rect x="332" y="36" width="186" height="52" rx="10" fill="#FFFFFF" stroke="#1F4B99" stroke-width="1.5"/>
+  <text x="344" y="58" font-size="13" font-weight="700" fill="#101828">CON10ER</text>
+  <text x="344" y="75" font-size="11.5" fill="#4B5568">CON10ER_PUBLIC_URL</text>
+  <rect x="332" y="98" width="186" height="48" rx="10" fill="#FFFAF0" stroke="#F6DDB0" stroke-width="1.5"/>
+  <text x="344" y="120" font-size="13" font-weight="700" fill="#101828">Du im Browser</text>
+  <text x="344" y="137" font-size="11.5" fill="#4B5568">bedienst alle Hosts</text>
+</svg>

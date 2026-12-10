@@ -1,4 +1,6 @@
 <script lang="ts">
+	import HelpButton from './HelpButton.svelte';
+	import PageHelpButton from './PageHelpButton.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { ChevronDown, Save } from '@lucide/svelte';
@@ -339,7 +341,12 @@
 		{#if sub === 'connection'}
 			<div class="flex flex-wrap items-end justify-between gap-4">
 				<div class="min-w-0">
-					<h2 class="font-display text-[28px] leading-tight font-bold">{m.asst_set_title()}</h2>
+					<h2
+						class="flex flex-wrap items-center gap-3 font-display text-[28px] leading-tight font-bold"
+					>
+						{m.asst_set_title()}
+						<PageHelpButton id="assistant.settings" compact />
+					</h2>
 					<p class="mt-1.5 max-w-[720px] text-sm text-ink-muted">{m.asst_set_intro()}</p>
 				</div>
 				<div class="flex flex-col items-end gap-1">
@@ -390,7 +397,10 @@
 					aria-labelledby="asst-mcp"
 				>
 					<div class="flex items-center justify-between gap-2">
-						<h3 id="asst-mcp" class="text-[15px] font-bold">{m.asst_set_mcp_title()}</h3>
+						<h3 id="asst-mcp" class="flex items-center gap-1.5 text-[15px] font-bold">
+							{m.asst_set_mcp_title()}
+							<HelpButton id="assistant.settings.mcp" label={m.asst_set_mcp_title()} />
+						</h3>
 						{#if !status.enabled}
 							{@render connState('error', m.asst_set_state_locked())}
 						{:else if accounts && allActive.length === 0}
@@ -517,8 +527,15 @@
 							novalidate
 						>
 							<div>
-								<h3 id="asst-provider-title" class="font-display text-base font-bold">
+								<h3
+									id="asst-provider-title"
+									class="flex items-center gap-1.5 font-display text-base font-bold"
+								>
 									{m.asst_set_provider_title()}
+									<HelpButton
+										id="assistant.settings.provider"
+										label={m.asst_set_provider_title()}
+									/>
 								</h3>
 								<p class="mt-1 text-[13px] text-ink-muted">{m.ai_provider_text()}</p>
 							</div>
@@ -674,8 +691,9 @@
 		{:else if sub === 'levels'}
 			<div class="max-w-[960px]">
 				<form class="card p-5" onsubmit={saveRules} aria-labelledby="asst-rules">
-					<h3 id="asst-rules" class="font-display text-base font-bold">
+					<h3 id="asst-rules" class="flex items-center gap-1.5 font-display text-base font-bold">
 						{m.asst_set_rules_title()}
+						<HelpButton id="assistant.settings.levels" label={m.asst_set_rules_title()} />
 					</h3>
 					<p class="mt-1 mb-1.5 text-[13px] text-ink-muted">{m.asst_set_rules_text()}</p>
 					<div
@@ -753,7 +771,10 @@
 		{:else if sub === 'tools'}
 			<section class="card overflow-hidden" aria-labelledby="asst2-tools">
 				<div class="px-5 pt-[18px] pb-3.5">
-					<h2 id="asst2-tools" class="font-display text-base font-bold">{m.ai_tools_title()}</h2>
+					<h2 id="asst2-tools" class="flex items-center gap-1.5 font-display text-base font-bold">
+						{m.ai_tools_title()}
+						<HelpButton id="assistant.settings.tools" label={m.ai_tools_title()} />
+					</h2>
 					<p class="mt-1 text-[13px] text-ink-muted">{m.ai_tools_text()}</p>
 				</div>
 				<table class="data-table">
@@ -801,8 +822,12 @@
 					class="flex flex-col gap-2.5 rounded-xl border border-[#f5b5b5] bg-card p-5"
 					aria-labelledby="asst-kill"
 				>
-					<h3 id="asst-kill" class="font-display text-base font-bold text-danger-ink">
+					<h3
+						id="asst-kill"
+						class="flex items-center gap-1.5 font-display text-base font-bold text-danger-ink"
+					>
 						{m.ai_killswitch_title()}
+						<HelpButton id="assistant.settings.killswitch" label={m.ai_killswitch_title()} />
 					</h3>
 					<p class="text-[13px] leading-[1.55] text-ink-muted">{m.asst_set_kill_text()}</p>
 					{#if canToggle}

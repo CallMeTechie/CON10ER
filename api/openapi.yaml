@@ -4497,6 +4497,88 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EnvironmentConnectionTestResult"
+  /handbook:
+    get:
+      operationId: getHandbook
+      tags: [handbook]
+      summary: Chapters and articles of the integrated handbook
+      parameters:
+        - $ref: "#/components/parameters/HandbookLang"
+      responses:
+        "200":
+          description: Table of contents
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HandbookIndex"
+  /handbook/articles/{chapter}/{article}:
+    get:
+      operationId: getHandbookArticle
+      tags: [handbook]
+      summary: One handbook article as sanitized HTML, split into sections
+      parameters:
+        - name: chapter
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: article
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/HandbookLang"
+      responses:
+        "200":
+          description: Article
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HandbookArticle"
+        "404":
+          $ref: "#/components/responses/Error"
+  /handbook/search:
+    get:
+      operationId: searchHandbook
+      tags: [handbook]
+      summary: Full-text search in the handbook (sections and glossary)
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 200
+        - $ref: "#/components/parameters/HandbookLang"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HandbookSearchResult"
+  /handbook/feedback:
+    post:
+      operationId: sendHandbookFeedback
+      tags: [handbook]
+      summary: Whether an article was understandable (recorded in the audit log as `handbook.feedback`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HandbookFeedback"
+      responses:
+        "204":
+          description: Recorded
+        "404":
+          $ref: "#/components/responses/Error"
 components:
   securitySchemes:
     sessionCookie:
@@ -4669,6 +4751,13 @@ components:
       required: true
       schema:
         type: string
+    HandbookLang:
+      name: lang
+      in: query
+      description: Language of the handbook (default German)
+      schema:
+        type: string
+        enum: [de, en]
   responses:
     Error:
       description: Error
@@ -9552,3 +9641,215 @@ components:
           description: Things that work differently on this engine (German)
           items:
             type: string
+    HandbookIndex:
+      type: object
+      required: [version, lang, chapters]
+      properties:
+        version:
+          type: string
+          description: CON10ER version the handbook belongs to
+        lang:
+          type: string
+        chapters:
+          type: array
+          items:
+            $ref: "#/components/schemas/HandbookChapter"
+    HandbookChapter:
+      type: object
+      required: [slug, title, articles]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        articles:
+          type: array
+          items:
+            $ref: "#/components/schemas/HandbookArticleRef"
+    HandbookArticleRef:
+      type: object
+      required: [slug, title, summary, planned]
+      properties:
+        slug:
+          type: string
+          description: chapter/article
+        title:
+          type: string
+        summary:
+          type: string
+        planned:
+          type: boolean
+          description: Placeholder for a feature that is not there yet
+        openIn:
+          type: string
+          description: Route of the web interface the article is about
+        openInLabel:
+          type: string
+    HandbookLink:
+      type: object
+      required: [ref, title, chapterTitle]
+      properties:
+        ref:
+          type: string
+          description: chapter/article, optionally with #anchor
+        title:
+          type: string
+        chapterTitle:
+          type: string
+    HandbookHeading:
+      type: object
+      required: [id, title, level]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        level:
+          type: integer
+    HandbookSection:
+      type: object
+      required: [id, title, html, text]
+      properties:
+        id:
+          type: string
+          description: Anchor; empty for the introduction
+        title:
+          type: string
+        html:
+          type: string
+          description: Sanitized HTML of the section without its heading
+        text:
+          type: string
+          description: Plain text
+    HandbookArticle:
+      type: object
+      required: [slug, chapter, chapterTitle, title, summary, runtimes, minutes, planned, html, toc, sections, related, questions]
+      properties:
+        slug:
+          type: string
+        chapter:
+          type: string
+        chapterTitle:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        runtimes:
+          type: array
+          items:
+            type: string
+            enum: [docker, podman, swarm, kubernetes]
+        openIn:
+          type: string
+        openInLabel:
+          type: string
+        minutes:
+          type: integer
+          description: Reading time
+        updated:
+          type: string
+          description: Version the article was last updated with
+        planned:
+          type: boolean
+        html:
+          type: string
+          description: Sanitized HTML of the whole article
+        toc:
+          type: array
+          items:
+            $ref: "#/components/schemas/HandbookHeading"
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/HandbookSection"
+        related:
+          type: array
+          items:
+            $ref: "#/components/schemas/HandbookLink"
+        prev:
+          $ref: "#/components/schemas/HandbookLink"
+        next:
+          $ref: "#/components/schemas/HandbookLink"
+        questions:
+          type: array
+          description: Suggested questions for the assistant
+          items:
+            type: string
+    HandbookSnippetPart:
+      type: object
+      required: [text, match]
+      properties:
+        text:
+          type: string
+        match:
+          type: boolean
+    HandbookHit:
+      type: object
+      required: [ref, slug, chapter, chapterTitle, articleTitle, title, snippet]
+      properties:
+        ref:
+          type: string
+        slug:
+          type: string
+        anchor:
+          type: string
+        chapter:
+          type: string
+        chapterTitle:
+          type: string
+        articleTitle:
+          type: string
+        title:
+          type: string
+          description: Section heading, or the article title for its introduction
+        snippet:
+          type: array
+          items:
+            $ref: "#/components/schemas/HandbookSnippetPart"
+        openIn:
+          type: string
+        openInLabel:
+          type: string
+    HandbookGlossaryEntry:
+      type: object
+      required: [term, text, ref]
+      properties:
+        term:
+          type: string
+        text:
+          type: string
+        ref:
+          type: string
+    HandbookSearchResult:
+      type: object
+      required: [query, terms, alsoFound, hits, glossary]
+      properties:
+        query:
+          type: string
+        terms:
+          type: array
+          items:
+            type: string
+        alsoFound:
+          type: array
+          description: Spellings and synonyms that matched besides the terms as typed
+          items:
+            type: string
+        hits:
+          type: array
+          items:
+            $ref: "#/components/schemas/HandbookHit"
+        glossary:
+          type: array
+          items:
+            $ref: "#/components/schemas/HandbookGlossaryEntry"
+    HandbookFeedback:
+      type: object
+      required: [ref, helpful]
+      properties:
+        ref:
+          type: string
+          description: chapter/article
+        helpful:
+          type: boolean

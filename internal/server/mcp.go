@@ -30,7 +30,11 @@ const assistantInstructions = `Du bedienst CON10ER, eine Verwaltung für Docker-
 - Mehrere zusammengehörige Änderungen schlägst du mit propose_plan als einen Plan in sinnvoller Reihenfolge vor. Menschen
   geben einzelne Schritte frei und wählen den Zeitpunkt (sofort oder Wartungsfenster). Backup vor Änderungen und
   Healthchecks nach Deploys fügt CON10ER nach seinen Regeln selbst ein. Das Tageslimit für Aktionen gilt für alle Pläne;
-  bei "daily_limit" schlage nichts Neues vor.`
+  bei "daily_limit" schlage nichts Neues vor.
+- Fragen zur Bedienung, Einrichtung und zu Begriffen beantwortest du mit dem Handbuch: erst handbook.search, dann
+  handbook.read. Stütze Anleitungen auf das Handbuch und nenne die Quelle (Titel und url aus dem Ergebnis). Was nicht im
+  Handbuch steht, kennzeichnest du als eigene Einschätzung. Schritte, die nur Menschen tun dürfen (z. B. einen
+  Fingerprint bestätigen, ein Token beim Anbieter anlegen), nennst du ausdrücklich als Schritt für den Menschen.`
 
 type tokenLimiter struct {
 	l    *rate.Limiter

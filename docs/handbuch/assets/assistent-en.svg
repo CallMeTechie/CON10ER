@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="112" viewBox="0 0 520 112" font-family="Inter, system-ui, sans-serif" role="img" aria-label="The assistant proposes a plan, people approve it, CON10ER runs it">
+  <rect x="1" y="30" width="112" height="52" rx="10" fill="#EAF1FC" stroke="#1F4B99" stroke-width="1.5"/>
+  <text x="13" y="52" font-size="13" font-weight="700" fill="#101828">Assistant</text>
+  <text x="13" y="69" font-size="11.5" fill="#4B5568">reads right away</text>
+  <path d="M116 56h11" stroke="#64748B" stroke-width="2"/>
+  <path d="M125 51l7 5-7 5z" fill="#64748B"/>
+  <rect x="137" y="30" width="112" height="52" rx="10" fill="#FFFFFF" stroke="#C9D4E8" stroke-width="1.5"/>
+  <text x="149" y="52" font-size="13" font-weight="700" fill="#101828">Plan</text>
+  <text x="149" y="69" font-size="11.5" fill="#4B5568">approval request</text>
+  <path d="M252 56h11" stroke="#64748B" stroke-width="2"/>
+  <path d="M261 51l7 5-7 5z" fill="#64748B"/>
+  <rect x="273" y="30" width="112" height="52" rx="10" fill="#FFFAF0" stroke="#F6DDB0" stroke-width="1.5"/>
+  <text x="285" y="52" font-size="13" font-weight="700" fill="#101828">You</text>
+  <text x="285" y="69" font-size="11.5" fill="#4B5568">approve</text>
+  <path d="M388 56h9" stroke="#64748B" stroke-width="2"/>
+  <path d="M395 51l7 5-7 5z" fill="#64748B"/>
+  <rect x="407" y="30" width="112" height="52" rx="10" fill="#E6FAF6" stroke="#0F766E" stroke-width="1.5"/>
+  <text x="419" y="52" font-size="13" font-weight="700" fill="#101828">CON10ER</text>
+  <text x="419" y="69" font-size="11.5" fill="#4B5568">runs it, audit</text>
+  <text x="1" y="18" font-size="11.5" fill="#4B5568">Read tools run right away, changing tools become a plan.</text>
+  <text x="137" y="104" font-size="11.5" fill="#4B5568">Levels, maintenance windows, daily limit and kill switch always apply.</text>
+</svg>

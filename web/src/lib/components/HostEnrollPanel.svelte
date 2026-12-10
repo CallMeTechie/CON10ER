@@ -1,4 +1,6 @@
 <script lang="ts">
+	import HelpButton from './HelpButton.svelte';
+	import PageHelpButton from './PageHelpButton.svelte';
 	import { CircleCheck, RefreshCw } from '@lucide/svelte';
 	import { untrack } from 'svelte';
 	import CopyButton from './CopyButton.svelte';
@@ -152,6 +154,7 @@
 					? m.hosts_enroll_title({ name: env?.name ?? '' })
 					: m.hosts_enrolled_title({ name: env?.name ?? '' })}
 		</h2>
+		<PageHelpButton id="hosts.add" compact />
 		{#if step === 'enroll' && enrollment}
 			<span class="text-xs text-ink-muted" title={formatDateTime(enrollment.expiresAt)}>
 				{#if expired}
@@ -195,7 +198,10 @@
 		{#if step === 'name'}
 			<form class="flex flex-wrap items-end gap-2" onsubmit={create} novalidate>
 				<label class="flex min-w-56 flex-1 flex-col gap-1.5">
-					<span class="text-xs font-semibold text-ink-muted">{m.hosts_field_name()}</span>
+					<span class="flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
+						{m.hosts_field_name()}
+						<HelpButton id="hosts.add.name" label={m.hosts_field_name()} />
+					</span>
 					<input
 						bind:this={nameInput}
 						class="input"
@@ -232,7 +238,8 @@
 								class="text-[#7dd3fc]">{part.text}</span
 							>{:else if part.kind === 'secret'}<span class="text-[#5eead4]">{part.text}</span
 							>{:else}{part.text}{/if}{/each}{'\n'}{/each}</pre>
-			<p class="text-xs text-ink-muted">
+			<p class="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+				<HelpButton id="hosts.add.command" label={m.hosts_enroll_command()} />
 				{m.host_enroll_fingerprint()}
 				<code class="font-mono break-all">{enrollment.caFingerprint}</code>
 			</p>

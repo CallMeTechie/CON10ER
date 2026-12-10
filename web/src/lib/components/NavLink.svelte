@@ -46,6 +46,15 @@
 			</span>
 		{:else if count !== undefined}
 			<span class="text-xs text-nav-muted">{count}</span>
+		{:else if item.kbd}
+			<kbd
+				class="rounded border px-1.5 font-mono text-[10px] leading-4 {active
+					? 'border-white/40 text-white/80'
+					: 'border-nav-line text-nav-muted'}"
+				title={m.hb_nav_kbd()}
+			>
+				{item.kbd}
+			</kbd>
 		{/if}
 	</a>
 {/if}

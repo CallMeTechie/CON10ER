@@ -1,6 +1,7 @@
 import {
 	Archive,
 	Bell,
+	BookText,
 	Box,
 	Clock,
 	ClipboardCheck,
@@ -43,6 +44,8 @@ export interface NavItem {
 	envPermission?: Permission;
 	/** Hidden unless this returns true (checked in addition to the fields above). */
 	visible?: () => boolean;
+	/** Keyboard shortcut shown after the label. */
+	kbd?: string;
 }
 
 export const primaryNav: NavItem[] = [
@@ -102,6 +105,7 @@ export const secondaryNav: NavItem[] = [
 		icon: Users,
 		anyPermission: ['role:manage', 'user:manage', 'token:manage']
 	},
+	{ label: m.hb_nav, href: '/handbook', icon: BookText, kbd: '?' },
 	{ label: m.nav_settings, href: '/settings', icon: Settings }
 ];
 

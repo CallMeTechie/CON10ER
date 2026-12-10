@@ -209,3 +209,306 @@
 		border-bottom: 0;
 	}
 }
+
+/* Handbook articles: HTML rendered on the server from the handbook's Markdown. */
+@layer components {
+	.hb-content {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		font-size: 15px;
+		line-height: 1.75;
+		color: #1f2937;
+		overflow-wrap: anywhere;
+	}
+	.hb-lead-wrap > .hb-content > p:first-child {
+		font-size: 17px;
+	}
+	.hb-content h2 {
+		margin: 8px 0 0;
+		font-family: var(--font-display);
+		font-size: 20px;
+		font-weight: 700;
+		line-height: 1.35;
+		color: var(--color-ink);
+		scroll-margin-top: 80px;
+	}
+	.hb-content h3 {
+		margin: 4px 0 0;
+		font-size: 16px;
+		font-weight: 600;
+		color: var(--color-ink);
+		scroll-margin-top: 80px;
+	}
+	.hb-content p,
+	.hb-content ul {
+		margin: 0;
+		max-width: 72ch;
+	}
+	.hb-content ul {
+		padding-left: 22px;
+		list-style: disc;
+		line-height: 1.8;
+	}
+	.hb-content b {
+		font-weight: 600;
+		color: var(--color-ink);
+	}
+	.hb-content a {
+		color: var(--color-brand-blue);
+	}
+	.hb-content a:hover {
+		color: var(--color-brand-blue-dark);
+		text-decoration: underline;
+	}
+	.hb-content code {
+		font-family: var(--font-mono);
+		font-size: 0.88em;
+		background: var(--color-page);
+		padding: 1px 5px;
+		border-radius: 4px;
+	}
+	.hb-content .hb-open {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		font-size: 13px;
+		font-weight: 600;
+		white-space: nowrap;
+	}
+	.hb-content .hb-steps {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+	.hb-content .hb-steps li {
+		display: flex;
+		gap: 12px;
+		align-items: flex-start;
+	}
+	.hb-content .hb-step-no {
+		flex: none;
+		width: 26px;
+		height: 26px;
+		border-radius: 50%;
+		background: var(--color-brand-blue);
+		color: #fff;
+		font-weight: 700;
+		font-size: 13px;
+		display: grid;
+		place-items: center;
+		margin-top: 1px;
+	}
+	.hb-content .hb-step-body {
+		flex: 1;
+		min-width: 0;
+		line-height: 1.6;
+	}
+	.hb-content .hb-step-body .hb-open {
+		display: flex;
+		width: fit-content;
+		margin-top: 4px;
+	}
+	.hb-content .hb-callout {
+		display: flex;
+		gap: 12px;
+		padding: 14px 16px;
+		border-radius: 10px;
+		font-size: 14px;
+		line-height: 1.6;
+		color: var(--color-ink);
+	}
+	.hb-content .hb-callout > div {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+	.hb-content .hb-callout-icon {
+		flex: none;
+		margin-top: 2px;
+	}
+	.hb-content .hb-callout-tip {
+		background: #e8f7fd;
+		border: 1px solid #a5e3f8;
+	}
+	.hb-content .hb-callout-tip .hb-callout-title,
+	.hb-content .hb-callout-tip .hb-callout-icon {
+		color: #075985;
+	}
+	.hb-content .hb-callout-warning {
+		background: #fffaf0;
+		border: 1px solid #f6ddb0;
+	}
+	.hb-content .hb-callout-warning .hb-callout-title,
+	.hb-content .hb-callout-warning .hb-callout-icon {
+		color: #92400e;
+	}
+	.hb-content .hb-callout-note {
+		background: #f4f7fc;
+		border: 1px solid var(--color-line-strong);
+	}
+	.hb-content .hb-callout-note .hb-callout-title,
+	.hb-content .hb-callout-note .hb-callout-icon {
+		color: var(--color-brand-blue);
+	}
+	.hb-content .hb-code {
+		border-radius: 10px;
+		overflow: hidden;
+		border: 1px solid #1f2a3d;
+	}
+	.hb-content .hb-code-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 8px;
+		padding: 8px 12px;
+		background: #162238;
+		color: #cbd5e1;
+		font-family: var(--font-mono);
+		font-size: 12px;
+		line-height: 1.4;
+	}
+	.hb-content .hb-copy {
+		height: 26px;
+		padding: 0 10px;
+		border-radius: 6px;
+		border: 1px solid var(--color-nav-accent-line);
+		background: transparent;
+		color: #e2e8f0;
+		font: 600 12px var(--font-sans);
+	}
+	.hb-content .hb-copy:hover {
+		background: #1f2a3d;
+	}
+	.hb-content .hb-code pre {
+		margin: 0;
+		background: var(--color-brand-anthracite);
+		color: #e2e8f0;
+		padding: 12px 14px;
+		font-family: var(--font-mono);
+		font-size: 13px;
+		line-height: 1.75;
+		overflow-x: auto;
+	}
+	.hb-content .hb-code code {
+		background: none;
+		padding: 0;
+		font-size: inherit;
+	}
+	.hb-content .hb-k {
+		color: #7dd3fc;
+	}
+	.hb-content .hb-s {
+		color: #5eead4;
+	}
+	.hb-content .hb-c {
+		color: #94a3b8;
+	}
+	.hb-content .hb-figure {
+		margin: 0;
+		padding: 18px;
+		border-radius: 12px;
+		background: #f8fafc;
+		border: 1px solid var(--color-line);
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+	.hb-content .hb-figure img {
+		max-width: 100%;
+		height: auto;
+	}
+	.hb-content .hb-figure figcaption {
+		font-size: 12px;
+		line-height: 1.5;
+		color: var(--color-ink-muted);
+	}
+	.hb-content .hb-table {
+		overflow-x: auto;
+		border: 1px solid var(--color-line);
+		border-radius: 10px;
+	}
+	.hb-content table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 13px;
+		line-height: 1.5;
+	}
+	.hb-content th {
+		text-align: left;
+		font-weight: 600;
+		color: var(--color-ink-muted);
+		background: #f8fafc;
+		padding: 8px 12px;
+		border-bottom: 1px solid var(--color-line);
+	}
+	.hb-content td {
+		padding: 8px 12px;
+		border-bottom: 1px solid var(--color-line-soft);
+		vertical-align: top;
+	}
+	.hb-content tbody tr:last-child td {
+		border-bottom: 0;
+	}
+	/* The context help panel shows sections a bit smaller. */
+	.hb-content.hb-compact {
+		gap: 14px;
+		font-size: 14px;
+		line-height: 1.7;
+	}
+	.hb-content.hb-compact .hb-steps {
+		gap: 10px;
+	}
+	.hb-content.hb-compact .hb-step-no {
+		width: 22px;
+		height: 22px;
+		font-size: 12px;
+	}
+	.hb-content.hb-compact .hb-callout {
+		padding: 12px 14px;
+		font-size: 13px;
+	}
+	.hb-content.hb-compact .hb-code pre {
+		font-size: 12px;
+		line-height: 1.7;
+		padding: 10px 12px;
+	}
+	.hb-content.hb-compact .hb-code-head {
+		padding: 6px 12px;
+	}
+	.hb-content.hb-compact .hb-copy {
+		height: 24px;
+		padding: 0 8px;
+	}
+}
+
+/* Printing a handbook article ("Als PDF herunterladen") shows only the article. */
+@media print {
+	html,
+	body {
+		background: #fff;
+	}
+	.no-print,
+	header,
+	aside:not(.hb-callout),
+	nav {
+		display: none !important;
+	}
+	main {
+		padding: 0 !important;
+		max-width: none !important;
+	}
+	.hb-print-article {
+		border: 0 !important;
+		padding: 0 !important;
+	}
+	.hb-content .hb-copy {
+		display: none;
+	}
+	.hb-content .hb-code pre {
+		white-space: pre-wrap;
+	}
+}
