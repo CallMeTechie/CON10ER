@@ -18,10 +18,14 @@ import (
 
 	"github.com/callmetechie/con10er/internal/agent"
 	"github.com/callmetechie/con10er/internal/logging"
+	"github.com/callmetechie/con10er/internal/selfupdate"
 	"github.com/callmetechie/con10er/internal/version"
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == selfupdate.HelperCommand {
+		os.Exit(selfupdate.RunHelper(os.Args[2:], os.Stderr))
+	}
 	showVersion := flag.Bool("version", false, "print version and exit")
 	flag.Parse()
 	if *showVersion {

@@ -329,6 +329,7 @@ func (a *Agent) handler() http.Handler {
 		writeJSON(w, st)
 	})
 	mux.HandleFunc("GET "+HostShellPath, a.serveHostShell)
+	mux.HandleFunc("POST "+UpdatePath, a.serveUpdate)
 	mux.Handle("/", a.docker)
 	return mux
 }
