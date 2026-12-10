@@ -23,6 +23,7 @@ import (
 	"github.com/callmetechie/con10er/internal/docker"
 	"github.com/callmetechie/con10er/internal/hoststats"
 	"github.com/callmetechie/con10er/internal/jobs"
+	"github.com/callmetechie/con10er/internal/kube"
 	"github.com/callmetechie/con10er/internal/ldapauth"
 	"github.com/callmetechie/con10er/internal/netguard"
 	"github.com/callmetechie/con10er/internal/oidc"
@@ -248,6 +249,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 		ar.Get("/environments/{envId}/containers/{containerId}/stats/stream", h.streamStats)
 		ar.Get("/environments/{envId}/containers/{containerId}/exec", h.execTerminal)
 		ar.Get("/environments/{envId}/host-shell", h.hostShell)
+		h.kubernetesRoutes(ar)
 		ar.Get("/auth/oidc/{providerId}/start", h.oidcStart)
 		ar.Get("/auth/oidc/{providerId}/callback", h.oidcCallback)
 		h.fileRoutes(ar)
@@ -336,6 +338,9 @@ type handlers struct {
 	idpClient  *http.Client // outbound client for identity providers
 
 	upd *updateState // self-update (M19)
+
+	kubeOnce sync.Once
+	kube     *kube.Registry // Kubernetes clients (M22), see kubeRegistry
 }
 
 var _ api.StrictServerInterface = (*handlers)(nil)

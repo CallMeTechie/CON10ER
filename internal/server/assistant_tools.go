@@ -212,10 +212,10 @@ func envRead(field string) func(ctx context.Context, a *envArgs) error {
 // assistantTools returns the catalog.
 func assistantTools() []toolDef {
 	envSchema := objSchema(map[string]any{"environmentId": strProp("ID der Umgebung (aus list_environments)")}, "environmentId")
-	return append(handbookTools(), []toolDef{
+	return append(append(handbookTools(), kubernetesTools()...), []toolDef{
 		readOnly(toolDef{name: "list_environments", title: "Umgebungen auflisten", perm: auth.PermEnvironmentRead,
-			description: "Listet die Umgebungen (Docker- und Podman-Hosts) mit Status, Laufzeit (runtime), Verbindung (connection: socket, agent, tcp-tls) und verfügbaren Funktionen (features), die du sehen darfst. " +
-				"Alle Container- und Stack-Werkzeuge arbeiten auf jeder Laufzeit gleich; host_stats und Host-Terminal gibt es nur, wenn features sie nennt.", schema: objSchema(map[string]any{})},
+			description: "Listet die Umgebungen (Docker- und Podman-Hosts, Kubernetes-Cluster) mit Status, Laufzeit (runtime), Verbindung (connection: socket, agent, tcp-tls) und verfügbaren Funktionen (features), die du sehen darfst. " +
+				"Alle Container- und Stack-Werkzeuge arbeiten auf jeder Laufzeit gleich; host_stats und Host-Terminal gibt es nur, wenn features sie nennt. Für Kubernetes-Cluster (runtime kubernetes) nutze die Werkzeuge k8s_*.", schema: objSchema(map[string]any{})},
 			noCheck[struct{}],
 			func(ctx context.Context, h *handlers, _ *struct{}) (any, error) {
 				return h.ListEnvironments(ctx, api.ListEnvironmentsRequestObject{})

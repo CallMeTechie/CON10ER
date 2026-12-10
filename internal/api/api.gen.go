@@ -735,16 +735,19 @@ func (e CreateEnvironmentRequestRuntime) Valid() bool {
 
 // Defines values for EnvironmentKind.
 const (
-	EnvironmentKindAgent  EnvironmentKind = "agent"
-	EnvironmentKindLocal  EnvironmentKind = "local"
-	EnvironmentKindSocket EnvironmentKind = "socket"
-	EnvironmentKindTcp    EnvironmentKind = "tcp"
+	EnvironmentKindAgent      EnvironmentKind = "agent"
+	EnvironmentKindKubernetes EnvironmentKind = "kubernetes"
+	EnvironmentKindLocal      EnvironmentKind = "local"
+	EnvironmentKindSocket     EnvironmentKind = "socket"
+	EnvironmentKindTcp        EnvironmentKind = "tcp"
 )
 
 // Valid indicates whether the value is a known member of the EnvironmentKind enum.
 func (e EnvironmentKind) Valid() bool {
 	switch e {
 	case EnvironmentKindAgent:
+		return true
+	case EnvironmentKindKubernetes:
 		return true
 	case EnvironmentKindLocal:
 		return true
@@ -1189,6 +1192,84 @@ func (e JobStatus) Valid() bool {
 	case JobStatusRunning:
 		return true
 	case JobStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KubernetesConfigObjectKind.
+const (
+	KubernetesConfigObjectKindConfigMap KubernetesConfigObjectKind = "ConfigMap"
+	KubernetesConfigObjectKindSecret    KubernetesConfigObjectKind = "Secret"
+)
+
+// Valid indicates whether the value is a known member of the KubernetesConfigObjectKind enum.
+func (e KubernetesConfigObjectKind) Valid() bool {
+	switch e {
+	case KubernetesConfigObjectKindConfigMap:
+		return true
+	case KubernetesConfigObjectKindSecret:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KubernetesConnectionAuth.
+const (
+	KubernetesConnectionAuthKubeconfig KubernetesConnectionAuth = "kubeconfig"
+	KubernetesConnectionAuthToken      KubernetesConnectionAuth = "token"
+)
+
+// Valid indicates whether the value is a known member of the KubernetesConnectionAuth enum.
+func (e KubernetesConnectionAuth) Valid() bool {
+	switch e {
+	case KubernetesConnectionAuthKubeconfig:
+		return true
+	case KubernetesConnectionAuthToken:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KubernetesObjectChangeAction.
+const (
+	KubernetesObjectChangeActionChanged   KubernetesObjectChangeAction = "changed"
+	KubernetesObjectChangeActionNew       KubernetesObjectChangeAction = "new"
+	KubernetesObjectChangeActionUnchanged KubernetesObjectChangeAction = "unchanged"
+)
+
+// Valid indicates whether the value is a known member of the KubernetesObjectChangeAction enum.
+func (e KubernetesObjectChangeAction) Valid() bool {
+	switch e {
+	case KubernetesObjectChangeActionChanged:
+		return true
+	case KubernetesObjectChangeActionNew:
+		return true
+	case KubernetesObjectChangeActionUnchanged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KubernetesWorkloadKind.
+const (
+	KubernetesWorkloadKindDaemonSet   KubernetesWorkloadKind = "DaemonSet"
+	KubernetesWorkloadKindDeployment  KubernetesWorkloadKind = "Deployment"
+	KubernetesWorkloadKindStatefulSet KubernetesWorkloadKind = "StatefulSet"
+)
+
+// Valid indicates whether the value is a known member of the KubernetesWorkloadKind enum.
+func (e KubernetesWorkloadKind) Valid() bool {
+	switch e {
+	case KubernetesWorkloadKindDaemonSet:
+		return true
+	case KubernetesWorkloadKindDeployment:
+		return true
+	case KubernetesWorkloadKindStatefulSet:
 		return true
 	default:
 		return false
@@ -2051,6 +2132,7 @@ func (e SystemInfoDatabase) Valid() bool {
 const (
 	TerminalSessionKindContainer TerminalSessionKind = "container"
 	TerminalSessionKindHost      TerminalSessionKind = "host"
+	TerminalSessionKindPod       TerminalSessionKind = "pod"
 )
 
 // Valid indicates whether the value is a known member of the TerminalSessionKind enum.
@@ -2059,6 +2141,8 @@ func (e TerminalSessionKind) Valid() bool {
 	case TerminalSessionKindContainer:
 		return true
 	case TerminalSessionKindHost:
+		return true
+	case TerminalSessionKindPod:
 		return true
 	default:
 		return false
@@ -2575,6 +2659,42 @@ func (e CreateEnrollmentParamsRuntime) Valid() bool {
 	case CreateEnrollmentParamsRuntimeDocker:
 		return true
 	case CreateEnrollmentParamsRuntimePodman:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetKubernetesObjectYamlParamsKind.
+const (
+	GetKubernetesObjectYamlParamsKindConfigMap   GetKubernetesObjectYamlParamsKind = "ConfigMap"
+	GetKubernetesObjectYamlParamsKindDaemonSet   GetKubernetesObjectYamlParamsKind = "DaemonSet"
+	GetKubernetesObjectYamlParamsKindDeployment  GetKubernetesObjectYamlParamsKind = "Deployment"
+	GetKubernetesObjectYamlParamsKindIngress     GetKubernetesObjectYamlParamsKind = "Ingress"
+	GetKubernetesObjectYamlParamsKindNode        GetKubernetesObjectYamlParamsKind = "Node"
+	GetKubernetesObjectYamlParamsKindPod         GetKubernetesObjectYamlParamsKind = "Pod"
+	GetKubernetesObjectYamlParamsKindService     GetKubernetesObjectYamlParamsKind = "Service"
+	GetKubernetesObjectYamlParamsKindStatefulSet GetKubernetesObjectYamlParamsKind = "StatefulSet"
+)
+
+// Valid indicates whether the value is a known member of the GetKubernetesObjectYamlParamsKind enum.
+func (e GetKubernetesObjectYamlParamsKind) Valid() bool {
+	switch e {
+	case GetKubernetesObjectYamlParamsKindConfigMap:
+		return true
+	case GetKubernetesObjectYamlParamsKindDaemonSet:
+		return true
+	case GetKubernetesObjectYamlParamsKindDeployment:
+		return true
+	case GetKubernetesObjectYamlParamsKindIngress:
+		return true
+	case GetKubernetesObjectYamlParamsKindNode:
+		return true
+	case GetKubernetesObjectYamlParamsKindPod:
+		return true
+	case GetKubernetesObjectYamlParamsKindService:
+		return true
+	case GetKubernetesObjectYamlParamsKindStatefulSet:
 		return true
 	default:
 		return false
@@ -3934,6 +4054,17 @@ type CreateJobRequest struct {
 	Type   string          `json:"type"`
 }
 
+// CreateKubernetesEnvironmentRequest defines model for CreateKubernetesEnvironmentRequest.
+type CreateKubernetesEnvironmentRequest struct {
+	// Connection How CON10ER reaches a cluster: API server URL, CA and service account token, or a kubeconfig
+	// with one of its contexts. Kubeconfigs must carry inline credentials (no files, exec plugins or
+	// auth providers). namespaces limits the scope; empty means all namespaces (needs a ClusterRole).
+	Connection KubernetesConnection `json:"connection"`
+	Labels     *[]string            `json:"labels,omitempty"`
+	Location   *string              `json:"location,omitempty"`
+	Name       string               `json:"name"`
+}
+
 // CreateRoleBindingRequest defines model for CreateRoleBindingRequest.
 type CreateRoleBindingRequest struct {
 	// EnvironmentId Scope the binding to this environment; omit for a global binding
@@ -4987,6 +5118,263 @@ type JobTypeInfo struct {
 	// array of strings, required, description) of the job target, for generic forms.
 	// Missing for job types whose target has no fixed schema.
 	TargetSchema *map[string]any `json:"targetSchema,omitempty"`
+}
+
+// KubeconfigContext defines model for KubeconfigContext.
+type KubeconfigContext struct {
+	Cluster   string  `json:"cluster"`
+	Current   bool    `json:"current"`
+	Name      string  `json:"name"`
+	Namespace *string `json:"namespace,omitempty"`
+	Server    string  `json:"server"`
+	User      *string `json:"user,omitempty"`
+}
+
+// KubernetesConfigObject defines model for KubernetesConfigObject.
+type KubernetesConfigObject struct {
+	CreatedAt time.Time                  `json:"createdAt"`
+	Keys      []string                   `json:"keys"`
+	Kind      KubernetesConfigObjectKind `json:"kind"`
+	Name      string                     `json:"name"`
+	Namespace string                     `json:"namespace"`
+
+	// Type Secret type, e.g. Opaque or kubernetes.io/tls
+	Type *string `json:"type,omitempty"`
+}
+
+// KubernetesConfigObjectKind defines model for KubernetesConfigObject.Kind.
+type KubernetesConfigObjectKind string
+
+// KubernetesConnection How CON10ER reaches a cluster: API server URL, CA and service account token, or a kubeconfig
+// with one of its contexts. Kubeconfigs must carry inline credentials (no files, exec plugins or
+// auth providers). namespaces limits the scope; empty means all namespaces (needs a ClusterRole).
+type KubernetesConnection struct {
+	Auth KubernetesConnectionAuth `json:"auth"`
+
+	// Ca CA certificate of the cluster (PEM); empty uses the system's trusted CAs
+	Ca *string `json:"ca,omitempty"`
+
+	// Context Context of the kubeconfig (default its current context)
+	Context *string `json:"context,omitempty"`
+
+	// EnvironmentId Reserved for testing the stored credentials of an environment
+	EnvironmentId *string   `json:"environmentId,omitempty"`
+	Kubeconfig    *string   `json:"kubeconfig,omitempty"`
+	Namespaces    *[]string `json:"namespaces,omitempty"`
+
+	// Server API server URL (https://host:6443)
+	Server *string `json:"server,omitempty"`
+
+	// Token Service account token
+	Token *string `json:"token,omitempty"`
+}
+
+// KubernetesConnectionAuth defines model for KubernetesConnection.Auth.
+type KubernetesConnectionAuth string
+
+// KubernetesConnectionTestResult defines model for KubernetesConnectionTestResult.
+type KubernetesConnectionTestResult struct {
+	CaExpiresAt   *time.Time `json:"caExpiresAt,omitempty"`
+	CaFingerprint *string    `json:"caFingerprint,omitempty"`
+
+	// Granted Rights that were granted in every namespace of the scope (German labels)
+	Granted *[]string `json:"granted,omitempty"`
+
+	// Message Why the test failed (German)
+	Message    *string                      `json:"message,omitempty"`
+	Namespaces *[]KubernetesNamespaceRights `json:"namespaces,omitempty"`
+
+	// Nodes Number of nodes; missing when nodes may not be listed
+	Nodes          *int       `json:"nodes,omitempty"`
+	Ok             bool       `json:"ok"`
+	Server         *string    `json:"server,omitempty"`
+	TokenExpiresAt *time.Time `json:"tokenExpiresAt,omitempty"`
+
+	// Version Kubernetes version, e.g. v1.31.4+k3s1
+	Version  *string   `json:"version,omitempty"`
+	Warnings *[]string `json:"warnings,omitempty"`
+}
+
+// KubernetesIngress defines model for KubernetesIngress.
+type KubernetesIngress struct {
+	Address   []string  `json:"address"`
+	Class     *string   `json:"class,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
+	Name      string    `json:"name"`
+	Namespace string    `json:"namespace"`
+	Rules     []struct {
+		Host    string `json:"host"`
+		Path    string `json:"path"`
+		Port    string `json:"port"`
+		Service string `json:"service"`
+	} `json:"rules"`
+	Tls bool `json:"tls"`
+}
+
+// KubernetesManifestRequest defines model for KubernetesManifestRequest.
+type KubernetesManifestRequest struct {
+	// Manifest One or more YAML documents (or JSON)
+	Manifest string `json:"manifest"`
+
+	// Namespace Namespace for objects without metadata.namespace
+	Namespace *string `json:"namespace,omitempty"`
+
+	// Wait Wait for the rollout of Deployments, StatefulSets and DaemonSets (apply only)
+	Wait *bool `json:"wait,omitempty"`
+}
+
+// KubernetesManifestResult defines model for KubernetesManifestResult.
+type KubernetesManifestResult struct {
+	Message *string                  `json:"message,omitempty"`
+	Objects []KubernetesObjectChange `json:"objects"`
+	Ok      bool                     `json:"ok"`
+}
+
+// KubernetesNamespaceRights defines model for KubernetesNamespaceRights.
+type KubernetesNamespaceRights struct {
+	Change bool `json:"change"`
+	Exec   bool `json:"exec"`
+	Exists bool `json:"exists"`
+	Logs   bool `json:"logs"`
+
+	// Namespace Empty for a cluster-wide scope
+	Namespace string `json:"namespace"`
+	Read      bool   `json:"read"`
+}
+
+// KubernetesNode defines model for KubernetesNode.
+type KubernetesNode struct {
+	Architecture string `json:"architecture"`
+
+	// Conditions Conditions that report a problem (e.g. MemoryPressure)
+	Conditions  []string  `json:"conditions"`
+	Cpu         string    `json:"cpu"`
+	CreatedAt   time.Time `json:"createdAt"`
+	InternalIP  string    `json:"internalIP"`
+	MemoryBytes int64     `json:"memoryBytes"`
+	Name        string    `json:"name"`
+	OsImage     string    `json:"osImage"`
+	PodCapacity int64     `json:"podCapacity"`
+
+	// Pods Pods of the scope on this node
+	Pods          int      `json:"pods"`
+	Ready         bool     `json:"ready"`
+	Roles         []string `json:"roles"`
+	Runtime       string   `json:"runtime"`
+	Unschedulable bool     `json:"unschedulable"`
+	Version       string   `json:"version"`
+}
+
+// KubernetesObjectChange defines model for KubernetesObjectChange.
+type KubernetesObjectChange struct {
+	Action KubernetesObjectChangeAction `json:"action"`
+
+	// After Object after the dry run or apply
+	After      string `json:"after"`
+	ApiVersion string `json:"apiVersion"`
+
+	// Before Live object as YAML (without status and server-managed metadata); empty for new objects
+	Before    string `json:"before"`
+	Kind      string `json:"kind"`
+	Name      string `json:"name"`
+	Namespace string `json:"namespace"`
+
+	// Rollout After apply with wait: ok, timeout with the last state, or an error message
+	Rollout *string `json:"rollout,omitempty"`
+}
+
+// KubernetesObjectChangeAction defines model for KubernetesObjectChange.Action.
+type KubernetesObjectChangeAction string
+
+// KubernetesOverview defines model for KubernetesOverview.
+type KubernetesOverview struct {
+	AllNamespaces bool    `json:"allNamespaces"`
+	Endpoint      *string `json:"endpoint,omitempty"`
+
+	// Namespaces Namespaces of the scope (all namespaces of the cluster when the scope is cluster-wide)
+	Namespaces []string `json:"namespaces"`
+
+	// Nodes Missing when nodes may not be listed
+	Nodes          *int       `json:"nodes,omitempty"`
+	Pods           int        `json:"pods"`
+	TokenExpiresAt *time.Time `json:"tokenExpiresAt,omitempty"`
+	Version        string     `json:"version"`
+	Workloads      int        `json:"workloads"`
+}
+
+// KubernetesPod defines model for KubernetesPod.
+type KubernetesPod struct {
+	Containers      []string               `json:"containers"`
+	CreatedAt       time.Time              `json:"createdAt"`
+	Ip              *string                `json:"ip,omitempty"`
+	LastTermination *KubernetesTermination `json:"lastTermination,omitempty"`
+	Name            string                 `json:"name"`
+	Namespace       string                 `json:"namespace"`
+	Node            string                 `json:"node"`
+
+	// Owner Kind/name of the controlling object
+	Owner    *string `json:"owner,omitempty"`
+	Phase    string  `json:"phase"`
+	Ready    int     `json:"ready"`
+	Restarts int     `json:"restarts"`
+
+	// Status Status like kubectl get pods (Running, Pending, CrashLoopBackOff, Completed, …)
+	Status string `json:"status"`
+	Total  int    `json:"total"`
+}
+
+// KubernetesService defines model for KubernetesService.
+type KubernetesService struct {
+	ClusterIP   string    `json:"clusterIP"`
+	CreatedAt   time.Time `json:"createdAt"`
+	ExternalIPs []string  `json:"externalIPs"`
+	Name        string    `json:"name"`
+	Namespace   string    `json:"namespace"`
+	Ports       []string  `json:"ports"`
+	Selector    *string   `json:"selector,omitempty"`
+	Type        string    `json:"type"`
+}
+
+// KubernetesServiceList defines model for KubernetesServiceList.
+type KubernetesServiceList struct {
+	Ingresses []KubernetesIngress `json:"ingresses"`
+	Services  []KubernetesService `json:"services"`
+}
+
+// KubernetesTermination defines model for KubernetesTermination.
+type KubernetesTermination struct {
+	Container  string     `json:"container"`
+	ExitCode   int        `json:"exitCode"`
+	FinishedAt *time.Time `json:"finishedAt,omitempty"`
+
+	// Message Termination message, else the last log line of the crashed container
+	Message *string `json:"message,omitempty"`
+	Reason  string  `json:"reason"`
+}
+
+// KubernetesWorkload defines model for KubernetesWorkload.
+type KubernetesWorkload struct {
+	Available int                    `json:"available"`
+	CreatedAt time.Time              `json:"createdAt"`
+	Desired   int                    `json:"desired"`
+	Images    []string               `json:"images"`
+	Kind      KubernetesWorkloadKind `json:"kind"`
+	Name      string                 `json:"name"`
+	Namespace string                 `json:"namespace"`
+	Paused    *bool                  `json:"paused,omitempty"`
+	Ready     int                    `json:"ready"`
+	Selector  *string                `json:"selector,omitempty"`
+	Strategy  *string                `json:"strategy,omitempty"`
+	Updated   int                    `json:"updated"`
+}
+
+// KubernetesWorkloadKind defines model for KubernetesWorkload.Kind.
+type KubernetesWorkloadKind string
+
+// KubernetesWorkloadPods defines model for KubernetesWorkloadPods.
+type KubernetesWorkloadPods struct {
+	Pods     []KubernetesPod    `json:"pods"`
+	Workload KubernetesWorkload `json:"workload"`
 }
 
 // LdapConfig defines model for LdapConfig.
@@ -6259,13 +6647,13 @@ type TerminalSession struct {
 	HasRecording  bool       `json:"hasRecording"`
 	Id            string     `json:"id"`
 
-	// Kind container (exec in a container) or host (host terminal; containerId/containerName are empty)
+	// Kind container (exec in a container), pod (exec in a Kubernetes pod; containerId is namespace/pod/container) or host (host terminal; containerId/containerName are empty)
 	Kind      TerminalSessionKind `json:"kind"`
 	StartedAt time.Time           `json:"startedAt"`
 	Username  string              `json:"username"`
 }
 
-// TerminalSessionKind container (exec in a container) or host (host terminal; containerId/containerName are empty)
+// TerminalSessionKind container (exec in a container), pod (exec in a Kubernetes pod; containerId is namespace/pod/container) or host (host terminal; containerId/containerName are empty)
 type TerminalSessionKind string
 
 // TlsPortCheck defines model for TlsPortCheck.
@@ -6684,6 +7072,15 @@ type HandbookLang string
 // JobId defines model for JobId.
 type JobId = string
 
+// KubernetesName defines model for KubernetesName.
+type KubernetesName = string
+
+// KubernetesNamespace defines model for KubernetesNamespace.
+type KubernetesNamespace = string
+
+// KubernetesNamespaceQuery defines model for KubernetesNamespaceQuery.
+type KubernetesNamespaceQuery = string
+
 // Lang defines model for Lang.
 type Lang string
 
@@ -6939,6 +7336,45 @@ type RemoveImageParams struct {
 	Force *bool `form:"force,omitempty" json:"force,omitempty"`
 }
 
+// ListKubernetesConfigsParams defines parameters for ListKubernetesConfigs.
+type ListKubernetesConfigsParams struct {
+	// Namespace One namespace of the scope; empty for all
+	Namespace *KubernetesNamespaceQuery `form:"namespace,omitempty" json:"namespace,omitempty"`
+}
+
+// ListKubernetesPodsParams defines parameters for ListKubernetesPods.
+type ListKubernetesPodsParams struct {
+	// Namespace One namespace of the scope; empty for all
+	Namespace *KubernetesNamespaceQuery `form:"namespace,omitempty" json:"namespace,omitempty"`
+}
+
+// ListKubernetesServicesParams defines parameters for ListKubernetesServices.
+type ListKubernetesServicesParams struct {
+	// Namespace One namespace of the scope; empty for all
+	Namespace *KubernetesNamespaceQuery `form:"namespace,omitempty" json:"namespace,omitempty"`
+}
+
+// ListKubernetesWorkloadsParams defines parameters for ListKubernetesWorkloads.
+type ListKubernetesWorkloadsParams struct {
+	// Namespace One namespace of the scope; empty for all
+	Namespace *KubernetesNamespaceQuery `form:"namespace,omitempty" json:"namespace,omitempty"`
+}
+
+// ScaleKubernetesWorkloadJSONBody defines body for ScaleKubernetesWorkload for application/json ContentType.
+type ScaleKubernetesWorkloadJSONBody struct {
+	Replicas int `json:"replicas"`
+}
+
+// GetKubernetesObjectYamlParams defines parameters for GetKubernetesObjectYaml.
+type GetKubernetesObjectYamlParams struct {
+	Kind      GetKubernetesObjectYamlParamsKind `form:"kind" json:"kind"`
+	Namespace *string                           `form:"namespace,omitempty" json:"namespace,omitempty"`
+	Name      string                            `form:"name" json:"name"`
+}
+
+// GetKubernetesObjectYamlParamsKind defines parameters for GetKubernetesObjectYaml.
+type GetKubernetesObjectYamlParamsKind string
+
 // RemoveVolumeParams defines parameters for RemoveVolume.
 type RemoveVolumeParams struct {
 	Force *bool `form:"force,omitempty" json:"force,omitempty"`
@@ -7013,6 +7449,11 @@ type ListJobsParams struct {
 	// Before Paging: only jobs created before this time (`nextBefore` of the previous page)
 	Before *time.Time `form:"before,omitempty" json:"before,omitempty"`
 	Limit  *int       `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListKubeconfigContextsJSONBody defines body for ListKubeconfigContexts for application/json ContentType.
+type ListKubeconfigContextsJSONBody struct {
+	Kubeconfig string `json:"kubeconfig"`
 }
 
 // ListNotificationRulesParams defines parameters for ListNotificationRules.
@@ -7270,6 +7711,15 @@ type CheckImageUpdatesJSONRequestBody = ImageUpdateCheckRequest
 // PullImageJSONRequestBody defines body for PullImage for application/json ContentType.
 type PullImageJSONRequestBody = PullImageRequest
 
+// ApplyKubernetesManifestJSONRequestBody defines body for ApplyKubernetesManifest for application/json ContentType.
+type ApplyKubernetesManifestJSONRequestBody = KubernetesManifestRequest
+
+// PreviewKubernetesManifestJSONRequestBody defines body for PreviewKubernetesManifest for application/json ContentType.
+type PreviewKubernetesManifestJSONRequestBody = KubernetesManifestRequest
+
+// ScaleKubernetesWorkloadJSONRequestBody defines body for ScaleKubernetesWorkload for application/json ContentType.
+type ScaleKubernetesWorkloadJSONRequestBody ScaleKubernetesWorkloadJSONBody
+
 // PruneResourcesJSONRequestBody defines body for PruneResources for application/json ContentType.
 type PruneResourcesJSONRequestBody = PruneRequest
 
@@ -7317,6 +7767,18 @@ type TestIdentityProviderJSONRequestBody = IdentityProviderTestRequest
 
 // CreateJobJSONRequestBody defines body for CreateJob for application/json ContentType.
 type CreateJobJSONRequestBody = CreateJobRequest
+
+// TestKubernetesConnectionJSONRequestBody defines body for TestKubernetesConnection for application/json ContentType.
+type TestKubernetesConnectionJSONRequestBody = KubernetesConnection
+
+// CreateKubernetesEnvironmentJSONRequestBody defines body for CreateKubernetesEnvironment for application/json ContentType.
+type CreateKubernetesEnvironmentJSONRequestBody = CreateKubernetesEnvironmentRequest
+
+// ListKubeconfigContextsJSONRequestBody defines body for ListKubeconfigContexts for application/json ContentType.
+type ListKubeconfigContextsJSONRequestBody ListKubeconfigContextsJSONBody
+
+// ListKubernetesNamespacesJSONRequestBody defines body for ListKubernetesNamespaces for application/json ContentType.
+type ListKubernetesNamespacesJSONRequestBody = KubernetesConnection
 
 // CreateNotificationChannelJSONRequestBody defines body for CreateNotificationChannel for application/json ContentType.
 type CreateNotificationChannelJSONRequestBody = NotificationChannelRequest
@@ -7788,6 +8250,45 @@ type ServerInterface interface {
 	// RemoveImage Remove an image
 	// (DELETE /environments/{envId}/images/{imageId})
 	RemoveImage(w http.ResponseWriter, r *http.Request, envId EnvId, imageId string, params RemoveImageParams)
+	// ListKubernetesConfigs ConfigMaps and Secrets with their keys; values are never returned (needs `container:read`)
+	// (GET /environments/{envId}/kubernetes/configs)
+	ListKubernetesConfigs(w http.ResponseWriter, r *http.Request, envId EnvId, params ListKubernetesConfigsParams)
+	// ApplyKubernetesManifest Server-side apply of a manifest with field manager con10er (needs `stack:deploy`); audited
+	// (POST /environments/{envId}/kubernetes/manifest-applies)
+	ApplyKubernetesManifest(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// PreviewKubernetesManifest Server-side dry run of a manifest with the diff against the live objects (needs `stack:deploy`)
+	// (POST /environments/{envId}/kubernetes/manifest-previews)
+	PreviewKubernetesManifest(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// ListKubernetesNodes Nodes of the cluster (needs `container:read`; the credentials need list on nodes)
+	// (GET /environments/{envId}/kubernetes/nodes)
+	ListKubernetesNodes(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// GetKubernetesOverview Version, nodes, namespaces and counts of a cluster (needs `container:read`)
+	// (GET /environments/{envId}/kubernetes/overview)
+	GetKubernetesOverview(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// ListKubernetesPods Pods (needs `container:read`)
+	// (GET /environments/{envId}/kubernetes/pods)
+	ListKubernetesPods(w http.ResponseWriter, r *http.Request, envId EnvId, params ListKubernetesPodsParams)
+	// GetKubernetesPod One pod (needs `container:read`)
+	// (GET /environments/{envId}/kubernetes/pods/{namespace}/{name})
+	GetKubernetesPod(w http.ResponseWriter, r *http.Request, envId EnvId, namespace KubernetesNamespace, name KubernetesName)
+	// ListKubernetesServices Services and Ingresses (needs `container:read`)
+	// (GET /environments/{envId}/kubernetes/services)
+	ListKubernetesServices(w http.ResponseWriter, r *http.Request, envId EnvId, params ListKubernetesServicesParams)
+	// ListKubernetesWorkloads Deployments, StatefulSets and DaemonSets (needs `container:read`)
+	// (GET /environments/{envId}/kubernetes/workloads)
+	ListKubernetesWorkloads(w http.ResponseWriter, r *http.Request, envId EnvId, params ListKubernetesWorkloadsParams)
+	// GetKubernetesWorkloadPods A workload with its pods (needs `container:read`)
+	// (GET /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/pods)
+	GetKubernetesWorkloadPods(w http.ResponseWriter, r *http.Request, envId EnvId, namespace KubernetesNamespace, kind KubernetesWorkloadKind, name KubernetesName)
+	// RestartKubernetesWorkload Rolling restart like kubectl rollout restart (needs `container:restart`); audited
+	// (POST /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/restart)
+	RestartKubernetesWorkload(w http.ResponseWriter, r *http.Request, envId EnvId, namespace KubernetesNamespace, kind KubernetesWorkloadKind, name KubernetesName)
+	// ScaleKubernetesWorkload Set the replicas of a Deployment or StatefulSet (needs `stack:deploy`); audited
+	// (POST /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/scale)
+	ScaleKubernetesWorkload(w http.ResponseWriter, r *http.Request, envId EnvId, namespace KubernetesNamespace, kind KubernetesWorkloadKind, name KubernetesName)
+	// GetKubernetesObjectYaml An object as YAML without managed fields (needs `container:read`; Secrets are not shown)
+	// (GET /environments/{envId}/kubernetes/yaml)
+	GetKubernetesObjectYaml(w http.ResponseWriter, r *http.Request, envId EnvId, params GetKubernetesObjectYamlParams)
 	// ListNetworks Networks on a host
 	// (GET /environments/{envId}/networks)
 	ListNetworks(w http.ResponseWriter, r *http.Request, envId EnvId)
@@ -7926,6 +8427,18 @@ type ServerInterface interface {
 	// CancelJob Cancel a queued or running job (409 `not_cancelable` once it finished)
 	// (POST /jobs/{jobId}/cancel)
 	CancelJob(w http.ResponseWriter, r *http.Request, jobId JobId)
+	// TestKubernetesConnection Test a Kubernetes connection before adding a cluster (needs `environment:manage`)
+	// (POST /kubernetes-connection-tests)
+	TestKubernetesConnection(w http.ResponseWriter, r *http.Request)
+	// CreateKubernetesEnvironment Add a Kubernetes cluster (needs `environment:manage`)
+	// (POST /kubernetes-environments)
+	CreateKubernetesEnvironment(w http.ResponseWriter, r *http.Request)
+	// ListKubeconfigContexts Contexts of an uploaded kubeconfig (needs `environment:manage`); nothing is stored
+	// (POST /kubernetes-kubeconfig-contexts)
+	ListKubeconfigContexts(w http.ResponseWriter, r *http.Request)
+	// ListKubernetesNamespaces Namespaces of a cluster for the scope choice (needs `environment:manage`)
+	// (POST /kubernetes-namespace-lists)
+	ListKubernetesNamespaces(w http.ResponseWriter, r *http.Request)
 	// ListNotificationChannels Notification channels (needs `notification:read`; secrets are never returned)
 	// (GET /notification-channels)
 	ListNotificationChannels(w http.ResponseWriter, r *http.Request)
@@ -8927,6 +9440,84 @@ func (_ Unimplemented) RemoveImage(w http.ResponseWriter, r *http.Request, envId
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListKubernetesConfigs ConfigMaps and Secrets with their keys; values are never returned (needs `container:read`)
+// (GET /environments/{envId}/kubernetes/configs)
+func (_ Unimplemented) ListKubernetesConfigs(w http.ResponseWriter, r *http.Request, envId EnvId, params ListKubernetesConfigsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApplyKubernetesManifest Server-side apply of a manifest with field manager con10er (needs `stack:deploy`); audited
+// (POST /environments/{envId}/kubernetes/manifest-applies)
+func (_ Unimplemented) ApplyKubernetesManifest(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PreviewKubernetesManifest Server-side dry run of a manifest with the diff against the live objects (needs `stack:deploy`)
+// (POST /environments/{envId}/kubernetes/manifest-previews)
+func (_ Unimplemented) PreviewKubernetesManifest(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListKubernetesNodes Nodes of the cluster (needs `container:read`; the credentials need list on nodes)
+// (GET /environments/{envId}/kubernetes/nodes)
+func (_ Unimplemented) ListKubernetesNodes(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetKubernetesOverview Version, nodes, namespaces and counts of a cluster (needs `container:read`)
+// (GET /environments/{envId}/kubernetes/overview)
+func (_ Unimplemented) GetKubernetesOverview(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListKubernetesPods Pods (needs `container:read`)
+// (GET /environments/{envId}/kubernetes/pods)
+func (_ Unimplemented) ListKubernetesPods(w http.ResponseWriter, r *http.Request, envId EnvId, params ListKubernetesPodsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetKubernetesPod One pod (needs `container:read`)
+// (GET /environments/{envId}/kubernetes/pods/{namespace}/{name})
+func (_ Unimplemented) GetKubernetesPod(w http.ResponseWriter, r *http.Request, envId EnvId, namespace KubernetesNamespace, name KubernetesName) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListKubernetesServices Services and Ingresses (needs `container:read`)
+// (GET /environments/{envId}/kubernetes/services)
+func (_ Unimplemented) ListKubernetesServices(w http.ResponseWriter, r *http.Request, envId EnvId, params ListKubernetesServicesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListKubernetesWorkloads Deployments, StatefulSets and DaemonSets (needs `container:read`)
+// (GET /environments/{envId}/kubernetes/workloads)
+func (_ Unimplemented) ListKubernetesWorkloads(w http.ResponseWriter, r *http.Request, envId EnvId, params ListKubernetesWorkloadsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetKubernetesWorkloadPods A workload with its pods (needs `container:read`)
+// (GET /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/pods)
+func (_ Unimplemented) GetKubernetesWorkloadPods(w http.ResponseWriter, r *http.Request, envId EnvId, namespace KubernetesNamespace, kind KubernetesWorkloadKind, name KubernetesName) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RestartKubernetesWorkload Rolling restart like kubectl rollout restart (needs `container:restart`); audited
+// (POST /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/restart)
+func (_ Unimplemented) RestartKubernetesWorkload(w http.ResponseWriter, r *http.Request, envId EnvId, namespace KubernetesNamespace, kind KubernetesWorkloadKind, name KubernetesName) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ScaleKubernetesWorkload Set the replicas of a Deployment or StatefulSet (needs `stack:deploy`); audited
+// (POST /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/scale)
+func (_ Unimplemented) ScaleKubernetesWorkload(w http.ResponseWriter, r *http.Request, envId EnvId, namespace KubernetesNamespace, kind KubernetesWorkloadKind, name KubernetesName) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetKubernetesObjectYaml An object as YAML without managed fields (needs `container:read`; Secrets are not shown)
+// (GET /environments/{envId}/kubernetes/yaml)
+func (_ Unimplemented) GetKubernetesObjectYaml(w http.ResponseWriter, r *http.Request, envId EnvId, params GetKubernetesObjectYamlParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListNetworks Networks on a host
 // (GET /environments/{envId}/networks)
 func (_ Unimplemented) ListNetworks(w http.ResponseWriter, r *http.Request, envId EnvId) {
@@ -9200,6 +9791,30 @@ func (_ Unimplemented) GetJob(w http.ResponseWriter, r *http.Request, jobId JobI
 // CancelJob Cancel a queued or running job (409 `not_cancelable` once it finished)
 // (POST /jobs/{jobId}/cancel)
 func (_ Unimplemented) CancelJob(w http.ResponseWriter, r *http.Request, jobId JobId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// TestKubernetesConnection Test a Kubernetes connection before adding a cluster (needs `environment:manage`)
+// (POST /kubernetes-connection-tests)
+func (_ Unimplemented) TestKubernetesConnection(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateKubernetesEnvironment Add a Kubernetes cluster (needs `environment:manage`)
+// (POST /kubernetes-environments)
+func (_ Unimplemented) CreateKubernetesEnvironment(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListKubeconfigContexts Contexts of an uploaded kubeconfig (needs `environment:manage`); nothing is stored
+// (POST /kubernetes-kubeconfig-contexts)
+func (_ Unimplemented) ListKubeconfigContexts(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListKubernetesNamespaces Namespaces of a cluster for the scope choice (needs `environment:manage`)
+// (POST /kubernetes-namespace-lists)
+func (_ Unimplemented) ListKubernetesNamespaces(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -12925,6 +13540,549 @@ func (siw *ServerInterfaceWrapper) RemoveImage(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// ListKubernetesConfigs operation middleware
+func (siw *ServerInterfaceWrapper) ListKubernetesConfigs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListKubernetesConfigsParams
+
+	// ------------- Optional query parameter "namespace" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "namespace", r.URL.Query(), &params.Namespace, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "namespace"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "namespace", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListKubernetesConfigs(w, r, envId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApplyKubernetesManifest operation middleware
+func (siw *ServerInterfaceWrapper) ApplyKubernetesManifest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApplyKubernetesManifest(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewKubernetesManifest operation middleware
+func (siw *ServerInterfaceWrapper) PreviewKubernetesManifest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewKubernetesManifest(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListKubernetesNodes operation middleware
+func (siw *ServerInterfaceWrapper) ListKubernetesNodes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListKubernetesNodes(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetKubernetesOverview operation middleware
+func (siw *ServerInterfaceWrapper) GetKubernetesOverview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetKubernetesOverview(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListKubernetesPods operation middleware
+func (siw *ServerInterfaceWrapper) ListKubernetesPods(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListKubernetesPodsParams
+
+	// ------------- Optional query parameter "namespace" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "namespace", r.URL.Query(), &params.Namespace, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "namespace"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "namespace", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListKubernetesPods(w, r, envId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetKubernetesPod operation middleware
+func (siw *ServerInterfaceWrapper) GetKubernetesPod(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "namespace" -------------
+	var namespace KubernetesNamespace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "namespace", chi.URLParam(r, "namespace"), &namespace, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "namespace", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "name" -------------
+	var name KubernetesName
+
+	err = runtime.BindStyledParameterWithOptions("simple", "name", chi.URLParam(r, "name"), &name, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "name", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetKubernetesPod(w, r, envId, namespace, name)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListKubernetesServices operation middleware
+func (siw *ServerInterfaceWrapper) ListKubernetesServices(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListKubernetesServicesParams
+
+	// ------------- Optional query parameter "namespace" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "namespace", r.URL.Query(), &params.Namespace, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "namespace"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "namespace", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListKubernetesServices(w, r, envId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListKubernetesWorkloads operation middleware
+func (siw *ServerInterfaceWrapper) ListKubernetesWorkloads(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListKubernetesWorkloadsParams
+
+	// ------------- Optional query parameter "namespace" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "namespace", r.URL.Query(), &params.Namespace, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "namespace"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "namespace", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListKubernetesWorkloads(w, r, envId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetKubernetesWorkloadPods operation middleware
+func (siw *ServerInterfaceWrapper) GetKubernetesWorkloadPods(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "namespace" -------------
+	var namespace KubernetesNamespace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "namespace", chi.URLParam(r, "namespace"), &namespace, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "namespace", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "kind" -------------
+	var kind KubernetesWorkloadKind
+
+	err = runtime.BindStyledParameterWithOptions("simple", "kind", chi.URLParam(r, "kind"), &kind, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "name" -------------
+	var name KubernetesName
+
+	err = runtime.BindStyledParameterWithOptions("simple", "name", chi.URLParam(r, "name"), &name, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "name", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetKubernetesWorkloadPods(w, r, envId, namespace, kind, name)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestartKubernetesWorkload operation middleware
+func (siw *ServerInterfaceWrapper) RestartKubernetesWorkload(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "namespace" -------------
+	var namespace KubernetesNamespace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "namespace", chi.URLParam(r, "namespace"), &namespace, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "namespace", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "kind" -------------
+	var kind KubernetesWorkloadKind
+
+	err = runtime.BindStyledParameterWithOptions("simple", "kind", chi.URLParam(r, "kind"), &kind, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "name" -------------
+	var name KubernetesName
+
+	err = runtime.BindStyledParameterWithOptions("simple", "name", chi.URLParam(r, "name"), &name, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "name", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestartKubernetesWorkload(w, r, envId, namespace, kind, name)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScaleKubernetesWorkload operation middleware
+func (siw *ServerInterfaceWrapper) ScaleKubernetesWorkload(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "namespace" -------------
+	var namespace KubernetesNamespace
+
+	err = runtime.BindStyledParameterWithOptions("simple", "namespace", chi.URLParam(r, "namespace"), &namespace, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "namespace", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "kind" -------------
+	var kind KubernetesWorkloadKind
+
+	err = runtime.BindStyledParameterWithOptions("simple", "kind", chi.URLParam(r, "kind"), &kind, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "name" -------------
+	var name KubernetesName
+
+	err = runtime.BindStyledParameterWithOptions("simple", "name", chi.URLParam(r, "name"), &name, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "name", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScaleKubernetesWorkload(w, r, envId, namespace, kind, name)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetKubernetesObjectYaml operation middleware
+func (siw *ServerInterfaceWrapper) GetKubernetesObjectYaml(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetKubernetesObjectYamlParams
+
+	// ------------- Required query parameter "kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "kind", r.URL.Query(), &params.Kind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "namespace" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "namespace", r.URL.Query(), &params.Namespace, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "namespace"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "namespace", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "name" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "name", r.URL.Query(), &params.Name, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "name"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "name", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetKubernetesObjectYaml(w, r, envId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListNetworks operation middleware
 func (siw *ServerInterfaceWrapper) ListNetworks(w http.ResponseWriter, r *http.Request) {
 
@@ -14337,6 +15495,62 @@ func (siw *ServerInterfaceWrapper) CancelJob(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CancelJob(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestKubernetesConnection operation middleware
+func (siw *ServerInterfaceWrapper) TestKubernetesConnection(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestKubernetesConnection(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateKubernetesEnvironment operation middleware
+func (siw *ServerInterfaceWrapper) CreateKubernetesEnvironment(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateKubernetesEnvironment(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListKubeconfigContexts operation middleware
+func (siw *ServerInterfaceWrapper) ListKubeconfigContexts(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListKubeconfigContexts(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListKubernetesNamespaces operation middleware
+func (siw *ServerInterfaceWrapper) ListKubernetesNamespaces(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListKubernetesNamespaces(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -17812,6 +19026,57 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/system/updates/agents", wrapper.UpdateAgents)
 	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/kubernetes-connection-tests", wrapper.TestKubernetesConnection)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/kubernetes-namespace-lists", wrapper.ListKubernetesNamespaces)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/kubernetes-kubeconfig-contexts", wrapper.ListKubeconfigContexts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/kubernetes-environments", wrapper.CreateKubernetesEnvironment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/kubernetes/overview", wrapper.GetKubernetesOverview)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/kubernetes/workloads", wrapper.ListKubernetesWorkloads)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/pods", wrapper.GetKubernetesWorkloadPods)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/restart", wrapper.RestartKubernetesWorkload)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/scale", wrapper.ScaleKubernetesWorkload)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/kubernetes/yaml", wrapper.GetKubernetesObjectYaml)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/kubernetes/pods", wrapper.ListKubernetesPods)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/kubernetes/pods/{namespace}/{name}", wrapper.GetKubernetesPod)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/kubernetes/services", wrapper.ListKubernetesServices)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/kubernetes/configs", wrapper.ListKubernetesConfigs)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/kubernetes/nodes", wrapper.ListKubernetesNodes)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/kubernetes/manifest-previews", wrapper.PreviewKubernetesManifest)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/kubernetes/manifest-applies", wrapper.ApplyKubernetesManifest)
+	})
 
 	return r
 }
@@ -20326,6 +21591,307 @@ func (response RemoveImage204Response) VisitRemoveImageResponse(w http.ResponseW
 	return nil
 }
 
+type ListKubernetesConfigsRequestObject struct {
+	EnvId  EnvId `json:"envId"`
+	Params ListKubernetesConfigsParams
+}
+
+type ListKubernetesConfigsResponseObject interface {
+	VisitListKubernetesConfigsResponse(w http.ResponseWriter) error
+}
+
+type ListKubernetesConfigs200JSONResponse []KubernetesConfigObject
+
+func (response ListKubernetesConfigs200JSONResponse) VisitListKubernetesConfigsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyKubernetesManifestRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *ApplyKubernetesManifestJSONRequestBody
+}
+
+type ApplyKubernetesManifestResponseObject interface {
+	VisitApplyKubernetesManifestResponse(w http.ResponseWriter) error
+}
+
+type ApplyKubernetesManifest200JSONResponse KubernetesManifestResult
+
+func (response ApplyKubernetesManifest200JSONResponse) VisitApplyKubernetesManifestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewKubernetesManifestRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *PreviewKubernetesManifestJSONRequestBody
+}
+
+type PreviewKubernetesManifestResponseObject interface {
+	VisitPreviewKubernetesManifestResponse(w http.ResponseWriter) error
+}
+
+type PreviewKubernetesManifest200JSONResponse KubernetesManifestResult
+
+func (response PreviewKubernetesManifest200JSONResponse) VisitPreviewKubernetesManifestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListKubernetesNodesRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type ListKubernetesNodesResponseObject interface {
+	VisitListKubernetesNodesResponse(w http.ResponseWriter) error
+}
+
+type ListKubernetesNodes200JSONResponse []KubernetesNode
+
+func (response ListKubernetesNodes200JSONResponse) VisitListKubernetesNodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetKubernetesOverviewRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type GetKubernetesOverviewResponseObject interface {
+	VisitGetKubernetesOverviewResponse(w http.ResponseWriter) error
+}
+
+type GetKubernetesOverview200JSONResponse KubernetesOverview
+
+func (response GetKubernetesOverview200JSONResponse) VisitGetKubernetesOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListKubernetesPodsRequestObject struct {
+	EnvId  EnvId `json:"envId"`
+	Params ListKubernetesPodsParams
+}
+
+type ListKubernetesPodsResponseObject interface {
+	VisitListKubernetesPodsResponse(w http.ResponseWriter) error
+}
+
+type ListKubernetesPods200JSONResponse []KubernetesPod
+
+func (response ListKubernetesPods200JSONResponse) VisitListKubernetesPodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetKubernetesPodRequestObject struct {
+	EnvId     EnvId               `json:"envId"`
+	Namespace KubernetesNamespace `json:"namespace"`
+	Name      KubernetesName      `json:"name"`
+}
+
+type GetKubernetesPodResponseObject interface {
+	VisitGetKubernetesPodResponse(w http.ResponseWriter) error
+}
+
+type GetKubernetesPod200JSONResponse KubernetesPod
+
+func (response GetKubernetesPod200JSONResponse) VisitGetKubernetesPodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListKubernetesServicesRequestObject struct {
+	EnvId  EnvId `json:"envId"`
+	Params ListKubernetesServicesParams
+}
+
+type ListKubernetesServicesResponseObject interface {
+	VisitListKubernetesServicesResponse(w http.ResponseWriter) error
+}
+
+type ListKubernetesServices200JSONResponse KubernetesServiceList
+
+func (response ListKubernetesServices200JSONResponse) VisitListKubernetesServicesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListKubernetesWorkloadsRequestObject struct {
+	EnvId  EnvId `json:"envId"`
+	Params ListKubernetesWorkloadsParams
+}
+
+type ListKubernetesWorkloadsResponseObject interface {
+	VisitListKubernetesWorkloadsResponse(w http.ResponseWriter) error
+}
+
+type ListKubernetesWorkloads200JSONResponse []KubernetesWorkload
+
+func (response ListKubernetesWorkloads200JSONResponse) VisitListKubernetesWorkloadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetKubernetesWorkloadPodsRequestObject struct {
+	EnvId     EnvId                  `json:"envId"`
+	Namespace KubernetesNamespace    `json:"namespace"`
+	Kind      KubernetesWorkloadKind `json:"kind"`
+	Name      KubernetesName         `json:"name"`
+}
+
+type GetKubernetesWorkloadPodsResponseObject interface {
+	VisitGetKubernetesWorkloadPodsResponse(w http.ResponseWriter) error
+}
+
+type GetKubernetesWorkloadPods200JSONResponse KubernetesWorkloadPods
+
+func (response GetKubernetesWorkloadPods200JSONResponse) VisitGetKubernetesWorkloadPodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestartKubernetesWorkloadRequestObject struct {
+	EnvId     EnvId                  `json:"envId"`
+	Namespace KubernetesNamespace    `json:"namespace"`
+	Kind      KubernetesWorkloadKind `json:"kind"`
+	Name      KubernetesName         `json:"name"`
+}
+
+type RestartKubernetesWorkloadResponseObject interface {
+	VisitRestartKubernetesWorkloadResponse(w http.ResponseWriter) error
+}
+
+type RestartKubernetesWorkload204Response struct {
+}
+
+func (response RestartKubernetesWorkload204Response) VisitRestartKubernetesWorkloadResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ScaleKubernetesWorkloadRequestObject struct {
+	EnvId     EnvId                  `json:"envId"`
+	Namespace KubernetesNamespace    `json:"namespace"`
+	Kind      KubernetesWorkloadKind `json:"kind"`
+	Name      KubernetesName         `json:"name"`
+	Body      *ScaleKubernetesWorkloadJSONRequestBody
+}
+
+type ScaleKubernetesWorkloadResponseObject interface {
+	VisitScaleKubernetesWorkloadResponse(w http.ResponseWriter) error
+}
+
+type ScaleKubernetesWorkload200JSONResponse KubernetesWorkload
+
+func (response ScaleKubernetesWorkload200JSONResponse) VisitScaleKubernetesWorkloadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetKubernetesObjectYamlRequestObject struct {
+	EnvId  EnvId `json:"envId"`
+	Params GetKubernetesObjectYamlParams
+}
+
+type GetKubernetesObjectYamlResponseObject interface {
+	VisitGetKubernetesObjectYamlResponse(w http.ResponseWriter) error
+}
+
+type GetKubernetesObjectYaml200JSONResponse struct {
+	Yaml string `json:"yaml"`
+}
+
+func (response GetKubernetesObjectYaml200JSONResponse) VisitGetKubernetesObjectYamlResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListNetworksRequestObject struct {
 	EnvId EnvId `json:"envId"`
 }
@@ -21332,6 +22898,101 @@ type CancelJobResponseObject interface {
 type CancelJob200JSONResponse Job
 
 func (response CancelJob200JSONResponse) VisitCancelJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestKubernetesConnectionRequestObject struct {
+	Body *TestKubernetesConnectionJSONRequestBody
+}
+
+type TestKubernetesConnectionResponseObject interface {
+	VisitTestKubernetesConnectionResponse(w http.ResponseWriter) error
+}
+
+type TestKubernetesConnection200JSONResponse KubernetesConnectionTestResult
+
+func (response TestKubernetesConnection200JSONResponse) VisitTestKubernetesConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateKubernetesEnvironmentRequestObject struct {
+	Body *CreateKubernetesEnvironmentJSONRequestBody
+}
+
+type CreateKubernetesEnvironmentResponseObject interface {
+	VisitCreateKubernetesEnvironmentResponse(w http.ResponseWriter) error
+}
+
+type CreateKubernetesEnvironment201JSONResponse Environment
+
+func (response CreateKubernetesEnvironment201JSONResponse) VisitCreateKubernetesEnvironmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListKubeconfigContextsRequestObject struct {
+	Body *ListKubeconfigContextsJSONRequestBody
+}
+
+type ListKubeconfigContextsResponseObject interface {
+	VisitListKubeconfigContextsResponse(w http.ResponseWriter) error
+}
+
+type ListKubeconfigContexts200JSONResponse struct {
+	Contexts []KubeconfigContext `json:"contexts"`
+	Message  *string             `json:"message,omitempty"`
+}
+
+func (response ListKubeconfigContexts200JSONResponse) VisitListKubeconfigContextsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListKubernetesNamespacesRequestObject struct {
+	Body *ListKubernetesNamespacesJSONRequestBody
+}
+
+type ListKubernetesNamespacesResponseObject interface {
+	VisitListKubernetesNamespacesResponse(w http.ResponseWriter) error
+}
+
+type ListKubernetesNamespaces200JSONResponse struct {
+	Message    *string  `json:"message,omitempty"`
+	Namespaces []string `json:"namespaces"`
+	Ok         bool     `json:"ok"`
+}
+
+func (response ListKubernetesNamespaces200JSONResponse) VisitListKubernetesNamespacesResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -23849,6 +25510,45 @@ type StrictServerInterface interface {
 	// RemoveImage Remove an image
 	// (DELETE /environments/{envId}/images/{imageId})
 	RemoveImage(ctx context.Context, request RemoveImageRequestObject) (RemoveImageResponseObject, error)
+	// ListKubernetesConfigs ConfigMaps and Secrets with their keys; values are never returned (needs `container:read`)
+	// (GET /environments/{envId}/kubernetes/configs)
+	ListKubernetesConfigs(ctx context.Context, request ListKubernetesConfigsRequestObject) (ListKubernetesConfigsResponseObject, error)
+	// ApplyKubernetesManifest Server-side apply of a manifest with field manager con10er (needs `stack:deploy`); audited
+	// (POST /environments/{envId}/kubernetes/manifest-applies)
+	ApplyKubernetesManifest(ctx context.Context, request ApplyKubernetesManifestRequestObject) (ApplyKubernetesManifestResponseObject, error)
+	// PreviewKubernetesManifest Server-side dry run of a manifest with the diff against the live objects (needs `stack:deploy`)
+	// (POST /environments/{envId}/kubernetes/manifest-previews)
+	PreviewKubernetesManifest(ctx context.Context, request PreviewKubernetesManifestRequestObject) (PreviewKubernetesManifestResponseObject, error)
+	// ListKubernetesNodes Nodes of the cluster (needs `container:read`; the credentials need list on nodes)
+	// (GET /environments/{envId}/kubernetes/nodes)
+	ListKubernetesNodes(ctx context.Context, request ListKubernetesNodesRequestObject) (ListKubernetesNodesResponseObject, error)
+	// GetKubernetesOverview Version, nodes, namespaces and counts of a cluster (needs `container:read`)
+	// (GET /environments/{envId}/kubernetes/overview)
+	GetKubernetesOverview(ctx context.Context, request GetKubernetesOverviewRequestObject) (GetKubernetesOverviewResponseObject, error)
+	// ListKubernetesPods Pods (needs `container:read`)
+	// (GET /environments/{envId}/kubernetes/pods)
+	ListKubernetesPods(ctx context.Context, request ListKubernetesPodsRequestObject) (ListKubernetesPodsResponseObject, error)
+	// GetKubernetesPod One pod (needs `container:read`)
+	// (GET /environments/{envId}/kubernetes/pods/{namespace}/{name})
+	GetKubernetesPod(ctx context.Context, request GetKubernetesPodRequestObject) (GetKubernetesPodResponseObject, error)
+	// ListKubernetesServices Services and Ingresses (needs `container:read`)
+	// (GET /environments/{envId}/kubernetes/services)
+	ListKubernetesServices(ctx context.Context, request ListKubernetesServicesRequestObject) (ListKubernetesServicesResponseObject, error)
+	// ListKubernetesWorkloads Deployments, StatefulSets and DaemonSets (needs `container:read`)
+	// (GET /environments/{envId}/kubernetes/workloads)
+	ListKubernetesWorkloads(ctx context.Context, request ListKubernetesWorkloadsRequestObject) (ListKubernetesWorkloadsResponseObject, error)
+	// GetKubernetesWorkloadPods A workload with its pods (needs `container:read`)
+	// (GET /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/pods)
+	GetKubernetesWorkloadPods(ctx context.Context, request GetKubernetesWorkloadPodsRequestObject) (GetKubernetesWorkloadPodsResponseObject, error)
+	// RestartKubernetesWorkload Rolling restart like kubectl rollout restart (needs `container:restart`); audited
+	// (POST /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/restart)
+	RestartKubernetesWorkload(ctx context.Context, request RestartKubernetesWorkloadRequestObject) (RestartKubernetesWorkloadResponseObject, error)
+	// ScaleKubernetesWorkload Set the replicas of a Deployment or StatefulSet (needs `stack:deploy`); audited
+	// (POST /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/scale)
+	ScaleKubernetesWorkload(ctx context.Context, request ScaleKubernetesWorkloadRequestObject) (ScaleKubernetesWorkloadResponseObject, error)
+	// GetKubernetesObjectYaml An object as YAML without managed fields (needs `container:read`; Secrets are not shown)
+	// (GET /environments/{envId}/kubernetes/yaml)
+	GetKubernetesObjectYaml(ctx context.Context, request GetKubernetesObjectYamlRequestObject) (GetKubernetesObjectYamlResponseObject, error)
 	// ListNetworks Networks on a host
 	// (GET /environments/{envId}/networks)
 	ListNetworks(ctx context.Context, request ListNetworksRequestObject) (ListNetworksResponseObject, error)
@@ -23987,6 +25687,18 @@ type StrictServerInterface interface {
 	// CancelJob Cancel a queued or running job (409 `not_cancelable` once it finished)
 	// (POST /jobs/{jobId}/cancel)
 	CancelJob(ctx context.Context, request CancelJobRequestObject) (CancelJobResponseObject, error)
+	// TestKubernetesConnection Test a Kubernetes connection before adding a cluster (needs `environment:manage`)
+	// (POST /kubernetes-connection-tests)
+	TestKubernetesConnection(ctx context.Context, request TestKubernetesConnectionRequestObject) (TestKubernetesConnectionResponseObject, error)
+	// CreateKubernetesEnvironment Add a Kubernetes cluster (needs `environment:manage`)
+	// (POST /kubernetes-environments)
+	CreateKubernetesEnvironment(ctx context.Context, request CreateKubernetesEnvironmentRequestObject) (CreateKubernetesEnvironmentResponseObject, error)
+	// ListKubeconfigContexts Contexts of an uploaded kubeconfig (needs `environment:manage`); nothing is stored
+	// (POST /kubernetes-kubeconfig-contexts)
+	ListKubeconfigContexts(ctx context.Context, request ListKubeconfigContextsRequestObject) (ListKubeconfigContextsResponseObject, error)
+	// ListKubernetesNamespaces Namespaces of a cluster for the scope choice (needs `environment:manage`)
+	// (POST /kubernetes-namespace-lists)
+	ListKubernetesNamespaces(ctx context.Context, request ListKubernetesNamespacesRequestObject) (ListKubernetesNamespacesResponseObject, error)
 	// ListNotificationChannels Notification channels (needs `notification:read`; secrets are never returned)
 	// (GET /notification-channels)
 	ListNotificationChannels(ctx context.Context, request ListNotificationChannelsRequestObject) (ListNotificationChannelsResponseObject, error)
@@ -27635,6 +29347,381 @@ func (sh *strictHandler) RemoveImage(w http.ResponseWriter, r *http.Request, env
 	}
 }
 
+// ListKubernetesConfigs operation middleware
+func (sh *strictHandler) ListKubernetesConfigs(w http.ResponseWriter, r *http.Request, envId EnvId, params ListKubernetesConfigsParams) {
+	var request ListKubernetesConfigsRequestObject
+
+	request.EnvId = envId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListKubernetesConfigs(ctx, request.(ListKubernetesConfigsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListKubernetesConfigs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListKubernetesConfigsResponseObject); ok {
+		if err := validResponse.VisitListKubernetesConfigsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApplyKubernetesManifest operation middleware
+func (sh *strictHandler) ApplyKubernetesManifest(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request ApplyKubernetesManifestRequestObject
+
+	request.EnvId = envId
+
+	var body ApplyKubernetesManifestJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ApplyKubernetesManifest(ctx, request.(ApplyKubernetesManifestRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApplyKubernetesManifest")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApplyKubernetesManifestResponseObject); ok {
+		if err := validResponse.VisitApplyKubernetesManifestResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewKubernetesManifest operation middleware
+func (sh *strictHandler) PreviewKubernetesManifest(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request PreviewKubernetesManifestRequestObject
+
+	request.EnvId = envId
+
+	var body PreviewKubernetesManifestJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewKubernetesManifest(ctx, request.(PreviewKubernetesManifestRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewKubernetesManifest")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewKubernetesManifestResponseObject); ok {
+		if err := validResponse.VisitPreviewKubernetesManifestResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListKubernetesNodes operation middleware
+func (sh *strictHandler) ListKubernetesNodes(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request ListKubernetesNodesRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListKubernetesNodes(ctx, request.(ListKubernetesNodesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListKubernetesNodes")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListKubernetesNodesResponseObject); ok {
+		if err := validResponse.VisitListKubernetesNodesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetKubernetesOverview operation middleware
+func (sh *strictHandler) GetKubernetesOverview(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request GetKubernetesOverviewRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetKubernetesOverview(ctx, request.(GetKubernetesOverviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetKubernetesOverview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetKubernetesOverviewResponseObject); ok {
+		if err := validResponse.VisitGetKubernetesOverviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListKubernetesPods operation middleware
+func (sh *strictHandler) ListKubernetesPods(w http.ResponseWriter, r *http.Request, envId EnvId, params ListKubernetesPodsParams) {
+	var request ListKubernetesPodsRequestObject
+
+	request.EnvId = envId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListKubernetesPods(ctx, request.(ListKubernetesPodsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListKubernetesPods")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListKubernetesPodsResponseObject); ok {
+		if err := validResponse.VisitListKubernetesPodsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetKubernetesPod operation middleware
+func (sh *strictHandler) GetKubernetesPod(w http.ResponseWriter, r *http.Request, envId EnvId, namespace KubernetesNamespace, name KubernetesName) {
+	var request GetKubernetesPodRequestObject
+
+	request.EnvId = envId
+	request.Namespace = namespace
+	request.Name = name
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetKubernetesPod(ctx, request.(GetKubernetesPodRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetKubernetesPod")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetKubernetesPodResponseObject); ok {
+		if err := validResponse.VisitGetKubernetesPodResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListKubernetesServices operation middleware
+func (sh *strictHandler) ListKubernetesServices(w http.ResponseWriter, r *http.Request, envId EnvId, params ListKubernetesServicesParams) {
+	var request ListKubernetesServicesRequestObject
+
+	request.EnvId = envId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListKubernetesServices(ctx, request.(ListKubernetesServicesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListKubernetesServices")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListKubernetesServicesResponseObject); ok {
+		if err := validResponse.VisitListKubernetesServicesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListKubernetesWorkloads operation middleware
+func (sh *strictHandler) ListKubernetesWorkloads(w http.ResponseWriter, r *http.Request, envId EnvId, params ListKubernetesWorkloadsParams) {
+	var request ListKubernetesWorkloadsRequestObject
+
+	request.EnvId = envId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListKubernetesWorkloads(ctx, request.(ListKubernetesWorkloadsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListKubernetesWorkloads")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListKubernetesWorkloadsResponseObject); ok {
+		if err := validResponse.VisitListKubernetesWorkloadsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetKubernetesWorkloadPods operation middleware
+func (sh *strictHandler) GetKubernetesWorkloadPods(w http.ResponseWriter, r *http.Request, envId EnvId, namespace KubernetesNamespace, kind KubernetesWorkloadKind, name KubernetesName) {
+	var request GetKubernetesWorkloadPodsRequestObject
+
+	request.EnvId = envId
+	request.Namespace = namespace
+	request.Kind = kind
+	request.Name = name
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetKubernetesWorkloadPods(ctx, request.(GetKubernetesWorkloadPodsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetKubernetesWorkloadPods")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetKubernetesWorkloadPodsResponseObject); ok {
+		if err := validResponse.VisitGetKubernetesWorkloadPodsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestartKubernetesWorkload operation middleware
+func (sh *strictHandler) RestartKubernetesWorkload(w http.ResponseWriter, r *http.Request, envId EnvId, namespace KubernetesNamespace, kind KubernetesWorkloadKind, name KubernetesName) {
+	var request RestartKubernetesWorkloadRequestObject
+
+	request.EnvId = envId
+	request.Namespace = namespace
+	request.Kind = kind
+	request.Name = name
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RestartKubernetesWorkload(ctx, request.(RestartKubernetesWorkloadRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestartKubernetesWorkload")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestartKubernetesWorkloadResponseObject); ok {
+		if err := validResponse.VisitRestartKubernetesWorkloadResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScaleKubernetesWorkload operation middleware
+func (sh *strictHandler) ScaleKubernetesWorkload(w http.ResponseWriter, r *http.Request, envId EnvId, namespace KubernetesNamespace, kind KubernetesWorkloadKind, name KubernetesName) {
+	var request ScaleKubernetesWorkloadRequestObject
+
+	request.EnvId = envId
+	request.Namespace = namespace
+	request.Kind = kind
+	request.Name = name
+
+	var body ScaleKubernetesWorkloadJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScaleKubernetesWorkload(ctx, request.(ScaleKubernetesWorkloadRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScaleKubernetesWorkload")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScaleKubernetesWorkloadResponseObject); ok {
+		if err := validResponse.VisitScaleKubernetesWorkloadResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetKubernetesObjectYaml operation middleware
+func (sh *strictHandler) GetKubernetesObjectYaml(w http.ResponseWriter, r *http.Request, envId EnvId, params GetKubernetesObjectYamlParams) {
+	var request GetKubernetesObjectYamlRequestObject
+
+	request.EnvId = envId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetKubernetesObjectYaml(ctx, request.(GetKubernetesObjectYamlRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetKubernetesObjectYaml")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetKubernetesObjectYamlResponseObject); ok {
+		if err := validResponse.VisitGetKubernetesObjectYamlResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListNetworks operation middleware
 func (sh *strictHandler) ListNetworks(w http.ResponseWriter, r *http.Request, envId EnvId) {
 	var request ListNetworksRequestObject
@@ -28938,6 +31025,130 @@ func (sh *strictHandler) CancelJob(w http.ResponseWriter, r *http.Request, jobId
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CancelJobResponseObject); ok {
 		if err := validResponse.VisitCancelJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestKubernetesConnection operation middleware
+func (sh *strictHandler) TestKubernetesConnection(w http.ResponseWriter, r *http.Request) {
+	var request TestKubernetesConnectionRequestObject
+
+	var body TestKubernetesConnectionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestKubernetesConnection(ctx, request.(TestKubernetesConnectionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestKubernetesConnection")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestKubernetesConnectionResponseObject); ok {
+		if err := validResponse.VisitTestKubernetesConnectionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateKubernetesEnvironment operation middleware
+func (sh *strictHandler) CreateKubernetesEnvironment(w http.ResponseWriter, r *http.Request) {
+	var request CreateKubernetesEnvironmentRequestObject
+
+	var body CreateKubernetesEnvironmentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateKubernetesEnvironment(ctx, request.(CreateKubernetesEnvironmentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateKubernetesEnvironment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateKubernetesEnvironmentResponseObject); ok {
+		if err := validResponse.VisitCreateKubernetesEnvironmentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListKubeconfigContexts operation middleware
+func (sh *strictHandler) ListKubeconfigContexts(w http.ResponseWriter, r *http.Request) {
+	var request ListKubeconfigContextsRequestObject
+
+	var body ListKubeconfigContextsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListKubeconfigContexts(ctx, request.(ListKubeconfigContextsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListKubeconfigContexts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListKubeconfigContextsResponseObject); ok {
+		if err := validResponse.VisitListKubeconfigContextsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListKubernetesNamespaces operation middleware
+func (sh *strictHandler) ListKubernetesNamespaces(w http.ResponseWriter, r *http.Request) {
+	var request ListKubernetesNamespacesRequestObject
+
+	var body ListKubernetesNamespacesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListKubernetesNamespaces(ctx, request.(ListKubernetesNamespacesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListKubernetesNamespaces")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListKubernetesNamespacesResponseObject); ok {
+		if err := validResponse.VisitListKubernetesNamespacesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
