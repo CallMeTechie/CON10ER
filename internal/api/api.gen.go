@@ -94,6 +94,48 @@ func (e ApprovalRequestConnection) Valid() bool {
 	}
 }
 
+// Defines values for ApprovalRequestScheduleMode.
+const (
+	ApprovalRequestScheduleModeAt        ApprovalRequestScheduleMode = "at"
+	ApprovalRequestScheduleModeImmediate ApprovalRequestScheduleMode = "immediate"
+	ApprovalRequestScheduleModeWindow    ApprovalRequestScheduleMode = "window"
+)
+
+// Valid indicates whether the value is a known member of the ApprovalRequestScheduleMode enum.
+func (e ApprovalRequestScheduleMode) Valid() bool {
+	switch e {
+	case ApprovalRequestScheduleModeAt:
+		return true
+	case ApprovalRequestScheduleModeImmediate:
+		return true
+	case ApprovalRequestScheduleModeWindow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApprovalScheduleChoiceMode.
+const (
+	ApprovalScheduleChoiceModeAt        ApprovalScheduleChoiceMode = "at"
+	ApprovalScheduleChoiceModeImmediate ApprovalScheduleChoiceMode = "immediate"
+	ApprovalScheduleChoiceModeWindow    ApprovalScheduleChoiceMode = "window"
+)
+
+// Valid indicates whether the value is a known member of the ApprovalScheduleChoiceMode enum.
+func (e ApprovalScheduleChoiceMode) Valid() bool {
+	switch e {
+	case ApprovalScheduleChoiceModeAt:
+		return true
+	case ApprovalScheduleChoiceModeImmediate:
+		return true
+	case ApprovalScheduleChoiceModeWindow:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ApprovalStatus.
 const (
 	ApprovalStatusApproved  ApprovalStatus = "approved"
@@ -103,6 +145,7 @@ const (
 	ApprovalStatusFailed    ApprovalStatus = "failed"
 	ApprovalStatusPending   ApprovalStatus = "pending"
 	ApprovalStatusRejected  ApprovalStatus = "rejected"
+	ApprovalStatusScheduled ApprovalStatus = "scheduled"
 )
 
 // Valid indicates whether the value is a known member of the ApprovalStatus enum.
@@ -121,6 +164,44 @@ func (e ApprovalStatus) Valid() bool {
 	case ApprovalStatusPending:
 		return true
 	case ApprovalStatusRejected:
+		return true
+	case ApprovalStatusScheduled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssistantRulesOnLimit.
+const (
+	AssistantRulesOnLimitFailNotify  AssistantRulesOnLimit = "fail_notify"
+	AssistantRulesOnLimitPauseNotify AssistantRulesOnLimit = "pause_notify"
+)
+
+// Valid indicates whether the value is a known member of the AssistantRulesOnLimit enum.
+func (e AssistantRulesOnLimit) Valid() bool {
+	switch e {
+	case AssistantRulesOnLimitFailNotify:
+		return true
+	case AssistantRulesOnLimitPauseNotify:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssistantRulesUpdateOnLimit.
+const (
+	AssistantRulesUpdateOnLimitFailNotify  AssistantRulesUpdateOnLimit = "fail_notify"
+	AssistantRulesUpdateOnLimitPauseNotify AssistantRulesUpdateOnLimit = "pause_notify"
+)
+
+// Valid indicates whether the value is a known member of the AssistantRulesUpdateOnLimit enum.
+func (e AssistantRulesUpdateOnLimit) Valid() bool {
+	switch e {
+	case AssistantRulesUpdateOnLimitFailNotify:
+		return true
+	case AssistantRulesUpdateOnLimitPauseNotify:
 		return true
 	default:
 		return false
@@ -736,6 +817,72 @@ func (e LevelMode) Valid() bool {
 	}
 }
 
+// Defines values for MaintenanceWindowWeekdays.
+const (
+	MaintenanceWindowWeekdaysFri MaintenanceWindowWeekdays = "fri"
+	MaintenanceWindowWeekdaysMon MaintenanceWindowWeekdays = "mon"
+	MaintenanceWindowWeekdaysSat MaintenanceWindowWeekdays = "sat"
+	MaintenanceWindowWeekdaysSun MaintenanceWindowWeekdays = "sun"
+	MaintenanceWindowWeekdaysThu MaintenanceWindowWeekdays = "thu"
+	MaintenanceWindowWeekdaysTue MaintenanceWindowWeekdays = "tue"
+	MaintenanceWindowWeekdaysWed MaintenanceWindowWeekdays = "wed"
+)
+
+// Valid indicates whether the value is a known member of the MaintenanceWindowWeekdays enum.
+func (e MaintenanceWindowWeekdays) Valid() bool {
+	switch e {
+	case MaintenanceWindowWeekdaysFri:
+		return true
+	case MaintenanceWindowWeekdaysMon:
+		return true
+	case MaintenanceWindowWeekdaysSat:
+		return true
+	case MaintenanceWindowWeekdaysSun:
+		return true
+	case MaintenanceWindowWeekdaysThu:
+		return true
+	case MaintenanceWindowWeekdaysTue:
+		return true
+	case MaintenanceWindowWeekdaysWed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MaintenanceWindowRequestWeekdays.
+const (
+	MaintenanceWindowRequestWeekdaysFri MaintenanceWindowRequestWeekdays = "fri"
+	MaintenanceWindowRequestWeekdaysMon MaintenanceWindowRequestWeekdays = "mon"
+	MaintenanceWindowRequestWeekdaysSat MaintenanceWindowRequestWeekdays = "sat"
+	MaintenanceWindowRequestWeekdaysSun MaintenanceWindowRequestWeekdays = "sun"
+	MaintenanceWindowRequestWeekdaysThu MaintenanceWindowRequestWeekdays = "thu"
+	MaintenanceWindowRequestWeekdaysTue MaintenanceWindowRequestWeekdays = "tue"
+	MaintenanceWindowRequestWeekdaysWed MaintenanceWindowRequestWeekdays = "wed"
+)
+
+// Valid indicates whether the value is a known member of the MaintenanceWindowRequestWeekdays enum.
+func (e MaintenanceWindowRequestWeekdays) Valid() bool {
+	switch e {
+	case MaintenanceWindowRequestWeekdaysFri:
+		return true
+	case MaintenanceWindowRequestWeekdaysMon:
+		return true
+	case MaintenanceWindowRequestWeekdaysSat:
+		return true
+	case MaintenanceWindowRequestWeekdaysSun:
+		return true
+	case MaintenanceWindowRequestWeekdaysThu:
+		return true
+	case MaintenanceWindowRequestWeekdaysTue:
+		return true
+	case MaintenanceWindowRequestWeekdaysWed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MeAuthMethod.
 const (
 	MeAuthMethodSession MeAuthMethod = "session"
@@ -865,6 +1012,24 @@ func (e PermissionInfoScope) Valid() bool {
 	case PermissionInfoScopeEnvironmentOnly:
 		return true
 	case PermissionInfoScopeGlobal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PlanStepAuto.
+const (
+	PlanStepAutoBackup PlanStepAuto = "backup"
+	PlanStepAutoVerify PlanStepAuto = "verify"
+)
+
+// Valid indicates whether the value is a known member of the PlanStepAuto enum.
+func (e PlanStepAuto) Valid() bool {
+	switch e {
+	case PlanStepAutoBackup:
+		return true
+	case PlanStepAutoVerify:
 		return true
 	default:
 		return false
@@ -1331,6 +1496,7 @@ const (
 	ListApprovalsParamsStatusOpen      ListApprovalsParamsStatus = "open"
 	ListApprovalsParamsStatusPending   ListApprovalsParamsStatus = "pending"
 	ListApprovalsParamsStatusRejected  ListApprovalsParamsStatus = "rejected"
+	ListApprovalsParamsStatusScheduled ListApprovalsParamsStatus = "scheduled"
 )
 
 // Valid indicates whether the value is a known member of the ListApprovalsParamsStatus enum.
@@ -1351,6 +1517,8 @@ func (e ListApprovalsParamsStatus) Valid() bool {
 	case ListApprovalsParamsStatusPending:
 		return true
 	case ListApprovalsParamsStatusRejected:
+		return true
+	case ListApprovalsParamsStatusScheduled:
 		return true
 	default:
 		return false
@@ -1624,7 +1792,11 @@ type ApprovalDecisionDecision string
 
 // ApprovalDecisionRequest defines model for ApprovalDecisionRequest.
 type ApprovalDecisionRequest struct {
-	Comment *string `json:"comment,omitempty"`
+	Comment  *string                 `json:"comment,omitempty"`
+	Schedule *ApprovalScheduleChoice `json:"schedule,omitempty"`
+
+	// Steps Approve only these steps (1-based positions in this request); omitted means all
+	Steps *[]int `json:"steps,omitempty"`
 }
 
 // ApprovalLevel defines model for ApprovalLevel.
@@ -1632,12 +1804,15 @@ type ApprovalLevel string
 
 // ApprovalRequest defines model for ApprovalRequest.
 type ApprovalRequest struct {
+	// Actions Actions the plan counts against the daily limit of the assistant
+	Actions       *int                     `json:"actions,omitempty"`
 	ActorKind     ApprovalRequestActorKind `json:"actorKind"`
 	ApprovalCount int                      `json:"approvalCount"`
 	CanCancel     bool                     `json:"canCancel"`
 
 	// CanDecide Whether the caller may approve or reject now
-	CanDecide bool `json:"canDecide"`
+	CanDecide     bool  `json:"canDecide"`
+	CanReschedule *bool `json:"canReschedule,omitempty"`
 
 	// CannotDecideReason Why not: own_request, already_decided, session_required, service_account, forbidden, not_pending
 	CannotDecideReason *string                   `json:"cannotDecideReason,omitempty"`
@@ -1650,17 +1825,34 @@ type ApprovalRequest struct {
 	ExecutedAt         *time.Time                `json:"executedAt,omitempty"`
 	ExpiresAt          time.Time                 `json:"expiresAt"`
 	Id                 string                    `json:"id"`
-	Level              ApprovalLevel             `json:"level"`
-	Reason             string                    `json:"reason"`
-	RequestedBy        string                    `json:"requestedBy"`
+
+	// JobId Job that runs the scheduled plan
+	JobId *string       `json:"jobId,omitempty"`
+	Level ApprovalLevel `json:"level"`
+
+	// ParentId The request these steps were left open from (partial approval)
+	ParentId    *string `json:"parentId,omitempty"`
+	Reason      string  `json:"reason"`
+	RequestedBy string  `json:"requestedBy"`
 
 	// RequiredApprovals 1, or 2 distinct people (four-eyes)
 	RequiredApprovals int `json:"requiredApprovals"`
 
-	// Status `approved`: enough approvals, the plan is being executed
-	Status ApprovalStatus `json:"status"`
-	Steps  []PlanStep     `json:"steps"`
-	Title  string         `json:"title"`
+	// RunUntil Latest start; a scheduled plan that has not started by then expires
+	RunUntil        *time.Time                   `json:"runUntil,omitempty"`
+	ScheduleMode    *ApprovalRequestScheduleMode `json:"scheduleMode,omitempty"`
+	ScheduleOptions *ApprovalScheduleOptions     `json:"scheduleOptions,omitempty"`
+	ScheduledAt     *time.Time                   `json:"scheduledAt,omitempty"`
+
+	// SelectedSteps Steps (1-based) chosen by the first approver while further approvals are missing
+	SelectedSteps *[]int `json:"selectedSteps,omitempty"`
+
+	// Status `scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed
+	Status     ApprovalStatus `json:"status"`
+	Steps      []PlanStep     `json:"steps"`
+	Title      string         `json:"title"`
+	WindowId   *string        `json:"windowId,omitempty"`
+	WindowName *string        `json:"windowName,omitempty"`
 }
 
 // ApprovalRequestActorKind defines model for ApprovalRequest.ActorKind.
@@ -1669,7 +1861,47 @@ type ApprovalRequestActorKind string
 // ApprovalRequestConnection defines model for ApprovalRequest.Connection.
 type ApprovalRequestConnection string
 
-// ApprovalStatus `approved`: enough approvals, the plan is being executed
+// ApprovalRequestScheduleMode defines model for ApprovalRequest.ScheduleMode.
+type ApprovalRequestScheduleMode string
+
+// ApprovalScheduleChoice defines model for ApprovalScheduleChoice.
+type ApprovalScheduleChoice struct {
+	// At With mode at
+	At *time.Time `json:"at,omitempty"`
+
+	// Mode immediate: right after the last approval; window: at the next start of a maintenance window; at: at a chosen time
+	Mode ApprovalScheduleChoiceMode `json:"mode"`
+
+	// WindowId With mode window
+	WindowId *string `json:"windowId,omitempty"`
+}
+
+// ApprovalScheduleChoiceMode immediate: right after the last approval; window: at the next start of a maintenance window; at: at a chosen time
+type ApprovalScheduleChoiceMode string
+
+// ApprovalScheduleOptions defines model for ApprovalScheduleOptions.
+type ApprovalScheduleOptions struct {
+	Current *ScheduleOption `json:"current,omitempty"`
+
+	// ImmediateAllowed Whether "immediately" may be chosen now
+	ImmediateAllowed bool `json:"immediateAllowed"`
+
+	// ImmediateNeedsSecond "Immediately" outside a window needs a second approval
+	ImmediateNeedsSecond bool `json:"immediateNeedsSecond"`
+
+	// InWindow Now lies inside such a window
+	InWindow      bool   `json:"inWindow"`
+	OnlyInWindows bool   `json:"onlyInWindows"`
+	Timezone      string `json:"timezone"`
+
+	// Windows Next occurrence of every enabled window that covers all environments of the plan, soonest first
+	Windows []ScheduleOption `json:"windows"`
+
+	// WindowsApply At least one window covers the environments of the plan
+	WindowsApply bool `json:"windowsApply"`
+}
+
+// ApprovalStatus `scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed
 type ApprovalStatus string
 
 // ApprovalSummary defines model for ApprovalSummary.
@@ -1681,6 +1913,9 @@ type ApprovalSummary struct {
 
 	// PendingForMe Pending requests the caller may decide
 	PendingForMe int `json:"pendingForMe"`
+
+	// Scheduled Scheduled plans the caller can see
+	Scheduled *int `json:"scheduled,omitempty"`
 }
 
 // AssignmentSource `local` (assigned by an administrator) or `external:<provider id>` (group sync of an
@@ -1697,6 +1932,51 @@ type AssistantLevels struct {
 	// Critical approval: one person; four_eyes: two distinct people
 	Critical LevelMode `json:"critical"`
 }
+
+// AssistantRules defines model for AssistantRules.
+type AssistantRules struct {
+	BackupBeforeChange   bool    `json:"backupBeforeChange"`
+	BackupRepositoryId   *string `json:"backupRepositoryId,omitempty"`
+	BackupRepositoryName *string `json:"backupRepositoryName,omitempty"`
+	BackupRetentionDays  int     `json:"backupRetentionDays"`
+
+	// DailyLimit Most actions the assistant may execute per day (server time zone)
+	DailyLimit int `json:"dailyLimit"`
+
+	// ImmediateSecondApproval "Immediately" outside the windows is allowed with a second approval
+	ImmediateSecondApproval bool `json:"immediateSecondApproval"`
+
+	// OnLimit When an approved plan would exceed the limit: hold it until the next day or fail it; both notify. New change plans are refused either way.
+	OnLimit AssistantRulesOnLimit `json:"onLimit"`
+
+	// OnlyInWindows Changing steps run only in maintenance windows (for environments with a matching window)
+	OnlyInWindows bool `json:"onlyInWindows"`
+
+	// RollbackOnFailure A failed health check after a deploy of the assistant rolls the stack back to the previous revision
+	RollbackOnFailure bool `json:"rollbackOnFailure"`
+
+	// Timezone IANA time zone of the maintenance windows (default the server's)
+	Timezone string `json:"timezone"`
+}
+
+// AssistantRulesOnLimit When an approved plan would exceed the limit: hold it until the next day or fail it; both notify. New change plans are refused either way.
+type AssistantRulesOnLimit string
+
+// AssistantRulesUpdate defines model for AssistantRulesUpdate.
+type AssistantRulesUpdate struct {
+	BackupBeforeChange      *bool                        `json:"backupBeforeChange,omitempty"`
+	BackupRepositoryId      *string                      `json:"backupRepositoryId,omitempty"`
+	BackupRetentionDays     *int                         `json:"backupRetentionDays,omitempty"`
+	DailyLimit              *int                         `json:"dailyLimit,omitempty"`
+	ImmediateSecondApproval *bool                        `json:"immediateSecondApproval,omitempty"`
+	OnLimit                 *AssistantRulesUpdateOnLimit `json:"onLimit,omitempty"`
+	OnlyInWindows           *bool                        `json:"onlyInWindows,omitempty"`
+	RollbackOnFailure       *bool                        `json:"rollbackOnFailure,omitempty"`
+	Timezone                *string                      `json:"timezone,omitempty"`
+}
+
+// AssistantRulesUpdateOnLimit defines model for AssistantRulesUpdate.OnLimit.
+type AssistantRulesUpdateOnLimit string
 
 // AssistantSettings defines model for AssistantSettings.
 type AssistantSettings struct {
@@ -1749,6 +2029,25 @@ type AssistantTool struct {
 	Name        string         `json:"name"`
 	Permission  string         `json:"permission"`
 	Title       string         `json:"title"`
+}
+
+// AssistantUsage defines model for AssistantUsage.
+type AssistantUsage struct {
+	BackupBeforeChange   bool    `json:"backupBeforeChange"`
+	BackupRepositoryName *string `json:"backupRepositoryName,omitempty"`
+	BackupRetentionDays  *int    `json:"backupRetentionDays,omitempty"`
+
+	// Day Calendar day of the counter (YYYY-MM-DD, server time zone)
+	Day                     string    `json:"day"`
+	ImmediateSecondApproval bool      `json:"immediateSecondApproval"`
+	Limit                   int       `json:"limit"`
+	OnlyInWindows           bool      `json:"onlyInWindows"`
+	ResetsAt                time.Time `json:"resetsAt"`
+	RollbackOnFailure       bool      `json:"rollbackOnFailure"`
+
+	// Timezone Time zone of the maintenance windows
+	Timezone string `json:"timezone"`
+	Used     int    `json:"used"`
 }
 
 // AuditEvent defines model for AuditEvent.
@@ -3047,6 +3346,58 @@ type LoginRequest struct {
 	Username string `json:"username"`
 }
 
+// MaintenanceWindow defines model for MaintenanceWindow.
+type MaintenanceWindow struct {
+	// Active Now lies inside the window
+	Active    bool   `json:"active"`
+	CreatedBy string `json:"createdBy"`
+	Enabled   bool   `json:"enabled"`
+	End       string `json:"end"`
+
+	// Environments Environments the window applies to
+	Environments []WindowEnvironment         `json:"environments"`
+	Id           string                      `json:"id"`
+	Labels       []string                    `json:"labels"`
+	Name         string                      `json:"name"`
+	NextEnd      *time.Time                  `json:"nextEnd,omitempty"`
+	NextStart    *time.Time                  `json:"nextStart,omitempty"`
+	Start        string                      `json:"start"`
+	UpdatedAt    time.Time                   `json:"updatedAt"`
+	WeekOfMonth  int                         `json:"weekOfMonth"`
+	Weekdays     []MaintenanceWindowWeekdays `json:"weekdays"`
+}
+
+// MaintenanceWindowWeekdays defines model for MaintenanceWindow.Weekdays.
+type MaintenanceWindowWeekdays string
+
+// MaintenanceWindowRequest defines model for MaintenanceWindowRequest.
+type MaintenanceWindowRequest struct {
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// End HH:MM; at or before the start means the next day
+	//
+	// Example: 01:00
+	End string `json:"end"`
+
+	// Labels Environment labels (key=value) the window applies to; empty means all environments
+	Labels *[]string `json:"labels,omitempty"`
+	Name   string    `json:"name"`
+
+	// Start HH:MM
+	//
+	// Example: 23:00
+	Start string `json:"start"`
+
+	// WeekOfMonth 0 every week, 1–4 the nth such weekday of the month, 5 the last
+	WeekOfMonth *int `json:"weekOfMonth,omitempty"`
+
+	// Weekdays Days the window starts on
+	Weekdays []MaintenanceWindowRequestWeekdays `json:"weekdays"`
+}
+
+// MaintenanceWindowRequestWeekdays defines model for MaintenanceWindowRequest.Weekdays.
+type MaintenanceWindowRequestWeekdays string
+
 // MappedBinding defines model for MappedBinding.
 type MappedBinding struct {
 	EnvironmentId   *string `json:"environmentId,omitempty"`
@@ -3265,17 +3616,28 @@ type PermissionInfoScope string
 
 // PlanStep defines model for PlanStep.
 type PlanStep struct {
+	// Actions Actions the step counts against the daily limit
+	Actions   *int           `json:"actions,omitempty"`
 	Arguments map[string]any `json:"arguments"`
+
+	// Auto Inserted by the execution rules (backup before changes, health check with rollback); cannot be deselected on its own
+	Auto *PlanStepAuto `json:"auto,omitempty"`
+
+	// BoundTo For automatic steps, the position (1-based, in this request) of the step they belong to
+	BoundTo *int `json:"boundTo,omitempty"`
 
 	// Category `read` runs directly; `change` and `critical` only through an approved plan
 	Category ToolCategory `json:"category"`
 
 	// Diff Unified diff for stack changes (secret values filtered)
-	Diff            *string  `json:"diff,omitempty"`
-	EnvironmentId   *string  `json:"environmentId,omitempty"`
-	EnvironmentName *string  `json:"environmentName,omitempty"`
-	Error           *string  `json:"error,omitempty"`
-	Permissions     []string `json:"permissions"`
+	Diff            *string `json:"diff,omitempty"`
+	EnvironmentId   *string `json:"environmentId,omitempty"`
+	EnvironmentName *string `json:"environmentName,omitempty"`
+	Error           *string `json:"error,omitempty"`
+
+	// Number Position of the step in the plan as it was proposed (1-based; stays when steps are split off)
+	Number      *int     `json:"number,omitempty"`
+	Permissions []string `json:"permissions"`
 
 	// Result Result of the step (JSON, secret values filtered)
 	Result any `json:"result,omitempty"`
@@ -3288,6 +3650,9 @@ type PlanStep struct {
 	Summary string `json:"summary"`
 	Tool    string `json:"tool"`
 }
+
+// PlanStepAuto Inserted by the execution rules (backup before changes, health check with rollback); cannot be deselected on its own
+type PlanStepAuto string
 
 // PlanStepRisk Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive)
 type PlanStepRisk string
@@ -3514,6 +3879,14 @@ type Schedule struct {
 	Timezone  string    `json:"timezone"`
 	UpdatedAt time.Time `json:"updatedAt"`
 	UpdatedBy *string   `json:"updatedBy,omitempty"`
+}
+
+// ScheduleOption defines model for ScheduleOption.
+type ScheduleOption struct {
+	End        time.Time `json:"end"`
+	Start      time.Time `json:"start"`
+	WindowId   string    `json:"windowId"`
+	WindowName string    `json:"windowName"`
 }
 
 // SecondFactorMethod defines model for SecondFactorMethod.
@@ -4055,6 +4428,12 @@ type WebAuthnResponse struct {
 	Credential map[string]any `json:"credential"`
 }
 
+// WindowEnvironment defines model for WindowEnvironment.
+type WindowEnvironment struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
 // ApprovalId defines model for ApprovalId.
 type ApprovalId = string
 
@@ -4135,7 +4514,7 @@ type VolumeName = string
 
 // ListApprovalsParams defines parameters for ListApprovals.
 type ListApprovalsParams struct {
-	// Status Only requests with this status; `open` means pending or approved (running)
+	// Status Only requests with this status; `open` means pending, scheduled or approved (running)
 	Status *ListApprovalsParamsStatus `form:"status,omitempty" json:"status,omitempty"`
 
 	// Mine Only the caller's own requests
@@ -4471,6 +4850,9 @@ type ApproveApprovalJSONRequestBody = ApprovalDecisionRequest
 // RejectApprovalJSONRequestBody defines body for RejectApproval for application/json ContentType.
 type RejectApprovalJSONRequestBody = ApprovalDecisionRequest
 
+// RescheduleApprovalJSONRequestBody defines body for RescheduleApproval for application/json ContentType.
+type RescheduleApprovalJSONRequestBody = ApprovalScheduleChoice
+
 // CreateConversationJSONRequestBody defines body for CreateConversation for application/json ContentType.
 type CreateConversationJSONRequestBody CreateConversationJSONBody
 
@@ -4480,8 +4862,17 @@ type SendChatMessageJSONRequestBody SendChatMessageJSONBody
 // SetAssistantEnabledJSONRequestBody defines body for SetAssistantEnabled for application/json ContentType.
 type SetAssistantEnabledJSONRequestBody SetAssistantEnabledJSONBody
 
+// UpdateAssistantRulesJSONRequestBody defines body for UpdateAssistantRules for application/json ContentType.
+type UpdateAssistantRulesJSONRequestBody = AssistantRulesUpdate
+
 // UpdateAssistantSettingsJSONRequestBody defines body for UpdateAssistantSettings for application/json ContentType.
 type UpdateAssistantSettingsJSONRequestBody = AssistantSettingsUpdate
+
+// CreateMaintenanceWindowJSONRequestBody defines body for CreateMaintenanceWindow for application/json ContentType.
+type CreateMaintenanceWindowJSONRequestBody = MaintenanceWindowRequest
+
+// UpdateMaintenanceWindowJSONRequestBody defines body for UpdateMaintenanceWindow for application/json ContentType.
+type UpdateMaintenanceWindowJSONRequestBody = MaintenanceWindowRequest
 
 // LdapLoginJSONRequestBody defines body for LdapLogin for application/json ContentType.
 type LdapLoginJSONRequestBody = LoginRequest
@@ -4716,12 +5107,15 @@ type ServerInterface interface {
 	// ApproveApproval Approve a pending request (session only; never the requester, never a service account)
 	// (POST /approvals/{approvalId}/approve)
 	ApproveApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId)
-	// CancelApproval Withdraw an own pending request (or any, with `assistant:manage`)
+	// CancelApproval Withdraw an own pending request or cancel a scheduled plan
 	// (POST /approvals/{approvalId}/cancel)
 	CancelApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId)
 	// RejectApproval Reject a pending request (same rules as approve; one rejection ends the request)
 	// (POST /approvals/{approvalId}/reject)
 	RejectApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId)
+	// RescheduleApproval Move a scheduled plan to another time (same rules as the choice when approving)
+	// (POST /approvals/{approvalId}/reschedule)
+	RescheduleApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId)
 	// ListAssistantActivity Recent audit events of the assistant acting for the caller (needs `assistant:use`)
 	// (GET /assistant/activity)
 	ListAssistantActivity(w http.ResponseWriter, r *http.Request, params ListAssistantActivityParams)
@@ -4743,6 +5137,12 @@ type ServerInterface interface {
 	// SetAssistantEnabled Kill switch (needs `settings:manage`)
 	// (PUT /assistant/enabled)
 	SetAssistantEnabled(w http.ResponseWriter, r *http.Request)
+	// GetAssistantRules Execution rules of the assistant (needs `assistant:manage`)
+	// (GET /assistant/rules)
+	GetAssistantRules(w http.ResponseWriter, r *http.Request)
+	// UpdateAssistantRules Change the execution rules (needs `assistant:manage`; the backup target also `backup:read`)
+	// (PUT /assistant/rules)
+	UpdateAssistantRules(w http.ResponseWriter, r *http.Request)
 	// GetAssistantSettings Settings of the assistant (needs `assistant:manage`; the API key is never returned)
 	// (GET /assistant/settings)
 	GetAssistantSettings(w http.ResponseWriter, r *http.Request)
@@ -4755,6 +5155,21 @@ type ServerInterface interface {
 	// ListAssistantTools The tool catalog shared by the MCP server and the built-in chat
 	// (GET /assistant/tools)
 	ListAssistantTools(w http.ResponseWriter, r *http.Request)
+	// GetAssistantUsage Actions of the assistant today against the daily limit, and which safety nets are on
+	// (GET /assistant/usage)
+	GetAssistantUsage(w http.ResponseWriter, r *http.Request)
+	// ListMaintenanceWindows Maintenance windows with their next occurrence
+	// (GET /assistant/windows)
+	ListMaintenanceWindows(w http.ResponseWriter, r *http.Request)
+	// CreateMaintenanceWindow Add a maintenance window (needs `assistant:manage`)
+	// (POST /assistant/windows)
+	CreateMaintenanceWindow(w http.ResponseWriter, r *http.Request)
+	// DeleteMaintenanceWindow Remove a maintenance window (needs `assistant:manage`; scheduled plans keep their time)
+	// (DELETE /assistant/windows/{windowId})
+	DeleteMaintenanceWindow(w http.ResponseWriter, r *http.Request, windowId string)
+	// UpdateMaintenanceWindow Change a maintenance window (needs `assistant:manage`)
+	// (PUT /assistant/windows/{windowId})
+	UpdateMaintenanceWindow(w http.ResponseWriter, r *http.Request, windowId string)
 	// ListAuditEvents Audit events, newest first
 	// (GET /audit)
 	ListAuditEvents(w http.ResponseWriter, r *http.Request, params ListAuditEventsParams)
@@ -5384,7 +5799,7 @@ func (_ Unimplemented) ApproveApproval(w http.ResponseWriter, r *http.Request, a
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// CancelApproval Withdraw an own pending request (or any, with `assistant:manage`)
+// CancelApproval Withdraw an own pending request or cancel a scheduled plan
 // (POST /approvals/{approvalId}/cancel)
 func (_ Unimplemented) CancelApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -5393,6 +5808,12 @@ func (_ Unimplemented) CancelApproval(w http.ResponseWriter, r *http.Request, ap
 // RejectApproval Reject a pending request (same rules as approve; one rejection ends the request)
 // (POST /approvals/{approvalId}/reject)
 func (_ Unimplemented) RejectApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RescheduleApproval Move a scheduled plan to another time (same rules as the choice when approving)
+// (POST /approvals/{approvalId}/reschedule)
+func (_ Unimplemented) RescheduleApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -5438,6 +5859,18 @@ func (_ Unimplemented) SetAssistantEnabled(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetAssistantRules Execution rules of the assistant (needs `assistant:manage`)
+// (GET /assistant/rules)
+func (_ Unimplemented) GetAssistantRules(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateAssistantRules Change the execution rules (needs `assistant:manage`; the backup target also `backup:read`)
+// (PUT /assistant/rules)
+func (_ Unimplemented) UpdateAssistantRules(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetAssistantSettings Settings of the assistant (needs `assistant:manage`; the API key is never returned)
 // (GET /assistant/settings)
 func (_ Unimplemented) GetAssistantSettings(w http.ResponseWriter, r *http.Request) {
@@ -5459,6 +5892,36 @@ func (_ Unimplemented) GetAssistantStatus(w http.ResponseWriter, r *http.Request
 // ListAssistantTools The tool catalog shared by the MCP server and the built-in chat
 // (GET /assistant/tools)
 func (_ Unimplemented) ListAssistantTools(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAssistantUsage Actions of the assistant today against the daily limit, and which safety nets are on
+// (GET /assistant/usage)
+func (_ Unimplemented) GetAssistantUsage(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListMaintenanceWindows Maintenance windows with their next occurrence
+// (GET /assistant/windows)
+func (_ Unimplemented) ListMaintenanceWindows(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateMaintenanceWindow Add a maintenance window (needs `assistant:manage`)
+// (POST /assistant/windows)
+func (_ Unimplemented) CreateMaintenanceWindow(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteMaintenanceWindow Remove a maintenance window (needs `assistant:manage`; scheduled plans keep their time)
+// (DELETE /assistant/windows/{windowId})
+func (_ Unimplemented) DeleteMaintenanceWindow(w http.ResponseWriter, r *http.Request, windowId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateMaintenanceWindow Change a maintenance window (needs `assistant:manage`)
+// (PUT /assistant/windows/{windowId})
+func (_ Unimplemented) UpdateMaintenanceWindow(w http.ResponseWriter, r *http.Request, windowId string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -6866,6 +7329,32 @@ func (siw *ServerInterfaceWrapper) RejectApproval(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// RescheduleApproval operation middleware
+func (siw *ServerInterfaceWrapper) RescheduleApproval(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "approvalId" -------------
+	var approvalId ApprovalId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "approvalId", chi.URLParam(r, "approvalId"), &approvalId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "approvalId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RescheduleApproval(w, r, approvalId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListAssistantActivity operation middleware
 func (siw *ServerInterfaceWrapper) ListAssistantActivity(w http.ResponseWriter, r *http.Request) {
 
@@ -7019,6 +7508,34 @@ func (siw *ServerInterfaceWrapper) SetAssistantEnabled(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// GetAssistantRules operation middleware
+func (siw *ServerInterfaceWrapper) GetAssistantRules(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAssistantRules(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAssistantRules operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAssistantRules(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAssistantRules(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetAssistantSettings operation middleware
 func (siw *ServerInterfaceWrapper) GetAssistantSettings(w http.ResponseWriter, r *http.Request) {
 
@@ -7066,6 +7583,100 @@ func (siw *ServerInterfaceWrapper) ListAssistantTools(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListAssistantTools(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAssistantUsage operation middleware
+func (siw *ServerInterfaceWrapper) GetAssistantUsage(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAssistantUsage(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMaintenanceWindows operation middleware
+func (siw *ServerInterfaceWrapper) ListMaintenanceWindows(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMaintenanceWindows(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateMaintenanceWindow operation middleware
+func (siw *ServerInterfaceWrapper) CreateMaintenanceWindow(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateMaintenanceWindow(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteMaintenanceWindow operation middleware
+func (siw *ServerInterfaceWrapper) DeleteMaintenanceWindow(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "windowId" -------------
+	var windowId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "windowId", chi.URLParam(r, "windowId"), &windowId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "windowId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteMaintenanceWindow(w, r, windowId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateMaintenanceWindow operation middleware
+func (siw *ServerInterfaceWrapper) UpdateMaintenanceWindow(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "windowId" -------------
+	var windowId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "windowId", chi.URLParam(r, "windowId"), &windowId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "windowId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateMaintenanceWindow(w, r, windowId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -13453,6 +14064,30 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/dashboard/stack-updates", wrapper.ListStackGitUpdates)
 	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/approvals/{approvalId}/reschedule", wrapper.RescheduleApproval)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/assistant/rules", wrapper.GetAssistantRules)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/assistant/rules", wrapper.UpdateAssistantRules)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/assistant/usage", wrapper.GetAssistantUsage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/assistant/windows", wrapper.ListMaintenanceWindows)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/assistant/windows", wrapper.CreateMaintenanceWindow)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/assistant/windows/{windowId}", wrapper.DeleteMaintenanceWindow)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/assistant/windows/{windowId}", wrapper.UpdateMaintenanceWindow)
+	})
 
 	return r
 }
@@ -13651,6 +14286,29 @@ func (response RejectApproval200JSONResponse) VisitRejectApprovalResponse(w http
 	return err
 }
 
+type RescheduleApprovalRequestObject struct {
+	ApprovalId ApprovalId `json:"approvalId"`
+	Body       *RescheduleApprovalJSONRequestBody
+}
+
+type RescheduleApprovalResponseObject interface {
+	VisitRescheduleApprovalResponse(w http.ResponseWriter) error
+}
+
+type RescheduleApproval200JSONResponse ApprovalRequest
+
+func (response RescheduleApproval200JSONResponse) VisitRescheduleApprovalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListAssistantActivityRequestObject struct {
 	Params ListAssistantActivityParams
 }
@@ -13799,6 +14457,49 @@ func (response SetAssistantEnabled200JSONResponse) VisitSetAssistantEnabledRespo
 	return err
 }
 
+type GetAssistantRulesRequestObject struct {
+}
+
+type GetAssistantRulesResponseObject interface {
+	VisitGetAssistantRulesResponse(w http.ResponseWriter) error
+}
+
+type GetAssistantRules200JSONResponse AssistantRules
+
+func (response GetAssistantRules200JSONResponse) VisitGetAssistantRulesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAssistantRulesRequestObject struct {
+	Body *UpdateAssistantRulesJSONRequestBody
+}
+
+type UpdateAssistantRulesResponseObject interface {
+	VisitUpdateAssistantRulesResponse(w http.ResponseWriter) error
+}
+
+type UpdateAssistantRules200JSONResponse AssistantRules
+
+func (response UpdateAssistantRules200JSONResponse) VisitUpdateAssistantRulesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAssistantSettingsRequestObject struct {
 }
 
@@ -13873,6 +14574,109 @@ type ListAssistantToolsResponseObject interface {
 type ListAssistantTools200JSONResponse []AssistantTool
 
 func (response ListAssistantTools200JSONResponse) VisitListAssistantToolsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssistantUsageRequestObject struct {
+}
+
+type GetAssistantUsageResponseObject interface {
+	VisitGetAssistantUsageResponse(w http.ResponseWriter) error
+}
+
+type GetAssistantUsage200JSONResponse AssistantUsage
+
+func (response GetAssistantUsage200JSONResponse) VisitGetAssistantUsageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMaintenanceWindowsRequestObject struct {
+}
+
+type ListMaintenanceWindowsResponseObject interface {
+	VisitListMaintenanceWindowsResponse(w http.ResponseWriter) error
+}
+
+type ListMaintenanceWindows200JSONResponse []MaintenanceWindow
+
+func (response ListMaintenanceWindows200JSONResponse) VisitListMaintenanceWindowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMaintenanceWindowRequestObject struct {
+	Body *CreateMaintenanceWindowJSONRequestBody
+}
+
+type CreateMaintenanceWindowResponseObject interface {
+	VisitCreateMaintenanceWindowResponse(w http.ResponseWriter) error
+}
+
+type CreateMaintenanceWindow201JSONResponse MaintenanceWindow
+
+func (response CreateMaintenanceWindow201JSONResponse) VisitCreateMaintenanceWindowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMaintenanceWindowRequestObject struct {
+	WindowId string `json:"windowId"`
+}
+
+type DeleteMaintenanceWindowResponseObject interface {
+	VisitDeleteMaintenanceWindowResponse(w http.ResponseWriter) error
+}
+
+type DeleteMaintenanceWindow204Response struct {
+}
+
+func (response DeleteMaintenanceWindow204Response) VisitDeleteMaintenanceWindowResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateMaintenanceWindowRequestObject struct {
+	WindowId string `json:"windowId"`
+	Body     *UpdateMaintenanceWindowJSONRequestBody
+}
+
+type UpdateMaintenanceWindowResponseObject interface {
+	VisitUpdateMaintenanceWindowResponse(w http.ResponseWriter) error
+}
+
+type UpdateMaintenanceWindow200JSONResponse MaintenanceWindow
+
+func (response UpdateMaintenanceWindow200JSONResponse) VisitUpdateMaintenanceWindowResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -18107,12 +18911,15 @@ type StrictServerInterface interface {
 	// ApproveApproval Approve a pending request (session only; never the requester, never a service account)
 	// (POST /approvals/{approvalId}/approve)
 	ApproveApproval(ctx context.Context, request ApproveApprovalRequestObject) (ApproveApprovalResponseObject, error)
-	// CancelApproval Withdraw an own pending request (or any, with `assistant:manage`)
+	// CancelApproval Withdraw an own pending request or cancel a scheduled plan
 	// (POST /approvals/{approvalId}/cancel)
 	CancelApproval(ctx context.Context, request CancelApprovalRequestObject) (CancelApprovalResponseObject, error)
 	// RejectApproval Reject a pending request (same rules as approve; one rejection ends the request)
 	// (POST /approvals/{approvalId}/reject)
 	RejectApproval(ctx context.Context, request RejectApprovalRequestObject) (RejectApprovalResponseObject, error)
+	// RescheduleApproval Move a scheduled plan to another time (same rules as the choice when approving)
+	// (POST /approvals/{approvalId}/reschedule)
+	RescheduleApproval(ctx context.Context, request RescheduleApprovalRequestObject) (RescheduleApprovalResponseObject, error)
 	// ListAssistantActivity Recent audit events of the assistant acting for the caller (needs `assistant:use`)
 	// (GET /assistant/activity)
 	ListAssistantActivity(ctx context.Context, request ListAssistantActivityRequestObject) (ListAssistantActivityResponseObject, error)
@@ -18134,6 +18941,12 @@ type StrictServerInterface interface {
 	// SetAssistantEnabled Kill switch (needs `settings:manage`)
 	// (PUT /assistant/enabled)
 	SetAssistantEnabled(ctx context.Context, request SetAssistantEnabledRequestObject) (SetAssistantEnabledResponseObject, error)
+	// GetAssistantRules Execution rules of the assistant (needs `assistant:manage`)
+	// (GET /assistant/rules)
+	GetAssistantRules(ctx context.Context, request GetAssistantRulesRequestObject) (GetAssistantRulesResponseObject, error)
+	// UpdateAssistantRules Change the execution rules (needs `assistant:manage`; the backup target also `backup:read`)
+	// (PUT /assistant/rules)
+	UpdateAssistantRules(ctx context.Context, request UpdateAssistantRulesRequestObject) (UpdateAssistantRulesResponseObject, error)
 	// GetAssistantSettings Settings of the assistant (needs `assistant:manage`; the API key is never returned)
 	// (GET /assistant/settings)
 	GetAssistantSettings(ctx context.Context, request GetAssistantSettingsRequestObject) (GetAssistantSettingsResponseObject, error)
@@ -18146,6 +18959,21 @@ type StrictServerInterface interface {
 	// ListAssistantTools The tool catalog shared by the MCP server and the built-in chat
 	// (GET /assistant/tools)
 	ListAssistantTools(ctx context.Context, request ListAssistantToolsRequestObject) (ListAssistantToolsResponseObject, error)
+	// GetAssistantUsage Actions of the assistant today against the daily limit, and which safety nets are on
+	// (GET /assistant/usage)
+	GetAssistantUsage(ctx context.Context, request GetAssistantUsageRequestObject) (GetAssistantUsageResponseObject, error)
+	// ListMaintenanceWindows Maintenance windows with their next occurrence
+	// (GET /assistant/windows)
+	ListMaintenanceWindows(ctx context.Context, request ListMaintenanceWindowsRequestObject) (ListMaintenanceWindowsResponseObject, error)
+	// CreateMaintenanceWindow Add a maintenance window (needs `assistant:manage`)
+	// (POST /assistant/windows)
+	CreateMaintenanceWindow(ctx context.Context, request CreateMaintenanceWindowRequestObject) (CreateMaintenanceWindowResponseObject, error)
+	// DeleteMaintenanceWindow Remove a maintenance window (needs `assistant:manage`; scheduled plans keep their time)
+	// (DELETE /assistant/windows/{windowId})
+	DeleteMaintenanceWindow(ctx context.Context, request DeleteMaintenanceWindowRequestObject) (DeleteMaintenanceWindowResponseObject, error)
+	// UpdateMaintenanceWindow Change a maintenance window (needs `assistant:manage`)
+	// (PUT /assistant/windows/{windowId})
+	UpdateMaintenanceWindow(ctx context.Context, request UpdateMaintenanceWindowRequestObject) (UpdateMaintenanceWindowResponseObject, error)
 	// ListAuditEvents Audit events, newest first
 	// (GET /audit)
 	ListAuditEvents(ctx context.Context, request ListAuditEventsRequestObject) (ListAuditEventsResponseObject, error)
@@ -19027,6 +19855,39 @@ func (sh *strictHandler) RejectApproval(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// RescheduleApproval operation middleware
+func (sh *strictHandler) RescheduleApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
+	var request RescheduleApprovalRequestObject
+
+	request.ApprovalId = approvalId
+
+	var body RescheduleApprovalJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RescheduleApproval(ctx, request.(RescheduleApprovalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RescheduleApproval")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RescheduleApprovalResponseObject); ok {
+		if err := validResponse.VisitRescheduleApprovalResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListAssistantActivity operation middleware
 func (sh *strictHandler) ListAssistantActivity(w http.ResponseWriter, r *http.Request, params ListAssistantActivityParams) {
 	var request ListAssistantActivityRequestObject
@@ -19227,6 +20088,61 @@ func (sh *strictHandler) SetAssistantEnabled(w http.ResponseWriter, r *http.Requ
 	}
 }
 
+// GetAssistantRules operation middleware
+func (sh *strictHandler) GetAssistantRules(w http.ResponseWriter, r *http.Request) {
+	var request GetAssistantRulesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAssistantRules(ctx, request.(GetAssistantRulesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAssistantRules")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAssistantRulesResponseObject); ok {
+		if err := validResponse.VisitGetAssistantRulesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAssistantRules operation middleware
+func (sh *strictHandler) UpdateAssistantRules(w http.ResponseWriter, r *http.Request) {
+	var request UpdateAssistantRulesRequestObject
+
+	var body UpdateAssistantRulesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAssistantRules(ctx, request.(UpdateAssistantRulesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAssistantRules")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAssistantRulesResponseObject); ok {
+		if err := validResponse.VisitUpdateAssistantRulesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetAssistantSettings operation middleware
 func (sh *strictHandler) GetAssistantSettings(w http.ResponseWriter, r *http.Request) {
 	var request GetAssistantSettingsRequestObject
@@ -19323,6 +20239,144 @@ func (sh *strictHandler) ListAssistantTools(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListAssistantToolsResponseObject); ok {
 		if err := validResponse.VisitListAssistantToolsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAssistantUsage operation middleware
+func (sh *strictHandler) GetAssistantUsage(w http.ResponseWriter, r *http.Request) {
+	var request GetAssistantUsageRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAssistantUsage(ctx, request.(GetAssistantUsageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAssistantUsage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAssistantUsageResponseObject); ok {
+		if err := validResponse.VisitGetAssistantUsageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListMaintenanceWindows operation middleware
+func (sh *strictHandler) ListMaintenanceWindows(w http.ResponseWriter, r *http.Request) {
+	var request ListMaintenanceWindowsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListMaintenanceWindows(ctx, request.(ListMaintenanceWindowsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMaintenanceWindows")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMaintenanceWindowsResponseObject); ok {
+		if err := validResponse.VisitListMaintenanceWindowsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateMaintenanceWindow operation middleware
+func (sh *strictHandler) CreateMaintenanceWindow(w http.ResponseWriter, r *http.Request) {
+	var request CreateMaintenanceWindowRequestObject
+
+	var body CreateMaintenanceWindowJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateMaintenanceWindow(ctx, request.(CreateMaintenanceWindowRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateMaintenanceWindow")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateMaintenanceWindowResponseObject); ok {
+		if err := validResponse.VisitCreateMaintenanceWindowResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteMaintenanceWindow operation middleware
+func (sh *strictHandler) DeleteMaintenanceWindow(w http.ResponseWriter, r *http.Request, windowId string) {
+	var request DeleteMaintenanceWindowRequestObject
+
+	request.WindowId = windowId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteMaintenanceWindow(ctx, request.(DeleteMaintenanceWindowRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteMaintenanceWindow")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteMaintenanceWindowResponseObject); ok {
+		if err := validResponse.VisitDeleteMaintenanceWindowResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateMaintenanceWindow operation middleware
+func (sh *strictHandler) UpdateMaintenanceWindow(w http.ResponseWriter, r *http.Request, windowId string) {
+	var request UpdateMaintenanceWindowRequestObject
+
+	request.WindowId = windowId
+
+	var body UpdateMaintenanceWindowJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateMaintenanceWindow(ctx, request.(UpdateMaintenanceWindowRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateMaintenanceWindow")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateMaintenanceWindowResponseObject); ok {
+		if err := validResponse.VisitUpdateMaintenanceWindowResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -49,11 +49,31 @@ type planStep struct {
 	Status        string          `json:"status"`
 	Result        json.RawMessage `json:"result,omitempty"`
 	Error         string          `json:"error,omitempty"`
+	// Number is the position in the plan as proposed (1-based); it stays
+	// when open steps are split off into a new request.
+	Number int `json:"number,omitempty"`
+	// Auto marks steps inserted by the rules (backup, verify); Bound is
+	// the Number of the step they belong to.
+	Auto  string `json:"auto,omitempty"`
+	Bound int    `json:"bound,omitempty"`
+	// Actions count against the daily limit of the assistant.
+	Actions int `json:"actions,omitempty"`
+}
+
+func (s planStep) actions() int { return max(s.Actions, 1) }
+
+func planActions(steps []planStep) int {
+	n := 0
+	for _, s := range steps {
+		n += s.actions()
+	}
+	return n
 }
 
 // lowRiskTools change something but touch no running service (they add a
 // backup, a scan or an image).
-var lowRiskTools = map[string]bool{"backup_run": true, "scan_image": true, "image_pull": true}
+var lowRiskTools = map[string]bool{"backup_run": true, "scan_image": true, "image_pull": true, toolAssistantBackup: true,
+	toolStackVerify: true}
 
 // stepRisk rates a plan step for the people who decide: critical tools are
 // high, tools that leave running services alone low, the others medium.
@@ -126,12 +146,11 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 	if err != nil {
 		return api.ApprovalRequest{}, err
 	}
+	ctx, _ = withPlanState(ctx)
 	steps := make([]planStep, 0, len(in.steps))
-	level := catChange
-	var envs []string
 	for i, s := range in.steps {
 		t, ok := h.toolByName(s.tool)
-		if !ok {
+		if !ok || t.name == toolAssistantBackup || t.name == toolProposePlan {
 			return api.ApprovalRequest{}, badRequest(fmt.Sprintf("Schritt %d: unbekanntes Werkzeug %q", i+1, s.tool))
 		}
 		if t.category == catRead {
@@ -161,14 +180,34 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 			}
 		}
 		steps = append(steps, planStep{Tool: t.name, Arguments: norm, Summary: prep.summary, Category: t.category,
-			Permissions: perms, EnvironmentID: prep.envID, Diff: truncate(h.redact(ctx, prep.diff), 64<<10), Status: stepPending})
-		if levelRank(t.category) > levelRank(level) {
-			level = t.category
+			Permissions: perms, EnvironmentID: prep.envID, Diff: truncate(h.redact(ctx, prep.diff), 64<<10), Status: stepPending,
+			Number: i + 1, Actions: max(prep.actions, 1)})
+	}
+	if kind == "assistant" {
+		rules, err := h.assistantRules(ctx)
+		if err != nil {
+			return api.ApprovalRequest{}, err
 		}
-		if prep.envID != "" && !slices.Contains(envs, prep.envID) {
-			envs = append(envs, prep.envID)
+		if steps, err = h.insertSafetySteps(ctx, rules, steps); err != nil {
+			var he *httpError
+			if errors.As(err, &he) {
+				return api.ApprovalRequest{}, &httpError{Status: he.Status, Code: he.Code, Message: "Sicherheitsnetz: " + he.Message}
+			}
+			return api.ApprovalRequest{}, err
+		}
+		renumber(steps)
+		used, _, err := h.usageToday(ctx)
+		if err != nil {
+			return api.ApprovalRequest{}, err
+		}
+		if need := planActions(steps); used+need > rules.DailyLimit {
+			h.audit(ctx, auditEntry{Action: "approval.request", ResourceType: "approval", ResourceName: title, Outcome: outcomeDenied,
+				Details: map[string]any{"reason": "daily_limit", "used": used, "limit": rules.DailyLimit, "need": need}})
+			h.limitReached(ctx, used, rules.DailyLimit, "Neuer Plan abgelehnt: "+title)
+			return api.ApprovalRequest{}, errDailyLimit(used, rules.DailyLimit, need)
 		}
 	}
+	level, envs := planLevel(steps)
 	required := 1
 	if cfg.Levels[level] == modeFourEyes {
 		required = 2
@@ -210,6 +249,38 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 	return h.toAPIApproval(ctx, p, r)
 }
 
+// renumber gives the steps their positions (1-based) and points automatic
+// steps at the new position of the step they belong to.
+func renumber(steps []planStep) {
+	pos := map[int]int{}
+	for i := range steps {
+		if steps[i].Auto == "" {
+			pos[steps[i].Number] = i + 1
+		}
+	}
+	for i := range steps {
+		if steps[i].Auto != "" {
+			steps[i].Bound = pos[steps[i].Bound]
+		}
+		steps[i].Number = i + 1
+	}
+}
+
+// planLevel returns the highest category and the environments of steps.
+func planLevel(steps []planStep) (string, []string) {
+	level := catChange
+	envs := []string{}
+	for _, s := range steps {
+		if levelRank(s.Category) > levelRank(level) {
+			level = s.Category
+		}
+		if s.EnvironmentID != "" && !slices.Contains(envs, s.EnvironmentID) {
+			envs = append(envs, s.EnvironmentID)
+		}
+	}
+	return level, envs
+}
+
 func first(s []string) string {
 	if len(s) == 0 {
 		return ""
@@ -220,6 +291,11 @@ func first(s []string) string {
 func decodePlan(r store.ApprovalRequest) []planStep {
 	var steps []planStep
 	_ = json.Unmarshal([]byte(r.Plan), &steps)
+	for i := range steps {
+		if steps[i].Number == 0 {
+			steps[i].Number = i + 1 // plans from before M13
+		}
+	}
 	return steps
 }
 
@@ -240,21 +316,8 @@ func canDecide(ctx context.Context, p *principal, r store.ApprovalRequest, steps
 	if a, ok := assistantFrom(ctx); ok && a.Assistant {
 		return false, "service_account"
 	}
-	for _, s := range steps {
-		has := func(perm string) bool {
-			if s.EnvironmentID == "" {
-				return p.Grants.Has(perm)
-			}
-			return p.Grants.HasEnv(perm, s.EnvironmentID)
-		}
-		if !has(auth.PermApprovalDecide) {
-			return false, "forbidden"
-		}
-		for _, perm := range s.Permissions {
-			if perm != "" && !has(perm) {
-				return false, "forbidden"
-			}
-		}
+	if !holdsStepPerms(p, steps) {
+		return false, "forbidden"
 	}
 	return true, ""
 }
@@ -284,7 +347,13 @@ func (h *handlers) toAPIApproval(ctx context.Context, p *principal, r store.Appr
 	for _, s := range steps {
 		st := api.PlanStep{Tool: s.Tool, Summary: s.Summary, Category: api.ToolCategory(s.Category), Permissions: s.Permissions,
 			EnvironmentId: nonEmpty(s.EnvironmentID), Diff: nonEmpty(s.Diff), Status: api.PlanStepStatus(s.Status), Error: nonEmpty(s.Error),
-			Arguments: map[string]any{}, Risk: ptr(stepRisk(s.Tool, s.Category))}
+			Arguments: map[string]any{}, Risk: ptr(stepRisk(s.Tool, s.Category)), Number: ptr(s.Number), Actions: ptr(s.actions())}
+		if s.Auto != "" {
+			st.Auto = ptr(api.PlanStepAuto(s.Auto))
+			if b := positionOf(steps, s.Bound); b > 0 {
+				st.BoundTo = ptr(b)
+			}
+		}
 		if st.Permissions == nil {
 			st.Permissions = []string{}
 		}
@@ -316,6 +385,37 @@ func (h *handlers) toAPIApproval(ctx context.Context, p *principal, r store.Appr
 		out.CannotDecideReason = ptr(why)
 	}
 	out.CanCancel = status == store.ApprovalPending && (r.RequestedByID == p.User.ID || p.Grants.Has(auth.PermAssistantManage))
+	out.Actions = ptr(planActions(steps))
+	if r.ScheduleMode != "" {
+		out.ScheduleMode = ptr(api.ApprovalRequestScheduleMode(r.ScheduleMode))
+	}
+	out.ScheduledAt, out.RunUntil, out.WindowId = r.ScheduledAt, r.RunUntil, nonEmpty(r.WindowID)
+	out.ParentId, out.JobId = nonEmpty(r.ParentID), nonEmpty(r.JobID)
+	if r.WindowID != "" {
+		if w, err := h.opts.Store.GetMaintenanceWindow(ctx, r.WindowID); err == nil {
+			out.WindowName = ptr(w.Name)
+		}
+	}
+	if r.Selection != "" && status == store.ApprovalPending {
+		sel := []int{}
+		for _, i := range decodeSelection(r, len(steps)) {
+			sel = append(sel, i+1)
+		}
+		out.SelectedSteps = &sel
+	}
+	if status == store.ApprovalScheduled {
+		m := canManageScheduled(ctx, p, r, steps)
+		out.CanCancel, out.CanReschedule = m, ptr(m)
+	}
+	if status == store.ApprovalPending {
+		_, envs := planLevel(steps)
+		sc, err := h.scheduleContextFor(ctx, envs)
+		if err != nil {
+			return api.ApprovalRequest{}, err
+		}
+		opts := sc.options(r.ActorKind == "assistant")
+		out.ScheduleOptions = &opts
+	}
 	return out, nil
 }
 
@@ -349,7 +449,7 @@ func (h *handlers) ListApprovals(ctx context.Context, req api.ListApprovalsReque
 	switch s := deref(req.Params.Status); s {
 	case "":
 	case "open":
-		f.Statuses = []string{store.ApprovalPending, store.ApprovalApproved}
+		f.Statuses = []string{store.ApprovalPending, store.ApprovalScheduled, store.ApprovalApproved}
 	default:
 		f.Statuses = []string{string(s)}
 	}
@@ -423,6 +523,17 @@ func (h *handlers) GetApprovalSummary(ctx context.Context, _ api.GetApprovalSumm
 		return nil, err
 	}
 	out := api.ApprovalSummary{AssistantEnabled: h.assistantEnabled(ctx)}
+	scheduled, err := h.opts.Store.ListApprovals(ctx, store.ApprovalFilter{Statuses: []string{store.ApprovalScheduled}, Limit: 500})
+	if err != nil {
+		return nil, err
+	}
+	n := 0
+	for _, r := range scheduled {
+		if visibleApproval(p, r) {
+			n++
+		}
+	}
+	out.Scheduled = ptr(n)
 	for _, r := range list {
 		if !time.Now().Before(r.ExpiresAt) {
 			continue
@@ -455,7 +566,9 @@ var decideErrors = map[string]error{
 		"Für die Entscheidung brauchst du approval:decide und die Rechte jedes Schritts in dessen Umgebung"),
 }
 
-func (h *handlers) decide(ctx context.Context, id string, approve bool, comment string) (api.ApprovalRequest, error) {
+func (h *handlers) decide(ctx context.Context, id string, approve bool, comment string, positions *[]int,
+	choice *api.ApprovalScheduleChoice,
+) (api.ApprovalRequest, error) {
 	p, r, err := h.loadApproval(ctx, id)
 	if err != nil {
 		return api.ApprovalRequest{}, err
@@ -489,6 +602,15 @@ func (h *handlers) decide(ctx context.Context, id string, approve bool, comment 
 		h.audit(ctx, entry)
 		return api.ApprovalRequest{}, decideErrors[why]
 	}
+	if approve {
+		if r, err = h.chooseSchedule(ctx, r, positions, choice); err != nil {
+			return api.ApprovalRequest{}, err
+		}
+		entry.Details["mode"], entry.Details["steps"] = r.ScheduleMode, len(decodeSelection(r, len(steps)))
+		if r.ScheduledAt != nil {
+			entry.Details["scheduledAt"] = *r.ScheduledAt
+		}
+	}
 	dec := store.ApprovalDecision{RequestID: r.ID, UserID: p.User.ID, Username: p.User.Username, Decision: "approve",
 		Comment: comment, At: time.Now().UTC()}
 	if !approve {
@@ -517,24 +639,11 @@ func (h *handlers) decide(ctx context.Context, id string, approve bool, comment 
 			h.notify(ctx, first(stepEnvs(steps)), message{event: eventApprovalDecided, severity: sevInfo,
 				title: "Abgelehnt: " + r.Title, body: fmt.Sprintf("%s hat abgelehnt. %s", p.User.Username, comment),
 				link: "/approvals/" + r.ID})
+			h.closeChildren(ctx, r.ID, "Abgebrochen: Der vorherige Teil des Plans wurde abgelehnt")
 		}
 	case approvals >= r.Required:
-		ok, err := h.opts.Store.TransitionApproval(ctx, r.ID, store.ApprovalPending, store.ApprovalApproved, now, "")
-		if err != nil {
+		if err := h.finalizeApproval(ctx, r, approverNames(append(decisions, dec))); err != nil {
 			return api.ApprovalRequest{}, err
-		}
-		if ok {
-			h.audit(ctx, auditEntry{Action: "approval.approved", ResourceType: "approval", ResourceID: r.ID, ResourceName: r.Title,
-				EnvironmentID: first(stepEnvs(steps)), Outcome: outcomeSuccess, Details: map[string]any{"approvals": approvals}})
-			h.notify(ctx, first(stepEnvs(steps)), message{event: eventApprovalDecided, severity: sevInfo,
-				title: "Freigegeben: " + r.Title, body: fmt.Sprintf("Freigegeben von %s; der Plan wird ausgeführt.",
-					strings.Join(approverNames(append(decisions, dec)), ", ")), link: "/approvals/" + r.ID})
-			id := r.ID // r is reassigned below
-			h.loops.Add(1)
-			go func() {
-				defer h.loops.Done()
-				h.executePlan(id)
-			}()
 		}
 	}
 	r, err = h.opts.Store.GetApproval(ctx, r.ID)
@@ -569,7 +678,14 @@ func (h *handlers) ApproveApproval(ctx context.Context, req api.ApproveApprovalR
 	if req.Body != nil {
 		comment = deref(req.Body.Comment)
 	}
-	a, err := h.decide(ctx, req.ApprovalId, true, comment)
+	var (
+		positions *[]int
+		choice    *api.ApprovalScheduleChoice
+	)
+	if req.Body != nil {
+		positions, choice = req.Body.Steps, req.Body.Schedule
+	}
+	a, err := h.decide(ctx, req.ApprovalId, true, comment, positions, choice)
 	if err != nil {
 		return nil, err
 	}
@@ -581,7 +697,7 @@ func (h *handlers) RejectApproval(ctx context.Context, req api.RejectApprovalReq
 	if req.Body != nil {
 		comment = deref(req.Body.Comment)
 	}
-	a, err := h.decide(ctx, req.ApprovalId, false, comment)
+	a, err := h.decide(ctx, req.ApprovalId, false, comment, nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -593,19 +709,35 @@ func (h *handlers) CancelApproval(ctx context.Context, req api.CancelApprovalReq
 	if err != nil {
 		return nil, err
 	}
-	if r.RequestedByID != p.User.ID && !p.Grants.Has(auth.PermAssistantManage) {
-		return nil, errForbidden
-	}
-	ok, err := h.opts.Store.TransitionApproval(ctx, r.ID, store.ApprovalPending, store.ApprovalCancelled, time.Now().UTC(),
-		"Zurückgezogen von "+p.User.Username)
-	if err != nil {
+	h.approvalMu.Lock()
+	defer h.approvalMu.Unlock()
+	if r, err = h.opts.Store.GetApproval(ctx, r.ID); err != nil {
 		return nil, err
 	}
-	if !ok {
-		return nil, decideErrors["not_pending"]
+	switch r.Status {
+	case store.ApprovalScheduled:
+		if !canManageScheduled(ctx, p, r, decodePlan(r)) {
+			return nil, errForbidden
+		}
+		if !h.closeRequest(ctx, r, store.ApprovalCancelled, "Abgebrochen von "+p.User.Username) {
+			return nil, decideErrors["not_pending"]
+		}
+	default:
+		if r.RequestedByID != p.User.ID && !p.Grants.Has(auth.PermAssistantManage) {
+			return nil, errForbidden
+		}
+		ok, err := h.opts.Store.TransitionApproval(ctx, r.ID, store.ApprovalPending, store.ApprovalCancelled, time.Now().UTC(),
+			"Zurückgezogen von "+p.User.Username)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			return nil, decideErrors["not_pending"]
+		}
+		h.audit(ctx, auditEntry{Action: "approval.cancel", ResourceType: "approval", ResourceID: r.ID, ResourceName: r.Title,
+			Outcome: outcomeSuccess})
+		h.closeChildren(ctx, r.ID, "Abgebrochen: Der vorherige Teil des Plans wurde zurückgezogen")
 	}
-	h.audit(ctx, auditEntry{Action: "approval.cancel", ResourceType: "approval", ResourceID: r.ID, ResourceName: r.Title,
-		Outcome: outcomeSuccess})
 	r, err = h.opts.Store.GetApproval(ctx, r.ID)
 	if err != nil {
 		return nil, err
@@ -667,8 +799,11 @@ func (h *handlers) assistantRoleGrants(ctx context.Context) (*auth.Grants, error
 // executePlan runs the steps of an approved request in order, each with
 // the requester's current permissions (checked again by the handlers), and
 // stops at the first failure.
-func (h *handlers) executePlan(id string) {
+func (h *handlers) executePlan(id string, scheduled bool) {
 	ctx := withActor(h.bg, actor{Type: "system", Name: "approvals"})
+	if scheduled {
+		ctx = withActor(h.bg, actor{Type: "system", Name: "scheduler"})
+	}
 	r, err := h.opts.Store.GetApproval(ctx, id)
 	if err != nil {
 		h.log.ErrorContext(ctx, "load approved plan", "error", err, "approval", id)
@@ -696,6 +831,13 @@ func (h *handlers) executePlan(id string) {
 			EnvironmentID: first(stepEnvs(steps)), Outcome: outcomeFailure, Details: map[string]any{"error": msg, "step": i + 1}})
 		h.notify(ctx, first(stepEnvs(steps)), message{event: eventApprovalFailed, severity: sevError,
 			title: "Plan fehlgeschlagen: " + r.Title, body: msg, link: "/approvals/" + r.ID})
+		h.closeChildren(ctx, r.ID, "Abgebrochen: Der vorherige Teil des Plans ist fehlgeschlagen")
+	}
+	if held, msg := h.holdForLimit(ctx, r, steps); held {
+		if msg != "" {
+			fail(0, msg)
+		}
+		return
 	}
 	p, err := h.requesterPrincipal(ctx, r)
 	if err != nil {
@@ -704,7 +846,7 @@ func (h *handlers) executePlan(id string) {
 	}
 	pctx := context.WithValue(ctx, ctxPrincipal, p)
 	pctx = withAssistant(pctx, assistantCtx{Assistant: r.ActorKind == "assistant", Connection: r.Connection,
-		Conversation: r.ConversationID, ApprovalID: r.ID, Approvers: approverNames(decisions)})
+		Conversation: r.ConversationID, ApprovalID: r.ID, Approvers: approverNames(decisions), Scheduled: scheduled})
 	for i := range steps {
 		if r.ActorKind == "assistant" && !h.assistantEnabled(ctx) {
 			fail(i, "Abgebrochen: Der KI-Assistent wurde per Not-Aus abgeschaltet")
@@ -718,6 +860,9 @@ func (h *handlers) executePlan(id string) {
 		}
 		steps[i].Status = stepRunning
 		save()
+		if r.ActorKind == "assistant" {
+			h.chargeActions(ctx, steps[i].actions())
+		}
 		out, err := t.run(pctx, h, steps[i].Arguments)
 		if err != nil {
 			steps[i].Status, steps[i].Error = stepFailed, h.redact(ctx, toolError(err))
@@ -746,6 +891,7 @@ func (h *handlers) executePlan(id string) {
 }
 
 // expireApproval closes a pending request whose time ran out.
+// Requests split off from it are closed too.
 func (h *handlers) expireApproval(ctx context.Context, r store.ApprovalRequest) {
 	ok, err := h.opts.Store.TransitionApproval(ctx, r.ID, store.ApprovalPending, store.ApprovalExpired, time.Now().UTC(),
 		"Abgelaufen ohne ausreichende Freigabe")
@@ -755,26 +901,25 @@ func (h *handlers) expireApproval(ctx context.Context, r store.ApprovalRequest) 
 	sctx := withActor(ctx, actor{Type: "system", Name: "approvals"})
 	h.audit(sctx, auditEntry{Action: "approval.expire", ResourceType: "approval", ResourceID: r.ID, ResourceName: r.Title,
 		Outcome: outcomeSuccess})
+	h.closeChildren(sctx, r.ID, "Abgebrochen: Der vorherige Teil des Plans ist abgelaufen")
 }
 
 // cancelAssistantApprovals cancels every pending request of the assistant
 // (kill switch) and returns how many there were.
 func (h *handlers) cancelAssistantApprovals(ctx context.Context) int {
-	list, err := h.opts.Store.ListApprovals(ctx, store.ApprovalFilter{Statuses: []string{store.ApprovalPending}, ActorKind: "assistant"})
+	list, err := h.opts.Store.ListApprovals(ctx, store.ApprovalFilter{Statuses: []string{store.ApprovalPending, store.ApprovalScheduled},
+		ActorKind: "assistant"})
 	if err != nil {
 		h.log.ErrorContext(ctx, "list assistant approvals", "error", err)
 		return 0
 	}
+	h.approvalMu.Lock()
+	defer h.approvalMu.Unlock()
 	n := 0
 	for _, r := range list {
-		ok, err := h.opts.Store.TransitionApproval(ctx, r.ID, store.ApprovalPending, store.ApprovalCancelled, time.Now().UTC(),
-			"Abgebrochen durch Not-Aus des KI-Assistenten")
-		if err != nil || !ok {
-			continue
+		if h.closeRequest(ctx, r, store.ApprovalCancelled, "Abgebrochen durch Not-Aus des KI-Assistenten") {
+			n++
 		}
-		n++
-		h.audit(ctx, auditEntry{Action: "approval.cancel", ResourceType: "approval", ResourceID: r.ID, ResourceName: r.Title,
-			Outcome: outcomeSuccess, Details: map[string]any{"reason": "kill switch"}})
 	}
 	return n
 }
@@ -812,6 +957,13 @@ func (h *handlers) startApprovals() {
 			}
 			for _, r := range list {
 				h.expireApproval(ctx, r)
+			}
+			if overdue, err := h.opts.Store.ListOverdueScheduledApprovals(ctx, time.Now().UTC()); err == nil {
+				for _, r := range overdue {
+					h.approvalMu.Lock()
+					h.expireScheduled(ctx, r, "Verfallen: Der Plan konnte nicht bis zum Ende des Zeitfensters starten")
+					h.approvalMu.Unlock()
+				}
 			}
 			if h.opts.AssistantRetention > 0 && time.Since(lastCleanup) > time.Hour {
 				lastCleanup = time.Now()

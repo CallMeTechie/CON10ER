@@ -55,6 +55,8 @@ type assistantCtx struct {
 	Conversation string
 	ApprovalID   string
 	Approvers    []string
+	// Scheduled marks a plan started by the scheduler at its time.
+	Scheduled bool
 }
 
 const ctxAssistant ctxKey = 100

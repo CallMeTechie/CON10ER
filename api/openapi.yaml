@@ -3212,10 +3212,10 @@ paths:
       parameters:
         - name: status
           in: query
-          description: Only requests with this status; `open` means pending or approved (running)
+          description: Only requests with this status; `open` means pending, scheduled or approved (running)
           schema:
             type: string
-            enum: [open, pending, approved, rejected, expired, executed, failed, cancelled]
+            enum: [open, pending, scheduled, approved, rejected, expired, executed, failed, cancelled]
         - name: mine
           in: query
           description: Only the caller's own requests
@@ -3291,8 +3291,12 @@ paths:
       description: |
         Needs `approval:decide` and the permissions of every step for the step's environment.
         Errors: `own_request`, `already_decided`, `not_pending`, `expired`, `session_required`,
-        `forbidden`. With enough approvals (1, or 2 distinct people for four-eyes) the plan is
-        executed right away.
+        `forbidden`, `invalid_selection`, `invalid_schedule`, `selection_differs`. The first approver
+        may approve only some steps (`steps`; a step needs every earlier step, automatically inserted
+        steps go with the step they belong to) and choose when the plan runs (`schedule`): the rest
+        stays open as a new request. With enough approvals (1, or 2 distinct people for four-eyes
+        or for "immediately" outside a maintenance window when the rules ask for it) the plan runs
+        right away or is `scheduled`.
       parameters:
         - $ref: "#/components/parameters/ApprovalId"
       requestBody:
@@ -3330,7 +3334,10 @@ paths:
     post:
       operationId: cancelApproval
       tags: [approvals]
-      summary: Withdraw an own pending request (or any, with `assistant:manage`)
+      summary: Withdraw an own pending request or cancel a scheduled plan
+      description: |
+        Pending: the requester or `assistant:manage`. Scheduled: additionally everyone who could
+        decide the request.
       parameters:
         - $ref: "#/components/parameters/ApprovalId"
       responses:
@@ -3864,6 +3871,138 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/StackGitUpdate"
+  /approvals/{approvalId}/reschedule:
+    post:
+      operationId: rescheduleApproval
+      tags: [approvals]
+      summary: Move a scheduled plan to another time (same rules as the choice when approving)
+      description: |
+        Allowed for the requester, `assistant:manage` and everyone who could decide the request.
+        `immediate` may need a second approval by the rules and is refused then.
+      parameters:
+        - $ref: "#/components/parameters/ApprovalId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalScheduleChoice"
+      responses:
+        "200":
+          description: Moved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalRequest"
+  /assistant/rules:
+    get:
+      operationId: getAssistantRules
+      tags: [assistant]
+      summary: Execution rules of the assistant (needs `assistant:manage`)
+      responses:
+        "200":
+          description: Rules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantRules"
+    put:
+      operationId: updateAssistantRules
+      tags: [assistant]
+      summary: Change the execution rules (needs `assistant:manage`; the backup target also `backup:read`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantRulesUpdate"
+      responses:
+        "200":
+          description: Rules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantRules"
+  /assistant/usage:
+    get:
+      operationId: getAssistantUsage
+      tags: [assistant]
+      summary: Actions of the assistant today against the daily limit, and which safety nets are on
+      responses:
+        "200":
+          description: Usage
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantUsage"
+  /assistant/windows:
+    get:
+      operationId: listMaintenanceWindows
+      tags: [assistant]
+      summary: Maintenance windows with their next occurrence
+      responses:
+        "200":
+          description: Windows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MaintenanceWindow"
+    post:
+      operationId: createMaintenanceWindow
+      tags: [assistant]
+      summary: Add a maintenance window (needs `assistant:manage`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MaintenanceWindowRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaintenanceWindow"
+  /assistant/windows/{windowId}:
+    put:
+      operationId: updateMaintenanceWindow
+      tags: [assistant]
+      summary: Change a maintenance window (needs `assistant:manage`)
+      parameters:
+        - name: windowId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MaintenanceWindowRequest"
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaintenanceWindow"
+    delete:
+      operationId: deleteMaintenanceWindow
+      tags: [assistant]
+      summary: Remove a maintenance window (needs `assistant:manage`; scheduled plans keep their time)
+      parameters:
+        - name: windowId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Removed
 components:
   securitySchemes:
     sessionCookie:
@@ -6813,8 +6952,8 @@ components:
             type: string
     ApprovalStatus:
       type: string
-      enum: [pending, approved, rejected, expired, executed, failed, cancelled]
-      description: "`approved`: enough approvals, the plan is being executed"
+      enum: [pending, scheduled, approved, rejected, expired, executed, failed, cancelled]
+      description: "`scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed"
     ApprovalLevel:
       type: string
       enum: [change, critical]
@@ -6885,6 +7024,19 @@ components:
           type: string
           enum: [low, medium, high]
           description: "Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive)"
+        number:
+          type: integer
+          description: Position of the step in the plan as it was proposed (1-based; stays when steps are split off)
+        auto:
+          type: string
+          enum: [backup, verify]
+          description: Inserted by the execution rules (backup before changes, health check with rollback); cannot be deselected on its own
+        boundTo:
+          type: integer
+          description: For automatic steps, the position (1-based, in this request) of the step they belong to
+        actions:
+          type: integer
+          description: Actions the step counts against the daily limit
     ApprovalDecision:
       type: object
       required: [username, decision, at]
@@ -6905,6 +7057,13 @@ components:
         comment:
           type: string
           maxLength: 2000
+        steps:
+          type: array
+          description: Approve only these steps (1-based positions in this request); omitted means all
+          items:
+            type: integer
+        schedule:
+          $ref: "#/components/schemas/ApprovalScheduleChoice"
     ApprovalRequest:
       type: object
       required: [id, title, reason, status, level, requiredApprovals, approvalCount, requestedBy, actorKind, connection,
@@ -6965,6 +7124,38 @@ components:
           description: "Why not: own_request, already_decided, session_required, service_account, forbidden, not_pending"
         canCancel:
           type: boolean
+        actions:
+          type: integer
+          description: Actions the plan counts against the daily limit of the assistant
+        scheduleMode:
+          type: string
+          enum: [immediate, window, at]
+        scheduledAt:
+          type: string
+          format: date-time
+        runUntil:
+          type: string
+          format: date-time
+          description: Latest start; a scheduled plan that has not started by then expires
+        windowId:
+          type: string
+        windowName:
+          type: string
+        selectedSteps:
+          type: array
+          description: Steps (1-based) chosen by the first approver while further approvals are missing
+          items:
+            type: integer
+        parentId:
+          type: string
+          description: The request these steps were left open from (partial approval)
+        jobId:
+          type: string
+          description: Job that runs the scheduled plan
+        canReschedule:
+          type: boolean
+        scheduleOptions:
+          $ref: "#/components/schemas/ApprovalScheduleOptions"
     ApprovalSummary:
       type: object
       required: [pendingForMe, myPending, assistantEnabled]
@@ -6977,6 +7168,9 @@ components:
           description: The caller's own pending requests
         assistantEnabled:
           type: boolean
+        scheduled:
+          type: integer
+          description: Scheduled plans the caller can see
     AssistantTool:
       type: object
       required: [name, title, description, category, permission, inputSchema, available]
@@ -7536,5 +7730,235 @@ components:
         autoDeploy:
           type: boolean
         checkedAt:
+          type: string
+          format: date-time
+    ApprovalScheduleChoice:
+      type: object
+      required: [mode]
+      properties:
+        mode:
+          type: string
+          enum: [immediate, window, at]
+          description: "immediate: right after the last approval; window: at the next start of a maintenance window; at: at a chosen time"
+        windowId:
+          type: string
+          description: With mode window
+        at:
+          type: string
+          format: date-time
+          description: With mode at
+    ScheduleOption:
+      type: object
+      required: [windowId, windowName, start, end]
+      properties:
+        windowId:
+          type: string
+        windowName:
+          type: string
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+    ApprovalScheduleOptions:
+      type: object
+      required: [timezone, windows, inWindow, immediateAllowed, immediateNeedsSecond, onlyInWindows, windowsApply]
+      properties:
+        timezone:
+          type: string
+        windows:
+          type: array
+          description: Next occurrence of every enabled window that covers all environments of the plan, soonest first
+          items:
+            $ref: "#/components/schemas/ScheduleOption"
+        current:
+          $ref: "#/components/schemas/ScheduleOption"
+        inWindow:
+          type: boolean
+          description: Now lies inside such a window
+        windowsApply:
+          type: boolean
+          description: At least one window covers the environments of the plan
+        onlyInWindows:
+          type: boolean
+        immediateAllowed:
+          type: boolean
+          description: "Whether \"immediately\" may be chosen now"
+        immediateNeedsSecond:
+          type: boolean
+          description: "\"Immediately\" outside a window needs a second approval"
+    AssistantRules:
+      type: object
+      required: [timezone, dailyLimit, onLimit, backupBeforeChange, backupRetentionDays, rollbackOnFailure, onlyInWindows,
+        immediateSecondApproval]
+      properties:
+        timezone:
+          type: string
+          description: IANA time zone of the maintenance windows (default the server's)
+        dailyLimit:
+          type: integer
+          description: Most actions the assistant may execute per day (server time zone)
+        onLimit:
+          type: string
+          enum: [pause_notify, fail_notify]
+          description: "When an approved plan would exceed the limit: hold it until the next day or fail it; both notify. New change plans are refused either way."
+        backupBeforeChange:
+          type: boolean
+        backupRepositoryId:
+          type: string
+        backupRepositoryName:
+          type: string
+        backupRetentionDays:
+          type: integer
+        rollbackOnFailure:
+          type: boolean
+          description: A failed health check after a deploy of the assistant rolls the stack back to the previous revision
+        onlyInWindows:
+          type: boolean
+          description: Changing steps run only in maintenance windows (for environments with a matching window)
+        immediateSecondApproval:
+          type: boolean
+          description: "\"Immediately\" outside the windows is allowed with a second approval"
+    AssistantRulesUpdate:
+      type: object
+      properties:
+        timezone:
+          type: string
+        dailyLimit:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        onLimit:
+          type: string
+          enum: [pause_notify, fail_notify]
+        backupBeforeChange:
+          type: boolean
+        backupRepositoryId:
+          type: string
+        backupRetentionDays:
+          type: integer
+          minimum: 1
+          maximum: 3650
+        rollbackOnFailure:
+          type: boolean
+        onlyInWindows:
+          type: boolean
+        immediateSecondApproval:
+          type: boolean
+    AssistantUsage:
+      type: object
+      required: [used, limit, day, resetsAt, timezone, backupBeforeChange, rollbackOnFailure, onlyInWindows,
+        immediateSecondApproval]
+      properties:
+        used:
+          type: integer
+        limit:
+          type: integer
+        day:
+          type: string
+          description: Calendar day of the counter (YYYY-MM-DD, server time zone)
+        resetsAt:
+          type: string
+          format: date-time
+        timezone:
+          type: string
+          description: Time zone of the maintenance windows
+        backupBeforeChange:
+          type: boolean
+        backupRepositoryName:
+          type: string
+        backupRetentionDays:
+          type: integer
+        rollbackOnFailure:
+          type: boolean
+        onlyInWindows:
+          type: boolean
+        immediateSecondApproval:
+          type: boolean
+    WindowEnvironment:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    MaintenanceWindowRequest:
+      type: object
+      required: [name, start, end, weekdays]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        start:
+          type: string
+          description: HH:MM
+          example: "23:00"
+        end:
+          type: string
+          description: HH:MM; at or before the start means the next day
+          example: "01:00"
+        weekdays:
+          type: array
+          description: Days the window starts on
+          items:
+            type: string
+            enum: [mon, tue, wed, thu, fri, sat, sun]
+        weekOfMonth:
+          type: integer
+          minimum: 0
+          maximum: 5
+          description: 0 every week, 1–4 the nth such weekday of the month, 5 the last
+        labels:
+          type: array
+          description: Environment labels (key=value) the window applies to; empty means all environments
+          items:
+            type: string
+        enabled:
+          type: boolean
+    MaintenanceWindow:
+      type: object
+      required: [id, name, start, end, weekdays, weekOfMonth, labels, enabled, active, environments, createdBy, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        start:
+          type: string
+        end:
+          type: string
+        weekdays:
+          type: array
+          items:
+            type: string
+            enum: [mon, tue, wed, thu, fri, sat, sun]
+        weekOfMonth:
+          type: integer
+        labels:
+          type: array
+          items:
+            type: string
+        enabled:
+          type: boolean
+        active:
+          type: boolean
+          description: Now lies inside the window
+        nextStart:
+          type: string
+          format: date-time
+        nextEnd:
+          type: string
+          format: date-time
+        environments:
+          type: array
+          description: Environments the window applies to
+          items:
+            $ref: "#/components/schemas/WindowEnvironment"
+        createdBy:
+          type: string
+        updatedAt:
           type: string
           format: date-time
