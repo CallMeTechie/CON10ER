@@ -74,6 +74,9 @@ func (h *handlers) audit(ctx context.Context, e auditEntry) {
 		if a.ApprovalID != "" {
 			e.Details["approvalId"] = a.ApprovalID
 			e.Details["approvedBy"] = a.Approvers
+			if a.Scheduled {
+				e.Details["startedBy"] = "system/scheduler"
+			}
 		}
 	}
 	if len(e.Details) > 0 {

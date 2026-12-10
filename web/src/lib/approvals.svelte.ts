@@ -1,7 +1,7 @@
 import { api, call } from '#lib/api/client.ts';
 import type { components } from './api/schema';
 import type { Tone } from '#lib/containers.ts';
-import { m } from '#lib/i18n.ts';
+import { getLocale, m } from '#lib/i18n.ts';
 
 type Schemas = components['schemas'];
 
@@ -13,6 +13,20 @@ export type AssistantStatus = Schemas['AssistantStatus'];
 export type AssistantSettings = Schemas['AssistantSettings'];
 export type AssistantTool = Schemas['AssistantTool'];
 export type Conversation = Schemas['Conversation'];
+export type AssistantRules = Schemas['AssistantRules'];
+export type AssistantUsage = Schemas['AssistantUsage'];
+export type MaintenanceWindow = Schemas['MaintenanceWindow'];
+export type MaintenanceWindowRequest = Schemas['MaintenanceWindowRequest'];
+export type ScheduleChoice = Schemas['ApprovalScheduleChoice'];
+export type ScheduleOption = Schemas['ScheduleOption'];
+export type Weekday = MaintenanceWindow['weekdays'][number];
+export type ScheduleOptions = Schemas['ApprovalScheduleOptions'];
+
+export interface DecideOptions {
+	/** 1-based positions of the approved steps; undefined: all. */
+	steps?: number[];
+	schedule?: ScheduleChoice;
+}
 export type ConversationDetail = Schemas['ConversationDetail'];
 export type ChatMessage = Schemas['ChatMessage'];
 export type ChatBlock = Schemas['ChatBlock'];
@@ -22,6 +36,7 @@ export const approvalHref = (id: string) => `/approvals/${encodeURIComponent(id)
 export function approvalStatusLabel(s: ApprovalStatus): string {
 	return {
 		pending: m.approval_status_pending,
+		scheduled: m.asst2_status_scheduled,
 		approved: m.approval_status_approved,
 		rejected: m.approval_status_rejected,
 		expired: m.approval_status_expired,
@@ -36,6 +51,7 @@ export function approvalStatusTone(s: ApprovalStatus): Tone {
 		case 'pending':
 			return 'warn';
 		case 'approved':
+		case 'scheduled':
 			return 'info';
 		case 'executed':
 			return 'ok';
@@ -131,3 +147,153 @@ class ApprovalSummaryStore {
 }
 
 export const approvalSummary = new ApprovalSummaryStore();
+
+export const weekdays: Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+
+export function weekdayShort(d: Weekday): string {
+	return {
+		mon: m.asst2_day_mon,
+		tue: m.asst2_day_tue,
+		wed: m.asst2_day_wed,
+		thu: m.asst2_day_thu,
+		fri: m.asst2_day_fri,
+		sat: m.asst2_day_sat,
+		sun: m.asst2_day_sun
+	}[d]();
+}
+
+function weekdayLong(d: Weekday): string {
+	return {
+		mon: m.asst2_dayl_mon,
+		tue: m.asst2_dayl_tue,
+		wed: m.asst2_dayl_wed,
+		thu: m.asst2_dayl_thu,
+		fri: m.asst2_dayl_fri,
+		sat: m.asst2_dayl_sat,
+		sun: m.asst2_dayl_sun
+	}[d]();
+}
+
+/** "täglich", "Mo–Fr", "Sa", "Mo, Mi" or "2. Dienstag im Monat". */
+export function windowDays(w: Pick<MaintenanceWindow, 'weekdays' | 'weekOfMonth'>): string {
+	const idx = w.weekdays.map((d) => weekdays.indexOf(d)).sort((a, b) => a - b);
+	if (w.weekOfMonth > 0 && idx.length) {
+		const days = idx.map((i) => weekdayLong(weekdays[i] ?? 'mon')).join(', ');
+		return w.weekOfMonth === 5
+			? m.asst2_days_last({ days })
+			: m.asst2_days_nth({ n: w.weekOfMonth, days });
+	}
+	if (idx.length === 7) return m.asst2_days_daily();
+	const contiguous = idx.length > 2 && idx.every((v, i) => i === 0 || v === (idx[i - 1] ?? 0) + 1);
+	if (contiguous) {
+		return `${weekdayShort(weekdays[idx[0] ?? 0] ?? 'mon')}–${weekdayShort(weekdays[idx.at(-1) ?? 0] ?? 'mon')}`;
+	}
+	return idx.map((i) => weekdayShort(weekdays[i] ?? 'mon')).join(', ');
+}
+
+/** "täglich 23:00–01:00". */
+export function windowText(w: MaintenanceWindow): string {
+	return `${windowDays(w)} ${w.start}–${w.end}`;
+}
+
+const locale = () => (getLocale() === 'en' ? 'en-GB' : 'de-DE');
+
+/** Calendar day of t in time zone tz (browser zone if undefined) as days since 1970. */
+function dayNumber(t: Date, tz?: string): number {
+	const [y, mo, d] = new Intl.DateTimeFormat('en-CA', {
+		timeZone: tz,
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit'
+	})
+		.format(t)
+		.split('-')
+		.map(Number);
+	return Date.UTC(y ?? 1970, (mo ?? 1) - 1, d ?? 1) / 86400000;
+}
+
+/** HH:MM of a time in tz (browser zone if undefined). */
+export function clockTime(iso: string, tz?: string): string {
+	return new Date(iso).toLocaleTimeString(locale(), {
+		hour: '2-digit',
+		minute: '2-digit',
+		timeZone: tz
+	});
+}
+
+function shortDate(d: Date, tz: string | undefined, year: boolean): string {
+	return d
+		.toLocaleDateString(locale(), {
+			weekday: 'short',
+			day: '2-digit',
+			month: '2-digit',
+			timeZone: tz,
+			...(year ? { year: 'numeric' } : {})
+		})
+		.replace(/^(\p{L}+)\.?,?/u, '$1');
+}
+
+/** "Heute 23:00", "Morgen 06:00" or "Sa 12.12., 06:00". */
+export function whenText(iso: string, now: number, tz?: string): string {
+	const d = new Date(iso);
+	const days = dayNumber(d, tz) - dayNumber(new Date(now), tz);
+	const time = clockTime(iso, tz);
+	if (days === 0) return m.asst2_when_today({ time });
+	if (days === 1) return m.asst2_when_tomorrow({ time });
+	return m.asst2_when_date({ date: shortDate(d, tz, false), time });
+}
+
+/** "heute um 23:00", "morgen um 06:00" or "am Sa 12.12. um 06:00". */
+export function atText(iso: string, now: number, tz?: string): string {
+	const d = new Date(iso);
+	const days = dayNumber(d, tz) - dayNumber(new Date(now), tz);
+	const time = clockTime(iso, tz);
+	if (days === 0) return m.asst2_at_today({ time });
+	if (days === 1) return m.asst2_at_tomorrow({ time });
+	return m.asst2_at_date({ date: shortDate(d, tz, false), time });
+}
+
+/** "heute 23:00", "Sa 12.12." or "Di 12.01.2027" for the next start of a window. */
+export function nextText(iso: string, now: number, tz?: string): string {
+	const d = new Date(iso);
+	if (dayNumber(d, tz) === dayNumber(new Date(now), tz)) {
+		return m.asst2_next_today({ time: clockTime(iso, tz) });
+	}
+	const sameYear =
+		new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: tz }).format(d) ===
+		new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: tz }).format(new Date(now));
+	return shortDate(d, tz, !sameYear);
+}
+
+/** "in 1 h 56 min" until iso. */
+export function untilText(iso: string, now: number): string {
+	const mins = Math.max(0, Math.round((new Date(iso).getTime() - now) / 60000));
+	const h = Math.floor(mins / 60);
+	const mm = mins % 60;
+	if (h >= 48) return m.asst2_in_days({ days: Math.round(h / 24) });
+	return h > 0 ? m.asst2_in_hours({ h, m: mm }) : m.asst2_in_minutes({ m: mm });
+}
+
+/** "Schritt 1", "Schritte 1 und 2", "Schritte 1, 2 und 3". */
+export function stepsText(nums: number[]): string {
+	if (nums.length === 1) return m.asst2_step_one({ n: nums[0] ?? 0 });
+	return m.asst2_steps_many({
+		list: nums.slice(0, -1).join(', '),
+		last: nums.at(-1) ?? 0
+	});
+}
+
+/** Shared state of the assistant's daily counter for header and side panel. */
+class UsageStore {
+	usage = $state<AssistantUsage | undefined>();
+
+	async refresh(): Promise<void> {
+		try {
+			this.usage = await call(api.GET('/assistant/usage'));
+		} catch {
+			// Optional; shown where it loads.
+		}
+	}
+}
+
+export const assistantUsage = new UsageStore();

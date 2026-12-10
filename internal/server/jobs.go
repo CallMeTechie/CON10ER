@@ -100,6 +100,7 @@ func (h *handlers) registerBuiltinJobKinds() {
 	h.registerStackUpdateJob()
 	h.registerExecJob()
 	h.registerBackupJobKinds()
+	h.registerAssistantJobKinds()
 }
 
 // cleanupLoop applies the retention of jobs and scans once a day.

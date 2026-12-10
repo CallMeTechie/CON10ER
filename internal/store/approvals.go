@@ -11,7 +11,8 @@ import (
 // Approval request states.
 const (
 	ApprovalPending   = "pending"
-	ApprovalApproved  = "approved" // approved, execution running
+	ApprovalApproved  = "approved"  // approved, execution running
+	ApprovalScheduled = "scheduled" // approved, waiting for its time
 	ApprovalRejected  = "rejected"
 	ApprovalExpired   = "expired"
 	ApprovalExecuted  = "executed"
@@ -41,6 +42,17 @@ type ApprovalRequest struct {
 	DecidedAt      *time.Time
 	ExecutedAt     *time.Time
 	Error          string
+	// ScheduleMode is immediate, window or at; empty until the first
+	// approval chose it.
+	ScheduleMode string
+	ScheduledAt  *time.Time
+	RunUntil     *time.Time
+	WindowID     string
+	// Selection is the JSON list of approved step indices while further
+	// approvals are missing ('' = no partial selection yet).
+	Selection string
+	ParentID  string
+	JobID     string
 }
 
 // ApprovalDecision is one person's approval or rejection.
@@ -54,17 +66,19 @@ type ApprovalDecision struct {
 }
 
 const approvalColumns = `id, requested_by_id, requested_by, actor_kind, connection, token_id, conversation_id, title, reason,
-	plan, environments, level, required, status, created_at, expires_at, decided_at, executed_at, error`
+	plan, environments, level, required, status, created_at, expires_at, decided_at, executed_at, error,
+	schedule_mode, scheduled_at, run_until, window_id, selection, parent_id, job_id`
 
 func scanApproval(row interface{ Scan(...any) error }) (ApprovalRequest, error) {
 	var (
 		a                 ApprovalRequest
 		created, expires  int64
 		decided, executed sql.NullInt64
+		scheduled, until  sql.NullInt64
 	)
 	err := row.Scan(&a.ID, &a.RequestedByID, &a.RequestedBy, &a.ActorKind, &a.Connection, &a.TokenID, &a.ConversationID,
 		&a.Title, &a.Reason, &a.Plan, &a.Environments, &a.Level, &a.Required, &a.Status, &created, &expires, &decided,
-		&executed, &a.Error)
+		&executed, &a.Error, &a.ScheduleMode, &scheduled, &until, &a.WindowID, &a.Selection, &a.ParentID, &a.JobID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return a, ErrNotFound
 	}
@@ -73,16 +87,18 @@ func scanApproval(row interface{ Scan(...any) error }) (ApprovalRequest, error) 
 	}
 	a.CreatedAt, a.ExpiresAt = fromMicros(created), fromMicros(expires)
 	a.DecidedAt, a.ExecutedAt = fromNullMicros(decided), fromNullMicros(executed)
+	a.ScheduledAt, a.RunUntil = fromNullMicros(scheduled), fromNullMicros(until)
 	return a, nil
 }
 
 // CreateApproval stores a new request.
 func (d *DB) CreateApproval(ctx context.Context, a ApprovalRequest) error {
 	_, err := d.ExecContext(ctx, d.q(`INSERT INTO approval_requests (`+approvalColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 		a.ID, a.RequestedByID, a.RequestedBy, a.ActorKind, a.Connection, a.TokenID, a.ConversationID, a.Title, a.Reason,
 		a.Plan, a.Environments, a.Level, a.Required, a.Status, micros(a.CreatedAt), micros(a.ExpiresAt),
-		nullMicros(a.DecidedAt), nullMicros(a.ExecutedAt), a.Error)
+		nullMicros(a.DecidedAt), nullMicros(a.ExecutedAt), a.Error, a.ScheduleMode, nullMicros(a.ScheduledAt),
+		nullMicros(a.RunUntil), a.WindowID, a.Selection, a.ParentID, a.JobID)
 	return err
 }
 
@@ -96,6 +112,7 @@ type ApprovalFilter struct {
 	Statuses      []string
 	RequestedByID string
 	ActorKind     string
+	ParentID      string
 	Limit         int
 }
 
@@ -118,6 +135,10 @@ func (d *DB) ListApprovals(ctx context.Context, f ApprovalFilter) ([]ApprovalReq
 	if f.ActorKind != "" {
 		where = append(where, "actor_kind = ?")
 		args = append(args, f.ActorKind)
+	}
+	if f.ParentID != "" {
+		where = append(where, "parent_id = ?")
+		args = append(args, f.ParentID)
 	}
 	q := `SELECT ` + approvalColumns + ` FROM approval_requests`
 	if len(where) > 0 {
@@ -149,8 +170,19 @@ func (d *DB) ListApprovals(ctx context.Context, f ApprovalFilter) ([]ApprovalReq
 // concurrent decisions cannot both win.
 func (d *DB) TransitionApproval(ctx context.Context, id, from, to string, at time.Time, errMsg string) (bool, error) {
 	col := "decided_at"
-	if to == ApprovalExecuted || to == ApprovalFailed {
+	switch {
+	case to == ApprovalExecuted || to == ApprovalFailed:
 		col = "executed_at"
+	case from == ApprovalScheduled:
+		// Keep the time of the decision when a scheduled plan starts, is
+		// moved back, cancelled or expires.
+		res, err := d.ExecContext(ctx, d.q(`UPDATE approval_requests SET status = ?, error = ? WHERE id = ? AND status = ?`),
+			to, errMsg, id, from)
+		if err != nil {
+			return false, err
+		}
+		n, err := res.RowsAffected()
+		return n == 1, err
 	}
 	res, err := d.ExecContext(ctx, d.q(`UPDATE approval_requests SET status = ?, `+col+` = ?, error = ?
 		WHERE id = ? AND status = ?`), to, micros(at), errMsg, id, from)
@@ -159,6 +191,55 @@ func (d *DB) TransitionApproval(ctx context.Context, id, from, to string, at tim
 	}
 	n, err := res.RowsAffected()
 	return n == 1, err
+}
+
+// ApprovalSchedule is what the first approver chose: steps and time.
+type ApprovalSchedule struct {
+	Mode        string
+	ScheduledAt *time.Time
+	RunUntil    *time.Time
+	WindowID    string
+	Selection   string
+	Required    int
+	Level       string
+}
+
+// SetApprovalSchedule stores the choice of the first approver of a pending
+// request.
+func (d *DB) SetApprovalSchedule(ctx context.Context, id string, s ApprovalSchedule) error {
+	_, err := d.ExecContext(ctx, d.q(`UPDATE approval_requests SET schedule_mode = ?, scheduled_at = ?, run_until = ?, window_id = ?,
+		selection = ?, required = ?, level = ? WHERE id = ?`), s.Mode, nullMicros(s.ScheduledAt), nullMicros(s.RunUntil), s.WindowID,
+		s.Selection, s.Required, s.Level, id)
+	return err
+}
+
+// SetApprovalJob records the job that runs a scheduled request and its time.
+func (d *DB) SetApprovalJob(ctx context.Context, id, jobID string, scheduledAt, runUntil *time.Time, windowID, mode string) error {
+	_, err := d.ExecContext(ctx, d.q(`UPDATE approval_requests SET job_id = ?, scheduled_at = ?, run_until = ?, window_id = ?,
+		schedule_mode = ? WHERE id = ?`), jobID, nullMicros(scheduledAt), nullMicros(runUntil), windowID, mode, id)
+	return err
+}
+
+// SplitApproval keeps the approved steps (plan) in request id and stores
+// the rest as a new pending request, in one transaction.
+func (d *DB) SplitApproval(ctx context.Context, id, plan, environments, level string, rest *ApprovalRequest) error {
+	return d.InTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, d.q(`UPDATE approval_requests SET plan = ?, environments = ?, level = ? WHERE id = ?`),
+			plan, environments, level, id); err != nil {
+			return err
+		}
+		if rest == nil {
+			return nil
+		}
+		a := *rest
+		_, err := tx.ExecContext(ctx, d.q(`INSERT INTO approval_requests (`+approvalColumns+`)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+			a.ID, a.RequestedByID, a.RequestedBy, a.ActorKind, a.Connection, a.TokenID, a.ConversationID, a.Title, a.Reason,
+			a.Plan, a.Environments, a.Level, a.Required, a.Status, micros(a.CreatedAt), micros(a.ExpiresAt),
+			nullMicros(a.DecidedAt), nullMicros(a.ExecutedAt), a.Error, a.ScheduleMode, nullMicros(a.ScheduledAt),
+			nullMicros(a.RunUntil), a.WindowID, a.Selection, a.ParentID, a.JobID)
+		return err
+	})
 }
 
 // SetApprovalPlan stores the plan (step results) of a request.
@@ -197,6 +278,26 @@ func (d *DB) ListApprovalDecisions(ctx context.Context, requestID string) ([]App
 		}
 		dec.At = fromMicros(at)
 		out = append(out, dec)
+	}
+	return out, rows.Err()
+}
+
+// ListOverdueScheduledApprovals returns scheduled requests whose latest
+// start has passed (e.g. the server was down during the window).
+func (d *DB) ListOverdueScheduledApprovals(ctx context.Context, now time.Time) ([]ApprovalRequest, error) {
+	rows, err := d.QueryContext(ctx, d.q(`SELECT `+approvalColumns+` FROM approval_requests
+		WHERE status = ? AND run_until IS NOT NULL AND run_until <= ? ORDER BY created_at`), ApprovalScheduled, micros(now))
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []ApprovalRequest
+	for rows.Next() {
+		a, err := scanApproval(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, a)
 	}
 	return out, rows.Err()
 }

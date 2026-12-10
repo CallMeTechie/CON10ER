@@ -2554,8 +2554,12 @@ export interface paths {
 		 * Approve a pending request (session only; never the requester, never a service account)
 		 * @description Needs `approval:decide` and the permissions of every step for the step's environment.
 		 *     Errors: `own_request`, `already_decided`, `not_pending`, `expired`, `session_required`,
-		 *     `forbidden`. With enough approvals (1, or 2 distinct people for four-eyes) the plan is
-		 *     executed right away.
+		 *     `forbidden`, `invalid_selection`, `invalid_schedule`, `selection_differs`. The first approver
+		 *     may approve only some steps (`steps`; a step needs every earlier step, automatically inserted
+		 *     steps go with the step they belong to) and choose when the plan runs (`schedule`): the rest
+		 *     stays open as a new request. With enough approvals (1, or 2 distinct people for four-eyes
+		 *     or for "immediately" outside a maintenance window when the rules ask for it) the plan runs
+		 *     right away or is `scheduled`.
 		 */
 		post: operations['approveApproval'];
 		delete?: never;
@@ -2590,7 +2594,11 @@ export interface paths {
 		};
 		get?: never;
 		put?: never;
-		/** Withdraw an own pending request (or any, with `assistant:manage`) */
+		/**
+		 * Withdraw an own pending request or cancel a scheduled plan
+		 * @description Pending: the requester or `assistant:manage`. Scheduled: additionally everyone who could
+		 *     decide the request.
+		 */
 		post: operations['cancelApproval'];
 		delete?: never;
 		options?: never;
@@ -3071,6 +3079,98 @@ export interface paths {
 		put: operations['putStackLayout'];
 		post?: never;
 		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/approvals/{approvalId}/reschedule': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Move a scheduled plan to another time (same rules as the choice when approving)
+		 * @description Allowed for the requester, `assistant:manage` and everyone who could decide the request.
+		 *     `immediate` may need a second approval by the rules and is refused then.
+		 */
+		post: operations['rescheduleApproval'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/rules': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Execution rules of the assistant (needs `assistant:manage`) */
+		get: operations['getAssistantRules'];
+		/** Change the execution rules (needs `assistant:manage`; the backup target also `backup:read`) */
+		put: operations['updateAssistantRules'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/usage': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Actions of the assistant today against the daily limit, and which safety nets are on */
+		get: operations['getAssistantUsage'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/windows': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Maintenance windows with their next occurrence */
+		get: operations['listMaintenanceWindows'];
+		put?: never;
+		/** Add a maintenance window (needs `assistant:manage`) */
+		post: operations['createMaintenanceWindow'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/windows/{windowId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/** Change a maintenance window (needs `assistant:manage`) */
+		put: operations['updateMaintenanceWindow'];
+		post?: never;
+		/** Remove a maintenance window (needs `assistant:manage`; scheduled plans keep their time) */
+		delete: operations['deleteMaintenanceWindow'];
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -4662,11 +4762,18 @@ export interface components {
 			includes?: string[];
 		};
 		/**
-		 * @description `approved`: enough approvals, the plan is being executed
+		 * @description `scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed
 		 * @enum {string}
 		 */
 		ApprovalStatus:
-			'pending' | 'approved' | 'rejected' | 'expired' | 'executed' | 'failed' | 'cancelled';
+			| 'pending'
+			| 'scheduled'
+			| 'approved'
+			| 'rejected'
+			| 'expired'
+			| 'executed'
+			| 'failed'
+			| 'cancelled';
 		/** @enum {string} */
 		ApprovalLevel: 'change' | 'critical';
 		/**
@@ -4709,6 +4816,17 @@ export interface components {
 			 * @enum {string}
 			 */
 			risk?: 'low' | 'medium' | 'high';
+			/** @description Position of the step in the plan as it was proposed (1-based; stays when steps are split off) */
+			number?: number;
+			/**
+			 * @description Inserted by the execution rules (backup before changes, health check with rollback); cannot be deselected on its own
+			 * @enum {string}
+			 */
+			auto?: 'backup' | 'verify';
+			/** @description For automatic steps, the position (1-based, in this request) of the step they belong to */
+			boundTo?: number;
+			/** @description Actions the step counts against the daily limit */
+			actions?: number;
 		};
 		ApprovalDecision: {
 			username: string;
@@ -4720,6 +4838,9 @@ export interface components {
 		};
 		ApprovalDecisionRequest: {
 			comment?: string;
+			/** @description Approve only these steps (1-based positions in this request); omitted means all */
+			steps?: number[];
+			schedule?: components['schemas']['ApprovalScheduleChoice'];
 		};
 		ApprovalRequest: {
 			id: string;
@@ -4752,6 +4873,27 @@ export interface components {
 			/** @description Why not: own_request, already_decided, session_required, service_account, forbidden, not_pending */
 			cannotDecideReason?: string;
 			canCancel: boolean;
+			/** @description Actions the plan counts against the daily limit of the assistant */
+			actions?: number;
+			/** @enum {string} */
+			scheduleMode?: 'immediate' | 'window' | 'at';
+			/** Format: date-time */
+			scheduledAt?: string;
+			/**
+			 * Format: date-time
+			 * @description Latest start; a scheduled plan that has not started by then expires
+			 */
+			runUntil?: string;
+			windowId?: string;
+			windowName?: string;
+			/** @description Steps (1-based) chosen by the first approver while further approvals are missing */
+			selectedSteps?: number[];
+			/** @description The request these steps were left open from (partial approval) */
+			parentId?: string;
+			/** @description Job that runs the scheduled plan */
+			jobId?: string;
+			canReschedule?: boolean;
+			scheduleOptions?: components['schemas']['ApprovalScheduleOptions'];
 		};
 		ApprovalSummary: {
 			/** @description Pending requests the caller may decide */
@@ -4759,6 +4901,8 @@ export interface components {
 			/** @description The caller's own pending requests */
 			myPending: number;
 			assistantEnabled: boolean;
+			/** @description Scheduled plans the caller can see */
+			scheduled?: number;
 		};
 		AssistantTool: {
 			name: string;
@@ -5192,6 +5336,137 @@ export interface components {
 			positions: {
 				[key: string]: components['schemas']['StackLayoutPosition'];
 			};
+		};
+		ApprovalScheduleChoice: {
+			/**
+			 * @description immediate: right after the last approval; window: at the next start of a maintenance window; at: at a chosen time
+			 * @enum {string}
+			 */
+			mode: 'immediate' | 'window' | 'at';
+			/** @description With mode window */
+			windowId?: string;
+			/**
+			 * Format: date-time
+			 * @description With mode at
+			 */
+			at?: string;
+		};
+		ScheduleOption: {
+			windowId: string;
+			windowName: string;
+			/** Format: date-time */
+			start: string;
+			/** Format: date-time */
+			end: string;
+		};
+		ApprovalScheduleOptions: {
+			timezone: string;
+			/** @description Next occurrence of every enabled window that covers all environments of the plan, soonest first */
+			windows: components['schemas']['ScheduleOption'][];
+			current?: components['schemas']['ScheduleOption'];
+			/** @description Now lies inside such a window */
+			inWindow: boolean;
+			/** @description At least one window covers the environments of the plan */
+			windowsApply: boolean;
+			onlyInWindows: boolean;
+			/** @description Whether "immediately" may be chosen now */
+			immediateAllowed: boolean;
+			/** @description "Immediately" outside a window needs a second approval */
+			immediateNeedsSecond: boolean;
+		};
+		AssistantRules: {
+			/** @description IANA time zone of the maintenance windows (default the server's) */
+			timezone: string;
+			/** @description Most actions the assistant may execute per day (server time zone) */
+			dailyLimit: number;
+			/**
+			 * @description When an approved plan would exceed the limit: hold it until the next day or fail it; both notify. New change plans are refused either way.
+			 * @enum {string}
+			 */
+			onLimit: 'pause_notify' | 'fail_notify';
+			backupBeforeChange: boolean;
+			backupRepositoryId?: string;
+			backupRepositoryName?: string;
+			backupRetentionDays: number;
+			/** @description A failed health check after a deploy of the assistant rolls the stack back to the previous revision */
+			rollbackOnFailure: boolean;
+			/** @description Changing steps run only in maintenance windows (for environments with a matching window) */
+			onlyInWindows: boolean;
+			/** @description "Immediately" outside the windows is allowed with a second approval */
+			immediateSecondApproval: boolean;
+		};
+		AssistantRulesUpdate: {
+			timezone?: string;
+			dailyLimit?: number;
+			/** @enum {string} */
+			onLimit?: 'pause_notify' | 'fail_notify';
+			backupBeforeChange?: boolean;
+			backupRepositoryId?: string;
+			backupRetentionDays?: number;
+			rollbackOnFailure?: boolean;
+			onlyInWindows?: boolean;
+			immediateSecondApproval?: boolean;
+		};
+		AssistantUsage: {
+			used: number;
+			limit: number;
+			/** @description Calendar day of the counter (YYYY-MM-DD, server time zone) */
+			day: string;
+			/** Format: date-time */
+			resetsAt: string;
+			/** @description Time zone of the maintenance windows */
+			timezone: string;
+			backupBeforeChange: boolean;
+			backupRepositoryName?: string;
+			backupRetentionDays?: number;
+			rollbackOnFailure: boolean;
+			onlyInWindows: boolean;
+			immediateSecondApproval: boolean;
+		};
+		WindowEnvironment: {
+			id: string;
+			name: string;
+		};
+		MaintenanceWindowRequest: {
+			name: string;
+			/**
+			 * @description HH:MM
+			 * @example 23:00
+			 */
+			start: string;
+			/**
+			 * @description HH:MM; at or before the start means the next day
+			 * @example 01:00
+			 */
+			end: string;
+			/** @description Days the window starts on */
+			weekdays: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[];
+			/** @description 0 every week, 1–4 the nth such weekday of the month, 5 the last */
+			weekOfMonth?: number;
+			/** @description Environment labels (key=value) the window applies to; empty means all environments */
+			labels?: string[];
+			enabled?: boolean;
+		};
+		MaintenanceWindow: {
+			id: string;
+			name: string;
+			start: string;
+			end: string;
+			weekdays: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[];
+			weekOfMonth: number;
+			labels: string[];
+			enabled: boolean;
+			/** @description Now lies inside the window */
+			active: boolean;
+			/** Format: date-time */
+			nextStart?: string;
+			/** Format: date-time */
+			nextEnd?: string;
+			/** @description Environments the window applies to */
+			environments: components['schemas']['WindowEnvironment'][];
+			createdBy: string;
+			/** Format: date-time */
+			updatedAt: string;
 		};
 	};
 	responses: {
@@ -9437,10 +9712,11 @@ export interface operations {
 	listApprovals: {
 		parameters: {
 			query?: {
-				/** @description Only requests with this status; `open` means pending or approved (running) */
+				/** @description Only requests with this status; `open` means pending, scheduled or approved (running) */
 				status?:
 					| 'open'
 					| 'pending'
+					| 'scheduled'
 					| 'approved'
 					| 'rejected'
 					| 'expired'
@@ -10368,6 +10644,186 @@ export interface operations {
 				content: {
 					'application/json': components['schemas']['StackLayout'];
 				};
+			};
+		};
+	};
+	rescheduleApproval: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				approvalId: components['parameters']['ApprovalId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ApprovalScheduleChoice'];
+			};
+		};
+		responses: {
+			/** @description Moved */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApprovalRequest'];
+				};
+			};
+		};
+	};
+	getAssistantRules: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Rules */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantRules'];
+				};
+			};
+		};
+	};
+	updateAssistantRules: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AssistantRulesUpdate'];
+			};
+		};
+		responses: {
+			/** @description Rules */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantRules'];
+				};
+			};
+		};
+	};
+	getAssistantUsage: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Usage */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantUsage'];
+				};
+			};
+		};
+	};
+	listMaintenanceWindows: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Windows */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MaintenanceWindow'][];
+				};
+			};
+		};
+	};
+	createMaintenanceWindow: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['MaintenanceWindowRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MaintenanceWindow'];
+				};
+			};
+		};
+	};
+	updateMaintenanceWindow: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				windowId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['MaintenanceWindowRequest'];
+			};
+		};
+		responses: {
+			/** @description Changed */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MaintenanceWindow'];
+				};
+			};
+		};
+	};
+	deleteMaintenanceWindow: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				windowId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};
