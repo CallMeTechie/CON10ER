@@ -160,7 +160,7 @@ func TestProviderClients(t *testing.T) {
 }
 
 func TestProviderClientNoRedirect(t *testing.T) {
-	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	other := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 		t.Errorf("redirect followed with %q", r.Header.Get("PRIVATE-TOKEN"))
 	}))
 	defer other.Close()
