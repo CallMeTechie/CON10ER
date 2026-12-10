@@ -19,6 +19,7 @@ import (
 	"github.com/callmetechie/con10er/internal/config"
 	"github.com/callmetechie/con10er/internal/jobs"
 	"github.com/callmetechie/con10er/internal/restic"
+	"github.com/callmetechie/con10er/internal/selfupdate"
 	"github.com/callmetechie/con10er/internal/store"
 	"github.com/callmetechie/con10er/internal/version"
 )
@@ -287,7 +288,15 @@ func (h *handlers) detectInstall(ctx context.Context) selfInstall {
 	defer cancel()
 	res, err := c.ContainerInspect(ictx, hostname, client.ContainerInspectOptions{})
 	if err != nil || res.Container.Config == nil || res.Container.Config.Hostname != hostname {
-		return out
+		// With the host network the hostname is the host's: find the own
+		// container ID in the mount table instead (/var/lib/docker/containers/<id>/…).
+		id := selfupdate.OwnContainerID()
+		if id == "" {
+			return out
+		}
+		if res, err = c.ContainerInspect(ictx, id, client.ContainerInspectOptions{}); err != nil || res.Container.Config == nil {
+			return out
+		}
 	}
 	out.containerID, out.name = res.Container.ID, strings.TrimPrefix(res.Container.Name, "/")
 	dataDir, _ := filepath.Abs(h.dataDir())

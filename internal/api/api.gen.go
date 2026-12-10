@@ -1681,6 +1681,174 @@ func (e SecondFactorMethod) Valid() bool {
 	}
 }
 
+// Defines values for ServerTlsEventKind.
+const (
+	ServerTlsEventKindConfigured ServerTlsEventKind = "configured"
+	ServerTlsEventKindFailed     ServerTlsEventKind = "failed"
+	ServerTlsEventKindIssued     ServerTlsEventKind = "issued"
+	ServerTlsEventKindRenewed    ServerTlsEventKind = "renewed"
+	ServerTlsEventKindUploaded   ServerTlsEventKind = "uploaded"
+)
+
+// Valid indicates whether the value is a known member of the ServerTlsEventKind enum.
+func (e ServerTlsEventKind) Valid() bool {
+	switch e {
+	case ServerTlsEventKindConfigured:
+		return true
+	case ServerTlsEventKindFailed:
+		return true
+	case ServerTlsEventKindIssued:
+		return true
+	case ServerTlsEventKindRenewed:
+		return true
+	case ServerTlsEventKindUploaded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServerTlsInputAcmeDirectory.
+const (
+	ServerTlsInputAcmeDirectoryCustom     ServerTlsInputAcmeDirectory = "custom"
+	ServerTlsInputAcmeDirectoryProduction ServerTlsInputAcmeDirectory = "production"
+	ServerTlsInputAcmeDirectoryStaging    ServerTlsInputAcmeDirectory = "staging"
+)
+
+// Valid indicates whether the value is a known member of the ServerTlsInputAcmeDirectory enum.
+func (e ServerTlsInputAcmeDirectory) Valid() bool {
+	switch e {
+	case ServerTlsInputAcmeDirectoryCustom:
+		return true
+	case ServerTlsInputAcmeDirectoryProduction:
+		return true
+	case ServerTlsInputAcmeDirectoryStaging:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServerTlsInputCertSource.
+const (
+	ServerTlsInputCertSourceFiles  ServerTlsInputCertSource = "files"
+	ServerTlsInputCertSourceUpload ServerTlsInputCertSource = "upload"
+)
+
+// Valid indicates whether the value is a known member of the ServerTlsInputCertSource enum.
+func (e ServerTlsInputCertSource) Valid() bool {
+	switch e {
+	case ServerTlsInputCertSourceFiles:
+		return true
+	case ServerTlsInputCertSourceUpload:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServerTlsInputMode.
+const (
+	ServerTlsInputModeAcme   ServerTlsInputMode = "acme"
+	ServerTlsInputModeCustom ServerTlsInputMode = "custom"
+	ServerTlsInputModeOff    ServerTlsInputMode = "off"
+)
+
+// Valid indicates whether the value is a known member of the ServerTlsInputMode enum.
+func (e ServerTlsInputMode) Valid() bool {
+	switch e {
+	case ServerTlsInputModeAcme:
+		return true
+	case ServerTlsInputModeCustom:
+		return true
+	case ServerTlsInputModeOff:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServerTlsListenerKind.
+const (
+	ServerTlsListenerKindHttp  ServerTlsListenerKind = "http"
+	ServerTlsListenerKindHttps ServerTlsListenerKind = "https"
+	ServerTlsListenerKindPlain ServerTlsListenerKind = "plain"
+)
+
+// Valid indicates whether the value is a known member of the ServerTlsListenerKind enum.
+func (e ServerTlsListenerKind) Valid() bool {
+	switch e {
+	case ServerTlsListenerKindHttp:
+		return true
+	case ServerTlsListenerKindHttps:
+		return true
+	case ServerTlsListenerKindPlain:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServerTlsSettingsAcmeDirectory.
+const (
+	ServerTlsSettingsAcmeDirectoryCustom     ServerTlsSettingsAcmeDirectory = "custom"
+	ServerTlsSettingsAcmeDirectoryProduction ServerTlsSettingsAcmeDirectory = "production"
+	ServerTlsSettingsAcmeDirectoryStaging    ServerTlsSettingsAcmeDirectory = "staging"
+)
+
+// Valid indicates whether the value is a known member of the ServerTlsSettingsAcmeDirectory enum.
+func (e ServerTlsSettingsAcmeDirectory) Valid() bool {
+	switch e {
+	case ServerTlsSettingsAcmeDirectoryCustom:
+		return true
+	case ServerTlsSettingsAcmeDirectoryProduction:
+		return true
+	case ServerTlsSettingsAcmeDirectoryStaging:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServerTlsSettingsCertSource.
+const (
+	ServerTlsSettingsCertSourceFiles  ServerTlsSettingsCertSource = "files"
+	ServerTlsSettingsCertSourceUpload ServerTlsSettingsCertSource = "upload"
+)
+
+// Valid indicates whether the value is a known member of the ServerTlsSettingsCertSource enum.
+func (e ServerTlsSettingsCertSource) Valid() bool {
+	switch e {
+	case ServerTlsSettingsCertSourceFiles:
+		return true
+	case ServerTlsSettingsCertSourceUpload:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServerTlsSettingsMode.
+const (
+	ServerTlsSettingsModeAcme   ServerTlsSettingsMode = "acme"
+	ServerTlsSettingsModeCustom ServerTlsSettingsMode = "custom"
+	ServerTlsSettingsModeOff    ServerTlsSettingsMode = "off"
+)
+
+// Valid indicates whether the value is a known member of the ServerTlsSettingsMode enum.
+func (e ServerTlsSettingsMode) Valid() bool {
+	switch e {
+	case ServerTlsSettingsModeAcme:
+		return true
+	case ServerTlsSettingsModeCustom:
+		return true
+	case ServerTlsSettingsModeOff:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StackAction.
 const (
 	StackActionDown     StackAction = "down"
@@ -1918,6 +2086,63 @@ func (e ToolCategory) Valid() bool {
 	}
 }
 
+// Defines values for UpdateAgentRuntime.
+const (
+	UpdateAgentRuntimeDocker  UpdateAgentRuntime = "docker"
+	UpdateAgentRuntimePodman  UpdateAgentRuntime = "podman"
+	UpdateAgentRuntimeSwarm   UpdateAgentRuntime = "swarm"
+	UpdateAgentRuntimeUnknown UpdateAgentRuntime = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the UpdateAgentRuntime enum.
+func (e UpdateAgentRuntime) Valid() bool {
+	switch e {
+	case UpdateAgentRuntimeDocker:
+		return true
+	case UpdateAgentRuntimePodman:
+		return true
+	case UpdateAgentRuntimeSwarm:
+		return true
+	case UpdateAgentRuntimeUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateAgentState.
+const (
+	UpdateAgentStateCurrent UpdateAgentState = "current"
+	UpdateAgentStateFailed  UpdateAgentState = "failed"
+	UpdateAgentStateOffline UpdateAgentState = "offline"
+	UpdateAgentStateQueued  UpdateAgentState = "queued"
+	UpdateAgentStateRunning UpdateAgentState = "running"
+	UpdateAgentStateUnknown UpdateAgentState = "unknown"
+	UpdateAgentStateUpdate  UpdateAgentState = "update"
+)
+
+// Valid indicates whether the value is a known member of the UpdateAgentState enum.
+func (e UpdateAgentState) Valid() bool {
+	switch e {
+	case UpdateAgentStateCurrent:
+		return true
+	case UpdateAgentStateFailed:
+		return true
+	case UpdateAgentStateOffline:
+		return true
+	case UpdateAgentStateQueued:
+		return true
+	case UpdateAgentStateRunning:
+		return true
+	case UpdateAgentStateUnknown:
+		return true
+	case UpdateAgentStateUpdate:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UpdateEnvironmentRequestScanner.
 const (
 	UpdateEnvironmentRequestScannerEmpty UpdateEnvironmentRequestScanner = ""
@@ -1933,6 +2158,135 @@ func (e UpdateEnvironmentRequestScanner) Valid() bool {
 	case UpdateEnvironmentRequestScannerGrype:
 		return true
 	case UpdateEnvironmentRequestScannerTrivy:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateHistoryEntryKind.
+const (
+	UpdateHistoryEntryKindAgent  UpdateHistoryEntryKind = "agent"
+	UpdateHistoryEntryKindServer UpdateHistoryEntryKind = "server"
+)
+
+// Valid indicates whether the value is a known member of the UpdateHistoryEntryKind enum.
+func (e UpdateHistoryEntryKind) Valid() bool {
+	switch e {
+	case UpdateHistoryEntryKindAgent:
+		return true
+	case UpdateHistoryEntryKindServer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateHistoryEntryStatus.
+const (
+	UpdateHistoryEntryStatusFailed     UpdateHistoryEntryStatus = "failed"
+	UpdateHistoryEntryStatusQueued     UpdateHistoryEntryStatus = "queued"
+	UpdateHistoryEntryStatusRolledBack UpdateHistoryEntryStatus = "rolled_back"
+	UpdateHistoryEntryStatusRunning    UpdateHistoryEntryStatus = "running"
+	UpdateHistoryEntryStatusSucceeded  UpdateHistoryEntryStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the UpdateHistoryEntryStatus enum.
+func (e UpdateHistoryEntryStatus) Valid() bool {
+	switch e {
+	case UpdateHistoryEntryStatusFailed:
+		return true
+	case UpdateHistoryEntryStatusQueued:
+		return true
+	case UpdateHistoryEntryStatusRolledBack:
+		return true
+	case UpdateHistoryEntryStatusRunning:
+		return true
+	case UpdateHistoryEntryStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateRunKind.
+const (
+	UpdateRunKindAgent  UpdateRunKind = "agent"
+	UpdateRunKindServer UpdateRunKind = "server"
+)
+
+// Valid indicates whether the value is a known member of the UpdateRunKind enum.
+func (e UpdateRunKind) Valid() bool {
+	switch e {
+	case UpdateRunKindAgent:
+		return true
+	case UpdateRunKindServer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateRunStatus.
+const (
+	UpdateRunStatusFailed     UpdateRunStatus = "failed"
+	UpdateRunStatusQueued     UpdateRunStatus = "queued"
+	UpdateRunStatusRolledBack UpdateRunStatus = "rolled_back"
+	UpdateRunStatusRunning    UpdateRunStatus = "running"
+	UpdateRunStatusSucceeded  UpdateRunStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the UpdateRunStatus enum.
+func (e UpdateRunStatus) Valid() bool {
+	switch e {
+	case UpdateRunStatusFailed:
+		return true
+	case UpdateRunStatusQueued:
+		return true
+	case UpdateRunStatusRolledBack:
+		return true
+	case UpdateRunStatusRunning:
+		return true
+	case UpdateRunStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateSettingsChannel.
+const (
+	UpdateSettingsChannelPrerelease UpdateSettingsChannel = "prerelease"
+	UpdateSettingsChannelStable     UpdateSettingsChannel = "stable"
+)
+
+// Valid indicates whether the value is a known member of the UpdateSettingsChannel enum.
+func (e UpdateSettingsChannel) Valid() bool {
+	switch e {
+	case UpdateSettingsChannelPrerelease:
+		return true
+	case UpdateSettingsChannelStable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateStatusInstallType.
+const (
+	UpdateStatusInstallTypeBinary    UpdateStatusInstallType = "binary"
+	UpdateStatusInstallTypeContainer UpdateStatusInstallType = "container"
+	UpdateStatusInstallTypeSystemd   UpdateStatusInstallType = "systemd"
+)
+
+// Valid indicates whether the value is a known member of the UpdateStatusInstallType enum.
+func (e UpdateStatusInstallType) Valid() bool {
+	switch e {
+	case UpdateStatusInstallTypeBinary:
+		return true
+	case UpdateStatusInstallTypeContainer:
+		return true
+	case UpdateStatusInstallTypeSystemd:
 		return true
 	default:
 		return false
@@ -5494,6 +5848,115 @@ type SecretValue struct {
 	Value string `json:"value"`
 }
 
+// ServerTls defines model for ServerTls.
+type ServerTls struct {
+	// Active The HTTPS listener runs
+	Active      bool                  `json:"active"`
+	Certificate *ServerTlsCertificate `json:"certificate,omitempty"`
+	Error       *string               `json:"error,omitempty"`
+	History     []ServerTlsEvent      `json:"history"`
+
+	// Issuing An ACME certificate is being requested
+	Issuing   bool                `json:"issuing"`
+	Listeners []ServerTlsListener `json:"listeners"`
+
+	// ManagedByEnv CON10ER_TLS_MODE fixes the settings; the UI shows them read-only
+	ManagedByEnv    bool              `json:"managedByEnv"`
+	RenewBeforeDays *int              `json:"renewBeforeDays,omitempty"`
+	Settings        ServerTlsSettings `json:"settings"`
+}
+
+// ServerTlsCertificate defines model for ServerTlsCertificate.
+type ServerTlsCertificate struct {
+	// ChainPem Certificate chain without key ("" when not served yet)
+	ChainPem  string    `json:"chainPem"`
+	Issuer    string    `json:"issuer"`
+	KeyType   string    `json:"keyType"`
+	NotAfter  time.Time `json:"notAfter"`
+	NotBefore time.Time `json:"notBefore"`
+	Sans      []string  `json:"sans"`
+	Serial    string    `json:"serial"`
+	Sha256    string    `json:"sha256"`
+	Subject   string    `json:"subject"`
+}
+
+// ServerTlsEvent defines model for ServerTlsEvent.
+type ServerTlsEvent struct {
+	At      time.Time          `json:"at"`
+	Kind    ServerTlsEventKind `json:"kind"`
+	Message string             `json:"message"`
+}
+
+// ServerTlsEventKind defines model for ServerTlsEvent.Kind.
+type ServerTlsEventKind string
+
+// ServerTlsInput defines model for ServerTlsInput.
+type ServerTlsInput struct {
+	AcmeDirectory    *ServerTlsInputAcmeDirectory `json:"acmeDirectory,omitempty"`
+	AcmeDirectoryUrl *string                      `json:"acmeDirectoryUrl,omitempty"`
+	AcmeDomains      *[]string                    `json:"acmeDomains,omitempty"`
+	AcmeEmail        *string                      `json:"acmeEmail,omitempty"`
+	CertFile         *string                      `json:"certFile,omitempty"`
+	CertSource       *ServerTlsInputCertSource    `json:"certSource,omitempty"`
+
+	// CertificatePem New certificate chain (PEM); with privateKeyPem. Omit to keep the uploaded one.
+	CertificatePem *string            `json:"certificatePem,omitempty"`
+	Hsts           bool               `json:"hsts"`
+	HttpPort       int                `json:"httpPort"`
+	HttpsPort      int                `json:"httpsPort"`
+	KeyFile        *string            `json:"keyFile,omitempty"`
+	Mode           ServerTlsInputMode `json:"mode"`
+	PrivateKeyPem  *string            `json:"privateKeyPem,omitempty"`
+	Redirect       bool               `json:"redirect"`
+}
+
+// ServerTlsInputAcmeDirectory defines model for ServerTlsInput.AcmeDirectory.
+type ServerTlsInputAcmeDirectory string
+
+// ServerTlsInputCertSource defines model for ServerTlsInput.CertSource.
+type ServerTlsInputCertSource string
+
+// ServerTlsInputMode defines model for ServerTlsInput.Mode.
+type ServerTlsInputMode string
+
+// ServerTlsListener defines model for ServerTlsListener.
+type ServerTlsListener struct {
+	Addr  string                `json:"addr"`
+	Error *string               `json:"error,omitempty"`
+	Kind  ServerTlsListenerKind `json:"kind"`
+}
+
+// ServerTlsListenerKind defines model for ServerTlsListener.Kind.
+type ServerTlsListenerKind string
+
+// ServerTlsSettings defines model for ServerTlsSettings.
+type ServerTlsSettings struct {
+	AcmeDirectory          ServerTlsSettingsAcmeDirectory `json:"acmeDirectory"`
+	AcmeDirectoryUrl       string                         `json:"acmeDirectoryUrl"`
+	AcmeDomains            []string                       `json:"acmeDomains"`
+	AcmeEmail              string                         `json:"acmeEmail"`
+	CertFile               string                         `json:"certFile"`
+	CertSource             ServerTlsSettingsCertSource    `json:"certSource"`
+	HasUploadedCertificate bool                           `json:"hasUploadedCertificate"`
+	Hsts                   bool                           `json:"hsts"`
+
+	// HttpPort Plain HTTP port for the redirect and the ACME challenge (0 = none)
+	HttpPort  int                   `json:"httpPort"`
+	HttpsPort int                   `json:"httpsPort"`
+	KeyFile   string                `json:"keyFile"`
+	Mode      ServerTlsSettingsMode `json:"mode"`
+	Redirect  bool                  `json:"redirect"`
+}
+
+// ServerTlsSettingsAcmeDirectory defines model for ServerTlsSettings.AcmeDirectory.
+type ServerTlsSettingsAcmeDirectory string
+
+// ServerTlsSettingsCertSource defines model for ServerTlsSettings.CertSource.
+type ServerTlsSettingsCertSource string
+
+// ServerTlsSettingsMode defines model for ServerTlsSettings.Mode.
+type ServerTlsSettingsMode string
+
 // Session defines model for Session.
 type Session struct {
 	CreatedAt  time.Time `json:"createdAt"`
@@ -5805,6 +6268,12 @@ type TerminalSession struct {
 // TerminalSessionKind container (exec in a container) or host (host terminal; containerId/containerName are empty)
 type TerminalSessionKind string
 
+// TlsPortCheck defines model for TlsPortCheck.
+type TlsPortCheck struct {
+	Message string `json:"message"`
+	Ok      bool   `json:"ok"`
+}
+
 // ToolCategory `read` runs directly; `change` and `critical` only through an approved plan
 type ToolCategory string
 
@@ -5821,6 +6290,24 @@ type TotpEnrollment struct {
 	// Uri otpauth:// provisioning URI
 	Uri string `json:"uri"`
 }
+
+// UpdateAgent defines model for UpdateAgent.
+type UpdateAgent struct {
+	EnvironmentId string             `json:"environmentId"`
+	Name          string             `json:"name"`
+	Online        bool               `json:"online"`
+	Run           *UpdateRun         `json:"run,omitempty"`
+	Runtime       UpdateAgentRuntime `json:"runtime"`
+	State         UpdateAgentState   `json:"state"`
+	Target        string             `json:"target"`
+	Version       string             `json:"version"`
+}
+
+// UpdateAgentRuntime defines model for UpdateAgent.Runtime.
+type UpdateAgentRuntime string
+
+// UpdateAgentState defines model for UpdateAgent.State.
+type UpdateAgentState string
 
 // UpdateEnvironmentRequest defines model for UpdateEnvironmentRequest.
 type UpdateEnvironmentRequest struct {
@@ -5875,12 +6362,67 @@ type UpdateGroupRequest struct {
 	Name        *string `json:"name,omitempty"`
 }
 
+// UpdateHistoryEntry defines model for UpdateHistoryEntry.
+type UpdateHistoryEntry struct {
+	Actor       string    `json:"actor"`
+	At          time.Time `json:"at"`
+	FromVersion string    `json:"fromVersion"`
+
+	// Hosts Agent updates started together
+	Hosts     int                      `json:"hosts"`
+	Kind      UpdateHistoryEntryKind   `json:"kind"`
+	Message   *string                  `json:"message,omitempty"`
+	Status    UpdateHistoryEntryStatus `json:"status"`
+	ToVersion string                   `json:"toVersion"`
+}
+
+// UpdateHistoryEntryKind defines model for UpdateHistoryEntry.Kind.
+type UpdateHistoryEntryKind string
+
+// UpdateHistoryEntryStatus defines model for UpdateHistoryEntry.Status.
+type UpdateHistoryEntryStatus string
+
+// UpdateRelease defines model for UpdateRelease.
+type UpdateRelease struct {
+	// Notes Excerpt of the CHANGELOG.md section of this version
+	Notes       []string  `json:"notes"`
+	Prerelease  bool      `json:"prerelease"`
+	PublishedAt time.Time `json:"publishedAt"`
+	Tag         string    `json:"tag"`
+	Url         string    `json:"url"`
+	Version     string    `json:"version"`
+}
+
 // UpdateRoleRequest defines model for UpdateRoleRequest.
 type UpdateRoleRequest struct {
 	Description *string   `json:"description,omitempty"`
 	Permissions *[]string `json:"permissions,omitempty"`
 	RequireMfa  *bool     `json:"requireMfa,omitempty"`
 }
+
+// UpdateRun defines model for UpdateRun.
+type UpdateRun struct {
+	Actor           string          `json:"actor"`
+	BatchId         string          `json:"batchId"`
+	EnvironmentId   string          `json:"environmentId"`
+	EnvironmentName *string         `json:"environmentName,omitempty"`
+	FinishedAt      *time.Time      `json:"finishedAt,omitempty"`
+	FromVersion     string          `json:"fromVersion"`
+	Id              string          `json:"id"`
+	Kind            UpdateRunKind   `json:"kind"`
+	Message         string          `json:"message"`
+	StartedAt       time.Time       `json:"startedAt"`
+	Status          UpdateRunStatus `json:"status"`
+	Step            int             `json:"step"`
+	Steps           int             `json:"steps"`
+	ToVersion       string          `json:"toVersion"`
+}
+
+// UpdateRunKind defines model for UpdateRun.Kind.
+type UpdateRunKind string
+
+// UpdateRunStatus defines model for UpdateRun.Status.
+type UpdateRunStatus string
 
 // UpdateScheduleRequest defines model for UpdateScheduleRequest.
 type UpdateScheduleRequest struct {
@@ -5905,6 +6447,49 @@ type UpdateServiceAccountRequest struct {
 	Role *Role `json:"role,omitempty"`
 }
 
+// UpdateSettings defines model for UpdateSettings.
+type UpdateSettings struct {
+	AutoCheck bool                  `json:"autoCheck"`
+	Channel   UpdateSettingsChannel `json:"channel"`
+	Notify    bool                  `json:"notify"`
+}
+
+// UpdateSettingsChannel defines model for UpdateSettings.Channel.
+type UpdateSettingsChannel string
+
+// UpdateStatus defines model for UpdateStatus.
+type UpdateStatus struct {
+	AgentTarget string        `json:"agentTarget"`
+	Agents      []UpdateAgent `json:"agents"`
+
+	// BackupConfigured A backup policy for the CON10ER database with "before update" exists
+	BackupConfigured   bool    `json:"backupConfigured"`
+	CanUpdate          bool    `json:"canUpdate"`
+	CannotUpdateReason *string `json:"cannotUpdateReason,omitempty"`
+
+	// CheckEnabled False when CON10ER_UPDATE_CHECK=false
+	CheckEnabled bool `json:"checkEnabled"`
+
+	// CheckHour Local hour of the automatic daily check
+	CheckHour      *int                 `json:"checkHour,omitempty"`
+	CurrentVersion string               `json:"currentVersion"`
+	History        []UpdateHistoryEntry `json:"history"`
+
+	// InstallDetail Image or binary path the update replaces
+	InstallDetail   string                  `json:"installDetail"`
+	InstallType     UpdateStatusInstallType `json:"installType"`
+	LastCheckAt     *time.Time              `json:"lastCheckAt,omitempty"`
+	LastCheckError  *string                 `json:"lastCheckError,omitempty"`
+	Latest          *UpdateRelease          `json:"latest,omitempty"`
+	Run             *UpdateRun              `json:"run,omitempty"`
+	Settings        UpdateSettings          `json:"settings"`
+	UpdateAvailable bool                    `json:"updateAvailable"`
+	Verification    *UpdateVerification     `json:"verification,omitempty"`
+}
+
+// UpdateStatusInstallType defines model for UpdateStatus.InstallType.
+type UpdateStatusInstallType string
+
 // UpdateUserRequest defines model for UpdateUserRequest.
 type UpdateUserRequest struct {
 	Disabled    *bool   `json:"disabled,omitempty"`
@@ -5920,6 +6505,22 @@ type UpdateUserRequest struct {
 	//
 	// Example: operator
 	Role *Role `json:"role,omitempty"`
+}
+
+// UpdateVerification defines model for UpdateVerification.
+type UpdateVerification struct {
+	// Artifact What was verified, e.g. the image digest or the binary name
+	Artifact  string    `json:"artifact"`
+	CheckedAt time.Time `json:"checkedAt"`
+
+	// Identity Expected signing identity (release workflow of the tag)
+	Identity string `json:"identity"`
+	Issuer   string `json:"issuer"`
+	Message  string `json:"message"`
+
+	// Skipped Test build with the signature check switched off (never in release builds)
+	Skipped  *bool `json:"skipped,omitempty"`
+	Verified bool  `json:"verified"`
 }
 
 // User defines model for User.
@@ -6505,6 +7106,27 @@ type GetStackGitWritebackParams struct {
 	Provider *GitProvider `form:"provider,omitempty" json:"provider,omitempty"`
 }
 
+// CheckServerTLSPortJSONBody defines body for CheckServerTLSPort for application/json ContentType.
+type CheckServerTLSPortJSONBody struct {
+	Domains []string `json:"domains"`
+}
+
+// UpdateAgentsJSONBody defines body for UpdateAgents for application/json ContentType.
+type UpdateAgentsJSONBody struct {
+	// All Every agent with an older version
+	All            *bool     `json:"all,omitempty"`
+	EnvironmentIds *[]string `json:"environmentIds,omitempty"`
+}
+
+// ApplyServerUpdateJSONBody defines body for ApplyServerUpdate for application/json ContentType.
+type ApplyServerUpdateJSONBody struct {
+	// Backup Back up the CON10ER database before updating
+	Backup bool `json:"backup"`
+
+	// Version Version shown to the user; must still be the newest release
+	Version string `json:"version"`
+}
+
 // ListTerminalSessionsParams defines parameters for ListTerminalSessions.
 type ListTerminalSessionsParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
@@ -6791,6 +7413,21 @@ type SetStackSecretJSONRequestBody = SetSecretRequest
 
 // ValidateStackJSONRequestBody defines body for ValidateStack for application/json ContentType.
 type ValidateStackJSONRequestBody = StackContent
+
+// UpdateServerTLSJSONRequestBody defines body for UpdateServerTLS for application/json ContentType.
+type UpdateServerTLSJSONRequestBody = ServerTlsInput
+
+// CheckServerTLSPortJSONRequestBody defines body for CheckServerTLSPort for application/json ContentType.
+type CheckServerTLSPortJSONRequestBody CheckServerTLSPortJSONBody
+
+// UpdateAgentsJSONRequestBody defines body for UpdateAgents for application/json ContentType.
+type UpdateAgentsJSONRequestBody UpdateAgentsJSONBody
+
+// ApplyServerUpdateJSONRequestBody defines body for ApplyServerUpdate for application/json ContentType.
+type ApplyServerUpdateJSONRequestBody ApplyServerUpdateJSONBody
+
+// UpdateUpdateSettingsJSONRequestBody defines body for UpdateUpdateSettings for application/json ContentType.
+type UpdateUpdateSettingsJSONRequestBody = UpdateSettings
 
 // CreateUserJSONRequestBody defines body for CreateUser for application/json ContentType.
 type CreateUserJSONRequestBody = CreateUserRequest
@@ -7532,6 +8169,33 @@ type ServerInterface interface {
 	// GetSystemInfo Server version and runtime information
 	// (GET /system/info)
 	GetSystemInfo(w http.ResponseWriter, r *http.Request)
+	// GetServerTLS HTTPS in the server, current certificate and history (needs `settings:manage`)
+	// (GET /system/tls)
+	GetServerTLS(w http.ResponseWriter, r *http.Request)
+	// UpdateServerTLS Store the TLS settings and restart the HTTPS listeners in-process (needs `settings:manage`)
+	// (PUT /system/tls)
+	UpdateServerTLS(w http.ResponseWriter, r *http.Request)
+	// CheckServerTLSPort Check from the server whether port 80 of the ACME domains reaches this server (needs `settings:manage`)
+	// (POST /system/tls/check-port)
+	CheckServerTLSPort(w http.ResponseWriter, r *http.Request)
+	// RenewServerTLS Request a new ACME certificate now (needs `settings:manage`)
+	// (POST /system/tls/renew)
+	RenewServerTLS(w http.ResponseWriter, r *http.Request)
+	// GetUpdates Server version, newest release, agents and update history (needs `system:update`)
+	// (GET /system/updates)
+	GetUpdates(w http.ResponseWriter, r *http.Request)
+	// UpdateAgents Update agents to the server's version (needs `system:update`)
+	// (POST /system/updates/agents)
+	UpdateAgents(w http.ResponseWriter, r *http.Request)
+	// ApplyServerUpdate Update the server to the newest verified release (needs `system:update`)
+	// (POST /system/updates/apply)
+	ApplyServerUpdate(w http.ResponseWriter, r *http.Request)
+	// CheckUpdates Look for a new release now and verify its signature (needs `system:update`)
+	// (POST /system/updates/check)
+	CheckUpdates(w http.ResponseWriter, r *http.Request)
+	// UpdateUpdateSettings Channel, automatic check and notification (needs `system:update`)
+	// (PUT /system/updates/settings)
+	UpdateUpdateSettings(w http.ResponseWriter, r *http.Request)
 	// ListTerminalSessions Recent interactive terminal sessions
 	// (GET /terminal-sessions)
 	ListTerminalSessions(w http.ResponseWriter, r *http.Request, params ListTerminalSessionsParams)
@@ -9022,6 +9686,60 @@ func (_ Unimplemented) GetSystemHealth(w http.ResponseWriter, r *http.Request) {
 // GetSystemInfo Server version and runtime information
 // (GET /system/info)
 func (_ Unimplemented) GetSystemInfo(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetServerTLS HTTPS in the server, current certificate and history (needs `settings:manage`)
+// (GET /system/tls)
+func (_ Unimplemented) GetServerTLS(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateServerTLS Store the TLS settings and restart the HTTPS listeners in-process (needs `settings:manage`)
+// (PUT /system/tls)
+func (_ Unimplemented) UpdateServerTLS(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckServerTLSPort Check from the server whether port 80 of the ACME domains reaches this server (needs `settings:manage`)
+// (POST /system/tls/check-port)
+func (_ Unimplemented) CheckServerTLSPort(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RenewServerTLS Request a new ACME certificate now (needs `settings:manage`)
+// (POST /system/tls/renew)
+func (_ Unimplemented) RenewServerTLS(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetUpdates Server version, newest release, agents and update history (needs `system:update`)
+// (GET /system/updates)
+func (_ Unimplemented) GetUpdates(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateAgents Update agents to the server's version (needs `system:update`)
+// (POST /system/updates/agents)
+func (_ Unimplemented) UpdateAgents(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApplyServerUpdate Update the server to the newest verified release (needs `system:update`)
+// (POST /system/updates/apply)
+func (_ Unimplemented) ApplyServerUpdate(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckUpdates Look for a new release now and verify its signature (needs `system:update`)
+// (POST /system/updates/check)
+func (_ Unimplemented) CheckUpdates(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateUpdateSettings Channel, automatic check and notification (needs `system:update`)
+// (PUT /system/updates/settings)
+func (_ Unimplemented) UpdateUpdateSettings(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -15816,6 +16534,132 @@ func (siw *ServerInterfaceWrapper) GetSystemInfo(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// GetServerTLS operation middleware
+func (siw *ServerInterfaceWrapper) GetServerTLS(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetServerTLS(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateServerTLS operation middleware
+func (siw *ServerInterfaceWrapper) UpdateServerTLS(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateServerTLS(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckServerTLSPort operation middleware
+func (siw *ServerInterfaceWrapper) CheckServerTLSPort(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckServerTLSPort(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RenewServerTLS operation middleware
+func (siw *ServerInterfaceWrapper) RenewServerTLS(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenewServerTLS(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetUpdates operation middleware
+func (siw *ServerInterfaceWrapper) GetUpdates(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetUpdates(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAgents operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAgents(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAgents(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApplyServerUpdate operation middleware
+func (siw *ServerInterfaceWrapper) ApplyServerUpdate(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApplyServerUpdate(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckUpdates operation middleware
+func (siw *ServerInterfaceWrapper) CheckUpdates(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckUpdates(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateUpdateSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateUpdateSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateUpdateSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListTerminalSessions operation middleware
 func (siw *ServerInterfaceWrapper) ListTerminalSessions(w http.ResponseWriter, r *http.Request) {
 
@@ -16940,6 +17784,33 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/handbook/feedback", wrapper.SendHandbookFeedback)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/system/tls", wrapper.GetServerTLS)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/system/tls", wrapper.UpdateServerTLS)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/system/tls/renew", wrapper.RenewServerTLS)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/system/tls/check-port", wrapper.CheckServerTLSPort)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/system/updates", wrapper.GetUpdates)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/system/updates/settings", wrapper.UpdateUpdateSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/system/updates/check", wrapper.CheckUpdates)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/system/updates/apply", wrapper.ApplyServerUpdate)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/system/updates/agents", wrapper.UpdateAgents)
 	})
 
 	return r
@@ -22218,6 +23089,200 @@ func (response GetSystemInfodefaultJSONResponse) VisitGetSystemInfoResponse(w ht
 	return err
 }
 
+type GetServerTLSRequestObject struct {
+}
+
+type GetServerTLSResponseObject interface {
+	VisitGetServerTLSResponse(w http.ResponseWriter) error
+}
+
+type GetServerTLS200JSONResponse ServerTls
+
+func (response GetServerTLS200JSONResponse) VisitGetServerTLSResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateServerTLSRequestObject struct {
+	Body *UpdateServerTLSJSONRequestBody
+}
+
+type UpdateServerTLSResponseObject interface {
+	VisitUpdateServerTLSResponse(w http.ResponseWriter) error
+}
+
+type UpdateServerTLS200JSONResponse ServerTls
+
+func (response UpdateServerTLS200JSONResponse) VisitUpdateServerTLSResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckServerTLSPortRequestObject struct {
+	Body *CheckServerTLSPortJSONRequestBody
+}
+
+type CheckServerTLSPortResponseObject interface {
+	VisitCheckServerTLSPortResponse(w http.ResponseWriter) error
+}
+
+type CheckServerTLSPort200JSONResponse TlsPortCheck
+
+func (response CheckServerTLSPort200JSONResponse) VisitCheckServerTLSPortResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenewServerTLSRequestObject struct {
+}
+
+type RenewServerTLSResponseObject interface {
+	VisitRenewServerTLSResponse(w http.ResponseWriter) error
+}
+
+type RenewServerTLS200JSONResponse ServerTls
+
+func (response RenewServerTLS200JSONResponse) VisitRenewServerTLSResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUpdatesRequestObject struct {
+}
+
+type GetUpdatesResponseObject interface {
+	VisitGetUpdatesResponse(w http.ResponseWriter) error
+}
+
+type GetUpdates200JSONResponse UpdateStatus
+
+func (response GetUpdates200JSONResponse) VisitGetUpdatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAgentsRequestObject struct {
+	Body *UpdateAgentsJSONRequestBody
+}
+
+type UpdateAgentsResponseObject interface {
+	VisitUpdateAgentsResponse(w http.ResponseWriter) error
+}
+
+type UpdateAgents202JSONResponse []UpdateRun
+
+func (response UpdateAgents202JSONResponse) VisitUpdateAgentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyServerUpdateRequestObject struct {
+	Body *ApplyServerUpdateJSONRequestBody
+}
+
+type ApplyServerUpdateResponseObject interface {
+	VisitApplyServerUpdateResponse(w http.ResponseWriter) error
+}
+
+type ApplyServerUpdate202JSONResponse UpdateRun
+
+func (response ApplyServerUpdate202JSONResponse) VisitApplyServerUpdateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckUpdatesRequestObject struct {
+}
+
+type CheckUpdatesResponseObject interface {
+	VisitCheckUpdatesResponse(w http.ResponseWriter) error
+}
+
+type CheckUpdates200JSONResponse UpdateStatus
+
+func (response CheckUpdates200JSONResponse) VisitCheckUpdatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateUpdateSettingsRequestObject struct {
+	Body *UpdateUpdateSettingsJSONRequestBody
+}
+
+type UpdateUpdateSettingsResponseObject interface {
+	VisitUpdateUpdateSettingsResponse(w http.ResponseWriter) error
+}
+
+type UpdateUpdateSettings200JSONResponse UpdateStatus
+
+func (response UpdateUpdateSettings200JSONResponse) VisitUpdateUpdateSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListTerminalSessionsRequestObject struct {
 	Params ListTerminalSessionsParams
 }
@@ -23165,6 +24230,33 @@ type StrictServerInterface interface {
 	// GetSystemInfo Server version and runtime information
 	// (GET /system/info)
 	GetSystemInfo(ctx context.Context, request GetSystemInfoRequestObject) (GetSystemInfoResponseObject, error)
+	// GetServerTLS HTTPS in the server, current certificate and history (needs `settings:manage`)
+	// (GET /system/tls)
+	GetServerTLS(ctx context.Context, request GetServerTLSRequestObject) (GetServerTLSResponseObject, error)
+	// UpdateServerTLS Store the TLS settings and restart the HTTPS listeners in-process (needs `settings:manage`)
+	// (PUT /system/tls)
+	UpdateServerTLS(ctx context.Context, request UpdateServerTLSRequestObject) (UpdateServerTLSResponseObject, error)
+	// CheckServerTLSPort Check from the server whether port 80 of the ACME domains reaches this server (needs `settings:manage`)
+	// (POST /system/tls/check-port)
+	CheckServerTLSPort(ctx context.Context, request CheckServerTLSPortRequestObject) (CheckServerTLSPortResponseObject, error)
+	// RenewServerTLS Request a new ACME certificate now (needs `settings:manage`)
+	// (POST /system/tls/renew)
+	RenewServerTLS(ctx context.Context, request RenewServerTLSRequestObject) (RenewServerTLSResponseObject, error)
+	// GetUpdates Server version, newest release, agents and update history (needs `system:update`)
+	// (GET /system/updates)
+	GetUpdates(ctx context.Context, request GetUpdatesRequestObject) (GetUpdatesResponseObject, error)
+	// UpdateAgents Update agents to the server's version (needs `system:update`)
+	// (POST /system/updates/agents)
+	UpdateAgents(ctx context.Context, request UpdateAgentsRequestObject) (UpdateAgentsResponseObject, error)
+	// ApplyServerUpdate Update the server to the newest verified release (needs `system:update`)
+	// (POST /system/updates/apply)
+	ApplyServerUpdate(ctx context.Context, request ApplyServerUpdateRequestObject) (ApplyServerUpdateResponseObject, error)
+	// CheckUpdates Look for a new release now and verify its signature (needs `system:update`)
+	// (POST /system/updates/check)
+	CheckUpdates(ctx context.Context, request CheckUpdatesRequestObject) (CheckUpdatesResponseObject, error)
+	// UpdateUpdateSettings Channel, automatic check and notification (needs `system:update`)
+	// (PUT /system/updates/settings)
+	UpdateUpdateSettings(ctx context.Context, request UpdateUpdateSettingsRequestObject) (UpdateUpdateSettingsResponseObject, error)
 	// ListTerminalSessions Recent interactive terminal sessions
 	// (GET /terminal-sessions)
 	ListTerminalSessions(ctx context.Context, request ListTerminalSessionsRequestObject) (ListTerminalSessionsResponseObject, error)
@@ -30161,6 +31253,257 @@ func (sh *strictHandler) GetSystemInfo(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetSystemInfoResponseObject); ok {
 		if err := validResponse.VisitGetSystemInfoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetServerTLS operation middleware
+func (sh *strictHandler) GetServerTLS(w http.ResponseWriter, r *http.Request) {
+	var request GetServerTLSRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetServerTLS(ctx, request.(GetServerTLSRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetServerTLS")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetServerTLSResponseObject); ok {
+		if err := validResponse.VisitGetServerTLSResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateServerTLS operation middleware
+func (sh *strictHandler) UpdateServerTLS(w http.ResponseWriter, r *http.Request) {
+	var request UpdateServerTLSRequestObject
+
+	var body UpdateServerTLSJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateServerTLS(ctx, request.(UpdateServerTLSRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateServerTLS")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateServerTLSResponseObject); ok {
+		if err := validResponse.VisitUpdateServerTLSResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckServerTLSPort operation middleware
+func (sh *strictHandler) CheckServerTLSPort(w http.ResponseWriter, r *http.Request) {
+	var request CheckServerTLSPortRequestObject
+
+	var body CheckServerTLSPortJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckServerTLSPort(ctx, request.(CheckServerTLSPortRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckServerTLSPort")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckServerTLSPortResponseObject); ok {
+		if err := validResponse.VisitCheckServerTLSPortResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RenewServerTLS operation middleware
+func (sh *strictHandler) RenewServerTLS(w http.ResponseWriter, r *http.Request) {
+	var request RenewServerTLSRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RenewServerTLS(ctx, request.(RenewServerTLSRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RenewServerTLS")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RenewServerTLSResponseObject); ok {
+		if err := validResponse.VisitRenewServerTLSResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetUpdates operation middleware
+func (sh *strictHandler) GetUpdates(w http.ResponseWriter, r *http.Request) {
+	var request GetUpdatesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetUpdates(ctx, request.(GetUpdatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetUpdates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetUpdatesResponseObject); ok {
+		if err := validResponse.VisitGetUpdatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAgents operation middleware
+func (sh *strictHandler) UpdateAgents(w http.ResponseWriter, r *http.Request) {
+	var request UpdateAgentsRequestObject
+
+	var body UpdateAgentsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAgents(ctx, request.(UpdateAgentsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAgents")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAgentsResponseObject); ok {
+		if err := validResponse.VisitUpdateAgentsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApplyServerUpdate operation middleware
+func (sh *strictHandler) ApplyServerUpdate(w http.ResponseWriter, r *http.Request) {
+	var request ApplyServerUpdateRequestObject
+
+	var body ApplyServerUpdateJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ApplyServerUpdate(ctx, request.(ApplyServerUpdateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApplyServerUpdate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApplyServerUpdateResponseObject); ok {
+		if err := validResponse.VisitApplyServerUpdateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckUpdates operation middleware
+func (sh *strictHandler) CheckUpdates(w http.ResponseWriter, r *http.Request) {
+	var request CheckUpdatesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckUpdates(ctx, request.(CheckUpdatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckUpdates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckUpdatesResponseObject); ok {
+		if err := validResponse.VisitCheckUpdatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateUpdateSettings operation middleware
+func (sh *strictHandler) UpdateUpdateSettings(w http.ResponseWriter, r *http.Request) {
+	var request UpdateUpdateSettingsRequestObject
+
+	var body UpdateUpdateSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateUpdateSettings(ctx, request.(UpdateUpdateSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateUpdateSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateUpdateSettingsResponseObject); ok {
+		if err := validResponse.VisitUpdateUpdateSettingsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

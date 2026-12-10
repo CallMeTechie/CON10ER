@@ -30,6 +30,7 @@ import (
 	"github.com/callmetechie/con10er/internal/scan"
 	"github.com/callmetechie/con10er/internal/secrets"
 	"github.com/callmetechie/con10er/internal/store"
+	"github.com/callmetechie/con10er/internal/tlsserve"
 	"github.com/callmetechie/con10er/internal/version"
 )
 
@@ -166,6 +167,12 @@ type Options struct {
 	// ApprovalTick is how often expired approval requests are closed
 	// (default 30s).
 	ApprovalTick time.Duration
+	// TLS runs the listeners and HTTPS in the server (M18); nil disables
+	// the TLS settings endpoints.
+	TLS *tlsserve.Manager
+	// Updates configures the self-update (M19).
+	Updates UpdateOptions
+
 	// HostLoadInterval is how often the CPU and memory usage of the hosts
 	// is recorded for the dashboard (default 1 minute; negative disables).
 	HostLoadInterval time.Duration
@@ -219,6 +226,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.idpClient = (&netguard.Dialer{Policy: o.IDPPolicy, Timeout: 10 * time.Second}).Client(idpTimeout)
 	h.startJobSystem()
 	h.startHostLoadSampler()
+	h.startUpdates()
 	if o.Hub != nil {
 		o.Hub.SetEventHandler(h.agentEvent)
 	}
@@ -326,6 +334,8 @@ type handlers struct {
 	tools      []toolDef
 	oidcCache  *oidc.Cache  // discovered OIDC providers by ID
 	idpClient  *http.Client // outbound client for identity providers
+
+	upd *updateState // self-update (M19)
 }
 
 var _ api.StrictServerInterface = (*handlers)(nil)

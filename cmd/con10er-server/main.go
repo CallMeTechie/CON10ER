@@ -3,6 +3,8 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"flag"
 	"fmt"
@@ -12,6 +14,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -24,8 +27,10 @@ import (
 	"github.com/callmetechie/con10er/internal/netguard"
 	"github.com/callmetechie/con10er/internal/pki"
 	"github.com/callmetechie/con10er/internal/secrets"
+	"github.com/callmetechie/con10er/internal/selfupdate"
 	"github.com/callmetechie/con10er/internal/server"
 	"github.com/callmetechie/con10er/internal/store"
+	"github.com/callmetechie/con10er/internal/tlsserve"
 	"github.com/callmetechie/con10er/internal/version"
 	"github.com/callmetechie/con10er/internal/webui"
 
@@ -33,6 +38,9 @@ import (
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == selfupdate.HelperCommand {
+		os.Exit(updateHelper(os.Args[2:]))
+	}
 	showVersion := flag.Bool("version", false, "print version and exit")
 	checkHealth := flag.Bool("healthcheck", false, "check /healthz of the running server (CON10ER_LISTEN) and exit 0 if it is healthy")
 	flag.Parse()
@@ -60,15 +68,106 @@ func main() {
 	log := logging.New(os.Stderr, cfg.LogFormat, cfg.LogLevel)
 	slog.SetDefault(log)
 
-	if err := run(cfg, log); err != nil {
+	restart := &atomic.Bool{}
+	if err := run(cfg, log, restart); err != nil {
 		log.Error("server stopped with error", "error", err)
 		os.Exit(1)
 	}
+	if restart.Load() {
+		reexec(log)
+	}
 }
 
-func run(cfg config.Server, log *slog.Logger) error {
+// reexec replaces the process with the (updated) binary, keeping PID,
+// arguments and environment; systemd and other supervisors keep tracking it.
+func reexec(log *slog.Logger) {
+	exe, err := os.Executable()
+	if err == nil {
+		if p, perr := filepath.EvalSymlinks(exe); perr == nil {
+			exe = p
+		}
+		log.Info("restarting with the updated binary", "path", exe)
+		err = syscall.Exec(exe, os.Args, os.Environ()) //nolint:gosec // our own, verified binary
+	}
+	log.Error("restart failed; please restart the service", "error", err)
+	os.Exit(1)
+}
+
+// tlsFromEnv returns the TLS settings fixed by CON10ER_TLS_MODE (nil: the
+// web interface decides).
+func tlsFromEnv(cfg config.Server) *tlsserve.Settings {
+	if cfg.TLSMode == "" {
+		return nil
+	}
+	s := tlsserve.Settings{Mode: cfg.TLSMode, HTTPSPort: cfg.TLSPort, HTTPPort: cfg.TLSHTTPPort, Redirect: cfg.TLSRedirect,
+		HSTS: cfg.TLSHSTS, CertSource: tlsserve.SourceFiles, CertFile: cfg.TLSCertFile, KeyFile: cfg.TLSKeyFile,
+		ACMEDomains: cfg.TLSACMEDomains, ACMEEmail: cfg.TLSACMEEmail}
+	switch cfg.TLSACMEDirectory {
+	case "", tlsserve.DirectoryProduction, tlsserve.DirectoryStaging:
+		s.ACMEDirectory = cfg.TLSACMEDirectory
+	default:
+		s.ACMEDirectory, s.ACMEDirectoryURL = tlsserve.DirectoryCustom, cfg.TLSACMEDirectory
+	}
+	s.Normalize()
+	return &s
+}
+
+// acmeClient trusts the system roots plus CON10ER_TLS_ACME_CA_FILE.
+func acmeClient(caFile string) (*http.Client, error) {
+	if caFile == "" {
+		return nil, nil
+	}
+	pem, err := os.ReadFile(caFile) //nolint:gosec // operator-provided path
+	if err != nil {
+		return nil, fmt.Errorf("CON10ER_TLS_ACME_CA_FILE: %w", err)
+	}
+	pool, err := x509.SystemCertPool()
+	if err != nil || pool == nil {
+		pool = x509.NewCertPool()
+	}
+	if !pool.AppendCertsFromPEM(pem) {
+		return nil, errors.New("CON10ER_TLS_ACME_CA_FILE: no PEM certificates found")
+	}
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	tr.TLSClientConfig = &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}
+	return &http.Client{Transport: tr, Timeout: 60 * time.Second}, nil
+}
+
+// updateOptions configures the self-update; the signature check can only be
+// switched off in test builds.
+func updateOptions(cfg config.Server, restart func()) (server.UpdateOptions, error) {
+	o := server.UpdateOptions{CheckDisabled: !cfg.UpdateCheck, DockerHost: cfg.DockerHost, Restart: restart}
+	if cfg.UpdateInsecureSkipVerify {
+		v, err := selfupdate.InsecureVerifier()
+		if err != nil {
+			return o, fmt.Errorf("CON10ER_UPDATE_INSECURE_SKIP_VERIFY: %w", err)
+		}
+		o.Verifier = v
+	}
+	if cfg.UpdateAPIURL != "" {
+		if !selfupdate.InsecureAllowed {
+			return o, errors.New("CON10ER_UPDATE_API_URL: only available in test builds")
+		}
+		o.GitHub = &selfupdate.GitHub{APIURL: cfg.UpdateAPIURL, RawURL: cfg.UpdateAPIURL + "/raw",
+			Client: &http.Client{Timeout: 30 * time.Second}}
+	}
+	return o, nil
+}
+
+func run(cfg config.Server, log *slog.Logger, restart *atomic.Bool) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	updates, err := updateOptions(cfg, func() { restart.Store(true); stop() })
+	if err != nil {
+		return err
+	}
+	if updates.Verifier != nil {
+		log.Warn("TEST BUILD: the signature check of updates is switched off")
+	}
+	acmeHTTP, err := acmeClient(cfg.TLSACMECAFile)
+	if err != nil {
+		return err
+	}
 
 	log.Info("starting con10er-server", "version", version.Version, "commit", version.Commit, "db", cfg.DBDriver)
 
@@ -160,86 +259,74 @@ func run(cfg config.Server, log *slog.Logger) error {
 		log.Warn("writing audit event failed", "error", err)
 	}
 
-	srv := &http.Server{
-		Addr: cfg.ListenAddr,
-		Handler: server.New(server.Options{
-			Logger:         log,
-			DB:             db,
-			DBDriver:       cfg.DBDriver,
-			WebUI:          webui.FS(),
-			StartedAt:      time.Now(),
-			Store:          db,
-			Auth:           authSvc,
-			Docker:         registry,
-			CookieSecure:   cfg.CookieSecure,
-			TrustedProxies: cfg.TrustedProxies,
+	tlsMgr := tlsserve.New(tlsserve.Options{Listen: cfg.ListenAddr, Env: tlsFromEnv(cfg), DB: db, Box: box, Log: log,
+		ACMEClient: acmeHTTP})
+	handler := server.New(server.Options{
+		Logger:         log,
+		DB:             db,
+		DBDriver:       cfg.DBDriver,
+		WebUI:          webui.FS(),
+		StartedAt:      time.Now(),
+		Store:          db,
+		Auth:           authSvc,
+		Docker:         registry,
+		CookieSecure:   cfg.CookieSecure,
+		TrustedProxies: cfg.TrustedProxies,
 
-			Hub:                  hub,
-			PublicURL:            cfg.PublicURL,
-			AgentImage:           cfg.AgentImage,
-			TerminalRecordingDir: recordingDir,
-			// Host terminals are always recorded.
-			HostShellRecordingDir: filepath.Join(cfg.DataDir, "recordings"),
-			HostShell: server.HostShellLimits{
-				MaxSessions: cfg.HostShellMaxSessions, MaxDuration: cfg.HostShellMaxDuration, IdleTimeout: cfg.HostShellIdleTimeout,
-			},
-			LocalStats: localStats,
-			Compose:    runner,
-			Secrets:    box,
-			SocketDir:  socketDir,
+		Hub:                  hub,
+		PublicURL:            cfg.PublicURL,
+		AgentImage:           cfg.AgentImage,
+		TerminalRecordingDir: recordingDir,
+		// Host terminals are always recorded.
+		HostShellRecordingDir: filepath.Join(cfg.DataDir, "recordings"),
+		HostShell: server.HostShellLimits{
+			MaxSessions: cfg.HostShellMaxSessions, MaxDuration: cfg.HostShellMaxDuration, IdleTimeout: cfg.HostShellIdleTimeout,
+		},
+		LocalStats: localStats,
+		Compose:    runner,
+		Secrets:    box,
+		SocketDir:  socketDir,
 
-			Background:      ctx,
-			GitPolling:      cfg.GitPolling,
-			GitAllowPrivate: cfg.GitAllowPrivate,
+		Background:      ctx,
+		GitPolling:      cfg.GitPolling,
+		GitAllowPrivate: cfg.GitAllowPrivate,
 
-			Files: server.FilesOptions{
-				ReadOnly: cfg.FilesReadOnly, MaxUpload: cfg.FilesMaxUpload, HelperImage: cfg.FilesHelperImage,
-				SpoolDir: spoolDir, CleanupInterval: 10 * time.Minute,
-			},
-			JobsDisabled:       !cfg.Jobs,
-			JobWorkers:         cfg.JobWorkers,
-			JobRetention:       time.Duration(cfg.JobRetentionDays) * 24 * time.Hour,
-			ScanRetention:      time.Duration(cfg.ScanRetentionDays) * 24 * time.Hour,
-			DefaultScanner:     cfg.Scanner,
-			ScanGrypeImage:     cfg.ScannerGrypeImage,
-			ScanTrivyImage:     cfg.ScannerTrivyImage,
-			NotifyPolicy:       netguard.Policy{AllowPrivate: cfg.NotifyAllowPrivate, AllowHosts: cfg.NotifyAllowHosts},
-			RegistryPolicy:     netguard.Policy{AllowPrivate: cfg.RegistryAllowPrivate, AllowHosts: cfg.RegistryAllowHosts},
-			IDPPolicy:          netguard.Policy{AllowPrivate: cfg.IDPAllowPrivate, AllowHosts: cfg.IDPAllowHosts},
-			RegistryPlainHTTP:  cfg.RegistryPlainHTTP,
-			BackupImage:        cfg.ResticImage,
-			DataDir:            cfg.DataDir,
-			DBDSN:              cfg.DBDSN,
-			PGDumpImage:        cfg.PGDumpImage,
-			BackupPolicy:       netguard.Policy{AllowPrivate: cfg.BackupAllowPrivate, AllowHosts: cfg.BackupAllowHosts},
-			AssistantPolicy:    netguard.Policy{AllowPrivate: cfg.AssistantAllowPrivate, AllowHosts: cfg.AssistantAllowHosts},
-			MCPRateLimit:       cfg.MCPRateLimit,
-			AssistantRetention: time.Duration(cfg.AssistantRetentionDays) * 24 * time.Hour,
-		}),
-		ReadHeaderTimeout: 10 * time.Second,
-		IdleTimeout:       120 * time.Second,
-		// No WriteTimeout: log streams and terminals are long-lived responses.
-	}
-
-	errc := make(chan error, 1)
-	go func() {
-		log.Info("listening", "addr", cfg.ListenAddr)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			errc <- err
-		}
-		close(errc)
-	}()
-
-	select {
-	case err := <-errc:
+		Files: server.FilesOptions{
+			ReadOnly: cfg.FilesReadOnly, MaxUpload: cfg.FilesMaxUpload, HelperImage: cfg.FilesHelperImage,
+			SpoolDir: spoolDir, CleanupInterval: 10 * time.Minute,
+		},
+		JobsDisabled:       !cfg.Jobs,
+		JobWorkers:         cfg.JobWorkers,
+		JobRetention:       time.Duration(cfg.JobRetentionDays) * 24 * time.Hour,
+		ScanRetention:      time.Duration(cfg.ScanRetentionDays) * 24 * time.Hour,
+		DefaultScanner:     cfg.Scanner,
+		ScanGrypeImage:     cfg.ScannerGrypeImage,
+		ScanTrivyImage:     cfg.ScannerTrivyImage,
+		NotifyPolicy:       netguard.Policy{AllowPrivate: cfg.NotifyAllowPrivate, AllowHosts: cfg.NotifyAllowHosts},
+		RegistryPolicy:     netguard.Policy{AllowPrivate: cfg.RegistryAllowPrivate, AllowHosts: cfg.RegistryAllowHosts},
+		IDPPolicy:          netguard.Policy{AllowPrivate: cfg.IDPAllowPrivate, AllowHosts: cfg.IDPAllowHosts},
+		RegistryPlainHTTP:  cfg.RegistryPlainHTTP,
+		BackupImage:        cfg.ResticImage,
+		DataDir:            cfg.DataDir,
+		DBDSN:              cfg.DBDSN,
+		PGDumpImage:        cfg.PGDumpImage,
+		BackupPolicy:       netguard.Policy{AllowPrivate: cfg.BackupAllowPrivate, AllowHosts: cfg.BackupAllowHosts},
+		AssistantPolicy:    netguard.Policy{AllowPrivate: cfg.AssistantAllowPrivate, AllowHosts: cfg.AssistantAllowHosts},
+		MCPRateLimit:       cfg.MCPRateLimit,
+		AssistantRetention: time.Duration(cfg.AssistantRetentionDays) * 24 * time.Hour,
+		TLS:                tlsMgr,
+		Updates:            updates,
+	})
+	tlsMgr.SetHandler(handler)
+	if err := tlsMgr.Start(ctx); err != nil {
 		return err
-	case <-ctx.Done():
 	}
 
+	<-ctx.Done()
 	log.Info("shutting down")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	return srv.Shutdown(shutdownCtx)
+	return tlsMgr.Shutdown(shutdownCtx)
 }
 
 // makeSocketDir creates the private directory for the per-agent Docker

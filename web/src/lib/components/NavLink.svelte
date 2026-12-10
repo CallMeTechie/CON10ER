@@ -11,6 +11,7 @@
 	const Icon = $derived(item.icon);
 	const count = $derived(item.count?.());
 	const alert = $derived(item.alert?.() ?? 0);
+	const dot = $derived(item.dot?.() ?? false);
 </script>
 
 {#if item.milestone}
@@ -55,6 +56,13 @@
 			>
 				{item.kbd}
 			</kbd>
+		{/if}
+		{#if dot}
+			<span
+				class="size-2 shrink-0 rounded-full bg-status-warning"
+				role="img"
+				aria-label={item.dotLabel?.()}
+			></span>
 		{/if}
 	</a>
 {/if}
