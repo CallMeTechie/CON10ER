@@ -2321,6 +2321,9 @@ type AssistantRules struct {
 	// RollbackOnFailure A failed health check after a deploy of the assistant rolls the stack back to the previous revision
 	RollbackOnFailure bool `json:"rollbackOnFailure"`
 
+	// SelfApproveChat A person may approve plans their own built-in chat proposed (MCP and API plans still need another account)
+	SelfApproveChat bool `json:"selfApproveChat"`
+
 	// Timezone IANA time zone of the maintenance windows (default the server's)
 	Timezone string `json:"timezone"`
 }
@@ -2338,6 +2341,7 @@ type AssistantRulesUpdate struct {
 	OnLimit                 *AssistantRulesUpdateOnLimit `json:"onLimit,omitempty"`
 	OnlyInWindows           *bool                        `json:"onlyInWindows,omitempty"`
 	RollbackOnFailure       *bool                        `json:"rollbackOnFailure,omitempty"`
+	SelfApproveChat         *bool                        `json:"selfApproveChat,omitempty"`
 	Timezone                *string                      `json:"timezone,omitempty"`
 }
 

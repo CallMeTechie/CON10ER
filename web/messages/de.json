@@ -3610,5 +3610,7 @@
 	"bkp2_sources_no_binds": "Die Stacks dieses Hosts haben keine Bind-Mounts.",
 	"bkp2_sources_binds_hint": "Verzeichnisse und Dateien, die Container eines Stacks vom Host einbinden.",
 	"bkp2_col_content": "Inhalt",
-	"bkp2_sources_stack_hint": "Bind-Mounts eines Stacks wählst du unten einzeln aus."
+	"bkp2_sources_stack_hint": "Bind-Mounts eines Stacks wählst du unten einzeln aus.",
+	"asst2_self_chat": "Eigene Chat-Pläne selbst freigeben",
+	"asst2_self_chat_text": "Pläne aus deinem eigenen Chat laufen mit deinen Rechten; aus ist das Vier-Augen-Prinzip auch hier Pflicht. Pläne über MCP oder API braucht immer ein anderes Konto."
 }

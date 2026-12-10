@@ -47,11 +47,15 @@ type assistantRules struct {
 	RollbackOnFailure       bool   `json:"rollbackOnFailure"`
 	OnlyInWindows           bool   `json:"onlyInWindows"`
 	ImmediateSecondApproval bool   `json:"immediateSecondApproval"`
+	// SelfApproveChat lets a person approve plans their own built-in chat proposed
+	// (they run with that person's permissions anyway). Plans over MCP or the API
+	// still need someone other than the requesting account.
+	SelfApproveChat bool `json:"selfApproveChat"`
 }
 
 func defaultAssistantRules() assistantRules {
 	return assistantRules{Timezone: serverZoneName(), DailyLimit: 200, OnLimit: onLimitPause, BackupRetentionDays: 14,
-		RollbackOnFailure: true}
+		RollbackOnFailure: true, SelfApproveChat: true}
 }
 
 // serverZoneName names the time zone of the server (TZ, /etc/timezone or
@@ -130,7 +134,7 @@ func (h *handlers) toAPIRules(ctx context.Context, r assistantRules) api.Assista
 	out := api.AssistantRules{Timezone: r.Timezone, DailyLimit: r.DailyLimit, OnLimit: api.AssistantRulesOnLimit(r.OnLimit),
 		BackupBeforeChange: r.BackupBeforeChange, BackupRepositoryId: nonEmpty(r.BackupRepositoryID),
 		BackupRetentionDays: r.BackupRetentionDays, RollbackOnFailure: r.RollbackOnFailure, OnlyInWindows: r.OnlyInWindows,
-		ImmediateSecondApproval: r.ImmediateSecondApproval}
+		ImmediateSecondApproval: r.ImmediateSecondApproval, SelfApproveChat: r.SelfApproveChat}
 	if r.BackupRepositoryID != "" {
 		if repo, err := h.opts.Store.GetBackupRepository(ctx, r.BackupRepositoryID); err == nil {
 			out.BackupRepositoryName = ptr(repo.Name)
@@ -220,7 +224,8 @@ func (h *handlers) UpdateAssistantRules(ctx context.Context, req api.UpdateAssis
 		dst  *bool
 		name string
 	}{{b.RollbackOnFailure, &r.RollbackOnFailure, "rollbackOnFailure"}, {b.OnlyInWindows, &r.OnlyInWindows, "onlyInWindows"},
-		{b.ImmediateSecondApproval, &r.ImmediateSecondApproval, "immediateSecondApproval"}} {
+		{b.ImmediateSecondApproval, &r.ImmediateSecondApproval, "immediateSecondApproval"},
+		{b.SelfApproveChat, &r.SelfApproveChat, "selfApproveChat"}} {
 		if f.v != nil {
 			*f.dst = *f.v
 			changed = append(changed, f.name)
@@ -730,4 +735,13 @@ func (sc scheduleContext) resolve(c *api.ApprovalScheduleChoice, assistantPlan b
 		return out, nil
 	}
 	return resolvedSchedule{}, errInvalidSchedule("Unbekannte Art des Zeitpunkts")
+}
+
+// selfApproveChat reports whether own chat plans may be approved by their requester.
+func (h *handlers) selfApproveChat(ctx context.Context) bool {
+	r, err := h.assistantRules(ctx)
+	if err != nil {
+		return defaultAssistantRules().SelfApproveChat
+	}
+	return r.SelfApproveChat
 }
