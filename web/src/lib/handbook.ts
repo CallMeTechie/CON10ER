@@ -16,7 +16,7 @@ export type HandbookSearchResult = Schemas['HandbookSearchResult'];
 export type HandbookHit = Schemas['HandbookHit'];
 
 /** Where the handbook's sources live online. */
-export const handbookOnlineUrl = 'https://github.com/CallMeTechie/CON10ER/tree/main/docs/handbuch';
+export const handbookOnlineUrl = 'https://github.com/CallMeTechie/CON10ER/tree/main/docs';
 
 export function handbookLang(): 'de' | 'en' {
 	return getLocale() === 'en' ? 'en' : 'de';

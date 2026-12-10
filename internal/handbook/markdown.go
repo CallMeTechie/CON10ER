@@ -207,7 +207,7 @@ func render(lang, body string) (rendered, []string) {
 			}
 			t := strings.Join(parts, " ")
 			icon := map[string]string{"tip": iconTip, "warning": iconWarning, "note": iconNote}[ck.kind]
-			fmt.Fprintf(&r.out, "<aside class=\"hb-callout hb-callout-%s\">%s<div><b>%s</b><span>%s</span></div></aside>\n",
+			fmt.Fprintf(&r.out, "<aside class=\"hb-callout hb-callout-%s\">%s<div><b class=\"hb-callout-title\">%s</b><span>%s</span></div></aside>\n",
 				ck.kind, icon, ck.title, r.inline(t, ln))
 			r.plain(ck.title + ": " + plainText(t))
 		case strings.HasPrefix(trimmed, ">"):

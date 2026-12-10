@@ -12,7 +12,7 @@ questions: Wie sichere ich die CON10ER-Datenbank auf eine Storage Box? | Was ist
 
 In der Datenbank steckt alles, was du in CON10ER eingerichtet hast: Benutzer, Rollen, Stacks mit Revisionen, Einstellungen und das Audit-Log. Die eingebaute Quelle **CON10ER-Datenbank** sichert sie wie jede andere Quelle.
 
-## Einrichten {#einrichten}
+## Datenbank-Sicherung einrichten {#einrichten}
 
 1. Lege ein Ziel an, am besten außer Haus, zum Beispiel per SFTP. Siehe [SFTP-Ziel einrichten](hb:backups/ziele#sftp).
 2. Lege eine Richtlinie an und wähle als Quelle **CON10ER-Datenbank**.

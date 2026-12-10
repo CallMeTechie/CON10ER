@@ -229,30 +229,52 @@ func (l *Library) Search(q string, limit int) Results {
 	found := map[string]int{}
 	foundAs := map[string]string{}
 	allVariants := slices.Concat(vars...)
-	for _, s := range all {
-		if s.matched < bestMatched || len(res.Hits) >= limit {
-			break
-		}
-		a := s.d.article
-		if perArticle[a.Slug] >= 2 {
-			continue
-		}
+	addHit := func(sc scored) {
+		a := sc.d.article
 		perArticle[a.Slug]++
 		ref := a.Slug
-		if s.d.section.ID != "" {
-			ref += "#" + s.d.section.ID
+		if sc.d.section.ID != "" {
+			ref += "#" + sc.d.section.ID
 		}
-		res.Hits = append(res.Hits, Hit{Article: a, Chapter: l.ChapterOf(a), Section: s.d.section, Title: s.d.title,
-			Snippet: snippet(s.d.section, a, allVariants), Score: s.score, Ref: ref})
-		for i, w := range s.d.words {
+		res.Hits = append(res.Hits, Hit{Article: a, Chapter: l.ChapterOf(a), Section: sc.d.section, Title: sc.d.title,
+			Snippet: snippet(sc.d.section, a, allVariants), Score: sc.score, Ref: ref})
+		for i, w := range sc.d.words {
 			for _, v := range allVariants {
-				if len([]rune(v)) >= 3 && matches(w, v) && !slices.Contains(terms, w) {
+				// Synonyms that matched and compounds that end in a term
+				// ("SSH-Schlüssel"), not plain inflections or prefixes.
+				synonym := w == v && !slices.Contains(terms, v)
+				compound := strings.ContainsAny(w, "-_.") && partIndex(w, v, 1) > 0
+				if len([]rune(v)) >= 3 && (synonym || compound) && !slices.Contains(terms, w) {
 					found[w]++
 					if _, ok := foundAs[w]; !ok {
-						foundAs[w] = s.d.raw[i]
+						foundAs[w] = sc.d.raw[i]
 					}
 				}
 			}
+		}
+	}
+	// Sections with all terms first; with three or more terms and few full
+	// matches, sections missing one term follow.
+	need := []int{bestMatched}
+	if len(terms) >= 3 && bestMatched > 1 {
+		need = append(need, bestMatched-1)
+	}
+	for pass, n := range need {
+		if pass > 0 && len(res.Hits) >= 5 {
+			break
+		}
+		upTo := limit
+		if pass > 0 {
+			upTo = min(limit, 8)
+		}
+		for _, sc := range all {
+			if len(res.Hits) >= upTo {
+				break
+			}
+			if sc.matched != n || perArticle[sc.d.article.Slug] >= 2 {
+				continue
+			}
+			addHit(sc)
 		}
 	}
 	type kv struct {
@@ -273,24 +295,10 @@ func (l *Library) Search(q string, limit int) Results {
 		if len(res.AlsoFound) >= 3 {
 			break
 		}
-		// Skip plain inflections ("schlüsseln" for "schlüssel").
-		if len([]rune(f.k)) <= len([]rune(longestContained(f.k, allVariants)))+2 && !strings.ContainsAny(f.k, "-_.") {
-			continue
-		}
 		res.AlsoFound = append(res.AlsoFound, foundAs[f.k])
 	}
 	res.Glossary = l.searchGlossary(vars, 4)
 	return res
-}
-
-func longestContained(w string, vs []string) string {
-	best := ""
-	for _, v := range vs {
-		if strings.Contains(w, v) && len(v) > len(best) {
-			best = v
-		}
-	}
-	return best
 }
 
 func (l *Library) searchGlossary(vars [][]string, limit int) []GlossaryHit {
@@ -367,7 +375,7 @@ func snippet(s Section, a *Article, variants []string) []Segment {
 	if s.ID == "" && a.Summary != "" {
 		text = a.Summary
 	}
-	text = strings.Join(strings.Fields(strings.NewReplacer("\n- ", " · ").Replace(text)), " ")
+	text = strings.Join(strings.Fields(strings.NewReplacer("\n- ", " · ").Replace(strings.TrimPrefix(text, "- "))), " ")
 	rs := []rune(text)
 	lr := []rune(strings.ToLower(text))
 	first := -1
@@ -415,6 +423,10 @@ func snippet(s Section, a *Article, variants []string) []Segment {
 		if hit == 0 {
 			i++
 			continue
+		}
+		// Mark the rest of the word too ("Backups" for "backup").
+		for i+hit < len(piece) && (unicode.IsLetter(piece[i+hit]) || unicode.IsDigit(piece[i+hit])) {
+			hit++
 		}
 		if i > last {
 			segs = append(segs, Segment{Text: string(piece[last:i])})

@@ -334,7 +334,7 @@
 		background: #e8f7fd;
 		border: 1px solid #a5e3f8;
 	}
-	.hb-content .hb-callout-tip b:first-child,
+	.hb-content .hb-callout-tip .hb-callout-title,
 	.hb-content .hb-callout-tip .hb-callout-icon {
 		color: #075985;
 	}
@@ -342,7 +342,7 @@
 		background: #fffaf0;
 		border: 1px solid #f6ddb0;
 	}
-	.hb-content .hb-callout-warning b:first-child,
+	.hb-content .hb-callout-warning .hb-callout-title,
 	.hb-content .hb-callout-warning .hb-callout-icon {
 		color: #92400e;
 	}
@@ -350,7 +350,7 @@
 		background: #f4f7fc;
 		border: 1px solid var(--color-line-strong);
 	}
-	.hb-content .hb-callout-note b:first-child,
+	.hb-content .hb-callout-note .hb-callout-title,
 	.hb-content .hb-callout-note .hb-callout-icon {
 		color: var(--color-brand-blue);
 	}

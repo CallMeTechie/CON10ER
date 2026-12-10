@@ -12,7 +12,7 @@ questions: How do I back up the CON10ER database to a storage box? | What about 
 
 The database holds everything you set up in CON10ER: users, roles, stacks with revisions, settings and the audit log. The built-in source **CON10ER database** backs it up like any other source.
 
-## Set it up {#einrichten}
+## Set up the database backup {#einrichten}
 
 1. Create a target, ideally off-site, for example over SFTP. See [Set up an SFTP target](hb:backups/ziele#sftp).
 2. Create a policy and choose **CON10ER database** as the source.

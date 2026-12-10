@@ -209,7 +209,7 @@ func TestRenderBlocks(t *testing.T) {
 	for _, want := range []string{
 		`<a href="/handbook/stacks/x#y">Link</a>`, `<a class="hb-open" href="/stacks">App`, `<h2 id="teil">Teil</h2>`,
 		`<span class="hb-step-no" aria-hidden="true">2</span><span class="hb-step-body">Zwei weiter</span>`,
-		`<aside class="hb-callout hb-callout-tip">`, `<b>Tipp</b>`, `<span class="hb-k">image</span>: <span class="hb-s">&#34;nginx&#34;</span>`,
+		`<aside class="hb-callout hb-callout-tip">`, `<b class="hb-callout-title">Tipp</b>`, `<span class="hb-k">image</span>: <span class="hb-s">&#34;nginx&#34;</span>`,
 		`data-hb-copy>Kopieren</button>`, `<td>2</td>`, `<img src="/handbook-assets/a.svg" alt="Bild">`,
 	} {
 		if !strings.Contains(out.html, want) {

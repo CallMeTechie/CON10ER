@@ -108,7 +108,7 @@
 							class="text-[13px] text-brand-blue hover:underline"
 							onclick={() => helpPanel.close()}
 						>
-							{r.title}
+							{r.ref.startsWith('glossar/') ? m.hb_glossary_link({ term: r.title }) : r.title}
 						</a>
 					{/each}
 				</div>
