@@ -694,10 +694,51 @@ func (e ContainerState) Valid() bool {
 	}
 }
 
+// Defines values for CreateEnvironmentRequestConnection.
+const (
+	CreateEnvironmentRequestConnectionAgent  CreateEnvironmentRequestConnection = "agent"
+	CreateEnvironmentRequestConnectionSocket CreateEnvironmentRequestConnection = "socket"
+	CreateEnvironmentRequestConnectionTcpTls CreateEnvironmentRequestConnection = "tcp-tls"
+)
+
+// Valid indicates whether the value is a known member of the CreateEnvironmentRequestConnection enum.
+func (e CreateEnvironmentRequestConnection) Valid() bool {
+	switch e {
+	case CreateEnvironmentRequestConnectionAgent:
+		return true
+	case CreateEnvironmentRequestConnectionSocket:
+		return true
+	case CreateEnvironmentRequestConnectionTcpTls:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateEnvironmentRequestRuntime.
+const (
+	CreateEnvironmentRequestRuntimeDocker CreateEnvironmentRequestRuntime = "docker"
+	CreateEnvironmentRequestRuntimePodman CreateEnvironmentRequestRuntime = "podman"
+)
+
+// Valid indicates whether the value is a known member of the CreateEnvironmentRequestRuntime enum.
+func (e CreateEnvironmentRequestRuntime) Valid() bool {
+	switch e {
+	case CreateEnvironmentRequestRuntimeDocker:
+		return true
+	case CreateEnvironmentRequestRuntimePodman:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EnvironmentKind.
 const (
-	EnvironmentKindAgent EnvironmentKind = "agent"
-	EnvironmentKindLocal EnvironmentKind = "local"
+	EnvironmentKindAgent  EnvironmentKind = "agent"
+	EnvironmentKindLocal  EnvironmentKind = "local"
+	EnvironmentKindSocket EnvironmentKind = "socket"
+	EnvironmentKindTcp    EnvironmentKind = "tcp"
 )
 
 // Valid indicates whether the value is a known member of the EnvironmentKind enum.
@@ -706,6 +747,10 @@ func (e EnvironmentKind) Valid() bool {
 	case EnvironmentKindAgent:
 		return true
 	case EnvironmentKindLocal:
+		return true
+	case EnvironmentKindSocket:
+		return true
+	case EnvironmentKindTcp:
 		return true
 	default:
 		return false
@@ -769,6 +814,108 @@ func (e EnvironmentStatusCode) Valid() bool {
 	case EnvironmentStatusCodeDockerUnreachable:
 		return true
 	case EnvironmentStatusCodeNotConnected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvironmentConnection.
+const (
+	EnvironmentConnectionAgent      EnvironmentConnection = "agent"
+	EnvironmentConnectionKubeconfig EnvironmentConnection = "kubeconfig"
+	EnvironmentConnectionSocket     EnvironmentConnection = "socket"
+	EnvironmentConnectionTcpTls     EnvironmentConnection = "tcp-tls"
+	EnvironmentConnectionToken      EnvironmentConnection = "token"
+)
+
+// Valid indicates whether the value is a known member of the EnvironmentConnection enum.
+func (e EnvironmentConnection) Valid() bool {
+	switch e {
+	case EnvironmentConnectionAgent:
+		return true
+	case EnvironmentConnectionKubeconfig:
+		return true
+	case EnvironmentConnectionSocket:
+		return true
+	case EnvironmentConnectionTcpTls:
+		return true
+	case EnvironmentConnectionToken:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvironmentConnectionTestConnection.
+const (
+	EnvironmentConnectionTestConnectionSocket EnvironmentConnectionTestConnection = "socket"
+	EnvironmentConnectionTestConnectionTcpTls EnvironmentConnectionTestConnection = "tcp-tls"
+)
+
+// Valid indicates whether the value is a known member of the EnvironmentConnectionTestConnection enum.
+func (e EnvironmentConnectionTestConnection) Valid() bool {
+	switch e {
+	case EnvironmentConnectionTestConnectionSocket:
+		return true
+	case EnvironmentConnectionTestConnectionTcpTls:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvironmentFeature.
+const (
+	EnvironmentFeatureBackups    EnvironmentFeature = "backups"
+	EnvironmentFeatureContainers EnvironmentFeature = "containers"
+	EnvironmentFeatureFiles      EnvironmentFeature = "files"
+	EnvironmentFeatureHostShell  EnvironmentFeature = "host_shell"
+	EnvironmentFeatureHostStats  EnvironmentFeature = "host_stats"
+	EnvironmentFeatureScans      EnvironmentFeature = "scans"
+	EnvironmentFeatureStacks     EnvironmentFeature = "stacks"
+)
+
+// Valid indicates whether the value is a known member of the EnvironmentFeature enum.
+func (e EnvironmentFeature) Valid() bool {
+	switch e {
+	case EnvironmentFeatureBackups:
+		return true
+	case EnvironmentFeatureContainers:
+		return true
+	case EnvironmentFeatureFiles:
+		return true
+	case EnvironmentFeatureHostShell:
+		return true
+	case EnvironmentFeatureHostStats:
+		return true
+	case EnvironmentFeatureScans:
+		return true
+	case EnvironmentFeatureStacks:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnvironmentRuntime.
+const (
+	EnvironmentRuntimeDocker     EnvironmentRuntime = "docker"
+	EnvironmentRuntimeKubernetes EnvironmentRuntime = "kubernetes"
+	EnvironmentRuntimePodman     EnvironmentRuntime = "podman"
+	EnvironmentRuntimeSwarm      EnvironmentRuntime = "swarm"
+)
+
+// Valid indicates whether the value is a known member of the EnvironmentRuntime enum.
+func (e EnvironmentRuntime) Valid() bool {
+	switch e {
+	case EnvironmentRuntimeDocker:
+		return true
+	case EnvironmentRuntimeKubernetes:
+		return true
+	case EnvironmentRuntimePodman:
+		return true
+	case EnvironmentRuntimeSwarm:
 		return true
 	default:
 		return false
@@ -2020,6 +2167,24 @@ func (e GetHostLoadHistoryParamsRange) Valid() bool {
 	}
 }
 
+// Defines values for CreateEnrollmentParamsRuntime.
+const (
+	CreateEnrollmentParamsRuntimeDocker CreateEnrollmentParamsRuntime = "docker"
+	CreateEnrollmentParamsRuntimePodman CreateEnrollmentParamsRuntime = "podman"
+)
+
+// Valid indicates whether the value is a known member of the CreateEnrollmentParamsRuntime enum.
+func (e CreateEnrollmentParamsRuntime) Valid() bool {
+	switch e {
+	case CreateEnrollmentParamsRuntimeDocker:
+		return true
+	case CreateEnrollmentParamsRuntimePodman:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListScansParamsStatus.
 const (
 	ListScansParamsStatusFailed    ListScansParamsStatus = "failed"
@@ -3249,8 +3414,38 @@ type CreateApprovalRequest struct {
 
 // CreateEnvironmentRequest defines model for CreateEnvironmentRequest.
 type CreateEnvironmentRequest struct {
-	Name string `json:"name"`
+	// Connection agent (default; enroll it afterwards), socket (a Unix socket on this server, e.g. Podman)
+	// or tcp-tls (Docker API over TCP with mutual TLS). The connection is tested before the
+	// environment is stored.
+	Connection *CreateEnvironmentRequestConnection `json:"connection,omitempty"`
+
+	// Host Host name or IP address for connection tcp-tls
+	Host     *string   `json:"host,omitempty"`
+	Labels   *[]string `json:"labels,omitempty"`
+	Location *string   `json:"location,omitempty"`
+	Name     string    `json:"name"`
+
+	// Port Port for connection tcp-tls (default 2376)
+	Port *int `json:"port,omitempty"`
+
+	// Runtime Expected runtime; the runtime actually stored is detected from the engine
+	Runtime *CreateEnvironmentRequestRuntime `json:"runtime,omitempty"`
+
+	// Socket Socket path for connection socket, e.g. /run/podman/podman.sock
+	Socket *string `json:"socket,omitempty"`
+
+	// Tls PEM material of a Docker TCP connection with mutual TLS. Stored encrypted and never
+	// returned. On update, leave out the whole object to keep the stored material.
+	Tls *EnvironmentTLS `json:"tls,omitempty"`
 }
+
+// CreateEnvironmentRequestConnection agent (default; enroll it afterwards), socket (a Unix socket on this server, e.g. Podman)
+// or tcp-tls (Docker API over TCP with mutual TLS). The connection is tested before the
+// environment is stored.
+type CreateEnvironmentRequestConnection string
+
+// CreateEnvironmentRequestRuntime Expected runtime; the runtime actually stored is detected from the engine
+type CreateEnvironmentRequestRuntime string
 
 // CreateGitCredentialRequest defines model for CreateGitCredentialRequest.
 type CreateGitCredentialRequest struct {
@@ -3418,22 +3613,35 @@ type EnvVar struct {
 
 // Environment defines model for Environment.
 type Environment struct {
-	AgentVersion         *string          `json:"agentVersion,omitempty"`
-	ApiVersion           *string          `json:"apiVersion,omitempty"`
-	Architecture         *string          `json:"architecture,omitempty"`
-	CertificateExpiresAt *time.Time       `json:"certificateExpiresAt,omitempty"`
-	Containers           *ContainerCounts `json:"containers,omitempty"`
-	Cpus                 *int             `json:"cpus,omitempty"`
-	DockerVersion        *string          `json:"dockerVersion,omitempty"`
+	AgentVersion         *string    `json:"agentVersion,omitempty"`
+	ApiVersion           *string    `json:"apiVersion,omitempty"`
+	Architecture         *string    `json:"architecture,omitempty"`
+	CertificateExpiresAt *time.Time `json:"certificateExpiresAt,omitempty"`
+
+	// Connection How the server reaches an environment
+	Connection    *EnvironmentConnection `json:"connection,omitempty"`
+	Containers    *ContainerCounts       `json:"containers,omitempty"`
+	Cpus          *int                   `json:"cpus,omitempty"`
+	DockerVersion *string                `json:"dockerVersion,omitempty"`
+
+	// Endpoint Address of a socket or direct TCP connection (host:port or socket path); not set for agents
+	Endpoint *string `json:"endpoint,omitempty"`
+
+	// Features What CON10ER offers on this environment; the UI hides or explains the rest
+	Features *[]EnvironmentFeature `json:"features,omitempty"`
 
 	// HostShellAvailable The agent offers the host terminal (CON10ER_AGENT_HOST_SHELL=true); only known while connected
 	HostShellAvailable *bool `json:"hostShellAvailable,omitempty"`
 
 	// HostShellEnabled An administrator has switched the host terminal on for this environment
-	HostShellEnabled *bool           `json:"hostShellEnabled,omitempty"`
-	Hostname         *string         `json:"hostname,omitempty"`
-	Id               string          `json:"id"`
-	Kind             EnvironmentKind `json:"kind"`
+	HostShellEnabled *bool   `json:"hostShellEnabled,omitempty"`
+	Hostname         *string `json:"hostname,omitempty"`
+	Id               string  `json:"id"`
+
+	// Kind Who holds the connection: local (the built-in engine of this server), socket (a further
+	// Unix socket on this server, e.g. Podman), agent (agent tunnel)
+	// or tcp (direct Docker API over TCP with TLS)
+	Kind EnvironmentKind `json:"kind"`
 
 	// Labels Labels of the host ("key=value" or plain tags)
 	Labels     *[]string  `json:"labels,omitempty"`
@@ -3444,6 +3652,15 @@ type Environment struct {
 	MemoryBytes *int64  `json:"memoryBytes,omitempty"`
 	Name        string  `json:"name"`
 	Os          *string `json:"os,omitempty"`
+
+	// Primary The built-in environment of this server (CON10ER_DOCKER_HOST); it cannot be removed
+	Primary *bool `json:"primary,omitempty"`
+
+	// Runtime Container runtime of an environment (swarm and kubernetes follow in later versions)
+	Runtime *EnvironmentRuntime `json:"runtime,omitempty"`
+
+	// RuntimeVersion Engine version seen last (Docker or Podman version)
+	RuntimeVersion *string `json:"runtimeVersion,omitempty"`
 
 	// ScanAfterDeploy Scan the images of a stack after every successful deploy
 	ScanAfterDeploy *bool `json:"scanAfterDeploy,omitempty"`
@@ -3459,7 +3676,9 @@ type Environment struct {
 	StatusMessage *string `json:"statusMessage,omitempty"`
 }
 
-// EnvironmentKind defines model for Environment.Kind.
+// EnvironmentKind Who holds the connection: local (the built-in engine of this server), socket (a further
+// Unix socket on this server, e.g. Podman), agent (agent tunnel)
+// or tcp (direct Docker API over TCP with TLS)
 type EnvironmentKind string
 
 // EnvironmentScanner Scanner used for this environment (the server default if not set explicitly)
@@ -3470,6 +3689,69 @@ type EnvironmentStatus string
 
 // EnvironmentStatusCode Machine-readable reason for offline/pending
 type EnvironmentStatusCode string
+
+// EnvironmentConnection How the server reaches an environment
+type EnvironmentConnection string
+
+// EnvironmentConnectionTest defines model for EnvironmentConnectionTest.
+type EnvironmentConnectionTest struct {
+	Connection EnvironmentConnectionTestConnection `json:"connection"`
+
+	// EnvironmentId Test with the stored TLS material of this environment when tls is left out
+	EnvironmentId *string `json:"environmentId,omitempty"`
+	Host          *string `json:"host,omitempty"`
+	Port          *int    `json:"port,omitempty"`
+	Socket        *string `json:"socket,omitempty"`
+
+	// Tls PEM material of a Docker TCP connection with mutual TLS. Stored encrypted and never
+	// returned. On update, leave out the whole object to keep the stored material.
+	Tls *EnvironmentTLS `json:"tls,omitempty"`
+}
+
+// EnvironmentConnectionTestConnection defines model for EnvironmentConnectionTest.Connection.
+type EnvironmentConnectionTestConnection string
+
+// EnvironmentConnectionTestResult defines model for EnvironmentConnectionTestResult.
+type EnvironmentConnectionTestResult struct {
+	ApiVersion          *string    `json:"apiVersion,omitempty"`
+	Architecture        *string    `json:"architecture,omitempty"`
+	CaFingerprint       *string    `json:"caFingerprint,omitempty"`
+	ClientCertExpiresAt *time.Time `json:"clientCertExpiresAt,omitempty"`
+	Containers          *int       `json:"containers,omitempty"`
+	Hostname            *string    `json:"hostname,omitempty"`
+
+	// Message Why the test failed (German)
+	Message *string `json:"message,omitempty"`
+	Ok      bool    `json:"ok"`
+	Os      *string `json:"os,omitempty"`
+	Running *int    `json:"running,omitempty"`
+
+	// Runtime Container runtime of an environment (swarm and kubernetes follow in later versions)
+	Runtime *EnvironmentRuntime `json:"runtime,omitempty"`
+	Version *string             `json:"version,omitempty"`
+
+	// Warnings Things that work differently on this engine (German)
+	Warnings *[]string `json:"warnings,omitempty"`
+}
+
+// EnvironmentFeature defines model for EnvironmentFeature.
+type EnvironmentFeature string
+
+// EnvironmentRuntime Container runtime of an environment (swarm and kubernetes follow in later versions)
+type EnvironmentRuntime string
+
+// EnvironmentTLS PEM material of a Docker TCP connection with mutual TLS. Stored encrypted and never
+// returned. On update, leave out the whole object to keep the stored material.
+type EnvironmentTLS struct {
+	// Ca CA certificate that signed the daemon's certificate (ca.pem)
+	Ca string `json:"ca"`
+
+	// Cert Client certificate (cert.pem)
+	Cert string `json:"cert"`
+
+	// Key Private key of the client certificate (key.pem)
+	Key string `json:"key"`
+}
 
 // Error defines model for Error.
 type Error struct {
@@ -5302,6 +5584,9 @@ type TotpEnrollment struct {
 
 // UpdateEnvironmentRequest defines model for UpdateEnvironmentRequest.
 type UpdateEnvironmentRequest struct {
+	// Host New host of a tcp-tls environment (needs `environment:manage`); tested before it is stored
+	Host *string `json:"host,omitempty"`
+
 	// HostShellEnabled Switch the host terminal on or off (needs `settings:manage`, only for agent
 	// environments). Audited.
 	HostShellEnabled *bool `json:"hostShellEnabled,omitempty"`
@@ -5313,12 +5598,20 @@ type UpdateEnvironmentRequest struct {
 	// Location Location of the host; empty removes it (needs `environment:manage`)
 	Location *string `json:"location,omitempty"`
 	Name     *string `json:"name,omitempty"`
+	Port     *int    `json:"port,omitempty"`
 
 	// ScanAfterDeploy Scan the images of a stack after every successful deploy (needs `environment:manage`)
 	ScanAfterDeploy *bool `json:"scanAfterDeploy,omitempty"`
 
 	// Scanner Vulnerability scanner of this environment ("" = server default `CON10ER_SCANNER`); needs `environment:manage`
 	Scanner *UpdateEnvironmentRequestScanner `json:"scanner,omitempty"`
+
+	// Socket New socket path of an added socket environment (not the built-in one)
+	Socket *string `json:"socket,omitempty"`
+
+	// Tls PEM material of a Docker TCP connection with mutual TLS. Stored encrypted and never
+	// returned. On update, leave out the whole object to keep the stored material.
+	Tls *EnvironmentTLS `json:"tls,omitempty"`
 }
 
 // UpdateEnvironmentRequestScanner Vulnerability scanner of this environment ("" = server default `CON10ER_SCANNER`); needs `environment:manage`
@@ -5782,6 +6075,15 @@ type GetContainerLogsParams struct {
 	Timestamps *bool   `form:"timestamps,omitempty" json:"timestamps,omitempty"`
 }
 
+// CreateEnrollmentParams defines parameters for CreateEnrollment.
+type CreateEnrollmentParams struct {
+	// Runtime Engine on the host; podman returns a podman command with the Podman socket
+	Runtime *CreateEnrollmentParamsRuntime `form:"runtime,omitempty" json:"runtime,omitempty"`
+}
+
+// CreateEnrollmentParamsRuntime defines parameters for CreateEnrollment.
+type CreateEnrollmentParamsRuntime string
+
 // ListImageUpdatesParams defines parameters for ListImageUpdates.
 type ListImageUpdatesParams struct {
 	// StackId Only images used by the containers of this stack
@@ -6045,6 +6347,9 @@ type TestBackupRepositoryJSONRequestBody = BackupHostRequest
 
 // RefreshBackupUsageJSONRequestBody defines body for RefreshBackupUsage for application/json ContentType.
 type RefreshBackupUsageJSONRequestBody = BackupHostRequest
+
+// TestEnvironmentConnectionJSONRequestBody defines body for TestEnvironmentConnection for application/json ContentType.
+type TestEnvironmentConnectionJSONRequestBody = EnvironmentConnectionTest
 
 // CreateEnvironmentJSONRequestBody defines body for CreateEnvironment for application/json ContentType.
 type CreateEnvironmentJSONRequestBody = CreateEnvironmentRequest
@@ -6492,10 +6797,13 @@ type ServerInterface interface {
 	// ListStackGitUpdates Stacks whose Git repository has a commit that is not deployed (needs `stack:read` per environment)
 	// (GET /dashboard/stack-updates)
 	ListStackGitUpdates(w http.ResponseWriter, r *http.Request)
+	// TestEnvironmentConnection Test a socket or Docker TCP connection before adding or changing a host (needs `environment:manage`)
+	// (POST /environment-connection-tests)
+	TestEnvironmentConnection(w http.ResponseWriter, r *http.Request)
 	// ListEnvironments Docker hosts with their current status
 	// (GET /environments)
 	ListEnvironments(w http.ResponseWriter, r *http.Request)
-	// CreateEnvironment Add a remote host (agent); enroll it afterwards
+	// CreateEnvironment Add a host (agent to enroll afterwards, a local socket or Docker TCP with TLS)
 	// (POST /environments)
 	CreateEnvironment(w http.ResponseWriter, r *http.Request)
 	// DeleteEnvironment Remove a remote host and revoke its agent certificate
@@ -6551,7 +6859,7 @@ type ServerInterface interface {
 	GetContainerLogs(w http.ResponseWriter, r *http.Request, envId EnvId, containerId ContainerId, params GetContainerLogsParams)
 	// CreateEnrollment Issue a one-time enrollment token (valid 15 minutes); replaces any earlier token
 	// (POST /environments/{envId}/enrollment)
-	CreateEnrollment(w http.ResponseWriter, r *http.Request, envId EnvId)
+	CreateEnrollment(w http.ResponseWriter, r *http.Request, envId EnvId, params CreateEnrollmentParams)
 	// ListImageUpdates Results of the last image update checks (needs `image:read`)
 	// (GET /environments/{envId}/image-updates)
 	ListImageUpdates(w http.ResponseWriter, r *http.Request, envId EnvId, params ListImageUpdatesParams)
@@ -7511,13 +7819,19 @@ func (_ Unimplemented) ListStackGitUpdates(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// TestEnvironmentConnection Test a socket or Docker TCP connection before adding or changing a host (needs `environment:manage`)
+// (POST /environment-connection-tests)
+func (_ Unimplemented) TestEnvironmentConnection(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListEnvironments Docker hosts with their current status
 // (GET /environments)
 func (_ Unimplemented) ListEnvironments(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// CreateEnvironment Add a remote host (agent); enroll it afterwards
+// CreateEnvironment Add a host (agent to enroll afterwards, a local socket or Docker TCP with TLS)
 // (POST /environments)
 func (_ Unimplemented) CreateEnvironment(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -7627,7 +7941,7 @@ func (_ Unimplemented) GetContainerLogs(w http.ResponseWriter, r *http.Request, 
 
 // CreateEnrollment Issue a one-time enrollment token (valid 15 minutes); replaces any earlier token
 // (POST /environments/{envId}/enrollment)
-func (_ Unimplemented) CreateEnrollment(w http.ResponseWriter, r *http.Request, envId EnvId) {
+func (_ Unimplemented) CreateEnrollment(w http.ResponseWriter, r *http.Request, envId EnvId, params CreateEnrollmentParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -10603,6 +10917,20 @@ func (siw *ServerInterfaceWrapper) ListStackGitUpdates(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// TestEnvironmentConnection operation middleware
+func (siw *ServerInterfaceWrapper) TestEnvironmentConnection(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestEnvironmentConnection(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListEnvironments operation middleware
 func (siw *ServerInterfaceWrapper) ListEnvironments(w http.ResponseWriter, r *http.Request) {
 
@@ -11369,8 +11697,24 @@ func (siw *ServerInterfaceWrapper) CreateEnrollment(w http.ResponseWriter, r *ht
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateEnrollmentParams
+
+	// ------------- Optional query parameter "runtime" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "runtime", r.URL.Query(), &params.Runtime, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "runtime"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "runtime", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.CreateEnrollment(w, r, envId)
+		siw.Handler.CreateEnrollment(w, r, envId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -16113,6 +16457,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/backup-bind-mounts", wrapper.ListBackupBindMounts)
 	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environment-connection-tests", wrapper.TestEnvironmentConnection)
+	})
 
 	return r
 }
@@ -18058,6 +18405,28 @@ func (response ListStackGitUpdates200JSONResponse) VisitListStackGitUpdatesRespo
 	return err
 }
 
+type TestEnvironmentConnectionRequestObject struct {
+	Body *TestEnvironmentConnectionJSONRequestBody
+}
+
+type TestEnvironmentConnectionResponseObject interface {
+	VisitTestEnvironmentConnectionResponse(w http.ResponseWriter) error
+}
+
+type TestEnvironmentConnection200JSONResponse EnvironmentConnectionTestResult
+
+func (response TestEnvironmentConnection200JSONResponse) VisitTestEnvironmentConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListEnvironmentsRequestObject struct {
 }
 
@@ -18474,7 +18843,8 @@ func (response GetContainerLogs200TextResponse) VisitGetContainerLogsResponse(w 
 }
 
 type CreateEnrollmentRequestObject struct {
-	EnvId EnvId `json:"envId"`
+	EnvId  EnvId `json:"envId"`
+	Params CreateEnrollmentParams
 }
 
 type CreateEnrollmentResponseObject interface {
@@ -21743,10 +22113,13 @@ type StrictServerInterface interface {
 	// ListStackGitUpdates Stacks whose Git repository has a commit that is not deployed (needs `stack:read` per environment)
 	// (GET /dashboard/stack-updates)
 	ListStackGitUpdates(ctx context.Context, request ListStackGitUpdatesRequestObject) (ListStackGitUpdatesResponseObject, error)
+	// TestEnvironmentConnection Test a socket or Docker TCP connection before adding or changing a host (needs `environment:manage`)
+	// (POST /environment-connection-tests)
+	TestEnvironmentConnection(ctx context.Context, request TestEnvironmentConnectionRequestObject) (TestEnvironmentConnectionResponseObject, error)
 	// ListEnvironments Docker hosts with their current status
 	// (GET /environments)
 	ListEnvironments(ctx context.Context, request ListEnvironmentsRequestObject) (ListEnvironmentsResponseObject, error)
-	// CreateEnvironment Add a remote host (agent); enroll it afterwards
+	// CreateEnvironment Add a host (agent to enroll afterwards, a local socket or Docker TCP with TLS)
 	// (POST /environments)
 	CreateEnvironment(ctx context.Context, request CreateEnvironmentRequestObject) (CreateEnvironmentResponseObject, error)
 	// DeleteEnvironment Remove a remote host and revoke its agent certificate
@@ -24802,6 +25175,37 @@ func (sh *strictHandler) ListStackGitUpdates(w http.ResponseWriter, r *http.Requ
 	}
 }
 
+// TestEnvironmentConnection operation middleware
+func (sh *strictHandler) TestEnvironmentConnection(w http.ResponseWriter, r *http.Request) {
+	var request TestEnvironmentConnectionRequestObject
+
+	var body TestEnvironmentConnectionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestEnvironmentConnection(ctx, request.(TestEnvironmentConnectionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestEnvironmentConnection")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestEnvironmentConnectionResponseObject); ok {
+		if err := validResponse.VisitTestEnvironmentConnectionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListEnvironments operation middleware
 func (sh *strictHandler) ListEnvironments(w http.ResponseWriter, r *http.Request) {
 	var request ListEnvironmentsRequestObject
@@ -25358,10 +25762,11 @@ func (sh *strictHandler) GetContainerLogs(w http.ResponseWriter, r *http.Request
 }
 
 // CreateEnrollment operation middleware
-func (sh *strictHandler) CreateEnrollment(w http.ResponseWriter, r *http.Request, envId EnvId) {
+func (sh *strictHandler) CreateEnrollment(w http.ResponseWriter, r *http.Request, envId EnvId, params CreateEnrollmentParams) {
 	var request CreateEnrollmentRequestObject
 
 	request.EnvId = envId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.CreateEnrollment(ctx, request.(CreateEnrollmentRequestObject))

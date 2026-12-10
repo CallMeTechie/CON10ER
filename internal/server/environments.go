@@ -17,6 +17,7 @@ import (
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/hoststats"
+	"github.com/callmetechie/con10er/internal/runtimes"
 	"github.com/callmetechie/con10er/internal/scan"
 	"github.com/callmetechie/con10er/internal/store"
 	"github.com/callmetechie/con10er/internal/version"
@@ -82,10 +83,35 @@ func envNotFound(err error) error {
 	return err
 }
 
-func (h *handlers) describeEnvironment(ctx context.Context, e store.Environment) api.Environment {
-	out := api.Environment{Id: e.ID, Name: e.Name, Kind: api.EnvironmentKind(e.Kind), Status: api.EnvironmentStatusOffline,
+func (h *handlers) describeEnvironment(ctx context.Context, e store.Environment) (out api.Environment) {
+	out = api.Environment{Id: e.ID, Name: e.Name, Kind: api.EnvironmentKind(e.Kind), Status: api.EnvironmentStatusOffline,
 		LastSeenAt: e.LastSeenAt, CertificateExpiresAt: e.AgentCertExpiry,
-		Scanner: ptr(api.EnvironmentScanner(h.scannerFor("", e))), ScanAfterDeploy: ptr(e.ScanAfterDeploy)}
+		Scanner: ptr(api.EnvironmentScanner(h.scannerFor("", e))), ScanAfterDeploy: ptr(e.ScanAfterDeploy),
+		Primary: ptr(e.Kind == store.EnvironmentLocal)}
+	defer func() {
+		// Runtime fields last: detection below may update them.
+		rt := e.Runtime
+		if rt == "" {
+			rt = string(runtimes.Docker)
+		}
+		out.Runtime = ptr(api.EnvironmentRuntime(rt))
+		out.Connection = ptr(api.EnvironmentConnection(envFeaturesConnection(e)))
+		out.Features = ptr(envFeatures(e))
+		if e.RuntimeVersion != "" {
+			out.RuntimeVersion = ptr(e.RuntimeVersion)
+		}
+	}()
+	switch e.Kind {
+	case store.EnvironmentSocket, store.EnvironmentLocal:
+		out.Endpoint = ptr(strings.TrimPrefix(e.DockerHost, "unix://"))
+	case store.EnvironmentTCP:
+		out.Endpoint = ptr(strings.TrimPrefix(e.DockerHost, "tcp://"))
+		if b, err := openTLS(h.opts.Secrets, e.ID, e.TLS); err == nil {
+			if ci, err := b.ClientCert(); err == nil {
+				out.CertificateExpiresAt = ptr(ci.NotAfter)
+			}
+		}
+	}
 	if e.Kind == store.EnvironmentAgent {
 		out.HostShellEnabled = ptr(e.HostShellEnabled)
 	}
@@ -127,6 +153,7 @@ func (h *handlers) describeEnvironment(ctx context.Context, e store.Environment)
 		return out
 	}
 	i := res.Info
+	h.detectRuntime(ctx, &e, c, i.ServerVersion)
 	out.Status = api.EnvironmentStatusOnline
 	out.DockerVersion, out.Os, out.Architecture = ptr(i.ServerVersion), ptr(i.OperatingSystem), ptr(i.Architecture)
 	out.ApiVersion = ptr(c.ClientVersion())
@@ -160,25 +187,74 @@ func (h *handlers) CreateEnvironment(ctx context.Context, req api.CreateEnvironm
 	if err != nil {
 		return nil, err
 	}
-	e := store.Environment{ID: uuid.NewString(), Name: name, Kind: store.EnvironmentAgent, CreatedAt: time.Now()}
-	if err := h.opts.Store.CreateEnvironment(ctx, e); err != nil {
-		if errors.Is(err, store.ErrConflict) {
-			return nil, errStatus(http.StatusConflict, "conflict", "Eine Umgebung mit diesem Namen existiert bereits")
+	conn := api.CreateEnvironmentRequestConnectionAgent
+	if req.Body.Connection != nil {
+		conn = *req.Body.Connection
+	}
+	if req.Body.Location != nil || req.Body.Labels != nil {
+		// Validate before anything is created.
+		if err := validateHostLabelInput(req.Body.Location, req.Body.Labels); err != nil {
+			return nil, err
 		}
-		return nil, err
 	}
-	if err := h.opts.Hub.Register(e.ID); err != nil {
-		return nil, err
+	var e store.Environment
+	switch conn {
+	case api.CreateEnvironmentRequestConnectionAgent:
+		if h.opts.Hub == nil {
+			return nil, errStatus(http.StatusNotImplemented, "agents_disabled", "Remote-Hosts sind deaktiviert")
+		}
+		e = store.Environment{ID: uuid.NewString(), Name: name, Kind: store.EnvironmentAgent, CreatedAt: time.Now(),
+			Runtime: string(runtimes.Docker), Connection: string(runtimes.Agent)}
+		// The expected runtime shows on the card until the agent reports the real one.
+		if req.Body.Runtime != nil && *req.Body.Runtime == api.CreateEnvironmentRequestRuntimePodman {
+			e.Runtime = string(runtimes.Podman)
+		}
+		if err := h.opts.Store.CreateEnvironment(ctx, e); err != nil {
+			return nil, envConflict(err)
+		}
+		if err := h.opts.Hub.Register(e.ID); err != nil {
+			return nil, err
+		}
+	case api.CreateEnvironmentRequestConnectionSocket, api.CreateEnvironmentRequestConnectionTcpTls:
+		if e, err = h.createDirect(ctx, name, req.Body); err != nil {
+			return nil, envConflict(err)
+		}
+	default:
+		return nil, badRequest("Verbindung muss agent, socket oder tcp-tls sein")
 	}
-	h.audit(ctx, auditEntry{Action: "environment.create", ResourceType: "environment", ResourceID: e.ID, ResourceName: e.Name, EnvironmentID: e.ID, Outcome: "success"})
+	h.audit(ctx, auditEntry{Action: "environment.create", ResourceType: "environment", ResourceID: e.ID, ResourceName: e.Name, EnvironmentID: e.ID, Outcome: "success",
+		Details: map[string]any{"connection": e.Connection, "runtime": e.Runtime, "endpoint": strings.TrimPrefix(strings.TrimPrefix(e.DockerHost, "tcp://"), "unix://")}})
+	if req.Body.Location != nil || req.Body.Labels != nil {
+		if err := h.updateHostLabels(ctx, e, req.Body.Location, req.Body.Labels); err != nil {
+			return nil, err
+		}
+	}
 	e, _ = h.opts.Store.GetEnvironment(ctx, e.ID)
 	return api.CreateEnvironment201JSONResponse(h.describeEnvironment(ctx, e)), nil
+}
+
+func envConflict(err error) error {
+	if errors.Is(err, store.ErrConflict) {
+		return errStatus(http.StatusConflict, "conflict", "Eine Umgebung mit diesem Namen existiert bereits")
+	}
+	return err
+}
+
+// envFeaturesConnection returns the connection of an environment, derived
+// from its kind for rows written before M20.
+func envFeaturesConnection(e store.Environment) string {
+	if e.Connection != "" {
+		return e.Connection
+	}
+	return map[string]string{store.EnvironmentLocal: string(runtimes.Socket), store.EnvironmentSocket: string(runtimes.Socket),
+		store.EnvironmentAgent: string(runtimes.Agent), store.EnvironmentTCP: string(runtimes.TCPTLS)}[e.Kind]
 }
 
 func (h *handlers) UpdateEnvironment(ctx context.Context, req api.UpdateEnvironmentRequestObject) (api.UpdateEnvironmentResponseObject, error) {
 	scanChange := req.Body.Scanner != nil || req.Body.ScanAfterDeploy != nil
 	labelChange := req.Body.Location != nil || req.Body.Labels != nil
-	if req.Body.Name != nil || scanChange || labelChange || req.Body.HostShellEnabled == nil {
+	connChange := req.Body.Host != nil || req.Body.Port != nil || req.Body.Tls != nil || req.Body.Socket != nil
+	if req.Body.Name != nil || scanChange || labelChange || connChange || req.Body.HostShellEnabled == nil {
 		if _, err := require(ctx, auth.PermEnvironmentManage); err != nil {
 			return nil, err
 		}
@@ -195,7 +271,7 @@ func (h *handlers) UpdateEnvironment(ctx context.Context, req api.UpdateEnvironm
 	}
 	if on := req.Body.HostShellEnabled; on != nil && *on != e.HostShellEnabled {
 		if e.Kind != store.EnvironmentAgent {
-			return nil, errStatus(http.StatusConflict, "host_shell_unavailable", "Die lokale Umgebung hat kein Host-Terminal")
+			return nil, errStatus(http.StatusConflict, "host_shell_unavailable", "Das Host-Terminal gibt es nur auf Hosts mit Agent")
 		}
 		if err := h.opts.Store.SetHostShellEnabled(ctx, e.ID, *on); err != nil {
 			return nil, envNotFound(err)
@@ -244,6 +320,11 @@ func (h *handlers) UpdateEnvironment(ctx context.Context, req api.UpdateEnvironm
 			e.Scanner, e.ScanAfterDeploy = scanner, after
 		}
 	}
+	if connChange {
+		if e, err = h.updateDirect(ctx, e, req.Body); err != nil {
+			return nil, err
+		}
+	}
 	if labelChange {
 		if err := h.updateHostLabels(ctx, e, req.Body.Location, req.Body.Labels); err != nil {
 			return nil, err
@@ -261,7 +342,7 @@ func (h *handlers) DeleteEnvironment(ctx context.Context, req api.DeleteEnvironm
 		return nil, envNotFound(err)
 	}
 	if e.Kind == store.EnvironmentLocal {
-		return nil, errStatus(http.StatusConflict, "conflict", "Die lokale Umgebung wird über CON10ER_LOCAL_DOCKER gesteuert")
+		return nil, errStatus(http.StatusConflict, "conflict", "Die eingebaute Umgebung dieses Servers wird über CON10ER_LOCAL_DOCKER gesteuert")
 	}
 	if err := h.opts.Store.DeleteEnvironment(ctx, e.ID); err != nil {
 		return nil, envNotFound(err)
@@ -309,6 +390,19 @@ func (h *handlers) CreateEnrollment(ctx context.Context, req api.CreateEnrollmen
   -e CON10ER_ENROLL_TOKEN=%s \
   -e CON10ER_CA_FINGERPRINT=%s \
   %s`, serverURL, token, fp, image)
+	if req.Params.Runtime != nil && *req.Params.Runtime == api.CreateEnrollmentParamsRuntimePodman {
+		// Podman: its Docker-compatible socket stands in for docker.sock; SELinux
+		// labels would keep the agent from the socket. Rootless Podman uses
+		// $XDG_RUNTIME_DIR/podman/podman.sock instead (see the hint in the UI).
+		cmd = fmt.Sprintf(`podman run -d --name con10er-agent --restart unless-stopped \
+  -v /run/podman/podman.sock:/var/run/docker.sock \
+  -v con10er-agent:/var/lib/con10er-agent \
+  --read-only --security-opt no-new-privileges:true --security-opt label=disable \
+  -e CON10ER_SERVER_URL=%s \
+  -e CON10ER_ENROLL_TOKEN=%s \
+  -e CON10ER_CA_FINGERPRINT=%s \
+  %s`, serverURL, token, fp, image)
+	}
 	h.audit(ctx, auditEntry{Action: "environment.enrollment.create", ResourceType: "environment", ResourceID: e.ID, ResourceName: e.Name,
 		EnvironmentID: e.ID, Outcome: "success", Details: map[string]any{"expiresAt": exp}})
 	return api.CreateEnrollment201JSONResponse{Token: token, ExpiresAt: exp, ServerUrl: serverURL, CaFingerprint: fp, Command: cmd}, nil
@@ -339,7 +433,7 @@ func (h *handlers) GetHostStats(ctx context.Context, req api.GetHostStatsRequest
 	}
 	var st hoststats.Stats
 	switch {
-	case e.Kind == store.EnvironmentLocal && h.opts.LocalStats != nil:
+	case onThisMachine(e) && h.opts.LocalStats != nil:
 		var ok bool
 		if st, ok = h.opts.LocalStats.Latest(); !ok {
 			if err := h.opts.LocalStats.Sample(); err != nil {

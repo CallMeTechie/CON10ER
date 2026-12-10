@@ -90,7 +90,7 @@ func (h *handlers) sampleHostLoad(ctx context.Context, now time.Time) error {
 // currentHostStats returns the latest statistics of a host if it is reachable.
 func (h *handlers) currentHostStats(ctx context.Context, e store.Environment) (hoststats.Stats, bool) {
 	switch {
-	case e.Kind == store.EnvironmentLocal && h.opts.LocalStats != nil:
+	case onThisMachine(e) && h.opts.LocalStats != nil:
 		st, ok := h.opts.LocalStats.Latest()
 		// A sampler that stopped long ago does not describe the host any more.
 		return st, ok && time.Since(st.SampledAt) < 5*time.Minute

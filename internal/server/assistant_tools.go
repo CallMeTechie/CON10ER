@@ -214,7 +214,8 @@ func assistantTools() []toolDef {
 	envSchema := objSchema(map[string]any{"environmentId": strProp("ID der Umgebung (aus list_environments)")}, "environmentId")
 	return []toolDef{
 		readOnly(toolDef{name: "list_environments", title: "Umgebungen auflisten", perm: auth.PermEnvironmentRead,
-			description: "Listet die Docker-Hosts (Umgebungen) mit Status, die du sehen darfst.", schema: objSchema(map[string]any{})},
+			description: "Listet die Umgebungen (Docker- und Podman-Hosts) mit Status, Laufzeit (runtime), Verbindung (connection: socket, agent, tcp-tls) und verfügbaren Funktionen (features), die du sehen darfst. " +
+				"Alle Container- und Stack-Werkzeuge arbeiten auf jeder Laufzeit gleich; host_stats und Host-Terminal gibt es nur, wenn features sie nennt.", schema: objSchema(map[string]any{})},
 			noCheck[struct{}],
 			func(ctx context.Context, h *handlers, _ *struct{}) (any, error) {
 				return h.ListEnvironments(ctx, api.ListEnvironmentsRequestObject{})

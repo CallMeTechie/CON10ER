@@ -118,8 +118,16 @@ func (h *handlers) loadStack(ctx context.Context, perm, id string) (store.Stack,
 // dockerHostFor returns a DOCKER_HOST value for compose.
 func (h *handlers) dockerHostFor(e store.Environment) (string, error) {
 	switch e.Kind {
-	case store.EnvironmentLocal:
+	case store.EnvironmentLocal, store.EnvironmentSocket:
 		return e.DockerHost, nil
+	case store.EnvironmentTCP:
+		// Compose gets a private socket that forwards through the TLS dialer, so
+		// the client key never touches the disk.
+		h, err := h.opts.Docker.SocketFor(e.ID, h.opts.SocketDir)
+		if err != nil {
+			return "", errStatus(http.StatusServiceUnavailable, "environment_unavailable", "Umgebung ist nicht verbunden")
+		}
+		return h, nil
 	case store.EnvironmentAgent:
 		if h.opts.Hub == nil || !h.opts.Hub.Online(e.ID) {
 			return "", errStatus(http.StatusServiceUnavailable, "environment_unavailable", "Agent nicht verbunden")

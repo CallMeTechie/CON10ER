@@ -208,7 +208,7 @@ func (h *handlers) scanImageAs(ctx context.Context, jobID, by string, c *client.
 		return sr, err
 	}
 	r := scan.Runner{Engine: h.scanEngine(c), GrypeImage: h.opts.ScanGrypeImage, TrivyImage: h.opts.ScanTrivyImage,
-		RegistryEnv: h.scannerEnvFor(ctx, e.ID, scanner, ref)}
+		RegistryEnv: h.scannerEnvFor(ctx, e.ID, scanner, ref), SocketPath: scanSocketPath(e)}
 	rep, err := r.Scan(ctx, scanner, ref)
 	now := time.Now().UTC()
 	sr.FinishedAt = &now
