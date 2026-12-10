@@ -7,6 +7,8 @@
 		note?: string;
 		/** Number shown after the label, e.g. entries of a list. */
 		count?: number;
+		/** Small orange dot after the label, e.g. for unsaved changes. */
+		dot?: boolean;
 	}
 
 	/** Ids for a tab and its panel, so pages can label their panels. */
@@ -80,6 +82,9 @@
 			onclick={() => !t.disabled && pick(t.id)}
 		>
 			{t.label}
+			{#if t.dot}
+				<span class="-ml-1 size-[7px] rounded-full bg-status-warning" aria-hidden="true"></span>
+			{/if}
 			{#if t.count != null}
 				<span class="-ml-1 text-xs font-normal text-ink-faint tabular-nums">{t.count}</span>
 			{/if}

@@ -12,6 +12,7 @@
 	} from '@lucide/svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import DeleteStackDialog from '#lib/components/DeleteStackDialog.svelte';
+	import GitWritebackDialog from '#lib/components/GitWritebackDialog.svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import Notice from '#lib/components/Notice.svelte';
@@ -39,6 +40,7 @@
 		type ValidationResult
 	} from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
+	import { composeChanges } from '#lib/compose-edit.ts';
 	import { envNames } from '#lib/compose-outline.ts';
 	import { canInEnvironment, type StackGit } from '#lib/git.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
@@ -62,6 +64,9 @@
 	let env = $state('');
 	let plan = $state<StackPlan | undefined>();
 	let validation = $state<ValidationResult | undefined>();
+	/** compose.yaml of the active revision; undefined when never deployed. */
+	let baseline = $state<string | undefined>();
+	let writebackOpen = $state(false);
 	/** Git source: null when not connected, undefined until loaded (or without git:read). */
 	let git = $state<StackGit | null | undefined>();
 	let gitFailure = $state('');
@@ -140,7 +145,7 @@
 	let tab = $state(tabIdsList.includes(wantedTab) ? wantedTab : 'compose');
 
 	const tabs: TabItem[] = $derived([
-		{ id: 'compose', label: 'compose.yaml' },
+		{ id: 'compose', label: 'compose.yaml', dot: dirty },
 		{ id: 'env', label: '.env', count: envNames(env).length },
 		{ id: 'secrets', label: m.stack_tab_secrets(), count: stack?.secretNames.length ?? 0 },
 		{ id: 'graph', label: m.stk_tab_graph() },
@@ -151,6 +156,26 @@
 	]);
 
 	const editorVisible = $derived(tab === 'compose' || tab === 'env');
+
+	// Graphical view: changes are counted against the deployed revision (as the editor marks them).
+	const graphBaseline = $derived(baseline ?? stack?.draft.compose ?? '');
+	const graphChanges = $derived(
+		tab === 'graph' ? (composeChanges(graphBaseline, compose)?.length ?? 0) : 0
+	);
+	const canWriteBack = $derived(!!stack?.gitConnected && canGitManage && canWrite);
+	/** owner/repo of the Git source for the header. */
+	const repoShort = $derived.by(() => {
+		const url = git?.repoUrl ?? '';
+		const path = url.replace(/^[a-z+]+:\/\/[^/]+\//i, '').replace(/^[^@/]+@[^:]+:/, '');
+		return (
+			path
+				.replace(/\.git$/, '')
+				.split('/')
+				.filter(Boolean)
+				.slice(-2)
+				.join('/') || url
+		);
+	});
 	const editorIds = $derived(tabIds('st', tab === 'env' ? 'env' : 'compose'));
 
 	function onTab(id: string) {
@@ -336,11 +361,18 @@
 	{/if}
 {:else}
 	<div class="flex flex-col gap-[18px]">
-		<div class="flex flex-wrap items-start justify-between gap-4">
+		<div class="flex flex-wrap items-start justify-between gap-4 xl:flex-nowrap">
 			<div class="flex min-w-0 flex-col gap-2">
 				<div class="flex flex-wrap items-center gap-3">
 					<h1 class="font-display text-[28px] leading-tight font-bold break-all">{stack.name}</h1>
-					{#if dirty}
+					{#if graphChanges > 0}
+						<span
+							class="rounded-full bg-chip-warn px-2.5 py-1 text-xs font-semibold text-[#92400e]"
+							role="status"
+						>
+							{graphChanges === 1 ? m.stk2_changes_one() : m.stk2_changes({ count: graphChanges })}
+						</span>
+					{:else if dirty}
 						<span
 							class="rounded-full bg-chip-warn px-2.5 py-1 text-xs font-semibold text-[#92400e]"
 							role="status"
@@ -381,11 +413,12 @@
 								·
 								<button
 									type="button"
-									class="font-semibold text-brand-blue hover:underline"
+									class="hover:underline"
 									title={git.repoUrl}
 									onclick={() => showTab('git')}
 								>
-									{git.ref || git.repoUrl}
+									<span class="font-mono text-ink">{repoShort}</span>
+									{#if git.ref}@ {git.ref}{/if}
 								</button>
 							{/if}
 						{:else}
@@ -404,7 +437,7 @@
 					</span>
 				</div>
 			</div>
-			<div class="flex flex-wrap items-center gap-2">
+			<div class="flex flex-wrap items-center gap-2 xl:shrink-0">
 				{#if canWrite}
 					<button
 						type="button"
@@ -414,6 +447,9 @@
 					>
 						{m.stk_discard()}
 					</button>
+				{/if}
+				<!-- In the graph of a Git stack, taking changes to the repository replaces saving. -->
+				{#if canWrite && !(tab === 'graph' && canWriteBack)}
 					<button
 						type="button"
 						class="btn btn-secondary"
@@ -422,6 +458,11 @@
 						aria-keyshortcuts="Control+S Meta+S"
 					>
 						{m.common_save()}
+					</button>
+				{/if}
+				{#if canWriteBack}
+					<button type="button" class="btn btn-secondary" onclick={() => (writebackOpen = true)}>
+						{m.stk2_writeback()}
 					</button>
 				{/if}
 				{#if canDeploy}
@@ -483,6 +524,7 @@
 				bind:env
 				bind:plan
 				bind:validation
+				bind:baseline
 				{git}
 				onshowgit={() => showTab('git')}
 				onsaved={(draft) => {
@@ -499,7 +541,17 @@
 		{#if tab === 'graph'}
 			{@const ids = tabIds('st', 'graph')}
 			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="-1">
-				<StackGraphPanel {stack} {compose} {canDeploy} {busy} onstarted={started} />
+				<StackGraphPanel
+					{stack}
+					{compose}
+					baseline={graphBaseline}
+					{canWrite}
+					{canDeploy}
+					{busy}
+					onstarted={started}
+					onedit={(text) => editorPanel?.replaceCompose(text)}
+					onshowdiff={() => showTab('compose')}
+				/>
 			</div>
 		{:else if tab === 'git' && canGitRead}
 			{@const ids = tabIds('st', 'git')}
@@ -552,6 +604,19 @@
 			historyKey++;
 		}}
 	/>
+
+	{#if canWriteBack}
+		<GitWritebackDialog
+			bind:open={writebackOpen}
+			{stack}
+			{compose}
+			{env}
+			{dirty}
+			{git}
+			onsave={async () => (await editorPanel?.save()) ?? false}
+			ondone={refresh}
+		/>
+	{/if}
 
 	<ConfirmDialog
 		bind:open={discardOpen}

@@ -41,7 +41,8 @@
 		onshowhistory,
 		onrollback,
 		git,
-		onshowgit
+		onshowgit,
+		baseline = $bindable()
 	}: {
 		stack: StackDetail;
 		/** File shown in the editor. */
@@ -68,6 +69,8 @@
 		/** Git source of the stack, if connected. */
 		git?: StackGit | null;
 		onshowgit?: () => void;
+		/** compose.yaml of the active revision (baseline of the change marks); undefined if never deployed. */
+		baseline?: string;
 	} = $props();
 
 	const stackId = $derived(stack.id ?? '');
@@ -176,6 +179,14 @@
 				err instanceof FormatError ? err.message : errorMessage(err)
 			);
 		}
+	}
+
+	/** Replaces compose.yaml with an edit from the graphical view (one undoable change). */
+	export function replaceCompose(text: string) {
+		if (!canWrite || text === compose) return;
+		composeEditor?.replaceDoc(text);
+		// Before CodeMirror is loaded the change arrives here directly.
+		if (compose !== text) onComposeChange(text);
 	}
 
 	/** Validates and predicts the deploy now. */
@@ -318,6 +329,7 @@
 		}
 		if (active == null) {
 			baselineRev = undefined;
+			baseline = undefined;
 			composeEditor?.setBaseline(undefined);
 			envEditor?.setBaseline(undefined);
 			return;
@@ -330,6 +342,7 @@
 				})
 			);
 			baselineRev = active;
+			baseline = r.compose ?? '';
 			composeEditor?.setBaseline(r.compose ?? '');
 			envEditor?.setBaseline(r.env ?? '');
 		} catch {

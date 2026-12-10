@@ -148,7 +148,9 @@ type ProviderClient struct {
 
 // NewProviderClient returns a client for the repository's provider API.
 func NewProviderClient(p Provider, r RepoRef, token string) *ProviderClient {
-	return &ProviderClient{Provider: p, Repo: r, Base: APIBase(p, r), Token: token, HTTP: &http.Client{Timeout: 20 * time.Second}}
+	// No redirects: the token must not follow an answer to another host.
+	hc := &http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	return &ProviderClient{Provider: p, Repo: r, Base: APIBase(p, r), Token: token, HTTP: hc}
 }
 
 // Access is what the provider says about the token and a branch. Nil
@@ -233,7 +235,7 @@ func (c *ProviderClient) do(ctx context.Context, method, p string, body, out any
 	}
 	client := c.HTTP
 	if client == nil {
-		client = &http.Client{Timeout: 20 * time.Second}
+		client = NewProviderClient(c.Provider, c.Repo, c.Token).HTTP
 	}
 	res, err := client.Do(req)
 	if err != nil {

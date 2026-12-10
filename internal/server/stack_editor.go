@@ -211,7 +211,10 @@ func (h *handlers) GetStackGitWriteback(ctx context.Context, req api.GetStackGit
 	out.RemoteChanged = g.SyncedCommit != "" && (contentHash(res.Compose) != g.SyncedComposeHash ||
 		(g.EnvPath != "" && contentHash(res.Env) != g.SyncedEnvHash))
 
-	provider, ref, detected, ok := providerFor(g.RepoURL, nil)
+	if req.Params.Provider != nil && !gitsync.ValidProvider(gitsync.Provider(*req.Params.Provider)) {
+		return nil, badRequest("Unbekannter Anbieter")
+	}
+	provider, ref, detected, ok := providerFor(g.RepoURL, req.Params.Provider)
 	if ok {
 		out.Repository = ref.Display()
 		out.ProviderDetected = ptr(detected)

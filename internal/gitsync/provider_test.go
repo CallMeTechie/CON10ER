@@ -158,3 +158,19 @@ func TestProviderClients(t *testing.T) {
 		})
 	}
 }
+
+func TestProviderClientNoRedirect(t *testing.T) {
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Errorf("redirect followed with %q", r.Header.Get("PRIVATE-TOKEN"))
+	}))
+	defer other.Close()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, other.URL+"/steal", http.StatusFound)
+	}))
+	defer srv.Close()
+	pc := NewProviderClient(ProviderGitLab, RepoRef{WebBase: srv.URL, Host: "x", Path: "a/b"}, "secret-token")
+	pc.Base = srv.URL
+	if _, err := pc.Access(context.Background(), "main"); err == nil {
+		t.Fatal("redirect answer accepted")
+	}
+}

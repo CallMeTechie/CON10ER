@@ -3876,6 +3876,12 @@ paths:
         the files changed since the draft was synced, the hosting provider (detected from the
         repository URL) and, with an HTTPS token, what the provider API says about write access
         and branch protection. Also lists the pull/merge requests opened from the editor.
+        `provider` overrides the detected provider (self-hosted instances on own domains).
+      parameters:
+        - name: provider
+          in: query
+          schema:
+            $ref: "#/components/schemas/GitProvider"
       responses:
         "200":
           description: Write-back details

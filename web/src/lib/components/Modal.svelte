@@ -16,7 +16,7 @@
 		open?: boolean;
 		title: string;
 		description?: string;
-		size?: 'sm' | 'md' | 'lg' | 'xl';
+		size?: 'sm' | 'md' | 'lg' | 'wide' | 'xl';
 		children: Snippet;
 		footer?: Snippet;
 		onclose?: () => void;
@@ -47,7 +47,13 @@
 		onclose?.();
 	}
 
-	const width = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-5xl' };
+	const width = {
+		sm: 'max-w-md',
+		md: 'max-w-lg',
+		lg: 'max-w-2xl',
+		wide: 'max-w-[820px]',
+		xl: 'max-w-5xl'
+	};
 </script>
 
 <dialog

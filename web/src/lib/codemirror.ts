@@ -360,7 +360,21 @@ export function createCodeEditor(parent: HTMLElement, o: CodeEditorOptions): Cod
 			view.dispatch({ effects: setBaselineEffect.of(baseline) });
 		},
 		replaceDoc(doc) {
-			view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: doc } });
+			// Only the changed middle part, so cursor and change marks elsewhere stay put.
+			const cur = view.state.doc.toString();
+			if (cur === doc) return;
+			let start = 0;
+			while (start < cur.length && start < doc.length && cur[start] === doc[start]) start++;
+			let end = 0;
+			while (
+				end < cur.length - start &&
+				end < doc.length - start &&
+				cur[cur.length - 1 - end] === doc[doc.length - 1 - end]
+			)
+				end++;
+			view.dispatch({
+				changes: { from: start, to: cur.length - end, insert: doc.slice(start, doc.length - end) }
+			});
 		},
 		gotoLine(n) {
 			const doc = view.state.doc;

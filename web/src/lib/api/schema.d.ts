@@ -3032,6 +3032,7 @@ export interface paths {
 		 *     the files changed since the draft was synced, the hosting provider (detected from the
 		 *     repository URL) and, with an HTTPS token, what the provider API says about write access
 		 *     and branch protection. Also lists the pull/merge requests opened from the editor.
+		 *     `provider` overrides the detected provider (self-hosted instances on own domains).
 		 */
 		get: operations['getStackGitWriteback'];
 		put?: never;
@@ -10274,7 +10275,9 @@ export interface operations {
 	};
 	getStackGitWriteback: {
 		parameters: {
-			query?: never;
+			query?: {
+				provider?: components['schemas']['GitProvider'];
+			};
 			header?: never;
 			path: {
 				stackId: components['parameters']['StackId'];

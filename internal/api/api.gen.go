@@ -4683,6 +4683,11 @@ type DeleteStackParams struct {
 	Volumes *bool `form:"volumes,omitempty" json:"volumes,omitempty"`
 }
 
+// GetStackGitWritebackParams defines parameters for GetStackGitWriteback.
+type GetStackGitWritebackParams struct {
+	Provider *GitProvider `form:"provider,omitempty" json:"provider,omitempty"`
+}
+
 // ListTerminalSessionsParams defines parameters for ListTerminalSessions.
 type ListTerminalSessionsParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
@@ -5505,7 +5510,7 @@ type ServerInterface interface {
 	RotateStackGitWebhookSecret(w http.ResponseWriter, r *http.Request, stackId StackId)
 	// GetStackGitWriteback What writing the draft back to the repository would do (needs `git:manage`)
 	// (GET /stacks/{stackId}/git/writeback)
-	GetStackGitWriteback(w http.ResponseWriter, r *http.Request, stackId StackId)
+	GetStackGitWriteback(w http.ResponseWriter, r *http.Request, stackId StackId, params GetStackGitWritebackParams)
 	// WriteStackGitBack Commit the saved draft into the repository (needs `git:manage` and `stack:write`)
 	// (POST /stacks/{stackId}/git/writeback)
 	WriteStackGitBack(w http.ResponseWriter, r *http.Request, stackId StackId)
@@ -6740,7 +6745,7 @@ func (_ Unimplemented) RotateStackGitWebhookSecret(w http.ResponseWriter, r *htt
 
 // GetStackGitWriteback What writing the draft back to the repository would do (needs `git:manage`)
 // (GET /stacks/{stackId}/git/writeback)
-func (_ Unimplemented) GetStackGitWriteback(w http.ResponseWriter, r *http.Request, stackId StackId) {
+func (_ Unimplemented) GetStackGitWriteback(w http.ResponseWriter, r *http.Request, stackId StackId, params GetStackGitWritebackParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -12395,8 +12400,24 @@ func (siw *ServerInterfaceWrapper) GetStackGitWriteback(w http.ResponseWriter, r
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetStackGitWritebackParams
+
+	// ------------- Optional query parameter "provider" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "provider", r.URL.Query(), &params.Provider, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "provider"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetStackGitWriteback(w, r, stackId)
+		siw.Handler.GetStackGitWriteback(w, r, stackId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -17959,6 +17980,7 @@ func (response RotateStackGitWebhookSecret200JSONResponse) VisitRotateStackGitWe
 
 type GetStackGitWritebackRequestObject struct {
 	StackId StackId `json:"stackId"`
+	Params  GetStackGitWritebackParams
 }
 
 type GetStackGitWritebackResponseObject interface {
@@ -24721,10 +24743,11 @@ func (sh *strictHandler) RotateStackGitWebhookSecret(w http.ResponseWriter, r *h
 }
 
 // GetStackGitWriteback operation middleware
-func (sh *strictHandler) GetStackGitWriteback(w http.ResponseWriter, r *http.Request, stackId StackId) {
+func (sh *strictHandler) GetStackGitWriteback(w http.ResponseWriter, r *http.Request, stackId StackId, params GetStackGitWritebackParams) {
 	var request GetStackGitWritebackRequestObject
 
 	request.StackId = stackId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.GetStackGitWriteback(ctx, request.(GetStackGitWritebackRequestObject))
