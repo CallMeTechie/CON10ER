@@ -7,4 +7,5 @@ web/build
 internal/webui/dist/*
 !internal/webui/dist/.gitkeep
 docs
+!docs/handbuch
 *.db*
