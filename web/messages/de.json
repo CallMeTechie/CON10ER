@@ -21,7 +21,7 @@
 	"skip_to_content": "Zum Inhalt springen",
 	"shell_env_label": "Umgebung",
 	"shell_env_all": "Alle Hosts",
-	"shell_env_all_count": "Alle Hosts · {count}",
+	"shell_env_all_count": "Alle Umgebungen · {count}",
 	"shell_env_button": "Umgebung wählen, aktuell: {name}",
 	"shell_env_menu": "Umgebung wählen",
 	"shell_critical_badge": "{count} kritische Schwachstellen",

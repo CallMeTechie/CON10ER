@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '#lib/runtime-pages.css';
 	/** Header of the Kubernetes pages: title, badge, cluster line and namespace choice. */
 	import { ChevronDown } from '@lucide/svelte';
 	import type { Snippet } from 'svelte';
@@ -36,7 +37,7 @@
 	});
 </script>
 
-<div class="flex flex-wrap items-end justify-between gap-4">
+<div class="design-lh flex flex-wrap items-end justify-between gap-4">
 	<div class="min-w-0">
 		<div class="flex items-center gap-2.5">
 			<h1 class="font-display text-[28px] leading-tight font-bold">{title}</h1>
@@ -55,7 +56,7 @@
 				<span class="text-xs font-semibold text-ink-muted">{m.k8s_namespace()}</span>
 				<select
 					id="{uid}-ns"
-					class="appearance-none bg-transparent font-bold text-ink outline-none"
+					class="appearance-none bg-transparent font-bold text-ink outline-none [field-sizing:content]"
 					value={kube.namespace}
 					onchange={(e) => kube.setNamespace(e.currentTarget.value)}
 				>

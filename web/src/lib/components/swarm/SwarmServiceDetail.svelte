@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '#lib/runtime-pages.css';
 	import { Trash2 } from '@lucide/svelte';
 	import { untrack } from 'svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
@@ -44,6 +45,16 @@
 	});
 
 	const replicated = $derived(detail.mode === 'replicated');
+	// The tasks Swarm keeps running (as in the design); finished and replaced ones only when
+	// there is nothing else, e.g. while a service cannot start.
+	const shownTasks = $derived.by(() => {
+		const current = detail.tasks.filter(
+			(t) => t.desiredState !== 'shutdown' && t.desiredState !== 'remove'
+		);
+		return (current.length ? current : detail.tasks)
+			.slice()
+			.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+	});
 	const paused = $derived(
 		detail.update.state === 'paused' || detail.update.state === 'rollback_paused'
 	);
@@ -130,7 +141,7 @@
 
 <section
 	aria-label={m.swarm_col_service() + ' ' + detail.name}
-	class="card flex min-w-0 flex-col rounded-xl"
+	class="design-lh card flex min-w-0 flex-col rounded-xl"
 >
 	<div class="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5">
 		<div class="flex min-w-0 flex-col gap-0.5">
@@ -258,7 +269,7 @@
 					{m.swarm_col_state()}
 				</span><span>{m.swarm_col_since()}</span>
 			</div>
-			{#each detail.tasks as t (t.id)}
+			{#each shownTasks as t (t.id)}
 				<div
 					class="grid grid-cols-[1fr_1fr_1.2fr_0.8fr] gap-1 border-t border-line-soft px-2.5 py-2"
 					title={t.error ?? t.message ?? ''}

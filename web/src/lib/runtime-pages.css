@@ -1,0 +1,9 @@
+/*
+ * The Swarm and Kubernetes designs set text with the browser's normal line height (about
+ * 1.2 for Inter), not Tailwind's per-size line heights. Cards of these pages use it so rows
+ * and cards have the height of the design.
+ */
+.design-lh,
+.design-lh * {
+	line-height: normal;
+}

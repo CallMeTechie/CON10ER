@@ -15,6 +15,7 @@
 		KIND_CLASS,
 		podTone,
 		kindPlural,
+		orderWorkloads,
 		readyClass,
 		WORKLOAD_KINDS,
 		type KubePod,
@@ -23,6 +24,7 @@
 	} from '#lib/kubernetes.ts';
 	import { KubePage } from '#lib/kubernetes-page.svelte.ts';
 	import '#lib/kubernetes.css';
+	import '#lib/runtime-pages.css';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
@@ -59,7 +61,9 @@
 			return;
 		}
 		try {
-			workloads = await call(api.GET('/environments/{envId}/kubernetes/workloads', kube.nsQuery));
+			workloads = orderWorkloads(
+				await call(api.GET('/environments/{envId}/kubernetes/workloads', kube.nsQuery))
+			);
 			failure = '';
 			const sel = page.url.searchParams.get('workload');
 			if (sel && workloads.some((w) => key(w) === sel)) selectedKey = sel;
@@ -197,7 +201,7 @@
 			<div class="flex min-w-0 flex-col gap-4">
 				<section
 					aria-label={m.k8s_nav_workloads()}
-					class="overflow-hidden rounded-xl border border-line bg-card"
+					class="design-lh overflow-hidden rounded-xl border border-line bg-card"
 				>
 					<div
 						class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3"
@@ -267,7 +271,7 @@
 												{w.ready}/{w.desired}
 											</b>
 										</td>
-										<td><span class="font-mono text-xs break-all">{imageText(w)}</span></td>
+										<td><span class="font-mono text-xs break-words">{imageText(w)}</span></td>
 										<td>
 											<span class="text-xs whitespace-nowrap text-ink-muted">
 												{age(w.createdAt)}
@@ -287,7 +291,7 @@
 				{#if selected}
 					<section
 						aria-label={m.k8s_pods_of({ name: selected.name })}
-						class="overflow-hidden rounded-xl border border-line bg-card"
+						class="design-lh overflow-hidden rounded-xl border border-line bg-card"
 					>
 						<div
 							class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3"
@@ -309,7 +313,7 @@
 							<div class="flex gap-2">
 								<button
 									type="button"
-									class="btn btn-secondary h-8"
+									class="btn h-8 border border-line bg-card px-3.5 text-[13px] font-medium text-ink hover:bg-page"
 									disabled={!canRestart || !!busy}
 									onclick={restart}
 								>
@@ -318,7 +322,7 @@
 								{#if selected.kind !== 'DaemonSet'}
 									<button
 										type="button"
-										class="btn btn-secondary h-8"
+										class="btn h-8 border border-line bg-card px-3.5 text-[13px] font-medium text-ink hover:bg-page"
 										disabled={!canDeploy || !!busy}
 										onclick={() => {
 											replicas = selected?.desired ?? 1;
@@ -330,7 +334,7 @@
 								{/if}
 								<button
 									type="button"
-									class="btn btn-secondary h-8"
+									class="btn h-8 border border-line bg-card px-3.5 text-[13px] font-medium text-ink hover:bg-page"
 									onclick={() => (yamlOpen = true)}
 								>
 									YAML
