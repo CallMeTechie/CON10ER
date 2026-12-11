@@ -72,6 +72,21 @@
 	const showArticles = $derived(filter !== 'glossary');
 	const showGlossary = $derived(filter !== 'articles');
 	const quote = (s: string) => m.hb_quoted({ text: s });
+
+	/** A hit title split into plain parts and parts matching a search word. */
+	function titleParts(title: string): { text: string; match: boolean }[] {
+		const words = q
+			.split(/\s+/)
+			.filter((w) => w.length >= 3)
+			.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+		if (!words.length) return [{ text: title, match: false }];
+		const split = new RegExp(`(${words.join('|')})`, 'gi');
+		const whole = new RegExp(`^(?:${words.join('|')})$`, 'i');
+		return title
+			.split(split)
+			.filter((t) => t)
+			.map((t) => ({ text: t, match: whole.test(t) }));
+	}
 </script>
 
 <svelte:head><title>{m.hb_search_crumb()} · {m.hb_nav()} · CON10ER</title></svelte:head>
@@ -129,7 +144,13 @@
 								<span class="text-xs text-ink-muted">
 									{m.hb_nav()} › {h.chapterTitle}{h.anchor ? ` › ${h.articleTitle}` : ''}
 								</span>
-								<span class="text-base font-semibold text-brand-blue">{h.title}</span>
+								<span class="text-base font-semibold text-brand-blue">
+									{#each titleParts(h.title) as t, i (i)}{#if t.match}<mark
+												class="rounded-[3px] bg-chip-warn px-0.5 text-ink"
+											>
+												{t.text}
+											</mark>{:else}{t.text}{/if}{/each}
+								</span>
 								<span class="text-sm leading-relaxed text-[#1f2937]">
 									{#each h.snippet as s, i (i)}{#if s.match}<mark
 												class="rounded-[3px] bg-chip-warn px-0.5 font-semibold text-ink"

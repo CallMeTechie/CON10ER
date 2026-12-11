@@ -687,7 +687,7 @@
 										{c.stack ?? '–'}
 									{/if}
 								</td>
-								<td class="text-ink-muted">{r.env.name}</td>
+								<td class="whitespace-nowrap text-ink-muted">{r.env.name}</td>
 								<td title={c.status}>
 									<StatusChip tone={rowTone(c)} label={rowLabel(c)} />
 								</td>

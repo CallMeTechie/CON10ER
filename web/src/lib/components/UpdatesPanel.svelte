@@ -458,12 +458,16 @@
 											<span class="text-xs text-ink-muted">–</span>
 										{/if}
 									</td>
-									<td><span class="font-mono text-[13px]">{a.version || '–'}</span></td>
+									<td>
+										<span class="font-mono text-[13px] whitespace-nowrap">{a.version || '–'}</span>
+									</td>
 									<td>
 										{#if a.state === 'current'}
 											<span class="text-xs text-ink-muted">{m.upd_target_current()}</span>
 										{:else}
-											<span class="font-mono text-[13px] text-success-ink">→ {a.target}</span>
+											<span class="font-mono text-[13px] whitespace-nowrap text-success-ink">
+												→ {a.target}
+											</span>
 										{/if}
 									</td>
 									<td>

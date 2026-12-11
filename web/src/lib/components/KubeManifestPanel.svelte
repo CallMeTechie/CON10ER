@@ -7,8 +7,9 @@
 	import { Check, CircleX, TriangleAlert } from '@lucide/svelte';
 	import { untrack } from 'svelte';
 	import Spinner from './Spinner.svelte';
+	import '#lib/runtime-pages.css';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
-	import { unifiedDiff, type DiffLine } from '#lib/diff.ts';
+	import { compactKubeDiff } from '#lib/kube-diff.ts';
 	import type { KubeManifestResult, KubeObjectChange } from '#lib/kubernetes.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m } from '#lib/i18n.ts';
@@ -126,10 +127,6 @@
 	}
 
 	/** Diff lines of one object: changes with one line of context; new objects in full. */
-	function diffLines(o: KubeObjectChange): DiffLine[] {
-		return unifiedDiff(o.before, o.after, 1).lines;
-	}
-
 	function rolloutText(o: KubeObjectChange): string {
 		if (!o.rollout) return '';
 		if (o.rollout === 'ok') return m.k8s_rollout_ok();
@@ -143,7 +140,7 @@
 	aria-labelledby="{uid}-title"
 	class="flex min-w-0 flex-col rounded-xl border border-[#C9D4E8] bg-card"
 >
-	<div class="flex flex-col gap-1 border-b border-line px-4 py-3.5">
+	<div class="design-lh flex flex-col gap-1 border-b border-line px-4 py-3.5">
 		<h2 id="{uid}-title" class="font-display text-base font-bold">{m.k8s_manifest_title()}</h2>
 		<span class="text-xs text-ink-muted">
 			{namespace
@@ -152,7 +149,7 @@
 		</span>
 	</div>
 	<div class="flex flex-col gap-3 px-4 py-3.5">
-		<div class="flex gap-1.5" role="group" aria-label={m.k8s_manifest_view()}>
+		<div class="design-lh flex gap-1.5" role="group" aria-label={m.k8s_manifest_view()}>
 			{#each [['manifest', m.k8s_manifest_tab()], ['diff', m.k8s_diff_tab()]] as [v, label] (v)}
 				<button
 					type="button"
@@ -197,15 +194,18 @@
 								{`---  ${o.kind} ${o.name}${o.action === 'new' ? ` (${m.k8s_action_new()})` : ''}`}
 							</div>
 						{/if}
-						{#each diffLines(o) as l, j (j)}
-							{#if l.kind === 'hunk'}
-								<div class="px-3 whitespace-pre text-ink-faint">…</div>
-							{:else if l.kind === 'add'}
-								<div class="bg-[#E6FAF6] px-3 whitespace-pre text-[#0F766E]">+ {l.text}</div>
+						{#each compactKubeDiff(o.before ?? '', o.after ?? '') as l, j (j)}
+							{@const pad = '  '.repeat(l.depth)}
+							{#if l.kind === 'add'}
+								<div class="bg-[#E6FAF6] px-3 whitespace-pre text-[#0F766E]" title={l.full}>
+									{`+ ${pad}${l.text}`}
+								</div>
 							{:else if l.kind === 'del'}
-								<div class="bg-[#FDECEC] px-3 whitespace-pre text-[#B91C1C]">- {l.text}</div>
+								<div class="bg-[#FDECEC] px-3 whitespace-pre text-[#B91C1C]" title={l.full}>
+									{`- ${pad}${l.text}`}
+								</div>
 							{:else}
-								<div class="px-3 whitespace-pre text-[#5B6478]">{'  ' + l.text}</div>
+								<div class="px-3 whitespace-pre text-[#5B6478]">{`  ${pad}${l.text}`}</div>
 							{/if}
 						{/each}
 					{/each}
@@ -273,7 +273,11 @@
 				bind:this={fileInput}
 				onchange={loadFile}
 			/>
-			<button type="button" class="btn btn-secondary h-9" onclick={() => fileInput?.click()}>
+			<button
+				type="button"
+				class="btn h-9 border border-line bg-card px-3.5 text-[13px] font-medium text-ink hover:bg-page"
+				onclick={() => fileInput?.click()}
+			>
 				{m.k8s_load_file()}
 			</button>
 			{#if preview?.ok && changed.length}

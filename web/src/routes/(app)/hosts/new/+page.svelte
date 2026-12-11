@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { CircleCheck, CircleX, TriangleAlert } from '@lucide/svelte';
+	import { helpPanel } from '#lib/helppanel.svelte.ts';
+	import { Check, CircleCheck, CircleX, TriangleAlert } from '@lucide/svelte';
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -83,15 +84,20 @@
 	// Agent: the host created in this flow (or a pending one opened from the hosts page).
 	let enrollEnv = $state<Environment | undefined>();
 
+	// The docked help leaves little room: compact kind buttons, one column.
+	const compact = $derived(helpPanel.open);
+
 	const cards: {
 		id: HostType;
 		badge: BadgeKind;
 		title: () => string;
+		short: () => string;
 		text: () => string;
 		available: boolean;
 	}[] = [
 		{
 			id: 'agent',
+			short: m.rt_type_agent_title,
 			badge: 'docker',
 			title: m.rt_type_agent_title,
 			text: m.rt_type_agent_text,
@@ -99,6 +105,7 @@
 		},
 		{
 			id: 'tcp',
+			short: m.pa_kind_tcp_short,
 			badge: 'tcp',
 			title: m.rt_type_tcp_title,
 			text: m.rt_type_tcp_text,
@@ -106,6 +113,7 @@
 		},
 		{
 			id: 'podman',
+			short: m.rt_type_podman_title,
 			badge: 'podman',
 			title: m.rt_type_podman_title,
 			text: m.rt_type_podman_text,
@@ -113,6 +121,7 @@
 		},
 		{
 			id: 'swarm',
+			short: m.pa_kind_swarm_short,
 			badge: 'swarm',
 			title: m.rt_type_swarm_title,
 			text: m.rt_type_swarm_text,
@@ -120,6 +129,7 @@
 		},
 		{
 			id: 'kubernetes',
+			short: m.rt_type_k8s_title,
 			badge: 'kubernetes',
 			title: m.rt_type_k8s_title,
 			text: m.rt_type_k8s_text,
@@ -359,51 +369,80 @@
 			{m.rt_step_kind()}
 			<HelpButton id="hosts.add.kind" label={m.rt_step_kind()} />
 		</h2>
-		<div
-			role="radiogroup"
-			aria-labelledby="{uid}-kind"
-			class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5"
-		>
-			{#each cards as c (c.id)}
-				{@const on = type === c.id}
-				<button
-					type="button"
-					role="radio"
-					aria-checked={on}
-					aria-disabled={!c.available || !!enrollEnv}
-					class="flex flex-col gap-2 rounded-xl text-left {on
-						? 'border-2 border-brand-blue bg-[#F4F7FC] p-[13px]'
-						: 'border border-line bg-card p-3.5'} {c.available
-						? enrollEnv && !on
-							? 'opacity-60'
-							: 'hover:border-line-strong'
-						: 'cursor-not-allowed opacity-70'}"
-					onclick={() => {
-						if (c.available && !enrollEnv) type = c.id;
-					}}
-				>
-					<span class="flex w-full items-center justify-between gap-2">
-						<RuntimeBadge kind={c.badge} />
-						{#if !c.available}
-							<span class="text-[10px] font-bold tracking-[.05em] text-ink-faint uppercase">
-								{m.rt_coming_soon()}
-							</span>
-						{:else if on}
-							<CircleCheck class="size-[18px] fill-brand-blue text-white" aria-hidden="true" />
-						{:else if c.id === 'agent'}
-							<span class="text-[10px] font-bold tracking-[.05em] text-success-ink uppercase">
-								{m.rt_recommended()}
-							</span>
-						{/if}
-					</span>
-					<b class="text-sm {c.available ? '' : 'text-ink-muted'}">{c.title()}</b>
-					<span class="text-xs leading-normal text-ink-muted">{c.text()}</span>
-				</button>
-			{/each}
-		</div>
+		{#if compact}
+			<!-- Next to the docked help the cards give way to a row of buttons. -->
+			<div role="radiogroup" aria-labelledby="{uid}-kind" class="flex flex-wrap gap-1.5">
+				{#each cards as c (c.id)}
+					{@const on = type === c.id}
+					<button
+						type="button"
+						role="radio"
+						aria-checked={on}
+						aria-disabled={!c.available || !!enrollEnv}
+						class="h-[38px] rounded-lg px-3 text-[13px] {on
+							? 'border-2 border-brand-blue bg-select font-semibold text-brand-blue'
+							: 'border border-line bg-card font-medium hover:bg-page'} {c.available
+							? ''
+							: 'cursor-not-allowed opacity-70'}"
+						onclick={() => {
+							if (c.available && !enrollEnv) type = c.id;
+						}}
+					>
+						{c.short()}
+					</button>
+				{/each}
+			</div>
+		{:else}
+			<div
+				role="radiogroup"
+				aria-labelledby="{uid}-kind"
+				class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5"
+			>
+				{#each cards as c (c.id)}
+					{@const on = type === c.id}
+					<button
+						type="button"
+						role="radio"
+						aria-checked={on}
+						aria-disabled={!c.available || !!enrollEnv}
+						class="flex flex-col gap-2 rounded-xl text-left {on
+							? 'border-2 border-brand-blue bg-[#F4F7FC] p-[13px]'
+							: 'border border-line bg-card p-3.5'} {c.available
+							? enrollEnv && !on
+								? 'opacity-60'
+								: 'hover:border-line-strong'
+							: 'cursor-not-allowed opacity-70'}"
+						onclick={() => {
+							if (c.available && !enrollEnv) type = c.id;
+						}}
+					>
+						<span class="flex w-full items-center justify-between gap-2">
+							<RuntimeBadge kind={c.badge} />
+							{#if !c.available}
+								<span class="text-[10px] font-bold tracking-[.05em] text-ink-faint uppercase">
+									{m.rt_coming_soon()}
+								</span>
+							{:else if on}
+								<CircleCheck class="size-[18px] fill-brand-blue text-white" aria-hidden="true" />
+							{:else if c.id === 'agent'}
+								<span class="text-[10px] font-bold tracking-[.05em] text-success-ink uppercase">
+									{m.rt_recommended()}
+								</span>
+							{/if}
+						</span>
+						<b class="text-sm {c.available ? '' : 'text-ink-muted'}">{c.title()}</b>
+						<span class="text-xs leading-normal text-ink-muted">{c.text()}</span>
+					</button>
+				{/each}
+			</div>
+		{/if}
 	</section>
 
-	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
+	<div
+		class="grid items-start gap-4 {compact
+			? ''
+			: 'lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]'}"
+	>
 		<div class="flex min-w-0 flex-col gap-4">
 			{#if mode === 'agent' && enrollEnv}
 				<HostEnrollPanel
@@ -669,7 +708,7 @@
 								class="flex items-start gap-2.5 rounded-lg bg-chip-ok px-3 py-2.5 text-[13px] leading-normal text-success-ink"
 								role="status"
 							>
-								<CircleCheck class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+								<Check class="mt-0.5 size-4 shrink-0" strokeWidth={2.4} aria-hidden="true" />
 								<span><b>{m.rt_connected()}</b> · {k8sOkLine}</span>
 							</div>
 							{#each k8sResult.warnings ?? [] as w (w)}

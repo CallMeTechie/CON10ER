@@ -233,7 +233,9 @@
 		<textarea
 			id="{uid}-ca"
 			rows="3"
+			wrap="off"
 			class="input pem resize-none py-2.5 font-mono text-xs leading-[1.6]"
+			onblur={(e) => e.currentTarget.scrollTo(0, 0)}
 			spellcheck="false"
 			placeholder="-----BEGIN CERTIFICATE-----"
 			bind:value={ca}></textarea>

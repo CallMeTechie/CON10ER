@@ -21,7 +21,7 @@
 	"skip_to_content": "Skip to content",
 	"shell_env_label": "Environment",
 	"shell_env_all": "All hosts",
-	"shell_env_all_count": "All hosts · {count}",
+	"shell_env_all_count": "All environments · {count}",
 	"shell_env_button": "Choose environment, current: {name}",
 	"shell_env_menu": "Choose environment",
 	"shell_critical_badge": "{count} critical vulnerabilities",
@@ -4366,5 +4366,12 @@
 	"k8s_act_exec": "opened a terminal in pod {name}",
 	"k8s_act_restart": "restarted {name}",
 	"k8s_act_scale": "scaled {name}",
-	"k8s_act_apply": "applied a manifest to {name}"
+	"k8s_act_apply": "applied a manifest to {name}",
+	"asst3_offer_title": "Shall I set this up for you?",
+	"asst3_offer_no": "No, thanks",
+	"asst3_offer_yes": "Yes, create a plan",
+	"asst3_offer_yes_text": "Yes, create a plan.",
+	"pa_kind_tcp_short": "Docker TCP",
+	"pa_kind_swarm_short": "Swarm",
+	"pa_registry_use_label": "Use for"
 }

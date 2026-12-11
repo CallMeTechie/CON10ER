@@ -3,6 +3,7 @@
 	import AssistantCard from './AssistantCard.svelte';
 	import EnvSwitcher from './EnvSwitcher.svelte';
 	import NavLink from './NavLink.svelte';
+	import UserMenu from './UserMenu.svelte';
 	import { currentNavRuntime, navForRuntime, secondaryNav, visibleNav } from '#lib/nav.ts';
 	import { kubeNav, selectedKubernetesEnv } from '#lib/kubernetes-nav.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -27,7 +28,7 @@
 	});
 </script>
 
-<div class="on-dark flex h-full flex-col bg-nav px-3.5 pt-5 pb-4 text-nav-ink">
+<div class="on-dark flex h-full flex-col bg-nav px-3.5 pt-5 pb-[18px] text-nav-ink">
 	<a
 		href="/"
 		class="block px-2 pt-1 pb-[18px]"
@@ -53,6 +54,6 @@
 	</nav>
 	<div class="flex flex-col gap-2.5 pt-4">
 		<AssistantCard {onnavigate} />
-		<p class="px-1.5 text-xs text-nav-muted">{m.nav_claim()}</p>
+		<UserMenu sidebar {onnavigate} />
 	</div>
 </div>

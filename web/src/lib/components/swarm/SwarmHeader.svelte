@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '#lib/runtime-pages.css';
 	import type { Snippet } from 'svelte';
 	import { m } from '#lib/i18n.ts';
 
@@ -6,7 +7,7 @@
 		$props();
 </script>
 
-<div class="flex flex-wrap items-end justify-between gap-4">
+<div class="design-lh flex flex-wrap items-end justify-between gap-4">
 	<div class="min-w-0">
 		<div class="flex items-center gap-2.5">
 			<h1 class="font-display text-[28px] leading-tight font-bold break-words">{title}</h1>

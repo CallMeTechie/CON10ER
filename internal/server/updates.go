@@ -16,6 +16,7 @@ import (
 
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/runtimes"
 	"github.com/callmetechie/con10er/internal/selfupdate"
 	"github.com/callmetechie/con10er/internal/store"
 	"github.com/callmetechie/con10er/internal/version"
@@ -448,8 +449,9 @@ func (h *handlers) updateStatus(ctx context.Context) (api.UpdateStatus, error) {
 				ver = info.AgentVersion
 			}
 		}
+		rt := agentRuntime(e.Runtime, h.envRuntime(ctx, e.ID, online))
 		a := api.UpdateAgent{EnvironmentId: e.ID, Name: e.Name, Version: ver, Target: version.Version, Online: online,
-			Runtime: api.UpdateAgentRuntime(h.envRuntime(ctx, e.ID, online))}
+			Runtime: api.UpdateAgentRuntime(rt)}
 		switch {
 		case selfupdate.Newer(version.Version, ver):
 			a.State = api.UpdateAgentStateUpdate
@@ -527,6 +529,17 @@ func updateHistory(runs []store.UpdateRun, limit int) []api.UpdateHistoryEntry {
 		out = append(out, e)
 	}
 	return out
+}
+
+// agentRuntime picks the runtime shown for an agent: the runtime chosen for
+// the host wins over the guess from the Docker info (a Podman socket with its
+// own storage root looks like Docker there) and stands in while the agent is
+// offline.
+func agentRuntime(stored, detected string) string {
+	if stored == string(runtimes.Podman) || stored == string(runtimes.Swarm) || detected == "unknown" && stored != "" {
+		return stored
+	}
+	return detected
 }
 
 // envRuntime reports docker, swarm or podman for online agents (cached for

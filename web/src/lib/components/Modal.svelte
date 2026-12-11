@@ -62,34 +62,36 @@
 	bind:this={dialog}
 	class="m-auto w-[calc(100vw-2rem)] {width[
 		size
-	]} rounded-(--radius-card) border border-line bg-card p-0 text-ink shadow-xl"
+	]} rounded-[14px] border border-line bg-card p-0 text-ink shadow-xl"
 	aria-labelledby="{id}-title"
 	aria-describedby={description ? `${id}-desc` : undefined}
 	onclose={handleClose}
 	oncancel={handleCancel}
 >
 	{#if open}
-		<div class="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
+		<div class="flex items-start justify-between gap-4 border-b border-line px-6 pt-[22px] pb-4">
 			<div>
-				<h2 id="{id}-title" class="font-display text-lg font-semibold">{title}</h2>
+				<h2 id="{id}-title" class="font-display text-xl leading-tight font-bold">{title}</h2>
 				{#if description}
-					<p id="{id}-desc" class="mt-1 text-sm text-ink-muted">{description}</p>
+					<p id="{id}-desc" class="mt-1.5 text-[13px] text-ink-muted">{description}</p>
 				{/if}
 			</div>
 			<button
 				type="button"
-				class="btn-ghost -mr-2 grid size-8 place-items-center rounded-md"
+				class="grid size-[34px] shrink-0 place-items-center rounded-lg border border-line bg-card text-ink-muted hover:bg-page"
 				aria-label={m.common_close()}
 				onclick={requestClose}
 			>
 				<X class="size-4" aria-hidden="true" />
 			</button>
 		</div>
-		<div class="px-6 py-5">
+		<div class="px-6 py-[18px]">
 			{@render children()}
 		</div>
 		{#if footer}
-			<div class="flex flex-wrap justify-end gap-2 border-t border-line px-6 py-4">
+			<div
+				class="flex flex-wrap items-center justify-end gap-2 rounded-b-[14px] border-t border-line bg-[#f8fafc] px-6 py-4"
+			>
 				{@render footer()}
 			</div>
 		{/if}

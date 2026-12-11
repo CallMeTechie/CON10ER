@@ -25,6 +25,7 @@
 		updateAvailable = false,
 		canManage,
 		selected = false,
+		compact = false,
 		onenroll,
 		onrename,
 		onscansettings,
@@ -41,6 +42,8 @@
 		canManage: boolean;
 		/** The card is open in the edit panel. */
 		selected?: boolean;
+		/** Narrow card next to the edit panel: load as one line instead of bars. */
+		compact?: boolean;
 		onenroll: () => void;
 		/** Opens the edit panel (name, location, labels). */
 		onrename: () => void;
@@ -106,8 +109,15 @@
 >
 	<div class="flex items-start justify-between gap-2">
 		<div class="min-w-0">
-			<div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-				<h2 id={titleId} class="font-display text-base font-bold break-all">{env.name}</h2>
+			<div
+				class="flex min-w-0 items-center gap-x-2 gap-y-1 {compact ? 'flex-nowrap' : 'flex-wrap'}"
+			>
+				<h2
+					id={titleId}
+					class="font-display text-base font-bold {compact ? 'truncate' : 'break-all'}"
+				>
+					{env.name}
+				</h2>
 				<RuntimeBadge {env} />
 			</div>
 			<p class="mt-1 truncate text-xs text-ink-muted" title={subtitle}>{subtitle}</p>
@@ -161,7 +171,7 @@
 		<p class="rounded-lg bg-page px-3 py-2.5 text-xs leading-normal text-ink-muted">
 			{m.rt_card_no_host_stats()}
 		</p>
-	{:else}
+	{:else if !compact}
 		<section
 			class="flex flex-col gap-2.5 {online ? '' : 'opacity-60'}"
 			aria-label={m.hosts_stats_region({ name: env.name })}
@@ -197,7 +207,15 @@
 	<div
 		class="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line-soft pt-3 text-xs text-ink-muted"
 	>
-		<span>{versions}</span>
+		{#if compact && hostStats && online}
+			<span>
+				{m.host_card_cpu()}
+				{cpu != null ? `${Math.round(cpu)} %` : '–'} · {m.host_card_ram()}
+				{ram != null ? `${Math.round(ram)} %` : '–'}
+			</span>
+		{:else}
+			<span>{versions}</span>
+		{/if}
 		{#if online}
 			<a
 				href={env.runtime === 'kubernetes'

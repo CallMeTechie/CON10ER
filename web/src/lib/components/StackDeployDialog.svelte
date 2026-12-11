@@ -1,6 +1,5 @@
 <script lang="ts">
 	import HelpButton from './HelpButton.svelte';
-	import PageHelpButton from './PageHelpButton.svelte';
 	import { Ban, Check, Info, Rocket, TriangleAlert } from '@lucide/svelte';
 	import Modal from './Modal.svelte';
 	import Notice from './Notice.svelte';
@@ -313,10 +312,6 @@
 	size="dialog"
 >
 	<div class="flex flex-col gap-4">
-		<div class="-mt-1 flex items-center justify-end gap-2">
-			<HelpButton id="stacks.deploy.scan" label={m.scan2_check_scanned()} />
-			<PageHelpButton id="stacks.deploy" compact />
-		</div>
 		{#if failure}
 			<Notice kind="error" title={m.deploy_failed_start()}>{failure}</Notice>
 		{/if}
