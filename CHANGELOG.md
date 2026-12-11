@@ -6,6 +6,11 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+## [0.2.0] – 2026-12
+
+Zweite Vorabversion mit den Meilensteinen M12 bis M24 (siehe `docs/konzept.md`, Abschnitt 12.1). Neue Migrationen
+00016 bis 00027 laufen beim Start automatisch; vorher ein Backup anlegen (siehe `docs/upgrade.md`).
+
 ### Hinzugefügt
 
 - **Oberfläche:** Swarm, Kubernetes und Seitenleiste nach den 0.2-Entwürfen: Benutzerblock unten in der Seitenleiste (Jobs, Freigaben, Benachrichtigungen, Git-Zugangsdaten und Zugriff im Benutzermenü), „Alle Umgebungen · n“, Services und Workloads in der Reihenfolge der Stacks bzw. nach Art und Namespace, kompakter Kubernetes-Diff mit YAML-Pfaden.
@@ -87,5 +92,6 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/CallMeTechie/CON10ER/releases/tag/v0.1.0

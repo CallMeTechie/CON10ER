@@ -2,7 +2,8 @@
 	import { MoreHorizontal } from '@lucide/svelte';
 	import Menu from './Menu.svelte';
 	import RuntimeBadge from './RuntimeBadge.svelte';
-	import type { Environment } from '#lib/api/client.ts';
+	import { api, call, type Environment } from '#lib/api/client.ts';
+	import { session } from '#lib/session.svelte.ts';
 	import { envStatusReason } from '#lib/environments.ts';
 	import { hostMenuEntries } from '#lib/hostmenu.ts';
 	import { runtimeLine } from '#lib/runtimes.ts';
@@ -53,6 +54,44 @@
 		return env.hostname ?? '';
 	}
 
+	/** Nodes and services (Swarm) or pods (Kubernetes) of online clusters, loaded once per list. */
+	let clusterCounts = $state<Record<string, { nodes?: number; items: number }>>({});
+	$effect(() => {
+		for (const env of environments) {
+			if (env.status !== 'online' || clusterCounts[env.id]) continue;
+			if (env.runtime === 'swarm' && session.canEnv('swarm:read', env.id)) {
+				call(
+					api.GET('/environments/{envId}/swarm/services', { params: { path: { envId: env.id } } })
+				).then(
+					(list) => (clusterCounts[env.id] = { nodes: env.swarm?.nodes, items: list.length }),
+					() => undefined
+				);
+			} else if (env.runtime === 'kubernetes' && session.canEnv('container:read', env.id)) {
+				call(
+					api.GET('/environments/{envId}/kubernetes/overview', {
+						params: { path: { envId: env.id } }
+					})
+				).then(
+					(o) => (clusterCounts[env.id] = { nodes: o.nodes, items: o.pods }),
+					() => undefined
+				);
+			}
+		}
+	});
+
+	function clusterContent(env: Environment): string | undefined {
+		const c = clusterCounts[env.id];
+		if (!c) return undefined;
+		const parts: string[] = [];
+		if (c.nodes !== undefined) parts.push(m.rt_list_nodes({ count: c.nodes }));
+		parts.push(
+			env.runtime === 'swarm'
+				? m.rt_list_services({ count: c.items })
+				: m.rt_list_pods({ count: c.items })
+		);
+		return parts.join(' · ');
+	}
+
 	function content(env: Environment): string {
 		if (env.status === 'pending') return m.hosts_pending_hint();
 		if (env.status !== 'online') {
@@ -60,6 +99,8 @@
 				? m.host_card_last_seen({ when: formatRelative(env.lastSeenAt) })
 				: m.host_card_never_seen();
 		}
+		const cluster = clusterContent(env);
+		if (cluster) return cluster;
 		const total = env.containers?.total ?? 0;
 		const parts = [
 			total === 1 ? m.host_card_container_one() : m.host_card_containers({ count: total })

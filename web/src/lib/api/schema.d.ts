@@ -4326,7 +4326,7 @@ export interface components {
 		SystemInfo: {
 			/** @example CON10ER */
 			name: string;
-			/** @example 0.1.0 */
+			/** @example 0.2.0 */
 			version: string;
 			commit: string;
 			buildDate: string;
