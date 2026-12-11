@@ -36,7 +36,8 @@ import (
 
 const (
 	swarmStackTimeout = 5 * time.Minute
-	maxServiceTasks   = 30
+	// serviceTaskHistory is how many finished tasks a service shows besides the current ones.
+	serviceTaskHistory = 3
 )
 
 var (
@@ -369,7 +370,7 @@ func (h *handlers) serviceDetail(ctx context.Context, c *client.Client, id strin
 		}
 		d.EnvNames = &names
 	}
-	for _, t := range sw.CurrentTasks(tasks.Items, s.ID, maxServiceTasks) {
+	for _, t := range sw.CurrentTasks(tasks.Items, s.ID, serviceTaskHistory) {
 		at := api.SwarmTask{Id: t.ID, Name: sw.TaskName(s.Spec.Name, t, nodeNames[t.NodeID]), State: string(t.Status.State),
 			DesiredState: string(t.DesiredState), Image: sw.Image(t.Spec), NodeId: nonEmpty(t.NodeID),
 			NodeName: nonEmpty(nodeNames[t.NodeID]), Message: nonEmpty(t.Status.Message), Error: nonEmpty(t.Status.Err)}
@@ -669,12 +670,24 @@ func (h *handlers) GetSwarmServiceLogs(ctx context.Context, req api.GetSwarmServ
 	}
 	defer func() { _ = rc.Close() }()
 	names, _ := taskNames(ctx, c, res.Service)
-	var buf bytes.Buffer
+	var lines []sw.LogLine
 	emit := func(m logMessage) {
 		l := sw.ParseLogLine(m.Line, timestamps)
 		if req.Params.Task != nil && *req.Params.Task != "" && l.TaskID != *req.Params.Task {
 			return
 		}
+		lines = append(lines, l)
+	}
+	if err := demuxServiceLogs(rc, res.Service, emit); err != nil && !errors.Is(err, context.DeadlineExceeded) {
+		return nil, err
+	}
+	// The swarm answers task by task; with timestamps the lines are merged in time order.
+	if timestamps {
+		at := func(l sw.LogLine) time.Time { t, _ := time.Parse(time.RFC3339Nano, l.Time); return t }
+		sort.SliceStable(lines, func(i, j int) bool { return at(lines[i]).Before(at(lines[j])) })
+	}
+	var buf bytes.Buffer
+	for _, l := range lines {
 		name := names[l.TaskID]
 		if name == "" {
 			name = l.TaskID
@@ -683,9 +696,6 @@ func (h *handlers) GetSwarmServiceLogs(ctx context.Context, req api.GetSwarmServ
 			buf.WriteString(l.Time + " ")
 		}
 		buf.WriteString(name + "  " + l.Text + "\n")
-	}
-	if err := demuxServiceLogs(rc, res.Service, emit); err != nil && !errors.Is(err, context.DeadlineExceeded) {
-		return nil, err
 	}
 	return api.GetSwarmServiceLogs200TextResponse(buf.String()), nil
 }

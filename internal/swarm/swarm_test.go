@@ -41,6 +41,15 @@ func TestUpdate(t *testing.T) {
 	if u.State != StateUpdating || u.Done != 2 || u.Total != 3 {
 		t.Fatalf("updating: %+v", u)
 	}
+	// A forced update keeps the image: tasks created since its start count.
+	started := now.Add(-time.Minute)
+	s.UpdateStatus = &swarm.UpdateStatus{State: swarm.UpdateStateUpdating, StartedAt: &started}
+	tasks[0].CreatedAt = now
+	tasks[1].CreatedAt = now.Add(-time.Hour)
+	tasks[2].CreatedAt = now.Add(-time.Hour)
+	if u := Update(s, tasks, now); u.Done != 1 || u.Total != 3 {
+		t.Fatalf("forced update: %+v", u)
+	}
 
 	done := time.Date(2026, 12, 10, 12, 40, 0, 0, time.UTC)
 	s.UpdateStatus = &swarm.UpdateStatus{State: swarm.UpdateStateRollbackCompleted, CompletedAt: &done}
@@ -91,7 +100,7 @@ func TestCurrentTasks(t *testing.T) {
 		task("api", 3, "a", swarm.TaskStateShutdown, swarm.TaskStateFailed, now),
 		task("db", 1, "a", swarm.TaskStateRunning, swarm.TaskStateRunning, now),
 	}
-	got := CurrentTasks(ts, "api", 3)
+	got := CurrentTasks(ts, "api", 1)
 	if len(got) != 3 || got[0].Slot != 1 || got[0].Status.State != swarm.TaskStatePreparing || got[1].Slot != 2 || got[2].Status.State != swarm.TaskStateFailed {
 		t.Fatalf("order: %+v", got)
 	}

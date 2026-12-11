@@ -98,8 +98,8 @@ func Mode(s swarm.ServiceSpec) string {
 // Update computes the update state of a service from its update status and
 // its tasks (all tasks of the swarm may be passed; others are ignored).
 //
-//   - A running update reports how many running tasks already carry the image
-//     of the new spec.
+//   - A running update reports how many running tasks were created by it (or,
+//     without a start time, carry the image of the new spec).
 //   - A finished rollback is "rolled_back" with its time.
 //   - Without an update, a service whose tasks failed recently and that runs
 //     fewer tasks than it wants is "failing" with the newest error.
@@ -133,7 +133,7 @@ func Update(s swarm.Service, tasks []swarm.Task, now time.Time) UpdateInfo {
 		}
 		if t.DesiredState == swarm.TaskStateRunning && t.Status.State == swarm.TaskStateRunning {
 			running++
-			if t.Spec.ContainerSpec != nil && t.Spec.ContainerSpec.Image == want {
+			if updatedTask(*t, want, u.StartedAt) {
 				u.Done++
 			}
 		}
@@ -161,6 +161,17 @@ func Update(s swarm.Service, tasks []swarm.Task, now time.Time) UpdateInfo {
 	return u
 }
 
+// updatedTask reports whether a running task belongs to the update that
+// started at started: it was created since then (this also covers forced
+// updates with the same image), or, without a start time, it runs the image
+// of the current spec.
+func updatedTask(t swarm.Task, want string, started *time.Time) bool {
+	if started != nil {
+		return !t.CreatedAt.Before(*started)
+	}
+	return t.Spec.ContainerSpec != nil && t.Spec.ContainerSpec.Image == want
+}
+
 func taskError(t swarm.Task) string {
 	if t.Status.Err != "" {
 		return t.Status.Err
@@ -184,8 +195,9 @@ func TaskName(service string, t swarm.Task, nodeName string) string {
 }
 
 // CurrentTasks orders the tasks of one service for display: those the swarm
-// wants running first (by slot), then the newest finished ones, at most limit.
-func CurrentTasks(tasks []swarm.Task, serviceID string, limit int) []swarm.Task {
+// wants running first (by slot), then at most history of the newest finished
+// ones (a failed start, the tasks an update just replaced).
+func CurrentTasks(tasks []swarm.Task, serviceID string, history int) []swarm.Task {
 	var cur, old []swarm.Task
 	for _, t := range tasks {
 		if t.ServiceID != serviceID {
@@ -204,11 +216,10 @@ func CurrentTasks(tasks []swarm.Task, serviceID string, limit int) []swarm.Task 
 		return strings.Compare(a.NodeID, b.NodeID)
 	})
 	slices.SortFunc(old, func(a, b swarm.Task) int { return b.Status.Timestamp.Compare(a.Status.Timestamp) })
-	out := append(cur, old...)
-	if len(out) > limit {
-		out = out[:limit]
+	if len(old) > history {
+		old = old[:history]
 	}
-	return out
+	return append(cur, old...)
 }
 
 // LogLine is one line of service logs requested with details.
