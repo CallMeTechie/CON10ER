@@ -34,6 +34,7 @@
 		type StateFilter
 	} from '#lib/containers.ts';
 	import { envStatusReason } from '#lib/environments.ts';
+	import { hasFeature } from '#lib/runtimes.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { stackHref } from '#lib/stacks.ts';
@@ -76,8 +77,10 @@
 
 	/** Host filter: ?env= (links from other pages), else the host chosen in the sidebar. */
 	const hostFilter = $derived(page.url.searchParams.get('env') ?? environmentSelection.id);
-	const online = $derived((environments ?? []).filter((e) => e.status === 'online'));
-	const offline = $derived((environments ?? []).filter((e) => e.status !== 'online'));
+	// Only hosts with containers (Docker, Podman, Swarm); Kubernetes clusters have their own pages.
+	const withContainers = $derived((environments ?? []).filter((e) => hasFeature(e, 'containers')));
+	const online = $derived(withContainers.filter((e) => e.status === 'online'));
+	const offline = $derived(withContainers.filter((e) => e.status !== 'online'));
 
 	function readGroup(): Group {
 		const v =
