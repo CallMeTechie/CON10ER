@@ -12,8 +12,10 @@ import (
 	"time"
 
 	authorizationv1 "k8s.io/api/authorization/v1"
+	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
 	"github.com/callmetechie/con10er/internal/runtimes"
 )
@@ -119,24 +121,23 @@ func (c *Client) ProbeDetails(ctx context.Context) (ProbeResult, error) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	res := ProbeResult{Server: c.cfg.Host, Nodes: -1, TokenExpiry: TokenExpiry(c.Creds.BearerToken())}
-	v, err := c.Disc.ServerVersion()
+	v, err := c.ServerVersion(ctx)
 	if err != nil {
 		return res, err
 	}
 	res.Probe = runtimes.Probe{Runtime: runtimes.Kubernetes, Version: v.GitVersion, APIVersion: v.Major + "." + v.Minor,
 		Architecture: v.Platform}
-	if nodes, err := c.Core.Nodes().List(ctx, metav1.ListOptions{}); err == nil {
-		res.Nodes = len(nodes.Items)
-		res.Hostname = ""
-		if len(nodes.Items) > 0 {
-			res.OS = nodes.Items[0].Status.NodeInfo.OSImage
+	if nodes, err := listAs[corev1.Node](ctx, c, gvrNodes, "", ""); err == nil {
+		res.Nodes = len(nodes)
+		if len(nodes) > 0 {
+			res.OS = nodes[0].Status.NodeInfo.OSImage
 		}
 	} else if !apierrors.IsForbidden(err) {
 		return res, err
 	}
 	// Who am I? Fails with 401 when the token is wrong, even on clusters
 	// that allow anonymous version requests.
-	if _, err := c.Core.Namespaces().Get(ctx, "default", metav1.GetOptions{}); err != nil && apierrors.IsUnauthorized(err) {
+	if _, err := c.Dyn.Resource(gvrNamespaces).Get(ctx, "default", metav1.GetOptions{}); err != nil && apierrors.IsUnauthorized(err) {
 		return res, err
 	}
 	scope := c.Creds.Namespaces
@@ -146,7 +147,7 @@ func (c *Client) ProbeDetails(ctx context.Context) (ProbeResult, error) {
 	for _, ns := range scope {
 		nr := NamespaceRights{Namespace: ns, Exists: true, Allowed: map[string]bool{}}
 		if ns != "" {
-			if _, err := c.Core.Namespaces().Get(ctx, ns, metav1.GetOptions{}); apierrors.IsNotFound(err) {
+			if _, err := c.Dyn.Resource(gvrNamespaces).Get(ctx, ns, metav1.GetOptions{}); apierrors.IsNotFound(err) {
 				nr.Exists = false
 			}
 		}
@@ -164,15 +165,21 @@ func (c *Client) ProbeDetails(ctx context.Context) (ProbeResult, error) {
 }
 
 func (c *Client) can(ctx context.Context, ns string, chk Check) (bool, error) {
-	r, err := c.Authz.SelfSubjectAccessReviews().Create(ctx, &authorizationv1.SelfSubjectAccessReview{
+	obj, err := toObject(&authorizationv1.SelfSubjectAccessReview{
+		TypeMeta: metav1.TypeMeta{APIVersion: "authorization.k8s.io/v1", Kind: "SelfSubjectAccessReview"},
 		Spec: authorizationv1.SelfSubjectAccessReviewSpec{ResourceAttributes: &authorizationv1.ResourceAttributes{
 			Namespace: ns, Verb: chk.Verb, Group: chk.Group, Resource: chk.Resource, Subresource: chk.Subresource,
 		}},
-	}, metav1.CreateOptions{})
+	})
 	if err != nil {
 		return false, err
 	}
-	return r.Status.Allowed, nil
+	r, err := c.Dyn.Resource(gvrSSAR).Create(ctx, obj, metav1.CreateOptions{})
+	if err != nil {
+		return false, err
+	}
+	allowed, _, _ := unstructured.NestedBool(r.Object, "status", "allowed")
+	return allowed, nil
 }
 
 func probeWarnings(r ProbeResult) []string {
@@ -227,13 +234,13 @@ func (r ProbeResult) GrantedLabels() []string {
 func (c *Client) ListNamespaces(ctx context.Context) ([]string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	list, err := c.Core.Namespaces().List(ctx, metav1.ListOptions{})
+	list, err := c.Dyn.Resource(gvrNamespaces).List(ctx, metav1.ListOptions{})
 	if err != nil {
 		return nil, err
 	}
 	out := make([]string, 0, len(list.Items))
 	for _, n := range list.Items {
-		out = append(out, n.Name)
+		out = append(out, n.GetName())
 	}
 	slices.Sort(out)
 	return out, nil

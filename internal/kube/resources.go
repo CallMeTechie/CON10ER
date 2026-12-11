@@ -13,7 +13,9 @@ import (
 	networkingv1 "k8s.io/api/networking/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/labels"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/yaml"
 )
@@ -58,7 +60,7 @@ func (c *Client) eachNamespace(ns string, fn func(ns string) error) error {
 		return err
 	}
 	for _, n := range list {
-		if err := fn(n); err != nil && !(apierrors.IsNotFound(err) && n != "") {
+		if err := fn(n); err != nil && (!apierrors.IsNotFound(err) || n == "") {
 			return err
 		}
 	}
@@ -133,25 +135,25 @@ func fromDaemonSet(d appsv1.DaemonSet) Workload {
 func (c *Client) Workloads(ctx context.Context, ns string) ([]Workload, error) {
 	var out []Workload
 	err := c.eachNamespace(ns, func(n string) error {
-		ds, err := c.Apps.Deployments(n).List(ctx, metav1.ListOptions{})
+		ds, err := listAs[appsv1.Deployment](ctx, c, gvrDeployments, n, "")
 		if err != nil {
 			return err
 		}
-		for _, d := range ds.Items {
+		for _, d := range ds {
 			out = append(out, fromDeployment(d))
 		}
-		ss, err := c.Apps.StatefulSets(n).List(ctx, metav1.ListOptions{})
+		ss, err := listAs[appsv1.StatefulSet](ctx, c, gvrStatefulSet, n, "")
 		if err != nil {
 			return err
 		}
-		for _, s := range ss.Items {
+		for _, s := range ss {
 			out = append(out, fromStatefulSet(s))
 		}
-		dss, err := c.Apps.DaemonSets(n).List(ctx, metav1.ListOptions{})
+		dss, err := listAs[appsv1.DaemonSet](ctx, c, gvrDaemonSets, n, "")
 		if err != nil {
 			return err
 		}
-		for _, d := range dss.Items {
+		for _, d := range dss {
 			out = append(out, fromDaemonSet(d))
 		}
 		return nil
@@ -175,19 +177,19 @@ func (c *Client) Workload(ctx context.Context, ns, kind, name string) (Workload,
 	}
 	switch kind {
 	case KindDeployment:
-		d, err := c.Apps.Deployments(ns).Get(ctx, name, metav1.GetOptions{})
+		d, err := getAs[appsv1.Deployment](ctx, c, gvrDeployments, ns, name)
 		if err != nil {
 			return Workload{}, err
 		}
 		return fromDeployment(*d), nil
 	case KindStatefulSet:
-		s, err := c.Apps.StatefulSets(ns).Get(ctx, name, metav1.GetOptions{})
+		s, err := getAs[appsv1.StatefulSet](ctx, c, gvrStatefulSet, ns, name)
 		if err != nil {
 			return Workload{}, err
 		}
 		return fromStatefulSet(*s), nil
 	case KindDaemonSet:
-		d, err := c.Apps.DaemonSets(ns).Get(ctx, name, metav1.GetOptions{})
+		d, err := getAs[appsv1.DaemonSet](ctx, c, gvrDaemonSets, ns, name)
 		if err != nil {
 			return Workload{}, err
 		}
@@ -202,20 +204,12 @@ func (c *Client) Restart(ctx context.Context, ns, kind, name string, now time.Ti
 	if !c.Creds.InScope(ns) {
 		return ErrOutOfScope{ns}
 	}
-	patch := fmt.Appendf(nil, `{"spec":{"template":{"metadata":{"annotations":{"kubectl.kubernetes.io/restartedAt":%q}}}}}`, now.Format(time.RFC3339))
-	opts := metav1.PatchOptions{FieldManager: FieldManager}
-	var err error
-	switch kind {
-	case KindDeployment:
-		_, err = c.Apps.Deployments(ns).Patch(ctx, name, types.StrategicMergePatchType, patch, opts)
-	case KindStatefulSet:
-		_, err = c.Apps.StatefulSets(ns).Patch(ctx, name, types.StrategicMergePatchType, patch, opts)
-	case KindDaemonSet:
-		_, err = c.Apps.DaemonSets(ns).Patch(ctx, name, types.StrategicMergePatchType, patch, opts)
-	default:
-		err = fmt.Errorf("%w: unbekannte Art %q", ErrInvalid, kind)
+	gvr, err := workloadGVR(kind)
+	if err != nil {
+		return err
 	}
-	return err
+	patch := fmt.Appendf(nil, `{"spec":{"template":{"metadata":{"annotations":{"kubectl.kubernetes.io/restartedAt":%q}}}}}`, now.Format(time.RFC3339))
+	return c.patch(ctx, gvr, ns, name, types.StrategicMergePatchType, patch)
 }
 
 // Scale sets the replicas of a Deployment or StatefulSet. It returns the
@@ -224,27 +218,19 @@ func (c *Client) Scale(ctx context.Context, ns, kind, name string, replicas int3
 	if !c.Creds.InScope(ns) {
 		return 0, ErrOutOfScope{ns}
 	}
-	switch kind {
-	case KindDeployment:
-		s, err := c.Apps.Deployments(ns).GetScale(ctx, name, metav1.GetOptions{})
-		if err != nil {
-			return 0, err
-		}
-		old := s.Spec.Replicas
-		s.Spec.Replicas = replicas
-		_, err = c.Apps.Deployments(ns).UpdateScale(ctx, name, s, metav1.UpdateOptions{FieldManager: FieldManager})
-		return old, err
-	case KindStatefulSet:
-		s, err := c.Apps.StatefulSets(ns).GetScale(ctx, name, metav1.GetOptions{})
-		if err != nil {
-			return 0, err
-		}
-		old := s.Spec.Replicas
-		s.Spec.Replicas = replicas
-		_, err = c.Apps.StatefulSets(ns).UpdateScale(ctx, name, s, metav1.UpdateOptions{FieldManager: FieldManager})
-		return old, err
+	if kind == KindDaemonSet {
+		return 0, invalid("%s lässt sich nicht skalieren (DaemonSets laufen auf jedem Node)", kind)
 	}
-	return 0, fmt.Errorf("%w: %s lässt sich nicht skalieren (DaemonSets laufen auf jedem Node)", ErrInvalid, kind)
+	gvr, err := workloadGVR(kind)
+	if err != nil {
+		return 0, err
+	}
+	w, err := c.Workload(ctx, ns, kind, name)
+	if err != nil {
+		return 0, err
+	}
+	patch := fmt.Appendf(nil, `{"spec":{"replicas":%d}}`, replicas)
+	return int32(w.Desired), c.patch(ctx, gvr, ns, name, types.MergePatchType, patch, "scale") //nolint:gosec // replica counts are small
 }
 
 // Termination is the last time a container ended.
@@ -350,11 +336,11 @@ func FromPod(p corev1.Pod) Pod {
 func (c *Client) Pods(ctx context.Context, ns, selector string) ([]Pod, error) {
 	var out []Pod
 	err := c.eachNamespace(ns, func(n string) error {
-		list, err := c.Core.Pods(n).List(ctx, metav1.ListOptions{LabelSelector: selector})
+		list, err := listAs[corev1.Pod](ctx, c, gvrPods, n, selector)
 		if err != nil {
 			return err
 		}
-		for _, p := range list.Items {
+		for _, p := range list {
 			out = append(out, FromPod(p))
 		}
 		return nil
@@ -400,8 +386,7 @@ func (c *Client) WorkloadPods(ctx context.Context, ns, kind, name string) (Workl
 func (c *Client) PreviousLogLine(ctx context.Context, ns, pod, container string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	tail := int64(5)
-	raw, err := c.Core.Pods(ns).GetLogs(pod, &corev1.PodLogOptions{Container: container, Previous: true, TailLines: &tail, LimitBytes: ptr(int64(8 << 10))}).DoRaw(ctx)
+	raw, err := c.readLog(ctx, ns, pod, container, 5, true, 8<<10)
 	if err != nil {
 		return "", err
 	}
@@ -418,8 +403,6 @@ func (c *Client) PreviousLogLine(ctx context.Context, ns, pod, container string)
 	return last, nil
 }
 
-func ptr[T any](v T) *T { return &v }
-
 // Logs returns the last lines of a container's log.
 func (c *Client) Logs(ctx context.Context, ns, pod, container string, tail int64, previous bool) (string, error) {
 	if !c.Creds.InScope(ns) {
@@ -427,8 +410,7 @@ func (c *Client) Logs(ctx context.Context, ns, pod, container string, tail int64
 	}
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	raw, err := c.Core.Pods(ns).GetLogs(pod, &corev1.PodLogOptions{Container: container, TailLines: &tail, Previous: previous,
-		LimitBytes: ptr(int64(1 << 20))}).DoRaw(ctx)
+	raw, err := c.readLog(ctx, ns, pod, container, tail, previous, 1<<20)
 	return string(raw), err
 }
 
@@ -468,18 +450,18 @@ func (c *Client) Services(ctx context.Context, ns string) ([]Service, []Ingress,
 	var svcs []Service
 	var ings []Ingress
 	err := c.eachNamespace(ns, func(n string) error {
-		list, err := c.Core.Services(n).List(ctx, metav1.ListOptions{})
+		list, err := listAs[corev1.Service](ctx, c, gvrServices, n, "")
 		if err != nil {
 			return err
 		}
-		for _, s := range list.Items {
+		for _, s := range list {
 			svcs = append(svcs, fromService(s))
 		}
-		il, err := c.Net.Ingresses(n).List(ctx, metav1.ListOptions{})
+		il, err := listAs[networkingv1.Ingress](ctx, c, gvrIngresses, n, "")
 		if err != nil {
 			return err
 		}
-		for _, i := range il.Items {
+		for _, i := range il {
 			ings = append(ings, fromIngress(i))
 		}
 		return nil
@@ -569,11 +551,11 @@ type ConfigObject struct {
 func (c *Client) Configs(ctx context.Context, ns string) ([]ConfigObject, error) {
 	var out []ConfigObject
 	err := c.eachNamespace(ns, func(n string) error {
-		cms, err := c.Core.ConfigMaps(n).List(ctx, metav1.ListOptions{})
+		cms, err := listAs[corev1.ConfigMap](ctx, c, gvrConfigMaps, n, "")
 		if err != nil {
 			return err
 		}
-		for _, cm := range cms.Items {
+		for _, cm := range cms {
 			keys := make([]string, 0, len(cm.Data)+len(cm.BinaryData))
 			for k := range cm.Data {
 				keys = append(keys, k)
@@ -584,11 +566,11 @@ func (c *Client) Configs(ctx context.Context, ns string) ([]ConfigObject, error)
 			slices.Sort(keys)
 			out = append(out, ConfigObject{Kind: "ConfigMap", Namespace: cm.Namespace, Name: cm.Name, Keys: keys, CreatedAt: cm.CreationTimestamp.Time})
 		}
-		secs, err := c.Core.Secrets(n).List(ctx, metav1.ListOptions{})
+		secs, err := listAs[corev1.Secret](ctx, c, gvrSecrets, n, "")
 		if err != nil {
 			return err
 		}
-		for _, s := range secs.Items {
+		for _, s := range secs {
 			keys := make([]string, 0, len(s.Data))
 			for k := range s.Data {
 				keys = append(keys, k)
@@ -624,7 +606,7 @@ type Node struct {
 
 // Nodes lists the nodes (needs a ClusterRole); pods counts the pods per node.
 func (c *Client) Nodes(ctx context.Context, pods []Pod) ([]Node, error) {
-	list, err := c.Core.Nodes().List(ctx, metav1.ListOptions{})
+	list, err := listAs[corev1.Node](ctx, c, gvrNodes, "", "")
 	if err != nil {
 		return nil, err
 	}
@@ -632,8 +614,8 @@ func (c *Client) Nodes(ctx context.Context, pods []Pod) ([]Node, error) {
 	for _, p := range pods {
 		count[p.Node]++
 	}
-	out := make([]Node, 0, len(list.Items))
-	for _, n := range list.Items {
+	out := make([]Node, 0, len(list))
+	for _, n := range list {
 		node := Node{Name: n.Name, Unschedulable: n.Spec.Unschedulable, Version: n.Status.NodeInfo.KubeletVersion,
 			OSImage: n.Status.NodeInfo.OSImage, Runtime: n.Status.NodeInfo.ContainerRuntimeVersion, Architecture: n.Status.NodeInfo.Architecture,
 			CPU: n.Status.Capacity.Cpu().String(), MemoryBytes: n.Status.Capacity.Memory().Value(), Pods: count[n.Name],
@@ -678,60 +660,26 @@ func (c *Client) ObjectYAML(ctx context.Context, kind, ns, name string) (string,
 	if kind != "Node" && !c.Creds.InScope(ns) {
 		return "", ErrOutOfScope{ns}
 	}
+	gvr := map[string]schema.GroupVersionResource{KindDeployment: gvrDeployments, KindStatefulSet: gvrStatefulSet, KindDaemonSet: gvrDaemonSets,
+		"Pod": gvrPods, "Service": gvrServices, "Ingress": gvrIngresses, "ConfigMap": gvrConfigMaps, "Node": gvrNodes}[kind]
 	var (
-		obj  any
-		err  error
-		meta *metav1.ObjectMeta
+		u   *unstructured.Unstructured
+		err error
 	)
-	get := metav1.GetOptions{}
-	switch kind {
-	case KindDeployment:
-		var o *appsv1.Deployment
-		if o, err = c.Apps.Deployments(ns).Get(ctx, name, get); err == nil {
-			o.APIVersion, o.Kind, meta, obj = "apps/v1", kind, &o.ObjectMeta, o
-		}
-	case KindStatefulSet:
-		var o *appsv1.StatefulSet
-		if o, err = c.Apps.StatefulSets(ns).Get(ctx, name, get); err == nil {
-			o.APIVersion, o.Kind, meta, obj = "apps/v1", kind, &o.ObjectMeta, o
-		}
-	case KindDaemonSet:
-		var o *appsv1.DaemonSet
-		if o, err = c.Apps.DaemonSets(ns).Get(ctx, name, get); err == nil {
-			o.APIVersion, o.Kind, meta, obj = "apps/v1", kind, &o.ObjectMeta, o
-		}
-	case "Pod":
-		var o *corev1.Pod
-		if o, err = c.Core.Pods(ns).Get(ctx, name, get); err == nil {
-			o.APIVersion, o.Kind, meta, obj = "v1", kind, &o.ObjectMeta, o
-		}
-	case "Service":
-		var o *corev1.Service
-		if o, err = c.Core.Services(ns).Get(ctx, name, get); err == nil {
-			o.APIVersion, o.Kind, meta, obj = "v1", kind, &o.ObjectMeta, o
-		}
-	case "Ingress":
-		var o *networkingv1.Ingress
-		if o, err = c.Net.Ingresses(ns).Get(ctx, name, get); err == nil {
-			o.APIVersion, o.Kind, meta, obj = "networking.k8s.io/v1", kind, &o.ObjectMeta, o
-		}
-	case "ConfigMap":
-		var o *corev1.ConfigMap
-		if o, err = c.Core.ConfigMaps(ns).Get(ctx, name, get); err == nil {
-			o.APIVersion, o.Kind, meta, obj = "v1", kind, &o.ObjectMeta, o
-		}
-	case "Node":
-		var o *corev1.Node
-		if o, err = c.Core.Nodes().Get(ctx, name, get); err == nil {
-			o.APIVersion, o.Kind, meta, obj = "v1", kind, &o.ObjectMeta, o
-		}
+	if kind == "Node" {
+		u, err = c.Dyn.Resource(gvr).Get(ctx, name, metav1.GetOptions{})
+	} else {
+		u, err = c.Dyn.Resource(gvr).Namespace(ns).Get(ctx, name, metav1.GetOptions{})
 	}
 	if err != nil {
 		return "", err
 	}
-	meta.ManagedFields = nil
-	delete(meta.Annotations, "kubectl.kubernetes.io/last-applied-configuration")
-	b, err := yaml.Marshal(obj)
+	unstructured.RemoveNestedField(u.Object, "metadata", "managedFields")
+	unstructured.RemoveNestedField(u.Object, "metadata", "annotations", "kubectl.kubernetes.io/last-applied-configuration")
+	if len(u.GetAnnotations()) == 0 {
+		unstructured.RemoveNestedField(u.Object, "metadata", "annotations")
+	}
+	b, err := yaml.Marshal(u.Object)
 	return string(b), err
 }
 
@@ -748,12 +696,12 @@ type Overview struct {
 // Overview counts what the scope contains.
 func (c *Client) Overview(ctx context.Context) (Overview, error) {
 	o := Overview{Nodes: -1, AllScope: c.Creds.AllNamespaces(), Namespaces: c.Creds.Namespaces}
-	v, err := c.Disc.ServerVersion()
+	v, err := c.ServerVersion(ctx)
 	if err != nil {
 		return o, err
 	}
 	o.Version = v.GitVersion
-	if n, err := c.Core.Nodes().List(ctx, metav1.ListOptions{}); err == nil {
+	if n, err := c.Dyn.Resource(gvrNodes).List(ctx, metav1.ListOptions{}); err == nil {
 		o.Nodes = len(n.Items)
 	}
 	if o.AllScope {

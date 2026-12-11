@@ -230,13 +230,15 @@ func TestCluster(t *testing.T) {
 	if len(changes) != 1 || changes[0].Action != ActionNew || changes[0].Namespace != ns || !strings.Contains(changes[0].After, "a: \"1\"") {
 		t.Fatalf("dry run = %+v", changes)
 	}
-	if _, err := c.Core.ConfigMaps(ns).Get(ctx, changes[0].Name, metav1.GetOptions{}); err == nil {
+	if _, err := c.Dyn.Resource(gvrConfigMaps).Namespace(ns).Get(ctx, changes[0].Name, metav1.GetOptions{}); err == nil {
 		t.Fatal("dry run stored the object")
 	}
 	if changes, err = c.Apply(ctx, manifest, ns, false); err != nil || changes[0].Action != ActionNew {
 		t.Fatalf("apply = %+v, %v", changes, err)
 	}
-	defer func() { _ = c.Core.ConfigMaps(ns).Delete(ctx, changes[0].Name, metav1.DeleteOptions{}) }()
+	defer func() {
+		_ = c.Dyn.Resource(gvrConfigMaps).Namespace(ns).Delete(ctx, changes[0].Name, metav1.DeleteOptions{})
+	}()
 	again, err := c.Apply(ctx, manifest, ns, true)
 	if err != nil || again[0].Action != ActionUnchanged {
 		t.Fatalf("second dry run = %+v, %v", again, err)

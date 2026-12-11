@@ -3,9 +3,8 @@
 // A Kubernetes environment is reached directly over the API server, with a
 // service account token or an uploaded kubeconfig; nothing runs inside the
 // cluster. The credentials are sealed by package server and opened here into
-// a rest.Config. Only the typed clients CON10ER needs (core, apps,
-// networking, authorization) plus the dynamic client for "Manifest anwenden"
-// are created, so the dependency stays small.
+// a rest.Config. CON10ER uses only the dynamic client and plain requests
+// (see api.go), so the dependency stays small.
 package kube
 
 import (
@@ -13,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"slices"
 	"strings"
@@ -20,16 +20,9 @@ import (
 	"time"
 
 	"github.com/go-logr/logr"
-	"k8s.io/apimachinery/pkg/api/meta"
-	"k8s.io/client-go/discovery"
-	"k8s.io/client-go/discovery/cached/memory"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/dynamic"
-	appsv1 "k8s.io/client-go/kubernetes/typed/apps/v1"
-	authzv1 "k8s.io/client-go/kubernetes/typed/authorization/v1"
-	corev1 "k8s.io/client-go/kubernetes/typed/core/v1"
-	netv1 "k8s.io/client-go/kubernetes/typed/networking/v1"
 	"k8s.io/client-go/rest"
-	"k8s.io/client-go/restmapper"
 	"k8s.io/client-go/tools/clientcmd"
 	clientcmdapi "k8s.io/client-go/tools/clientcmd/api"
 	"k8s.io/klog/v2"
@@ -295,7 +288,7 @@ func TokenExpiry(token string) time.Time {
 	return time.Unix(claims.Exp, 0).UTC()
 }
 
-// Token is the bearer token in use (also from a kubeconfig).
+// BearerToken is the bearer token in use (also from a kubeconfig).
 func (c Credentials) BearerToken() string {
 	if c.Kubeconfig == "" {
 		return c.Token
@@ -311,15 +304,11 @@ func (c Credentials) BearerToken() string {
 type Client struct {
 	Creds Credentials
 	cfg   *rest.Config
-	Core  corev1.CoreV1Interface
-	Apps  appsv1.AppsV1Interface
-	Net   netv1.NetworkingV1Interface
-	Authz authzv1.AuthorizationV1Interface
-	Disc  discovery.DiscoveryInterface
 	Dyn   dynamic.Interface
+	http  *http.Client
 
-	mapperOnce sync.Once
-	mapper     *restmapper.DeferredDiscoveryRESTMapper
+	discoMu sync.Mutex
+	disco   map[string]*metav1.APIResourceList // discovery per group version
 }
 
 // New creates the clients of a cluster. It does not contact the cluster.
@@ -328,45 +317,18 @@ func New(c Credentials) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	cl := &Client{Creds: c, cfg: cfg}
-	if cl.Core, err = corev1.NewForConfig(cfg); err != nil {
-		return nil, err
+	cl := &Client{Creds: c, cfg: cfg, disco: map[string]*metav1.APIResourceList{}}
+	if cl.http, err = rest.HTTPClientFor(cfg); err != nil {
+		return nil, invalid("Die Zugangsdaten lassen sich nicht verwenden: %s", firstLine(err.Error()))
 	}
-	if cl.Apps, err = appsv1.NewForConfig(cfg); err != nil {
-		return nil, err
-	}
-	if cl.Net, err = netv1.NewForConfig(cfg); err != nil {
-		return nil, err
-	}
-	if cl.Authz, err = authzv1.NewForConfig(cfg); err != nil {
-		return nil, err
-	}
-	if cl.Disc, err = discovery.NewDiscoveryClientForConfig(cfg); err != nil {
-		return nil, err
-	}
-	if cl.Dyn, err = dynamic.NewForConfig(cfg); err != nil {
+	if cl.Dyn, err = dynamic.NewForConfigAndClient(cfg, cl.http); err != nil {
 		return nil, err
 	}
 	return cl, nil
 }
 
-// Config returns a copy of the REST configuration (exec and logs need it).
+// Config returns a copy of the REST configuration (exec needs it).
 func (c *Client) Config() *rest.Config { return rest.CopyConfig(c.cfg) }
-
-// Mapper maps kinds of manifests to resources; it caches discovery.
-func (c *Client) Mapper() meta.RESTMapper {
-	c.mapperOnce.Do(func() {
-		c.mapper = restmapper.NewDeferredDiscoveryRESTMapper(memory.NewMemCacheClient(c.Disc))
-	})
-	return c.mapper
-}
-
-// resetMapper forgets cached discovery (a manifest may bring new CRDs).
-func (c *Client) resetMapper() {
-	if c.mapper != nil {
-		c.mapper.Reset()
-	}
-}
 
 // Registry holds the clients of the Kubernetes environments by id.
 type Registry struct {

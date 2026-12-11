@@ -9,11 +9,10 @@ import (
 	"strings"
 	"time"
 
+	appsv1 "k8s.io/api/apps/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
-	"k8s.io/apimachinery/pkg/runtime/schema"
 	utilyaml "k8s.io/apimachinery/pkg/util/yaml"
 	"k8s.io/client-go/dynamic"
 	"sigs.k8s.io/yaml"
@@ -101,38 +100,30 @@ func ParseManifest(manifest string) ([]*unstructured.Unstructured, error) {
 }
 
 // target resolves the resource and namespace of a manifest object.
-func (c *Client) target(u *unstructured.Unstructured, defaultNS string) (dynamic.ResourceInterface, string, error) {
-	gvk := schema.FromAPIVersionAndKind(u.GetAPIVersion(), u.GetKind())
-	m, err := c.Mapper().RESTMapping(gvk.GroupKind(), gvk.Version)
-	if meta.IsNoMatchError(err) {
-		c.resetMapper()
-		m, err = c.Mapper().RESTMapping(gvk.GroupKind(), gvk.Version)
-	}
+func (c *Client) target(ctx context.Context, u *unstructured.Unstructured, defaultNS string) (dynamic.ResourceInterface, string, error) {
+	m, err := c.resourceFor(ctx, u.GetAPIVersion(), u.GetKind())
 	if err != nil {
-		if meta.IsNoMatchError(err) {
-			return nil, "", invalid("Den Typ %s (%s) kennt der Cluster nicht", gvk.Kind, u.GetAPIVersion())
-		}
 		return nil, "", err
 	}
-	if m.Scope.Name() != meta.RESTScopeNameNamespace {
+	if !m.namespaced {
 		if !c.Creds.AllNamespaces() {
-			return nil, "", invalid("%s %s gilt clusterweit; diese Umgebung darf nur in ihren Namespaces ändern", gvk.Kind, u.GetName())
+			return nil, "", invalid("%s %s gilt clusterweit; diese Umgebung darf nur in ihren Namespaces ändern", u.GetKind(), u.GetName())
 		}
 		u.SetNamespace("")
-		return c.Dyn.Resource(m.Resource), "", nil
+		return c.Dyn.Resource(m.gvr), "", nil
 	}
 	ns := u.GetNamespace()
 	if ns == "" {
 		ns = defaultNS
 	}
 	if ns == "" {
-		return nil, "", invalid("%s %s hat keinen Namespace; wähle einen Namespace oder trage metadata.namespace ein", gvk.Kind, u.GetName())
+		return nil, "", invalid("%s %s hat keinen Namespace; wähle einen Namespace oder trage metadata.namespace ein", u.GetKind(), u.GetName())
 	}
 	if !c.Creds.InScope(ns) {
 		return nil, "", ErrOutOfScope{ns}
 	}
 	u.SetNamespace(ns)
-	return c.Dyn.Resource(m.Resource).Namespace(ns), ns, nil
+	return c.Dyn.Resource(m.gvr).Namespace(ns), ns, nil
 }
 
 // cleanYAML renders an object for the diff: without status and the
@@ -177,7 +168,7 @@ func (c *Client) Apply(ctx context.Context, manifest, defaultNS string, dryRun b
 	}
 	var preps []prepared
 	for _, u := range objs {
-		ri, _, err := c.target(u, defaultNS)
+		ri, _, err := c.target(ctx, u, defaultNS)
 		if err != nil {
 			return nil, err
 		}
@@ -253,7 +244,7 @@ func (c *Client) rolledOut(ctx context.Context, ns, kind, name string) (bool, st
 	defer cancel()
 	switch kind {
 	case KindDeployment:
-		d, err := c.Apps.Deployments(ns).Get(gctx, name, metav1.GetOptions{})
+		d, err := getAs[appsv1.Deployment](gctx, c, gvrDeployments, ns, name)
 		if err != nil {
 			return false, "", err
 		}
@@ -265,7 +256,7 @@ func (c *Client) rolledOut(ctx context.Context, ns, kind, name string) (bool, st
 		msg := fmt.Sprintf("%d/%d aktualisiert, %d verfügbar", s.UpdatedReplicas, want, s.AvailableReplicas)
 		return s.ObservedGeneration >= d.Generation && s.UpdatedReplicas == want && s.Replicas == want && s.AvailableReplicas == want, msg, nil
 	case KindStatefulSet:
-		st, err := c.Apps.StatefulSets(ns).Get(gctx, name, metav1.GetOptions{})
+		st, err := getAs[appsv1.StatefulSet](gctx, c, gvrStatefulSet, ns, name)
 		if err != nil {
 			return false, "", err
 		}
@@ -278,7 +269,7 @@ func (c *Client) rolledOut(ctx context.Context, ns, kind, name string) (bool, st
 		return s.ObservedGeneration >= st.Generation && s.ReadyReplicas == want && s.UpdatedReplicas == want &&
 			(s.UpdateRevision == "" || s.CurrentRevision == s.UpdateRevision), msg, nil
 	case KindDaemonSet:
-		ds, err := c.Apps.DaemonSets(ns).Get(gctx, name, metav1.GetOptions{})
+		ds, err := getAs[appsv1.DaemonSet](gctx, c, gvrDaemonSets, ns, name)
 		if err != nil {
 			return false, "", err
 		}

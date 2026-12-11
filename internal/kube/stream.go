@@ -4,28 +4,50 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"net/url"
+	"strconv"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/util/httpstream"
-	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/tools/remotecommand"
+	"k8s.io/streaming/pkg/httpstream"
 )
 
-// StreamLogs follows the log of a container. since continues after a
-// reconnect; tail limits the lines before it (0 = all).
+func logPath(ns, pod string) string {
+	return "/api/v1/namespaces/" + url.PathEscape(ns) + "/pods/" + url.PathEscape(pod) + "/log"
+}
+
+// readLog returns the last lines of a container's log, at most limit bytes.
+func (c *Client) readLog(ctx context.Context, ns, pod, container string, tail int64, previous bool, limit int64) ([]byte, error) {
+	q := url.Values{"container": {container}, "tailLines": {strconv.FormatInt(tail, 10)}, "limitBytes": {strconv.FormatInt(limit, 10)}}
+	if previous {
+		q.Set("previous", "true")
+	}
+	resp, err := c.get(ctx, logPath(ns, pod), q)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	return io.ReadAll(io.LimitReader(resp.Body, limit+1))
+}
+
+// StreamLogs follows the log of a container with timestamps. since
+// continues after a reconnect; tail limits the lines before it (0 = all).
 func (c *Client) StreamLogs(ctx context.Context, ns, pod, container string, tail int64, since *time.Time) (io.ReadCloser, error) {
 	if !c.Creds.InScope(ns) {
 		return nil, ErrOutOfScope{ns}
 	}
-	opts := &corev1.PodLogOptions{Container: container, Follow: true, Timestamps: true}
+	q := url.Values{"container": {container}, "follow": {"true"}, "timestamps": {"true"}}
 	if since != nil {
-		opts.SinceTime = &metav1.Time{Time: *since}
+		q.Set("sinceTime", since.UTC().Format(time.RFC3339))
 	} else if tail > 0 {
-		opts.TailLines = &tail
+		q.Set("tailLines", strconv.FormatInt(tail, 10))
 	}
-	return c.Core.Pods(ns).GetLogs(pod, opts).Stream(ctx)
+	resp, err := c.get(ctx, logPath(ns, pod), q)
+	if err != nil {
+		return nil, err
+	}
+	return resp.Body, nil
 }
 
 // Pod returns one pod of the scope.
@@ -33,7 +55,7 @@ func (c *Client) Pod(ctx context.Context, ns, name string) (*corev1.Pod, error) 
 	if !c.Creds.InScope(ns) {
 		return nil, ErrOutOfScope{ns}
 	}
-	return c.Core.Pods(ns).Get(ctx, name, metav1.GetOptions{})
+	return getAs[corev1.Pod](ctx, c, gvrPods, ns, name)
 }
 
 // TerminalSize is a terminal size for Exec.
@@ -46,15 +68,17 @@ func (c *Client) Exec(ctx context.Context, ns, pod, container string, cmd []stri
 	if !c.Creds.InScope(ns) {
 		return ErrOutOfScope{ns}
 	}
-	req := c.Core.RESTClient().Post().Resource("pods").Namespace(ns).Name(pod).SubResource("exec").
-		VersionedParams(&corev1.PodExecOptions{Container: container, Command: cmd, Stdin: true, Stdout: true, Stderr: false, TTY: true},
-			scheme.ParameterCodec)
-	cfg := c.Config()
-	spdyExec, err := remotecommand.NewSPDYExecutor(cfg, http.MethodPost, req.URL())
+	q := url.Values{"container": {container}, "command": cmd, "stdin": {"true"}, "stdout": {"true"}, "tty": {"true"}}
+	u, err := c.apiURL("/api/v1/namespaces/"+url.PathEscape(ns)+"/pods/"+url.PathEscape(pod)+"/exec", q)
 	if err != nil {
 		return err
 	}
-	wsExec, err := remotecommand.NewWebSocketExecutor(cfg, http.MethodGet, req.URL().String())
+	cfg := c.Config()
+	spdyExec, err := remotecommand.NewSPDYExecutor(cfg, http.MethodPost, u)
+	if err != nil {
+		return err
+	}
+	wsExec, err := remotecommand.NewWebSocketExecutor(cfg, http.MethodGet, u.String())
 	if err != nil {
 		return err
 	}

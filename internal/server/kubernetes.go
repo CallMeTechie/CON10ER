@@ -114,6 +114,9 @@ func kubeError(err error, server string) error {
 	}
 	var oos kube.ErrOutOfScope
 	switch {
+	case errors.Is(err, context.Canceled):
+		// The browser went away (e.g. navigated on); nothing to report.
+		return errStatus(499, "canceled", "Anfrage abgebrochen")
 	case errors.As(err, &oos):
 		return errStatus(http.StatusForbidden, "out_of_scope", oos.Error())
 	case errors.Is(err, kube.ErrInvalid):
@@ -341,16 +344,11 @@ func (h *handlers) describeKubernetes(ctx context.Context, e store.Environment, 
 	}
 	vctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
-	v, err := c.Disc.RESTClient().Get().AbsPath("/version").Do(vctx).Raw()
+	info, err := c.ServerVersion(vctx)
 	if err != nil {
 		out.StatusMessage, out.StatusCode = ptr("Cluster nicht erreichbar: "+kube.Message(err, e.DockerHost)), ptr(api.EnvironmentStatusCodeDockerUnreachable)
 		return
 	}
-	var info struct {
-		GitVersion string `json:"gitVersion"`
-		Platform   string `json:"platform"`
-	}
-	_ = json.Unmarshal(v, &info)
 	out.Status = api.EnvironmentStatusOnline
 	if info.GitVersion != "" && info.GitVersion != e.RuntimeVersion {
 		if err := h.opts.Store.SetEnvironmentRuntime(context.WithoutCancel(ctx), e.ID, string(runtimes.Kubernetes), info.GitVersion); err == nil {
@@ -670,7 +668,7 @@ func manifestFailure(err error, server string, done []kube.ObjectChange) (api.Ku
 	}
 	// Keep the object prefix ("Deployment web: …") of wrapped errors.
 	if s := err.Error(); !errors.Is(err, kube.ErrInvalid) && !errors.As(err, &oos) {
-		if i := strings.Index(s, ": "); i > 0 && strings.Count(s[:i], " ") == 1 {
+		if i := strings.Index(s, ": "); i > 0 && strings.Count(s[:i], " ") == 1 && !strings.HasPrefix(msg, s[:i+2]) {
 			msg = s[:i] + ": " + msg
 		}
 	}
