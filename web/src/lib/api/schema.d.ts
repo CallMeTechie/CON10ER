@@ -3752,6 +3752,255 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/environments/{envId}/swarm': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** The swarm behind a Swarm environment (needs `swarm:read`) */
+		get: operations['getSwarmInfo'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/nodes': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Nodes of the swarm with role, state, availability and resources (needs `swarm:read`) */
+		get: operations['listSwarmNodes'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/nodes/{nodeId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		/** Set the availability of a node (active, pause, drain; needs `swarm:manage`) */
+		patch: operations['updateSwarmNode'];
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/services': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Services with replicas, ports and update status (needs `swarm:read`) */
+		get: operations['listSwarmServices'];
+		put?: never;
+		/** Create a service from an image (needs `swarm:manage`) */
+		post: operations['createSwarmService'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/services/{serviceId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** A service with update settings and tasks (needs `swarm:read`) */
+		get: operations['getSwarmService'];
+		put?: never;
+		post?: never;
+		/** Remove a service and its tasks (needs `swarm:manage`) */
+		delete: operations['removeSwarmService'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/services/{serviceId}/actions': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Scale, update the image, roll back, resume a paused update or restart the tasks (needs `swarm:manage`) */
+		post: operations['swarmServiceAction'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/services/{serviceId}/logs': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Logs of all tasks of a service as plain text, each line prefixed with the task (needs `container:logs`)
+		 * @description Live logs: WebSocket on /api/v1/environments/{envId}/swarm/services/{serviceId}/logs/stream
+		 *     (messages `{task, node, stream, line}`).
+		 */
+		get: operations['getSwarmServiceLogs'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/stacks': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Stacks on the swarm (services labelled com.docker.stack.namespace) with what CON10ER deployed (needs `swarm:read`) */
+		get: operations['listSwarmStacks'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/stacks/{stackName}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** A stack with its services and the compose file CON10ER deployed last (needs `swarm:read`) */
+		get: operations['getSwarmStack'];
+		/** Deploy or update a stack with docker stack deploy (waits until the services are created; needs `stack:deploy`) */
+		put: operations['deploySwarmStack'];
+		post?: never;
+		/** Remove a stack with docker stack rm (services, networks, configs and secrets of the stack; needs `stack:deploy`) */
+		delete: operations['removeSwarmStack'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/networks': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Networks with swarm scope (overlay, ingress) and the services attached (needs `network:read`) */
+		get: operations['listSwarmNetworks'];
+		put?: never;
+		/** Create an overlay network (needs `network:manage`) */
+		post: operations['createSwarmNetwork'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/configs': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Configs of the swarm (needs `swarm:read`) */
+		get: operations['listSwarmConfigs'];
+		put?: never;
+		/** Create a config (needs `swarm:manage`) */
+		post: operations['createSwarmConfig'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/configs/{objectId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Remove a config that no service uses (needs `swarm:manage`) */
+		delete: operations['removeSwarmConfig'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/secrets': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Secrets of the swarm, names and use only (values can never be read; needs `swarm:read`) */
+		get: operations['listSwarmSecrets'];
+		put?: never;
+		/** Create a secret (the value is sent to the swarm and not stored in CON10ER; needs `swarm:manage`) */
+		post: operations['createSwarmSecret'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/secrets/{objectId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Remove a secret that no service uses (needs `swarm:manage`) */
+		delete: operations['removeSwarmSecret'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3988,6 +4237,7 @@ export interface components {
 			endpoint?: string;
 			/** @description What CON10ER offers on this environment; the UI hides or explains the rest */
 			features?: components['schemas']['EnvironmentFeature'][];
+			swarm?: components['schemas']['SwarmInfo'];
 			hostname?: string;
 			agentVersion?: string;
 			/** Format: date-time */
@@ -4036,10 +4286,11 @@ export interface components {
 			 */
 			connection?: 'agent' | 'socket' | 'tcp-tls';
 			/**
-			 * @description Expected runtime; the runtime actually stored is detected from the engine
+			 * @description Expected runtime; Docker and Podman are detected from the engine. swarm adds a manager of
+			 *     a swarm as Swarm environment (the engine must be a manager, Info Swarm.ControlAvailable).
 			 * @enum {string}
 			 */
-			runtime?: 'docker' | 'podman';
+			runtime?: 'docker' | 'podman' | 'swarm';
 			/** @description Socket path for connection socket, e.g. /run/podman/podman.sock */
 			socket?: string;
 			/** @description Host name or IP address for connection tcp-tls */
@@ -6567,7 +6818,14 @@ export interface components {
 		EnvironmentConnection: 'socket' | 'agent' | 'tcp-tls' | 'kubeconfig' | 'token';
 		/** @enum {string} */
 		EnvironmentFeature:
-			'containers' | 'stacks' | 'files' | 'backups' | 'scans' | 'host_stats' | 'host_shell';
+			| 'containers'
+			| 'stacks'
+			| 'files'
+			| 'backups'
+			| 'scans'
+			| 'host_stats'
+			| 'host_shell'
+			| 'swarm';
 		/**
 		 * @description PEM material of a Docker TCP connection with mutual TLS. Stored encrypted and never
 		 *     returned. On update, leave out the whole object to keep the stored material.
@@ -6605,6 +6863,10 @@ export interface components {
 			/** Format: date-time */
 			clientCertExpiresAt?: string;
 			caFingerprint?: string;
+			/** @description The engine is a manager of an active swarm */
+			swarmManager?: boolean;
+			/** @description Nodes of the swarm (when swarmManager) */
+			swarmNodes?: number;
 			/** @description Things that work differently on this engine (German) */
 			warnings?: string[];
 		};
@@ -6928,6 +7190,252 @@ export interface components {
 			secret?: string;
 			comment?: string;
 		};
+		SwarmInfo: {
+			clusterId: string;
+			nodes: number;
+			managers: number;
+			/** @description The engine CON10ER talks to is a manager (only managers can be used for a Swarm environment) */
+			controlAvailable: boolean;
+			/** @description inactive, pending, active, error or locked */
+			localNodeState: string;
+			/** @description Node the connection reaches */
+			nodeId?: string;
+			nodeName?: string;
+			engineVersion?: string;
+			/** Format: date-time */
+			createdAt?: string;
+		};
+		/** @enum {string} */
+		SwarmNodeAvailability: 'active' | 'pause' | 'drain';
+		SwarmNode: {
+			id: string;
+			/** @description Hostname of the node */
+			name: string;
+			/** @enum {string} */
+			role: 'manager' | 'worker';
+			leader: boolean;
+			/** @description Manager reachability (reachable, unreachable, unknown) */
+			reachability?: string;
+			/** @description ready, down, disconnected or unknown */
+			state: string;
+			message?: string;
+			availability: components['schemas']['SwarmNodeAvailability'];
+			address?: string;
+			engineVersion?: string;
+			os?: string;
+			architecture?: string;
+			/** @description CPUs the node offers to the swarm */
+			cpus: number;
+			/** Format: int64 */
+			memoryBytes: number;
+			/** @description CPUs reserved by the running tasks on the node (resources.reservations) */
+			reservedCpus: number;
+			/** Format: int64 */
+			reservedMemoryBytes: number;
+			/** @description Running tasks on the node */
+			tasks: number;
+			/** @description The node the connection of this environment reaches */
+			self: boolean;
+			labels?: {
+				[key: string]: string;
+			};
+		};
+		SwarmPort: {
+			published?: number;
+			target: number;
+			protocol: string;
+			/** @description ingress or host */
+			mode: string;
+		};
+		SwarmUpdate: {
+			/**
+			 * @description current (nothing running), updating, paused, rollback_started, rollback_paused,
+			 *     rolled_back (rollback finished) or failing (tasks keep failing to start)
+			 * @enum {string}
+			 */
+			state:
+				| 'current'
+				| 'updating'
+				| 'paused'
+				| 'rollback_started'
+				| 'rollback_paused'
+				| 'rolled_back'
+				| 'failing';
+			/** Format: date-time */
+			startedAt?: string;
+			/** Format: date-time */
+			completedAt?: string;
+			message?: string;
+			/** @description Running tasks with the image of the current spec (during an update) */
+			done?: number;
+			/** @description Tasks the update replaces */
+			total?: number;
+		};
+		SwarmService: {
+			id: string;
+			name: string;
+			/** @description Value of com.docker.stack.namespace */
+			stack?: string;
+			/** @description Image reference without digest */
+			image: string;
+			/** @enum {string} */
+			mode: 'replicated' | 'global' | 'replicated-job' | 'global-job';
+			/** @description Desired replicas of a replicated service */
+			replicas?: number;
+			running: number;
+			desired: number;
+			ports: components['schemas']['SwarmPort'][];
+			update: components['schemas']['SwarmUpdate'];
+			/** Format: date-time */
+			createdAt?: string;
+			/** Format: date-time */
+			updatedAt?: string;
+		};
+		SwarmUpdateConfig: {
+			/** @description Tasks updated at once (0 = all) */
+			parallelism: number;
+			delaySeconds: number;
+			/** @description pause, continue or rollback */
+			failureAction: string;
+			/** @description stop-first or start-first */
+			order: string;
+			monitorSeconds: number;
+		};
+		SwarmTask: {
+			id: string;
+			/** @description service.slot (replicated) or service.node (global) */
+			name: string;
+			slot?: number;
+			nodeId?: string;
+			nodeName?: string;
+			/** @description new, pending, assigned, accepted, preparing, starting, running, complete, shutdown, failed, rejected, remove, orphaned */
+			state: string;
+			desiredState: string;
+			message?: string;
+			error?: string;
+			image: string;
+			/** Format: date-time */
+			since?: string;
+			containerId?: string;
+		};
+		SwarmServiceDetail: components['schemas']['SwarmService'] & {
+			updateConfig?: components['schemas']['SwarmUpdateConfig'];
+			rollbackConfig?: components['schemas']['SwarmUpdateConfig'];
+			/** @description Image of the previous spec, the target of a rollback */
+			previousImage?: string;
+			networks?: string[];
+			constraints?: string[];
+			/** @description Names of the environment variables (values are not returned) */
+			envNames?: string[];
+			/** @description Tasks of the current and recent generations, newest first per slot */
+			tasks: components['schemas']['SwarmTask'][];
+		};
+		SwarmServiceCreate: {
+			name: string;
+			image: string;
+			/**
+			 * @default replicated
+			 * @enum {string}
+			 */
+			mode: 'replicated' | 'global';
+			/** @default 1 */
+			replicas: number;
+			ports?: components['schemas']['SwarmPort'][];
+			/** @description KEY=value */
+			env?: string[];
+			/** @description Names or IDs of overlay networks */
+			networks?: string[];
+		};
+		SwarmServiceAction: {
+			/**
+			 * @description scale (replicas), image (rolling update to image), rollback (to the previous spec),
+			 *     resume (continue a paused update) or restart (replace all tasks with the same spec)
+			 * @enum {string}
+			 */
+			action: 'scale' | 'image' | 'rollback' | 'resume' | 'restart';
+			replicas?: number;
+			image?: string;
+		};
+		SwarmStack: {
+			name: string;
+			services: number;
+			running: number;
+			desired: number;
+			/** @description CON10ER deployed this stack and knows its compose file */
+			managed: boolean;
+			/** @description How often CON10ER deployed it */
+			revision?: number;
+			/** Format: date-time */
+			deployedAt?: string;
+			deployedBy?: string;
+		};
+		SwarmStackDetail: components['schemas']['SwarmStack'] & {
+			compose?: string;
+			env?: string;
+			serviceList: components['schemas']['SwarmService'][];
+		};
+		SwarmStackDeploy: {
+			/** @description Compose file (version 3 format with deploy sections) */
+			compose: string;
+			/** @description KEY=value lines used for ${VAR} substitution */
+			env?: string;
+			/**
+			 * @description Remove services that are no longer in the file
+			 * @default true
+			 */
+			prune: boolean;
+		};
+		SwarmStackDeployResult: {
+			name: string;
+			revision: number;
+			/** @description Output of docker stack deploy */
+			output: string;
+		};
+		SwarmNetwork: {
+			id: string;
+			name: string;
+			driver: string;
+			scope: string;
+			attachable: boolean;
+			internal: boolean;
+			ingress: boolean;
+			encrypted?: boolean;
+			subnets?: string[];
+			/** @description Services attached to the network */
+			services: string[];
+			stack?: string;
+			/** Format: date-time */
+			created?: string;
+		};
+		SwarmNetworkCreate: {
+			name: string;
+			/** @description Standalone containers may join the network */
+			attachable?: boolean;
+			internal?: boolean;
+			/** @description Encrypt traffic between nodes (IPsec) */
+			encrypted?: boolean;
+			/** @description CIDR, e.g. 10.20.0.0/24 */
+			subnet?: string;
+		};
+		SwarmObject: {
+			id: string;
+			name: string;
+			stack?: string;
+			/** Format: date-time */
+			createdAt?: string;
+			/** Format: date-time */
+			updatedAt?: string;
+			/** @description Services that use it */
+			services: string[];
+			labels?: {
+				[key: string]: string;
+			};
+		};
+		SwarmObjectCreate: {
+			name: string;
+			/** @description Content (configs up to 500 KB; secrets are never shown again) */
+			data: string;
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -6973,6 +7481,11 @@ export interface components {
 		ProviderId: string;
 		/** @description Language of the handbook (default German) */
 		HandbookLang: 'de' | 'en';
+		/** @description ID or name of the service */
+		SwarmServiceId: string;
+		SwarmStackName: string;
+		/** @description ID or name of the config or secret */
+		SwarmObjectId: string;
 	};
 	requestBodies: never;
 	headers: never;
@@ -13156,6 +13669,512 @@ export interface operations {
 				content: {
 					'application/json': components['schemas']['ApprovalRequest'];
 				};
+			};
+		};
+	};
+	getSwarmInfo: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Swarm */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmInfo'];
+				};
+			};
+		};
+	};
+	listSwarmNodes: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Nodes */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmNode'][];
+				};
+			};
+		};
+	};
+	updateSwarmNode: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				nodeId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': {
+					availability: components['schemas']['SwarmNodeAvailability'];
+				};
+			};
+		};
+		responses: {
+			/** @description Node */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmNode'];
+				};
+			};
+		};
+	};
+	listSwarmServices: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Services */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmService'][];
+				};
+			};
+		};
+	};
+	createSwarmService: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SwarmServiceCreate'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmServiceDetail'];
+				};
+			};
+		};
+	};
+	getSwarmService: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description ID or name of the service */
+				serviceId: components['parameters']['SwarmServiceId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Service */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmServiceDetail'];
+				};
+			};
+		};
+	};
+	removeSwarmService: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description ID or name of the service */
+				serviceId: components['parameters']['SwarmServiceId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	swarmServiceAction: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description ID or name of the service */
+				serviceId: components['parameters']['SwarmServiceId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SwarmServiceAction'];
+			};
+		};
+		responses: {
+			/** @description Service after the change was accepted (the rolling update continues in the swarm) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmServiceDetail'];
+				};
+			};
+		};
+	};
+	getSwarmServiceLogs: {
+		parameters: {
+			query?: {
+				/** @description Number of lines per task from the end, or "all" */
+				tail?: string;
+				/** @description Only this task (ID) */
+				task?: string;
+				timestamps?: boolean;
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description ID or name of the service */
+				serviceId: components['parameters']['SwarmServiceId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Log text */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'text/plain': string;
+				};
+			};
+		};
+	};
+	listSwarmStacks: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Stacks */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmStack'][];
+				};
+			};
+		};
+	};
+	getSwarmStack: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				stackName: components['parameters']['SwarmStackName'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Stack */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmStackDetail'];
+				};
+			};
+		};
+	};
+	deploySwarmStack: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				stackName: components['parameters']['SwarmStackName'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SwarmStackDeploy'];
+			};
+		};
+		responses: {
+			/** @description Deployed */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmStackDeployResult'];
+				};
+			};
+		};
+	};
+	removeSwarmStack: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				stackName: components['parameters']['SwarmStackName'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listSwarmNetworks: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Networks */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmNetwork'][];
+				};
+			};
+		};
+	};
+	createSwarmNetwork: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SwarmNetworkCreate'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmNetwork'];
+				};
+			};
+		};
+	};
+	listSwarmConfigs: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Configs */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmObject'][];
+				};
+			};
+		};
+	};
+	createSwarmConfig: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SwarmObjectCreate'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmObject'];
+				};
+			};
+		};
+	};
+	removeSwarmConfig: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description ID or name of the config or secret */
+				objectId: components['parameters']['SwarmObjectId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listSwarmSecrets: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Secrets */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmObject'][];
+				};
+			};
+		};
+	};
+	createSwarmSecret: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SwarmObjectCreate'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmObject'];
+				};
+			};
+		};
+	};
+	removeSwarmSecret: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description ID or name of the config or secret */
+				objectId: components['parameters']['SwarmObjectId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};

@@ -24,8 +24,11 @@ func r(method, pattern string) rule {
 
 const id = `[A-Za-z0-9][A-Za-z0-9_.:@/-]*`
 
-// allowlist is the part of the Docker Engine API the server may use. Swarm,
-// plugins, secrets, configs and other cluster objects are not reachable.
+// allowlist is the part of the Docker Engine API the server may use. Plugins,
+// swarm init/join/leave/unlock and node removal are not reachable. Swarm
+// objects (nodes, services, tasks, configs, secrets) are, so that an agent on a
+// manager node serves a Swarm environment (M21); secret values cannot be read
+// back through the Docker API at all.
 var allowlist = []rule{
 	r("GET", `/_ping`), r("HEAD", `/_ping`),
 	r("GET", `/version`), r("GET", `/info`), r("GET", `/events`), r("GET", `/system/df`),
@@ -49,6 +52,28 @@ var allowlist = []rule{
 
 	r("GET", `/volumes`), r("POST", `/volumes/create`), r("POST", `/volumes/prune`),
 	r("GET", `/volumes/`+id), r("DELETE", `/volumes/`+id),
+
+	// Swarm (M21).
+	r("GET", `/swarm`),
+	r("GET", `/nodes`), r("GET", `/nodes/`+id), r("POST", `/nodes/`+id+`/update`),
+	r("GET", `/services`), r("POST", `/services/create`), r("GET", `/services/`+id),
+	r("POST", `/services/`+id+`/update`), r("DELETE", `/services/`+id), r("GET", `/services/`+id+`/logs`),
+	r("GET", `/tasks`), r("GET", `/tasks/`+id), r("GET", `/tasks/`+id+`/logs`),
+	r("GET", `/configs`), r("POST", `/configs/create`), r("GET", `/configs/`+id), r("DELETE", `/configs/`+id),
+	r("GET", `/secrets`), r("POST", `/secrets/create`), r("GET", `/secrets/`+id), r("DELETE", `/secrets/`+id),
+}
+
+// serviceWrite matches the calls that define what swarm tasks run. A service
+// spec can mount any host path, so they are refused where privileged
+// containers are.
+var serviceWrite = regexp.MustCompile(`^/services/(create|` + id + `/update)$`)
+
+// ServiceWrite reports whether a call creates or changes a swarm service.
+func ServiceWrite(method, path string) bool {
+	if loc := versionPrefix.FindStringIndex(path); loc != nil {
+		path = "/" + path[loc[1]:]
+	}
+	return method == http.MethodPost && serviceWrite.MatchString(path)
 }
 
 var versionPrefix = regexp.MustCompile(`^/v[0-9]+\.[0-9]+(/|$)`)
@@ -110,6 +135,12 @@ func dockerProxy(dockerHost string, denyPrivileged bool) (http.Handler, error) {
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		if !Allowed(req.Method, req.URL.Path) {
 			http.Error(w, `{"message":"blocked by con10er-agent allowlist"}`, http.StatusForbidden)
+			return
+		}
+		if denyPrivileged && ServiceWrite(req.Method, req.URL.Path) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(`{"message":"con10er-agent: Swarm-Services anlegen und ändern ist gesperrt, weil auf diesem Host privilegierte Container gesperrt sind (CON10ER_AGENT_DENY_PRIVILEGED)"}`))
 			return
 		}
 		if denyPrivileged {

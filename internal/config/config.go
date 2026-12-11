@@ -75,6 +75,9 @@ type Server struct {
 	// ComposeBinary is the docker-compose executable (CON10ER_COMPOSE_BINARY);
 	// empty means search the usual places.
 	ComposeBinary string
+	// DockerCLI is the docker command line client for Swarm stacks
+	// (CON10ER_DOCKER_CLI); empty means search the usual places.
+	DockerCLI string
 	// StacksHostDir is where relative paths in Compose files point to on the
 	// target host: <dir>/<stack> (CON10ER_STACKS_HOST_DIR).
 	StacksHostDir string
@@ -232,6 +235,7 @@ func loadServer(getenv func(string) string) (Server, error) {
 		PublicURL:     strings.TrimRight(get("CON10ER_PUBLIC_URL", ""), "/"),
 		AgentImage:    get("CON10ER_AGENT_IMAGE", ""),
 		ComposeBinary: get("CON10ER_COMPOSE_BINARY", ""),
+		DockerCLI:     get("CON10ER_DOCKER_CLI", ""),
 		StacksHostDir: get("CON10ER_STACKS_HOST_DIR", "/opt/con10er/stacks"),
 		SecretKey:     getenv("CON10ER_SECRET_KEY"),
 

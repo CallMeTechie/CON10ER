@@ -18,6 +18,10 @@ export const helpTargets = {
 	'hosts.add.podman.socket': { ref: 'hosts/podman#socket' },
 	'hosts.add.podman.tcp': { ref: 'hosts/podman#tcp' },
 	'hosts.edit.connection': { ref: 'hosts/docker-tcp#erneuern' },
+	'hosts.add.swarm': { ref: 'hosts/swarm#verbinden' },
+	'hosts.add.swarm.agent': { ref: 'hosts/swarm#agent' },
+	'hosts.add.swarm.socket': { ref: 'hosts/swarm#socket' },
+	'hosts.add.swarm.tcp': { ref: 'hosts/swarm#tcp' },
 	'hosts.labels': { ref: 'hosts/labels#labels' },
 	// Backups
 	'backups.target': { ref: 'backups/ziele' },
@@ -33,6 +37,13 @@ export const helpTargets = {
 	'scans.exceptions': { ref: 'schwachstellen/ausnahmen' },
 	registries: { ref: 'schwachstellen/registries' },
 	'registries.scope': { ref: 'schwachstellen/registries#geltung' },
+	// Swarm
+	'swarm.nodes.availability': { ref: 'hosts/swarm#nodes' },
+	'swarm.services.update': { ref: 'swarm/services#update-status' },
+	'swarm.services.change': { ref: 'swarm/services#aendern' },
+	'swarm.stacks.deploy': { ref: 'swarm/stacks#deployen' },
+	'swarm.networks': { ref: 'swarm/configs-und-secrets#netzwerke' },
+	'swarm.secrets': { ref: 'swarm/configs-und-secrets#secrets' },
 	// Stacks
 	'stacks.deploy': { ref: 'stacks/deploy-und-rollback#deploy' },
 	'stacks.deploy.pull': { ref: 'stacks/deploy-und-rollback#images-laden' },
@@ -70,7 +81,12 @@ export const pageHelp: { path: string; ref: string }[] = [
 	{ path: '/access', ref: 'zugriff/benutzer-und-rollen' },
 	{ path: '/settings', ref: 'betrieb/konfiguration' },
 	{ path: '/assistant', ref: 'assistent/chat' },
-	{ path: '/account/security', ref: 'zugriff/zwei-faktor' }
+	{ path: '/account/security', ref: 'zugriff/zwei-faktor' },
+	{ path: '/swarm/services', ref: 'swarm/services' },
+	{ path: '/swarm/stacks', ref: 'swarm/stacks' },
+	{ path: '/swarm/nodes', ref: 'hosts/swarm#nodes' },
+	{ path: '/swarm/networks', ref: 'swarm/configs-und-secrets#netzwerke' },
+	{ path: '/swarm/configs', ref: 'swarm/configs-und-secrets' }
 ];
 
 /** The help reference of a page, if there is one. */

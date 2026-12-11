@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import HostEnrollPanel from '#lib/components/HostEnrollPanel.svelte';
+	import HelpButton from '#lib/components/HelpButton.svelte';
 	import KubernetesConnectForm from '#lib/components/KubernetesConnectForm.svelte';
 	import LabelChipsInput from '#lib/components/LabelChipsInput.svelte';
 	import Notice from '#lib/components/Notice.svelte';
@@ -27,15 +28,19 @@
 
 	type HostType = 'agent' | 'tcp' | 'podman' | 'swarm' | 'kubernetes';
 	type PodmanVia = 'agent' | 'socket' | 'tcp';
+	type SwarmVia = PodmanVia;
 
 	const uid = $props.id();
 
 	// 1 · Verbindungsart
 	const initialType = page.url.searchParams.get('type');
 	let type = $state<HostType>(
-		initialType === 'tcp' || initialType === 'podman' ? initialType : 'agent'
+		initialType === 'tcp' || initialType === 'podman' || initialType === 'swarm'
+			? initialType
+			: 'agent'
 	);
 	let podmanVia = $state<PodmanVia>('agent');
+	let swarmVia = $state<SwarmVia>('agent');
 	let agentRuntime = $state<'docker' | 'podman'>('docker');
 
 	// 3 · Name und Labels
@@ -107,9 +112,21 @@
 
 	/** What the current choice connects: an agent, a local socket or Docker TCP. */
 	const mode = $derived<'agent' | 'socket' | 'tcp' | 'other'>(
-		type === 'agent' ? 'agent' : type === 'tcp' ? 'tcp' : type === 'podman' ? podmanVia : 'other'
+		type === 'agent'
+			? 'agent'
+			: type === 'tcp'
+				? 'tcp'
+				: type === 'podman'
+					? podmanVia
+					: type === 'swarm'
+						? swarmVia
+						: 'other'
 	);
-	const runtimeForAgent = $derived(type === 'podman' ? 'podman' : agentRuntime);
+	const runtimeForAgent = $derived(
+		type === 'podman' ? 'podman' : type === 'swarm' ? 'swarm' : agentRuntime
+	);
+	// A swarm needs a manager: the connection test says whether the engine is one.
+	const notManager = $derived(type === 'swarm' && !!result?.ok && !result.swarmManager);
 
 	// A changed connection makes an earlier test result stale.
 	$effect(() => {
@@ -135,6 +152,9 @@
 				if (env.runtime === 'podman') {
 					type = 'podman';
 					podmanVia = 'agent';
+				} else if (env.runtime === 'swarm') {
+					type = 'swarm';
+					swarmVia = 'agent';
 				} else type = 'agent';
 				enrollEnv = env;
 			} catch (err) {
@@ -156,6 +176,7 @@
 			!nameError &&
 			!creating &&
 			!enrollEnv &&
+			!notManager &&
 			(mode === 'agent' || (mode !== 'other' && directReady))
 	);
 
@@ -168,6 +189,11 @@
 					port: Number(port) || 2376,
 					tls: { ca: ca.trim(), cert: cert.trim(), key: key.trim() }
 				};
+	}
+
+	/** Create request of a direct connection; a swarm asks for the Swarm runtime. */
+	function createBody() {
+		return type === 'swarm' ? { ...directBody(), runtime: 'swarm' as const } : directBody();
 	}
 
 	async function test() {
@@ -202,8 +228,12 @@
 					})
 				);
 			} else {
-				const env = await call(api.POST('/environments', { body: { ...common, ...directBody() } }));
-				toasts.success(m.rt_created({ name: env.name }));
+				const env = await call(api.POST('/environments', { body: { ...common, ...createBody() } }));
+				toasts.success(
+					type === 'swarm'
+						? m.swarm_add_created({ name: env.name })
+						: m.rt_created({ name: env.name })
+				);
 				await goto('/hosts');
 			}
 		} catch (err) {
@@ -231,6 +261,7 @@
 					? m.host_card_container_one()
 					: m.host_card_containers({ count: r.containers })
 			);
+		if (r.swarmManager) parts.push(m.swarm_add_manager_ok({ count: r.swarmNodes ?? 0 }));
 		if (r.os) parts.push(r.os);
 		if (r.hostname) parts.push(r.hostname);
 		return parts.join(' · ');
@@ -319,18 +350,22 @@
 								? m.rt_tcp_title()
 								: type === 'podman'
 									? m.rt_podman_title()
-									: type === 'kubernetes'
-										? m.rt_k8s_title()
-										: m.rt_agent_title()}
+									: type === 'swarm'
+										? m.swarm_add_title()
+										: type === 'kubernetes'
+											? m.rt_k8s_title()
+											: m.rt_agent_title()}
 						</h2>
 						<p class="text-[13px] text-ink-muted">
-							{mode === 'agent'
-								? m.rt_agent_intro()
-								: mode === 'socket'
-									? m.rt_socket_intro()
-									: mode === 'tcp'
-										? m.rt_tcp_intro()
-										: m.rt_k8s_intro()}
+							{type === 'swarm'
+								? m.swarm_add_intro()
+								: mode === 'agent'
+									? m.rt_agent_intro()
+									: mode === 'socket'
+										? m.rt_socket_intro()
+										: mode === 'tcp'
+											? m.rt_tcp_intro()
+											: m.rt_k8s_intro()}
 						</p>
 					</div>
 					<div class="flex flex-col gap-4 px-5 pt-4 pb-5">
@@ -354,7 +389,48 @@
 							</div>
 						{/if}
 
+						{#if type === 'swarm'}
+							<div class="flex flex-col gap-1.5">
+								<span
+									class="flex items-center gap-1.5 text-xs font-semibold text-ink-muted"
+									id="{uid}-swvia"
+								>
+									{m.swarm_add_via()}
+									<HelpButton id="hosts.add.swarm.{swarmVia}" label={m.swarm_add_via()} />
+								</span>
+								<div
+									role="radiogroup"
+									aria-labelledby="{uid}-swvia"
+									class="inline-flex gap-0.5 self-start rounded-[9px] bg-[#f1f3f7] p-[3px]"
+								>
+									{#each [['agent', m.swarm_add_via_agent()], ['socket', m.swarm_add_via_socket()], ['tcp', m.swarm_add_via_tcp()]] as [v, label] (v)}
+										<button
+											type="button"
+											role="radio"
+											aria-checked={swarmVia === v}
+											class="{segBase} {swarmVia === v ? segOn : segOff}"
+											onclick={() => {
+												swarmVia = v as SwarmVia;
+												if (v === 'socket' && socket === '/run/podman/podman.sock') {
+													socket = '/var/run/docker.sock';
+												}
+											}}
+										>
+											{label}
+										</button>
+									{/each}
+								</div>
+							</div>
+						{/if}
+
 						{#if mode === 'agent'}
+							{#if type === 'swarm'}
+								<p
+									class="rounded-lg bg-chip-info px-3 py-2.5 text-[13px] leading-normal text-[#075985]"
+								>
+									{m.swarm_add_agent_note()}
+								</p>
+							{/if}
 							{#if type === 'agent'}
 								<div class="flex flex-col gap-1.5">
 									<span class="text-xs font-semibold text-ink-muted" id="{uid}-rt">
@@ -504,6 +580,14 @@
 						{/if}
 						{#if testing}
 							<Spinner label={m.rt_testing()} />
+						{:else if notManager}
+							<div
+								class="flex items-start gap-2.5 rounded-lg bg-chip-error px-3 py-2.5 text-[13px] leading-normal text-danger-ink"
+								role="alert"
+							>
+								<CircleX class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+								<span><b>{okLine}</b> · {m.swarm_add_not_manager()}</span>
+							</div>
 						{:else if result?.ok}
 							<div
 								class="flex items-start gap-2.5 rounded-lg bg-chip-ok px-3 py-2.5 text-[13px] leading-normal text-success-ink"
@@ -512,7 +596,7 @@
 								<CircleCheck class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
 								<span><b>{m.rt_connected()}</b> · {okLine}</span>
 							</div>
-							{#each result.warnings ?? [] as w (w)}
+							{#each (result.warnings ?? []).filter((w) => type !== 'swarm' || !result?.swarmManager || !w.includes('Swarm')) as w (w)}
 								<div
 									class="flex items-start gap-2.5 rounded-lg bg-chip-warn px-3 py-2.5 text-[13px] leading-normal text-warning-ink"
 								>
@@ -530,7 +614,29 @@
 							</div>
 						{/if}
 
-						{#if mode === 'tcp' || mode === 'socket'}
+						{#if type === 'swarm'}
+							<div
+								class="flex flex-col gap-1.5 rounded-lg border border-line p-3 text-xs leading-[1.6]"
+							>
+								<b class="text-[13px]">{m.swarm_add_features_title()}</b>
+								<ul class="flex flex-col gap-1 text-ink-muted">
+									{#each [m.swarm_add_feature_services(), m.swarm_add_feature_stacks(), m.swarm_add_feature_nodes(), m.swarm_add_feature_objects()] as f (f)}
+										<li class="flex gap-2">
+											<CircleCheck
+												class="mt-0.5 size-3.5 shrink-0 text-success-ink"
+												aria-hidden="true"
+											/>{f}
+										</li>
+									{/each}
+									<li class="flex gap-2">
+										<CircleX
+											class="mt-0.5 size-3.5 shrink-0 text-danger-ink"
+											aria-hidden="true"
+										/>{m.swarm_add_feature_no_backup()}
+									</li>
+								</ul>
+							</div>
+						{:else if mode === 'tcp' || mode === 'socket'}
 							<div
 								class="flex flex-col gap-1.5 rounded-lg border border-line p-3 text-xs leading-[1.6]"
 							>
@@ -637,7 +743,17 @@
 			</section>
 
 			<section class="card flex flex-col gap-2.5 px-5 py-[18px]" aria-labelledby="{uid}-help">
-				{#if mode === 'tcp' && type === 'tcp'}
+				{#if type === 'swarm'}
+					<h2 id="{uid}-help" class="font-display text-base font-bold">
+						{m.swarm_add_help_title()}
+					</h2>
+					<p class="text-[13px] leading-[1.55] text-ink-muted">{m.swarm_add_help_text()}</p>
+					<pre
+						class="on-dark overflow-x-auto rounded-lg bg-brand-anthracite px-3 py-2.5 font-mono text-[11.5px] leading-[1.7] text-[#e2e8f0]">docker swarm init --advertise-addr &lt;IP&gt;
+docker swarm join --token &lt;TOKEN&gt; &lt;IP&gt;:2377
+docker node ls</pre>
+					<p class="text-xs leading-normal text-ink-muted">{m.swarm_add_help_note()}</p>
+				{:else if mode === 'tcp' && type === 'tcp'}
 					<h2 id="{uid}-help" class="font-display text-base font-bold">{m.rt_help_tcp_title()}</h2>
 					<p class="text-[13px] leading-[1.55] text-ink-muted">{m.rt_help_tcp_text()}</p>
 					<pre
@@ -700,7 +816,11 @@ systemctl --user enable --now podman.socket</pre>
 						</button>
 					{/if}
 					<button type="submit" class="btn btn-primary h-10" disabled={!canCreate}>
-						{creating ? m.hosts_creating() : m.hosts_add()}
+						{creating
+							? m.hosts_creating()
+							: type === 'swarm'
+								? m.swarm_add_submit()
+								: m.hosts_add()}
 					</button>
 				</div>
 			{/if}

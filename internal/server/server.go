@@ -30,6 +30,7 @@ import (
 	"github.com/callmetechie/con10er/internal/scan"
 	"github.com/callmetechie/con10er/internal/secrets"
 	"github.com/callmetechie/con10er/internal/store"
+	sw "github.com/callmetechie/con10er/internal/swarm"
 	"github.com/callmetechie/con10er/internal/tlsserve"
 	"github.com/callmetechie/con10er/internal/version"
 )
@@ -75,6 +76,9 @@ type Options struct {
 	AgentImage string
 	// Compose runs docker-compose for stacks (nil disables stacks).
 	Compose *compose.Runner
+	// SwarmCLI runs docker stack deploy and rm for Swarm stacks (nil disables
+	// deploying stacks to a swarm; everything else on Swarm works without it).
+	SwarmCLI *sw.CLI
 	// Secrets encrypts stack secrets.
 	Secrets *secrets.Box
 	// SocketDir holds per-agent Unix sockets for docker-compose.
@@ -245,6 +249,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 		ar.Use(func(next http.Handler) http.Handler { return cop.Handler(next) })
 		ar.Use(limitRequestBodies)
 		ar.Get("/environments/{envId}/containers/{containerId}/logs/stream", h.streamLogs)
+		ar.Get("/environments/{envId}/swarm/services/{serviceId}/logs/stream", h.streamServiceLogs)
 		ar.Get("/environments/{envId}/containers/{containerId}/stats/stream", h.streamStats)
 		ar.Get("/environments/{envId}/containers/{containerId}/exec", h.execTerminal)
 		ar.Get("/environments/{envId}/host-shell", h.hostShell)

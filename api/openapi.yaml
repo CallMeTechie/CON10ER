@@ -4781,6 +4781,368 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApprovalRequest"
+  /environments/{envId}/swarm:
+    get:
+      operationId: getSwarmInfo
+      tags: [swarm]
+      summary: The swarm behind a Swarm environment (needs `swarm:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Swarm
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmInfo"
+  /environments/{envId}/swarm/nodes:
+    get:
+      operationId: listSwarmNodes
+      tags: [swarm]
+      summary: Nodes of the swarm with role, state, availability and resources (needs `swarm:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Nodes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SwarmNode"
+  /environments/{envId}/swarm/nodes/{nodeId}:
+    patch:
+      operationId: updateSwarmNode
+      tags: [swarm]
+      summary: Set the availability of a node (active, pause, drain; needs `swarm:manage`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - name: nodeId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [availability]
+              properties:
+                availability:
+                  $ref: "#/components/schemas/SwarmNodeAvailability"
+      responses:
+        "200":
+          description: Node
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmNode"
+  /environments/{envId}/swarm/services:
+    get:
+      operationId: listSwarmServices
+      tags: [swarm]
+      summary: Services with replicas, ports and update status (needs `swarm:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Services
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SwarmService"
+    post:
+      operationId: createSwarmService
+      tags: [swarm]
+      summary: Create a service from an image (needs `swarm:manage`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SwarmServiceCreate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmServiceDetail"
+  /environments/{envId}/swarm/services/{serviceId}:
+    get:
+      operationId: getSwarmService
+      tags: [swarm]
+      summary: A service with update settings and tasks (needs `swarm:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/SwarmServiceId"
+      responses:
+        "200":
+          description: Service
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmServiceDetail"
+    delete:
+      operationId: removeSwarmService
+      tags: [swarm]
+      summary: Remove a service and its tasks (needs `swarm:manage`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/SwarmServiceId"
+      responses:
+        "204":
+          description: Removed
+  /environments/{envId}/swarm/services/{serviceId}/actions:
+    post:
+      operationId: swarmServiceAction
+      tags: [swarm]
+      summary: Scale, update the image, roll back, resume a paused update or restart the tasks (needs `swarm:manage`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/SwarmServiceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SwarmServiceAction"
+      responses:
+        "200":
+          description: Service after the change was accepted (the rolling update continues in the swarm)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmServiceDetail"
+  /environments/{envId}/swarm/services/{serviceId}/logs:
+    get:
+      operationId: getSwarmServiceLogs
+      tags: [swarm]
+      summary: Logs of all tasks of a service as plain text, each line prefixed with the task (needs `container:logs`)
+      description: |
+        Live logs: WebSocket on /api/v1/environments/{envId}/swarm/services/{serviceId}/logs/stream
+        (messages `{task, node, stream, line}`).
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/SwarmServiceId"
+        - name: tail
+          in: query
+          description: Number of lines per task from the end, or "all"
+          schema:
+            type: string
+            default: "1000"
+        - name: task
+          in: query
+          description: Only this task (ID)
+          schema:
+            type: string
+        - name: timestamps
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Log text
+          content:
+            text/plain:
+              schema:
+                type: string
+  /environments/{envId}/swarm/stacks:
+    get:
+      operationId: listSwarmStacks
+      tags: [swarm]
+      summary: Stacks on the swarm (services labelled com.docker.stack.namespace) with what CON10ER deployed (needs `swarm:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Stacks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SwarmStack"
+  /environments/{envId}/swarm/stacks/{stackName}:
+    get:
+      operationId: getSwarmStack
+      tags: [swarm]
+      summary: A stack with its services and the compose file CON10ER deployed last (needs `swarm:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/SwarmStackName"
+      responses:
+        "200":
+          description: Stack
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmStackDetail"
+    put:
+      operationId: deploySwarmStack
+      tags: [swarm]
+      summary: Deploy or update a stack with docker stack deploy (waits until the services are created; needs `stack:deploy`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/SwarmStackName"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SwarmStackDeploy"
+      responses:
+        "200":
+          description: Deployed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmStackDeployResult"
+    delete:
+      operationId: removeSwarmStack
+      tags: [swarm]
+      summary: Remove a stack with docker stack rm (services, networks, configs and secrets of the stack; needs `stack:deploy`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/SwarmStackName"
+      responses:
+        "204":
+          description: Removed
+  /environments/{envId}/swarm/networks:
+    get:
+      operationId: listSwarmNetworks
+      tags: [swarm]
+      summary: Networks with swarm scope (overlay, ingress) and the services attached (needs `network:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Networks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SwarmNetwork"
+    post:
+      operationId: createSwarmNetwork
+      tags: [swarm]
+      summary: Create an overlay network (needs `network:manage`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SwarmNetworkCreate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmNetwork"
+  /environments/{envId}/swarm/configs:
+    get:
+      operationId: listSwarmConfigs
+      tags: [swarm]
+      summary: Configs of the swarm (needs `swarm:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Configs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SwarmObject"
+    post:
+      operationId: createSwarmConfig
+      tags: [swarm]
+      summary: Create a config (needs `swarm:manage`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SwarmObjectCreate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmObject"
+  /environments/{envId}/swarm/configs/{objectId}:
+    delete:
+      operationId: removeSwarmConfig
+      tags: [swarm]
+      summary: Remove a config that no service uses (needs `swarm:manage`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/SwarmObjectId"
+      responses:
+        "204":
+          description: Removed
+  /environments/{envId}/swarm/secrets:
+    get:
+      operationId: listSwarmSecrets
+      tags: [swarm]
+      summary: Secrets of the swarm, names and use only (values can never be read; needs `swarm:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Secrets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SwarmObject"
+    post:
+      operationId: createSwarmSecret
+      tags: [swarm]
+      summary: Create a secret (the value is sent to the swarm and not stored in CON10ER; needs `swarm:manage`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SwarmObjectCreate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmObject"
+  /environments/{envId}/swarm/secrets/{objectId}:
+    delete:
+      operationId: removeSwarmSecret
+      tags: [swarm]
+      summary: Remove a secret that no service uses (needs `swarm:manage`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/SwarmObjectId"
+      responses:
+        "204":
+          description: Removed
 components:
   securitySchemes:
     sessionCookie:
@@ -4960,6 +5322,26 @@ components:
       schema:
         type: string
         enum: [de, en]
+    SwarmServiceId:
+      name: serviceId
+      in: path
+      required: true
+      description: ID or name of the service
+      schema:
+        type: string
+    SwarmStackName:
+      name: stackName
+      in: path
+      required: true
+      schema:
+        type: string
+    SwarmObjectId:
+      name: objectId
+      in: path
+      required: true
+      description: ID or name of the config or secret
+      schema:
+        type: string
   responses:
     Error:
       description: Error
@@ -5359,6 +5741,8 @@ components:
           description: What CON10ER offers on this environment; the UI hides or explains the rest
           items:
             $ref: "#/components/schemas/EnvironmentFeature"
+        swarm:
+          $ref: "#/components/schemas/SwarmInfo"
         hostname:
           type: string
         agentVersion:
@@ -5429,8 +5813,10 @@ components:
           enum: [agent, socket, tcp-tls]
         runtime:
           type: string
-          description: Expected runtime; the runtime actually stored is detected from the engine
-          enum: [docker, podman]
+          description: |
+            Expected runtime; Docker and Podman are detected from the engine. swarm adds a manager of
+            a swarm as Swarm environment (the engine must be a manager, Info Swarm.ControlAvailable).
+          enum: [docker, podman, swarm]
         socket:
           type: string
           description: Socket path for connection socket, e.g. /run/podman/podman.sock
@@ -9776,7 +10162,7 @@ components:
       enum: [socket, agent, tcp-tls, kubeconfig, token]
     EnvironmentFeature:
       type: string
-      enum: [containers, stacks, files, backups, scans, host_stats, host_shell]
+      enum: [containers, stacks, files, backups, scans, host_stats, host_shell, swarm]
     EnvironmentTLS:
       type: object
       description: |
@@ -9841,6 +10227,12 @@ components:
           format: date-time
         caFingerprint:
           type: string
+        swarmManager:
+          type: boolean
+          description: The engine is a manager of an active swarm
+        swarmNodes:
+          type: integer
+          description: Nodes of the swarm (when swarmManager)
         warnings:
           type: array
           description: Things that work differently on this engine (German)
@@ -10463,3 +10855,442 @@ components:
         comment:
           type: string
           maxLength: 500
+    SwarmInfo:
+      type: object
+      required: [clusterId, nodes, managers, controlAvailable, localNodeState]
+      properties:
+        clusterId:
+          type: string
+        nodes:
+          type: integer
+        managers:
+          type: integer
+        controlAvailable:
+          type: boolean
+          description: The engine CON10ER talks to is a manager (only managers can be used for a Swarm environment)
+        localNodeState:
+          type: string
+          description: inactive, pending, active, error or locked
+        nodeId:
+          type: string
+          description: Node the connection reaches
+        nodeName:
+          type: string
+        engineVersion:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    SwarmNodeAvailability:
+      type: string
+      enum: [active, pause, drain]
+    SwarmNode:
+      type: object
+      required: [id, name, role, leader, state, availability, cpus, memoryBytes, reservedCpus, reservedMemoryBytes, tasks, self]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          description: Hostname of the node
+        role:
+          type: string
+          enum: [manager, worker]
+        leader:
+          type: boolean
+        reachability:
+          type: string
+          description: Manager reachability (reachable, unreachable, unknown)
+        state:
+          type: string
+          description: ready, down, disconnected or unknown
+        message:
+          type: string
+        availability:
+          $ref: "#/components/schemas/SwarmNodeAvailability"
+        address:
+          type: string
+        engineVersion:
+          type: string
+        os:
+          type: string
+        architecture:
+          type: string
+        cpus:
+          type: number
+          description: CPUs the node offers to the swarm
+        memoryBytes:
+          type: integer
+          format: int64
+        reservedCpus:
+          type: number
+          description: CPUs reserved by the running tasks on the node (resources.reservations)
+        reservedMemoryBytes:
+          type: integer
+          format: int64
+        tasks:
+          type: integer
+          description: Running tasks on the node
+        self:
+          type: boolean
+          description: The node the connection of this environment reaches
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+    SwarmPort:
+      type: object
+      required: [target, protocol, mode]
+      properties:
+        published:
+          type: integer
+        target:
+          type: integer
+        protocol:
+          type: string
+        mode:
+          type: string
+          description: ingress or host
+    SwarmUpdate:
+      type: object
+      required: [state]
+      properties:
+        state:
+          type: string
+          description: |
+            current (nothing running), updating, paused, rollback_started, rollback_paused,
+            rolled_back (rollback finished) or failing (tasks keep failing to start)
+          enum: [current, updating, paused, rollback_started, rollback_paused, rolled_back, failing]
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+        message:
+          type: string
+        done:
+          type: integer
+          description: Running tasks with the image of the current spec (during an update)
+        total:
+          type: integer
+          description: Tasks the update replaces
+    SwarmService:
+      type: object
+      required: [id, name, image, mode, running, desired, ports, update]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        stack:
+          type: string
+          description: Value of com.docker.stack.namespace
+        image:
+          type: string
+          description: Image reference without digest
+        mode:
+          type: string
+          enum: [replicated, global, replicated-job, global-job]
+        replicas:
+          type: integer
+          description: Desired replicas of a replicated service
+        running:
+          type: integer
+        desired:
+          type: integer
+        ports:
+          type: array
+          items:
+            $ref: "#/components/schemas/SwarmPort"
+        update:
+          $ref: "#/components/schemas/SwarmUpdate"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    SwarmUpdateConfig:
+      type: object
+      required: [parallelism, delaySeconds, failureAction, order, monitorSeconds]
+      properties:
+        parallelism:
+          type: integer
+          description: Tasks updated at once (0 = all)
+        delaySeconds:
+          type: number
+        failureAction:
+          type: string
+          description: pause, continue or rollback
+        order:
+          type: string
+          description: stop-first or start-first
+        monitorSeconds:
+          type: number
+    SwarmTask:
+      type: object
+      required: [id, name, state, desiredState, image]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          description: service.slot (replicated) or service.node (global)
+        slot:
+          type: integer
+        nodeId:
+          type: string
+        nodeName:
+          type: string
+        state:
+          type: string
+          description: new, pending, assigned, accepted, preparing, starting, running, complete, shutdown, failed, rejected, remove, orphaned
+        desiredState:
+          type: string
+        message:
+          type: string
+        error:
+          type: string
+        image:
+          type: string
+        since:
+          type: string
+          format: date-time
+        containerId:
+          type: string
+    SwarmServiceDetail:
+      allOf:
+        - $ref: "#/components/schemas/SwarmService"
+        - type: object
+          required: [tasks]
+          properties:
+            updateConfig:
+              $ref: "#/components/schemas/SwarmUpdateConfig"
+            rollbackConfig:
+              $ref: "#/components/schemas/SwarmUpdateConfig"
+            previousImage:
+              type: string
+              description: Image of the previous spec, the target of a rollback
+            networks:
+              type: array
+              items:
+                type: string
+            constraints:
+              type: array
+              items:
+                type: string
+            envNames:
+              type: array
+              description: Names of the environment variables (values are not returned)
+              items:
+                type: string
+            tasks:
+              type: array
+              description: Tasks of the current and recent generations, newest first per slot
+              items:
+                $ref: "#/components/schemas/SwarmTask"
+    SwarmServiceCreate:
+      type: object
+      required: [name, image]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 63
+        image:
+          type: string
+        mode:
+          type: string
+          enum: [replicated, global]
+          default: replicated
+        replicas:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1
+        ports:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/SwarmPort"
+        env:
+          type: array
+          maxItems: 100
+          description: KEY=value
+          items:
+            type: string
+        networks:
+          type: array
+          maxItems: 10
+          description: Names or IDs of overlay networks
+          items:
+            type: string
+    SwarmServiceAction:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          description: |
+            scale (replicas), image (rolling update to image), rollback (to the previous spec),
+            resume (continue a paused update) or restart (replace all tasks with the same spec)
+          enum: [scale, image, rollback, resume, restart]
+        replicas:
+          type: integer
+          minimum: 0
+          maximum: 1000
+        image:
+          type: string
+    SwarmStack:
+      type: object
+      required: [name, services, running, desired, managed]
+      properties:
+        name:
+          type: string
+        services:
+          type: integer
+        running:
+          type: integer
+        desired:
+          type: integer
+        managed:
+          type: boolean
+          description: CON10ER deployed this stack and knows its compose file
+        revision:
+          type: integer
+          description: How often CON10ER deployed it
+        deployedAt:
+          type: string
+          format: date-time
+        deployedBy:
+          type: string
+    SwarmStackDetail:
+      allOf:
+        - $ref: "#/components/schemas/SwarmStack"
+        - type: object
+          required: [serviceList]
+          properties:
+            compose:
+              type: string
+            env:
+              type: string
+            serviceList:
+              type: array
+              items:
+                $ref: "#/components/schemas/SwarmService"
+    SwarmStackDeploy:
+      type: object
+      required: [compose]
+      properties:
+        compose:
+          type: string
+          description: Compose file (version 3 format with deploy sections)
+        env:
+          type: string
+          description: KEY=value lines used for ${VAR} substitution
+        prune:
+          type: boolean
+          description: Remove services that are no longer in the file
+          default: true
+    SwarmStackDeployResult:
+      type: object
+      required: [name, revision, output]
+      properties:
+        name:
+          type: string
+        revision:
+          type: integer
+        output:
+          type: string
+          description: Output of docker stack deploy
+    SwarmNetwork:
+      type: object
+      required: [id, name, driver, scope, attachable, internal, ingress, services]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        driver:
+          type: string
+        scope:
+          type: string
+        attachable:
+          type: boolean
+        internal:
+          type: boolean
+        ingress:
+          type: boolean
+        encrypted:
+          type: boolean
+        subnets:
+          type: array
+          items:
+            type: string
+        services:
+          type: array
+          description: Services attached to the network
+          items:
+            type: string
+        stack:
+          type: string
+        created:
+          type: string
+          format: date-time
+    SwarmNetworkCreate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 63
+        attachable:
+          type: boolean
+          description: Standalone containers may join the network
+        internal:
+          type: boolean
+        encrypted:
+          type: boolean
+          description: Encrypt traffic between nodes (IPsec)
+        subnet:
+          type: string
+          description: CIDR, e.g. 10.20.0.0/24
+    SwarmObject:
+      type: object
+      required: [id, name, services]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        stack:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        services:
+          type: array
+          description: Services that use it
+          items:
+            type: string
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+    SwarmObjectCreate:
+      type: object
+      required: [name, data]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        data:
+          type: string
+          description: Content (configs up to 500 KB; secrets are never shown again)
+          maxLength: 512000

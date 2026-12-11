@@ -1080,10 +1080,11 @@
      "type": "integer"
     },
     "runtime": {
-     "description": "Expected runtime; the runtime actually stored is detected from the engine",
+     "description": "Expected runtime; Docker and Podman are detected from the engine. swarm adds a manager of\na swarm as Swarm environment (the engine must be a manager, Info Swarm.ControlAvailable).\n",
      "enum": [
       "docker",
-      "podman"
+      "podman",
+      "swarm"
      ],
      "type": "string"
     },
@@ -2057,6 +2058,226 @@
   "bodyRequired": true
  },
  {
+  "id": "createSwarmConfig",
+  "method": "POST",
+  "path": "/environments/{envId}/swarm/configs",
+  "summary": "Create a config (needs `swarm:manage`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "data": {
+     "description": "Content (configs up to 500 KB; secrets are never shown again)",
+     "maxLength": 512000,
+     "type": "string"
+    },
+    "name": {
+     "maxLength": 64,
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "data"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "createSwarmNetwork",
+  "method": "POST",
+  "path": "/environments/{envId}/swarm/networks",
+  "summary": "Create an overlay network (needs `network:manage`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "attachable": {
+     "description": "Standalone containers may join the network",
+     "type": "boolean"
+    },
+    "encrypted": {
+     "description": "Encrypt traffic between nodes (IPsec)",
+     "type": "boolean"
+    },
+    "internal": {
+     "type": "boolean"
+    },
+    "name": {
+     "maxLength": 63,
+     "minLength": 1,
+     "type": "string"
+    },
+    "subnet": {
+     "description": "CIDR, e.g. 10.20.0.0/24",
+     "type": "string"
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "createSwarmSecret",
+  "method": "POST",
+  "path": "/environments/{envId}/swarm/secrets",
+  "summary": "Create a secret (the value is sent to the swarm and not stored in CON10ER; needs `swarm:manage`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "data": {
+     "description": "Content (configs up to 500 KB; secrets are never shown again)",
+     "maxLength": 512000,
+     "type": "string"
+    },
+    "name": {
+     "maxLength": 64,
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "data"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "createSwarmService",
+  "method": "POST",
+  "path": "/environments/{envId}/swarm/services",
+  "summary": "Create a service from an image (needs `swarm:manage`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "env": {
+     "description": "KEY=value",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 100,
+     "type": "array"
+    },
+    "image": {
+     "type": "string"
+    },
+    "mode": {
+     "default": "replicated",
+     "enum": [
+      "replicated",
+      "global"
+     ],
+     "type": "string"
+    },
+    "name": {
+     "maxLength": 63,
+     "minLength": 1,
+     "type": "string"
+    },
+    "networks": {
+     "description": "Names or IDs of overlay networks",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 10,
+     "type": "array"
+    },
+    "ports": {
+     "items": {
+      "properties": {
+       "mode": {
+        "description": "ingress or host",
+        "type": "string"
+       },
+       "protocol": {
+        "type": "string"
+       },
+       "published": {
+        "type": "integer"
+       },
+       "target": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "target",
+       "protocol",
+       "mode"
+      ],
+      "type": "object"
+     },
+     "maxItems": 20,
+     "type": "array"
+    },
+    "replicas": {
+     "default": 1,
+     "maximum": 1000,
+     "minimum": 0,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "name",
+    "image"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "createUser",
   "method": "POST",
   "path": "/users",
@@ -2734,6 +2955,55 @@
      "type": "integer"
     }
    },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "deploySwarmStack",
+  "method": "PUT",
+  "path": "/environments/{envId}/swarm/stacks/{stackName}",
+  "summary": "Deploy or update a stack with docker stack deploy (waits until the services are created; needs `stack:deploy`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "stackName",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "compose": {
+     "description": "Compose file (version 3 format with deploy sections)",
+     "type": "string"
+    },
+    "env": {
+     "description": "KEY=value lines used for ${VAR} substitution",
+     "type": "string"
+    },
+    "prune": {
+     "default": true,
+     "description": "Remove services that are no longer in the file",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "compose"
+   ],
    "type": "object"
   },
   "bodyRequired": true
@@ -3612,6 +3882,133 @@
     "required": true,
     "schema": {
      "type": "integer"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getSwarmInfo",
+  "method": "GET",
+  "path": "/environments/{envId}/swarm",
+  "summary": "The swarm behind a Swarm environment (needs `swarm:read`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getSwarmService",
+  "method": "GET",
+  "path": "/environments/{envId}/swarm/services/{serviceId}",
+  "summary": "A service with update settings and tasks (needs `swarm:read`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "serviceId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "ID or name of the service"
+   }
+  ]
+ },
+ {
+  "id": "getSwarmServiceLogs",
+  "method": "GET",
+  "path": "/environments/{envId}/swarm/services/{serviceId}/logs",
+  "summary": "Logs of all tasks of a service as plain text, each line prefixed with the task (needs `container:logs`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "serviceId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "ID or name of the service"
+   },
+   {
+    "name": "tail",
+    "in": "query",
+    "schema": {
+     "default": "1000",
+     "type": "string"
+    },
+    "description": "Number of lines per task from the end, or \"all\""
+   },
+   {
+    "name": "task",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Only this task (ID)"
+   },
+   {
+    "name": "timestamps",
+    "in": "query",
+    "schema": {
+     "default": false,
+     "type": "boolean"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getSwarmStack",
+  "method": "GET",
+  "path": "/environments/{envId}/swarm/stacks/{stackName}",
+  "summary": "A stack with its services and the compose file CON10ER deployed last (needs `swarm:read`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "stackName",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
     }
    }
   ]
@@ -4724,6 +5121,120 @@
   ]
  },
  {
+  "id": "listSwarmConfigs",
+  "method": "GET",
+  "path": "/environments/{envId}/swarm/configs",
+  "summary": "Configs of the swarm (needs `swarm:read`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "listSwarmNetworks",
+  "method": "GET",
+  "path": "/environments/{envId}/swarm/networks",
+  "summary": "Networks with swarm scope (overlay, ingress) and the services attached (needs `network:read`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "listSwarmNodes",
+  "method": "GET",
+  "path": "/environments/{envId}/swarm/nodes",
+  "summary": "Nodes of the swarm with role, state, availability and resources (needs `swarm:read`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "listSwarmSecrets",
+  "method": "GET",
+  "path": "/environments/{envId}/swarm/secrets",
+  "summary": "Secrets of the swarm, names and use only (values can never be read; needs `swarm:read`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "listSwarmServices",
+  "method": "GET",
+  "path": "/environments/{envId}/swarm/services",
+  "summary": "Services with replicas, ports and update status (needs `swarm:read`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "listSwarmStacks",
+  "method": "GET",
+  "path": "/environments/{envId}/swarm/stacks",
+  "summary": "Stacks on the swarm (services labelled com.docker.stack.namespace) with what CON10ER deployed (needs `swarm:read`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "listTerminalSessions",
   "method": "GET",
   "path": "/terminal-sessions",
@@ -5540,6 +6051,117 @@
    },
    {
     "name": "networkId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "removeSwarmConfig",
+  "method": "DELETE",
+  "path": "/environments/{envId}/swarm/configs/{objectId}",
+  "summary": "Remove a config that no service uses (needs `swarm:manage`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "objectId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "ID or name of the config or secret"
+   }
+  ]
+ },
+ {
+  "id": "removeSwarmSecret",
+  "method": "DELETE",
+  "path": "/environments/{envId}/swarm/secrets/{objectId}",
+  "summary": "Remove a secret that no service uses (needs `swarm:manage`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "objectId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "ID or name of the config or secret"
+   }
+  ]
+ },
+ {
+  "id": "removeSwarmService",
+  "method": "DELETE",
+  "path": "/environments/{envId}/swarm/services/{serviceId}",
+  "summary": "Remove a service and its tasks (needs `swarm:manage`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "serviceId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "ID or name of the service"
+   }
+  ]
+ },
+ {
+  "id": "removeSwarmStack",
+  "method": "DELETE",
+  "path": "/environments/{envId}/swarm/stacks/{stackName}",
+  "summary": "Remove a stack with docker stack rm (services, networks, configs and secrets of the stack; needs `stack:deploy`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "stackName",
     "in": "path",
     "required": true,
     "schema": {
@@ -6506,6 +7128,62 @@
    },
    "required": [
     "method"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "swarmServiceAction",
+  "method": "POST",
+  "path": "/environments/{envId}/swarm/services/{serviceId}/actions",
+  "summary": "Scale, update the image, roll back, resume a paused update or restart the tasks (needs `swarm:manage`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "serviceId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "ID or name of the service"
+   }
+  ],
+  "body": {
+   "properties": {
+    "action": {
+     "description": "scale (replicas), image (rolling update to image), rollback (to the previous spec),\nresume (continue a paused update) or restart (replace all tasks with the same spec)\n",
+     "enum": [
+      "scale",
+      "image",
+      "rollback",
+      "resume",
+      "restart"
+     ],
+     "type": "string"
+    },
+    "image": {
+     "type": "string"
+    },
+    "replicas": {
+     "maximum": 1000,
+     "minimum": 0,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "action"
    ],
    "type": "object"
   },
@@ -8336,6 +9014,50 @@
      "type": "string"
     }
    },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateSwarmNode",
+  "method": "PATCH",
+  "path": "/environments/{envId}/swarm/nodes/{nodeId}",
+  "summary": "Set the availability of a node (active, pause, drain; needs `swarm:manage`)",
+  "tags": [
+   "swarm"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "nodeId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "availability": {
+     "enum": [
+      "active",
+      "pause",
+      "drain"
+     ],
+     "type": "string"
+    }
+   },
+   "required": [
+    "availability"
+   ],
    "type": "object"
   },
   "bodyRequired": true

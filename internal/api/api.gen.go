@@ -722,6 +722,7 @@ func (e CreateEnvironmentRequestConnection) Valid() bool {
 const (
 	CreateEnvironmentRequestRuntimeDocker CreateEnvironmentRequestRuntime = "docker"
 	CreateEnvironmentRequestRuntimePodman CreateEnvironmentRequestRuntime = "podman"
+	CreateEnvironmentRequestRuntimeSwarm  CreateEnvironmentRequestRuntime = "swarm"
 )
 
 // Valid indicates whether the value is a known member of the CreateEnvironmentRequestRuntime enum.
@@ -730,6 +731,8 @@ func (e CreateEnvironmentRequestRuntime) Valid() bool {
 	case CreateEnvironmentRequestRuntimeDocker:
 		return true
 	case CreateEnvironmentRequestRuntimePodman:
+		return true
+	case CreateEnvironmentRequestRuntimeSwarm:
 		return true
 	default:
 		return false
@@ -877,6 +880,7 @@ const (
 	EnvironmentFeatureHostStats  EnvironmentFeature = "host_stats"
 	EnvironmentFeatureScans      EnvironmentFeature = "scans"
 	EnvironmentFeatureStacks     EnvironmentFeature = "stacks"
+	EnvironmentFeatureSwarm      EnvironmentFeature = "swarm"
 )
 
 // Valid indicates whether the value is a known member of the EnvironmentFeature enum.
@@ -895,6 +899,8 @@ func (e EnvironmentFeature) Valid() bool {
 	case EnvironmentFeatureScans:
 		return true
 	case EnvironmentFeatureStacks:
+		return true
+	case EnvironmentFeatureSwarm:
 		return true
 	default:
 		return false
@@ -2059,6 +2065,171 @@ func (e SubjectType) Valid() bool {
 	case SubjectTypeGroup:
 		return true
 	case SubjectTypeUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SwarmNodeRole.
+const (
+	SwarmNodeRoleManager SwarmNodeRole = "manager"
+	SwarmNodeRoleWorker  SwarmNodeRole = "worker"
+)
+
+// Valid indicates whether the value is a known member of the SwarmNodeRole enum.
+func (e SwarmNodeRole) Valid() bool {
+	switch e {
+	case SwarmNodeRoleManager:
+		return true
+	case SwarmNodeRoleWorker:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SwarmNodeAvailability.
+const (
+	SwarmNodeAvailabilityActive SwarmNodeAvailability = "active"
+	SwarmNodeAvailabilityDrain  SwarmNodeAvailability = "drain"
+	SwarmNodeAvailabilityPause  SwarmNodeAvailability = "pause"
+)
+
+// Valid indicates whether the value is a known member of the SwarmNodeAvailability enum.
+func (e SwarmNodeAvailability) Valid() bool {
+	switch e {
+	case SwarmNodeAvailabilityActive:
+		return true
+	case SwarmNodeAvailabilityDrain:
+		return true
+	case SwarmNodeAvailabilityPause:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SwarmServiceMode.
+const (
+	SwarmServiceModeGlobal        SwarmServiceMode = "global"
+	SwarmServiceModeGlobalJob     SwarmServiceMode = "global-job"
+	SwarmServiceModeReplicated    SwarmServiceMode = "replicated"
+	SwarmServiceModeReplicatedJob SwarmServiceMode = "replicated-job"
+)
+
+// Valid indicates whether the value is a known member of the SwarmServiceMode enum.
+func (e SwarmServiceMode) Valid() bool {
+	switch e {
+	case SwarmServiceModeGlobal:
+		return true
+	case SwarmServiceModeGlobalJob:
+		return true
+	case SwarmServiceModeReplicated:
+		return true
+	case SwarmServiceModeReplicatedJob:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SwarmServiceActionAction.
+const (
+	SwarmServiceActionActionImage    SwarmServiceActionAction = "image"
+	SwarmServiceActionActionRestart  SwarmServiceActionAction = "restart"
+	SwarmServiceActionActionResume   SwarmServiceActionAction = "resume"
+	SwarmServiceActionActionRollback SwarmServiceActionAction = "rollback"
+	SwarmServiceActionActionScale    SwarmServiceActionAction = "scale"
+)
+
+// Valid indicates whether the value is a known member of the SwarmServiceActionAction enum.
+func (e SwarmServiceActionAction) Valid() bool {
+	switch e {
+	case SwarmServiceActionActionImage:
+		return true
+	case SwarmServiceActionActionRestart:
+		return true
+	case SwarmServiceActionActionResume:
+		return true
+	case SwarmServiceActionActionRollback:
+		return true
+	case SwarmServiceActionActionScale:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SwarmServiceCreateMode.
+const (
+	SwarmServiceCreateModeGlobal     SwarmServiceCreateMode = "global"
+	SwarmServiceCreateModeReplicated SwarmServiceCreateMode = "replicated"
+)
+
+// Valid indicates whether the value is a known member of the SwarmServiceCreateMode enum.
+func (e SwarmServiceCreateMode) Valid() bool {
+	switch e {
+	case SwarmServiceCreateModeGlobal:
+		return true
+	case SwarmServiceCreateModeReplicated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SwarmServiceDetailMode.
+const (
+	SwarmServiceDetailModeGlobal        SwarmServiceDetailMode = "global"
+	SwarmServiceDetailModeGlobalJob     SwarmServiceDetailMode = "global-job"
+	SwarmServiceDetailModeReplicated    SwarmServiceDetailMode = "replicated"
+	SwarmServiceDetailModeReplicatedJob SwarmServiceDetailMode = "replicated-job"
+)
+
+// Valid indicates whether the value is a known member of the SwarmServiceDetailMode enum.
+func (e SwarmServiceDetailMode) Valid() bool {
+	switch e {
+	case SwarmServiceDetailModeGlobal:
+		return true
+	case SwarmServiceDetailModeGlobalJob:
+		return true
+	case SwarmServiceDetailModeReplicated:
+		return true
+	case SwarmServiceDetailModeReplicatedJob:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SwarmUpdateState.
+const (
+	SwarmUpdateStateCurrent         SwarmUpdateState = "current"
+	SwarmUpdateStateFailing         SwarmUpdateState = "failing"
+	SwarmUpdateStatePaused          SwarmUpdateState = "paused"
+	SwarmUpdateStateRollbackPaused  SwarmUpdateState = "rollback_paused"
+	SwarmUpdateStateRollbackStarted SwarmUpdateState = "rollback_started"
+	SwarmUpdateStateRolledBack      SwarmUpdateState = "rolled_back"
+	SwarmUpdateStateUpdating        SwarmUpdateState = "updating"
+)
+
+// Valid indicates whether the value is a known member of the SwarmUpdateState enum.
+func (e SwarmUpdateState) Valid() bool {
+	switch e {
+	case SwarmUpdateStateCurrent:
+		return true
+	case SwarmUpdateStateFailing:
+		return true
+	case SwarmUpdateStatePaused:
+		return true
+	case SwarmUpdateStateRollbackPaused:
+		return true
+	case SwarmUpdateStateRollbackStarted:
+		return true
+	case SwarmUpdateStateRolledBack:
+		return true
+	case SwarmUpdateStateUpdating:
 		return true
 	default:
 		return false
@@ -3932,7 +4103,8 @@ type CreateEnvironmentRequest struct {
 	// Port Port for connection tcp-tls (default 2376)
 	Port *int `json:"port,omitempty"`
 
-	// Runtime Expected runtime; the runtime actually stored is detected from the engine
+	// Runtime Expected runtime; Docker and Podman are detected from the engine. swarm adds a manager of
+	// a swarm as Swarm environment (the engine must be a manager, Info Swarm.ControlAvailable).
 	Runtime *CreateEnvironmentRequestRuntime `json:"runtime,omitempty"`
 
 	// Socket Socket path for connection socket, e.g. /run/podman/podman.sock
@@ -3948,7 +4120,8 @@ type CreateEnvironmentRequest struct {
 // environment is stored.
 type CreateEnvironmentRequestConnection string
 
-// CreateEnvironmentRequestRuntime Expected runtime; the runtime actually stored is detected from the engine
+// CreateEnvironmentRequestRuntime Expected runtime; Docker and Podman are detected from the engine. swarm adds a manager of
+// a swarm as Swarm environment (the engine must be a manager, Info Swarm.ControlAvailable).
 type CreateEnvironmentRequestRuntime string
 
 // CreateGitCredentialRequest defines model for CreateGitCredentialRequest.
@@ -4177,7 +4350,8 @@ type Environment struct {
 	StatusCode *EnvironmentStatusCode `json:"statusCode,omitempty"`
 
 	// StatusMessage Human-readable (German) reason; use statusCode for translations
-	StatusMessage *string `json:"statusMessage,omitempty"`
+	StatusMessage *string    `json:"statusMessage,omitempty"`
+	Swarm         *SwarmInfo `json:"swarm,omitempty"`
 }
 
 // EnvironmentKind Who holds the connection: local (the built-in engine of this server), socket (a further
@@ -4232,7 +4406,13 @@ type EnvironmentConnectionTestResult struct {
 
 	// Runtime Container runtime of an environment (swarm and kubernetes follow in later versions)
 	Runtime *EnvironmentRuntime `json:"runtime,omitempty"`
-	Version *string             `json:"version,omitempty"`
+
+	// SwarmManager The engine is a manager of an active swarm
+	SwarmManager *bool `json:"swarmManager,omitempty"`
+
+	// SwarmNodes Nodes of the swarm (when swarmManager)
+	SwarmNodes *int    `json:"swarmNodes,omitempty"`
+	Version    *string `json:"version,omitempty"`
 
 	// Warnings Things that work differently on this engine (German)
 	Warnings *[]string `json:"warnings,omitempty"`
@@ -6317,6 +6497,334 @@ type StartScanRequestScanner string
 // SubjectType Service accounts are users of kind "service"
 type SubjectType string
 
+// SwarmInfo defines model for SwarmInfo.
+type SwarmInfo struct {
+	ClusterId string `json:"clusterId"`
+
+	// ControlAvailable The engine CON10ER talks to is a manager (only managers can be used for a Swarm environment)
+	ControlAvailable bool       `json:"controlAvailable"`
+	CreatedAt        *time.Time `json:"createdAt,omitempty"`
+	EngineVersion    *string    `json:"engineVersion,omitempty"`
+
+	// LocalNodeState inactive, pending, active, error or locked
+	LocalNodeState string `json:"localNodeState"`
+	Managers       int    `json:"managers"`
+
+	// NodeId Node the connection reaches
+	NodeId   *string `json:"nodeId,omitempty"`
+	NodeName *string `json:"nodeName,omitempty"`
+	Nodes    int     `json:"nodes"`
+}
+
+// SwarmNetwork defines model for SwarmNetwork.
+type SwarmNetwork struct {
+	Attachable bool       `json:"attachable"`
+	Created    *time.Time `json:"created,omitempty"`
+	Driver     string     `json:"driver"`
+	Encrypted  *bool      `json:"encrypted,omitempty"`
+	Id         string     `json:"id"`
+	Ingress    bool       `json:"ingress"`
+	Internal   bool       `json:"internal"`
+	Name       string     `json:"name"`
+	Scope      string     `json:"scope"`
+
+	// Services Services attached to the network
+	Services []string  `json:"services"`
+	Stack    *string   `json:"stack,omitempty"`
+	Subnets  *[]string `json:"subnets,omitempty"`
+}
+
+// SwarmNetworkCreate defines model for SwarmNetworkCreate.
+type SwarmNetworkCreate struct {
+	// Attachable Standalone containers may join the network
+	Attachable *bool `json:"attachable,omitempty"`
+
+	// Encrypted Encrypt traffic between nodes (IPsec)
+	Encrypted *bool  `json:"encrypted,omitempty"`
+	Internal  *bool  `json:"internal,omitempty"`
+	Name      string `json:"name"`
+
+	// Subnet CIDR, e.g. 10.20.0.0/24
+	Subnet *string `json:"subnet,omitempty"`
+}
+
+// SwarmNode defines model for SwarmNode.
+type SwarmNode struct {
+	Address      *string               `json:"address,omitempty"`
+	Architecture *string               `json:"architecture,omitempty"`
+	Availability SwarmNodeAvailability `json:"availability"`
+
+	// Cpus CPUs the node offers to the swarm
+	Cpus          float32            `json:"cpus"`
+	EngineVersion *string            `json:"engineVersion,omitempty"`
+	Id            string             `json:"id"`
+	Labels        *map[string]string `json:"labels,omitempty"`
+	Leader        bool               `json:"leader"`
+	MemoryBytes   int64              `json:"memoryBytes"`
+	Message       *string            `json:"message,omitempty"`
+
+	// Name Hostname of the node
+	Name string  `json:"name"`
+	Os   *string `json:"os,omitempty"`
+
+	// Reachability Manager reachability (reachable, unreachable, unknown)
+	Reachability *string `json:"reachability,omitempty"`
+
+	// ReservedCpus CPUs reserved by the running tasks on the node (resources.reservations)
+	ReservedCpus        float32       `json:"reservedCpus"`
+	ReservedMemoryBytes int64         `json:"reservedMemoryBytes"`
+	Role                SwarmNodeRole `json:"role"`
+
+	// Self The node the connection of this environment reaches
+	Self bool `json:"self"`
+
+	// State ready, down, disconnected or unknown
+	State string `json:"state"`
+
+	// Tasks Running tasks on the node
+	Tasks int `json:"tasks"`
+}
+
+// SwarmNodeRole defines model for SwarmNode.Role.
+type SwarmNodeRole string
+
+// SwarmNodeAvailability defines model for SwarmNodeAvailability.
+type SwarmNodeAvailability string
+
+// SwarmObject defines model for SwarmObject.
+type SwarmObject struct {
+	CreatedAt *time.Time         `json:"createdAt,omitempty"`
+	Id        string             `json:"id"`
+	Labels    *map[string]string `json:"labels,omitempty"`
+	Name      string             `json:"name"`
+
+	// Services Services that use it
+	Services  []string   `json:"services"`
+	Stack     *string    `json:"stack,omitempty"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
+}
+
+// SwarmObjectCreate defines model for SwarmObjectCreate.
+type SwarmObjectCreate struct {
+	// Data Content (configs up to 500 KB; secrets are never shown again)
+	Data string `json:"data"`
+	Name string `json:"name"`
+}
+
+// SwarmPort defines model for SwarmPort.
+type SwarmPort struct {
+	// Mode ingress or host
+	Mode      string `json:"mode"`
+	Protocol  string `json:"protocol"`
+	Published *int   `json:"published,omitempty"`
+	Target    int    `json:"target"`
+}
+
+// SwarmService defines model for SwarmService.
+type SwarmService struct {
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+	Desired   int        `json:"desired"`
+	Id        string     `json:"id"`
+
+	// Image Image reference without digest
+	Image string           `json:"image"`
+	Mode  SwarmServiceMode `json:"mode"`
+	Name  string           `json:"name"`
+	Ports []SwarmPort      `json:"ports"`
+
+	// Replicas Desired replicas of a replicated service
+	Replicas *int `json:"replicas,omitempty"`
+	Running  int  `json:"running"`
+
+	// Stack Value of com.docker.stack.namespace
+	Stack     *string     `json:"stack,omitempty"`
+	Update    SwarmUpdate `json:"update"`
+	UpdatedAt *time.Time  `json:"updatedAt,omitempty"`
+}
+
+// SwarmServiceMode defines model for SwarmService.Mode.
+type SwarmServiceMode string
+
+// SwarmServiceAction defines model for SwarmServiceAction.
+type SwarmServiceAction struct {
+	// Action scale (replicas), image (rolling update to image), rollback (to the previous spec),
+	// resume (continue a paused update) or restart (replace all tasks with the same spec)
+	Action   SwarmServiceActionAction `json:"action"`
+	Image    *string                  `json:"image,omitempty"`
+	Replicas *int                     `json:"replicas,omitempty"`
+}
+
+// SwarmServiceActionAction scale (replicas), image (rolling update to image), rollback (to the previous spec),
+// resume (continue a paused update) or restart (replace all tasks with the same spec)
+type SwarmServiceActionAction string
+
+// SwarmServiceCreate defines model for SwarmServiceCreate.
+type SwarmServiceCreate struct {
+	// Env KEY=value
+	Env   *[]string               `json:"env,omitempty"`
+	Image string                  `json:"image"`
+	Mode  *SwarmServiceCreateMode `json:"mode,omitempty"`
+	Name  string                  `json:"name"`
+
+	// Networks Names or IDs of overlay networks
+	Networks *[]string    `json:"networks,omitempty"`
+	Ports    *[]SwarmPort `json:"ports,omitempty"`
+	Replicas *int         `json:"replicas,omitempty"`
+}
+
+// SwarmServiceCreateMode defines model for SwarmServiceCreate.Mode.
+type SwarmServiceCreateMode string
+
+// SwarmServiceDetail defines model for SwarmServiceDetail.
+type SwarmServiceDetail struct {
+	Constraints *[]string  `json:"constraints,omitempty"`
+	CreatedAt   *time.Time `json:"createdAt,omitempty"`
+	Desired     int        `json:"desired"`
+
+	// EnvNames Names of the environment variables (values are not returned)
+	EnvNames *[]string `json:"envNames,omitempty"`
+	Id       string    `json:"id"`
+
+	// Image Image reference without digest
+	Image    string                 `json:"image"`
+	Mode     SwarmServiceDetailMode `json:"mode"`
+	Name     string                 `json:"name"`
+	Networks *[]string              `json:"networks,omitempty"`
+	Ports    []SwarmPort            `json:"ports"`
+
+	// PreviousImage Image of the previous spec, the target of a rollback
+	PreviousImage *string `json:"previousImage,omitempty"`
+
+	// Replicas Desired replicas of a replicated service
+	Replicas       *int               `json:"replicas,omitempty"`
+	RollbackConfig *SwarmUpdateConfig `json:"rollbackConfig,omitempty"`
+	Running        int                `json:"running"`
+
+	// Stack Value of com.docker.stack.namespace
+	Stack *string `json:"stack,omitempty"`
+
+	// Tasks Tasks of the current and recent generations, newest first per slot
+	Tasks        []SwarmTask        `json:"tasks"`
+	Update       SwarmUpdate        `json:"update"`
+	UpdateConfig *SwarmUpdateConfig `json:"updateConfig,omitempty"`
+	UpdatedAt    *time.Time         `json:"updatedAt,omitempty"`
+}
+
+// SwarmServiceDetailMode defines model for SwarmServiceDetail.Mode.
+type SwarmServiceDetailMode string
+
+// SwarmStack defines model for SwarmStack.
+type SwarmStack struct {
+	DeployedAt *time.Time `json:"deployedAt,omitempty"`
+	DeployedBy *string    `json:"deployedBy,omitempty"`
+	Desired    int        `json:"desired"`
+
+	// Managed CON10ER deployed this stack and knows its compose file
+	Managed bool   `json:"managed"`
+	Name    string `json:"name"`
+
+	// Revision How often CON10ER deployed it
+	Revision *int `json:"revision,omitempty"`
+	Running  int  `json:"running"`
+	Services int  `json:"services"`
+}
+
+// SwarmStackDeploy defines model for SwarmStackDeploy.
+type SwarmStackDeploy struct {
+	// Compose Compose file (version 3 format with deploy sections)
+	Compose string `json:"compose"`
+
+	// Env KEY=value lines used for ${VAR} substitution
+	Env *string `json:"env,omitempty"`
+
+	// Prune Remove services that are no longer in the file
+	Prune *bool `json:"prune,omitempty"`
+}
+
+// SwarmStackDeployResult defines model for SwarmStackDeployResult.
+type SwarmStackDeployResult struct {
+	Name string `json:"name"`
+
+	// Output Output of docker stack deploy
+	Output   string `json:"output"`
+	Revision int    `json:"revision"`
+}
+
+// SwarmStackDetail defines model for SwarmStackDetail.
+type SwarmStackDetail struct {
+	Compose    *string    `json:"compose,omitempty"`
+	DeployedAt *time.Time `json:"deployedAt,omitempty"`
+	DeployedBy *string    `json:"deployedBy,omitempty"`
+	Desired    int        `json:"desired"`
+	Env        *string    `json:"env,omitempty"`
+
+	// Managed CON10ER deployed this stack and knows its compose file
+	Managed bool   `json:"managed"`
+	Name    string `json:"name"`
+
+	// Revision How often CON10ER deployed it
+	Revision    *int           `json:"revision,omitempty"`
+	Running     int            `json:"running"`
+	ServiceList []SwarmService `json:"serviceList"`
+	Services    int            `json:"services"`
+}
+
+// SwarmTask defines model for SwarmTask.
+type SwarmTask struct {
+	ContainerId  *string `json:"containerId,omitempty"`
+	DesiredState string  `json:"desiredState"`
+	Error        *string `json:"error,omitempty"`
+	Id           string  `json:"id"`
+	Image        string  `json:"image"`
+	Message      *string `json:"message,omitempty"`
+
+	// Name service.slot (replicated) or service.node (global)
+	Name     string     `json:"name"`
+	NodeId   *string    `json:"nodeId,omitempty"`
+	NodeName *string    `json:"nodeName,omitempty"`
+	Since    *time.Time `json:"since,omitempty"`
+	Slot     *int       `json:"slot,omitempty"`
+
+	// State new, pending, assigned, accepted, preparing, starting, running, complete, shutdown, failed, rejected, remove, orphaned
+	State string `json:"state"`
+}
+
+// SwarmUpdate defines model for SwarmUpdate.
+type SwarmUpdate struct {
+	CompletedAt *time.Time `json:"completedAt,omitempty"`
+
+	// Done Running tasks with the image of the current spec (during an update)
+	Done      *int       `json:"done,omitempty"`
+	Message   *string    `json:"message,omitempty"`
+	StartedAt *time.Time `json:"startedAt,omitempty"`
+
+	// State current (nothing running), updating, paused, rollback_started, rollback_paused,
+	// rolled_back (rollback finished) or failing (tasks keep failing to start)
+	State SwarmUpdateState `json:"state"`
+
+	// Total Tasks the update replaces
+	Total *int `json:"total,omitempty"`
+}
+
+// SwarmUpdateState current (nothing running), updating, paused, rollback_started, rollback_paused,
+// rolled_back (rollback finished) or failing (tasks keep failing to start)
+type SwarmUpdateState string
+
+// SwarmUpdateConfig defines model for SwarmUpdateConfig.
+type SwarmUpdateConfig struct {
+	DelaySeconds float32 `json:"delaySeconds"`
+
+	// FailureAction pause, continue or rollback
+	FailureAction  string  `json:"failureAction"`
+	MonitorSeconds float32 `json:"monitorSeconds"`
+
+	// Order stop-first or start-first
+	Order string `json:"order"`
+
+	// Parallelism Tasks updated at once (0 = all)
+	Parallelism int `json:"parallelism"`
+}
+
 // SystemInfo defines model for SystemInfo.
 type SystemInfo struct {
 	BuildDate string             `json:"buildDate"`
@@ -6810,6 +7318,15 @@ type SnapshotId = string
 // StackId defines model for StackId.
 type StackId = string
 
+// SwarmObjectId defines model for SwarmObjectId.
+type SwarmObjectId = string
+
+// SwarmServiceId defines model for SwarmServiceId.
+type SwarmServiceId = string
+
+// SwarmStackName defines model for SwarmStackName.
+type SwarmStackName = string
+
 // TokenId defines model for TokenId.
 type TokenId = string
 
@@ -7024,6 +7541,21 @@ type ListImageUpdatesParams struct {
 // RemoveImageParams defines parameters for RemoveImage.
 type RemoveImageParams struct {
 	Force *bool `form:"force,omitempty" json:"force,omitempty"`
+}
+
+// UpdateSwarmNodeJSONBody defines body for UpdateSwarmNode for application/json ContentType.
+type UpdateSwarmNodeJSONBody struct {
+	Availability SwarmNodeAvailability `json:"availability"`
+}
+
+// GetSwarmServiceLogsParams defines parameters for GetSwarmServiceLogs.
+type GetSwarmServiceLogsParams struct {
+	// Tail Number of lines per task from the end, or "all"
+	Tail *string `form:"tail,omitempty" json:"tail,omitempty"`
+
+	// Task Only this task (ID)
+	Task       *string `form:"task,omitempty" json:"task,omitempty"`
+	Timestamps *bool   `form:"timestamps,omitempty" json:"timestamps,omitempty"`
 }
 
 // RemoveVolumeParams defines parameters for RemoveVolume.
@@ -7368,6 +7900,27 @@ type StartScanJSONRequestBody = StartScanRequest
 
 // CreateStackJSONRequestBody defines body for CreateStack for application/json ContentType.
 type CreateStackJSONRequestBody = CreateStackRequest
+
+// CreateSwarmConfigJSONRequestBody defines body for CreateSwarmConfig for application/json ContentType.
+type CreateSwarmConfigJSONRequestBody = SwarmObjectCreate
+
+// CreateSwarmNetworkJSONRequestBody defines body for CreateSwarmNetwork for application/json ContentType.
+type CreateSwarmNetworkJSONRequestBody = SwarmNetworkCreate
+
+// UpdateSwarmNodeJSONRequestBody defines body for UpdateSwarmNode for application/json ContentType.
+type UpdateSwarmNodeJSONRequestBody UpdateSwarmNodeJSONBody
+
+// CreateSwarmSecretJSONRequestBody defines body for CreateSwarmSecret for application/json ContentType.
+type CreateSwarmSecretJSONRequestBody = SwarmObjectCreate
+
+// CreateSwarmServiceJSONRequestBody defines body for CreateSwarmService for application/json ContentType.
+type CreateSwarmServiceJSONRequestBody = SwarmServiceCreate
+
+// SwarmServiceActionJSONRequestBody defines body for SwarmServiceAction for application/json ContentType.
+type SwarmServiceActionJSONRequestBody = SwarmServiceAction
+
+// DeploySwarmStackJSONRequestBody defines body for DeploySwarmStack for application/json ContentType.
+type DeploySwarmStackJSONRequestBody = SwarmStackDeploy
 
 // WriteVolumeFileJSONRequestBody defines body for WriteVolumeFile for application/json ContentType.
 type WriteVolumeFileJSONRequestBody = FileWriteRequest
@@ -7905,6 +8458,69 @@ type ServerInterface interface {
 	// GetHostStats CPU, memory, disk and load of the host
 	// (GET /environments/{envId}/stats)
 	GetHostStats(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// GetSwarmInfo The swarm behind a Swarm environment (needs `swarm:read`)
+	// (GET /environments/{envId}/swarm)
+	GetSwarmInfo(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// ListSwarmConfigs Configs of the swarm (needs `swarm:read`)
+	// (GET /environments/{envId}/swarm/configs)
+	ListSwarmConfigs(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// CreateSwarmConfig Create a config (needs `swarm:manage`)
+	// (POST /environments/{envId}/swarm/configs)
+	CreateSwarmConfig(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// RemoveSwarmConfig Remove a config that no service uses (needs `swarm:manage`)
+	// (DELETE /environments/{envId}/swarm/configs/{objectId})
+	RemoveSwarmConfig(w http.ResponseWriter, r *http.Request, envId EnvId, objectId SwarmObjectId)
+	// ListSwarmNetworks Networks with swarm scope (overlay, ingress) and the services attached (needs `network:read`)
+	// (GET /environments/{envId}/swarm/networks)
+	ListSwarmNetworks(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// CreateSwarmNetwork Create an overlay network (needs `network:manage`)
+	// (POST /environments/{envId}/swarm/networks)
+	CreateSwarmNetwork(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// ListSwarmNodes Nodes of the swarm with role, state, availability and resources (needs `swarm:read`)
+	// (GET /environments/{envId}/swarm/nodes)
+	ListSwarmNodes(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// UpdateSwarmNode Set the availability of a node (active, pause, drain; needs `swarm:manage`)
+	// (PATCH /environments/{envId}/swarm/nodes/{nodeId})
+	UpdateSwarmNode(w http.ResponseWriter, r *http.Request, envId EnvId, nodeId string)
+	// ListSwarmSecrets Secrets of the swarm, names and use only (values can never be read; needs `swarm:read`)
+	// (GET /environments/{envId}/swarm/secrets)
+	ListSwarmSecrets(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// CreateSwarmSecret Create a secret (the value is sent to the swarm and not stored in CON10ER; needs `swarm:manage`)
+	// (POST /environments/{envId}/swarm/secrets)
+	CreateSwarmSecret(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// RemoveSwarmSecret Remove a secret that no service uses (needs `swarm:manage`)
+	// (DELETE /environments/{envId}/swarm/secrets/{objectId})
+	RemoveSwarmSecret(w http.ResponseWriter, r *http.Request, envId EnvId, objectId SwarmObjectId)
+	// ListSwarmServices Services with replicas, ports and update status (needs `swarm:read`)
+	// (GET /environments/{envId}/swarm/services)
+	ListSwarmServices(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// CreateSwarmService Create a service from an image (needs `swarm:manage`)
+	// (POST /environments/{envId}/swarm/services)
+	CreateSwarmService(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// RemoveSwarmService Remove a service and its tasks (needs `swarm:manage`)
+	// (DELETE /environments/{envId}/swarm/services/{serviceId})
+	RemoveSwarmService(w http.ResponseWriter, r *http.Request, envId EnvId, serviceId SwarmServiceId)
+	// GetSwarmService A service with update settings and tasks (needs `swarm:read`)
+	// (GET /environments/{envId}/swarm/services/{serviceId})
+	GetSwarmService(w http.ResponseWriter, r *http.Request, envId EnvId, serviceId SwarmServiceId)
+	// SwarmServiceAction Scale, update the image, roll back, resume a paused update or restart the tasks (needs `swarm:manage`)
+	// (POST /environments/{envId}/swarm/services/{serviceId}/actions)
+	SwarmServiceAction(w http.ResponseWriter, r *http.Request, envId EnvId, serviceId SwarmServiceId)
+	// GetSwarmServiceLogs Logs of all tasks of a service as plain text, each line prefixed with the task (needs `container:logs`)
+	// (GET /environments/{envId}/swarm/services/{serviceId}/logs)
+	GetSwarmServiceLogs(w http.ResponseWriter, r *http.Request, envId EnvId, serviceId SwarmServiceId, params GetSwarmServiceLogsParams)
+	// ListSwarmStacks Stacks on the swarm (services labelled com.docker.stack.namespace) with what CON10ER deployed (needs `swarm:read`)
+	// (GET /environments/{envId}/swarm/stacks)
+	ListSwarmStacks(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// RemoveSwarmStack Remove a stack with docker stack rm (services, networks, configs and secrets of the stack; needs `stack:deploy`)
+	// (DELETE /environments/{envId}/swarm/stacks/{stackName})
+	RemoveSwarmStack(w http.ResponseWriter, r *http.Request, envId EnvId, stackName SwarmStackName)
+	// GetSwarmStack A stack with its services and the compose file CON10ER deployed last (needs `swarm:read`)
+	// (GET /environments/{envId}/swarm/stacks/{stackName})
+	GetSwarmStack(w http.ResponseWriter, r *http.Request, envId EnvId, stackName SwarmStackName)
+	// DeploySwarmStack Deploy or update a stack with docker stack deploy (waits until the services are created; needs `stack:deploy`)
+	// (PUT /environments/{envId}/swarm/stacks/{stackName})
+	DeploySwarmStack(w http.ResponseWriter, r *http.Request, envId EnvId, stackName SwarmStackName)
 	// ListVolumes Volumes on a host
 	// (GET /environments/{envId}/volumes)
 	ListVolumes(w http.ResponseWriter, r *http.Request, envId EnvId)
@@ -9071,6 +9687,132 @@ func (_ Unimplemented) CreateStack(w http.ResponseWriter, r *http.Request, envId
 // GetHostStats CPU, memory, disk and load of the host
 // (GET /environments/{envId}/stats)
 func (_ Unimplemented) GetHostStats(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetSwarmInfo The swarm behind a Swarm environment (needs `swarm:read`)
+// (GET /environments/{envId}/swarm)
+func (_ Unimplemented) GetSwarmInfo(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListSwarmConfigs Configs of the swarm (needs `swarm:read`)
+// (GET /environments/{envId}/swarm/configs)
+func (_ Unimplemented) ListSwarmConfigs(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateSwarmConfig Create a config (needs `swarm:manage`)
+// (POST /environments/{envId}/swarm/configs)
+func (_ Unimplemented) CreateSwarmConfig(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveSwarmConfig Remove a config that no service uses (needs `swarm:manage`)
+// (DELETE /environments/{envId}/swarm/configs/{objectId})
+func (_ Unimplemented) RemoveSwarmConfig(w http.ResponseWriter, r *http.Request, envId EnvId, objectId SwarmObjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListSwarmNetworks Networks with swarm scope (overlay, ingress) and the services attached (needs `network:read`)
+// (GET /environments/{envId}/swarm/networks)
+func (_ Unimplemented) ListSwarmNetworks(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateSwarmNetwork Create an overlay network (needs `network:manage`)
+// (POST /environments/{envId}/swarm/networks)
+func (_ Unimplemented) CreateSwarmNetwork(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListSwarmNodes Nodes of the swarm with role, state, availability and resources (needs `swarm:read`)
+// (GET /environments/{envId}/swarm/nodes)
+func (_ Unimplemented) ListSwarmNodes(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateSwarmNode Set the availability of a node (active, pause, drain; needs `swarm:manage`)
+// (PATCH /environments/{envId}/swarm/nodes/{nodeId})
+func (_ Unimplemented) UpdateSwarmNode(w http.ResponseWriter, r *http.Request, envId EnvId, nodeId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListSwarmSecrets Secrets of the swarm, names and use only (values can never be read; needs `swarm:read`)
+// (GET /environments/{envId}/swarm/secrets)
+func (_ Unimplemented) ListSwarmSecrets(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateSwarmSecret Create a secret (the value is sent to the swarm and not stored in CON10ER; needs `swarm:manage`)
+// (POST /environments/{envId}/swarm/secrets)
+func (_ Unimplemented) CreateSwarmSecret(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveSwarmSecret Remove a secret that no service uses (needs `swarm:manage`)
+// (DELETE /environments/{envId}/swarm/secrets/{objectId})
+func (_ Unimplemented) RemoveSwarmSecret(w http.ResponseWriter, r *http.Request, envId EnvId, objectId SwarmObjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListSwarmServices Services with replicas, ports and update status (needs `swarm:read`)
+// (GET /environments/{envId}/swarm/services)
+func (_ Unimplemented) ListSwarmServices(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateSwarmService Create a service from an image (needs `swarm:manage`)
+// (POST /environments/{envId}/swarm/services)
+func (_ Unimplemented) CreateSwarmService(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveSwarmService Remove a service and its tasks (needs `swarm:manage`)
+// (DELETE /environments/{envId}/swarm/services/{serviceId})
+func (_ Unimplemented) RemoveSwarmService(w http.ResponseWriter, r *http.Request, envId EnvId, serviceId SwarmServiceId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetSwarmService A service with update settings and tasks (needs `swarm:read`)
+// (GET /environments/{envId}/swarm/services/{serviceId})
+func (_ Unimplemented) GetSwarmService(w http.ResponseWriter, r *http.Request, envId EnvId, serviceId SwarmServiceId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SwarmServiceAction Scale, update the image, roll back, resume a paused update or restart the tasks (needs `swarm:manage`)
+// (POST /environments/{envId}/swarm/services/{serviceId}/actions)
+func (_ Unimplemented) SwarmServiceAction(w http.ResponseWriter, r *http.Request, envId EnvId, serviceId SwarmServiceId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetSwarmServiceLogs Logs of all tasks of a service as plain text, each line prefixed with the task (needs `container:logs`)
+// (GET /environments/{envId}/swarm/services/{serviceId}/logs)
+func (_ Unimplemented) GetSwarmServiceLogs(w http.ResponseWriter, r *http.Request, envId EnvId, serviceId SwarmServiceId, params GetSwarmServiceLogsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListSwarmStacks Stacks on the swarm (services labelled com.docker.stack.namespace) with what CON10ER deployed (needs `swarm:read`)
+// (GET /environments/{envId}/swarm/stacks)
+func (_ Unimplemented) ListSwarmStacks(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveSwarmStack Remove a stack with docker stack rm (services, networks, configs and secrets of the stack; needs `stack:deploy`)
+// (DELETE /environments/{envId}/swarm/stacks/{stackName})
+func (_ Unimplemented) RemoveSwarmStack(w http.ResponseWriter, r *http.Request, envId EnvId, stackName SwarmStackName) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetSwarmStack A stack with its services and the compose file CON10ER deployed last (needs `swarm:read`)
+// (GET /environments/{envId}/swarm/stacks/{stackName})
+func (_ Unimplemented) GetSwarmStack(w http.ResponseWriter, r *http.Request, envId EnvId, stackName SwarmStackName) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeploySwarmStack Deploy or update a stack with docker stack deploy (waits until the services are created; needs `stack:deploy`)
+// (PUT /environments/{envId}/swarm/stacks/{stackName})
+func (_ Unimplemented) DeploySwarmStack(w http.ResponseWriter, r *http.Request, envId EnvId, stackName SwarmStackName) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -13267,6 +14009,684 @@ func (siw *ServerInterfaceWrapper) GetHostStats(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetHostStats(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSwarmInfo operation middleware
+func (siw *ServerInterfaceWrapper) GetSwarmInfo(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSwarmInfo(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSwarmConfigs operation middleware
+func (siw *ServerInterfaceWrapper) ListSwarmConfigs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSwarmConfigs(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSwarmConfig operation middleware
+func (siw *ServerInterfaceWrapper) CreateSwarmConfig(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSwarmConfig(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveSwarmConfig operation middleware
+func (siw *ServerInterfaceWrapper) RemoveSwarmConfig(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "objectId" -------------
+	var objectId SwarmObjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "objectId", chi.URLParam(r, "objectId"), &objectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "objectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveSwarmConfig(w, r, envId, objectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSwarmNetworks operation middleware
+func (siw *ServerInterfaceWrapper) ListSwarmNetworks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSwarmNetworks(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSwarmNetwork operation middleware
+func (siw *ServerInterfaceWrapper) CreateSwarmNetwork(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSwarmNetwork(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSwarmNodes operation middleware
+func (siw *ServerInterfaceWrapper) ListSwarmNodes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSwarmNodes(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateSwarmNode operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSwarmNode(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "nodeId" -------------
+	var nodeId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "nodeId", chi.URLParam(r, "nodeId"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "nodeId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateSwarmNode(w, r, envId, nodeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSwarmSecrets operation middleware
+func (siw *ServerInterfaceWrapper) ListSwarmSecrets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSwarmSecrets(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSwarmSecret operation middleware
+func (siw *ServerInterfaceWrapper) CreateSwarmSecret(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSwarmSecret(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveSwarmSecret operation middleware
+func (siw *ServerInterfaceWrapper) RemoveSwarmSecret(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "objectId" -------------
+	var objectId SwarmObjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "objectId", chi.URLParam(r, "objectId"), &objectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "objectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveSwarmSecret(w, r, envId, objectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSwarmServices operation middleware
+func (siw *ServerInterfaceWrapper) ListSwarmServices(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSwarmServices(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSwarmService operation middleware
+func (siw *ServerInterfaceWrapper) CreateSwarmService(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSwarmService(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveSwarmService operation middleware
+func (siw *ServerInterfaceWrapper) RemoveSwarmService(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "serviceId" -------------
+	var serviceId SwarmServiceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "serviceId", chi.URLParam(r, "serviceId"), &serviceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "serviceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveSwarmService(w, r, envId, serviceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSwarmService operation middleware
+func (siw *ServerInterfaceWrapper) GetSwarmService(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "serviceId" -------------
+	var serviceId SwarmServiceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "serviceId", chi.URLParam(r, "serviceId"), &serviceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "serviceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSwarmService(w, r, envId, serviceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SwarmServiceAction operation middleware
+func (siw *ServerInterfaceWrapper) SwarmServiceAction(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "serviceId" -------------
+	var serviceId SwarmServiceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "serviceId", chi.URLParam(r, "serviceId"), &serviceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "serviceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SwarmServiceAction(w, r, envId, serviceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSwarmServiceLogs operation middleware
+func (siw *ServerInterfaceWrapper) GetSwarmServiceLogs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "serviceId" -------------
+	var serviceId SwarmServiceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "serviceId", chi.URLParam(r, "serviceId"), &serviceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "serviceId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSwarmServiceLogsParams
+
+	// ------------- Optional query parameter "tail" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "tail", r.URL.Query(), &params.Tail, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tail"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tail", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "task" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "task", r.URL.Query(), &params.Task, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "task"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "task", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "timestamps" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "timestamps", r.URL.Query(), &params.Timestamps, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "timestamps"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "timestamps", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSwarmServiceLogs(w, r, envId, serviceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSwarmStacks operation middleware
+func (siw *ServerInterfaceWrapper) ListSwarmStacks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSwarmStacks(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveSwarmStack operation middleware
+func (siw *ServerInterfaceWrapper) RemoveSwarmStack(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "stackName" -------------
+	var stackName SwarmStackName
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackName", chi.URLParam(r, "stackName"), &stackName, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackName", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveSwarmStack(w, r, envId, stackName)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSwarmStack operation middleware
+func (siw *ServerInterfaceWrapper) GetSwarmStack(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "stackName" -------------
+	var stackName SwarmStackName
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackName", chi.URLParam(r, "stackName"), &stackName, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackName", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSwarmStack(w, r, envId, stackName)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeploySwarmStack operation middleware
+func (siw *ServerInterfaceWrapper) DeploySwarmStack(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "stackName" -------------
+	var stackName SwarmStackName
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackName", chi.URLParam(r, "stackName"), &stackName, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackName", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeploySwarmStack(w, r, envId, stackName)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -17949,6 +19369,69 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/approvals/{approvalId}/steps/{stepNumber}/complete", wrapper.CompleteApprovalStep)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/swarm", wrapper.GetSwarmInfo)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/swarm/nodes", wrapper.ListSwarmNodes)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/environments/{envId}/swarm/nodes/{nodeId}", wrapper.UpdateSwarmNode)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/swarm/services", wrapper.ListSwarmServices)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/swarm/services", wrapper.CreateSwarmService)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/environments/{envId}/swarm/services/{serviceId}", wrapper.RemoveSwarmService)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/swarm/services/{serviceId}", wrapper.GetSwarmService)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/swarm/services/{serviceId}/actions", wrapper.SwarmServiceAction)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/swarm/services/{serviceId}/logs", wrapper.GetSwarmServiceLogs)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/swarm/stacks", wrapper.ListSwarmStacks)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/environments/{envId}/swarm/stacks/{stackName}", wrapper.RemoveSwarmStack)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/swarm/stacks/{stackName}", wrapper.GetSwarmStack)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/environments/{envId}/swarm/stacks/{stackName}", wrapper.DeploySwarmStack)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/swarm/networks", wrapper.ListSwarmNetworks)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/swarm/networks", wrapper.CreateSwarmNetwork)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/swarm/configs", wrapper.ListSwarmConfigs)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/swarm/configs", wrapper.CreateSwarmConfig)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/environments/{envId}/swarm/configs/{objectId}", wrapper.RemoveSwarmConfig)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/swarm/secrets", wrapper.ListSwarmSecrets)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/swarm/secrets", wrapper.CreateSwarmSecret)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/environments/{envId}/swarm/secrets/{objectId}", wrapper.RemoveSwarmSecret)
+	})
 
 	return r
 }
@@ -20650,6 +22133,459 @@ type GetHostStatsResponseObject interface {
 type GetHostStats200JSONResponse HostStats
 
 func (response GetHostStats200JSONResponse) VisitGetHostStatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSwarmInfoRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type GetSwarmInfoResponseObject interface {
+	VisitGetSwarmInfoResponse(w http.ResponseWriter) error
+}
+
+type GetSwarmInfo200JSONResponse SwarmInfo
+
+func (response GetSwarmInfo200JSONResponse) VisitGetSwarmInfoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSwarmConfigsRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type ListSwarmConfigsResponseObject interface {
+	VisitListSwarmConfigsResponse(w http.ResponseWriter) error
+}
+
+type ListSwarmConfigs200JSONResponse []SwarmObject
+
+func (response ListSwarmConfigs200JSONResponse) VisitListSwarmConfigsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSwarmConfigRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *CreateSwarmConfigJSONRequestBody
+}
+
+type CreateSwarmConfigResponseObject interface {
+	VisitCreateSwarmConfigResponse(w http.ResponseWriter) error
+}
+
+type CreateSwarmConfig201JSONResponse SwarmObject
+
+func (response CreateSwarmConfig201JSONResponse) VisitCreateSwarmConfigResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSwarmConfigRequestObject struct {
+	EnvId    EnvId         `json:"envId"`
+	ObjectId SwarmObjectId `json:"objectId"`
+}
+
+type RemoveSwarmConfigResponseObject interface {
+	VisitRemoveSwarmConfigResponse(w http.ResponseWriter) error
+}
+
+type RemoveSwarmConfig204Response struct {
+}
+
+func (response RemoveSwarmConfig204Response) VisitRemoveSwarmConfigResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ListSwarmNetworksRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type ListSwarmNetworksResponseObject interface {
+	VisitListSwarmNetworksResponse(w http.ResponseWriter) error
+}
+
+type ListSwarmNetworks200JSONResponse []SwarmNetwork
+
+func (response ListSwarmNetworks200JSONResponse) VisitListSwarmNetworksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSwarmNetworkRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *CreateSwarmNetworkJSONRequestBody
+}
+
+type CreateSwarmNetworkResponseObject interface {
+	VisitCreateSwarmNetworkResponse(w http.ResponseWriter) error
+}
+
+type CreateSwarmNetwork201JSONResponse SwarmNetwork
+
+func (response CreateSwarmNetwork201JSONResponse) VisitCreateSwarmNetworkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSwarmNodesRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type ListSwarmNodesResponseObject interface {
+	VisitListSwarmNodesResponse(w http.ResponseWriter) error
+}
+
+type ListSwarmNodes200JSONResponse []SwarmNode
+
+func (response ListSwarmNodes200JSONResponse) VisitListSwarmNodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSwarmNodeRequestObject struct {
+	EnvId  EnvId  `json:"envId"`
+	NodeId string `json:"nodeId"`
+	Body   *UpdateSwarmNodeJSONRequestBody
+}
+
+type UpdateSwarmNodeResponseObject interface {
+	VisitUpdateSwarmNodeResponse(w http.ResponseWriter) error
+}
+
+type UpdateSwarmNode200JSONResponse SwarmNode
+
+func (response UpdateSwarmNode200JSONResponse) VisitUpdateSwarmNodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSwarmSecretsRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type ListSwarmSecretsResponseObject interface {
+	VisitListSwarmSecretsResponse(w http.ResponseWriter) error
+}
+
+type ListSwarmSecrets200JSONResponse []SwarmObject
+
+func (response ListSwarmSecrets200JSONResponse) VisitListSwarmSecretsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSwarmSecretRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *CreateSwarmSecretJSONRequestBody
+}
+
+type CreateSwarmSecretResponseObject interface {
+	VisitCreateSwarmSecretResponse(w http.ResponseWriter) error
+}
+
+type CreateSwarmSecret201JSONResponse SwarmObject
+
+func (response CreateSwarmSecret201JSONResponse) VisitCreateSwarmSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSwarmSecretRequestObject struct {
+	EnvId    EnvId         `json:"envId"`
+	ObjectId SwarmObjectId `json:"objectId"`
+}
+
+type RemoveSwarmSecretResponseObject interface {
+	VisitRemoveSwarmSecretResponse(w http.ResponseWriter) error
+}
+
+type RemoveSwarmSecret204Response struct {
+}
+
+func (response RemoveSwarmSecret204Response) VisitRemoveSwarmSecretResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ListSwarmServicesRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type ListSwarmServicesResponseObject interface {
+	VisitListSwarmServicesResponse(w http.ResponseWriter) error
+}
+
+type ListSwarmServices200JSONResponse []SwarmService
+
+func (response ListSwarmServices200JSONResponse) VisitListSwarmServicesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSwarmServiceRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *CreateSwarmServiceJSONRequestBody
+}
+
+type CreateSwarmServiceResponseObject interface {
+	VisitCreateSwarmServiceResponse(w http.ResponseWriter) error
+}
+
+type CreateSwarmService201JSONResponse SwarmServiceDetail
+
+func (response CreateSwarmService201JSONResponse) VisitCreateSwarmServiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSwarmServiceRequestObject struct {
+	EnvId     EnvId          `json:"envId"`
+	ServiceId SwarmServiceId `json:"serviceId"`
+}
+
+type RemoveSwarmServiceResponseObject interface {
+	VisitRemoveSwarmServiceResponse(w http.ResponseWriter) error
+}
+
+type RemoveSwarmService204Response struct {
+}
+
+func (response RemoveSwarmService204Response) VisitRemoveSwarmServiceResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetSwarmServiceRequestObject struct {
+	EnvId     EnvId          `json:"envId"`
+	ServiceId SwarmServiceId `json:"serviceId"`
+}
+
+type GetSwarmServiceResponseObject interface {
+	VisitGetSwarmServiceResponse(w http.ResponseWriter) error
+}
+
+type GetSwarmService200JSONResponse SwarmServiceDetail
+
+func (response GetSwarmService200JSONResponse) VisitGetSwarmServiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwarmServiceActionRequestObject struct {
+	EnvId     EnvId          `json:"envId"`
+	ServiceId SwarmServiceId `json:"serviceId"`
+	Body      *SwarmServiceActionJSONRequestBody
+}
+
+type SwarmServiceActionResponseObject interface {
+	VisitSwarmServiceActionResponse(w http.ResponseWriter) error
+}
+
+type SwarmServiceAction200JSONResponse SwarmServiceDetail
+
+func (response SwarmServiceAction200JSONResponse) VisitSwarmServiceActionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSwarmServiceLogsRequestObject struct {
+	EnvId     EnvId          `json:"envId"`
+	ServiceId SwarmServiceId `json:"serviceId"`
+	Params    GetSwarmServiceLogsParams
+}
+
+type GetSwarmServiceLogsResponseObject interface {
+	VisitGetSwarmServiceLogsResponse(w http.ResponseWriter) error
+}
+
+type GetSwarmServiceLogs200TextResponse string
+
+func (response GetSwarmServiceLogs200TextResponse) VisitGetSwarmServiceLogsResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(200)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type ListSwarmStacksRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type ListSwarmStacksResponseObject interface {
+	VisitListSwarmStacksResponse(w http.ResponseWriter) error
+}
+
+type ListSwarmStacks200JSONResponse []SwarmStack
+
+func (response ListSwarmStacks200JSONResponse) VisitListSwarmStacksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSwarmStackRequestObject struct {
+	EnvId     EnvId          `json:"envId"`
+	StackName SwarmStackName `json:"stackName"`
+}
+
+type RemoveSwarmStackResponseObject interface {
+	VisitRemoveSwarmStackResponse(w http.ResponseWriter) error
+}
+
+type RemoveSwarmStack204Response struct {
+}
+
+func (response RemoveSwarmStack204Response) VisitRemoveSwarmStackResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetSwarmStackRequestObject struct {
+	EnvId     EnvId          `json:"envId"`
+	StackName SwarmStackName `json:"stackName"`
+}
+
+type GetSwarmStackResponseObject interface {
+	VisitGetSwarmStackResponse(w http.ResponseWriter) error
+}
+
+type GetSwarmStack200JSONResponse SwarmStackDetail
+
+func (response GetSwarmStack200JSONResponse) VisitGetSwarmStackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeploySwarmStackRequestObject struct {
+	EnvId     EnvId          `json:"envId"`
+	StackName SwarmStackName `json:"stackName"`
+	Body      *DeploySwarmStackJSONRequestBody
+}
+
+type DeploySwarmStackResponseObject interface {
+	VisitDeploySwarmStackResponse(w http.ResponseWriter) error
+}
+
+type DeploySwarmStack200JSONResponse SwarmStackDeployResult
+
+func (response DeploySwarmStack200JSONResponse) VisitDeploySwarmStackResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -24037,6 +25973,69 @@ type StrictServerInterface interface {
 	// GetHostStats CPU, memory, disk and load of the host
 	// (GET /environments/{envId}/stats)
 	GetHostStats(ctx context.Context, request GetHostStatsRequestObject) (GetHostStatsResponseObject, error)
+	// GetSwarmInfo The swarm behind a Swarm environment (needs `swarm:read`)
+	// (GET /environments/{envId}/swarm)
+	GetSwarmInfo(ctx context.Context, request GetSwarmInfoRequestObject) (GetSwarmInfoResponseObject, error)
+	// ListSwarmConfigs Configs of the swarm (needs `swarm:read`)
+	// (GET /environments/{envId}/swarm/configs)
+	ListSwarmConfigs(ctx context.Context, request ListSwarmConfigsRequestObject) (ListSwarmConfigsResponseObject, error)
+	// CreateSwarmConfig Create a config (needs `swarm:manage`)
+	// (POST /environments/{envId}/swarm/configs)
+	CreateSwarmConfig(ctx context.Context, request CreateSwarmConfigRequestObject) (CreateSwarmConfigResponseObject, error)
+	// RemoveSwarmConfig Remove a config that no service uses (needs `swarm:manage`)
+	// (DELETE /environments/{envId}/swarm/configs/{objectId})
+	RemoveSwarmConfig(ctx context.Context, request RemoveSwarmConfigRequestObject) (RemoveSwarmConfigResponseObject, error)
+	// ListSwarmNetworks Networks with swarm scope (overlay, ingress) and the services attached (needs `network:read`)
+	// (GET /environments/{envId}/swarm/networks)
+	ListSwarmNetworks(ctx context.Context, request ListSwarmNetworksRequestObject) (ListSwarmNetworksResponseObject, error)
+	// CreateSwarmNetwork Create an overlay network (needs `network:manage`)
+	// (POST /environments/{envId}/swarm/networks)
+	CreateSwarmNetwork(ctx context.Context, request CreateSwarmNetworkRequestObject) (CreateSwarmNetworkResponseObject, error)
+	// ListSwarmNodes Nodes of the swarm with role, state, availability and resources (needs `swarm:read`)
+	// (GET /environments/{envId}/swarm/nodes)
+	ListSwarmNodes(ctx context.Context, request ListSwarmNodesRequestObject) (ListSwarmNodesResponseObject, error)
+	// UpdateSwarmNode Set the availability of a node (active, pause, drain; needs `swarm:manage`)
+	// (PATCH /environments/{envId}/swarm/nodes/{nodeId})
+	UpdateSwarmNode(ctx context.Context, request UpdateSwarmNodeRequestObject) (UpdateSwarmNodeResponseObject, error)
+	// ListSwarmSecrets Secrets of the swarm, names and use only (values can never be read; needs `swarm:read`)
+	// (GET /environments/{envId}/swarm/secrets)
+	ListSwarmSecrets(ctx context.Context, request ListSwarmSecretsRequestObject) (ListSwarmSecretsResponseObject, error)
+	// CreateSwarmSecret Create a secret (the value is sent to the swarm and not stored in CON10ER; needs `swarm:manage`)
+	// (POST /environments/{envId}/swarm/secrets)
+	CreateSwarmSecret(ctx context.Context, request CreateSwarmSecretRequestObject) (CreateSwarmSecretResponseObject, error)
+	// RemoveSwarmSecret Remove a secret that no service uses (needs `swarm:manage`)
+	// (DELETE /environments/{envId}/swarm/secrets/{objectId})
+	RemoveSwarmSecret(ctx context.Context, request RemoveSwarmSecretRequestObject) (RemoveSwarmSecretResponseObject, error)
+	// ListSwarmServices Services with replicas, ports and update status (needs `swarm:read`)
+	// (GET /environments/{envId}/swarm/services)
+	ListSwarmServices(ctx context.Context, request ListSwarmServicesRequestObject) (ListSwarmServicesResponseObject, error)
+	// CreateSwarmService Create a service from an image (needs `swarm:manage`)
+	// (POST /environments/{envId}/swarm/services)
+	CreateSwarmService(ctx context.Context, request CreateSwarmServiceRequestObject) (CreateSwarmServiceResponseObject, error)
+	// RemoveSwarmService Remove a service and its tasks (needs `swarm:manage`)
+	// (DELETE /environments/{envId}/swarm/services/{serviceId})
+	RemoveSwarmService(ctx context.Context, request RemoveSwarmServiceRequestObject) (RemoveSwarmServiceResponseObject, error)
+	// GetSwarmService A service with update settings and tasks (needs `swarm:read`)
+	// (GET /environments/{envId}/swarm/services/{serviceId})
+	GetSwarmService(ctx context.Context, request GetSwarmServiceRequestObject) (GetSwarmServiceResponseObject, error)
+	// SwarmServiceAction Scale, update the image, roll back, resume a paused update or restart the tasks (needs `swarm:manage`)
+	// (POST /environments/{envId}/swarm/services/{serviceId}/actions)
+	SwarmServiceAction(ctx context.Context, request SwarmServiceActionRequestObject) (SwarmServiceActionResponseObject, error)
+	// GetSwarmServiceLogs Logs of all tasks of a service as plain text, each line prefixed with the task (needs `container:logs`)
+	// (GET /environments/{envId}/swarm/services/{serviceId}/logs)
+	GetSwarmServiceLogs(ctx context.Context, request GetSwarmServiceLogsRequestObject) (GetSwarmServiceLogsResponseObject, error)
+	// ListSwarmStacks Stacks on the swarm (services labelled com.docker.stack.namespace) with what CON10ER deployed (needs `swarm:read`)
+	// (GET /environments/{envId}/swarm/stacks)
+	ListSwarmStacks(ctx context.Context, request ListSwarmStacksRequestObject) (ListSwarmStacksResponseObject, error)
+	// RemoveSwarmStack Remove a stack with docker stack rm (services, networks, configs and secrets of the stack; needs `stack:deploy`)
+	// (DELETE /environments/{envId}/swarm/stacks/{stackName})
+	RemoveSwarmStack(ctx context.Context, request RemoveSwarmStackRequestObject) (RemoveSwarmStackResponseObject, error)
+	// GetSwarmStack A stack with its services and the compose file CON10ER deployed last (needs `swarm:read`)
+	// (GET /environments/{envId}/swarm/stacks/{stackName})
+	GetSwarmStack(ctx context.Context, request GetSwarmStackRequestObject) (GetSwarmStackResponseObject, error)
+	// DeploySwarmStack Deploy or update a stack with docker stack deploy (waits until the services are created; needs `stack:deploy`)
+	// (PUT /environments/{envId}/swarm/stacks/{stackName})
+	DeploySwarmStack(ctx context.Context, request DeploySwarmStackRequestObject) (DeploySwarmStackResponseObject, error)
 	// ListVolumes Volumes on a host
 	// (GET /environments/{envId}/volumes)
 	ListVolumes(ctx context.Context, request ListVolumesRequestObject) (ListVolumesResponseObject, error)
@@ -28059,6 +30058,612 @@ func (sh *strictHandler) GetHostStats(w http.ResponseWriter, r *http.Request, en
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetHostStatsResponseObject); ok {
 		if err := validResponse.VisitGetHostStatsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSwarmInfo operation middleware
+func (sh *strictHandler) GetSwarmInfo(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request GetSwarmInfoRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSwarmInfo(ctx, request.(GetSwarmInfoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSwarmInfo")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSwarmInfoResponseObject); ok {
+		if err := validResponse.VisitGetSwarmInfoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSwarmConfigs operation middleware
+func (sh *strictHandler) ListSwarmConfigs(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request ListSwarmConfigsRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSwarmConfigs(ctx, request.(ListSwarmConfigsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSwarmConfigs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSwarmConfigsResponseObject); ok {
+		if err := validResponse.VisitListSwarmConfigsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSwarmConfig operation middleware
+func (sh *strictHandler) CreateSwarmConfig(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request CreateSwarmConfigRequestObject
+
+	request.EnvId = envId
+
+	var body CreateSwarmConfigJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateSwarmConfig(ctx, request.(CreateSwarmConfigRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSwarmConfig")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSwarmConfigResponseObject); ok {
+		if err := validResponse.VisitCreateSwarmConfigResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveSwarmConfig operation middleware
+func (sh *strictHandler) RemoveSwarmConfig(w http.ResponseWriter, r *http.Request, envId EnvId, objectId SwarmObjectId) {
+	var request RemoveSwarmConfigRequestObject
+
+	request.EnvId = envId
+	request.ObjectId = objectId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveSwarmConfig(ctx, request.(RemoveSwarmConfigRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveSwarmConfig")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveSwarmConfigResponseObject); ok {
+		if err := validResponse.VisitRemoveSwarmConfigResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSwarmNetworks operation middleware
+func (sh *strictHandler) ListSwarmNetworks(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request ListSwarmNetworksRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSwarmNetworks(ctx, request.(ListSwarmNetworksRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSwarmNetworks")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSwarmNetworksResponseObject); ok {
+		if err := validResponse.VisitListSwarmNetworksResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSwarmNetwork operation middleware
+func (sh *strictHandler) CreateSwarmNetwork(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request CreateSwarmNetworkRequestObject
+
+	request.EnvId = envId
+
+	var body CreateSwarmNetworkJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateSwarmNetwork(ctx, request.(CreateSwarmNetworkRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSwarmNetwork")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSwarmNetworkResponseObject); ok {
+		if err := validResponse.VisitCreateSwarmNetworkResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSwarmNodes operation middleware
+func (sh *strictHandler) ListSwarmNodes(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request ListSwarmNodesRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSwarmNodes(ctx, request.(ListSwarmNodesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSwarmNodes")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSwarmNodesResponseObject); ok {
+		if err := validResponse.VisitListSwarmNodesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateSwarmNode operation middleware
+func (sh *strictHandler) UpdateSwarmNode(w http.ResponseWriter, r *http.Request, envId EnvId, nodeId string) {
+	var request UpdateSwarmNodeRequestObject
+
+	request.EnvId = envId
+	request.NodeId = nodeId
+
+	var body UpdateSwarmNodeJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateSwarmNode(ctx, request.(UpdateSwarmNodeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateSwarmNode")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateSwarmNodeResponseObject); ok {
+		if err := validResponse.VisitUpdateSwarmNodeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSwarmSecrets operation middleware
+func (sh *strictHandler) ListSwarmSecrets(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request ListSwarmSecretsRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSwarmSecrets(ctx, request.(ListSwarmSecretsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSwarmSecrets")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSwarmSecretsResponseObject); ok {
+		if err := validResponse.VisitListSwarmSecretsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSwarmSecret operation middleware
+func (sh *strictHandler) CreateSwarmSecret(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request CreateSwarmSecretRequestObject
+
+	request.EnvId = envId
+
+	var body CreateSwarmSecretJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateSwarmSecret(ctx, request.(CreateSwarmSecretRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSwarmSecret")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSwarmSecretResponseObject); ok {
+		if err := validResponse.VisitCreateSwarmSecretResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveSwarmSecret operation middleware
+func (sh *strictHandler) RemoveSwarmSecret(w http.ResponseWriter, r *http.Request, envId EnvId, objectId SwarmObjectId) {
+	var request RemoveSwarmSecretRequestObject
+
+	request.EnvId = envId
+	request.ObjectId = objectId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveSwarmSecret(ctx, request.(RemoveSwarmSecretRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveSwarmSecret")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveSwarmSecretResponseObject); ok {
+		if err := validResponse.VisitRemoveSwarmSecretResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSwarmServices operation middleware
+func (sh *strictHandler) ListSwarmServices(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request ListSwarmServicesRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSwarmServices(ctx, request.(ListSwarmServicesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSwarmServices")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSwarmServicesResponseObject); ok {
+		if err := validResponse.VisitListSwarmServicesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSwarmService operation middleware
+func (sh *strictHandler) CreateSwarmService(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request CreateSwarmServiceRequestObject
+
+	request.EnvId = envId
+
+	var body CreateSwarmServiceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateSwarmService(ctx, request.(CreateSwarmServiceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSwarmService")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSwarmServiceResponseObject); ok {
+		if err := validResponse.VisitCreateSwarmServiceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveSwarmService operation middleware
+func (sh *strictHandler) RemoveSwarmService(w http.ResponseWriter, r *http.Request, envId EnvId, serviceId SwarmServiceId) {
+	var request RemoveSwarmServiceRequestObject
+
+	request.EnvId = envId
+	request.ServiceId = serviceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveSwarmService(ctx, request.(RemoveSwarmServiceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveSwarmService")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveSwarmServiceResponseObject); ok {
+		if err := validResponse.VisitRemoveSwarmServiceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSwarmService operation middleware
+func (sh *strictHandler) GetSwarmService(w http.ResponseWriter, r *http.Request, envId EnvId, serviceId SwarmServiceId) {
+	var request GetSwarmServiceRequestObject
+
+	request.EnvId = envId
+	request.ServiceId = serviceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSwarmService(ctx, request.(GetSwarmServiceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSwarmService")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSwarmServiceResponseObject); ok {
+		if err := validResponse.VisitGetSwarmServiceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SwarmServiceAction operation middleware
+func (sh *strictHandler) SwarmServiceAction(w http.ResponseWriter, r *http.Request, envId EnvId, serviceId SwarmServiceId) {
+	var request SwarmServiceActionRequestObject
+
+	request.EnvId = envId
+	request.ServiceId = serviceId
+
+	var body SwarmServiceActionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SwarmServiceAction(ctx, request.(SwarmServiceActionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SwarmServiceAction")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SwarmServiceActionResponseObject); ok {
+		if err := validResponse.VisitSwarmServiceActionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSwarmServiceLogs operation middleware
+func (sh *strictHandler) GetSwarmServiceLogs(w http.ResponseWriter, r *http.Request, envId EnvId, serviceId SwarmServiceId, params GetSwarmServiceLogsParams) {
+	var request GetSwarmServiceLogsRequestObject
+
+	request.EnvId = envId
+	request.ServiceId = serviceId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSwarmServiceLogs(ctx, request.(GetSwarmServiceLogsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSwarmServiceLogs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSwarmServiceLogsResponseObject); ok {
+		if err := validResponse.VisitGetSwarmServiceLogsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSwarmStacks operation middleware
+func (sh *strictHandler) ListSwarmStacks(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request ListSwarmStacksRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSwarmStacks(ctx, request.(ListSwarmStacksRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSwarmStacks")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSwarmStacksResponseObject); ok {
+		if err := validResponse.VisitListSwarmStacksResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveSwarmStack operation middleware
+func (sh *strictHandler) RemoveSwarmStack(w http.ResponseWriter, r *http.Request, envId EnvId, stackName SwarmStackName) {
+	var request RemoveSwarmStackRequestObject
+
+	request.EnvId = envId
+	request.StackName = stackName
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveSwarmStack(ctx, request.(RemoveSwarmStackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveSwarmStack")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveSwarmStackResponseObject); ok {
+		if err := validResponse.VisitRemoveSwarmStackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSwarmStack operation middleware
+func (sh *strictHandler) GetSwarmStack(w http.ResponseWriter, r *http.Request, envId EnvId, stackName SwarmStackName) {
+	var request GetSwarmStackRequestObject
+
+	request.EnvId = envId
+	request.StackName = stackName
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSwarmStack(ctx, request.(GetSwarmStackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSwarmStack")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSwarmStackResponseObject); ok {
+		if err := validResponse.VisitGetSwarmStackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeploySwarmStack operation middleware
+func (sh *strictHandler) DeploySwarmStack(w http.ResponseWriter, r *http.Request, envId EnvId, stackName SwarmStackName) {
+	var request DeploySwarmStackRequestObject
+
+	request.EnvId = envId
+	request.StackName = stackName
+
+	var body DeploySwarmStackJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeploySwarmStack(ctx, request.(DeploySwarmStackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeploySwarmStack")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeploySwarmStackResponseObject); ok {
+		if err := validResponse.VisitDeploySwarmStackResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

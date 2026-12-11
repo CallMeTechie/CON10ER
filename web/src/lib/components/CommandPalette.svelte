@@ -6,7 +6,7 @@
 	import ContainerIcon from './icons/ContainerIcon.svelte';
 	import Spinner from './Spinner.svelte';
 	import { api, call, type ContainerSummary, type StackSummary } from '#lib/api/client.ts';
-	import { primaryNav, secondaryNav, visibleNav } from '#lib/nav.ts';
+	import { currentNavRuntime, navForRuntime, secondaryNav, visibleNav } from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { shellData } from '#lib/shell.svelte.ts';
 	import { stackHref } from '#lib/stacks.ts';
@@ -96,7 +96,10 @@
 	const other = getLocale() === 'de' ? 'en' : 'de';
 
 	const entries = $derived.by((): Entry[] => {
-		const pages: Entry[] = [...visibleNav(primaryNav), ...visibleNav(secondaryNav)].map((n) => ({
+		const pages: Entry[] = [
+			...visibleNav(navForRuntime(currentNavRuntime())),
+			...visibleNav(secondaryNav)
+		].map((n) => ({
 			key: `page:${n.href}`,
 			group: 'pages',
 			label: n.label(),

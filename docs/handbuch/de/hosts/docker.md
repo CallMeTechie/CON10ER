@@ -43,10 +43,10 @@ Weitere Server bindest du unter **Hosts → Host hinzufügen** an. Dort wählst 
 | **Agent** (empfohlen) | Weitere Server mit Docker oder Podman, auch hinter NAT oder Firewall | [Agent](hb:hosts/agent) |
 | **Docker-TCP mit TLS** | Bestandshosts mit freigegebener Docker-API, ohne Agent | [Docker-TCP](hb:hosts/docker-tcp) |
 | **Podman** | Podman über den Agenten, den Socket auf diesem Server oder TCP | [Podman](hb:hosts/podman) |
-| **Docker Swarm** | folgt in Kürze | [Swarm](hb:hosts/swarm) |
+| **Docker Swarm** | Ein Swarm über einen Manager-Node: Agent, Socket oder TCP mit TLS | [Swarm](hb:hosts/swarm) |
 | **Kubernetes** | folgt in Kürze | [Kubernetes](hb:hosts/kubernetes) |
 
-Die Karten **Docker Swarm** und **Kubernetes** sind schon zu sehen, aber noch gesperrt und mit „Folgt in Kürze“ markiert.
+Die Karte **Kubernetes** ist schon zu sehen, aber noch gesperrt und mit „Folgt in Kürze“ markiert.
 
 [In CON10ER öffnen: Host hinzufügen](app:/hosts/new)
 

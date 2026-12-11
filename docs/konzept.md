@@ -858,7 +858,7 @@ Jede Umgebung hat zwei voneinander unabhängige Eigenschaften (Spalten `runtime`
 | `connection` | `socket`, `agent`, `tcp-tls`, `kubeconfig`*, `token`* | Weg vom Server zur Umgebung |
 | `kind` | `local`, `socket`, `agent`, `tcp` | Wer den Client hält: die eingebaute Umgebung dieses Servers (`CON10ER_DOCKER_HOST`), weitere Sockets auf dieser Maschine, der Agent-Tunnel oder eine direkte TCP-Verbindung |
 
-\* vorbereitet, umgesetzt in M21/M22.
+\* vorbereitet, umgesetzt in M21 (Swarm) und M22 (Kubernetes).
 
 Die eingebaute Umgebung `local` („dieser Server“) bleibt unverändert die erste Umgebung: Sie wird nicht über die
 Oberfläche angelegt oder gelöscht, liefert die Host-Statistik dieser Maschine und dient Backups und Datenbank-Dumps als
@@ -876,6 +876,7 @@ Funktionen je Laufzeit und Verbindung (`features` am Environment, Quelle `runtim
 | Docker/Podman über Socket | ja | ja | ja (Hilfscontainer) | ja | ja (diese Maschine) | nein |
 | Docker/Podman über Agent | ja | ja | ja (Hilfscontainer) | ja | ja | ja (optional) |
 | Docker/Podman über TCP mit TLS | ja | ja | ja (Hilfscontainer) | ja | nein | nein |
+| Swarm (Manager über Agent, Socket oder TCP) | ja (Manager) | `docker stack deploy` | nein | nein | wie die Verbindung | nur Agent |
 
 Podman: unterstützt ab 4.1 (getestet mit 4.9). Stacks laufen mit `docker compose` gegen den Podman-Socket
 (`DOCKER_HOST`), Scanner binden den Podman-Socket ein (rootful `/run/podman/podman.sock`). Der Agent nimmt ohne
@@ -895,6 +896,30 @@ Erweiterungspunkte für Swarm und Kubernetes (Paket `internal/runtimes`):
    Kubernetes liegt als `KubernetesConnectForm.svelte` bereit.
 
 Einrichtung und Unterschiede für Betreiber: [Laufzeiten](laufzeiten.md).
+
+#### M21: Swarm
+
+- **Laufzeit:** Eine Swarm-Umgebung ist eine Docker-API-Verbindung (Agent, Socket, TCP mit TLS) zu einem Manager-Node mit
+  `runtime = swarm`. Gewählt wird sie beim Anlegen (`CreateEnvironmentRequest.runtime = swarm`); der Server prüft
+  `Info.Swarm.ControlAvailable` (`runtimes.Probe.SwarmManager`) und lehnt Nicht-Manager ab. Die Laufzeit wechselt nie
+  von selbst; `Environment.swarm` liefert Nodes, Manager und ob die Verbindung noch einen Manager erreicht.
+- **Funktionen:** `runtimes.FeatureSwarm`; Compose-Stacks, Dateien, Backups und Scans fehlen im Swarm.
+- **API:** `/environments/{envId}/swarm` (Info), `/nodes` (Verfügbarkeit), `/services` (anlegen, Aktionen `scale`,
+  `image`, `rollback`, `resume`, `restart`, Logs als Text und WebSocket `/logs/stream`), `/stacks/{name}` (PUT =
+  `docker stack deploy`, DELETE = `docker stack rm`), `/networks` (Overlay), `/configs`, `/secrets`. Logik ohne Server
+  (Update-Status, Task-Namen, Log-Zeilen, CLI) in `internal/swarm`.
+- **Stacks:** Die docker-CLI (`CON10ER_DOCKER_CLI`, im Image aus `docker:29-cli`) übersetzt Compose-Dateien wie auf der
+  Kommandozeile; Stacks erkennt CON10ER am Label `com.docker.stack.namespace`. Migration 00027 legt `swarm_stacks` an
+  (zuletzt deployte Datei, Revision, wer und wann).
+- **Agent:** Die Allowlist enthält Nodes, Services, Tasks, Configs und Secrets, aber kein `swarm init/join/leave/unlock`
+  und kein Entfernen von Nodes. Mit `CON10ER_AGENT_DENY_PRIVILEGED` sind Anlegen und Ändern von Services gesperrt.
+- **Rechte:** `swarm:read`, `swarm:manage`; Stacks mit `stack:deploy`, Netzwerke mit `network:*`, Logs mit
+  `container:logs`. Audit: `swarm.node.availability`, `swarm.service.*`, `swarm.stack.deploy|remove`,
+  `swarm.network.create`, `swarm.config.*`, `swarm.secret.*`.
+- **Oberfläche:** Die Seitenleiste folgt der Umgebung im Umschalter (`navForRuntime` in `web/src/lib/nav.ts`):
+  Docker-Satz (Docker, Podman, TCP, „Alle Umgebungen“), Swarm-Satz (Dashboard, Services, Stacks, Nodes, Hosts,
+  Netzwerke, Configs & Secrets) und ein leerer Kubernetes-Satz (`kubernetesNav`), der bis M22 auf Docker zurückfällt.
+  Einträge mit `dockerOnly` (Backups, Schwachstellen) erscheinen außerhalb von Docker gedimmt mit „nur Docker“.
 
 ---
 

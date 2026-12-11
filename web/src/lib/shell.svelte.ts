@@ -123,12 +123,24 @@ export const ENV_PAGES = [
 	'/volumes',
 	'/scans',
 	'/jobs',
-	'/schedules'
+	'/schedules',
+	'/swarm/services',
+	'/swarm/stacks',
+	'/swarm/nodes',
+	'/swarm/networks',
+	'/swarm/configs'
 ];
 
 /** Whether `pathname` is one of the list pages that take `?env=`. */
 export function isEnvPage(pathname: string): boolean {
 	return ENV_PAGES.includes(pathname);
+}
+
+/** Counters of the Swarm set for the chosen environment. */
+export interface SwarmCounts {
+	services?: number;
+	stacks?: number;
+	nodes?: number;
 }
 
 export interface ShellCounts {
@@ -145,6 +157,8 @@ class ShellData {
 	stacksByEnv = $state<Record<string, number>>({});
 	/** Critical findings of the newest scan per image, per host id. */
 	criticalByEnv = $state<Record<string, number>>({});
+	/** Services and stacks per Swarm environment id. */
+	swarmByEnv = $state<Record<string, { services: number; stacks: number }>>({});
 
 	/** Hosts the current selection covers. */
 	scope(): Environment[] {
@@ -167,6 +181,13 @@ class ShellData {
 		};
 	}
 
+	/** Counters of the chosen Swarm environment (empty for other choices). */
+	get swarmCounts(): SwarmCounts {
+		const env = this.environments?.find((e) => e.id === environmentSelection.id);
+		if (!env || env.runtime !== 'swarm') return {};
+		return { ...this.swarmByEnv[env.id], nodes: env.swarm?.nodes };
+	}
+
 	async refresh(): Promise<void> {
 		if (!session.me) return;
 		let envs: Environment[];
@@ -180,9 +201,24 @@ class ShellData {
 		const online = envs.filter((e) => e.status === 'online');
 		const stacks: Record<string, number> = {};
 		const critical: Record<string, number> = {};
+		const swarm: Record<string, { services: number; stacks: number }> = {};
 		await Promise.all([
 			...online
-				.filter((e) => session.canEnv('stack:read', e.id))
+				.filter((e) => e.runtime === 'swarm' && session.canEnv('swarm:read', e.id))
+				.map(async (e) => {
+					try {
+						const path = { params: { path: { envId: e.id } } };
+						const [services, stacks] = await Promise.all([
+							call(api.GET('/environments/{envId}/swarm/services', path)),
+							call(api.GET('/environments/{envId}/swarm/stacks', path))
+						]);
+						swarm[e.id] = { services: services.length, stacks: stacks.length };
+					} catch {
+						// Leave the swarm out of the counters.
+					}
+				}),
+			...online
+				.filter((e) => e.runtime !== 'swarm' && session.canEnv('stack:read', e.id))
 				.map(async (e) => {
 					try {
 						const list = await call(
@@ -210,6 +246,7 @@ class ShellData {
 		]);
 		this.stacksByEnv = stacks;
 		this.criticalByEnv = critical;
+		this.swarmByEnv = swarm;
 	}
 }
 

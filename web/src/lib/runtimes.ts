@@ -12,13 +12,13 @@ export type BadgeKind = RuntimeId | 'tcp';
 export type Feature = NonNullable<Environment['features']>[number];
 
 /**
- * Runtimes that can be added in this version. Swarm and Kubernetes follow in later
- * milestones; their cards on "Host hinzufügen" stay visible but disabled until then.
+ * Runtimes that can be added in this version. Kubernetes follows in a later milestone;
+ * its card on "Host hinzufügen" stays visible but disabled until then.
  */
 export const AVAILABLE_RUNTIMES: Record<RuntimeId, boolean> = {
 	docker: true,
 	podman: true,
-	swarm: false,
+	swarm: true,
 	kubernetes: false
 };
 
