@@ -50,7 +50,7 @@ func TestCapabilities(t *testing.T) {
 	if k := Capabilities(Kubernetes, Kubeconfig); slices.Contains(k, FeatureContainers) {
 		t.Errorf("kubernetes: %v", k)
 	}
-	if !Docker.Implemented() || !Podman.Implemented() || Swarm.Implemented() || Kubernetes.Implemented() {
+	if !Docker.Implemented() || !Podman.Implemented() || Swarm.Implemented() || !Kubernetes.Implemented() {
 		t.Error("implemented runtimes")
 	}
 }

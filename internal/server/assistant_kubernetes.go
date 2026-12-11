@@ -78,7 +78,7 @@ func kubernetesTools() []toolDef {
 			}),
 		readOnly(toolDef{name: "k8s_get_workload", title: "Kubernetes-Workload mit Pods", perm: auth.PermContainerRead,
 			description: "Ein Workload mit seinen Pods: Status (z. B. CrashLoopBackOff), Restarts, Node und letzter Abbruch mit Grund, Exit-Code und letzter Log-Zeile.",
-			schema: objSchema(workloadProps(), "environmentId", "namespace", "kind", "name")},
+			schema:      objSchema(workloadProps(), "environmentId", "namespace", "kind", "name")},
 			func(_ context.Context, a *kubeWorkloadArgs) error { return a.check() },
 			func(ctx context.Context, h *handlers, a *kubeWorkloadArgs) (any, error) {
 				if err := a.check(); err != nil {
@@ -136,14 +136,14 @@ func kubernetesTools() []toolDef {
 			}),
 		readOnly(toolDef{name: "k8s_list_nodes", title: "Kubernetes-Nodes", perm: auth.PermContainerRead,
 			description: "Nodes des Clusters mit Bereitschaft, Rollen, Version, CPU, Speicher und Zahl der Pods.",
-			schema: objSchema(map[string]any{"environmentId": envProp}, "environmentId")},
+			schema:      objSchema(map[string]any{"environmentId": envProp}, "environmentId")},
 			func(_ context.Context, a *envArgs) error { return requireArg("environmentId", a.EnvironmentID) },
 			func(ctx context.Context, h *handlers, a *envArgs) (any, error) {
 				return h.ListKubernetesNodes(ctx, api.ListKubernetesNodesRequestObject{EnvId: a.EnvironmentID})
 			}),
 		tool(toolDef{name: "k8s_restart_workload", title: "Workload neu starten", category: catChange, perm: auth.PermContainerRestart,
 			description: "Startet die Pods eines Workloads nacheinander neu (wie kubectl rollout restart). Läuft erst nach Freigabe.",
-			schema: objSchema(withReason(workloadProps()), "environmentId", "namespace", "kind", "name")},
+			schema:      objSchema(withReason(workloadProps()), "environmentId", "namespace", "kind", "name")},
 			func(ctx context.Context, h *handlers, a *kubeWorkloadArgs) (toolPrep, error) {
 				if err := a.check(); err != nil {
 					return toolPrep{}, err

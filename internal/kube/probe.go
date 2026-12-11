@@ -101,7 +101,7 @@ type NamespaceRights struct {
 type ProbeResult struct {
 	runtimes.Probe
 	Server      string
-	Nodes       int  // -1 when nodes may not be listed
+	Nodes       int // -1 when nodes may not be listed
 	Namespaces  []NamespaceRights
 	TokenExpiry time.Time
 	Warnings    []string

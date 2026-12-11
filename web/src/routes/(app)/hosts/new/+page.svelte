@@ -20,6 +20,9 @@
 		type ConnectionTestResult
 	} from '#lib/runtimes.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
+	import HelpButton from '#lib/components/HelpButton.svelte';
+	import { rbacManifest, type KubeTestResult } from '#lib/kubernetes.ts';
+	import { downloadText } from '#lib/download.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 
@@ -33,7 +36,9 @@
 	// 1 · Verbindungsart
 	const initialType = page.url.searchParams.get('type');
 	let type = $state<HostType>(
-		initialType === 'tcp' || initialType === 'podman' ? initialType : 'agent'
+		initialType === 'tcp' || initialType === 'podman' || initialType === 'kubernetes'
+			? initialType
+			: 'agent'
 	);
 	let podmanVia = $state<PodmanVia>('agent');
 	let agentRuntime = $state<'docker' | 'podman'>('docker');
@@ -57,6 +62,18 @@
 	let creating = $state(false);
 	let result = $state<ConnectionTestResult | undefined>();
 	let failure = $state('');
+
+	// Kubernetes (M22)
+	let k8sForm = $state<KubernetesConnectForm | undefined>();
+	let k8sAuth = $state<'kubeconfig' | 'token'>('token');
+	let k8sServer = $state('');
+	let k8sCa = $state('');
+	let k8sToken = $state('');
+	let k8sKubeconfig = $state('');
+	let k8sContext = $state('');
+	let k8sScope = $state<'all' | 'namespaces'>('namespaces');
+	let k8sNamespaces = $state<string[]>([]);
+	let k8sResult = $state<KubeTestResult | undefined>();
 
 	// Agent: the host created in this flow (or a pending one opened from the hosts page).
 	let enrollEnv = $state<Environment | undefined>();
@@ -106,16 +123,26 @@
 	];
 
 	/** What the current choice connects: an agent, a local socket or Docker TCP. */
-	const mode = $derived<'agent' | 'socket' | 'tcp' | 'other'>(
-		type === 'agent' ? 'agent' : type === 'tcp' ? 'tcp' : type === 'podman' ? podmanVia : 'other'
+	const mode = $derived<'agent' | 'socket' | 'tcp' | 'k8s' | 'other'>(
+		type === 'agent'
+			? 'agent'
+			: type === 'tcp'
+				? 'tcp'
+				: type === 'podman'
+					? podmanVia
+					: type === 'kubernetes'
+						? 'k8s'
+						: 'other'
 	);
 	const runtimeForAgent = $derived(type === 'podman' ? 'podman' : agentRuntime);
 
 	// A changed connection makes an earlier test result stale.
 	$effect(() => {
 		void [mode, host, port, ca, cert, key, socket];
+		void [k8sAuth, k8sServer, k8sCa, k8sToken, k8sKubeconfig, k8sContext, k8sScope, k8sNamespaces];
 		untrack(() => {
 			result = undefined;
+			k8sResult = undefined;
 			failure = '';
 		});
 	});
@@ -149,7 +176,12 @@
 			? socket.trim() !== ''
 			: mode === 'tcp'
 				? host.trim() !== '' && ca.trim() !== '' && cert.trim() !== '' && key.trim() !== ''
-				: false
+				: mode === 'k8s'
+					? (k8sAuth === 'kubeconfig'
+							? k8sKubeconfig.trim() !== ''
+							: k8sServer.trim() !== '' && k8sToken.trim() !== '') &&
+						(k8sScope === 'all' || k8sNamespaces.length > 0)
+					: false
 	);
 	const canCreate = $derived(
 		!!name.trim() &&
@@ -171,6 +203,20 @@
 	}
 
 	async function test() {
+		if (mode === 'k8s' && k8sForm && k8sForm.ready()) {
+			testing = true;
+			failure = '';
+			try {
+				k8sResult = await call(
+					api.POST('/kubernetes-connection-tests', { body: k8sForm.connection() })
+				);
+			} catch (err) {
+				failure = errorMessage(err);
+			} finally {
+				testing = false;
+			}
+			return;
+		}
 		if (!directReady) return;
 		testing = true;
 		failure = '';
@@ -201,6 +247,14 @@
 						body: { ...common, connection: 'agent', runtime: runtimeForAgent }
 					})
 				);
+			} else if (mode === 'k8s' && k8sForm) {
+				const env = await call(
+					api.POST('/kubernetes-environments', {
+						body: { ...common, connection: k8sForm.connection() }
+					})
+				);
+				toasts.success(m.k8s_created({ name: env.name }));
+				await goto('/hosts');
 			} else {
 				const env = await call(api.POST('/environments', { body: { ...common, ...directBody() } }));
 				toasts.success(m.rt_created({ name: env.name }));
@@ -236,6 +290,27 @@
 		return parts.join(' · ');
 	});
 
+	const k8sOkLine = $derived.by(() => {
+		const r = k8sResult;
+		if (!r?.ok) return '';
+		const parts = [`Kubernetes ${r.version ?? ''}`.trim()];
+		if (r.nodes != null)
+			parts.push(r.nodes === 1 ? m.k8s_nodes_one() : m.k8s_nodes_count({ count: r.nodes }));
+		const rights = (r.granted ?? []).join(', ');
+		const scoped = (r.namespaces ?? []).filter((n) => n.namespace !== '').length;
+		if (rights)
+			parts.push(
+				scoped
+					? m.k8s_rights_checked_ns({ count: scoped, rights })
+					: m.k8s_rights_checked_all({ rights })
+			);
+		return parts.join(' · ');
+	});
+
+	function downloadRbac() {
+		downloadText('con10er-rbac.yaml', rbacManifest(k8sScope === 'all' ? [] : k8sNamespaces));
+	}
+
 	const segBase = 'h-8 rounded-[7px] px-3.5 text-[13px]';
 	const segOn = 'bg-card font-semibold text-ink shadow-[0_1px_2px_rgba(16,24,40,.12)]';
 	const segOff = 'font-medium text-ink-muted';
@@ -255,7 +330,10 @@
 	</div>
 
 	<section aria-labelledby="{uid}-kind" class="flex flex-col gap-2.5">
-		<h2 id="{uid}-kind" class="text-[13px] font-semibold text-ink-muted">{m.rt_step_kind()}</h2>
+		<h2 id="{uid}-kind" class="flex items-center gap-1.5 text-[13px] font-semibold text-ink-muted">
+			{m.rt_step_kind()}
+			<HelpButton id="hosts.add.kind" label={m.rt_step_kind()} />
+		</h2>
 		<div
 			role="radiogroup"
 			aria-labelledby="{uid}-kind"
@@ -496,7 +574,19 @@
 								</p>
 							{/if}
 						{:else if type === 'kubernetes'}
-							<KubernetesConnectForm />
+							<KubernetesConnectForm
+								bind:this={k8sForm}
+								bind:auth={k8sAuth}
+								bind:server={k8sServer}
+								bind:ca={k8sCa}
+								bind:token={k8sToken}
+								bind:kubeconfig={k8sKubeconfig}
+								bind:context={k8sContext}
+								bind:scope={k8sScope}
+								bind:namespaces={k8sNamespaces}
+								caFingerprint={k8sResult?.caFingerprint}
+								caExpiresAt={k8sResult?.caExpiresAt}
+							/>
 						{/if}
 
 						{#if failure}
@@ -504,6 +594,30 @@
 						{/if}
 						{#if testing}
 							<Spinner label={m.rt_testing()} />
+						{:else if k8sResult?.ok}
+							<div
+								class="flex items-start gap-2.5 rounded-lg bg-chip-ok px-3 py-2.5 text-[13px] leading-normal text-success-ink"
+								role="status"
+							>
+								<CircleCheck class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+								<span><b>{m.rt_connected()}</b> · {k8sOkLine}</span>
+							</div>
+							{#each k8sResult.warnings ?? [] as w (w)}
+								<div
+									class="flex items-start gap-2.5 rounded-lg bg-chip-warn px-3 py-2.5 text-[13px] leading-normal text-warning-ink"
+								>
+									<TriangleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+									<span>{w}</span>
+								</div>
+							{/each}
+						{:else if k8sResult}
+							<div
+								class="flex items-start gap-2.5 rounded-lg bg-chip-error px-3 py-2.5 text-[13px] leading-normal text-danger-ink"
+								role="alert"
+							>
+								<CircleX class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+								<span><b>{m.rt_not_connected()}</b> · {k8sResult.message}</span>
+							</div>
 						{:else if result?.ok}
 							<div
 								class="flex items-start gap-2.5 rounded-lg bg-chip-ok px-3 py-2.5 text-[13px] leading-normal text-success-ink"
@@ -637,7 +751,25 @@
 			</section>
 
 			<section class="card flex flex-col gap-2.5 px-5 py-[18px]" aria-labelledby="{uid}-help">
-				{#if mode === 'tcp' && type === 'tcp'}
+				{#if mode === 'k8s'}
+					<h2 id="{uid}-help" class="font-display text-base font-bold">{m.k8s_sa_title()}</h2>
+					<p class="text-[13px] leading-[1.55] text-ink-muted">
+						{m.k8s_sa_text_before()}
+						<code class="font-mono text-xs">con10er-operator</code>
+						{k8sScope === 'all' ? m.k8s_sa_text_cluster() : m.k8s_sa_text_ns()}
+					</p>
+					<pre
+						class="on-dark overflow-x-auto rounded-lg bg-brand-anthracite px-3 py-2.5 font-mono text-[11.5px] leading-[1.7] text-[#e2e8f0]">kubectl apply -f con10er-rbac.yaml
+kubectl -n con10er create token con10er \
+  --duration=8760h</pre>
+					<button
+						type="button"
+						class="self-start text-[13px] font-semibold text-brand-blue hover:underline"
+						onclick={downloadRbac}
+					>
+						{m.k8s_rbac_download()}
+					</button>
+				{:else if mode === 'tcp' && type === 'tcp'}
 					<h2 id="{uid}-help" class="font-display text-base font-bold">{m.rt_help_tcp_title()}</h2>
 					<p class="text-[13px] leading-[1.55] text-ink-muted">{m.rt_help_tcp_text()}</p>
 					<pre
@@ -689,18 +821,22 @@ systemctl --user enable --now podman.socket</pre>
 
 			{#if !enrollEnv}
 				<div class="flex justify-end gap-2">
-					{#if mode === 'tcp' || mode === 'socket'}
+					{#if mode === 'tcp' || mode === 'socket' || mode === 'k8s'}
 						<button
 							type="button"
 							class="btn h-10 border border-line-strong bg-card font-semibold text-brand-blue hover:bg-page"
 							disabled={!directReady || testing}
 							onclick={test}
 						>
-							{result ? m.rt_test_again() : m.rt_test()}
+							{result || k8sResult ? m.rt_test_again() : m.rt_test()}
 						</button>
 					{/if}
 					<button type="submit" class="btn btn-primary h-10" disabled={!canCreate}>
-						{creating ? m.hosts_creating() : m.hosts_add()}
+						{creating
+							? m.hosts_creating()
+							: mode === 'k8s'
+								? m.k8s_add_cluster_button()
+								: m.hosts_add()}
 					</button>
 				</div>
 			{/if}

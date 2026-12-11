@@ -19,6 +19,12 @@ export const helpTargets = {
 	'hosts.add.podman.tcp': { ref: 'hosts/podman#tcp' },
 	'hosts.edit.connection': { ref: 'hosts/docker-tcp#erneuern' },
 	'hosts.labels': { ref: 'hosts/labels#labels' },
+	'hosts.add.k8s.auth': { ref: 'hosts/kubernetes#anmeldung' },
+	'hosts.add.k8s.server': { ref: 'hosts/kubernetes#api-server' },
+	'hosts.add.k8s.ca': { ref: 'hosts/kubernetes#ca' },
+	'hosts.add.k8s.token': { ref: 'hosts/kubernetes#token' },
+	'hosts.add.k8s.kubeconfig': { ref: 'hosts/kubernetes#kubeconfig' },
+	'hosts.add.k8s.scope': { ref: 'hosts/kubernetes#reichweite' },
 	// Backups
 	'backups.target': { ref: 'backups/ziele' },
 	'backups.target.type': { ref: 'backups/ziele#arten' },
@@ -70,7 +76,12 @@ export const pageHelp: { path: string; ref: string }[] = [
 	{ path: '/access', ref: 'zugriff/benutzer-und-rollen' },
 	{ path: '/settings', ref: 'betrieb/konfiguration' },
 	{ path: '/assistant', ref: 'assistent/chat' },
-	{ path: '/account/security', ref: 'zugriff/zwei-faktor' }
+	{ path: '/account/security', ref: 'zugriff/zwei-faktor' },
+	{ path: '/kubernetes', ref: 'kubernetes/workloads' },
+	{ path: '/kubernetes/pods', ref: 'kubernetes/workloads#pods' },
+	{ path: '/kubernetes/services', ref: 'kubernetes/workloads#services' },
+	{ path: '/kubernetes/config', ref: 'kubernetes/workloads#configmaps' },
+	{ path: '/kubernetes/nodes', ref: 'kubernetes/workloads#nodes' }
 ];
 
 /** The help reference of a page, if there is one. */

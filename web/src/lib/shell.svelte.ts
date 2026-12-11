@@ -123,7 +123,12 @@ export const ENV_PAGES = [
 	'/volumes',
 	'/scans',
 	'/jobs',
-	'/schedules'
+	'/schedules',
+	'/kubernetes/workloads',
+	'/kubernetes/pods',
+	'/kubernetes/services',
+	'/kubernetes/config',
+	'/kubernetes/nodes'
 ];
 
 /** Whether `pathname` is one of the list pages that take `?env=`. */

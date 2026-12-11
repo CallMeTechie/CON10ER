@@ -3,7 +3,16 @@
 	import type { NavItem } from '#lib/nav.ts';
 	import { m } from '#lib/i18n.ts';
 
-	let { item, onnavigate }: { item: NavItem; onnavigate?: () => void } = $props();
+	let {
+		item,
+		onnavigate,
+		dimmed = false
+	}: {
+		item: NavItem;
+		onnavigate?: () => void;
+		/** The page does not apply to the chosen host (e.g. backups on Kubernetes). */
+		dimmed?: boolean;
+	} = $props();
 
 	const active = $derived(
 		item.href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(item.href)
@@ -32,13 +41,17 @@
 		class="flex items-center gap-3 rounded-lg px-3 py-[9px] text-sm leading-[18px] font-medium transition-colors
 			{active
 			? 'bg-brand-blue text-white shadow-[inset_3px_0_0_var(--color-brand-cyan)]'
-			: 'text-nav-ink hover:bg-nav-raised hover:text-white'}"
+			: 'text-nav-ink hover:bg-nav-raised hover:text-white'} {dimmed ? 'opacity-50' : ''}"
 		aria-current={active ? 'page' : undefined}
 		onclick={onnavigate}
 	>
 		<Icon class="size-[18px] shrink-0" strokeWidth={1.8} />
 		<span class="min-w-0 flex-1 truncate">{item.label()}</span>
-		{#if alert > 0}
+		{#if dimmed}
+			<span class="-mr-1 -ml-2 shrink-0 text-[11px] whitespace-nowrap text-nav-muted">
+				{m.k8s_nav_docker_only()}
+			</span>
+		{:else if alert > 0}
 			<span
 				class="rounded-full bg-danger-strong px-[7px] py-px text-[11px] leading-4 font-semibold text-white"
 			>

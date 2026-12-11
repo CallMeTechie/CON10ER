@@ -19,6 +19,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/go-logr/logr"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/client-go/discovery"
 	"k8s.io/client-go/discovery/cached/memory"
@@ -31,7 +32,14 @@ import (
 	"k8s.io/client-go/restmapper"
 	"k8s.io/client-go/tools/clientcmd"
 	clientcmdapi "k8s.io/client-go/tools/clientcmd/api"
+	"k8s.io/klog/v2"
 )
+
+func init() {
+	// client-go reports stream hiccups (e.g. a closed terminal) through klog
+	// on stderr; CON10ER logs what matters itself.
+	klog.SetLogger(logr.Discard())
+}
 
 // FieldManager is the field manager of server-side apply.
 const FieldManager = "con10er"

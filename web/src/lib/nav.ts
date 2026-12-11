@@ -21,6 +21,7 @@ import NetworkIcon from '#lib/components/icons/NetworkIcon.svelte';
 import type { Component } from 'svelte';
 import { m } from '#lib/i18n.ts';
 import { canAnywhere } from '#lib/git.ts';
+import { kubernetesPrimaryNav } from '#lib/kubernetes-nav.svelte.ts';
 import { session, type Permission } from '#lib/session.svelte.ts';
 import { shellData } from '#lib/shell.svelte.ts';
 import { updateHint } from '#lib/sysupdate.svelte.ts';
@@ -51,6 +52,8 @@ export interface NavItem {
 	dot?: () => boolean;
 	/** Accessible text of the dot. */
 	dotLabel?: () => string;
+	/** Only for Docker and Podman: dimmed with a note on other runtimes (e.g. Kubernetes). */
+	dockerOnly?: boolean;
 }
 
 export const primaryNav: NavItem[] = [
@@ -83,12 +86,19 @@ export const primaryNav: NavItem[] = [
 
 // The AI assistant has its own status card at the bottom of the sidebar.
 export const secondaryNav: NavItem[] = [
-	{ label: m.nav_backups, href: '/backups', icon: Archive, permission: 'backup:read' },
+	{
+		label: m.nav_backups,
+		href: '/backups',
+		icon: Archive,
+		permission: 'backup:read',
+		dockerOnly: true
+	},
 	{
 		label: m.scans_nav,
 		href: '/scans',
 		icon: ShieldCheck,
 		envPermission: 'scan:read',
+		dockerOnly: true,
 		alert: () => shellData.counts.critical,
 		alertLabel: (count) => m.shell_critical_badge({ count })
 	},
@@ -119,6 +129,12 @@ export const secondaryNav: NavItem[] = [
 		dotLabel: m.upd_available_label
 	}
 ];
+
+/** Primary entries for the runtime of the host chosen in the sidebar. */
+export function primaryNavFor(runtime: string | undefined): NavItem[] {
+	if (runtime === 'kubernetes') return kubernetesPrimaryNav(primaryNav);
+	return primaryNav;
+}
 
 /** Navigation entries the user may see. */
 export function visibleNav(items: NavItem[]): NavItem[] {

@@ -3729,6 +3729,324 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/kubernetes-connection-tests': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Test a Kubernetes connection before adding a cluster (needs `environment:manage`)
+		 * @description Asks the API server for its version, counts the nodes and checks with SelfSubjectAccessReviews
+		 *     what the credentials may do in every namespace of the scope (read, change Deployments, logs, exec).
+		 */
+		post: operations['testKubernetesConnection'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/kubernetes-namespace-lists': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Namespaces of a cluster for the scope choice (needs `environment:manage`) */
+		post: operations['listKubernetesNamespaces'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/kubernetes-kubeconfig-contexts': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Contexts of an uploaded kubeconfig (needs `environment:manage`); nothing is stored */
+		post: operations['listKubeconfigContexts'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/kubernetes-environments': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Add a Kubernetes cluster (needs `environment:manage`)
+		 * @description The connection is tested first; credentials are stored encrypted and never returned.
+		 */
+		post: operations['createKubernetesEnvironment'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/overview': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Version, nodes, namespaces and counts of a cluster (needs `container:read`) */
+		get: operations['getKubernetesOverview'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/workloads': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Deployments, StatefulSets and DaemonSets (needs `container:read`) */
+		get: operations['listKubernetesWorkloads'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/pods': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				namespace: components['parameters']['KubernetesNamespace'];
+				kind: components['parameters']['KubernetesWorkloadKind'];
+				name: components['parameters']['KubernetesName'];
+			};
+			cookie?: never;
+		};
+		/** A workload with its pods (needs `container:read`) */
+		get: operations['getKubernetesWorkloadPods'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/restart': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				namespace: components['parameters']['KubernetesNamespace'];
+				kind: components['parameters']['KubernetesWorkloadKind'];
+				name: components['parameters']['KubernetesName'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Rolling restart like kubectl rollout restart (needs `container:restart`); audited */
+		post: operations['restartKubernetesWorkload'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/scale': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				namespace: components['parameters']['KubernetesNamespace'];
+				kind: components['parameters']['KubernetesWorkloadKind'];
+				name: components['parameters']['KubernetesName'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Set the replicas of a Deployment or StatefulSet (needs `stack:deploy`); audited */
+		post: operations['scaleKubernetesWorkload'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/yaml': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** An object as YAML without managed fields (needs `container:read`; Secrets are not shown) */
+		get: operations['getKubernetesObjectYaml'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/pods': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Pods (needs `container:read`) */
+		get: operations['listKubernetesPods'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/pods/{namespace}/{name}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				namespace: components['parameters']['KubernetesNamespace'];
+				name: components['parameters']['KubernetesName'];
+			};
+			cookie?: never;
+		};
+		/** One pod (needs `container:read`) */
+		get: operations['getKubernetesPod'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/services': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Services and Ingresses (needs `container:read`) */
+		get: operations['listKubernetesServices'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/configs': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** ConfigMaps and Secrets with their keys; values are never returned (needs `container:read`) */
+		get: operations['listKubernetesConfigs'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/nodes': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Nodes of the cluster (needs `container:read`; the credentials need list on nodes) */
+		get: operations['listKubernetesNodes'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/manifest-previews': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Server-side dry run of a manifest with the diff against the live objects (needs `stack:deploy`) */
+		post: operations['previewKubernetesManifest'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/manifest-applies': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Server-side apply of a manifest with field manager con10er (needs `stack:deploy`); audited
+		 * @description With wait the call returns when Deployments, StatefulSets and DaemonSets rolled out (at most 2 minutes).
+		 */
+		post: operations['applyKubernetesManifest'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3952,7 +4270,7 @@ export interface components {
 			 *     or tcp (direct Docker API over TCP with TLS)
 			 * @enum {string}
 			 */
-			kind: 'local' | 'socket' | 'agent' | 'tcp';
+			kind: 'local' | 'socket' | 'agent' | 'tcp' | 'kubernetes';
 			/** @enum {string} */
 			status: 'online' | 'offline' | 'pending';
 			runtime?: components['schemas']['EnvironmentRuntime'];
@@ -4083,10 +4401,10 @@ export interface components {
 		TerminalSession: {
 			id: string;
 			/**
-			 * @description container (exec in a container) or host (host terminal; containerId/containerName are empty)
+			 * @description container (exec in a container), pod (exec in a Kubernetes pod; containerId is namespace/pod/container) or host (host terminal; containerId/containerName are empty)
 			 * @enum {string}
 			 */
-			kind: 'container' | 'host';
+			kind: 'container' | 'host' | 'pod';
 			username: string;
 			environmentId: string;
 			containerId: string;
@@ -6866,6 +7184,219 @@ export interface components {
 			agents: components['schemas']['UpdateAgent'][];
 			history: components['schemas']['UpdateHistoryEntry'][];
 		};
+		/**
+		 * @description How CON10ER reaches a cluster: API server URL, CA and service account token, or a kubeconfig
+		 *     with one of its contexts. Kubeconfigs must carry inline credentials (no files, exec plugins or
+		 *     auth providers). namespaces limits the scope; empty means all namespaces (needs a ClusterRole).
+		 */
+		KubernetesConnection: {
+			/** @enum {string} */
+			auth: 'token' | 'kubeconfig';
+			/** @description API server URL (https://host:6443) */
+			server?: string;
+			/** @description CA certificate of the cluster (PEM); empty uses the system's trusted CAs */
+			ca?: string;
+			/** @description Service account token */
+			token?: string;
+			kubeconfig?: string;
+			/** @description Context of the kubeconfig (default its current context) */
+			context?: string;
+			namespaces?: string[];
+			/** @description Reserved for testing the stored credentials of an environment */
+			environmentId?: string;
+		};
+		KubernetesConnectionTestResult: {
+			ok: boolean;
+			/** @description Why the test failed (German) */
+			message?: string;
+			server?: string;
+			/** @description Kubernetes version, e.g. v1.31.4+k3s1 */
+			version?: string;
+			/** @description Number of nodes; missing when nodes may not be listed */
+			nodes?: number;
+			/** @description Rights that were granted in every namespace of the scope (German labels) */
+			granted?: string[];
+			namespaces?: components['schemas']['KubernetesNamespaceRights'][];
+			caFingerprint?: string;
+			/** Format: date-time */
+			caExpiresAt?: string;
+			/** Format: date-time */
+			tokenExpiresAt?: string;
+			warnings?: string[];
+		};
+		KubernetesNamespaceRights: {
+			/** @description Empty for a cluster-wide scope */
+			namespace: string;
+			exists: boolean;
+			read: boolean;
+			change: boolean;
+			logs: boolean;
+			exec: boolean;
+		};
+		KubeconfigContext: {
+			name: string;
+			cluster: string;
+			server: string;
+			namespace?: string;
+			user?: string;
+			current: boolean;
+		};
+		CreateKubernetesEnvironmentRequest: {
+			name: string;
+			location?: string;
+			labels?: string[];
+			connection: components['schemas']['KubernetesConnection'];
+		};
+		KubernetesOverview: {
+			version: string;
+			endpoint?: string;
+			/** @description Missing when nodes may not be listed */
+			nodes?: number;
+			/** @description Namespaces of the scope (all namespaces of the cluster when the scope is cluster-wide) */
+			namespaces: string[];
+			allNamespaces: boolean;
+			workloads: number;
+			pods: number;
+			/** Format: date-time */
+			tokenExpiresAt?: string;
+		};
+		KubernetesWorkload: {
+			/** @enum {string} */
+			kind: 'Deployment' | 'StatefulSet' | 'DaemonSet';
+			namespace: string;
+			name: string;
+			desired: number;
+			ready: number;
+			updated: number;
+			available: number;
+			images: string[];
+			strategy?: string;
+			selector?: string;
+			paused?: boolean;
+			/** Format: date-time */
+			createdAt: string;
+		};
+		KubernetesTermination: {
+			container: string;
+			reason: string;
+			/** @description Termination message, else the last log line of the crashed container */
+			message?: string;
+			exitCode: number;
+			/** Format: date-time */
+			finishedAt?: string;
+		};
+		KubernetesPod: {
+			namespace: string;
+			name: string;
+			/** @description Status like kubectl get pods (Running, Pending, CrashLoopBackOff, Completed, …) */
+			status: string;
+			phase: string;
+			ready: number;
+			total: number;
+			restarts: number;
+			node: string;
+			ip?: string;
+			/** @description Kind/name of the controlling object */
+			owner?: string;
+			containers: string[];
+			lastTermination?: components['schemas']['KubernetesTermination'];
+			/** Format: date-time */
+			createdAt: string;
+		};
+		KubernetesWorkloadPods: {
+			workload: components['schemas']['KubernetesWorkload'];
+			pods: components['schemas']['KubernetesPod'][];
+		};
+		KubernetesService: {
+			namespace: string;
+			name: string;
+			type: string;
+			clusterIP: string;
+			externalIPs: string[];
+			ports: string[];
+			selector?: string;
+			/** Format: date-time */
+			createdAt: string;
+		};
+		KubernetesIngress: {
+			namespace: string;
+			name: string;
+			class?: string;
+			rules: {
+				host: string;
+				path: string;
+				service: string;
+				port: string;
+			}[];
+			tls: boolean;
+			address: string[];
+			/** Format: date-time */
+			createdAt: string;
+		};
+		KubernetesServiceList: {
+			services: components['schemas']['KubernetesService'][];
+			ingresses: components['schemas']['KubernetesIngress'][];
+		};
+		KubernetesConfigObject: {
+			/** @enum {string} */
+			kind: 'ConfigMap' | 'Secret';
+			namespace: string;
+			name: string;
+			/** @description Secret type, e.g. Opaque or kubernetes.io/tls */
+			type?: string;
+			keys: string[];
+			/** Format: date-time */
+			createdAt: string;
+		};
+		KubernetesNode: {
+			name: string;
+			ready: boolean;
+			unschedulable: boolean;
+			roles: string[];
+			version: string;
+			internalIP: string;
+			osImage: string;
+			runtime: string;
+			architecture: string;
+			cpu: string;
+			/** Format: int64 */
+			memoryBytes: number;
+			/** @description Pods of the scope on this node */
+			pods: number;
+			/** Format: int64 */
+			podCapacity: number;
+			/** @description Conditions that report a problem (e.g. MemoryPressure) */
+			conditions: string[];
+			/** Format: date-time */
+			createdAt: string;
+		};
+		KubernetesManifestRequest: {
+			/** @description One or more YAML documents (or JSON) */
+			manifest: string;
+			/** @description Namespace for objects without metadata.namespace */
+			namespace?: string;
+			/** @description Wait for the rollout of Deployments, StatefulSets and DaemonSets (apply only) */
+			wait?: boolean;
+		};
+		KubernetesManifestResult: {
+			ok: boolean;
+			message?: string;
+			objects: components['schemas']['KubernetesObjectChange'][];
+		};
+		KubernetesObjectChange: {
+			apiVersion: string;
+			kind: string;
+			namespace: string;
+			name: string;
+			/** @enum {string} */
+			action: 'new' | 'changed' | 'unchanged';
+			/** @description Live object as YAML (without status and server-managed metadata); empty for new objects */
+			before: string;
+			/** @description Object after the dry run or apply */
+			after: string;
+			/** @description After apply with wait: ok, timeout with the last state, or an error message */
+			rollout?: string;
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -6879,6 +7410,11 @@ export interface components {
 		};
 	};
 	parameters: {
+		KubernetesNamespace: string;
+		KubernetesName: string;
+		KubernetesWorkloadKind: 'Deployment' | 'StatefulSet' | 'DaemonSet';
+		/** @description One namespace of the scope; empty for all */
+		KubernetesNamespaceQuery: string;
 		ApprovalId: string;
 		ConversationId: string;
 		RepositoryId: string;
@@ -13064,6 +13600,446 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['UpdateRun'][];
+				};
+			};
+		};
+	};
+	testKubernetesConnection: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['KubernetesConnection'];
+			};
+		};
+		responses: {
+			/** @description Result; ok is false with a message when the cluster is not reachable */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesConnectionTestResult'];
+				};
+			};
+		};
+	};
+	listKubernetesNamespaces: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['KubernetesConnection'];
+			};
+		};
+		responses: {
+			/** @description Namespaces, or ok false with a message (e.g. without a ClusterRole) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': {
+						ok: boolean;
+						message?: string;
+						namespaces: string[];
+					};
+				};
+			};
+		};
+	};
+	listKubeconfigContexts: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': {
+					kubeconfig: string;
+				};
+			};
+		};
+		responses: {
+			/** @description Contexts, or a message when the kubeconfig cannot be used */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': {
+						message?: string;
+						contexts: components['schemas']['KubeconfigContext'][];
+					};
+				};
+			};
+		};
+	};
+	createKubernetesEnvironment: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateKubernetesEnvironmentRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Environment'];
+				};
+			};
+		};
+	};
+	getKubernetesOverview: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Overview */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesOverview'];
+				};
+			};
+		};
+	};
+	listKubernetesWorkloads: {
+		parameters: {
+			query?: {
+				/** @description One namespace of the scope; empty for all */
+				namespace?: components['parameters']['KubernetesNamespaceQuery'];
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Workloads */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesWorkload'][];
+				};
+			};
+		};
+	};
+	getKubernetesWorkloadPods: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				namespace: components['parameters']['KubernetesNamespace'];
+				kind: components['parameters']['KubernetesWorkloadKind'];
+				name: components['parameters']['KubernetesName'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Workload and pods */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesWorkloadPods'];
+				};
+			};
+		};
+	};
+	restartKubernetesWorkload: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				namespace: components['parameters']['KubernetesNamespace'];
+				kind: components['parameters']['KubernetesWorkloadKind'];
+				name: components['parameters']['KubernetesName'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Restart started */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	scaleKubernetesWorkload: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				namespace: components['parameters']['KubernetesNamespace'];
+				kind: components['parameters']['KubernetesWorkloadKind'];
+				name: components['parameters']['KubernetesName'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': {
+					replicas: number;
+				};
+			};
+		};
+		responses: {
+			/** @description Workload after scaling */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesWorkload'];
+				};
+			};
+		};
+	};
+	getKubernetesObjectYaml: {
+		parameters: {
+			query: {
+				kind:
+					| 'Deployment'
+					| 'StatefulSet'
+					| 'DaemonSet'
+					| 'Pod'
+					| 'Service'
+					| 'Ingress'
+					| 'ConfigMap'
+					| 'Node';
+				namespace?: string;
+				name: string;
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description YAML */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': {
+						yaml: string;
+					};
+				};
+			};
+		};
+	};
+	listKubernetesPods: {
+		parameters: {
+			query?: {
+				/** @description One namespace of the scope; empty for all */
+				namespace?: components['parameters']['KubernetesNamespaceQuery'];
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Pods */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesPod'][];
+				};
+			};
+		};
+	};
+	getKubernetesPod: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				namespace: components['parameters']['KubernetesNamespace'];
+				name: components['parameters']['KubernetesName'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Pod */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesPod'];
+				};
+			};
+		};
+	};
+	listKubernetesServices: {
+		parameters: {
+			query?: {
+				/** @description One namespace of the scope; empty for all */
+				namespace?: components['parameters']['KubernetesNamespaceQuery'];
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Services and Ingresses */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesServiceList'];
+				};
+			};
+		};
+	};
+	listKubernetesConfigs: {
+		parameters: {
+			query?: {
+				/** @description One namespace of the scope; empty for all */
+				namespace?: components['parameters']['KubernetesNamespaceQuery'];
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description ConfigMaps and Secrets */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesConfigObject'][];
+				};
+			};
+		};
+	};
+	listKubernetesNodes: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Nodes */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesNode'][];
+				};
+			};
+		};
+	};
+	previewKubernetesManifest: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['KubernetesManifestRequest'];
+			};
+		};
+		responses: {
+			/** @description Result; ok is false with a message when the dry run failed */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesManifestResult'];
+				};
+			};
+		};
+	};
+	applyKubernetesManifest: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['KubernetesManifestRequest'];
+			};
+		};
+		responses: {
+			/** @description Result; ok is false with a message when applying failed */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesManifestResult'];
 				};
 			};
 		};

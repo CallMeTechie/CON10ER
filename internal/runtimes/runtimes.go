@@ -49,8 +49,8 @@ func (r Runtime) Valid() bool { return slices.Contains(All, r) }
 func (r Runtime) DockerAPI() bool { return r == Docker || r == Podman || r == Swarm }
 
 // Implemented reports whether environments of this runtime can be added yet.
-// Swarm (M21) and Kubernetes (M22) follow in later milestones.
-func (r Runtime) Implemented() bool { return r == Docker || r == Podman }
+// Kubernetes (M22) is added through its own API (POST /kubernetes-environments).
+func (r Runtime) Implemented() bool { return r == Docker || r == Podman || r == Kubernetes }
 
 // Connection is how the server reaches an environment.
 type Connection string
