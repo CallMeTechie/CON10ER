@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { FileText, KeyRound, Plus, Trash2 } from '@lucide/svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import HelpButton from '#lib/components/HelpButton.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
@@ -252,8 +253,11 @@
 			{/if}
 		</label>
 		<label class="flex flex-col gap-1.5">
-			<span class="text-xs font-semibold text-ink-muted">
+			<span class="flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
 				{createKind === 'configs' ? m.swarm_object_content() : m.swarm_secret_value()}
+				{#if createKind === 'secrets'}
+					<HelpButton id="swarm.secrets" label={m.swarm_secret_value()} />
+				{/if}
 			</span>
 			{#if createKind === 'configs'}
 				<textarea

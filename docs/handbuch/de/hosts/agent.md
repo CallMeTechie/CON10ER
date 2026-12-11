@@ -61,7 +61,7 @@ Statt `docker run` kannst du auch die **Compose-Variante** kopieren. Ist das Tok
 
 ## Wie die Verbindung geschützt ist {#sicherheit}
 
-Der Agent erzeugt seinen Schlüssel selbst und bekommt ein Zertifikat für 90 Tage, das er automatisch erneuert. Die Verbindung ist ein WebSocket mit gegenseitig geprüftem TLS 1.3. Docker-Befehle für Swarm, Plugins, Secrets und Configs sind im Agenten gesperrt.
+Der Agent erzeugt seinen Schlüssel selbst und bekommt ein Zertifikat für 90 Tage, das er automatisch erneuert. Die Verbindung ist ein WebSocket mit gegenseitig geprüftem TLS 1.3. Der Agent lässt nur die Docker-Befehle durch, die CON10ER braucht. Plugins, `docker swarm init`, `join` und `leave` sowie das Entfernen von Nodes sind gesperrt. Swarm-Services, Configs und Secrets erreicht CON10ER nur, wenn der Agent auf einem Manager-Node läuft; mit `CON10ER_AGENT_DENY_PRIVILEGED` lassen sich Services gar nicht anlegen oder ändern.
 
 > [!TIPP]
 > Mit `CON10ER_AGENT_DENY_PRIVILEGED=true` weist der Agent zusätzlich privilegierte Container ab, die den Host übernehmen könnten. Schwachstellen-Scans brauchen allerdings den Docker-Socket und laufen mit dieser Option nicht.

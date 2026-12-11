@@ -1,7 +1,7 @@
 # Laufzeiten: Docker, Podman und Docker-TCP
 
 CON10ER verwaltet Docker- und Podman-Hosts. Neue Hosts legst du unter **Hosts → Host hinzufügen** an und wählst dort die
-Verbindungsart. Swarm und Kubernetes folgen in späteren Versionen; ihre Karten sind schon sichtbar, aber noch gesperrt.
+Verbindungsart. Docker Swarm ist seit M21 dabei (siehe [Docker Swarm](#swarm)); Kubernetes folgt, seine Karte ist schon sichtbar, aber noch gesperrt.
 
 ## Verbindungsarten
 
@@ -91,7 +91,45 @@ In CON10ER wählst du dann „Podman → TCP mit TLS“ und gibst dieselben Date
   (`net.ipv4.ip_unprivileged_port_start`, Rechte auf den Pfad).
 - **Host-Terminal:** nur über den Agenten.
 
+## Docker Swarm {#swarm}
+
+Seit M21 verwaltet CON10ER einen Swarm über **einen Manager-Node**. Die Docker-API eines Managers antwortet für den ganzen
+Swarm; Worker-Nodes brauchen weder Agent noch Freigabe. Unter **Host hinzufügen** wählst du die Karte **Docker Swarm** und
+darunter die Verbindung zum Manager:
+
+| Verbindung | Hinweis |
+|---|---|
+| **Agent** | Agent auf einem Manager-Node starten (`docker node ls` zeigt ihn als Leader oder Reachable) |
+| **Socket** | CON10ER läuft auf einem Manager-Node; Socket wie bei Docker einbinden |
+| **TCP mit TLS** | dockerd eines Managers mit `--tlsverify`, Felder wie bei Docker-TCP |
+
+Der Verbindungstest meldet „Swarm-Manager · N Nodes“; ein Docker-Host, der kein Manager ist, lässt sich nicht als Swarm
+anlegen (`docker swarm init` oder einen Manager verbinden). Ist ein Docker-Host bereits Manager, weist der Test beim
+Hinzufügen als Docker darauf hin; die Laufzeit wechselt nie von selbst.
+
+Was es gibt: Nodes (Rolle, Zustand, Verfügbarkeit Active/Pause/Drain umschalten, CPUs und Speicher mit dem Anteil, den
+laufende Tasks reservieren), Services (replicated/global, Replicas, Image, Ports, Update-Status mit Fortschritt,
+Rollback, pausiert, „Task startet nicht“; skalieren, Image aktualisieren, zurückrollen, pausiertes Update fortsetzen,
+Tasks neu starten, entfernen, Live-Logs aller Tasks), Stacks mit `docker stack deploy` (Label
+`com.docker.stack.namespace`, Compose-Datei und Revision der Deploys aus CON10ER in der Tabelle `swarm_stacks`),
+Overlay-Netzwerke, Configs und Secrets (Werte von Secrets kann niemand zurücklesen). Backups, Dateien, Scans und
+Compose-Stacks bleiben Docker und Podman vorbehalten; die Seitenleiste zeigt sie im Swarm gedimmt mit „nur Docker“.
+
+Stacks braucht die **docker-CLI** auf dem Server (im Server-Image enthalten, sonst `CON10ER_DOCKER_CLI`). Ohne sie
+funktioniert alles andere, nur Deploy und Entfernen von Stacks antworten mit einem Hinweis. Registry-Zugangsdaten gehen
+mit `--with-registry-auth` an die Nodes.
+
+Rechte: `swarm:read` (sehen), `swarm:manage` (Services, Nodes, Configs, Secrets ändern), `stack:deploy` (Stacks deployen
+und entfernen), `network:read`/`network:manage` (Overlay-Netzwerke), `container:logs` (Service-Logs). Alle Änderungen
+stehen im Audit-Log (`swarm.*`). Ein Agent mit `CON10ER_AGENT_DENY_PRIVILEGED` lehnt Anlegen und Ändern von Services ab,
+weil ein Service-Spec beliebige Host-Pfade einbinden kann.
+
 ## Assistent und MCP
 
 Die Werkzeuge des Assistenten und des MCP-Servers laufen über dieselben Server-Pfade wie die Oberfläche und arbeiten
 deshalb auf allen Laufzeiten gleich. `list_environments` liefert dazu `runtime`, `connection` und `features`.
+Für Swarm gibt es eigene Werkzeuge: lesend `swarm_list_nodes`, `swarm_list_services`, `swarm_get_service`,
+`swarm_service_logs`, `swarm_list_stacks`, `swarm_get_stack`; ändernd (mit Freigabe) `swarm_service_scale`,
+`swarm_service_update_image`, `swarm_service_rollback`, `swarm_service_restart`, `swarm_node_availability`,
+`swarm_stack_deploy` (Freigabe zeigt die Differenz zum letzten Deploy) und kritisch `swarm_service_remove`,
+`swarm_stack_remove`.

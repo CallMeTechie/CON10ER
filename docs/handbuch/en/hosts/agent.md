@@ -61,7 +61,7 @@ Instead of `docker run` you can also copy the **Compose variant**. If the token 
 
 ## How the connection is protected {#sicherheit}
 
-The agent creates its own key and gets a certificate for 90 days, which it renews automatically. The connection is a WebSocket with mutually verified TLS 1.3. Docker commands for Swarm, plugins, secrets and configs are blocked in the agent.
+The agent creates its own key and gets a certificate for 90 days, which it renews automatically. The connection is a WebSocket with mutually verified TLS 1.3. The agent only lets through the Docker calls CON10ER needs. Plugins, `docker swarm init`, `join` and `leave` and removing nodes are blocked. Swarm services, configs and secrets are only reachable when the agent runs on a manager node; with `CON10ER_AGENT_DENY_PRIVILEGED`, services cannot be created or changed at all.
 
 > [!TIP]
 > With `CON10ER_AGENT_DENY_PRIVILEGED=true` the agent also rejects privileged containers that could take over the host. Vulnerability scans need the Docker socket, though, and don't run with this option.

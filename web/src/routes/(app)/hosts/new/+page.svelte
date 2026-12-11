@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import HostEnrollPanel from '#lib/components/HostEnrollPanel.svelte';
+	import HelpButton from '#lib/components/HelpButton.svelte';
 	import KubernetesConnectForm from '#lib/components/KubernetesConnectForm.svelte';
 	import LabelChipsInput from '#lib/components/LabelChipsInput.svelte';
 	import Notice from '#lib/components/Notice.svelte';
@@ -390,8 +391,12 @@
 
 						{#if type === 'swarm'}
 							<div class="flex flex-col gap-1.5">
-								<span class="text-xs font-semibold text-ink-muted" id="{uid}-swvia">
+								<span
+									class="flex items-center gap-1.5 text-xs font-semibold text-ink-muted"
+									id="{uid}-swvia"
+								>
 									{m.swarm_add_via()}
+									<HelpButton id="hosts.add.swarm.{swarmVia}" label={m.swarm_add_via()} />
 								</span>
 								<div
 									role="radiogroup"

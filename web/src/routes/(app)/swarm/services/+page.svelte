@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { Search } from '@lucide/svelte';
+	import HelpButton from '#lib/components/HelpButton.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import SwarmBar from '#lib/components/swarm/SwarmBar.svelte';
 	import SwarmGate from '#lib/components/swarm/SwarmGate.svelte';
@@ -228,7 +229,14 @@
 							<th scope="col" class="w-[30%]">{m.swarm_col_image()}</th>
 							<th scope="col" class="w-[13%]">{m.swarm_col_replicas()}</th>
 							<th scope="col" class="w-[12%]">{m.swarm_col_ports()}</th>
-							<th scope="col" class="w-[21%]">{m.swarm_col_update()}</th>
+							<th scope="col" class="w-[21%]">
+								<span class="inline-flex items-center gap-1.5">
+									{m.swarm_col_update()}<HelpButton
+										id="swarm.services.update"
+										label={m.swarm_col_update()}
+									/>
+								</span>
+							</th>
 						</tr>
 					</thead>
 					<tbody>

@@ -5,6 +5,7 @@
 	import { untrack } from 'svelte';
 	import CodeEditor from '#lib/components/CodeEditor.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import HelpButton from '#lib/components/HelpButton.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import SwarmGate from '#lib/components/swarm/SwarmGate.svelte';
@@ -289,7 +290,12 @@
 					<Notice kind="info">{m.swarm_stack_unmanaged()}</Notice>
 				{/if}
 				<div class="flex flex-col gap-1.5">
-					<span class="text-xs font-semibold text-ink-muted">{m.swarm_stack_compose()}</span>
+					<span class="flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
+						{m.swarm_stack_compose()}<HelpButton
+							id="swarm.stacks.deploy"
+							label={m.swarm_stack_compose()}
+						/>
+					</span>
 					<CodeEditor
 						doc={compose}
 						language="yaml"

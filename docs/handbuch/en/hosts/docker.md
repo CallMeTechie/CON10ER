@@ -43,10 +43,10 @@ You connect further servers under **Hosts → Add host**. There you first choose
 | **Agent** (recommended) | More servers with Docker or Podman, also behind NAT or a firewall | [Agent](hb:hosts/agent) |
 | **Docker TCP with TLS** | Existing hosts with an exposed Docker API, without an agent | [Docker TCP](hb:hosts/docker-tcp) |
 | **Podman** | Podman through the agent, the socket on this server or TCP | [Podman](hb:hosts/podman) |
-| **Docker Swarm** | coming soon | [Swarm](hb:hosts/swarm) |
+| **Docker Swarm** | A swarm through one manager node: agent, socket or TCP with TLS | [Swarm](hb:hosts/swarm) |
 | **Kubernetes** | coming soon | [Kubernetes](hb:hosts/kubernetes) |
 
-The cards **Docker Swarm** and **Kubernetes** are already visible, but still locked and marked “Coming soon”.
+The card **Kubernetes** is already visible, but still locked and marked “Coming soon”.
 
 [Open in CON10ER: Add host](app:/hosts/new)
 

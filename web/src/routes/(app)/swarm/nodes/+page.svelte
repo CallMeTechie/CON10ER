@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import HelpButton from '#lib/components/HelpButton.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import SwarmGate from '#lib/components/swarm/SwarmGate.svelte';
 	import SwarmHeader from '#lib/components/swarm/SwarmHeader.svelte';
@@ -110,7 +111,14 @@
 					<tr>
 						<th scope="col">{m.swarm_col_node()}</th>
 						<th scope="col">{m.swarm_col_status()}</th>
-						<th scope="col">{m.swarm_col_availability()}</th>
+						<th scope="col">
+							<span class="inline-flex items-center gap-1.5">
+								{m.swarm_col_availability()}<HelpButton
+									id="swarm.nodes.availability"
+									label={m.swarm_col_availability()}
+								/>
+							</span>
+						</th>
 						<th scope="col">{m.swarm_col_resources()}</th>
 						<th scope="col" class="text-right">{m.swarm_col_tasks()}</th>
 						<th scope="col">{m.swarm_col_engine()}</th>

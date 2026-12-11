@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { Plus, Trash2 } from '@lucide/svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import HelpButton from '#lib/components/HelpButton.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
