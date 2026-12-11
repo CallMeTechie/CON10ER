@@ -136,24 +136,27 @@
 			{live ? m.swarm_logs_live() : m.swarm_logs_paused()}
 		</span>
 	</div>
-	<div
-		class="flex h-0 min-h-[240px] flex-1 flex-col overflow-y-auto px-4 py-3 font-mono text-xs leading-[1.75] text-nav-ink"
-		role="log"
-		aria-live="off"
-	>
-		{#each lines as l (l.key)}
-			{@const lv = logLevel(l.line)}
-			<div class="flex">
-				<span class="shrink-0 whitespace-pre {colorOf(l.task)}">{l.task}</span>
-				<span class="whitespace-pre">{`  ${clock(l.time)} ${lv.before}`}</span>
-				{#if lv.level}
-					<span class={levelClass(lv.level)}>{lv.level}</span>
-					<span class="whitespace-pre">{lv.after}</span>
-				{/if}
-			</div>
-		{:else}
-			<span class="text-nav-muted">{m.swarm_logs_empty()}</span>
-		{/each}
+	<!-- The lines scroll inside: the panel takes the height of the service panel next to it. -->
+	<div class="relative min-h-[240px] flex-1">
+		<div
+			class="absolute inset-0 flex flex-col overflow-y-auto px-4 py-3 font-mono text-xs leading-[1.75] text-nav-ink"
+			role="log"
+			aria-live="off"
+		>
+			{#each lines as l (l.key)}
+				{@const lv = logLevel(l.line)}
+				<div class="flex">
+					<span class="shrink-0 whitespace-pre {colorOf(l.task)}">{l.task}</span>
+					<span class="whitespace-pre">{`  ${clock(l.time)} ${lv.before}`}</span>
+					{#if lv.level}
+						<span class={levelClass(lv.level)}>{lv.level}</span>
+						<span class="whitespace-pre">{lv.after}</span>
+					{/if}
+				</div>
+			{:else}
+				<span class="text-nav-muted">{m.swarm_logs_empty()}</span>
+			{/each}
+		</div>
 	</div>
 	<div class="mt-auto flex gap-2 border-t border-nav-line px-4 py-2.5">
 		<Menu

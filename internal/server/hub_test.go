@@ -137,9 +137,10 @@ func TestAllowlist(t *testing.T) {
 		"DELETE /v1.51/containers/abc":         true,
 		"POST /exec/123/start":                 true,
 		"GET /_ping":                           true,
-		"GET /swarm":                           false,
+		"GET /swarm":                           true, // Swarm environments (M21)
+		"POST /swarm/leave":                    false,
 		"POST /plugins/pull":                   false,
-		"GET /secrets":                         false,
+		"GET /secrets":                         true,
 		"GET /containers/../swarm":             false,
 		"POST /v1.47/containers/x/../../swarm": false,
 	}

@@ -133,8 +133,8 @@
 			);
 			output = res.output;
 			toasts.success(m.swarm_stack_deployed({ name: res.name, rev: res.revision }));
+			await refresh();
 			if (creating) openStack(res.name);
-			else await refresh();
 		} catch (err) {
 			deployError = errorMessage(err);
 		} finally {
