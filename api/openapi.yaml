@@ -5143,6 +5143,349 @@ paths:
       responses:
         "204":
           description: Removed
+  /kubernetes-connection-tests:
+    post:
+      operationId: testKubernetesConnection
+      tags: [kubernetes]
+      summary: Test a Kubernetes connection before adding a cluster (needs `environment:manage`)
+      description: |
+        Asks the API server for its version, counts the nodes and checks with SelfSubjectAccessReviews
+        what the credentials may do in every namespace of the scope (read, change Deployments, logs, exec).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KubernetesConnection"
+      responses:
+        "200":
+          description: Result; ok is false with a message when the cluster is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KubernetesConnectionTestResult"
+  /kubernetes-namespace-lists:
+    post:
+      operationId: listKubernetesNamespaces
+      tags: [kubernetes]
+      summary: Namespaces of a cluster for the scope choice (needs `environment:manage`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KubernetesConnection"
+      responses:
+        "200":
+          description: Namespaces, or ok false with a message (e.g. without a ClusterRole)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, namespaces]
+                properties:
+                  ok:
+                    type: boolean
+                  message:
+                    type: string
+                  namespaces:
+                    type: array
+                    items:
+                      type: string
+  /kubernetes-kubeconfig-contexts:
+    post:
+      operationId: listKubeconfigContexts
+      tags: [kubernetes]
+      summary: Contexts of an uploaded kubeconfig (needs `environment:manage`); nothing is stored
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kubeconfig]
+              properties:
+                kubeconfig:
+                  type: string
+      responses:
+        "200":
+          description: Contexts, or a message when the kubeconfig cannot be used
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [contexts]
+                properties:
+                  message:
+                    type: string
+                  contexts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/KubeconfigContext"
+  /kubernetes-environments:
+    post:
+      operationId: createKubernetesEnvironment
+      tags: [kubernetes]
+      summary: Add a Kubernetes cluster (needs `environment:manage`)
+      description: The connection is tested first; credentials are stored encrypted and never returned.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateKubernetesEnvironmentRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Environment"
+  /environments/{envId}/kubernetes/overview:
+    get:
+      operationId: getKubernetesOverview
+      tags: [kubernetes]
+      summary: Version, nodes, namespaces and counts of a cluster (needs `container:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KubernetesOverview"
+  /environments/{envId}/kubernetes/workloads:
+    get:
+      operationId: listKubernetesWorkloads
+      tags: [kubernetes]
+      summary: Deployments, StatefulSets and DaemonSets (needs `container:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/KubernetesNamespaceQuery"
+      responses:
+        "200":
+          description: Workloads
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KubernetesWorkload"
+  /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/pods:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+      - $ref: "#/components/parameters/KubernetesNamespace"
+      - $ref: "#/components/parameters/KubernetesWorkloadKind"
+      - $ref: "#/components/parameters/KubernetesName"
+    get:
+      operationId: getKubernetesWorkloadPods
+      tags: [kubernetes]
+      summary: A workload with its pods (needs `container:read`)
+      responses:
+        "200":
+          description: Workload and pods
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KubernetesWorkloadPods"
+  /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/restart:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+      - $ref: "#/components/parameters/KubernetesNamespace"
+      - $ref: "#/components/parameters/KubernetesWorkloadKind"
+      - $ref: "#/components/parameters/KubernetesName"
+    post:
+      operationId: restartKubernetesWorkload
+      tags: [kubernetes]
+      summary: Rolling restart like kubectl rollout restart (needs `container:restart`); audited
+      responses:
+        "204":
+          description: Restart started
+  /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/scale:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+      - $ref: "#/components/parameters/KubernetesNamespace"
+      - $ref: "#/components/parameters/KubernetesWorkloadKind"
+      - $ref: "#/components/parameters/KubernetesName"
+    post:
+      operationId: scaleKubernetesWorkload
+      tags: [kubernetes]
+      summary: Set the replicas of a Deployment or StatefulSet (needs `stack:deploy`); audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [replicas]
+              properties:
+                replicas:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000
+      responses:
+        "200":
+          description: Workload after scaling
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KubernetesWorkload"
+  /environments/{envId}/kubernetes/yaml:
+    get:
+      operationId: getKubernetesObjectYaml
+      tags: [kubernetes]
+      summary: An object as YAML without managed fields (needs `container:read`; Secrets are not shown)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - name: kind
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [Deployment, StatefulSet, DaemonSet, Pod, Service, Ingress, ConfigMap, Node]
+        - name: namespace
+          in: query
+          schema:
+            type: string
+        - name: name
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: YAML
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [yaml]
+                properties:
+                  yaml:
+                    type: string
+  /environments/{envId}/kubernetes/pods:
+    get:
+      operationId: listKubernetesPods
+      tags: [kubernetes]
+      summary: Pods (needs `container:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/KubernetesNamespaceQuery"
+      responses:
+        "200":
+          description: Pods
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KubernetesPod"
+  /environments/{envId}/kubernetes/pods/{namespace}/{name}:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+      - $ref: "#/components/parameters/KubernetesNamespace"
+      - $ref: "#/components/parameters/KubernetesName"
+    get:
+      operationId: getKubernetesPod
+      tags: [kubernetes]
+      summary: One pod (needs `container:read`)
+      responses:
+        "200":
+          description: Pod
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KubernetesPod"
+  /environments/{envId}/kubernetes/services:
+    get:
+      operationId: listKubernetesServices
+      tags: [kubernetes]
+      summary: Services and Ingresses (needs `container:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/KubernetesNamespaceQuery"
+      responses:
+        "200":
+          description: Services and Ingresses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KubernetesServiceList"
+  /environments/{envId}/kubernetes/configs:
+    get:
+      operationId: listKubernetesConfigs
+      tags: [kubernetes]
+      summary: ConfigMaps and Secrets with their keys; values are never returned (needs `container:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/KubernetesNamespaceQuery"
+      responses:
+        "200":
+          description: ConfigMaps and Secrets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KubernetesConfigObject"
+  /environments/{envId}/kubernetes/nodes:
+    get:
+      operationId: listKubernetesNodes
+      tags: [kubernetes]
+      summary: Nodes of the cluster (needs `container:read`; the credentials need list on nodes)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Nodes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KubernetesNode"
+  /environments/{envId}/kubernetes/manifest-previews:
+    post:
+      operationId: previewKubernetesManifest
+      tags: [kubernetes]
+      summary: Server-side dry run of a manifest with the diff against the live objects (needs `stack:deploy`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KubernetesManifestRequest"
+      responses:
+        "200":
+          description: Result; ok is false with a message when the dry run failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KubernetesManifestResult"
+  /environments/{envId}/kubernetes/manifest-applies:
+    post:
+      operationId: applyKubernetesManifest
+      tags: [kubernetes]
+      summary: Server-side apply of a manifest with field manager con10er (needs `stack:deploy`); audited
+      description: With wait the call returns when Deployments, StatefulSets and DaemonSets rolled out (at most 2 minutes).
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KubernetesManifestRequest"
+      responses:
+        "200":
+          description: Result; ok is false with a message when applying failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KubernetesManifestResult"
 components:
   securitySchemes:
     sessionCookie:
@@ -5154,6 +5497,31 @@ components:
       scheme: bearer
       description: API token (`c10t_…`) of a user or service account
   parameters:
+    KubernetesNamespace:
+      name: namespace
+      in: path
+      required: true
+      schema:
+        type: string
+    KubernetesName:
+      name: name
+      in: path
+      required: true
+      schema:
+        type: string
+    KubernetesWorkloadKind:
+      name: kind
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [Deployment, StatefulSet, DaemonSet]
+    KubernetesNamespaceQuery:
+      name: namespace
+      in: query
+      description: One namespace of the scope; empty for all
+      schema:
+        type: string
     ApprovalId:
       name: approvalId
       in: path
@@ -5719,7 +6087,7 @@ components:
             Who holds the connection: local (the built-in engine of this server), socket (a further
             Unix socket on this server, e.g. Podman), agent (agent tunnel)
             or tcp (direct Docker API over TCP with TLS)
-          enum: [local, socket, agent, tcp]
+          enum: [local, socket, agent, tcp, kubernetes]
         status:
           type: string
           enum: [online, offline, pending]
@@ -5927,8 +6295,8 @@ components:
           type: string
         kind:
           type: string
-          enum: [container, host]
-          description: container (exec in a container) or host (host terminal; containerId/containerName are empty)
+          enum: [container, host, pod]
+          description: container (exec in a container), pod (exec in a Kubernetes pod; containerId is namespace/pod/container) or host (host terminal; containerId/containerName are empty)
         username:
           type: string
         environmentId:
@@ -11294,3 +11662,427 @@ components:
           type: string
           description: Content (configs up to 500 KB; secrets are never shown again)
           maxLength: 512000
+    KubernetesConnection:
+      type: object
+      description: |
+        How CON10ER reaches a cluster: API server URL, CA and service account token, or a kubeconfig
+        with one of its contexts. Kubeconfigs must carry inline credentials (no files, exec plugins or
+        auth providers). namespaces limits the scope; empty means all namespaces (needs a ClusterRole).
+      required: [auth]
+      properties:
+        auth:
+          type: string
+          enum: [token, kubeconfig]
+        server:
+          type: string
+          description: API server URL (https://host:6443)
+        ca:
+          type: string
+          description: CA certificate of the cluster (PEM); empty uses the system's trusted CAs
+        token:
+          type: string
+          description: Service account token
+        kubeconfig:
+          type: string
+        context:
+          type: string
+          description: Context of the kubeconfig (default its current context)
+        namespaces:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+        environmentId:
+          type: string
+          description: Reserved for testing the stored credentials of an environment
+    KubernetesConnectionTestResult:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+          description: Why the test failed (German)
+        server:
+          type: string
+        version:
+          type: string
+          description: Kubernetes version, e.g. v1.31.4+k3s1
+        nodes:
+          type: integer
+          description: Number of nodes; missing when nodes may not be listed
+        granted:
+          type: array
+          description: Rights that were granted in every namespace of the scope (German labels)
+          items:
+            type: string
+        namespaces:
+          type: array
+          items:
+            $ref: "#/components/schemas/KubernetesNamespaceRights"
+        caFingerprint:
+          type: string
+        caExpiresAt:
+          type: string
+          format: date-time
+        tokenExpiresAt:
+          type: string
+          format: date-time
+        warnings:
+          type: array
+          items:
+            type: string
+    KubernetesNamespaceRights:
+      type: object
+      required: [namespace, exists, read, change, logs, exec]
+      properties:
+        namespace:
+          type: string
+          description: Empty for a cluster-wide scope
+        exists:
+          type: boolean
+        read:
+          type: boolean
+        change:
+          type: boolean
+        logs:
+          type: boolean
+        exec:
+          type: boolean
+    KubeconfigContext:
+      type: object
+      required: [name, cluster, server, current]
+      properties:
+        name:
+          type: string
+        cluster:
+          type: string
+        server:
+          type: string
+        namespace:
+          type: string
+        user:
+          type: string
+        current:
+          type: boolean
+    CreateKubernetesEnvironmentRequest:
+      type: object
+      required: [name, connection]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        location:
+          type: string
+          maxLength: 100
+        labels:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+        connection:
+          $ref: "#/components/schemas/KubernetesConnection"
+    KubernetesOverview:
+      type: object
+      required: [version, namespaces, allNamespaces, workloads, pods]
+      properties:
+        version:
+          type: string
+        endpoint:
+          type: string
+        nodes:
+          type: integer
+          description: Missing when nodes may not be listed
+        namespaces:
+          type: array
+          description: Namespaces of the scope (all namespaces of the cluster when the scope is cluster-wide)
+          items:
+            type: string
+        allNamespaces:
+          type: boolean
+        workloads:
+          type: integer
+        pods:
+          type: integer
+        tokenExpiresAt:
+          type: string
+          format: date-time
+    KubernetesWorkload:
+      type: object
+      required: [kind, namespace, name, desired, ready, updated, available, images, createdAt]
+      properties:
+        kind:
+          type: string
+          enum: [Deployment, StatefulSet, DaemonSet]
+        namespace:
+          type: string
+        name:
+          type: string
+        desired:
+          type: integer
+        ready:
+          type: integer
+        updated:
+          type: integer
+        available:
+          type: integer
+        images:
+          type: array
+          items:
+            type: string
+        strategy:
+          type: string
+        selector:
+          type: string
+        paused:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    KubernetesTermination:
+      type: object
+      required: [container, reason, exitCode]
+      properties:
+        container:
+          type: string
+        reason:
+          type: string
+        message:
+          type: string
+          description: Termination message, else the last log line of the crashed container
+        exitCode:
+          type: integer
+        finishedAt:
+          type: string
+          format: date-time
+    KubernetesPod:
+      type: object
+      required: [namespace, name, status, phase, ready, total, restarts, node, containers, createdAt]
+      properties:
+        namespace:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          description: Status like kubectl get pods (Running, Pending, CrashLoopBackOff, Completed, …)
+        phase:
+          type: string
+        ready:
+          type: integer
+        total:
+          type: integer
+        restarts:
+          type: integer
+        node:
+          type: string
+        ip:
+          type: string
+        owner:
+          type: string
+          description: Kind/name of the controlling object
+        containers:
+          type: array
+          items:
+            type: string
+        lastTermination:
+          $ref: "#/components/schemas/KubernetesTermination"
+        createdAt:
+          type: string
+          format: date-time
+    KubernetesWorkloadPods:
+      type: object
+      required: [workload, pods]
+      properties:
+        workload:
+          $ref: "#/components/schemas/KubernetesWorkload"
+        pods:
+          type: array
+          items:
+            $ref: "#/components/schemas/KubernetesPod"
+    KubernetesService:
+      type: object
+      required: [namespace, name, type, clusterIP, externalIPs, ports, createdAt]
+      properties:
+        namespace:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        clusterIP:
+          type: string
+        externalIPs:
+          type: array
+          items:
+            type: string
+        ports:
+          type: array
+          items:
+            type: string
+        selector:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    KubernetesIngress:
+      type: object
+      required: [namespace, name, rules, tls, address, createdAt]
+      properties:
+        namespace:
+          type: string
+        name:
+          type: string
+        class:
+          type: string
+        rules:
+          type: array
+          items:
+            type: object
+            required: [host, path, service, port]
+            properties:
+              host:
+                type: string
+              path:
+                type: string
+              service:
+                type: string
+              port:
+                type: string
+        tls:
+          type: boolean
+        address:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+    KubernetesServiceList:
+      type: object
+      required: [services, ingresses]
+      properties:
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/KubernetesService"
+        ingresses:
+          type: array
+          items:
+            $ref: "#/components/schemas/KubernetesIngress"
+    KubernetesConfigObject:
+      type: object
+      required: [kind, namespace, name, keys, createdAt]
+      properties:
+        kind:
+          type: string
+          enum: [ConfigMap, Secret]
+        namespace:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+          description: Secret type, e.g. Opaque or kubernetes.io/tls
+        keys:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+    KubernetesNode:
+      type: object
+      required: [name, ready, unschedulable, roles, version, internalIP, osImage, runtime, architecture, cpu, memoryBytes, pods, podCapacity, conditions, createdAt]
+      properties:
+        name:
+          type: string
+        ready:
+          type: boolean
+        unschedulable:
+          type: boolean
+        roles:
+          type: array
+          items:
+            type: string
+        version:
+          type: string
+        internalIP:
+          type: string
+        osImage:
+          type: string
+        runtime:
+          type: string
+        architecture:
+          type: string
+        cpu:
+          type: string
+        memoryBytes:
+          type: integer
+          format: int64
+        pods:
+          type: integer
+          description: Pods of the scope on this node
+        podCapacity:
+          type: integer
+          format: int64
+        conditions:
+          type: array
+          description: Conditions that report a problem (e.g. MemoryPressure)
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+    KubernetesManifestRequest:
+      type: object
+      required: [manifest]
+      properties:
+        manifest:
+          type: string
+          maxLength: 1048576
+          description: One or more YAML documents (or JSON)
+        namespace:
+          type: string
+          description: Namespace for objects without metadata.namespace
+        wait:
+          type: boolean
+          description: Wait for the rollout of Deployments, StatefulSets and DaemonSets (apply only)
+    KubernetesManifestResult:
+      type: object
+      required: [ok, objects]
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+        objects:
+          type: array
+          items:
+            $ref: "#/components/schemas/KubernetesObjectChange"
+    KubernetesObjectChange:
+      type: object
+      required: [apiVersion, kind, namespace, name, action, before, after]
+      properties:
+        apiVersion:
+          type: string
+        kind:
+          type: string
+        namespace:
+          type: string
+        name:
+          type: string
+        action:
+          type: string
+          enum: [new, changed, unchanged]
+        before:
+          type: string
+          description: Live object as YAML (without status and server-managed metadata); empty for new objects
+        after:
+          type: string
+          description: Object after the dry run or apply
+        rollout:
+          type: string
+          description: "After apply with wait: ok, timeout with the last state, or an error message"

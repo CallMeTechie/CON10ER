@@ -4,6 +4,7 @@
 	import EnvSwitcher from './EnvSwitcher.svelte';
 	import NavLink from './NavLink.svelte';
 	import { currentNavRuntime, navForRuntime, secondaryNav, visibleNav } from '#lib/nav.ts';
+	import { kubeNav, selectedKubernetesEnv } from '#lib/kubernetes-nav.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { updateHint } from '#lib/sysupdate.svelte.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
@@ -17,6 +18,13 @@
 	// The upper block follows the runtime of the environment chosen in the switcher.
 	const runtime = $derived(currentNavRuntime());
 	const primary = $derived(visibleNav(navForRuntime(runtime)));
+
+	// Counters of the Kubernetes set (workloads, pods, nodes) from the cluster overview.
+	const kubeEnv = $derived(selectedKubernetesEnv());
+	usePolling(() => kubeNav.refresh(), 60_000);
+	$effect(() => {
+		if (kubeEnv?.id && kubeEnv.id !== kubeNav.envId) void kubeNav.refresh();
+	});
 </script>
 
 <div class="on-dark flex h-full flex-col bg-nav px-3.5 pt-5 pb-4 text-nav-ink">

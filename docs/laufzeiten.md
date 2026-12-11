@@ -1,7 +1,9 @@
 # Laufzeiten: Docker, Podman und Docker-TCP
 
 CON10ER verwaltet Docker- und Podman-Hosts. Neue Hosts legst du unter **Hosts → Host hinzufügen** an und wählst dort die
-Verbindungsart. Docker Swarm ist seit M21 dabei (siehe [Docker Swarm](#swarm)); Kubernetes folgt, seine Karte ist schon sichtbar, aber noch gesperrt.
+Verbindungsart. Docker Swarm ist seit M21 dabei (siehe [Docker Swarm](#swarm)); Kubernetes-Cluster (M22) bindet
+CON10ER direkt über ihren API-Server an, mit Dienstkonto-Token oder Kubeconfig und ohne Agent (siehe Handbuch
+„Kubernetes“ und [Konzept, M22](konzept.md#m22-kubernetes)).
 
 ## Verbindungsarten
 

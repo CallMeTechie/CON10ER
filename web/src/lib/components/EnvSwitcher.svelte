@@ -31,7 +31,7 @@
 		// The sidebar shows the pages of the new runtime; leave a page that is not among them.
 		const runtime = navRuntimeOf(allEnvs.find((e) => e.id === id)?.runtime);
 		if (
-			(isEnvPage(path) || path.startsWith('/swarm/')) &&
+			(isEnvPage(path) || path.startsWith('/swarm/') || path.startsWith('/kubernetes/')) &&
 			!inNavSet(navForRuntime(runtime), path)
 		) {
 			environmentSelection.version++;

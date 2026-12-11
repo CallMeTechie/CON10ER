@@ -27,6 +27,47 @@
   ]
  },
  {
+  "id": "applyKubernetesManifest",
+  "method": "POST",
+  "path": "/environments/{envId}/kubernetes/manifest-applies",
+  "summary": "Server-side apply of a manifest with field manager con10er (needs `stack:deploy`); audited",
+  "tags": [
+   "kubernetes"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "manifest": {
+     "description": "One or more YAML documents (or JSON)",
+     "maxLength": 1048576,
+     "type": "string"
+    },
+    "namespace": {
+     "description": "Namespace for objects without metadata.namespace",
+     "type": "string"
+    },
+    "wait": {
+     "description": "Wait for the rollout of Deployments, StatefulSets and DaemonSets (apply only)",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "manifest"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "applyServerUpdate",
   "method": "POST",
   "path": "/system/updates/apply",
@@ -1396,6 +1437,87 @@
    "required": [
     "type",
     "environmentId"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "createKubernetesEnvironment",
+  "method": "POST",
+  "path": "/kubernetes-environments",
+  "summary": "Add a Kubernetes cluster (needs `environment:manage`)",
+  "tags": [
+   "kubernetes"
+  ],
+  "body": {
+   "properties": {
+    "connection": {
+     "description": "How CON10ER reaches a cluster: API server URL, CA and service account token, or a kubeconfig\nwith one of its contexts. Kubeconfigs must carry inline credentials (no files, exec plugins or\nauth providers). namespaces limits the scope; empty means all namespaces (needs a ClusterRole).\n",
+     "properties": {
+      "auth": {
+       "enum": [
+        "token",
+        "kubeconfig"
+       ],
+       "type": "string"
+      },
+      "ca": {
+       "description": "CA certificate of the cluster (PEM); empty uses the system's trusted CAs",
+       "type": "string"
+      },
+      "context": {
+       "description": "Context of the kubeconfig (default its current context)",
+       "type": "string"
+      },
+      "environmentId": {
+       "description": "Reserved for testing the stored credentials of an environment",
+       "type": "string"
+      },
+      "kubeconfig": {
+       "type": "string"
+      },
+      "namespaces": {
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 100,
+       "type": "array"
+      },
+      "server": {
+       "description": "API server URL (https://host:6443)",
+       "type": "string"
+      },
+      "token": {
+       "description": "Service account token",
+       "type": "string"
+      }
+     },
+     "required": [
+      "auth"
+     ],
+     "type": "object"
+    },
+    "labels": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 20,
+     "type": "array"
+    },
+    "location": {
+     "maxLength": 100,
+     "type": "string"
+    },
+    "name": {
+     "maxLength": 64,
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "connection"
    ],
    "type": "object"
   },
@@ -3552,6 +3674,160 @@
   ]
  },
  {
+  "id": "getKubernetesObjectYaml",
+  "method": "GET",
+  "path": "/environments/{envId}/kubernetes/yaml",
+  "summary": "An object as YAML without managed fields (needs `container:read`; Secrets are not shown)",
+  "tags": [
+   "kubernetes"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "kind",
+    "in": "query",
+    "required": true,
+    "schema": {
+     "enum": [
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "Pod",
+      "Service",
+      "Ingress",
+      "ConfigMap",
+      "Node"
+     ],
+     "type": "string"
+    }
+   },
+   {
+    "name": "namespace",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "name",
+    "in": "query",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getKubernetesOverview",
+  "method": "GET",
+  "path": "/environments/{envId}/kubernetes/overview",
+  "summary": "Version, nodes, namespaces and counts of a cluster (needs `container:read`)",
+  "tags": [
+   "kubernetes"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getKubernetesPod",
+  "method": "GET",
+  "path": "/environments/{envId}/kubernetes/pods/{namespace}/{name}",
+  "summary": "One pod (needs `container:read`)",
+  "tags": [
+   "kubernetes"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "namespace",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "name",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getKubernetesWorkloadPods",
+  "method": "GET",
+  "path": "/environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/pods",
+  "summary": "A workload with its pods (needs `container:read`)",
+  "tags": [
+   "kubernetes"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "namespace",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "kind",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "enum": [
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet"
+     ],
+     "type": "string"
+    }
+   },
+   {
+    "name": "name",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "getMe",
   "method": "GET",
   "path": "/auth/me",
@@ -4731,6 +5007,210 @@
   ]
  },
  {
+  "id": "listKubeconfigContexts",
+  "method": "POST",
+  "path": "/kubernetes-kubeconfig-contexts",
+  "summary": "Contexts of an uploaded kubeconfig (needs `environment:manage`); nothing is stored",
+  "tags": [
+   "kubernetes"
+  ],
+  "body": {
+   "properties": {
+    "kubeconfig": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "kubeconfig"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "listKubernetesConfigs",
+  "method": "GET",
+  "path": "/environments/{envId}/kubernetes/configs",
+  "summary": "ConfigMaps and Secrets with their keys; values are never returned (needs `container:read`)",
+  "tags": [
+   "kubernetes"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "namespace",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "One namespace of the scope; empty for all"
+   }
+  ]
+ },
+ {
+  "id": "listKubernetesNamespaces",
+  "method": "POST",
+  "path": "/kubernetes-namespace-lists",
+  "summary": "Namespaces of a cluster for the scope choice (needs `environment:manage`)",
+  "tags": [
+   "kubernetes"
+  ],
+  "body": {
+   "description": "How CON10ER reaches a cluster: API server URL, CA and service account token, or a kubeconfig\nwith one of its contexts. Kubeconfigs must carry inline credentials (no files, exec plugins or\nauth providers). namespaces limits the scope; empty means all namespaces (needs a ClusterRole).\n",
+   "properties": {
+    "auth": {
+     "enum": [
+      "token",
+      "kubeconfig"
+     ],
+     "type": "string"
+    },
+    "ca": {
+     "description": "CA certificate of the cluster (PEM); empty uses the system's trusted CAs",
+     "type": "string"
+    },
+    "context": {
+     "description": "Context of the kubeconfig (default its current context)",
+     "type": "string"
+    },
+    "environmentId": {
+     "description": "Reserved for testing the stored credentials of an environment",
+     "type": "string"
+    },
+    "kubeconfig": {
+     "type": "string"
+    },
+    "namespaces": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 100,
+     "type": "array"
+    },
+    "server": {
+     "description": "API server URL (https://host:6443)",
+     "type": "string"
+    },
+    "token": {
+     "description": "Service account token",
+     "type": "string"
+    }
+   },
+   "required": [
+    "auth"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "listKubernetesNodes",
+  "method": "GET",
+  "path": "/environments/{envId}/kubernetes/nodes",
+  "summary": "Nodes of the cluster (needs `container:read`; the credentials need list on nodes)",
+  "tags": [
+   "kubernetes"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "listKubernetesPods",
+  "method": "GET",
+  "path": "/environments/{envId}/kubernetes/pods",
+  "summary": "Pods (needs `container:read`)",
+  "tags": [
+   "kubernetes"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "namespace",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "One namespace of the scope; empty for all"
+   }
+  ]
+ },
+ {
+  "id": "listKubernetesServices",
+  "method": "GET",
+  "path": "/environments/{envId}/kubernetes/services",
+  "summary": "Services and Ingresses (needs `container:read`)",
+  "tags": [
+   "kubernetes"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "namespace",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "One namespace of the scope; empty for all"
+   }
+  ]
+ },
+ {
+  "id": "listKubernetesWorkloads",
+  "method": "GET",
+  "path": "/environments/{envId}/kubernetes/workloads",
+  "summary": "Deployments, StatefulSets and DaemonSets (needs `container:read`)",
+  "tags": [
+   "kubernetes"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "namespace",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "One namespace of the scope; empty for all"
+   }
+  ]
+ },
+ {
   "id": "listLatestScans",
   "method": "GET",
   "path": "/environments/{envId}/scans/latest",
@@ -5492,6 +5972,47 @@
     "description": "Language of descriptions (`de` or `en`); default from `Accept-Language`"
    }
   ]
+ },
+ {
+  "id": "previewKubernetesManifest",
+  "method": "POST",
+  "path": "/environments/{envId}/kubernetes/manifest-previews",
+  "summary": "Server-side dry run of a manifest with the diff against the live objects (needs `stack:deploy`)",
+  "tags": [
+   "kubernetes"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "manifest": {
+     "description": "One or more YAML documents (or JSON)",
+     "maxLength": 1048576,
+     "type": "string"
+    },
+    "namespace": {
+     "description": "Namespace for objects without metadata.namespace",
+     "type": "string"
+    },
+    "wait": {
+     "description": "Wait for the rollout of Deployments, StatefulSets and DaemonSets (apply only)",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "manifest"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "pruneBackupRepository",
@@ -6437,6 +6958,54 @@
   "bodyRequired": true
  },
  {
+  "id": "restartKubernetesWorkload",
+  "method": "POST",
+  "path": "/environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/restart",
+  "summary": "Rolling restart like kubectl rollout restart (needs `container:restart`); audited",
+  "tags": [
+   "kubernetes"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "namespace",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "kind",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "enum": [
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet"
+     ],
+     "type": "string"
+    }
+   },
+   {
+    "name": "name",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "restoreBackupSnapshot",
   "method": "POST",
   "path": "/backup-repositories/{repositoryId}/snapshots/{snapshotId}/restore",
@@ -6705,6 +7274,68 @@
    "required": [
     "compose",
     "version"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "scaleKubernetesWorkload",
+  "method": "POST",
+  "path": "/environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/scale",
+  "summary": "Set the replicas of a Deployment or StatefulSet (needs `stack:deploy`); audited",
+  "tags": [
+   "kubernetes"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "namespace",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "kind",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "enum": [
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet"
+     ],
+     "type": "string"
+    }
+   },
+   {
+    "name": "name",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "replicas": {
+     "maximum": 1000,
+     "minimum": 0,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "replicas"
    ],
    "type": "object"
   },
@@ -7455,6 +8086,62 @@
    },
    "type": "object"
   }
+ },
+ {
+  "id": "testKubernetesConnection",
+  "method": "POST",
+  "path": "/kubernetes-connection-tests",
+  "summary": "Test a Kubernetes connection before adding a cluster (needs `environment:manage`)",
+  "tags": [
+   "kubernetes"
+  ],
+  "body": {
+   "description": "How CON10ER reaches a cluster: API server URL, CA and service account token, or a kubeconfig\nwith one of its contexts. Kubeconfigs must carry inline credentials (no files, exec plugins or\nauth providers). namespaces limits the scope; empty means all namespaces (needs a ClusterRole).\n",
+   "properties": {
+    "auth": {
+     "enum": [
+      "token",
+      "kubeconfig"
+     ],
+     "type": "string"
+    },
+    "ca": {
+     "description": "CA certificate of the cluster (PEM); empty uses the system's trusted CAs",
+     "type": "string"
+    },
+    "context": {
+     "description": "Context of the kubeconfig (default its current context)",
+     "type": "string"
+    },
+    "environmentId": {
+     "description": "Reserved for testing the stored credentials of an environment",
+     "type": "string"
+    },
+    "kubeconfig": {
+     "type": "string"
+    },
+    "namespaces": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 100,
+     "type": "array"
+    },
+    "server": {
+     "description": "API server URL (https://host:6443)",
+     "type": "string"
+    },
+    "token": {
+     "description": "Service account token",
+     "type": "string"
+    }
+   },
+   "required": [
+    "auth"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "testNotificationChannel",

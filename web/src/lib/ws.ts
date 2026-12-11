@@ -9,7 +9,7 @@ export function apiSocketUrl(
 		if (v !== undefined && v !== '') params.set(k, String(v));
 	}
 	const qs = params.toString();
-	return `${proto}//${window.location.host}/api/v1${path}${qs ? `?${qs}` : ''}`;
+	return `${proto}//${window.location.host}/api/v1${path}${qs ? `${path.includes('?') ? '&' : '?'}${qs}` : ''}`;
 }
 
 /** Path segment for a container below an environment. */

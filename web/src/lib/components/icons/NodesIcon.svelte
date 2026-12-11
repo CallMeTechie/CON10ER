@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Three nodes joined in a triangle (CON10ER navigation icon for swarm nodes).
+	// Three nodes joined in a triangle (CON10ER navigation icon for Swarm and Kubernetes nodes).
 	let { class: cls = '', strokeWidth = 2 }: { class?: string; strokeWidth?: number } = $props();
 </script>
 

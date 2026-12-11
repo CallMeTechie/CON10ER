@@ -262,6 +262,28 @@ also genau die der API.
 | `listJobs` | `GET /jobs` | `list_jobs` | lesen (automatisch) | – | Jobs auflisten |
 | `createJob` | `POST /jobs` | `job_create` | Freigabe | mittel | Job starten |
 
+### kubernetes
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `listKubernetesConfigs` | `GET /environments/{envId}/kubernetes/configs` | – | ausgeschlossen | – | ConfigMaps und Secrets verwaltet ein Mensch; Manifeste wendet k8s_apply_manifest an |
+| `applyKubernetesManifest` | `POST /environments/{envId}/kubernetes/manifest-applies` | `k8s_apply_manifest` | Freigabe | mittel | Kubernetes-Manifest anwenden |
+| `previewKubernetesManifest` | `POST /environments/{envId}/kubernetes/manifest-previews` | `k8s_apply_manifest` | Freigabe | mittel | Kubernetes-Manifest anwenden |
+| `listKubernetesNodes` | `GET /environments/{envId}/kubernetes/nodes` | `k8s_list_nodes` | lesen (automatisch) | – | Kubernetes-Nodes |
+| `getKubernetesOverview` | `GET /environments/{envId}/kubernetes/overview` | – | ausgeschlossen | – | Zähler für Seitenleiste und Kopf der Seiten; k8s_list_workloads, k8s_list_pods und k8s_list_nodes liefern die Daten |
+| `getKubernetesPod` | `GET /environments/{envId}/kubernetes/pods/{namespace}/{name}` | – | ausgeschlossen | – | Einzelner Pod: k8s_list_pods und k8s_get_workload liefern dieselben Angaben |
+| `listKubernetesPods` | `GET /environments/{envId}/kubernetes/pods` | `k8s_list_pods` | lesen (automatisch) | – | Kubernetes-Pods auflisten |
+| `listKubernetesServices` | `GET /environments/{envId}/kubernetes/services` | `k8s_list_services` | lesen (automatisch) | – | Kubernetes-Services und Ingresses |
+| `getKubernetesWorkloadPods` | `GET /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/pods` | `k8s_get_workload` | lesen (automatisch) | – | Kubernetes-Workload mit Pods |
+| `restartKubernetesWorkload` | `POST /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/restart` | `k8s_restart_workload` | Freigabe | mittel | Workload neu starten |
+| `scaleKubernetesWorkload` | `POST /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/scale` | `k8s_scale_workload` | Freigabe | mittel | Workload skalieren |
+| `listKubernetesWorkloads` | `GET /environments/{envId}/kubernetes/workloads` | `k8s_list_workloads` | lesen (automatisch) | – | Kubernetes-Workloads auflisten |
+| `getKubernetesObjectYaml` | `GET /environments/{envId}/kubernetes/yaml` | – | ausgeschlossen | – | Rohdaten eines Objekts für den YAML-Dialog; die k8s_*-Werkzeuge liefern die Angaben aufbereitet |
+| `testKubernetesConnection` | `POST /kubernetes-connection-tests` | – | ausgeschlossen | – | Test mit eingegebenen Zugangsdaten (Token, Kubeconfig) gehört ins Formular |
+| `createKubernetesEnvironment` | `POST /kubernetes-environments` | – | ausgeschlossen | – | Zugangsdaten (Token, Kubeconfig) sind Secrets: einen Cluster fügt ein Mensch hinzu |
+| `listKubeconfigContexts` | `POST /kubernetes-kubeconfig-contexts` | – | ausgeschlossen | – | Gehört zur Seite Host hinzufügen (die Kubeconfig enthält Secrets) |
+| `listKubernetesNamespaces` | `POST /kubernetes-namespace-lists` | – | ausgeschlossen | – | Gehört zur Seite Host hinzufügen (mit eingegebenen Zugangsdaten) |
+
 ### notifications
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
@@ -367,6 +389,32 @@ also genau die der API.
 | `deleteStack` | `DELETE /stacks/{stackId}` | `stack_delete` | Freigabe (kritisch) | hoch | Stack löschen |
 | `getStack` | `GET /stacks/{stackId}` | `get_stack` | lesen (automatisch) | – | Stack mit Compose-Datei |
 
+### swarm
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `removeSwarmConfig` | `DELETE /environments/{envId}/swarm/configs/{objectId}` | – | ausgeschlossen | – | Configs verwaltet ein Mensch auf der Seite Configs & Secrets |
+| `listSwarmConfigs` | `GET /environments/{envId}/swarm/configs` | – | ausgeschlossen | – | Configs verwaltet ein Mensch auf der Seite Configs & Secrets |
+| `createSwarmConfig` | `POST /environments/{envId}/swarm/configs` | – | ausgeschlossen | – | Inhalte von Configs können Secrets enthalten: nur Menschen |
+| `listSwarmNetworks` | `GET /environments/{envId}/swarm/networks` | – | ausgeschlossen | – | Overlay-Netze verwaltet ein Mensch auf der Seite Netzwerke; Stacks bringen ihre Netze in der Compose-Datei mit |
+| `createSwarmNetwork` | `POST /environments/{envId}/swarm/networks` | – | ausgeschlossen | – | Overlay-Netze verwaltet ein Mensch auf der Seite Netzwerke; Stacks bringen ihre Netze in der Compose-Datei mit |
+| `updateSwarmNode` | `PATCH /environments/{envId}/swarm/nodes/{nodeId}` | `swarm_node_availability` | Freigabe | mittel | Verfügbarkeit eines Swarm-Nodes ändern |
+| `listSwarmNodes` | `GET /environments/{envId}/swarm/nodes` | `swarm_list_nodes` | lesen (automatisch) | – | Swarm-Nodes auflisten |
+| `removeSwarmSecret` | `DELETE /environments/{envId}/swarm/secrets/{objectId}` | – | ausgeschlossen | – | Secrets verwaltet ein Mensch auf der Seite Configs & Secrets |
+| `listSwarmSecrets` | `GET /environments/{envId}/swarm/secrets` | – | ausgeschlossen | – | Secrets verwaltet ein Mensch auf der Seite Configs & Secrets |
+| `createSwarmSecret` | `POST /environments/{envId}/swarm/secrets` | – | ausgeschlossen | – | Secret-Werte erreichen nie ein Modell |
+| `swarmServiceAction` | `POST /environments/{envId}/swarm/services/{serviceId}/actions` | `swarm_service_restart`, `swarm_service_rollback`, `swarm_service_scale`, `swarm_service_update_image` | Freigabe | mittel | Tasks eines Swarm-Services neu starten; Swarm-Service zurückrollen; Swarm-Service skalieren; Image eines Swarm-Services aktualisieren |
+| `getSwarmServiceLogs` | `GET /environments/{envId}/swarm/services/{serviceId}/logs` | `swarm_service_logs` | lesen (automatisch) | – | Logs eines Swarm-Services |
+| `removeSwarmService` | `DELETE /environments/{envId}/swarm/services/{serviceId}` | `swarm_service_remove` | Freigabe (kritisch) | hoch | Swarm-Service entfernen |
+| `getSwarmService` | `GET /environments/{envId}/swarm/services/{serviceId}` | `swarm_get_service` | lesen (automatisch) | – | Swarm-Service mit Tasks |
+| `listSwarmServices` | `GET /environments/{envId}/swarm/services` | `swarm_list_services` | lesen (automatisch) | – | Swarm-Services auflisten |
+| `createSwarmService` | `POST /environments/{envId}/swarm/services` | – | ausgeschlossen | – | Services legt der Assistent über swarm_stack_deploy an (Compose-Datei, im Plan als Diff prüfbar) |
+| `removeSwarmStack` | `DELETE /environments/{envId}/swarm/stacks/{stackName}` | `swarm_stack_remove` | Freigabe (kritisch) | hoch | Swarm-Stack entfernen |
+| `getSwarmStack` | `GET /environments/{envId}/swarm/stacks/{stackName}` | `swarm_get_stack` | lesen (automatisch) | – | Swarm-Stack mit Compose-Datei |
+| `deploySwarmStack` | `PUT /environments/{envId}/swarm/stacks/{stackName}` | `swarm_stack_deploy` | Freigabe | mittel | Swarm-Stack deployen |
+| `listSwarmStacks` | `GET /environments/{envId}/swarm/stacks` | `swarm_list_stacks` | lesen (automatisch) | – | Swarm-Stacks auflisten |
+| `getSwarmInfo` | `GET /environments/{envId}/swarm` | – | ausgeschlossen | – | Kopfdaten des Swarms: list_environments liefert sie im Feld swarm |
+
 ### system
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
@@ -409,9 +457,10 @@ also genau die der API.
 
 - `assistant_backup` – Backup vor Änderungen
 - `human_step` – Schritt für einen Menschen
+- `k8s_get_pod_logs` – Pod-Logs
 - `stack_redeploy` – Stack neu ausrollen
 - `stack_verify` – Healthchecks prüfen
 
 ## Summe
 
-263 Operationen: 170 mit Werkzeug, 93 ausgeschlossen. 179 Werkzeuge.
+301 Operationen: 190 mit Werkzeug, 111 ausgeschlossen. 202 Werkzeuge.

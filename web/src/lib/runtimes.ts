@@ -19,7 +19,7 @@ export const AVAILABLE_RUNTIMES: Record<RuntimeId, boolean> = {
 	docker: true,
 	podman: true,
 	swarm: true,
-	kubernetes: false
+	kubernetes: true
 };
 
 /** Badge colours from the mockups (background and text). */

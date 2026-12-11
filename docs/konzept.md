@@ -918,8 +918,23 @@ Einrichtung und Unterschiede für Betreiber: [Laufzeiten](laufzeiten.md).
   `swarm.network.create`, `swarm.config.*`, `swarm.secret.*`.
 - **Oberfläche:** Die Seitenleiste folgt der Umgebung im Umschalter (`navForRuntime` in `web/src/lib/nav.ts`):
   Docker-Satz (Docker, Podman, TCP, „Alle Umgebungen“), Swarm-Satz (Dashboard, Services, Stacks, Nodes, Hosts,
-  Netzwerke, Configs & Secrets) und ein leerer Kubernetes-Satz (`kubernetesNav`), der bis M22 auf Docker zurückfällt.
+  Netzwerke, Configs & Secrets) und Kubernetes-Satz (`kubernetesNav`, siehe M22). Ein leerer Satz fiele auf Docker zurück.
   Einträge mit `dockerOnly` (Backups, Schwachstellen) erscheinen außerhalb von Docker gedimmt mit „nur Docker“.
+
+#### M22: Kubernetes
+
+- **Laufzeit:** Kubernetes-Umgebungen haben `kind = kubernetes`, `connection = token|kubeconfig`. Zugangsdaten und
+  Reichweite liegen versiegelt (AAD `environment-kube/<id>`) in `environments.tls`, `docker_host` hält die
+  API-Server-URL. Angelegt werden sie über `POST /kubernetes-environments` (Test vorher mit
+  `POST /kubernetes-connection-tests`).
+- **Client:** Paket `internal/kube` nutzt nur den dynamischen Client von client-go und einfache Anfragen (Version,
+  Discovery je Gruppe, Logs, exec über WebSocket mit SPDY-Rückfall) und wandelt in die Typen aus `k8s.io/api` um.
+- **Rechte:** wie Container (`container:*`), Skalieren und Manifeste `stack:deploy`.
+- **Oberfläche:** Kubernetes-Satz der Seitenleiste (`kubernetesNav` in `web/src/lib/nav.ts`): Dashboard, Workloads,
+  Pods, Services & Ingress, ConfigMaps & Secrets, Nodes, Hosts; Startseite beim Wechsel ist `/kubernetes/workloads`
+  (`RUNTIME_HOME`). Die Zähler kommen aus der Cluster-Übersicht (`kubeNav` in `kubernetes-nav.svelte.ts`).
+- **Assistent:** Werkzeuge `k8s_*` (lesen automatisch; Neustart, Skalieren und Manifeste nur mit Freigabe, Manifeste
+  mit Dry-Run und Diff im Plan).
 
 ---
 

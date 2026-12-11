@@ -31,12 +31,16 @@ import {
 	ShieldCheck,
 	Users
 } from '@lucide/svelte';
+import ConfigIcon from '#lib/components/icons/ConfigIcon.svelte';
 import ContainerIcon from '#lib/components/icons/ContainerIcon.svelte';
 import NetworkIcon from '#lib/components/icons/NetworkIcon.svelte';
 import NodesIcon from '#lib/components/icons/NodesIcon.svelte';
+import PodIcon from '#lib/components/icons/PodIcon.svelte';
+import WorkloadsIcon from '#lib/components/icons/WorkloadsIcon.svelte';
 import type { Component } from 'svelte';
 import { m } from '#lib/i18n.ts';
 import { canAnywhere } from '#lib/git.ts';
+import { kubeNav } from '#lib/kubernetes-nav.svelte.ts';
 import { session, type Permission } from '#lib/session.svelte.ts';
 import { environmentSelection, shellData } from '#lib/shell.svelte.ts';
 import { updateHint } from '#lib/sysupdate.svelte.ts';
@@ -147,9 +151,45 @@ export const swarmNav: NavItem[] = [
 
 /**
  * A Kubernetes cluster (M22): Dashboard, Workloads, Pods, Services & Ingress, ConfigMaps &
- * Secrets, Nodes, Hosts. Empty until its pages exist; until then the Docker set is shown.
+ * Secrets, Nodes, Hosts. The counters come from the cluster overview (`kubeNav`).
  */
-export const kubernetesNav: NavItem[] = [];
+export const kubernetesNav: NavItem[] = [
+	dashboard,
+	{
+		label: m.k8s_nav_workloads,
+		href: '/kubernetes/workloads',
+		icon: WorkloadsIcon,
+		envPermission: 'container:read',
+		count: () => kubeNav.count((o) => o.workloads)
+	},
+	{
+		label: m.k8s_nav_pods,
+		href: '/kubernetes/pods',
+		icon: PodIcon,
+		envPermission: 'container:read',
+		count: () => kubeNav.count((o) => o.pods)
+	},
+	{
+		label: m.k8s_nav_services,
+		href: '/kubernetes/services',
+		icon: NetworkIcon,
+		envPermission: 'container:read'
+	},
+	{
+		label: m.k8s_nav_config,
+		href: '/kubernetes/config',
+		icon: ConfigIcon,
+		envPermission: 'container:read'
+	},
+	{
+		label: m.k8s_nav_nodes,
+		href: '/kubernetes/nodes',
+		icon: NodesIcon,
+		envPermission: 'container:read',
+		count: () => kubeNav.count((o) => o.nodes)
+	},
+	hosts
+];
 
 const RUNTIME_NAV: Record<NavRuntime, NavItem[]> = {
 	docker: primaryNav,
@@ -161,7 +201,7 @@ const RUNTIME_NAV: Record<NavRuntime, NavItem[]> = {
 export const RUNTIME_HOME: Record<NavRuntime, string> = {
 	docker: '/containers',
 	swarm: '/swarm/services',
-	kubernetes: '/'
+	kubernetes: '/kubernetes/workloads'
 };
 
 /** Runtime family of an environment's runtime ("docker" for Docker, Podman and unknown). */

@@ -222,11 +222,11 @@ func envRead(field string) func(ctx context.Context, a *envArgs) error {
 // assistantTools returns the catalog.
 func assistantTools() []toolDef {
 	envSchema := objSchema(map[string]any{"environmentId": strProp("ID der Umgebung (aus list_environments)")}, "environmentId")
-	out := append(handbookTools(), []toolDef{
+	out := append(append(handbookTools(), kubernetesTools()...), []toolDef{
 		readOnly(toolDef{name: "list_environments", title: "Umgebungen auflisten", perm: auth.PermEnvironmentRead,
-			description: "Listet die Umgebungen (Docker- und Podman-Hosts, Swarms) mit Status, Laufzeit (runtime), Verbindung (connection: socket, agent, tcp-tls) und verfügbaren Funktionen (features), die du sehen darfst. " +
-				"Alle Container- und Stack-Werkzeuge arbeiten auf jeder Laufzeit gleich; host_stats und Host-Terminal gibt es nur, wenn features sie nennt. " +
-				"Swarm-Umgebungen (runtime swarm) verwaltest du mit den swarm_*-Werkzeugen.", schema: objSchema(map[string]any{})},
+			description: "Listet die Umgebungen (Docker- und Podman-Hosts, Swarms, Kubernetes-Cluster) mit Status, Laufzeit (runtime), Verbindung (connection: socket, agent, tcp-tls, token, kubeconfig) und verfügbaren Funktionen (features), die du sehen darfst. " +
+				"Alle Container- und Stack-Werkzeuge arbeiten auf jeder Docker-Laufzeit gleich; host_stats und Host-Terminal gibt es nur, wenn features sie nennt. " +
+				"Swarm-Umgebungen (runtime swarm) verwaltest du mit den swarm_*-Werkzeugen, Kubernetes-Cluster (runtime kubernetes) mit den k8s_*-Werkzeugen.", schema: objSchema(map[string]any{})},
 			noCheck[struct{}],
 			func(ctx context.Context, h *handlers, _ *struct{}) (any, error) {
 				return h.ListEnvironments(ctx, api.ListEnvironmentsRequestObject{})

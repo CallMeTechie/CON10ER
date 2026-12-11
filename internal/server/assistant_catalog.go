@@ -610,6 +610,26 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	// Display only.
 	"getStackLayout": "Nur Darstellung (Positionen der grafischen Ansicht)",
 	"putStackLayout": "Nur Darstellung (Positionen der grafischen Ansicht)",
+	// Docker Swarm (M21).
+	"getSwarmInfo":       "Kopfdaten des Swarms: list_environments liefert sie im Feld swarm",
+	"createSwarmService": "Services legt der Assistent über swarm_stack_deploy an (Compose-Datei, im Plan als Diff prüfbar)",
+	"listSwarmNetworks":  "Overlay-Netze verwaltet ein Mensch auf der Seite Netzwerke; Stacks bringen ihre Netze in der Compose-Datei mit",
+	"createSwarmNetwork": "Overlay-Netze verwaltet ein Mensch auf der Seite Netzwerke; Stacks bringen ihre Netze in der Compose-Datei mit",
+	"listSwarmConfigs":   "Configs verwaltet ein Mensch auf der Seite Configs & Secrets",
+	"createSwarmConfig":  "Inhalte von Configs können Secrets enthalten: nur Menschen",
+	"removeSwarmConfig":  "Configs verwaltet ein Mensch auf der Seite Configs & Secrets",
+	"listSwarmSecrets":   "Secrets verwaltet ein Mensch auf der Seite Configs & Secrets",
+	"createSwarmSecret":  "Secret-Werte erreichen nie ein Modell",
+	"removeSwarmSecret":  "Secrets verwaltet ein Mensch auf der Seite Configs & Secrets",
+	// Kubernetes (M22).
+	"testKubernetesConnection":    "Test mit eingegebenen Zugangsdaten (Token, Kubeconfig) gehört ins Formular",
+	"listKubernetesNamespaces":    "Gehört zur Seite Host hinzufügen (mit eingegebenen Zugangsdaten)",
+	"listKubeconfigContexts":      "Gehört zur Seite Host hinzufügen (die Kubeconfig enthält Secrets)",
+	"createKubernetesEnvironment": "Zugangsdaten (Token, Kubeconfig) sind Secrets: einen Cluster fügt ein Mensch hinzu",
+	"getKubernetesOverview":       "Zähler für Seitenleiste und Kopf der Seiten; k8s_list_workloads, k8s_list_pods und k8s_list_nodes liefern die Daten",
+	"getKubernetesPod":            "Einzelner Pod: k8s_list_pods und k8s_get_workload liefern dieselben Angaben",
+	"getKubernetesObjectYaml":     "Rohdaten eines Objekts für den YAML-Dialog; die k8s_*-Werkzeuge liefern die Angaben aufbereitet",
+	"listKubernetesConfigs":       "ConfigMaps und Secrets verwaltet ein Mensch; Manifeste wendet k8s_apply_manifest an",
 }
 
 // handWrittenOps names the operations of the tools written by hand.
@@ -639,4 +659,28 @@ var handWrittenOps = map[string][]string{
 	"propose_plan":         {"createApproval"},
 	toolHandbookSearch:     {"searchHandbook"},
 	toolHandbookRead:       {"getHandbookArticle"},
+	// Docker Swarm (M21), see swarm_tools.go.
+	"swarm_list_nodes":           {"listSwarmNodes"},
+	"swarm_list_services":        {"listSwarmServices"},
+	"swarm_get_service":          {"getSwarmService"},
+	"swarm_service_logs":         {"getSwarmServiceLogs"},
+	"swarm_list_stacks":          {"listSwarmStacks"},
+	"swarm_get_stack":            {"getSwarmStack"},
+	"swarm_service_scale":        {"swarmServiceAction"},
+	"swarm_service_update_image": {"swarmServiceAction"},
+	"swarm_service_rollback":     {"swarmServiceAction"},
+	"swarm_service_restart":      {"swarmServiceAction"},
+	"swarm_service_remove":       {"removeSwarmService"},
+	"swarm_node_availability":    {"updateSwarmNode"},
+	"swarm_stack_deploy":         {"deploySwarmStack"},
+	"swarm_stack_remove":         {"removeSwarmStack"},
+	// Kubernetes (M22), see assistant_kubernetes.go.
+	"k8s_list_workloads":   {"listKubernetesWorkloads"},
+	"k8s_get_workload":     {"getKubernetesWorkloadPods"},
+	"k8s_list_pods":        {"listKubernetesPods"},
+	"k8s_list_services":    {"listKubernetesServices"},
+	"k8s_list_nodes":       {"listKubernetesNodes"},
+	"k8s_restart_workload": {"restartKubernetesWorkload"},
+	"k8s_scale_workload":   {"scaleKubernetesWorkload"},
+	"k8s_apply_manifest":   {"previewKubernetesManifest", "applyKubernetesManifest"},
 }

@@ -80,6 +80,14 @@
 				return m.dash_act_approval_execute({ name });
 			case 'environment.create':
 				return m.dash_act_env_create({ name });
+			case 'kubernetes.pod.exec':
+				return m.k8s_act_exec({ name });
+			case 'kubernetes.workload.restart':
+				return m.k8s_act_restart({ name });
+			case 'kubernetes.workload.scale':
+				return m.k8s_act_scale({ name });
+			case 'kubernetes.manifest.apply':
+				return m.k8s_act_apply({ name });
 			case 'environment.delete':
 				return m.dash_act_env_delete({ name });
 			case 'backup.restore':

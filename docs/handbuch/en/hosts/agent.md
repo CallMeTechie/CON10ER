@@ -3,7 +3,7 @@ title: More hosts with the agent
 summary: Connect more servers through the CON10ER agent, with Docker or Podman. It opens an outbound, encrypted connection – you don't have to open any port on the host.
 order: 20
 runtimes: [docker, podman]
-related: [hosts/docker, hosts/podman, hosts/docker-tcp, hosts/labels, betrieb/update, zugriff/host-terminal]
+related: [hosts/docker, hosts/podman, hosts/docker-tcp, hosts/swarm, hosts/kubernetes, hosts/labels, betrieb/update, zugriff/host-terminal]
 open_in: /hosts/new
 open_in_label: Add host
 keywords: [agent, add host, remote, enroll, enrollment, token, fingerprint, mtls, con10er-agent, connection type, connect later]
@@ -12,6 +12,8 @@ questions: How do I connect my second server? | Why does my agent not connect?
 ---
 
 With the **agent** you manage any number of further servers with Docker or Podman. The agent is a small container on the server. It signs in to CON10ER and only passes on allowed Docker commands.
+
+For a Docker Swarm the agent runs on a manager node, see [Swarm](hb:hosts/swarm). Kubernetes clusters need no agent: CON10ER talks directly to the API server, see [Kubernetes](hb:hosts/kubernetes).
 
 You don't need to connect the server CON10ER itself runs on: it is already there as the environment `local`, see [This server](hb:hosts/docker).
 

@@ -10,7 +10,7 @@
 	}: {
 		item: NavItem;
 		onnavigate?: () => void;
-		/** Not available for the chosen runtime: half transparent with "nur Docker". */
+		/** Not available for the chosen runtime (Swarm, Kubernetes): half transparent with "nur Docker". */
 		dimmed?: boolean;
 	} = $props();
 

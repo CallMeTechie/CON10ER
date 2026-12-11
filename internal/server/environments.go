@@ -116,6 +116,10 @@ func (h *handlers) describeEnvironment(ctx context.Context, e store.Environment)
 		out.HostShellEnabled = ptr(e.HostShellEnabled)
 	}
 	h.describeHostLabels(ctx, e.ID, &out)
+	if e.Kind == environmentKubernetes {
+		h.describeKubernetes(ctx, e, &out)
+		return out
+	}
 	if e.Hostname != "" {
 		out.Hostname = ptr(e.Hostname)
 	}
@@ -358,6 +362,7 @@ func (h *handlers) DeleteEnvironment(ctx context.Context, req api.DeleteEnvironm
 		h.opts.Hub.Disconnect(e.ID)
 	}
 	h.opts.Docker.Remove(e.ID)
+	h.kubeForget(e.ID)
 	h.audit(ctx, auditEntry{Action: "environment.delete", ResourceType: "environment", ResourceID: e.ID, ResourceName: e.Name, EnvironmentID: e.ID, Outcome: "success"})
 	return api.DeleteEnvironment204Response{}, nil
 }
