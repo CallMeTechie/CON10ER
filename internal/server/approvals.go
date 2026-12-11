@@ -176,7 +176,7 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 		}
 		norm, _ := json.Marshal(prep.args)
 		return planStep{Tool: toolHumanStep, Arguments: norm, Summary: prep.summary, Category: catChange,
-			Permissions: append([]string{""}, prep.perms...), EnvironmentID: prep.envID, Status: stepPending, Auto: autoHuman, Bound: bound}, nil
+			Permissions: slices.Clone(prep.perms), EnvironmentID: prep.envID, Status: stepPending, Auto: autoHuman, Bound: bound}, nil
 	}
 	for i, s := range in.steps {
 		t, ok := h.toolByName(s.tool)
@@ -254,6 +254,7 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 		}
 	}
 	renumber(steps)
+	resolveRefMarks(steps)
 	level, envs := planLevel(steps)
 	required := 1
 	if cfg.Levels[level] == modeFourEyes {
@@ -411,6 +412,7 @@ func (h *handlers) toAPIApproval(ctx context.Context, p *principal, r store.Appr
 				st.BoundTo = ptr(b)
 			}
 		}
+		st.Permissions = slices.DeleteFunc(slices.Clone(st.Permissions), func(p string) bool { return p == "" })
 		if st.Permissions == nil {
 			st.Permissions = []string{}
 		}

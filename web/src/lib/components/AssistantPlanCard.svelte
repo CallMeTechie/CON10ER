@@ -157,7 +157,14 @@
 			a.requiredApprovals > 1 || time?.needsSecond
 				? ' ' + m.asst_plan_needs_two({ count: a.approvalCount, required: 2 })
 				: '';
-		return run + rest + second;
+		const du = a.steps.slice(0, count).flatMap((s, i) => (s.human ? [numberOf(s, i)] : []));
+		const duText = du.length
+			? ' ' +
+				(du.length === 1
+					? m.tool_plan_du_one({ n: du[0] ?? 0 })
+					: m.tool_plan_du_many({ list: du.slice(0, -1).join(', '), last: du.at(-1) ?? 0 }))
+			: '';
+		return run + rest + duText + second;
 	});
 
 	function decide(approve: boolean, upto?: number) {

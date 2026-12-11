@@ -210,7 +210,7 @@ func apiTool(s apiToolSpec) toolDef {
 		if err != nil {
 			return toolPrep{}, err
 		}
-		linked, err := linkResults(ctx, map[string]any(args))
+		linked, err := linkResults(ctx, args)
 		if err != nil {
 			return toolPrep{}, err
 		}
@@ -247,7 +247,7 @@ func apiTool(s apiToolSpec) toolDef {
 		if err != nil {
 			return nil, err
 		}
-		resolved, err := h.resolveResults(ctx, map[string]any(args))
+		resolved, err := h.resolveResults(ctx, args)
 		if err != nil {
 			return nil, err
 		}
@@ -304,7 +304,7 @@ func (s apiToolSpec) decode(schema map[string]any, raw json.RawMessage, stored b
 	}
 	props, _ := schema["properties"].(map[string]any)
 	for k := range args {
-		if _, ok := props[k]; !ok && !(stored && s.fixed[k] != nil) {
+		if _, ok := props[k]; !ok && (!stored || s.fixed[k] == nil) {
 			return nil, badRequest("Unbekanntes Argument: " + k)
 		}
 	}
@@ -374,7 +374,7 @@ func (h *handlers) renderSummary(ctx context.Context, tpl string, args map[strin
 			return "?"
 		}
 		if strings.HasPrefix(id, stepRefStored) {
-			return "(aus einem früheren Schritt)"
+			return refMarkOpen + id + refMarkClose // named in resolveRefMarks
 		}
 		if n, err := get(id); err == nil && n != "" {
 			return n
@@ -668,6 +668,37 @@ func (h *handlers) callOperation(ctx context.Context, o apiOp, args map[string]a
 }
 
 // ---- results of earlier steps ----
+
+const refMarkOpen, refMarkClose = "⟦", "⟧"
+
+var refMarkRE = regexp.MustCompile(`⟦\$ref:([^⟧]+)⟧`)
+
+// resolveRefMarks names objects that an earlier step of the plan creates
+// in the summaries ("storagebox-fsn (aus Schritt 3)").
+func resolveRefMarks(steps []planStep) {
+	byRef := map[string]planStep{}
+	for _, s := range steps {
+		if s.Ref != "" {
+			byRef[s.Ref] = s
+		}
+	}
+	for i := range steps {
+		steps[i].Summary = refMarkRE.ReplaceAllStringFunc(steps[i].Summary, func(m string) string {
+			s, ok := byRef[refMarkRE.FindStringSubmatch(m)[1]]
+			if !ok {
+				return "aus einem früheren Schritt"
+			}
+			var a struct {
+				Name string `json:"name"`
+			}
+			_ = json.Unmarshal(s.Arguments, &a)
+			if a.Name != "" {
+				return fmt.Sprintf("%s (aus Schritt %d)", a.Name, s.Number)
+			}
+			return fmt.Sprintf("aus Schritt %d", s.Number)
+		})
+	}
+}
 
 const (
 	// resultRefPrefix lets an argument take the ID an earlier step of the

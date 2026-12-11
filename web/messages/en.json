@@ -3977,5 +3977,7 @@
 	"tool_human_done_toast": "Step done – the plan continues",
 	"tool_human_completed": "Done by {user}",
 	"tool_human_completed_auto": "Recognised as done by CON10ER",
-	"tool_plan_waiting": "The plan waits for step {n}: {text}"
+	"tool_plan_waiting": "The plan waits for step {n}: {text}",
+	"tool_plan_du_one": "At step {n} the plan pauses until you have done it.",
+	"tool_plan_du_many": "At steps {list} and {last} the plan pauses until you have done them."
 }

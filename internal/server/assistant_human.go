@@ -329,7 +329,11 @@ func canCompleteHuman(ctx context.Context, p *principal, r store.ApprovalRequest
 	}
 	if r.RequestedByID == p.User.ID {
 		for _, perm := range s.Permissions {
-			if perm != "" && !(s.EnvironmentID == "" && p.Grants.Has(perm) || s.EnvironmentID != "" && p.Grants.HasEnv(perm, s.EnvironmentID)) {
+			held := p.Grants.Has(perm)
+			if s.EnvironmentID != "" {
+				held = p.Grants.HasEnv(perm, s.EnvironmentID)
+			}
+			if perm != "" && !held {
 				return false
 			}
 		}

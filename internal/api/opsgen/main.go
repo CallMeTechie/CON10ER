@@ -41,7 +41,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "usage: opsgen <openapi.yaml> <out.json>")
 		os.Exit(2)
 	}
-	b, err := os.ReadFile(os.Args[1])
+	b, err := os.ReadFile(os.Args[1]) //nolint:gosec // build tool, path given by go:generate
 	check(err)
 	check(yaml.Unmarshal(b, &spec))
 	paths, _ := spec["paths"].(map[string]any)
@@ -73,7 +73,7 @@ func main() {
 	sort.Slice(ops, func(i, j int) bool { return ops[i].ID < ops[j].ID })
 	out, err := json.MarshalIndent(ops, "", " ")
 	check(err)
-	check(os.WriteFile(os.Args[2], append(out, '\n'), 0o644))
+	check(os.WriteFile(os.Args[2], append(out, '\n'), 0o644)) //nolint:gosec // generated source file, checked in
 }
 
 func params(v any) []param {

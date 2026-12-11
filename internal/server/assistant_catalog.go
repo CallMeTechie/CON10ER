@@ -31,7 +31,6 @@ func withSecrets(p ...string) specOpt     { return func(s *apiToolSpec) { s.secr
 func withDrop(p ...string) specOpt        { return func(s *apiToolSpec) { s.drop = p } }
 func withDesc(d string) specOpt           { return func(s *apiToolSpec) { s.description = d } }
 func withCategory(c string) specOpt       { return func(s *apiToolSpec) { s.category = c } }
-func withFixed(m map[string]any) specOpt  { return func(s *apiToolSpec) { s.fixed = m } }
 func withCheck(f func(context.Context, *handlers, map[string]any) error) specOpt {
 	return func(s *apiToolSpec) { s.check = f }
 }
@@ -387,7 +386,7 @@ func backupTargetCreateTool() toolDef {
 			"CON10ER einen ed25519-Schlüssel, ohne hostKey plant es einen Schritt, in dem ein Mensch den Host-Schlüssel abruft und " +
 			"den Fingerprint bestätigt (das darfst du nie selbst), und danach einen Schritt zum Eintragen des öffentlichen Schlüssels " +
 			"auf dem Ziel. Initialisieren danach mit backup_target_init (repositoryId \"$result:N\").",
-		prepare: func(ctx context.Context, h *handlers, args map[string]any, p *toolPrep) error {
+		prepare: func(ctx context.Context, _ *handlers, args map[string]any, p *toolPrep) error {
 			cfg, _ := args["config"].(map[string]any)
 			if cfg == nil {
 				cfg = map[string]any{}
@@ -511,7 +510,7 @@ func intArg(v any, def int) int {
 func newRef() string { return uuid.NewString() }
 
 // excludedOperations are API operations without a tool, with the reason.
-var excludedOperations = map[string]string{
+var excludedOperations = map[string]string{ //nolint:gosec // reasons, not credentials
 	// Signing in, sessions and the own account: only people, in their browser.
 	"getAuthStatus":              "Anmeldung und Sitzung: nur im Browser eines Menschen",
 	"setup":                      "Ersteinrichtung: nur ein Mensch",

@@ -3977,5 +3977,7 @@
 	"tool_human_done_toast": "Schritt erledigt – der Plan läuft weiter",
 	"tool_human_completed": "Erledigt von {user}",
 	"tool_human_completed_auto": "Von CON10ER als erledigt erkannt",
-	"tool_plan_waiting": "Der Plan wartet auf Schritt {n}: {text}"
+	"tool_plan_waiting": "Der Plan wartet auf Schritt {n}: {text}",
+	"tool_plan_du_one": "Bei Schritt {n} hält der Plan an, bis du ihn erledigt hast.",
+	"tool_plan_du_many": "Bei den Schritten {list} und {last} hält der Plan an, bis du sie erledigt hast."
 }
