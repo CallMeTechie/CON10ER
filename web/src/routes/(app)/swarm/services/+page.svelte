@@ -1,7 +1,7 @@
 <script lang="ts">
+	import '#lib/runtime-pages.css';
 	import { page } from '$app/state';
 	import { Search } from '@lucide/svelte';
-	import HelpButton from '#lib/components/HelpButton.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import SwarmBar from '#lib/components/swarm/SwarmBar.svelte';
 	import SwarmGate from '#lib/components/swarm/SwarmGate.svelte';
@@ -17,6 +17,8 @@
 	import { m } from '#lib/i18n.ts';
 	import {
 		formatPorts,
+		orderServices,
+		orderStacks,
 		revisionText,
 		swarmEnvId,
 		swarmReady,
@@ -81,9 +83,9 @@
 				call(api.GET('/environments/{envId}/swarm/nodes', path)),
 				call(api.GET('/environments/{envId}/swarm/stacks', path))
 			]);
-			services = s;
+			services = orderServices(s, st);
 			nodes = n;
-			stacks = st;
+			stacks = orderStacks(st);
 			failure = '';
 			if (!selectedId || !s.some((x) => x.id === selectedId)) {
 				selectedId =
@@ -165,7 +167,7 @@
 			{#each shownNodes as n (n.id)}
 				<SwarmNodeCard node={n} />
 			{/each}
-			<section class="card flex min-w-0 flex-col gap-2.5 rounded-xl px-4 py-3.5">
+			<section class="design-lh card flex min-w-0 flex-col gap-2.5 rounded-xl px-4 py-3.5">
 				<div class="flex items-center justify-between gap-2">
 					<b class="font-display text-sm">{m.swarm_stacks_title()}</b>
 					<span class="text-xs text-ink-muted">{m.swarm_stacks_cli()}</span>
@@ -204,7 +206,10 @@
 			</a>
 		{/if}
 
-		<section aria-label={m.swarm_services_title()} class="card overflow-hidden rounded-xl">
+		<section
+			aria-label={m.swarm_services_title()}
+			class="design-lh card overflow-hidden rounded-xl"
+		>
 			<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
 				<b class="font-display text-base">{m.swarm_services_title()}</b>
 				<label
@@ -229,14 +234,7 @@
 							<th scope="col" class="w-[30%]">{m.swarm_col_image()}</th>
 							<th scope="col" class="w-[13%]">{m.swarm_col_replicas()}</th>
 							<th scope="col" class="w-[12%]">{m.swarm_col_ports()}</th>
-							<th scope="col" class="w-[21%]">
-								<span class="inline-flex items-center gap-1.5">
-									{m.swarm_col_update()}<HelpButton
-										id="swarm.services.update"
-										label={m.swarm_col_update()}
-									/>
-								</span>
-							</th>
+							<th scope="col" class="w-[21%]">{m.swarm_col_update()}</th>
 						</tr>
 					</thead>
 					<tbody>

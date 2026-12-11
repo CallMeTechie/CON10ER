@@ -248,6 +248,22 @@ export const secondaryNav: NavItem[] = [
 		alertLabel: (count) => m.shell_critical_badge({ count })
 	},
 	{ label: m.nav_schedules, href: '/schedules', icon: Clock, envPermission: 'job:read' },
+	{ label: m.nav_audit, href: '/audit', icon: FileText, permission: 'audit:read' },
+	{ label: m.hb_nav, href: '/handbook', icon: BookText, kbd: '?' },
+	{
+		label: m.nav_settings,
+		href: '/settings',
+		icon: Settings,
+		dot: () => updateHint.available,
+		dotLabel: m.upd_available_label
+	}
+];
+
+/**
+ * Pages without an entry of their own in the sidebar (as in the design): they open from the
+ * user menu at the bottom of the sidebar.
+ */
+export const menuNav: NavItem[] = [
 	{ label: m.jobs_nav, href: '/jobs', icon: ListChecks, envPermission: 'job:read' },
 	{
 		label: m.approval_nav,
@@ -257,21 +273,12 @@ export const secondaryNav: NavItem[] = [
 			session.canAny(['assistant:use', 'assistant:manage']) || canAnywhere('approval:decide')
 	},
 	{ label: m.notify_nav, href: '/notifications', icon: Bell, permission: 'notification:read' },
-	{ label: m.nav_audit, href: '/audit', icon: FileText, permission: 'audit:read' },
 	{ label: m.git_nav, href: '/git-credentials', icon: KeyRound, permission: 'git:read' },
 	{
 		label: m.nav_access,
 		href: '/access',
 		icon: Users,
 		anyPermission: ['role:manage', 'user:manage', 'token:manage']
-	},
-	{ label: m.hb_nav, href: '/handbook', icon: BookText, kbd: '?' },
-	{
-		label: m.nav_settings,
-		href: '/settings',
-		icon: Settings,
-		dot: () => updateHint.available,
-		dotLabel: m.upd_available_label
 	}
 ];
 

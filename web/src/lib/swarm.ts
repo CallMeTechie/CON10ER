@@ -266,3 +266,24 @@ export function swarmReady(env: Environment | undefined): boolean {
 		env.swarm?.controlAvailable !== false
 	);
 }
+
+/** Stacks with the most services first, then by name (the order of the stacks card). */
+export function orderStacks(stacks: SwarmStack[]): SwarmStack[] {
+	return [...stacks].sort((a, b) => b.services - a.services || a.name.localeCompare(b.name));
+}
+
+/**
+ * Services grouped by stack in the order of `orderStacks`, within a stack in the order they
+ * were created (the order of the compose file); services without a stack come last.
+ */
+export function orderServices(services: SwarmService[], stacks: SwarmStack[]): SwarmService[] {
+	const rank = new Map(orderStacks(stacks).map((s, i) => [s.name, i]));
+	const pos = (s: SwarmService) => (s.stack ? (rank.get(s.stack) ?? rank.size) : rank.size + 1);
+	return [...services].sort(
+		(a, b) =>
+			pos(a) - pos(b) ||
+			(a.stack ?? '').localeCompare(b.stack ?? '') ||
+			(a.createdAt ?? '').localeCompare(b.createdAt ?? '') ||
+			a.name.localeCompare(b.name)
+	);
+}

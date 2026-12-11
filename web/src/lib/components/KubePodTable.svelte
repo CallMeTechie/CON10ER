@@ -39,7 +39,7 @@
 			<tr>
 				<th scope="row">
 					<span class="flex flex-col gap-0.5">
-						<span class="font-mono text-xs break-all">{p.name}</span>
+						<span class="font-mono text-xs break-words">{p.name}</span>
 						{#if showNamespace}<span class="text-xs text-ink-muted">{p.namespace}</span>{/if}
 					</span>
 				</th>

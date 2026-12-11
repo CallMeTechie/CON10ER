@@ -72,8 +72,9 @@
 </a>
 
 <div class="flex min-h-screen bg-page">
-	<aside class="sticky top-0 hidden h-screen w-62 shrink-0 md:block">
-		<Sidebar />
+	<!-- The dark column runs the full page height; the sidebar itself stays in view. -->
+	<aside class="hidden w-62 shrink-0 bg-nav md:block">
+		<div class="sticky top-0 h-screen"><Sidebar /></div>
 	</aside>
 
 	<dialog
@@ -90,7 +91,7 @@
 		<Topbar menuOpen={mobileNav} onmenu={() => (mobileNav = !mobileNav)} />
 		<main
 			id="main"
-			class="mx-auto w-full max-w-[1360px] flex-1 p-4 sm:p-6 lg:p-8 {helpDocked
+			class="mx-auto w-full max-w-[1360px] flex-1 p-4 sm:p-6 lg:px-8 lg:pt-7 lg:pb-8 {helpDocked
 				? 'lg:pr-[472px]'
 				: ''}"
 			tabindex="-1"

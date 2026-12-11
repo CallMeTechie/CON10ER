@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '#lib/runtime-pages.css';
 	import SwarmBar from './SwarmBar.svelte';
 	import { formatBytes, formatNumber, m } from '#lib/i18n.ts';
 	import { reservedPercent, type SwarmNode } from '#lib/swarm.ts';
@@ -27,7 +28,7 @@
 	);
 </script>
 
-<article class="card flex min-w-0 flex-col gap-2.5 rounded-xl p-3.5">
+<article class="design-lh card flex min-w-0 flex-col gap-2.5 rounded-xl p-3.5">
 	<div class="flex items-start justify-between gap-1.5">
 		<div class="flex min-w-0 flex-col gap-[3px]">
 			<span class="truncate font-display text-sm font-bold">{node.name}</span>

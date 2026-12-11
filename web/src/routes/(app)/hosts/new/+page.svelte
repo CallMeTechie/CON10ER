@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { CircleCheck, CircleX, TriangleAlert } from '@lucide/svelte';
+	import { Check, CircleCheck, CircleX, TriangleAlert } from '@lucide/svelte';
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -669,7 +669,7 @@
 								class="flex items-start gap-2.5 rounded-lg bg-chip-ok px-3 py-2.5 text-[13px] leading-normal text-success-ink"
 								role="status"
 							>
-								<CircleCheck class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+								<Check class="mt-0.5 size-4 shrink-0" strokeWidth={2.4} aria-hidden="true" />
 								<span><b>{m.rt_connected()}</b> · {k8sOkLine}</span>
 							</div>
 							{#each k8sResult.warnings ?? [] as w (w)}

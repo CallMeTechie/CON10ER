@@ -224,3 +224,24 @@ ${subject}`
 export function validNamespace(ns: string): boolean {
 	return /^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/.test(ns);
 }
+
+/**
+ * Workloads by kind (Deployments, StatefulSets, DaemonSets), within a kind the namespaces with
+ * the most workloads first, within a namespace in the order they were created.
+ */
+export function orderWorkloads(list: KubeWorkload[]): KubeWorkload[] {
+	const perNs = new Map<string, number>();
+	for (const w of list) perNs.set(w.namespace, (perNs.get(w.namespace) ?? 0) + 1);
+	const kindRank = (k: string) => {
+		const i = (WORKLOAD_KINDS as readonly string[]).indexOf(k);
+		return i < 0 ? WORKLOAD_KINDS.length : i;
+	};
+	return [...list].sort(
+		(a, b) =>
+			kindRank(a.kind) - kindRank(b.kind) ||
+			(perNs.get(b.namespace) ?? 0) - (perNs.get(a.namespace) ?? 0) ||
+			a.namespace.localeCompare(b.namespace) ||
+			(a.createdAt ?? '').localeCompare(b.createdAt ?? '') ||
+			a.name.localeCompare(b.name)
+	);
+}
