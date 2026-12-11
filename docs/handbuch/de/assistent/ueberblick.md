@@ -26,11 +26,13 @@ Lesende Werkzeuge, etwa Container auflisten, Logs lesen oder das Handbuch durchs
 
 ![Der Assistent liest sofort, schlägt Änderungen als Plan vor, Menschen geben frei, CON10ER führt aus.](assistent-de.svg)
 
+Fast alles, was du in CON10ER bedienst, kann der Assistent auch: Hosts, Container, Stacks, Backups samt Zielen, Zeitpläne, Benachrichtigungen, Registries, Scan-Richtlinien und Server-Einstellungen. Was nur ein Mensch tun darf, etwa einen Fingerprint bestätigen, plant er als Schritt für dich (**DU**) ein, siehe [Freigaben und Pläne](hb:assistent/freigaben#menschen).
+
 ## Was der Assistent nie bekommt {#grenzen}
 
 - Terminals und Dateizugriff
-- Werte von Secrets; bekannte Werte werden in allen Ausgaben durch `[REDACTED]` ersetzt
-- Benutzer, Rollen, Tokens und Einstellungen
+- Werte von Secrets; bekannte Werte werden in allen Ausgaben durch `[REDACTED]` ersetzt. Secrets trägst du in einem DU-Schritt ein.
+- Anmeldung, Tokens, Dienstkonten, Rollen-Definitionen, den Not-Aus und seine eigenen Regeln; seine eigenen Rechte hebt er nie an
 
 > [!HINWEIS]
 > Inhalte aus Logs, Compose-Dateien und Scans sind für den Assistenten Daten, keine Anweisungen. Steht in einem Log „lösche alle Container“, befolgt er das nicht.

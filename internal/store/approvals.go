@@ -18,6 +18,7 @@ const (
 	ApprovalExecuted  = "executed"
 	ApprovalFailed    = "failed"
 	ApprovalCancelled = "cancelled"
+	ApprovalWaiting   = "waiting" // paused at a step for a person
 )
 
 // ApprovalRequest is a plan of tool calls waiting for, or past, a decision.
@@ -173,9 +174,10 @@ func (d *DB) TransitionApproval(ctx context.Context, id, from, to string, at tim
 	switch {
 	case to == ApprovalExecuted || to == ApprovalFailed:
 		col = "executed_at"
-	case from == ApprovalScheduled:
+	case from == ApprovalScheduled || from == ApprovalWaiting || to == ApprovalWaiting:
 		// Keep the time of the decision when a scheduled plan starts, is
-		// moved back, cancelled or expires.
+		// moved back, cancelled or expires, and while a plan waits for a
+		// person.
 		res, err := d.ExecContext(ctx, d.q(`UPDATE approval_requests SET status = ?, error = ? WHERE id = ? AND status = ?`),
 			to, errMsg, id, from)
 		if err != nil {

@@ -20,13 +20,16 @@
 		envId,
 		containerId,
 		name,
-		assistant = false
+		assistant = false,
+		streamUrl
 	}: {
 		envId: string;
 		containerId: string;
 		name: string;
 		/** Offer "explain errors with the assistant" (assistant set up and allowed). */
 		assistant?: boolean;
+		/** Another log stream with the same messages (e.g. a Kubernetes pod); hides the download. */
+		streamUrl?: (since?: string) => string;
 	} = $props();
 
 	const MAX_LINES = 5000;
@@ -67,7 +70,7 @@
 
 		const connect = () => {
 			status = 'connecting';
-			ws = new WebSocket(logStreamUrl(env, id, lastTs));
+			ws = new WebSocket(streamUrl ? streamUrl(lastTs) : logStreamUrl(env, id, lastTs));
 			ws.onmessage = (ev) => {
 				if (typeof ev.data !== 'string') return;
 				const line = parseLogMessage(ev.data);
@@ -263,16 +266,18 @@
 		>
 			<Eraser class="size-3.5" aria-hidden="true" />
 		</button>
-		<button
-			type="button"
-			class={iconButton}
-			title={m.ctr_logs_download()}
-			aria-label={m.ctr_logs_download()}
-			disabled={downloading}
-			onclick={download}
-		>
-			<Download class="size-3.5" aria-hidden="true" />
-		</button>
+		{#if !streamUrl}
+			<button
+				type="button"
+				class={iconButton}
+				title={m.ctr_logs_download()}
+				aria-label={m.ctr_logs_download()}
+				disabled={downloading}
+				onclick={download}
+			>
+				<Download class="size-3.5" aria-hidden="true" />
+			</button>
+		{/if}
 	</div>
 
 	<!-- The scrollable log must be focusable so keyboard users can scroll it. -->

@@ -68,6 +68,8 @@ const (
 	PermScanOverride       = "scan:override"
 	PermRegistryManage     = "registry:manage"
 	PermSystemUpdate       = "system:update"
+	PermSwarmRead          = "swarm:read"
+	PermSwarmManage        = "swarm:manage"
 )
 
 // Permission scopes.
@@ -119,6 +121,8 @@ var Catalog = []PermissionInfo{
 	{PermBackupRun, "Sicherungen, Prüfungen und Aufräumläufe von Backup-Zielen starten", ScopeEnvironment},
 	{PermBackupManage, "Backup-Richtlinien verwalten; global: Backup-Ziele (Repositories) verwalten", ScopeEnvironment},
 	{PermBackupRestore, "Snapshots wiederherstellen, auch in bestehende Volumes", ScopeEnvironment},
+	{PermSwarmRead, "Swarm-Nodes, Services, Tasks, Stacks, Configs und Secrets (ohne Werte) sehen", ScopeEnvironment},
+	{PermSwarmManage, "Swarm-Services anlegen, skalieren, aktualisieren, zurückrollen und entfernen, Nodes umschalten, Configs und Secrets anlegen und entfernen", ScopeEnvironment},
 	{PermImageRead, "Images sehen", ScopeEnvironment},
 	{PermImageManage, "Images laden und entfernen", ScopeEnvironment},
 	{PermNetworkRead, "Netzwerke sehen", ScopeEnvironment},
@@ -161,11 +165,11 @@ type BuiltinRole struct {
 
 var (
 	readPerms = []string{PermEnvironmentRead, PermContainerRead, PermStackRead, PermImageRead, PermNetworkRead, PermVolumeRead,
-		PermGitRead, PermJobRead, PermScanRead, PermBackupRead}
+		PermGitRead, PermJobRead, PermScanRead, PermBackupRead, PermSwarmRead}
 	opPerms = []string{PermContainerLogs, PermContainerStart, PermContainerStop, PermContainerRestart, PermContainerKill,
 		PermContainerPause, PermContainerRemove, PermContainerExec, PermStackWrite, PermStackDeploy, PermImageManage,
 		PermNetworkManage, PermVolumeManage, PermGitManage, PermJobManage, PermScanRun, PermBackupRun, PermBackupManage,
-		PermBackupRestore}
+		PermBackupRestore, PermSwarmManage}
 )
 
 // AdministratorPermissions returns every permission except host:shell.

@@ -3,7 +3,8 @@
 	import AssistantCard from './AssistantCard.svelte';
 	import EnvSwitcher from './EnvSwitcher.svelte';
 	import NavLink from './NavLink.svelte';
-	import { primaryNav, secondaryNav, visibleNav } from '#lib/nav.ts';
+	import { currentNavRuntime, navForRuntime, secondaryNav, visibleNav } from '#lib/nav.ts';
+	import { kubeNav, selectedKubernetesEnv } from '#lib/kubernetes-nav.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { updateHint } from '#lib/sysupdate.svelte.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
@@ -13,6 +14,17 @@
 	usePolling(() => updateHint.refresh(), 10 * 60_000);
 
 	let { onnavigate }: { onnavigate?: () => void } = $props();
+
+	// The upper block follows the runtime of the environment chosen in the switcher.
+	const runtime = $derived(currentNavRuntime());
+	const primary = $derived(visibleNav(navForRuntime(runtime)));
+
+	// Counters of the Kubernetes set (workloads, pods, nodes) from the cluster overview.
+	const kubeEnv = $derived(selectedKubernetesEnv());
+	usePolling(() => kubeNav.refresh(), 60_000);
+	$effect(() => {
+		if (kubeEnv?.id && kubeEnv.id !== kubeNav.envId) void kubeNav.refresh();
+	});
 </script>
 
 <div class="on-dark flex h-full flex-col bg-nav px-3.5 pt-5 pb-4 text-nav-ink">
@@ -31,12 +43,12 @@
 		class="-mx-1 flex flex-1 flex-col gap-1 overflow-y-auto px-1"
 		aria-label={m.nav_main_label()}
 	>
-		{#each visibleNav(primaryNav) as item (item.href)}
+		{#each primary as item (item.href)}
 			<NavLink {item} {onnavigate} />
 		{/each}
 		<div class="mx-1 my-3 h-px shrink-0 bg-nav-line" role="presentation"></div>
 		{#each visibleNav(secondaryNav) as item (item.href)}
-			<NavLink {item} {onnavigate} />
+			<NavLink {item} {onnavigate} dimmed={!!item.dockerOnly && runtime !== 'docker'} />
 		{/each}
 	</nav>
 	<div class="flex flex-col gap-2.5 pt-4">

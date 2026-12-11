@@ -32,4 +32,4 @@ Modell-Anbieter in privaten Netzen, etwa ein eigener Proxy im LAN, erlaubst du m
 
 ## Deine Rechte {#rechte}
 
-Im Chat handelt der Assistent mit **deinen** Rechten, aber nie mit mehr, als die Rolle Assistent erlaubt. Den Chat nutzen darf, wer `assistant:use` hat (Operator und Administrator). Unterhaltungen ohne Aktivität werden nach `CON10ER_ASSISTANT_RETENTION_DAYS` gelöscht.
+Im Chat handelt der Assistent mit **deinen** Rechten, aber nie mit mehr, als die Rolle Assistent erlaubt. Die Rolle Assistent enthält von Haus aus keine Verwaltung von Backups, Jobs und Git; sollen Backup-Ziele, Zeitpläne oder Git-Quellen auch über den Chat gehen, erweitert ein Administrator die Rolle unter **Zugriff › Rollen**. Den Chat nutzen darf, wer `assistant:use` hat (Operator und Administrator). Unterhaltungen ohne Aktivität werden nach `CON10ER_ASSISTANT_RETENTION_DAYS` gelöscht.

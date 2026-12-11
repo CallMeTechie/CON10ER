@@ -30,6 +30,7 @@ import (
 	"github.com/callmetechie/con10er/internal/selfupdate"
 	"github.com/callmetechie/con10er/internal/server"
 	"github.com/callmetechie/con10er/internal/store"
+	"github.com/callmetechie/con10er/internal/swarm"
 	"github.com/callmetechie/con10er/internal/tlsserve"
 	"github.com/callmetechie/con10er/internal/version"
 	"github.com/callmetechie/con10er/internal/webui"
@@ -235,6 +236,13 @@ func run(cfg config.Server, log *slog.Logger, restart *atomic.Bool) error {
 		_ = os.RemoveAll(runner.WorkDir) // leftovers of an interrupted run
 		log.Info("docker-compose found", "path", bin)
 	}
+	var swarmCLI *swarm.CLI
+	if bin, err := swarm.FindCLI(cfg.DockerCLI); err != nil {
+		log.Info("swarm stacks disabled (docker CLI not found)", "error", err)
+	} else {
+		swarmCLI = &swarm.CLI{Binary: bin, WorkDir: filepath.Join(cfg.DataDir, "work"), Timeout: 5 * time.Minute}
+		log.Info("docker CLI found", "path", bin)
+	}
 	// Uploads are spooled on the data volume: the root file system may be
 	// read-only and /tmp may live in memory.
 	spoolDir := filepath.Join(cfg.DataDir, "spool")
@@ -284,6 +292,7 @@ func run(cfg config.Server, log *slog.Logger, restart *atomic.Bool) error {
 		},
 		LocalStats: localStats,
 		Compose:    runner,
+		SwarmCLI:   swarmCLI,
 		Secrets:    box,
 		SocketDir:  socketDir,
 

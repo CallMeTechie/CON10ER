@@ -153,6 +153,10 @@
 				</button>
 			{/if}
 		</div>
+	{:else if env.runtime === 'kubernetes'}
+		<p class="rounded-lg bg-page px-3 py-2.5 text-xs leading-normal text-ink-muted">
+			{m.k8s_card_note()}
+		</p>
 	{:else if !hostStats}
 		<p class="rounded-lg bg-page px-3 py-2.5 text-xs leading-normal text-ink-muted">
 			{m.rt_card_no_host_stats()}
@@ -196,10 +200,12 @@
 		<span>{versions}</span>
 		{#if online}
 			<a
-				href="/containers?env={encodeURIComponent(env.id)}"
+				href={env.runtime === 'kubernetes'
+					? `/kubernetes/workloads?env=${encodeURIComponent(env.id)}`
+					: `/containers?env=${encodeURIComponent(env.id)}`}
 				class="hover:text-brand-blue hover:underline"
 			>
-				{usageText}
+				{env.runtime === 'kubernetes' ? m.k8s_card_open() : usageText}
 			</a>
 		{:else if env.lastSeenAt}
 			<time datetime={env.lastSeenAt} title={formatDateTime(env.lastSeenAt)}>

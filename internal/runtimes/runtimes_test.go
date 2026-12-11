@@ -50,8 +50,15 @@ func TestCapabilities(t *testing.T) {
 	if k := Capabilities(Kubernetes, Kubeconfig); slices.Contains(k, FeatureContainers) {
 		t.Errorf("kubernetes: %v", k)
 	}
-	if !Docker.Implemented() || !Podman.Implemented() || Swarm.Implemented() || Kubernetes.Implemented() {
+	if !Docker.Implemented() || !Podman.Implemented() || !Swarm.Implemented() || !Kubernetes.Implemented() {
 		t.Error("implemented runtimes")
+	}
+	sw := Capabilities(Swarm, Agent)
+	if !Has(sw, FeatureSwarm) || Has(sw, FeatureStacks) || Has(sw, FeatureBackups) || Has(sw, FeatureScans) {
+		t.Errorf("swarm: %v", sw)
+	}
+	if Has(Capabilities(Docker, Agent), FeatureSwarm) {
+		t.Error("docker must not offer swarm pages")
 	}
 }
 

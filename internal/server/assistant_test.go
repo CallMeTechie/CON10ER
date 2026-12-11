@@ -178,10 +178,11 @@ func TestMCPProtocol(t *testing.T) {
 			t.Errorf("tool %s missing: %v", want, names)
 		}
 	}
-	// Never offered: shell, exec, secret values, file writes; and the
-	// assistant role has no job management.
+	// Never offered: shell, exec, revealing secret values, file access; and
+	// the assistant role has no job management. (Secrets may be set: their
+	// values are sealed in the plan, see TestToolSecretsSealed.)
 	for n := range names {
-		if strings.Contains(n, "exec") || strings.Contains(n, "shell") || strings.Contains(n, "secret") || strings.Contains(n, "file") ||
+		if strings.Contains(n, "exec") || strings.Contains(n, "shell") || strings.Contains(n, "reveal") || strings.Contains(n, "file") ||
 			n == "job_create" {
 			t.Errorf("tool %s must not be offered", n)
 		}

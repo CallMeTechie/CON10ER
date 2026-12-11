@@ -3219,10 +3219,10 @@ paths:
       parameters:
         - name: status
           in: query
-          description: Only requests with this status; `open` means pending, scheduled or approved (running)
+          description: Only requests with this status; `open` means pending, scheduled, approved (running) or waiting (for a person)
           schema:
             type: string
-            enum: [open, pending, scheduled, approved, rejected, expired, executed, failed, cancelled]
+            enum: [open, pending, scheduled, approved, rejected, expired, executed, failed, cancelled, waiting]
         - name: mine
           in: query
           description: Only the caller's own requests
@@ -4751,6 +4751,741 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/UpdateRun"
+  /approvals/{approvalId}/steps/{stepNumber}/complete:
+    post:
+      operationId: completeApprovalStep
+      tags: [approvals]
+      summary: Mark a step for a person (`human_step`) as done; the paused plan continues
+      description: |
+        Only people with a session (never service accounts or the assistant): the requester or
+        everyone who could decide the request. `host_key` steps need the confirmed `hostKey` (from
+        `POST /backup-repositories/host-key`), `secret` steps the `secret`; it is sealed and only
+        handed to the step that uses it, never to a model.
+      parameters:
+        - $ref: "#/components/parameters/ApprovalId"
+        - name: stepNumber
+          in: path
+          required: true
+          description: Position of the step in this request (1-based)
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalStepCompletion"
+      responses:
+        "200":
+          description: Done; the plan continues
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalRequest"
+  /environments/{envId}/swarm:
+    get:
+      operationId: getSwarmInfo
+      tags: [swarm]
+      summary: The swarm behind a Swarm environment (needs `swarm:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Swarm
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmInfo"
+  /environments/{envId}/swarm/nodes:
+    get:
+      operationId: listSwarmNodes
+      tags: [swarm]
+      summary: Nodes of the swarm with role, state, availability and resources (needs `swarm:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Nodes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SwarmNode"
+  /environments/{envId}/swarm/nodes/{nodeId}:
+    patch:
+      operationId: updateSwarmNode
+      tags: [swarm]
+      summary: Set the availability of a node (active, pause, drain; needs `swarm:manage`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - name: nodeId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [availability]
+              properties:
+                availability:
+                  $ref: "#/components/schemas/SwarmNodeAvailability"
+      responses:
+        "200":
+          description: Node
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmNode"
+  /environments/{envId}/swarm/services:
+    get:
+      operationId: listSwarmServices
+      tags: [swarm]
+      summary: Services with replicas, ports and update status (needs `swarm:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Services
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SwarmService"
+    post:
+      operationId: createSwarmService
+      tags: [swarm]
+      summary: Create a service from an image (needs `swarm:manage`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SwarmServiceCreate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmServiceDetail"
+  /environments/{envId}/swarm/services/{serviceId}:
+    get:
+      operationId: getSwarmService
+      tags: [swarm]
+      summary: A service with update settings and tasks (needs `swarm:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/SwarmServiceId"
+      responses:
+        "200":
+          description: Service
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmServiceDetail"
+    delete:
+      operationId: removeSwarmService
+      tags: [swarm]
+      summary: Remove a service and its tasks (needs `swarm:manage`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/SwarmServiceId"
+      responses:
+        "204":
+          description: Removed
+  /environments/{envId}/swarm/services/{serviceId}/actions:
+    post:
+      operationId: swarmServiceAction
+      tags: [swarm]
+      summary: Scale, update the image, roll back, resume a paused update or restart the tasks (needs `swarm:manage`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/SwarmServiceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SwarmServiceAction"
+      responses:
+        "200":
+          description: Service after the change was accepted (the rolling update continues in the swarm)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmServiceDetail"
+  /environments/{envId}/swarm/services/{serviceId}/logs:
+    get:
+      operationId: getSwarmServiceLogs
+      tags: [swarm]
+      summary: Logs of all tasks of a service as plain text, each line prefixed with the task (needs `container:logs`)
+      description: |
+        Live logs: WebSocket on /api/v1/environments/{envId}/swarm/services/{serviceId}/logs/stream
+        (messages `{task, node, stream, line}`).
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/SwarmServiceId"
+        - name: tail
+          in: query
+          description: Number of lines per task from the end, or "all"
+          schema:
+            type: string
+            default: "1000"
+        - name: task
+          in: query
+          description: Only this task (ID)
+          schema:
+            type: string
+        - name: timestamps
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Log text
+          content:
+            text/plain:
+              schema:
+                type: string
+  /environments/{envId}/swarm/stacks:
+    get:
+      operationId: listSwarmStacks
+      tags: [swarm]
+      summary: Stacks on the swarm (services labelled com.docker.stack.namespace) with what CON10ER deployed (needs `swarm:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Stacks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SwarmStack"
+  /environments/{envId}/swarm/stacks/{stackName}:
+    get:
+      operationId: getSwarmStack
+      tags: [swarm]
+      summary: A stack with its services and the compose file CON10ER deployed last (needs `swarm:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/SwarmStackName"
+      responses:
+        "200":
+          description: Stack
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmStackDetail"
+    put:
+      operationId: deploySwarmStack
+      tags: [swarm]
+      summary: Deploy or update a stack with docker stack deploy (waits until the services are created; needs `stack:deploy`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/SwarmStackName"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SwarmStackDeploy"
+      responses:
+        "200":
+          description: Deployed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmStackDeployResult"
+    delete:
+      operationId: removeSwarmStack
+      tags: [swarm]
+      summary: Remove a stack with docker stack rm (services, networks, configs and secrets of the stack; needs `stack:deploy`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/SwarmStackName"
+      responses:
+        "204":
+          description: Removed
+  /environments/{envId}/swarm/networks:
+    get:
+      operationId: listSwarmNetworks
+      tags: [swarm]
+      summary: Networks with swarm scope (overlay, ingress) and the services attached (needs `network:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Networks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SwarmNetwork"
+    post:
+      operationId: createSwarmNetwork
+      tags: [swarm]
+      summary: Create an overlay network (needs `network:manage`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SwarmNetworkCreate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmNetwork"
+  /environments/{envId}/swarm/configs:
+    get:
+      operationId: listSwarmConfigs
+      tags: [swarm]
+      summary: Configs of the swarm (needs `swarm:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Configs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SwarmObject"
+    post:
+      operationId: createSwarmConfig
+      tags: [swarm]
+      summary: Create a config (needs `swarm:manage`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SwarmObjectCreate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmObject"
+  /environments/{envId}/swarm/configs/{objectId}:
+    delete:
+      operationId: removeSwarmConfig
+      tags: [swarm]
+      summary: Remove a config that no service uses (needs `swarm:manage`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/SwarmObjectId"
+      responses:
+        "204":
+          description: Removed
+  /environments/{envId}/swarm/secrets:
+    get:
+      operationId: listSwarmSecrets
+      tags: [swarm]
+      summary: Secrets of the swarm, names and use only (values can never be read; needs `swarm:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Secrets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SwarmObject"
+    post:
+      operationId: createSwarmSecret
+      tags: [swarm]
+      summary: Create a secret (the value is sent to the swarm and not stored in CON10ER; needs `swarm:manage`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SwarmObjectCreate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwarmObject"
+  /environments/{envId}/swarm/secrets/{objectId}:
+    delete:
+      operationId: removeSwarmSecret
+      tags: [swarm]
+      summary: Remove a secret that no service uses (needs `swarm:manage`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/SwarmObjectId"
+      responses:
+        "204":
+          description: Removed
+  /kubernetes-connection-tests:
+    post:
+      operationId: testKubernetesConnection
+      tags: [kubernetes]
+      summary: Test a Kubernetes connection before adding a cluster (needs `environment:manage`)
+      description: |
+        Asks the API server for its version, counts the nodes and checks with SelfSubjectAccessReviews
+        what the credentials may do in every namespace of the scope (read, change Deployments, logs, exec).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KubernetesConnection"
+      responses:
+        "200":
+          description: Result; ok is false with a message when the cluster is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KubernetesConnectionTestResult"
+  /kubernetes-namespace-lists:
+    post:
+      operationId: listKubernetesNamespaces
+      tags: [kubernetes]
+      summary: Namespaces of a cluster for the scope choice (needs `environment:manage`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KubernetesConnection"
+      responses:
+        "200":
+          description: Namespaces, or ok false with a message (e.g. without a ClusterRole)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, namespaces]
+                properties:
+                  ok:
+                    type: boolean
+                  message:
+                    type: string
+                  namespaces:
+                    type: array
+                    items:
+                      type: string
+  /kubernetes-kubeconfig-contexts:
+    post:
+      operationId: listKubeconfigContexts
+      tags: [kubernetes]
+      summary: Contexts of an uploaded kubeconfig (needs `environment:manage`); nothing is stored
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kubeconfig]
+              properties:
+                kubeconfig:
+                  type: string
+      responses:
+        "200":
+          description: Contexts, or a message when the kubeconfig cannot be used
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [contexts]
+                properties:
+                  message:
+                    type: string
+                  contexts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/KubeconfigContext"
+  /kubernetes-environments:
+    post:
+      operationId: createKubernetesEnvironment
+      tags: [kubernetes]
+      summary: Add a Kubernetes cluster (needs `environment:manage`)
+      description: The connection is tested first; credentials are stored encrypted and never returned.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateKubernetesEnvironmentRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Environment"
+  /environments/{envId}/kubernetes/overview:
+    get:
+      operationId: getKubernetesOverview
+      tags: [kubernetes]
+      summary: Version, nodes, namespaces and counts of a cluster (needs `container:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KubernetesOverview"
+  /environments/{envId}/kubernetes/workloads:
+    get:
+      operationId: listKubernetesWorkloads
+      tags: [kubernetes]
+      summary: Deployments, StatefulSets and DaemonSets (needs `container:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/KubernetesNamespaceQuery"
+      responses:
+        "200":
+          description: Workloads
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KubernetesWorkload"
+  /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/pods:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+      - $ref: "#/components/parameters/KubernetesNamespace"
+      - $ref: "#/components/parameters/KubernetesWorkloadKind"
+      - $ref: "#/components/parameters/KubernetesName"
+    get:
+      operationId: getKubernetesWorkloadPods
+      tags: [kubernetes]
+      summary: A workload with its pods (needs `container:read`)
+      responses:
+        "200":
+          description: Workload and pods
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KubernetesWorkloadPods"
+  /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/restart:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+      - $ref: "#/components/parameters/KubernetesNamespace"
+      - $ref: "#/components/parameters/KubernetesWorkloadKind"
+      - $ref: "#/components/parameters/KubernetesName"
+    post:
+      operationId: restartKubernetesWorkload
+      tags: [kubernetes]
+      summary: Rolling restart like kubectl rollout restart (needs `container:restart`); audited
+      responses:
+        "204":
+          description: Restart started
+  /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/scale:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+      - $ref: "#/components/parameters/KubernetesNamespace"
+      - $ref: "#/components/parameters/KubernetesWorkloadKind"
+      - $ref: "#/components/parameters/KubernetesName"
+    post:
+      operationId: scaleKubernetesWorkload
+      tags: [kubernetes]
+      summary: Set the replicas of a Deployment or StatefulSet (needs `stack:deploy`); audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [replicas]
+              properties:
+                replicas:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000
+      responses:
+        "200":
+          description: Workload after scaling
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KubernetesWorkload"
+  /environments/{envId}/kubernetes/yaml:
+    get:
+      operationId: getKubernetesObjectYaml
+      tags: [kubernetes]
+      summary: An object as YAML without managed fields (needs `container:read`; Secrets are not shown)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - name: kind
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [Deployment, StatefulSet, DaemonSet, Pod, Service, Ingress, ConfigMap, Node]
+        - name: namespace
+          in: query
+          schema:
+            type: string
+        - name: name
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: YAML
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [yaml]
+                properties:
+                  yaml:
+                    type: string
+  /environments/{envId}/kubernetes/pods:
+    get:
+      operationId: listKubernetesPods
+      tags: [kubernetes]
+      summary: Pods (needs `container:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/KubernetesNamespaceQuery"
+      responses:
+        "200":
+          description: Pods
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KubernetesPod"
+  /environments/{envId}/kubernetes/pods/{namespace}/{name}:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+      - $ref: "#/components/parameters/KubernetesNamespace"
+      - $ref: "#/components/parameters/KubernetesName"
+    get:
+      operationId: getKubernetesPod
+      tags: [kubernetes]
+      summary: One pod (needs `container:read`)
+      responses:
+        "200":
+          description: Pod
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KubernetesPod"
+  /environments/{envId}/kubernetes/services:
+    get:
+      operationId: listKubernetesServices
+      tags: [kubernetes]
+      summary: Services and Ingresses (needs `container:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/KubernetesNamespaceQuery"
+      responses:
+        "200":
+          description: Services and Ingresses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KubernetesServiceList"
+  /environments/{envId}/kubernetes/configs:
+    get:
+      operationId: listKubernetesConfigs
+      tags: [kubernetes]
+      summary: ConfigMaps and Secrets with their keys; values are never returned (needs `container:read`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/KubernetesNamespaceQuery"
+      responses:
+        "200":
+          description: ConfigMaps and Secrets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KubernetesConfigObject"
+  /environments/{envId}/kubernetes/nodes:
+    get:
+      operationId: listKubernetesNodes
+      tags: [kubernetes]
+      summary: Nodes of the cluster (needs `container:read`; the credentials need list on nodes)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      responses:
+        "200":
+          description: Nodes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KubernetesNode"
+  /environments/{envId}/kubernetes/manifest-previews:
+    post:
+      operationId: previewKubernetesManifest
+      tags: [kubernetes]
+      summary: Server-side dry run of a manifest with the diff against the live objects (needs `stack:deploy`)
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KubernetesManifestRequest"
+      responses:
+        "200":
+          description: Result; ok is false with a message when the dry run failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KubernetesManifestResult"
+  /environments/{envId}/kubernetes/manifest-applies:
+    post:
+      operationId: applyKubernetesManifest
+      tags: [kubernetes]
+      summary: Server-side apply of a manifest with field manager con10er (needs `stack:deploy`); audited
+      description: With wait the call returns when Deployments, StatefulSets and DaemonSets rolled out (at most 2 minutes).
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KubernetesManifestRequest"
+      responses:
+        "200":
+          description: Result; ok is false with a message when applying failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KubernetesManifestResult"
 components:
   securitySchemes:
     sessionCookie:
@@ -4762,6 +5497,31 @@ components:
       scheme: bearer
       description: API token (`c10t_…`) of a user or service account
   parameters:
+    KubernetesNamespace:
+      name: namespace
+      in: path
+      required: true
+      schema:
+        type: string
+    KubernetesName:
+      name: name
+      in: path
+      required: true
+      schema:
+        type: string
+    KubernetesWorkloadKind:
+      name: kind
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [Deployment, StatefulSet, DaemonSet]
+    KubernetesNamespaceQuery:
+      name: namespace
+      in: query
+      description: One namespace of the scope; empty for all
+      schema:
+        type: string
     ApprovalId:
       name: approvalId
       in: path
@@ -4930,6 +5690,26 @@ components:
       schema:
         type: string
         enum: [de, en]
+    SwarmServiceId:
+      name: serviceId
+      in: path
+      required: true
+      description: ID or name of the service
+      schema:
+        type: string
+    SwarmStackName:
+      name: stackName
+      in: path
+      required: true
+      schema:
+        type: string
+    SwarmObjectId:
+      name: objectId
+      in: path
+      required: true
+      description: ID or name of the config or secret
+      schema:
+        type: string
   responses:
     Error:
       description: Error
@@ -5307,7 +6087,7 @@ components:
             Who holds the connection: local (the built-in engine of this server), socket (a further
             Unix socket on this server, e.g. Podman), agent (agent tunnel)
             or tcp (direct Docker API over TCP with TLS)
-          enum: [local, socket, agent, tcp]
+          enum: [local, socket, agent, tcp, kubernetes]
         status:
           type: string
           enum: [online, offline, pending]
@@ -5329,6 +6109,8 @@ components:
           description: What CON10ER offers on this environment; the UI hides or explains the rest
           items:
             $ref: "#/components/schemas/EnvironmentFeature"
+        swarm:
+          $ref: "#/components/schemas/SwarmInfo"
         hostname:
           type: string
         agentVersion:
@@ -5399,8 +6181,10 @@ components:
           enum: [agent, socket, tcp-tls]
         runtime:
           type: string
-          description: Expected runtime; the runtime actually stored is detected from the engine
-          enum: [docker, podman]
+          description: |
+            Expected runtime; Docker and Podman are detected from the engine. swarm adds a manager of
+            a swarm as Swarm environment (the engine must be a manager, Info Swarm.ControlAvailable).
+          enum: [docker, podman, swarm]
         socket:
           type: string
           description: Socket path for connection socket, e.g. /run/podman/podman.sock
@@ -5511,8 +6295,8 @@ components:
           type: string
         kind:
           type: string
-          enum: [container, host]
-          description: container (exec in a container) or host (host terminal; containerId/containerName are empty)
+          enum: [container, host, pod]
+          description: container (exec in a container), pod (exec in a Kubernetes pod; containerId is namespace/pod/container) or host (host terminal; containerId/containerName are empty)
         username:
           type: string
         environmentId:
@@ -7908,8 +8692,8 @@ components:
             type: string
     ApprovalStatus:
       type: string
-      enum: [pending, scheduled, approved, rejected, expired, executed, failed, cancelled]
-      description: "`scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed"
+      enum: [pending, scheduled, approved, rejected, expired, executed, failed, cancelled, waiting]
+      description: "`scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed; `waiting`: the plan paused at a step for a person (`human`) and continues when it is done"
     ApprovalLevel:
       type: string
       enum: [change, critical]
@@ -7971,28 +8755,31 @@ components:
           description: Unified diff for stack changes (secret values filtered)
         status:
           type: string
-          enum: [pending, running, succeeded, failed, skipped]
+          enum: [pending, running, succeeded, failed, skipped, waiting]
+          description: "`waiting`: a step for a person (tool `human_step`) is due; the plan continues when it is marked done"
         result:
           description: Result of the step (JSON, secret values filtered)
         error:
           type: string
         risk:
           type: string
-          enum: [low, medium, high]
-          description: "Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive)"
+          enum: [low, medium, high, critical, human]
+          description: "Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive), critical (hard to undo, e.g. restore or server update); human: a step a person does (shown as DU)"
         number:
           type: integer
           description: Position of the step in the plan as it was proposed (1-based; stays when steps are split off)
         auto:
           type: string
-          enum: [backup, verify]
-          description: Inserted by the execution rules (backup before changes, health check with rollback); cannot be deselected on its own
+          enum: [backup, verify, human]
+          description: Inserted by the execution rules (backup before changes, health check with rollback) or by a tool (human, a step for a person); backup and verify cannot be deselected on their own
         boundTo:
           type: integer
           description: For automatic steps, the position (1-based, in this request) of the step they belong to
         actions:
           type: integer
           description: Actions the step counts against the daily limit
+        human:
+          $ref: "#/components/schemas/PlanStepHuman"
     ApprovalDecision:
       type: object
       required: [username, decision, at]
@@ -9743,7 +10530,7 @@ components:
       enum: [socket, agent, tcp-tls, kubeconfig, token]
     EnvironmentFeature:
       type: string
-      enum: [containers, stacks, files, backups, scans, host_stats, host_shell]
+      enum: [containers, stacks, files, backups, scans, host_stats, host_shell, swarm]
     EnvironmentTLS:
       type: object
       description: |
@@ -9808,6 +10595,12 @@ components:
           format: date-time
         caFingerprint:
           type: string
+        swarmManager:
+          type: boolean
+          description: The engine is a manager of an active swarm
+        swarmNodes:
+          type: integer
+          description: Nodes of the swarm (when swarmManager)
         warnings:
           type: array
           description: Things that work differently on this engine (German)
@@ -10376,3 +11169,920 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/UpdateHistoryEntry"
+    PlanStepHuman:
+      type: object
+      required: [kind, instruction]
+      description: A step a person does (shown as "DU"); the plan pauses there
+      properties:
+        kind:
+          type: string
+          enum: [manual, host_key, secret]
+          description: "`manual`: do something and mark it done; `host_key`: fetch the SSH host key and confirm its fingerprint; `secret`: enter a secret that a later step uses"
+        instruction:
+          type: string
+        detail:
+          type: string
+        link:
+          type: string
+          description: Place in the web interface where the person does it (relative path)
+        linkLabel:
+          type: string
+        host:
+          type: string
+        port:
+          type: integer
+        environmentId:
+          type: string
+        label:
+          type: string
+          description: "`secret`: name of the value to enter"
+        autoCheck:
+          type: string
+          description: What completes the step by itself when CON10ER sees it done
+        canComplete:
+          type: boolean
+          description: Whether the caller may mark the step done now
+        completedBy:
+          type: string
+        completedAt:
+          type: string
+          format: date-time
+        fingerprint:
+          type: string
+          description: "`host_key`: fingerprint of the confirmed key"
+    ApprovalStepCompletion:
+      type: object
+      properties:
+        hostKey:
+          type: string
+          description: "`host_key`: the confirmed key (\"type base64\")"
+        secret:
+          type: string
+          maxLength: 8192
+          description: "`secret`: the value; sealed, never returned"
+        comment:
+          type: string
+          maxLength: 500
+    SwarmInfo:
+      type: object
+      required: [clusterId, nodes, managers, controlAvailable, localNodeState]
+      properties:
+        clusterId:
+          type: string
+        nodes:
+          type: integer
+        managers:
+          type: integer
+        controlAvailable:
+          type: boolean
+          description: The engine CON10ER talks to is a manager (only managers can be used for a Swarm environment)
+        localNodeState:
+          type: string
+          description: inactive, pending, active, error or locked
+        nodeId:
+          type: string
+          description: Node the connection reaches
+        nodeName:
+          type: string
+        engineVersion:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    SwarmNodeAvailability:
+      type: string
+      enum: [active, pause, drain]
+    SwarmNode:
+      type: object
+      required: [id, name, role, leader, state, availability, cpus, memoryBytes, reservedCpus, reservedMemoryBytes, tasks, self]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          description: Hostname of the node
+        role:
+          type: string
+          enum: [manager, worker]
+        leader:
+          type: boolean
+        reachability:
+          type: string
+          description: Manager reachability (reachable, unreachable, unknown)
+        state:
+          type: string
+          description: ready, down, disconnected or unknown
+        message:
+          type: string
+        availability:
+          $ref: "#/components/schemas/SwarmNodeAvailability"
+        address:
+          type: string
+        engineVersion:
+          type: string
+        os:
+          type: string
+        architecture:
+          type: string
+        cpus:
+          type: number
+          description: CPUs the node offers to the swarm
+        memoryBytes:
+          type: integer
+          format: int64
+        reservedCpus:
+          type: number
+          description: CPUs reserved by the running tasks on the node (resources.reservations)
+        reservedMemoryBytes:
+          type: integer
+          format: int64
+        tasks:
+          type: integer
+          description: Running tasks on the node
+        self:
+          type: boolean
+          description: The node the connection of this environment reaches
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+    SwarmPort:
+      type: object
+      required: [target, protocol, mode]
+      properties:
+        published:
+          type: integer
+        target:
+          type: integer
+        protocol:
+          type: string
+        mode:
+          type: string
+          description: ingress or host
+    SwarmUpdate:
+      type: object
+      required: [state]
+      properties:
+        state:
+          type: string
+          description: |
+            current (nothing running), updating, paused, rollback_started, rollback_paused,
+            rolled_back (rollback finished) or failing (tasks keep failing to start)
+          enum: [current, updating, paused, rollback_started, rollback_paused, rolled_back, failing]
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+        message:
+          type: string
+        done:
+          type: integer
+          description: Running tasks with the image of the current spec (during an update)
+        total:
+          type: integer
+          description: Tasks the update replaces
+    SwarmService:
+      type: object
+      required: [id, name, image, mode, running, desired, ports, update]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        stack:
+          type: string
+          description: Value of com.docker.stack.namespace
+        image:
+          type: string
+          description: Image reference without digest
+        mode:
+          type: string
+          enum: [replicated, global, replicated-job, global-job]
+        replicas:
+          type: integer
+          description: Desired replicas of a replicated service
+        running:
+          type: integer
+        desired:
+          type: integer
+        ports:
+          type: array
+          items:
+            $ref: "#/components/schemas/SwarmPort"
+        update:
+          $ref: "#/components/schemas/SwarmUpdate"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    SwarmUpdateConfig:
+      type: object
+      required: [parallelism, delaySeconds, failureAction, order, monitorSeconds]
+      properties:
+        parallelism:
+          type: integer
+          description: Tasks updated at once (0 = all)
+        delaySeconds:
+          type: number
+        failureAction:
+          type: string
+          description: pause, continue or rollback
+        order:
+          type: string
+          description: stop-first or start-first
+        monitorSeconds:
+          type: number
+    SwarmTask:
+      type: object
+      required: [id, name, state, desiredState, image]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          description: service.slot (replicated) or service.node (global)
+        slot:
+          type: integer
+        nodeId:
+          type: string
+        nodeName:
+          type: string
+        state:
+          type: string
+          description: new, pending, assigned, accepted, preparing, starting, running, complete, shutdown, failed, rejected, remove, orphaned
+        desiredState:
+          type: string
+        message:
+          type: string
+        error:
+          type: string
+        image:
+          type: string
+        since:
+          type: string
+          format: date-time
+        containerId:
+          type: string
+    SwarmServiceDetail:
+      allOf:
+        - $ref: "#/components/schemas/SwarmService"
+        - type: object
+          required: [tasks]
+          properties:
+            updateConfig:
+              $ref: "#/components/schemas/SwarmUpdateConfig"
+            rollbackConfig:
+              $ref: "#/components/schemas/SwarmUpdateConfig"
+            previousImage:
+              type: string
+              description: Image of the previous spec, the target of a rollback
+            networks:
+              type: array
+              items:
+                type: string
+            constraints:
+              type: array
+              items:
+                type: string
+            envNames:
+              type: array
+              description: Names of the environment variables (values are not returned)
+              items:
+                type: string
+            tasks:
+              type: array
+              description: Tasks of the current and recent generations, newest first per slot
+              items:
+                $ref: "#/components/schemas/SwarmTask"
+    SwarmServiceCreate:
+      type: object
+      required: [name, image]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 63
+        image:
+          type: string
+        mode:
+          type: string
+          enum: [replicated, global]
+          default: replicated
+        replicas:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1
+        ports:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/SwarmPort"
+        env:
+          type: array
+          maxItems: 100
+          description: KEY=value
+          items:
+            type: string
+        networks:
+          type: array
+          maxItems: 10
+          description: Names or IDs of overlay networks
+          items:
+            type: string
+    SwarmServiceAction:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          description: |
+            scale (replicas), image (rolling update to image), rollback (to the previous spec),
+            resume (continue a paused update) or restart (replace all tasks with the same spec)
+          enum: [scale, image, rollback, resume, restart]
+        replicas:
+          type: integer
+          minimum: 0
+          maximum: 1000
+        image:
+          type: string
+    SwarmStack:
+      type: object
+      required: [name, services, running, desired, managed]
+      properties:
+        name:
+          type: string
+        services:
+          type: integer
+        running:
+          type: integer
+        desired:
+          type: integer
+        managed:
+          type: boolean
+          description: CON10ER deployed this stack and knows its compose file
+        revision:
+          type: integer
+          description: How often CON10ER deployed it
+        deployedAt:
+          type: string
+          format: date-time
+        deployedBy:
+          type: string
+    SwarmStackDetail:
+      allOf:
+        - $ref: "#/components/schemas/SwarmStack"
+        - type: object
+          required: [serviceList]
+          properties:
+            compose:
+              type: string
+            env:
+              type: string
+            serviceList:
+              type: array
+              items:
+                $ref: "#/components/schemas/SwarmService"
+    SwarmStackDeploy:
+      type: object
+      required: [compose]
+      properties:
+        compose:
+          type: string
+          description: Compose file (version 3 format with deploy sections)
+        env:
+          type: string
+          description: KEY=value lines used for ${VAR} substitution
+        prune:
+          type: boolean
+          description: Remove services that are no longer in the file
+          default: true
+    SwarmStackDeployResult:
+      type: object
+      required: [name, revision, output]
+      properties:
+        name:
+          type: string
+        revision:
+          type: integer
+        output:
+          type: string
+          description: Output of docker stack deploy
+    SwarmNetwork:
+      type: object
+      required: [id, name, driver, scope, attachable, internal, ingress, services]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        driver:
+          type: string
+        scope:
+          type: string
+        attachable:
+          type: boolean
+        internal:
+          type: boolean
+        ingress:
+          type: boolean
+        encrypted:
+          type: boolean
+        subnets:
+          type: array
+          items:
+            type: string
+        services:
+          type: array
+          description: Services attached to the network
+          items:
+            type: string
+        stack:
+          type: string
+        created:
+          type: string
+          format: date-time
+    SwarmNetworkCreate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 63
+        attachable:
+          type: boolean
+          description: Standalone containers may join the network
+        internal:
+          type: boolean
+        encrypted:
+          type: boolean
+          description: Encrypt traffic between nodes (IPsec)
+        subnet:
+          type: string
+          description: CIDR, e.g. 10.20.0.0/24
+    SwarmObject:
+      type: object
+      required: [id, name, services]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        stack:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        services:
+          type: array
+          description: Services that use it
+          items:
+            type: string
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+    SwarmObjectCreate:
+      type: object
+      required: [name, data]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        data:
+          type: string
+          description: Content (configs up to 500 KB; secrets are never shown again)
+          maxLength: 512000
+    KubernetesConnection:
+      type: object
+      description: |
+        How CON10ER reaches a cluster: API server URL, CA and service account token, or a kubeconfig
+        with one of its contexts. Kubeconfigs must carry inline credentials (no files, exec plugins or
+        auth providers). namespaces limits the scope; empty means all namespaces (needs a ClusterRole).
+      required: [auth]
+      properties:
+        auth:
+          type: string
+          enum: [token, kubeconfig]
+        server:
+          type: string
+          description: API server URL (https://host:6443)
+        ca:
+          type: string
+          description: CA certificate of the cluster (PEM); empty uses the system's trusted CAs
+        token:
+          type: string
+          description: Service account token
+        kubeconfig:
+          type: string
+        context:
+          type: string
+          description: Context of the kubeconfig (default its current context)
+        namespaces:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+        environmentId:
+          type: string
+          description: Reserved for testing the stored credentials of an environment
+    KubernetesConnectionTestResult:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+          description: Why the test failed (German)
+        server:
+          type: string
+        version:
+          type: string
+          description: Kubernetes version, e.g. v1.31.4+k3s1
+        nodes:
+          type: integer
+          description: Number of nodes; missing when nodes may not be listed
+        granted:
+          type: array
+          description: Rights that were granted in every namespace of the scope (German labels)
+          items:
+            type: string
+        namespaces:
+          type: array
+          items:
+            $ref: "#/components/schemas/KubernetesNamespaceRights"
+        caFingerprint:
+          type: string
+        caExpiresAt:
+          type: string
+          format: date-time
+        tokenExpiresAt:
+          type: string
+          format: date-time
+        warnings:
+          type: array
+          items:
+            type: string
+    KubernetesNamespaceRights:
+      type: object
+      required: [namespace, exists, read, change, logs, exec]
+      properties:
+        namespace:
+          type: string
+          description: Empty for a cluster-wide scope
+        exists:
+          type: boolean
+        read:
+          type: boolean
+        change:
+          type: boolean
+        logs:
+          type: boolean
+        exec:
+          type: boolean
+    KubeconfigContext:
+      type: object
+      required: [name, cluster, server, current]
+      properties:
+        name:
+          type: string
+        cluster:
+          type: string
+        server:
+          type: string
+        namespace:
+          type: string
+        user:
+          type: string
+        current:
+          type: boolean
+    CreateKubernetesEnvironmentRequest:
+      type: object
+      required: [name, connection]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        location:
+          type: string
+          maxLength: 100
+        labels:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+        connection:
+          $ref: "#/components/schemas/KubernetesConnection"
+    KubernetesOverview:
+      type: object
+      required: [version, namespaces, allNamespaces, workloads, pods]
+      properties:
+        version:
+          type: string
+        endpoint:
+          type: string
+        nodes:
+          type: integer
+          description: Missing when nodes may not be listed
+        namespaces:
+          type: array
+          description: Namespaces of the scope (all namespaces of the cluster when the scope is cluster-wide)
+          items:
+            type: string
+        allNamespaces:
+          type: boolean
+        workloads:
+          type: integer
+        pods:
+          type: integer
+        tokenExpiresAt:
+          type: string
+          format: date-time
+    KubernetesWorkload:
+      type: object
+      required: [kind, namespace, name, desired, ready, updated, available, images, createdAt]
+      properties:
+        kind:
+          type: string
+          enum: [Deployment, StatefulSet, DaemonSet]
+        namespace:
+          type: string
+        name:
+          type: string
+        desired:
+          type: integer
+        ready:
+          type: integer
+        updated:
+          type: integer
+        available:
+          type: integer
+        images:
+          type: array
+          items:
+            type: string
+        strategy:
+          type: string
+        selector:
+          type: string
+        paused:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    KubernetesTermination:
+      type: object
+      required: [container, reason, exitCode]
+      properties:
+        container:
+          type: string
+        reason:
+          type: string
+        message:
+          type: string
+          description: Termination message, else the last log line of the crashed container
+        exitCode:
+          type: integer
+        finishedAt:
+          type: string
+          format: date-time
+    KubernetesPod:
+      type: object
+      required: [namespace, name, status, phase, ready, total, restarts, node, containers, createdAt]
+      properties:
+        namespace:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          description: Status like kubectl get pods (Running, Pending, CrashLoopBackOff, Completed, …)
+        phase:
+          type: string
+        ready:
+          type: integer
+        total:
+          type: integer
+        restarts:
+          type: integer
+        node:
+          type: string
+        ip:
+          type: string
+        owner:
+          type: string
+          description: Kind/name of the controlling object
+        containers:
+          type: array
+          items:
+            type: string
+        lastTermination:
+          $ref: "#/components/schemas/KubernetesTermination"
+        createdAt:
+          type: string
+          format: date-time
+    KubernetesWorkloadPods:
+      type: object
+      required: [workload, pods]
+      properties:
+        workload:
+          $ref: "#/components/schemas/KubernetesWorkload"
+        pods:
+          type: array
+          items:
+            $ref: "#/components/schemas/KubernetesPod"
+    KubernetesService:
+      type: object
+      required: [namespace, name, type, clusterIP, externalIPs, ports, createdAt]
+      properties:
+        namespace:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        clusterIP:
+          type: string
+        externalIPs:
+          type: array
+          items:
+            type: string
+        ports:
+          type: array
+          items:
+            type: string
+        selector:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    KubernetesIngress:
+      type: object
+      required: [namespace, name, rules, tls, address, createdAt]
+      properties:
+        namespace:
+          type: string
+        name:
+          type: string
+        class:
+          type: string
+        rules:
+          type: array
+          items:
+            type: object
+            required: [host, path, service, port]
+            properties:
+              host:
+                type: string
+              path:
+                type: string
+              service:
+                type: string
+              port:
+                type: string
+        tls:
+          type: boolean
+        address:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+    KubernetesServiceList:
+      type: object
+      required: [services, ingresses]
+      properties:
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/KubernetesService"
+        ingresses:
+          type: array
+          items:
+            $ref: "#/components/schemas/KubernetesIngress"
+    KubernetesConfigObject:
+      type: object
+      required: [kind, namespace, name, keys, createdAt]
+      properties:
+        kind:
+          type: string
+          enum: [ConfigMap, Secret]
+        namespace:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+          description: Secret type, e.g. Opaque or kubernetes.io/tls
+        keys:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+    KubernetesNode:
+      type: object
+      required: [name, ready, unschedulable, roles, version, internalIP, osImage, runtime, architecture, cpu, memoryBytes, pods, podCapacity, conditions, createdAt]
+      properties:
+        name:
+          type: string
+        ready:
+          type: boolean
+        unschedulable:
+          type: boolean
+        roles:
+          type: array
+          items:
+            type: string
+        version:
+          type: string
+        internalIP:
+          type: string
+        osImage:
+          type: string
+        runtime:
+          type: string
+        architecture:
+          type: string
+        cpu:
+          type: string
+        memoryBytes:
+          type: integer
+          format: int64
+        pods:
+          type: integer
+          description: Pods of the scope on this node
+        podCapacity:
+          type: integer
+          format: int64
+        conditions:
+          type: array
+          description: Conditions that report a problem (e.g. MemoryPressure)
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+    KubernetesManifestRequest:
+      type: object
+      required: [manifest]
+      properties:
+        manifest:
+          type: string
+          maxLength: 1048576
+          description: One or more YAML documents (or JSON)
+        namespace:
+          type: string
+          description: Namespace for objects without metadata.namespace
+        wait:
+          type: boolean
+          description: Wait for the rollout of Deployments, StatefulSets and DaemonSets (apply only)
+    KubernetesManifestResult:
+      type: object
+      required: [ok, objects]
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+        objects:
+          type: array
+          items:
+            $ref: "#/components/schemas/KubernetesObjectChange"
+    KubernetesObjectChange:
+      type: object
+      required: [apiVersion, kind, namespace, name, action, before, after]
+      properties:
+        apiVersion:
+          type: string
+        kind:
+          type: string
+        namespace:
+          type: string
+        name:
+          type: string
+        action:
+          type: string
+          enum: [new, changed, unchanged]
+        before:
+          type: string
+          description: Live object as YAML (without status and server-managed metadata); empty for new objects
+        after:
+          type: string
+          description: Object after the dry run or apply
+        rollout:
+          type: string
+          description: "After apply with wait: ok, timeout with the last state, or an error message"

@@ -9,13 +9,16 @@
 		envId,
 		containerId,
 		name,
-		defaultUser = ''
+		defaultUser = '',
+		socketPath
 	}: {
 		envId: string;
 		containerId: string;
 		name: string;
 		/** User the container runs as (Config.User); empty means root. */
 		defaultUser?: string;
+		/** Another exec endpoint with the same protocol (e.g. a Kubernetes pod); no user choice. */
+		socketPath?: string;
 	} = $props();
 
 	type Shell = 'auto' | 'sh' | 'bash' | 'custom';
@@ -58,7 +61,7 @@
 	}
 
 	function socketUrl(term: TerminalHandle['term']): string {
-		return apiSocketUrl(`${containerPath(envId, containerId)}/exec`, {
+		return apiSocketUrl(socketPath ?? `${containerPath(envId, containerId)}/exec`, {
 			cmd: command || undefined,
 			user: user || undefined,
 			cols: term.cols,
@@ -231,28 +234,30 @@
 				spellcheck={false}
 			/>
 		{/if}
-		<select
-			class="h-[30px] max-w-44 min-w-0 shrink rounded-md border border-nav-line bg-nav-raised px-1.5 text-xs font-medium text-[#f8fafc] [field-sizing:content]"
-			aria-label={m.terminal_user()}
-			bind:value={userChoice}
-			disabled={live}
-		>
-			<option value="">{m.ctr_term_user({ user: defaultUserLabel })}</option>
-			{#if defaultUserLabel !== 'root'}
-				<option value="root">{m.ctr_term_user({ user: 'root' })}</option>
-			{/if}
-			<option value="other">{m.ctr_term_user_other()}</option>
-		</select>
-		{#if userChoice === 'other'}
-			<input
-				class="h-[30px] w-28 min-w-0 shrink rounded-md border border-nav-line bg-nav-raised px-2 font-mono text-xs text-[#f8fafc] placeholder:text-nav-muted"
+		{#if !socketPath}
+			<select
+				class="h-[30px] max-w-44 min-w-0 shrink rounded-md border border-nav-line bg-nav-raised px-1.5 text-xs font-medium text-[#f8fafc] [field-sizing:content]"
 				aria-label={m.terminal_user()}
-				placeholder={m.terminal_user_placeholder()}
-				bind:value={otherUser}
+				bind:value={userChoice}
 				disabled={live}
-				autocomplete="off"
-				spellcheck={false}
-			/>
+			>
+				<option value="">{m.ctr_term_user({ user: defaultUserLabel })}</option>
+				{#if defaultUserLabel !== 'root'}
+					<option value="root">{m.ctr_term_user({ user: 'root' })}</option>
+				{/if}
+				<option value="other">{m.ctr_term_user_other()}</option>
+			</select>
+			{#if userChoice === 'other'}
+				<input
+					class="h-[30px] w-28 min-w-0 shrink rounded-md border border-nav-line bg-nav-raised px-2 font-mono text-xs text-[#f8fafc] placeholder:text-nav-muted"
+					aria-label={m.terminal_user()}
+					placeholder={m.terminal_user_placeholder()}
+					bind:value={otherUser}
+					disabled={live}
+					autocomplete="off"
+					spellcheck={false}
+				/>
+			{/if}
 		{/if}
 		<span class="min-w-0 flex-1"></span>
 		{#if status === 'connected' && recording}

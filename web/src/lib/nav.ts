@@ -1,3 +1,17 @@
+/**
+ * Navigation of the app shell.
+ *
+ * The upper block of the sidebar follows the runtime of the environment chosen in the
+ * switcher (`navForRuntime`): Docker, Podman, Docker-TCP and "Alle Umgebungen" show the
+ * Docker set, a Swarm environment the Swarm set, a Kubernetes cluster the Kubernetes set.
+ * The lower block (`secondaryNav`) never changes; entries marked `dockerOnly` are dimmed with
+ * "nur Docker" outside the Docker set.
+ *
+ * Adding a runtime's pages: fill its array (e.g. `kubernetesNav`) with complete entries,
+ * Dashboard and Hosts included, in the order of the sidebar, and give it a landing page in
+ * `RUNTIME_HOME`. An empty set falls back to the Docker set, so a runtime can ship its
+ * pages later.
+ */
 import {
 	Archive,
 	Bell,
@@ -8,6 +22,7 @@ import {
 	Database,
 	FileText,
 	KeyRound,
+	LayoutGrid,
 	Layers,
 	LayoutDashboard,
 	ListChecks,
@@ -16,13 +31,18 @@ import {
 	ShieldCheck,
 	Users
 } from '@lucide/svelte';
+import ConfigIcon from '#lib/components/icons/ConfigIcon.svelte';
 import ContainerIcon from '#lib/components/icons/ContainerIcon.svelte';
 import NetworkIcon from '#lib/components/icons/NetworkIcon.svelte';
+import NodesIcon from '#lib/components/icons/NodesIcon.svelte';
+import PodIcon from '#lib/components/icons/PodIcon.svelte';
+import WorkloadsIcon from '#lib/components/icons/WorkloadsIcon.svelte';
 import type { Component } from 'svelte';
 import { m } from '#lib/i18n.ts';
 import { canAnywhere } from '#lib/git.ts';
+import { kubeNav } from '#lib/kubernetes-nav.svelte.ts';
 import { session, type Permission } from '#lib/session.svelte.ts';
-import { shellData } from '#lib/shell.svelte.ts';
+import { environmentSelection, shellData } from '#lib/shell.svelte.ts';
 import { updateHint } from '#lib/sysupdate.svelte.ts';
 
 export interface NavItem {
@@ -51,10 +71,25 @@ export interface NavItem {
 	dot?: () => boolean;
 	/** Accessible text of the dot. */
 	dotLabel?: () => string;
+	/** Only for Docker and Podman: dimmed with "nur Docker" in the Swarm and Kubernetes sets. */
+	dockerOnly?: boolean;
 }
 
+/** Runtime families with their own sidebar set. Podman and Docker-TCP use the Docker set. */
+export type NavRuntime = 'docker' | 'swarm' | 'kubernetes';
+
+const dashboard: NavItem = { label: m.nav_dashboard, href: '/', icon: LayoutDashboard };
+const hosts: NavItem = {
+	label: m.nav_hosts,
+	href: '/hosts',
+	icon: Server,
+	permission: 'environment:read',
+	count: () => shellData.counts.hosts
+};
+
+/** Docker, Podman, Docker-TCP and "Alle Umgebungen". */
 export const primaryNav: NavItem[] = [
-	{ label: m.nav_dashboard, href: '/', icon: LayoutDashboard },
+	dashboard,
 	{
 		label: m.nav_containers,
 		href: '/containers',
@@ -69,26 +104,146 @@ export const primaryNav: NavItem[] = [
 		permission: 'stack:read',
 		count: () => shellData.counts.stacks
 	},
-	{
-		label: m.nav_hosts,
-		href: '/hosts',
-		icon: Server,
-		permission: 'environment:read',
-		count: () => shellData.counts.hosts
-	},
+	hosts,
 	{ label: m.nav_images, href: '/images', icon: Box, permission: 'image:read' },
 	{ label: m.nav_networks, href: '/networks', icon: NetworkIcon, permission: 'network:read' },
 	{ label: m.nav_volumes, href: '/volumes', icon: Database, permission: 'volume:read' }
 ];
 
+/** A Docker Swarm environment (M21). */
+export const swarmNav: NavItem[] = [
+	dashboard,
+	{
+		label: m.swarm_nav_services,
+		href: '/swarm/services',
+		icon: LayoutGrid,
+		envPermission: 'swarm:read',
+		count: () => shellData.swarmCounts.services
+	},
+	{
+		label: m.nav_stacks,
+		href: '/swarm/stacks',
+		icon: Layers,
+		envPermission: 'swarm:read',
+		count: () => shellData.swarmCounts.stacks
+	},
+	{
+		label: m.swarm_nav_nodes,
+		href: '/swarm/nodes',
+		icon: NodesIcon,
+		envPermission: 'swarm:read',
+		count: () => shellData.swarmCounts.nodes
+	},
+	hosts,
+	{
+		label: m.nav_networks,
+		href: '/swarm/networks',
+		icon: NetworkIcon,
+		envPermission: 'network:read'
+	},
+	{
+		label: m.swarm_nav_configs,
+		href: '/swarm/configs',
+		icon: FileText,
+		envPermission: 'swarm:read'
+	}
+];
+
+/**
+ * A Kubernetes cluster (M22): Dashboard, Workloads, Pods, Services & Ingress, ConfigMaps &
+ * Secrets, Nodes, Hosts. The counters come from the cluster overview (`kubeNav`).
+ */
+export const kubernetesNav: NavItem[] = [
+	dashboard,
+	{
+		label: m.k8s_nav_workloads,
+		href: '/kubernetes/workloads',
+		icon: WorkloadsIcon,
+		envPermission: 'container:read',
+		count: () => kubeNav.count((o) => o.workloads)
+	},
+	{
+		label: m.k8s_nav_pods,
+		href: '/kubernetes/pods',
+		icon: PodIcon,
+		envPermission: 'container:read',
+		count: () => kubeNav.count((o) => o.pods)
+	},
+	{
+		label: m.k8s_nav_services,
+		href: '/kubernetes/services',
+		icon: NetworkIcon,
+		envPermission: 'container:read'
+	},
+	{
+		label: m.k8s_nav_config,
+		href: '/kubernetes/config',
+		icon: ConfigIcon,
+		envPermission: 'container:read'
+	},
+	{
+		label: m.k8s_nav_nodes,
+		href: '/kubernetes/nodes',
+		icon: NodesIcon,
+		envPermission: 'container:read',
+		count: () => kubeNav.count((o) => o.nodes)
+	},
+	hosts
+];
+
+const RUNTIME_NAV: Record<NavRuntime, NavItem[]> = {
+	docker: primaryNav,
+	swarm: swarmNav,
+	kubernetes: kubernetesNav
+};
+
+/** Landing page of a runtime's set, opened when the switcher leaves a page of another set. */
+export const RUNTIME_HOME: Record<NavRuntime, string> = {
+	docker: '/containers',
+	swarm: '/swarm/services',
+	kubernetes: '/kubernetes/workloads'
+};
+
+/** Runtime family of an environment's runtime ("docker" for Docker, Podman and unknown). */
+export function navRuntimeOf(runtime: string | undefined): NavRuntime {
+	return runtime === 'swarm' || runtime === 'kubernetes' ? runtime : 'docker';
+}
+
+/** Runtime family of the environment chosen in the switcher ("docker" for all environments). */
+export function currentNavRuntime(): NavRuntime {
+	const id = environmentSelection.id;
+	if (!id) return 'docker';
+	return navRuntimeOf(shellData.environments?.find((e) => e.id === id)?.runtime);
+}
+
+/** Upper sidebar block for a runtime family; an empty set falls back to Docker. */
+export function navForRuntime(runtime: NavRuntime): NavItem[] {
+	const items = RUNTIME_NAV[runtime];
+	return items.length ? items : primaryNav;
+}
+
+/** Whether `pathname` belongs to a page of the set (the dashboard counts only for "/"). */
+export function inNavSet(items: NavItem[], pathname: string): boolean {
+	return items.some((i) =>
+		i.href === '/' ? pathname === '/' : pathname === i.href || pathname.startsWith(i.href + '/')
+	);
+}
+
 // The AI assistant has its own status card at the bottom of the sidebar.
 export const secondaryNav: NavItem[] = [
-	{ label: m.nav_backups, href: '/backups', icon: Archive, permission: 'backup:read' },
+	{
+		label: m.nav_backups,
+		href: '/backups',
+		icon: Archive,
+		permission: 'backup:read',
+		dockerOnly: true
+	},
 	{
 		label: m.scans_nav,
 		href: '/scans',
 		icon: ShieldCheck,
 		envPermission: 'scan:read',
+		dockerOnly: true,
 		alert: () => shellData.counts.critical,
 		alertLabel: (count) => m.shell_critical_badge({ count })
 	},

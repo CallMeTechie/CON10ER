@@ -1,0 +1,466 @@
+# Werkzeuge des KI-Assistenten
+
+Diese Datei wird aus dem Code erzeugt (`UPDATE_TOOL_DOC=1 go test ./internal/server -run TestToolInventory`).
+Der Test schlägt fehl, sobald eine Operation der REST-API (`api/openapi.yaml`) weder von einem Werkzeug
+abgedeckt noch hier mit Grund ausgeschlossen ist.
+
+Der eingebaute Chat und MCP-Clients (Claude Code, Codex …) nutzen denselben Katalog. Jedes Werkzeug ruft die
+Operation der API mit den Rechten des Aufrufers auf; Rechteprüfung, Schutzregeln, Validierung und Audit sind
+also genau die der API.
+
+## Regeln
+
+- **Lesen** läuft sofort. **Ändern** führt nichts aus, sondern wird ein Schritt eines Plans (Freigabe-Anfrage);
+  er läuft erst, wenn Menschen ihn freigeben – mit Wartungsfenstern, Tageslimit, Backup vor Änderungen und
+  Healthcheck nach Deploys wie bisher. Stufe „kritisch“ braucht nach den Standardregeln zwei Freigaben.
+- **Risiko** im Plan: niedrig, mittel, hoch, kritisch – und **DU** für Schritte, die ein Mensch erledigt.
+- **Schritte für Menschen (DU)**: `human_step` mit kind `manual` (Anweisung und Link in die Oberfläche),
+  `host_key` (Host-Schlüssel abrufen und Fingerprint bestätigen) oder `secret` (geheimen Wert eintragen). Der Plan
+  hält dort an (Status `waiting`) und läuft weiter, wenn die Person den Schritt erledigt oder CON10ER ihn als erledigt
+  erkennt (z. B. Agent verbunden). Werkzeuge fügen solche Schritte selbst ein: `backup_target_create` für SFTP
+  (Host-Schlüssel vorher, öffentlichen Schlüssel eintragen danach, restic-Passwort vorher), `environment_create` für
+  Agent-Hosts (Agent-Befehl ausführen). Freigegeben wird wie bisher ein Anfang des Plans.
+- **Secrets**: Werte in Werkzeug-Argumenten werden im Plan versiegelt, nie zurückgegeben, nie geloggt und in Plänen
+  und Audit geschwärzt. Besser trägt ein Mensch sie in einem DU-Schritt ein (`"$step:N"`), dann sieht das
+  Modell sie nie. `"$result:N"` übernimmt die ID, die ein früherer Schritt anlegt.
+- **Benutzer, Gruppen, Rollen**: lesen ja; ändern nur Benutzer (ohne Passwort und MFA), Gruppen, Mitgliedschaften
+  und Rollen-Zuweisungen, jeweils kritisch und nie für das eigene Konto oder eine eigene Gruppe – der Assistent
+  hebt seine eigenen Rechte nie an. Rollen-Definitionen, Dienstkonten, Tokens, Anmeldung und die Regeln des
+  Assistenten selbst bleiben Menschen vorbehalten.
+- **Laufzeiten**: Docker und Podman (Socket, Agent, Docker-TCP mit TLS) über dieselben Werkzeuge; Werkzeuge
+  weiterer Laufzeiten (Swarm, Kubernetes) kommen mit ihren Operationen in denselben Katalog.
+
+## Operationen
+
+### access
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `removeGroupMember` | `DELETE /groups/{groupId}/members/{userId}` | `group_member_remove` | Freigabe | mittel | Mitglied entfernen |
+| `addGroupMember` | `PUT /groups/{groupId}/members/{userId}` | `group_member_add` | Freigabe (kritisch) | hoch | Mitglied hinzufügen |
+| `deleteGroup` | `DELETE /groups/{groupId}` | `group_delete` | Freigabe (kritisch) | hoch | Gruppe löschen |
+| `getGroup` | `GET /groups/{groupId}` | `get_group` | lesen (automatisch) | – | Gruppe |
+| `updateGroup` | `PATCH /groups/{groupId}` | `group_update` | Freigabe | niedrig | Gruppe ändern |
+| `listGroups` | `GET /groups` | `list_groups` | lesen (automatisch) | – | Gruppen |
+| `createGroup` | `POST /groups` | `group_create` | Freigabe | niedrig | Gruppe anlegen |
+| `listPermissions` | `GET /permissions` | `list_permissions` | lesen (automatisch) | – | Rechte |
+| `deleteRoleBinding` | `DELETE /role-bindings/{bindingId}` | `role_binding_delete` | Freigabe (kritisch) | hoch | Rollen-Zuweisung entfernen |
+| `listRoleBindings` | `GET /role-bindings` | `list_role_bindings` | lesen (automatisch) | – | Rollen-Zuweisungen |
+| `createRoleBinding` | `POST /role-bindings` | `role_binding_create` | Freigabe (kritisch) | kritisch | Rolle zuweisen |
+| `deleteRole` | `DELETE /roles/{roleName}` | – | ausgeschlossen | – | Rollen definieren die Rechte aller: nur Menschen |
+| `getRole` | `GET /roles/{roleName}` | `get_role` | lesen (automatisch) | – | Rolle |
+| `updateRole` | `PATCH /roles/{roleName}` | – | ausgeschlossen | – | Rollen definieren die Rechte aller (auch des Assistenten): nur Menschen |
+| `listRoles` | `GET /roles` | `list_roles` | lesen (automatisch) | – | Rollen |
+| `createRole` | `POST /roles` | – | ausgeschlossen | – | Rollen definieren die Rechte aller (auch des Assistenten): nur Menschen |
+
+### approvals
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `getApprovalSummary` | `GET /approvals/summary` | – | ausgeschlossen | – | Zähler der Glocke für die Oberfläche; list_approvals liefert die Anfragen |
+| `approveApproval` | `POST /approvals/{approvalId}/approve` | – | ausgeschlossen | – | Freigeben dürfen nur Menschen |
+| `cancelApproval` | `POST /approvals/{approvalId}/cancel` | – | ausgeschlossen | – | Zurückziehen in der Oberfläche; der Assistent schlägt stattdessen einen neuen Plan vor |
+| `rejectApproval` | `POST /approvals/{approvalId}/reject` | – | ausgeschlossen | – | Ablehnen dürfen nur Menschen |
+| `rescheduleApproval` | `POST /approvals/{approvalId}/reschedule` | – | ausgeschlossen | – | Den Zeitpunkt wählen die Menschen, die freigeben |
+| `completeApprovalStep` | `POST /approvals/{approvalId}/steps/{stepNumber}/complete` | – | ausgeschlossen | – | Schritte für Menschen (DU) erledigen nur Menschen |
+| `getApproval` | `GET /approvals/{approvalId}` | `get_approval` | lesen (automatisch) | – | Status einer Freigabe |
+| `listApprovals` | `GET /approvals` | `list_approvals` | lesen (automatisch) | – | Freigabe-Anfragen |
+| `createApproval` | `POST /approvals` | `propose_plan` | Freigabe | mittel | Plan vorschlagen |
+
+### assistant
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `listAssistantActivity` | `GET /assistant/activity` | `list_assistant_activity` | lesen (automatisch) | – | Aktivität des Assistenten |
+| `sendChatMessage` | `POST /assistant/conversations/{conversationId}/messages` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
+| `deleteConversation` | `DELETE /assistant/conversations/{conversationId}` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
+| `getConversation` | `GET /assistant/conversations/{conversationId}` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
+| `listConversations` | `GET /assistant/conversations` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
+| `createConversation` | `POST /assistant/conversations` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
+| `setAssistantEnabled` | `PUT /assistant/enabled` | – | ausgeschlossen | – | Der Not-Aus gehört den Menschen |
+| `getAssistantRules` | `GET /assistant/rules` | – | ausgeschlossen | – | Regeln des Assistenten: Werte über get_assistant_usage |
+| `updateAssistantRules` | `PUT /assistant/rules` | – | ausgeschlossen | – | Regeln des Assistenten (Tageslimit, Backup vor Änderungen): der Assistent ändert seine Grenzen nie |
+| `getAssistantSettings` | `GET /assistant/settings` | – | ausgeschlossen | – | Einstellungen des Assistenten (Anbieter, Schlüssel): nur Menschen |
+| `updateAssistantSettings` | `PUT /assistant/settings` | – | ausgeschlossen | – | Einstellungen des Assistenten: der Assistent ändert seine eigenen Grenzen nie |
+| `getAssistantStatus` | `GET /assistant/status` | `get_assistant_status` | lesen (automatisch) | – | Status des Assistenten |
+| `listAssistantTools` | `GET /assistant/tools` | – | ausgeschlossen | – | Der Werkzeugkatalog selbst (MCP: tools/list) |
+| `getAssistantUsage` | `GET /assistant/usage` | `get_assistant_usage` | lesen (automatisch) | – | Tageslimit und Sicherheitsnetze |
+| `deleteMaintenanceWindow` | `DELETE /assistant/windows/{windowId}` | – | ausgeschlossen | – | Wartungsfenster begrenzen den Assistenten: nur Menschen |
+| `updateMaintenanceWindow` | `PUT /assistant/windows/{windowId}` | – | ausgeschlossen | – | Wartungsfenster begrenzen den Assistenten: nur Menschen |
+| `listMaintenanceWindows` | `GET /assistant/windows` | `list_maintenance_windows` | lesen (automatisch) | – | Wartungsfenster |
+| `createMaintenanceWindow` | `POST /assistant/windows` | – | ausgeschlossen | – | Wartungsfenster begrenzen den Assistenten: nur Menschen |
+
+### audit
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `verifyAuditLog` | `GET /audit/verify` | `verify_audit_log` | lesen (automatisch) | – | Audit-Log prüfen |
+| `listAuditEvents` | `GET /audit` | `list_audit_events` | lesen (automatisch) | – | Audit-Log |
+| `getTerminalRecording` | `GET /terminal-sessions/{sessionId}/recording` | – | ausgeschlossen | – | Terminal-Aufzeichnungen können eingetippte Secrets enthalten |
+| `listTerminalSessions` | `GET /terminal-sessions` | `list_terminal_sessions` | lesen (automatisch) | – | Terminal-Sitzungen |
+
+### auth
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `ldapLogin` | `POST /auth/ldap/{providerId}/login` | – | ausgeschlossen | – | Anmeldung (Verzeichnis): nur Menschen |
+| `completeLogin` | `POST /auth/login/mfa` | – | ausgeschlossen | – | Anmeldung (zweiter Faktor): nur Menschen |
+| `getPendingLogin` | `GET /auth/login/pending` | – | ausgeschlossen | – | Anmeldung: nur Menschen |
+| `beginLoginWebAuthn` | `POST /auth/login/webauthn/options` | – | ausgeschlossen | – | Anmeldung (Passkey): nur Menschen |
+| `login` | `POST /auth/login` | – | ausgeschlossen | – | Anmeldung: nur Menschen |
+| `logout` | `POST /auth/logout` | – | ausgeschlossen | – | Sitzung: nur Menschen |
+| `changeOwnPassword` | `PUT /auth/me/password` | – | ausgeschlossen | – | Eigenes Passwort: nur der Mensch selbst |
+| `getMe` | `GET /auth/me` | `get_me` | lesen (automatisch) | – | Eigenes Konto und Rechte |
+| `regenerateRecoveryCodes` | `POST /auth/mfa/recovery-codes` | – | ausgeschlossen | – | MFA-Wiederherstellungscodes sind Secrets |
+| `confirmTotp` | `POST /auth/mfa/totp/confirm` | – | ausgeschlossen | – | MFA-Einrichtung: nur der Mensch selbst |
+| `disableTotp` | `POST /auth/mfa/totp/disable` | – | ausgeschlossen | – | MFA: nur der Mensch selbst |
+| `beginTotp` | `POST /auth/mfa/totp` | – | ausgeschlossen | – | MFA-Einrichtung: nur der Mensch selbst |
+| `stepUpMfa` | `POST /auth/mfa/verify` | – | ausgeschlossen | – | Zweiter Faktor: nur Menschen |
+| `beginStepUpWebAuthn` | `POST /auth/mfa/webauthn/options` | – | ausgeschlossen | – | Zweiter Faktor: nur Menschen |
+| `getMfaStatus` | `GET /auth/mfa` | – | ausgeschlossen | – | Zweiter Faktor: gehört zum eigenen Konto eines Menschen |
+| `passkeyLogin` | `POST /auth/passkey/login` | – | ausgeschlossen | – | Anmeldung (Passkey): nur Menschen |
+| `beginPasskeyLogin` | `POST /auth/passkey/options` | – | ausgeschlossen | – | Anmeldung (Passkey): nur Menschen |
+| `listLoginProviders` | `GET /auth/providers` | – | ausgeschlossen | – | Anmeldeseite: nur Menschen |
+| `revokeOwnSession` | `DELETE /auth/sessions/{sessionId}` | – | ausgeschlossen | – | Eigene Sitzungen: nur der Mensch selbst |
+| `listOwnSessions` | `GET /auth/sessions` | – | ausgeschlossen | – | Eigene Sitzungen: nur der Mensch selbst |
+| `setup` | `POST /auth/setup` | – | ausgeschlossen | – | Ersteinrichtung: nur ein Mensch |
+| `getAuthStatus` | `GET /auth/status` | – | ausgeschlossen | – | Anmeldung und Sitzung: nur im Browser eines Menschen |
+| `beginWebAuthnRegistration` | `POST /auth/webauthn/credentials/options` | – | ausgeschlossen | – | Passkeys: nur der Mensch selbst |
+| `deleteWebAuthnCredential` | `DELETE /auth/webauthn/credentials/{credentialId}` | – | ausgeschlossen | – | Passkeys: nur der Mensch selbst |
+| `renameWebAuthnCredential` | `PATCH /auth/webauthn/credentials/{credentialId}` | – | ausgeschlossen | – | Passkeys: nur der Mensch selbst |
+| `listWebAuthnCredentials` | `GET /auth/webauthn/credentials` | – | ausgeschlossen | – | Passkeys: gehören zum eigenen Konto eines Menschen |
+| `registerWebAuthnCredential` | `POST /auth/webauthn/credentials` | – | ausgeschlossen | – | Passkeys: nur der Mensch selbst |
+
+### backups
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `listBackupBindMounts` | `GET /backup-bind-mounts` | `list_backup_bind_mounts` | lesen (automatisch) | – | Bind-Mounts eines Stacks |
+| `getBackupOverview` | `GET /backup-overview` | `get_backup_overview` | lesen (automatisch) | – | Backups im Überblick |
+| `runBackupPolicy` | `POST /backup-policies/{policyId}/run` | `backup_run` | Freigabe | niedrig | Backup starten |
+| `deleteBackupPolicy` | `DELETE /backup-policies/{policyId}` | `backup_policy_delete` | Freigabe (kritisch) | hoch | Backup-Richtlinie löschen |
+| `getBackupPolicy` | `GET /backup-policies/{policyId}` | `get_backup_policy` | lesen (automatisch) | – | Backup-Richtlinie |
+| `updateBackupPolicy` | `PUT /backup-policies/{policyId}` | `backup_policy_update` | Freigabe | mittel | Backup-Richtlinie ändern |
+| `listBackupPolicies` | `GET /backup-policies` | `list_backup_policies` | lesen (automatisch) | – | Backup-Status |
+| `createBackupPolicy` | `POST /backup-policies` | `backup_policy_create` | Freigabe | mittel | Backup-Richtlinie anlegen |
+| `scanBackupHostKey` | `POST /backup-repositories/host-key` | `scan_backup_host_key` | lesen (automatisch) | – | Host-Schlüssel abrufen |
+| `generateBackupSSHKey` | `POST /backup-repositories/ssh-key` | – | ausgeschlossen | – | Teil von backup_target_create (der Schlüssel entsteht im Server, nie beim Modell) |
+| `testBackupRepositoryConfig` | `POST /backup-repositories/test-config` | – | ausgeschlossen | – | Test mit eingegebenen Secrets gehört ins Formular; gespeicherte Ziele testet backup_target_test |
+| `checkBackupRepository` | `POST /backup-repositories/{repositoryId}/check` | `backup_target_check` | Freigabe | niedrig | Repository prüfen |
+| `initBackupRepository` | `POST /backup-repositories/{repositoryId}/init` | `backup_target_init` | Freigabe | mittel | restic-Repository initialisieren |
+| `pruneBackupRepository` | `POST /backup-repositories/{repositoryId}/prune` | `backup_target_prune` | Freigabe (kritisch) | hoch | Repository aufräumen |
+| `refreshBackupSnapshots` | `POST /backup-repositories/{repositoryId}/snapshots/refresh` | `refresh_backup_snapshots` | lesen (automatisch) | – | Snapshots neu einlesen |
+| `getBackupDatabaseRestore` | `GET /backup-repositories/{repositoryId}/snapshots/{snapshotId}/database-restore` | `get_database_restore_instructions` | lesen (automatisch) | – | Anleitung: CON10ER-Datenbank wiederherstellen |
+| `browseBackupSnapshot` | `GET /backup-repositories/{repositoryId}/snapshots/{snapshotId}/ls` | `browse_backup_snapshot` | lesen (automatisch) | – | Snapshot durchsuchen |
+| `restoreBackupSnapshot` | `POST /backup-repositories/{repositoryId}/snapshots/{snapshotId}/restore` | `backup_restore` | Freigabe (kritisch) | kritisch | Snapshot wiederherstellen |
+| `listBackupSnapshots` | `GET /backup-repositories/{repositoryId}/snapshots` | `list_backup_snapshots` | lesen (automatisch) | – | Snapshots |
+| `getBackupRepositoryStats` | `GET /backup-repositories/{repositoryId}/stats` | `get_backup_target_stats` | lesen (automatisch) | – | Größe des Repositorys |
+| `testBackupRepository` | `POST /backup-repositories/{repositoryId}/test` | `backup_target_test` | lesen (automatisch) | – | Backup-Ziel testen |
+| `refreshBackupUsage` | `POST /backup-repositories/{repositoryId}/usage` | `backup_target_usage` | Freigabe | niedrig | Belegung messen |
+| `deleteBackupRepository` | `DELETE /backup-repositories/{repositoryId}` | `backup_target_delete` | Freigabe (kritisch) | hoch | Backup-Ziel vergessen |
+| `getBackupRepository` | `GET /backup-repositories/{repositoryId}` | `get_backup_target` | lesen (automatisch) | – | Backup-Ziel |
+| `updateBackupRepository` | `PUT /backup-repositories/{repositoryId}` | `backup_target_update` | Freigabe | mittel | Backup-Ziel ändern |
+| `listBackupRepositories` | `GET /backup-repositories` | `list_backup_targets` | lesen (automatisch) | – | Backup-Ziele |
+| `createBackupRepository` | `POST /backup-repositories` | `backup_target_create` | Freigabe | mittel | Backup-Ziel anlegen |
+
+### containers
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `listContainerStats` | `GET /environments/{envId}/container-stats` | `list_container_stats` | lesen (automatisch) | – | Container-Auslastung |
+| `containerAction` | `POST /environments/{envId}/containers/{containerId}/actions/{action}` | `container_kill`, `container_pause`, `container_restart`, `container_start`, `container_stop`, `container_unpause` | Freigabe | mittel | Container hart beenden; Container pausieren; Container neu starten; Container starten; Container stoppen; Container fortsetzen |
+| `inspectContainer` | `GET /environments/{envId}/containers/{containerId}/inspect` | – | ausgeschlossen | – | Rohdaten mit Werten von Umgebungsvariablen; get_container liefert Details ohne Werte |
+| `getContainerLogs` | `GET /environments/{envId}/containers/{containerId}/logs` | `get_container_logs` | lesen (automatisch) | – | Container-Logs |
+| `removeContainer` | `DELETE /environments/{envId}/containers/{containerId}` | `container_remove` | Freigabe (kritisch) | hoch | Container entfernen |
+| `getContainer` | `GET /environments/{envId}/containers/{containerId}` | `get_container` | lesen (automatisch) | – | Container-Details |
+| `listContainers` | `GET /environments/{envId}/containers` | `list_containers` | lesen (automatisch) | – | Container auflisten |
+
+### environments
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `getHostLoadHistory` | `GET /dashboard/host-load` | `get_dashboard_load` | lesen (automatisch) | – | CPU- und Speicherverlauf |
+| `testEnvironmentConnection` | `POST /environment-connection-tests` | `test_environment_connection` | lesen (automatisch) | – | Verbindung testen |
+| `createEnrollment` | `POST /environments/{envId}/enrollment` | – | ausgeschlossen | – | Das Einmal-Token des Agenten ist ein Secret: den Befehl holt ein Mensch (Schritt nach environment_create) |
+| `getHostStats` | `GET /environments/{envId}/stats` | `get_host_stats` | lesen (automatisch) | – | Host-Statistik |
+| `deleteEnvironment` | `DELETE /environments/{envId}` | `environment_delete` | Freigabe (kritisch) | kritisch | Umgebung entfernen |
+| `getEnvironment` | `GET /environments/{envId}` | `get_environment` | lesen (automatisch) | – | Umgebung |
+| `updateEnvironment` | `PATCH /environments/{envId}` | `environment_update` | Freigabe | mittel | Umgebung ändern |
+| `listEnvironments` | `GET /environments` | `list_environments` | lesen (automatisch) | – | Umgebungen auflisten |
+| `createEnvironment` | `POST /environments` | `environment_create` | Freigabe | mittel | Umgebung hinzufügen |
+| `getHostLabelSummary` | `GET /host-labels` | `list_host_labels` | lesen (automatisch) | – | Standorte und Labels |
+
+### files
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `readContainerFile` | `GET /environments/{envId}/containers/{containerId}/files/content` | – | ausgeschlossen | – | Dateizugriff in Containern bleibt Menschen vorbehalten (Secrets in Dateien) |
+| `writeContainerFile` | `PUT /environments/{envId}/containers/{containerId}/files/content` | – | ausgeschlossen | – | Dateizugriff in Containern bleibt Menschen vorbehalten |
+| `createContainerDirectory` | `POST /environments/{envId}/containers/{containerId}/files/mkdir` | – | ausgeschlossen | – | Dateizugriff in Containern bleibt Menschen vorbehalten |
+| `renameContainerFile` | `POST /environments/{envId}/containers/{containerId}/files/rename` | – | ausgeschlossen | – | Dateizugriff in Containern bleibt Menschen vorbehalten |
+| `statContainerFile` | `GET /environments/{envId}/containers/{containerId}/files/stat` | – | ausgeschlossen | – | Dateizugriff in Containern bleibt Menschen vorbehalten |
+| `deleteContainerFile` | `DELETE /environments/{envId}/containers/{containerId}/files` | – | ausgeschlossen | – | Dateizugriff in Containern bleibt Menschen vorbehalten |
+| `listContainerFiles` | `GET /environments/{envId}/containers/{containerId}/files` | – | ausgeschlossen | – | Dateizugriff in Containern bleibt Menschen vorbehalten (Secrets in Dateien) |
+| `readVolumeFile` | `GET /environments/{envId}/volumes/{volumeName}/files/content` | – | ausgeschlossen | – | Dateizugriff in Volumes bleibt Menschen vorbehalten (Secrets in Dateien) |
+| `writeVolumeFile` | `PUT /environments/{envId}/volumes/{volumeName}/files/content` | – | ausgeschlossen | – | Dateizugriff in Volumes bleibt Menschen vorbehalten |
+| `createVolumeDirectory` | `POST /environments/{envId}/volumes/{volumeName}/files/mkdir` | – | ausgeschlossen | – | Dateizugriff in Volumes bleibt Menschen vorbehalten |
+| `renameVolumeFile` | `POST /environments/{envId}/volumes/{volumeName}/files/rename` | – | ausgeschlossen | – | Dateizugriff in Volumes bleibt Menschen vorbehalten |
+| `statVolumeFile` | `GET /environments/{envId}/volumes/{volumeName}/files/stat` | – | ausgeschlossen | – | Dateizugriff in Volumes bleibt Menschen vorbehalten |
+| `deleteVolumeFile` | `DELETE /environments/{envId}/volumes/{volumeName}/files` | – | ausgeschlossen | – | Dateizugriff in Volumes bleibt Menschen vorbehalten |
+| `listVolumeFiles` | `GET /environments/{envId}/volumes/{volumeName}/files` | – | ausgeschlossen | – | Dateizugriff in Volumes bleibt Menschen vorbehalten (Secrets in Dateien) |
+
+### git
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `listStackGitUpdates` | `GET /dashboard/stack-updates` | `list_stack_git_updates` | lesen (automatisch) | – | Neue Commits |
+| `deleteGitCredential` | `DELETE /git-credentials/{gitCredentialId}` | `git_credential_delete` | Freigabe | mittel | Git-Zugangsdaten löschen |
+| `updateGitCredential` | `PATCH /git-credentials/{gitCredentialId}` | `git_credential_update` | Freigabe | mittel | Git-Zugangsdaten ändern |
+| `listGitCredentials` | `GET /git-credentials` | `list_git_credentials` | lesen (automatisch) | – | Git-Zugangsdaten |
+| `createGitCredential` | `POST /git-credentials` | `git_credential_create` | Freigabe | niedrig | Git-Zugangsdaten anlegen |
+| `applyStackGit` | `POST /stacks/{stackId}/git/apply` | `stack_git_apply` | Freigabe | mittel | Git abgleichen und deployen |
+| `syncStackGit` | `POST /stacks/{stackId}/git/sync` | `stack_git_sync` | Freigabe | niedrig | Git abgleichen |
+| `deleteStackGitWebhookSecret` | `DELETE /stacks/{stackId}/git/webhook-secret` | `stack_git_webhook_secret_delete` | Freigabe | niedrig | Webhook-Secret entfernen |
+| `rotateStackGitWebhookSecret` | `POST /stacks/{stackId}/git/webhook-secret` | – | ausgeschlossen | – | Das neue Webhook-Secret würde nur in der Antwort stehen (Secret für das Modell) |
+| `getStackGitWriteback` | `GET /stacks/{stackId}/git/writeback` | `get_stack_git_writeback` | lesen (automatisch) | – | Zurückschreiben prüfen |
+| `writeStackGitBack` | `POST /stacks/{stackId}/git/writeback` | `stack_git_writeback` | Freigabe | mittel | Entwurf ins Repository schreiben |
+| `deleteStackGit` | `DELETE /stacks/{stackId}/git` | `stack_git_disconnect` | Freigabe | niedrig | Git trennen |
+| `getStackGit` | `GET /stacks/{stackId}/git` | `get_stack_git` | lesen (automatisch) | – | Git-Quelle eines Stacks |
+| `putStackGit` | `PUT /stacks/{stackId}/git` | `stack_git_configure` | Freigabe | mittel | Stack mit Git verbinden |
+
+### handbook
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `getHandbookArticle` | `GET /handbook/articles/{chapter}/{article}` | `handbook.read` | lesen (automatisch) | – | Handbuch lesen |
+| `sendHandbookFeedback` | `POST /handbook/feedback` | – | ausgeschlossen | – | Rückmeldung zum Handbuch gibt ein Mensch |
+| `searchHandbook` | `GET /handbook/search` | `handbook.search` | lesen (automatisch) | – | Handbuch durchsuchen |
+| `getHandbook` | `GET /handbook` | `get_handbook_index` | lesen (automatisch) | – | Inhaltsverzeichnis des Handbuchs |
+
+### identity
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `listGroupMappings` | `GET /identity-providers/{providerId}/group-mappings` | `list_group_mappings` | lesen (automatisch) | – | Gruppen-Zuordnungen |
+| `replaceGroupMappings` | `PUT /identity-providers/{providerId}/group-mappings` | – | ausgeschlossen | – | Gruppen-Zuordnungen vergeben Rollen bei der Anmeldung: nur Menschen |
+| `testIdentityProvider` | `POST /identity-providers/{providerId}/test` | – | ausgeschlossen | – | Test mit Passwort eines Benutzers: nur Menschen |
+| `deleteIdentityProvider` | `DELETE /identity-providers/{providerId}` | – | ausgeschlossen | – | Identitätsanbieter steuern die Anmeldung: nur Menschen |
+| `getIdentityProvider` | `GET /identity-providers/{providerId}` | `get_identity_provider` | lesen (automatisch) | – | Identitätsanbieter |
+| `updateIdentityProvider` | `PUT /identity-providers/{providerId}` | – | ausgeschlossen | – | Identitätsanbieter steuern die Anmeldung und enthalten Secrets: nur Menschen |
+| `listIdentityProviders` | `GET /identity-providers` | `list_identity_providers` | lesen (automatisch) | – | Identitätsanbieter |
+| `createIdentityProvider` | `POST /identity-providers` | – | ausgeschlossen | – | Identitätsanbieter steuern die Anmeldung und enthalten Secrets: nur Menschen |
+| `getAuthSettings` | `GET /settings/auth` | `get_auth_settings` | lesen (automatisch) | – | Anmelde-Richtlinie |
+| `updateAuthSettings` | `PUT /settings/auth` | – | ausgeschlossen | – | Anmelde-Richtlinie (MFA): nur Menschen |
+
+### jobs
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `listJobTypes` | `GET /job-types` | `list_job_types` | lesen (automatisch) | – | Job-Typen |
+| `cancelJob` | `POST /jobs/{jobId}/cancel` | `job_cancel` | Freigabe | niedrig | Job abbrechen |
+| `getJob` | `GET /jobs/{jobId}` | `get_job` | lesen (automatisch) | – | Job mit Protokoll |
+| `listJobs` | `GET /jobs` | `list_jobs` | lesen (automatisch) | – | Jobs auflisten |
+| `createJob` | `POST /jobs` | `job_create` | Freigabe | mittel | Job starten |
+
+### kubernetes
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `listKubernetesConfigs` | `GET /environments/{envId}/kubernetes/configs` | – | ausgeschlossen | – | ConfigMaps und Secrets verwaltet ein Mensch; Manifeste wendet k8s_apply_manifest an |
+| `applyKubernetesManifest` | `POST /environments/{envId}/kubernetes/manifest-applies` | `k8s_apply_manifest` | Freigabe | mittel | Kubernetes-Manifest anwenden |
+| `previewKubernetesManifest` | `POST /environments/{envId}/kubernetes/manifest-previews` | `k8s_apply_manifest` | Freigabe | mittel | Kubernetes-Manifest anwenden |
+| `listKubernetesNodes` | `GET /environments/{envId}/kubernetes/nodes` | `k8s_list_nodes` | lesen (automatisch) | – | Kubernetes-Nodes |
+| `getKubernetesOverview` | `GET /environments/{envId}/kubernetes/overview` | – | ausgeschlossen | – | Zähler für Seitenleiste und Kopf der Seiten; k8s_list_workloads, k8s_list_pods und k8s_list_nodes liefern die Daten |
+| `getKubernetesPod` | `GET /environments/{envId}/kubernetes/pods/{namespace}/{name}` | – | ausgeschlossen | – | Einzelner Pod: k8s_list_pods und k8s_get_workload liefern dieselben Angaben |
+| `listKubernetesPods` | `GET /environments/{envId}/kubernetes/pods` | `k8s_list_pods` | lesen (automatisch) | – | Kubernetes-Pods auflisten |
+| `listKubernetesServices` | `GET /environments/{envId}/kubernetes/services` | `k8s_list_services` | lesen (automatisch) | – | Kubernetes-Services und Ingresses |
+| `getKubernetesWorkloadPods` | `GET /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/pods` | `k8s_get_workload` | lesen (automatisch) | – | Kubernetes-Workload mit Pods |
+| `restartKubernetesWorkload` | `POST /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/restart` | `k8s_restart_workload` | Freigabe | mittel | Workload neu starten |
+| `scaleKubernetesWorkload` | `POST /environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/scale` | `k8s_scale_workload` | Freigabe | mittel | Workload skalieren |
+| `listKubernetesWorkloads` | `GET /environments/{envId}/kubernetes/workloads` | `k8s_list_workloads` | lesen (automatisch) | – | Kubernetes-Workloads auflisten |
+| `getKubernetesObjectYaml` | `GET /environments/{envId}/kubernetes/yaml` | – | ausgeschlossen | – | Rohdaten eines Objekts für den YAML-Dialog; die k8s_*-Werkzeuge liefern die Angaben aufbereitet |
+| `testKubernetesConnection` | `POST /kubernetes-connection-tests` | – | ausgeschlossen | – | Test mit eingegebenen Zugangsdaten (Token, Kubeconfig) gehört ins Formular |
+| `createKubernetesEnvironment` | `POST /kubernetes-environments` | – | ausgeschlossen | – | Zugangsdaten (Token, Kubeconfig) sind Secrets: einen Cluster fügt ein Mensch hinzu |
+| `listKubeconfigContexts` | `POST /kubernetes-kubeconfig-contexts` | – | ausgeschlossen | – | Gehört zur Seite Host hinzufügen (die Kubeconfig enthält Secrets) |
+| `listKubernetesNamespaces` | `POST /kubernetes-namespace-lists` | – | ausgeschlossen | – | Gehört zur Seite Host hinzufügen (mit eingegebenen Zugangsdaten) |
+
+### notifications
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `testNotificationChannel` | `POST /notification-channels/{channelId}/test` | `notification_channel_test` | Freigabe | niedrig | Testnachricht |
+| `deleteNotificationChannel` | `DELETE /notification-channels/{channelId}` | `notification_channel_delete` | Freigabe | mittel | Kanal löschen |
+| `getNotificationChannel` | `GET /notification-channels/{channelId}` | `get_notification_channel` | lesen (automatisch) | – | Kanal |
+| `updateNotificationChannel` | `PUT /notification-channels/{channelId}` | `notification_channel_update` | Freigabe | niedrig | Kanal ändern |
+| `listNotificationChannels` | `GET /notification-channels` | `list_notification_channels` | lesen (automatisch) | – | Kanäle |
+| `createNotificationChannel` | `POST /notification-channels` | `notification_channel_create` | Freigabe | niedrig | Kanal anlegen |
+| `listNotificationEvents` | `GET /notification-events` | `list_notification_events` | lesen (automatisch) | – | Ereignisse |
+| `deleteNotificationRule` | `DELETE /notification-rules/{ruleId}` | `notification_rule_delete` | Freigabe | niedrig | Regel löschen |
+| `updateNotificationRule` | `PUT /notification-rules/{ruleId}` | `notification_rule_update` | Freigabe | niedrig | Regel ändern |
+| `listNotificationRules` | `GET /notification-rules` | `list_notification_rules` | lesen (automatisch) | – | Regeln |
+| `createNotificationRule` | `POST /notification-rules` | `notification_rule_create` | Freigabe | niedrig | Regel anlegen |
+
+### resources
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `checkImageUpdates` | `POST /environments/{envId}/image-updates/check` | `image_updates_check` | Freigabe | niedrig | Nach Image-Updates suchen |
+| `listImageUpdates` | `GET /environments/{envId}/image-updates` | `list_image_updates` | lesen (automatisch) | – | Image-Updates |
+| `pullImage` | `POST /environments/{envId}/images/pull` | `image_pull` | Freigabe | niedrig | Image laden |
+| `removeImage` | `DELETE /environments/{envId}/images/{imageId}` | `image_remove` | Freigabe | mittel | Image entfernen |
+| `listImages` | `GET /environments/{envId}/images` | `list_images` | lesen (automatisch) | – | Images auflisten |
+| `removeNetwork` | `DELETE /environments/{envId}/networks/{networkId}` | `network_remove` | Freigabe | mittel | Netzwerk entfernen |
+| `listNetworks` | `GET /environments/{envId}/networks` | `list_networks` | lesen (automatisch) | – | Netzwerke |
+| `pruneResources` | `POST /environments/{envId}/prune` | `prune_resources` | Freigabe (kritisch) | hoch | Unbenutztes entfernen |
+| `removeVolume` | `DELETE /environments/{envId}/volumes/{volumeName}` | `volume_remove` | Freigabe (kritisch) | hoch | Volume entfernen |
+| `listVolumes` | `GET /environments/{envId}/volumes` | `list_volumes` | lesen (automatisch) | – | Volumes |
+
+### scans
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `listLatestScans` | `GET /environments/{envId}/scans/latest` | `list_scans` | lesen (automatisch) | – | Letzte Scans |
+| `startScan` | `POST /environments/{envId}/scans` | `scan_image` | Freigabe | niedrig | Image scannen |
+| `deleteScanException` | `DELETE /scan-exceptions/{exceptionId}` | `scan_exception_delete` | Freigabe | niedrig | Ausnahme löschen |
+| `updateScanException` | `PUT /scan-exceptions/{exceptionId}` | `scan_exception_update` | Freigabe | mittel | Ausnahme ändern |
+| `listScanExceptions` | `GET /scan-exceptions` | `list_scan_exceptions` | lesen (automatisch) | – | Ausnahmen |
+| `createScanException` | `POST /scan-exceptions` | `scan_exception_create` | Freigabe | mittel | Ausnahme anlegen |
+| `deleteScanPolicy` | `DELETE /scan-policies/{policyId}` | `scan_policy_delete` | Freigabe | mittel | Scan-Richtlinie löschen |
+| `updateScanPolicy` | `PUT /scan-policies/{policyId}` | `scan_policy_update` | Freigabe | mittel | Scan-Richtlinie ändern |
+| `listScanPolicies` | `GET /scan-policies` | `list_scan_policies` | lesen (automatisch) | – | Scan-Richtlinien |
+| `createScanPolicy` | `POST /scan-policies` | `scan_policy_create` | Freigabe | mittel | Scan-Richtlinie anlegen |
+| `deleteScan` | `DELETE /scans/{scanId}` | `scan_delete` | Freigabe | niedrig | Scan löschen |
+| `getScan` | `GET /scans/{scanId}` | `get_scan` | lesen (automatisch) | – | Scan-Befunde |
+| `listScans` | `GET /scans` | `list_scan_runs` | lesen (automatisch) | – | Scan-Läufe |
+
+### schedules
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `previewCron` | `GET /cron-preview` | `preview_cron` | lesen (automatisch) | – | Cron-Ausdruck prüfen |
+| `runSchedule` | `POST /schedules/{scheduleId}/run` | `schedule_run` | Freigabe | mittel | Zeitplan jetzt ausführen |
+| `deleteSchedule` | `DELETE /schedules/{scheduleId}` | `schedule_delete` | Freigabe | mittel | Zeitplan löschen |
+| `getSchedule` | `GET /schedules/{scheduleId}` | `get_schedule` | lesen (automatisch) | – | Zeitplan |
+| `updateSchedule` | `PUT /schedules/{scheduleId}` | `schedule_update` | Freigabe | niedrig | Zeitplan ändern |
+| `listSchedules` | `GET /schedules` | `list_schedules` | lesen (automatisch) | – | Zeitpläne |
+| `createSchedule` | `POST /schedules` | `schedule_create` | Freigabe | niedrig | Zeitplan anlegen |
+
+### settings
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `testRegistryCredential` | `POST /registry-credentials/test` | `test_registry_credential` | lesen (automatisch) | – | Registry-Anmeldung testen |
+| `deleteRegistryCredential` | `DELETE /registry-credentials/{credentialId}` | `registry_credential_delete` | Freigabe | mittel | Registry-Zugang löschen |
+| `updateRegistryCredential` | `PUT /registry-credentials/{credentialId}` | `registry_credential_update` | Freigabe | niedrig | Registry-Zugang ändern |
+| `listRegistryCredentials` | `GET /registry-credentials` | `list_registry_credentials` | lesen (automatisch) | – | Registry-Zugänge |
+| `createRegistryCredential` | `POST /registry-credentials` | `registry_credential_create` | Freigabe | niedrig | Registry-Zugang anlegen |
+| `checkServerTLSPort` | `POST /system/tls/check-port` | `check_server_tls_port` | lesen (automatisch) | – | Port 80 prüfen |
+| `renewServerTLS` | `POST /system/tls/renew` | `server_tls_renew` | Freigabe | niedrig | Zertifikat erneuern |
+| `getServerTLS` | `GET /system/tls` | `get_server_tls` | lesen (automatisch) | – | HTTPS im Server |
+| `updateServerTLS` | `PUT /system/tls` | `server_tls_update` | Freigabe (kritisch) | hoch | HTTPS-Einstellungen ändern |
+| `updateAgents` | `POST /system/updates/agents` | `agents_update` | Freigabe (kritisch) | hoch | Agenten aktualisieren |
+| `applyServerUpdate` | `POST /system/updates/apply` | `server_update_apply` | Freigabe (kritisch) | hoch | Server aktualisieren |
+| `checkUpdates` | `POST /system/updates/check` | `check_updates` | lesen (automatisch) | – | Nach Updates suchen |
+| `updateUpdateSettings` | `PUT /system/updates/settings` | `update_settings` | Freigabe | niedrig | Update-Einstellungen |
+| `getUpdates` | `GET /system/updates` | `get_updates` | lesen (automatisch) | – | Updates |
+
+### stacks
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `listStacks` | `GET /environments/{envId}/stacks` | `list_stacks` | lesen (automatisch) | – | Stacks auflisten |
+| `createStack` | `POST /environments/{envId}/stacks` | `stack_create` | Freigabe | niedrig | Stack anlegen |
+| `stackAction` | `POST /stacks/{stackId}/actions/{action}` | `stack_action` | Freigabe | mittel | Compose-Befehl |
+| `deployStack` | `POST /stacks/{stackId}/deploy` | `stack_deploy` | Freigabe | mittel | Stack deployen |
+| `saveStackDraft` | `PUT /stacks/{stackId}/draft` | `stack_update_draft` | Freigabe | mittel | Compose-Entwurf ändern |
+| `getStackLayout` | `GET /stacks/{stackId}/layout` | – | ausgeschlossen | – | Nur Darstellung (Positionen der grafischen Ansicht) |
+| `putStackLayout` | `PUT /stacks/{stackId}/layout` | – | ausgeschlossen | – | Nur Darstellung (Positionen der grafischen Ansicht) |
+| `getStackOperation` | `GET /stacks/{stackId}/operations/{operationId}` | `get_stack_operation` | lesen (automatisch) | – | Stack-Vorgang mit Ausgabe |
+| `listStackOperations` | `GET /stacks/{stackId}/operations` | `list_stack_operations` | lesen (automatisch) | – | Stack-Vorgänge |
+| `planStack` | `POST /stacks/{stackId}/plan` | `stack_plan` | lesen (automatisch) | – | Probelauf eines Deploys |
+| `getStackRevision` | `GET /stacks/{stackId}/revisions/{revision}` | `get_stack_revision` | lesen (automatisch) | – | Revision mit Inhalt |
+| `listStackRevisions` | `GET /stacks/{stackId}/revisions` | `list_stack_revisions` | lesen (automatisch) | – | Revisionen |
+| `checkStackScanPolicy` | `POST /stacks/{stackId}/scan-check` | `check_stack_scan_policy` | lesen (automatisch) | – | Scan-Richtlinie prüfen |
+| `revealStackSecret` | `POST /stacks/{stackId}/secrets/{name}/reveal` | – | ausgeschlossen | – | Secret-Werte erreichen nie ein Modell |
+| `deleteStackSecret` | `DELETE /stacks/{stackId}/secrets/{name}` | `stack_secret_delete` | Freigabe | mittel | Secret löschen |
+| `setStackSecret` | `PUT /stacks/{stackId}/secrets/{name}` | `stack_secret_set` | Freigabe | mittel | Secret setzen |
+| `listStackSecrets` | `GET /stacks/{stackId}/secrets` | `list_stack_secrets` | lesen (automatisch) | – | Namen der Secrets |
+| `validateStack` | `POST /stacks/{stackId}/validate` | `stack_validate` | lesen (automatisch) | – | Compose prüfen |
+| `deleteStack` | `DELETE /stacks/{stackId}` | `stack_delete` | Freigabe (kritisch) | hoch | Stack löschen |
+| `getStack` | `GET /stacks/{stackId}` | `get_stack` | lesen (automatisch) | – | Stack mit Compose-Datei |
+
+### swarm
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `removeSwarmConfig` | `DELETE /environments/{envId}/swarm/configs/{objectId}` | – | ausgeschlossen | – | Configs verwaltet ein Mensch auf der Seite Configs & Secrets |
+| `listSwarmConfigs` | `GET /environments/{envId}/swarm/configs` | – | ausgeschlossen | – | Configs verwaltet ein Mensch auf der Seite Configs & Secrets |
+| `createSwarmConfig` | `POST /environments/{envId}/swarm/configs` | – | ausgeschlossen | – | Inhalte von Configs können Secrets enthalten: nur Menschen |
+| `listSwarmNetworks` | `GET /environments/{envId}/swarm/networks` | – | ausgeschlossen | – | Overlay-Netze verwaltet ein Mensch auf der Seite Netzwerke; Stacks bringen ihre Netze in der Compose-Datei mit |
+| `createSwarmNetwork` | `POST /environments/{envId}/swarm/networks` | – | ausgeschlossen | – | Overlay-Netze verwaltet ein Mensch auf der Seite Netzwerke; Stacks bringen ihre Netze in der Compose-Datei mit |
+| `updateSwarmNode` | `PATCH /environments/{envId}/swarm/nodes/{nodeId}` | `swarm_node_availability` | Freigabe | mittel | Verfügbarkeit eines Swarm-Nodes ändern |
+| `listSwarmNodes` | `GET /environments/{envId}/swarm/nodes` | `swarm_list_nodes` | lesen (automatisch) | – | Swarm-Nodes auflisten |
+| `removeSwarmSecret` | `DELETE /environments/{envId}/swarm/secrets/{objectId}` | – | ausgeschlossen | – | Secrets verwaltet ein Mensch auf der Seite Configs & Secrets |
+| `listSwarmSecrets` | `GET /environments/{envId}/swarm/secrets` | – | ausgeschlossen | – | Secrets verwaltet ein Mensch auf der Seite Configs & Secrets |
+| `createSwarmSecret` | `POST /environments/{envId}/swarm/secrets` | – | ausgeschlossen | – | Secret-Werte erreichen nie ein Modell |
+| `swarmServiceAction` | `POST /environments/{envId}/swarm/services/{serviceId}/actions` | `swarm_service_restart`, `swarm_service_rollback`, `swarm_service_scale`, `swarm_service_update_image` | Freigabe | mittel | Tasks eines Swarm-Services neu starten; Swarm-Service zurückrollen; Swarm-Service skalieren; Image eines Swarm-Services aktualisieren |
+| `getSwarmServiceLogs` | `GET /environments/{envId}/swarm/services/{serviceId}/logs` | `swarm_service_logs` | lesen (automatisch) | – | Logs eines Swarm-Services |
+| `removeSwarmService` | `DELETE /environments/{envId}/swarm/services/{serviceId}` | `swarm_service_remove` | Freigabe (kritisch) | hoch | Swarm-Service entfernen |
+| `getSwarmService` | `GET /environments/{envId}/swarm/services/{serviceId}` | `swarm_get_service` | lesen (automatisch) | – | Swarm-Service mit Tasks |
+| `listSwarmServices` | `GET /environments/{envId}/swarm/services` | `swarm_list_services` | lesen (automatisch) | – | Swarm-Services auflisten |
+| `createSwarmService` | `POST /environments/{envId}/swarm/services` | – | ausgeschlossen | – | Services legt der Assistent über swarm_stack_deploy an (Compose-Datei, im Plan als Diff prüfbar) |
+| `removeSwarmStack` | `DELETE /environments/{envId}/swarm/stacks/{stackName}` | `swarm_stack_remove` | Freigabe (kritisch) | hoch | Swarm-Stack entfernen |
+| `getSwarmStack` | `GET /environments/{envId}/swarm/stacks/{stackName}` | `swarm_get_stack` | lesen (automatisch) | – | Swarm-Stack mit Compose-Datei |
+| `deploySwarmStack` | `PUT /environments/{envId}/swarm/stacks/{stackName}` | `swarm_stack_deploy` | Freigabe | mittel | Swarm-Stack deployen |
+| `listSwarmStacks` | `GET /environments/{envId}/swarm/stacks` | `swarm_list_stacks` | lesen (automatisch) | – | Swarm-Stacks auflisten |
+| `getSwarmInfo` | `GET /environments/{envId}/swarm` | – | ausgeschlossen | – | Kopfdaten des Swarms: list_environments liefert sie im Feld swarm |
+
+### system
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `getSystemHealth` | `GET /system/health` | `get_system_health` | lesen (automatisch) | – | Zustand des Servers |
+| `getSystemInfo` | `GET /system/info` | `get_system_info` | lesen (automatisch) | – | Server-Version und Laufzeit |
+
+### tokens
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `revokeToken` | `DELETE /api-tokens/{tokenId}` | – | ausgeschlossen | – | Token-Verwaltung bleibt Menschen vorbehalten |
+| `listAllTokens` | `GET /api-tokens` | – | ausgeschlossen | – | Token-Verwaltung bleibt Menschen vorbehalten |
+| `revokeOwnToken` | `DELETE /auth/tokens/{tokenId}` | – | ausgeschlossen | – | Tokens für sich selbst: nie durch den Assistenten |
+| `listOwnTokens` | `GET /auth/tokens` | – | ausgeschlossen | – | Tokens für sich selbst: nie durch den Assistenten |
+| `createOwnToken` | `POST /auth/tokens` | – | ausgeschlossen | – | Tokens für sich selbst: nie durch den Assistenten (das Token wäre ein Secret für das Modell) |
+| `revokeServiceAccountToken` | `DELETE /service-accounts/{userId}/tokens/{tokenId}` | – | ausgeschlossen | – | Token-Verwaltung bleibt Menschen vorbehalten |
+| `listServiceAccountTokens` | `GET /service-accounts/{userId}/tokens` | – | ausgeschlossen | – | Token-Verwaltung bleibt Menschen vorbehalten |
+| `createServiceAccountToken` | `POST /service-accounts/{userId}/tokens` | – | ausgeschlossen | – | Ein neues Token wäre ein Secret für das Modell |
+| `deleteServiceAccount` | `DELETE /service-accounts/{userId}` | – | ausgeschlossen | – | Dienstkonten: nur Menschen |
+| `getServiceAccount` | `GET /service-accounts/{userId}` | `get_service_account` | lesen (automatisch) | – | Dienstkonto |
+| `updateServiceAccount` | `PATCH /service-accounts/{userId}` | – | ausgeschlossen | – | Rolle und Sperre von Dienstkonten (auch dem des Assistenten): nur Menschen |
+| `listServiceAccounts` | `GET /service-accounts` | `list_service_accounts` | lesen (automatisch) | – | Dienstkonten |
+| `createServiceAccount` | `POST /service-accounts` | – | ausgeschlossen | – | Dienstkonten sind Zugänge: nur Menschen legen sie an |
+
+### users
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `unlinkUserIdentity` | `DELETE /users/{userId}/identities/{identityId}` | – | ausgeschlossen | – | Verknüpfung externer Konten ist Anmeldung: nur Menschen |
+| `listUserIdentities` | `GET /users/{userId}/identities` | `list_user_identities` | lesen (automatisch) | – | Externe Konten eines Benutzers |
+| `linkUserIdentity` | `POST /users/{userId}/identities` | – | ausgeschlossen | – | Verknüpfung externer Konten ist Anmeldung: nur Menschen |
+| `deleteUser` | `DELETE /users/{userId}` | `user_delete` | Freigabe (kritisch) | kritisch | Benutzer löschen |
+| `getUser` | `GET /users/{userId}` | `get_user` | lesen (automatisch) | – | Benutzer |
+| `updateUser` | `PATCH /users/{userId}` | `user_update` | Freigabe (kritisch) | hoch | Benutzer ändern |
+| `listUsers` | `GET /users` | `list_users` | lesen (automatisch) | – | Benutzer |
+| `createUser` | `POST /users` | – | ausgeschlossen | – | Neue Benutzer brauchen ein Passwort: legt ein Mensch an |
+
+## Werkzeuge ohne eigene Operation
+
+- `assistant_backup` – Backup vor Änderungen
+- `human_step` – Schritt für einen Menschen
+- `k8s_get_pod_logs` – Pod-Logs
+- `stack_redeploy` – Stack neu ausrollen
+- `stack_verify` – Healthchecks prüfen
+
+## Summe
+
+301 Operationen: 190 mit Werkzeug, 111 ausgeschlossen. 202 Werkzeuge.

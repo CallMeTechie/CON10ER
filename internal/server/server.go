@@ -23,6 +23,7 @@ import (
 	"github.com/callmetechie/con10er/internal/docker"
 	"github.com/callmetechie/con10er/internal/hoststats"
 	"github.com/callmetechie/con10er/internal/jobs"
+	"github.com/callmetechie/con10er/internal/kube"
 	"github.com/callmetechie/con10er/internal/ldapauth"
 	"github.com/callmetechie/con10er/internal/netguard"
 	"github.com/callmetechie/con10er/internal/oidc"
@@ -30,6 +31,7 @@ import (
 	"github.com/callmetechie/con10er/internal/scan"
 	"github.com/callmetechie/con10er/internal/secrets"
 	"github.com/callmetechie/con10er/internal/store"
+	sw "github.com/callmetechie/con10er/internal/swarm"
 	"github.com/callmetechie/con10er/internal/tlsserve"
 	"github.com/callmetechie/con10er/internal/version"
 )
@@ -75,6 +77,9 @@ type Options struct {
 	AgentImage string
 	// Compose runs docker-compose for stacks (nil disables stacks).
 	Compose *compose.Runner
+	// SwarmCLI runs docker stack deploy and rm for Swarm stacks (nil disables
+	// deploying stacks to a swarm; everything else on Swarm works without it).
+	SwarmCLI *sw.CLI
 	// Secrets encrypts stack secrets.
 	Secrets *secrets.Box
 	// SocketDir holds per-agent Unix sockets for docker-compose.
@@ -245,9 +250,11 @@ func newServer(o Options) (*handlers, http.Handler) {
 		ar.Use(func(next http.Handler) http.Handler { return cop.Handler(next) })
 		ar.Use(limitRequestBodies)
 		ar.Get("/environments/{envId}/containers/{containerId}/logs/stream", h.streamLogs)
+		ar.Get("/environments/{envId}/swarm/services/{serviceId}/logs/stream", h.streamServiceLogs)
 		ar.Get("/environments/{envId}/containers/{containerId}/stats/stream", h.streamStats)
 		ar.Get("/environments/{envId}/containers/{containerId}/exec", h.execTerminal)
 		ar.Get("/environments/{envId}/host-shell", h.hostShell)
+		h.kubernetesRoutes(ar)
 		ar.Get("/auth/oidc/{providerId}/start", h.oidcStart)
 		ar.Get("/auth/oidc/{providerId}/callback", h.oidcCallback)
 		h.fileRoutes(ar)
@@ -257,25 +264,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 		ar.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
 			writeError(w, r, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
 		})
-		api.HandlerWithOptions(api.NewStrictHandlerWithOptions(h, nil, api.StrictHTTPServerOptions{
-			RequestErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
-				var mbe *http.MaxBytesError
-				if errors.As(err, &mbe) {
-					writeError(w, r, http.StatusRequestEntityTooLarge, "too_large", "Die Anfrage ist zu groß")
-					return
-				}
-				writeError(w, r, http.StatusBadRequest, "bad_request", err.Error())
-			},
-			ResponseErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
-				var he *httpError
-				if errors.As(err, &he) {
-					writeError(w, r, he.Status, he.Code, he.Message)
-					return
-				}
-				o.Logger.ErrorContext(r.Context(), "api handler failed", "error", err, "path", r.URL.Path)
-				writeError(w, r, http.StatusInternalServerError, "internal", "internal server error")
-			},
-		}), api.ChiServerOptions{BaseRouter: ar})
+		api.HandlerWithOptions(api.NewStrictHandlerWithOptions(h, nil, h.strictOptions()), api.ChiServerOptions{BaseRouter: ar})
 	})
 	r.Handle("/api/*", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, http.StatusNotFound, "not_found", "no such API endpoint")
@@ -327,6 +316,9 @@ type handlers struct {
 	loops     sync.WaitGroup // background loops of the job system
 
 	assistant *assistantState
+	// apiRouter serves API tools in-process (see internalAPI).
+	apiOnce   sync.Once
+	apiRouter http.Handler
 	secretsMu sync.Mutex
 	secrets   *secretCache
 
@@ -336,6 +328,9 @@ type handlers struct {
 	idpClient  *http.Client // outbound client for identity providers
 
 	upd *updateState // self-update (M19)
+
+	kubeOnce sync.Once
+	kube     *kube.Registry // Kubernetes clients (M22), see kubeRegistry
 }
 
 var _ api.StrictServerInterface = (*handlers)(nil)

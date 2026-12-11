@@ -33,6 +33,8 @@ export function envKindLabel(e: Pick<Environment, 'kind'>): string {
 			return m.rt_kind_socket();
 		case 'tcp':
 			return m.rt_kind_tcp();
+		case 'kubernetes':
+			return m.k8s_kind();
 		default:
 			return m.env_kind_agent();
 	}

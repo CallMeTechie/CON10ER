@@ -16,8 +16,9 @@
 //   - add the Runtime and Connection constants here and their features in
 //     Capabilities; the UI gates its pages on the feature list of an
 //     environment, so a runtime without containers simply hides those pages;
-//   - Docker-API runtimes (Swarm) reuse the Dialer of their connection and only
-//     need DetectFromVersion/DetectSwarm to report themselves;
+//   - Docker-API runtimes (Swarm, since M21) reuse the Dialer of their
+//     connection; a swarm is chosen when the environment is added and checked
+//     through Probe.SwarmManager (Info Swarm.ControlAvailable);
 //   - runtimes with another API (Kubernetes) implement Prober for the connection
 //     test and register their own client next to docker.Registry.
 package runtimes
@@ -49,8 +50,10 @@ func (r Runtime) Valid() bool { return slices.Contains(All, r) }
 func (r Runtime) DockerAPI() bool { return r == Docker || r == Podman || r == Swarm }
 
 // Implemented reports whether environments of this runtime can be added yet.
-// Swarm (M21) and Kubernetes (M22) follow in later milestones.
-func (r Runtime) Implemented() bool { return r == Docker || r == Podman }
+// Kubernetes (M22) is added through its own API (POST /kubernetes-environments).
+func (r Runtime) Implemented() bool {
+	return r == Docker || r == Podman || r == Swarm || r == Kubernetes
+}
 
 // Connection is how the server reaches an environment.
 type Connection string
@@ -81,6 +84,7 @@ const (
 	FeatureScans      Feature = "scans"      // vulnerability scans (scanner container with the engine socket)
 	FeatureHostStats  Feature = "host_stats" // CPU, memory and disk of the machine
 	FeatureHostShell  Feature = "host_shell" // host terminal
+	FeatureSwarm      Feature = "swarm"      // nodes, services, swarm stacks, configs and secrets (M21)
 )
 
 // Capabilities returns the features of a runtime reached over a connection.
@@ -90,15 +94,19 @@ const (
 //     load or open a shell, so host statistics and the host terminal are missing;
 //     files and backups work through helper containers on that engine.
 //   - A socket on this server reads the statistics of this machine.
-//   - Swarm and Kubernetes start with their own pages (M21, M22); backups, files
-//     and scans stay with Docker and Podman in 0.2.0.
+//   - Swarm (M21) has its own pages for nodes, services, stacks, configs and
+//     secrets; the containers of the manager the connection reaches stay
+//     visible (logs of a task, details). Backups, files and scans stay with
+//     Docker and Podman in 0.2.0, and so do compose stacks: stacks on a swarm
+//     are deployed with docker stack deploy.
+//   - Kubernetes starts with its own pages (M22).
 func Capabilities(r Runtime, c Connection) []Feature {
 	var out []Feature
 	switch r {
 	case Docker, Podman:
 		out = append(out, FeatureContainers, FeatureStacks, FeatureFiles, FeatureBackups, FeatureScans)
 	case Swarm:
-		out = append(out, FeatureContainers)
+		out = append(out, FeatureContainers, FeatureSwarm)
 	case Kubernetes:
 	}
 	switch c {
@@ -154,6 +162,10 @@ type Probe struct {
 	Containers     int
 	RunningCount   int
 	ComposeWarning string // set when docker compose is known not to work with this engine
+	// SwarmManager is set when the engine is a manager of an active swarm
+	// (Info Swarm.ControlAvailable); SwarmNodes is the number of nodes then.
+	SwarmManager bool
+	SwarmNodes   int
 }
 
 // Prober tests a connection before an environment is created. Docker-API

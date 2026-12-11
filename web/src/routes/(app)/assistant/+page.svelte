@@ -141,7 +141,7 @@
 	async function loadPlans() {
 		const ids = planIds.filter((id) => {
 			const p = plans[id];
-			return !p || p.status === 'pending' || p.status === 'approved';
+			return !p || p.status === 'pending' || p.status === 'approved' || p.status === 'waiting';
 		});
 		if (!ids.length) return;
 		const got = await Promise.all(
@@ -376,7 +376,9 @@
 				: []
 		)
 	);
-	const waiting = $derived(planIds.some((id) => plans[id]?.status === 'pending'));
+	const waiting = $derived(
+		planIds.some((id) => plans[id]?.status === 'pending' || plans[id]?.status === 'waiting')
+	);
 	const badge = $derived.by(() => {
 		if (status && !status.enabled) return { tone: 'error' as const, label: m.asst_state_stopped() };
 		if (status && !status.chatConfigured)
@@ -627,6 +629,7 @@
 												manageWindows={canWindows}
 												ondecide={(approve, opts) => decide(a, approve, opts)}
 												oncancel={() => withdraw(a)}
+												onupdated={(n) => (plans = { ...plans, [n.id]: n })}
 											/>
 										</div>
 									{:else}

@@ -3,7 +3,7 @@ title: More hosts with the agent
 summary: Connect more servers through the CON10ER agent, with Docker or Podman. It opens an outbound, encrypted connection – you don't have to open any port on the host.
 order: 20
 runtimes: [docker, podman]
-related: [hosts/docker, hosts/podman, hosts/docker-tcp, hosts/labels, betrieb/update, zugriff/host-terminal]
+related: [hosts/docker, hosts/podman, hosts/docker-tcp, hosts/swarm, hosts/kubernetes, hosts/labels, betrieb/update, zugriff/host-terminal]
 open_in: /hosts/new
 open_in_label: Add host
 keywords: [agent, add host, remote, enroll, enrollment, token, fingerprint, mtls, con10er-agent, connection type, connect later]
@@ -12,6 +12,8 @@ questions: How do I connect my second server? | Why does my agent not connect?
 ---
 
 With the **agent** you manage any number of further servers with Docker or Podman. The agent is a small container on the server. It signs in to CON10ER and only passes on allowed Docker commands.
+
+For a Docker Swarm the agent runs on a manager node, see [Swarm](hb:hosts/swarm). Kubernetes clusters need no agent: CON10ER talks directly to the API server, see [Kubernetes](hb:hosts/kubernetes).
 
 You don't need to connect the server CON10ER itself runs on: it is already there as the environment `local`, see [This server](hb:hosts/docker).
 
@@ -61,7 +63,7 @@ Instead of `docker run` you can also copy the **Compose variant**. If the token 
 
 ## How the connection is protected {#sicherheit}
 
-The agent creates its own key and gets a certificate for 90 days, which it renews automatically. The connection is a WebSocket with mutually verified TLS 1.3. Docker commands for Swarm, plugins, secrets and configs are blocked in the agent.
+The agent creates its own key and gets a certificate for 90 days, which it renews automatically. The connection is a WebSocket with mutually verified TLS 1.3. The agent only lets through the Docker calls CON10ER needs. Plugins, `docker swarm init`, `join` and `leave` and removing nodes are blocked. Swarm services, configs and secrets are only reachable when the agent runs on a manager node; with `CON10ER_AGENT_DENY_PRIVILEGED`, services cannot be created or changed at all.
 
 > [!TIP]
 > With `CON10ER_AGENT_DENY_PRIVILEGED=true` the agent also rejects privileged containers that could take over the host. Vulnerability scans need the Docker socket, though, and don't run with this option.

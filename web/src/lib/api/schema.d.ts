@@ -3729,6 +3729,596 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/approvals/{approvalId}/steps/{stepNumber}/complete': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Mark a step for a person (`human_step`) as done; the paused plan continues
+		 * @description Only people with a session (never service accounts or the assistant): the requester or
+		 *     everyone who could decide the request. `host_key` steps need the confirmed `hostKey` (from
+		 *     `POST /backup-repositories/host-key`), `secret` steps the `secret`; it is sealed and only
+		 *     handed to the step that uses it, never to a model.
+		 */
+		post: operations['completeApprovalStep'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** The swarm behind a Swarm environment (needs `swarm:read`) */
+		get: operations['getSwarmInfo'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/nodes': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Nodes of the swarm with role, state, availability and resources (needs `swarm:read`) */
+		get: operations['listSwarmNodes'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/nodes/{nodeId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		/** Set the availability of a node (active, pause, drain; needs `swarm:manage`) */
+		patch: operations['updateSwarmNode'];
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/services': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Services with replicas, ports and update status (needs `swarm:read`) */
+		get: operations['listSwarmServices'];
+		put?: never;
+		/** Create a service from an image (needs `swarm:manage`) */
+		post: operations['createSwarmService'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/services/{serviceId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** A service with update settings and tasks (needs `swarm:read`) */
+		get: operations['getSwarmService'];
+		put?: never;
+		post?: never;
+		/** Remove a service and its tasks (needs `swarm:manage`) */
+		delete: operations['removeSwarmService'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/services/{serviceId}/actions': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Scale, update the image, roll back, resume a paused update or restart the tasks (needs `swarm:manage`) */
+		post: operations['swarmServiceAction'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/services/{serviceId}/logs': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Logs of all tasks of a service as plain text, each line prefixed with the task (needs `container:logs`)
+		 * @description Live logs: WebSocket on /api/v1/environments/{envId}/swarm/services/{serviceId}/logs/stream
+		 *     (messages `{task, node, stream, line}`).
+		 */
+		get: operations['getSwarmServiceLogs'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/stacks': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Stacks on the swarm (services labelled com.docker.stack.namespace) with what CON10ER deployed (needs `swarm:read`) */
+		get: operations['listSwarmStacks'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/stacks/{stackName}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** A stack with its services and the compose file CON10ER deployed last (needs `swarm:read`) */
+		get: operations['getSwarmStack'];
+		/** Deploy or update a stack with docker stack deploy (waits until the services are created; needs `stack:deploy`) */
+		put: operations['deploySwarmStack'];
+		post?: never;
+		/** Remove a stack with docker stack rm (services, networks, configs and secrets of the stack; needs `stack:deploy`) */
+		delete: operations['removeSwarmStack'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/networks': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Networks with swarm scope (overlay, ingress) and the services attached (needs `network:read`) */
+		get: operations['listSwarmNetworks'];
+		put?: never;
+		/** Create an overlay network (needs `network:manage`) */
+		post: operations['createSwarmNetwork'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/configs': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Configs of the swarm (needs `swarm:read`) */
+		get: operations['listSwarmConfigs'];
+		put?: never;
+		/** Create a config (needs `swarm:manage`) */
+		post: operations['createSwarmConfig'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/configs/{objectId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Remove a config that no service uses (needs `swarm:manage`) */
+		delete: operations['removeSwarmConfig'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/secrets': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Secrets of the swarm, names and use only (values can never be read; needs `swarm:read`) */
+		get: operations['listSwarmSecrets'];
+		put?: never;
+		/** Create a secret (the value is sent to the swarm and not stored in CON10ER; needs `swarm:manage`) */
+		post: operations['createSwarmSecret'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/swarm/secrets/{objectId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Remove a secret that no service uses (needs `swarm:manage`) */
+		delete: operations['removeSwarmSecret'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/kubernetes-connection-tests': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Test a Kubernetes connection before adding a cluster (needs `environment:manage`)
+		 * @description Asks the API server for its version, counts the nodes and checks with SelfSubjectAccessReviews
+		 *     what the credentials may do in every namespace of the scope (read, change Deployments, logs, exec).
+		 */
+		post: operations['testKubernetesConnection'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/kubernetes-namespace-lists': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Namespaces of a cluster for the scope choice (needs `environment:manage`) */
+		post: operations['listKubernetesNamespaces'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/kubernetes-kubeconfig-contexts': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Contexts of an uploaded kubeconfig (needs `environment:manage`); nothing is stored */
+		post: operations['listKubeconfigContexts'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/kubernetes-environments': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Add a Kubernetes cluster (needs `environment:manage`)
+		 * @description The connection is tested first; credentials are stored encrypted and never returned.
+		 */
+		post: operations['createKubernetesEnvironment'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/overview': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Version, nodes, namespaces and counts of a cluster (needs `container:read`) */
+		get: operations['getKubernetesOverview'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/workloads': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Deployments, StatefulSets and DaemonSets (needs `container:read`) */
+		get: operations['listKubernetesWorkloads'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/pods': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				namespace: components['parameters']['KubernetesNamespace'];
+				kind: components['parameters']['KubernetesWorkloadKind'];
+				name: components['parameters']['KubernetesName'];
+			};
+			cookie?: never;
+		};
+		/** A workload with its pods (needs `container:read`) */
+		get: operations['getKubernetesWorkloadPods'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/restart': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				namespace: components['parameters']['KubernetesNamespace'];
+				kind: components['parameters']['KubernetesWorkloadKind'];
+				name: components['parameters']['KubernetesName'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Rolling restart like kubectl rollout restart (needs `container:restart`); audited */
+		post: operations['restartKubernetesWorkload'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/scale': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				namespace: components['parameters']['KubernetesNamespace'];
+				kind: components['parameters']['KubernetesWorkloadKind'];
+				name: components['parameters']['KubernetesName'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Set the replicas of a Deployment or StatefulSet (needs `stack:deploy`); audited */
+		post: operations['scaleKubernetesWorkload'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/yaml': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** An object as YAML without managed fields (needs `container:read`; Secrets are not shown) */
+		get: operations['getKubernetesObjectYaml'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/pods': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Pods (needs `container:read`) */
+		get: operations['listKubernetesPods'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/pods/{namespace}/{name}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				namespace: components['parameters']['KubernetesNamespace'];
+				name: components['parameters']['KubernetesName'];
+			};
+			cookie?: never;
+		};
+		/** One pod (needs `container:read`) */
+		get: operations['getKubernetesPod'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/services': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Services and Ingresses (needs `container:read`) */
+		get: operations['listKubernetesServices'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/configs': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** ConfigMaps and Secrets with their keys; values are never returned (needs `container:read`) */
+		get: operations['listKubernetesConfigs'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/nodes': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Nodes of the cluster (needs `container:read`; the credentials need list on nodes) */
+		get: operations['listKubernetesNodes'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/manifest-previews': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Server-side dry run of a manifest with the diff against the live objects (needs `stack:deploy`) */
+		post: operations['previewKubernetesManifest'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/kubernetes/manifest-applies': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Server-side apply of a manifest with field manager con10er (needs `stack:deploy`); audited
+		 * @description With wait the call returns when Deployments, StatefulSets and DaemonSets rolled out (at most 2 minutes).
+		 */
+		post: operations['applyKubernetesManifest'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3952,7 +4542,7 @@ export interface components {
 			 *     or tcp (direct Docker API over TCP with TLS)
 			 * @enum {string}
 			 */
-			kind: 'local' | 'socket' | 'agent' | 'tcp';
+			kind: 'local' | 'socket' | 'agent' | 'tcp' | 'kubernetes';
 			/** @enum {string} */
 			status: 'online' | 'offline' | 'pending';
 			runtime?: components['schemas']['EnvironmentRuntime'];
@@ -3965,6 +4555,7 @@ export interface components {
 			endpoint?: string;
 			/** @description What CON10ER offers on this environment; the UI hides or explains the rest */
 			features?: components['schemas']['EnvironmentFeature'][];
+			swarm?: components['schemas']['SwarmInfo'];
 			hostname?: string;
 			agentVersion?: string;
 			/** Format: date-time */
@@ -4013,10 +4604,11 @@ export interface components {
 			 */
 			connection?: 'agent' | 'socket' | 'tcp-tls';
 			/**
-			 * @description Expected runtime; the runtime actually stored is detected from the engine
+			 * @description Expected runtime; Docker and Podman are detected from the engine. swarm adds a manager of
+			 *     a swarm as Swarm environment (the engine must be a manager, Info Swarm.ControlAvailable).
 			 * @enum {string}
 			 */
-			runtime?: 'docker' | 'podman';
+			runtime?: 'docker' | 'podman' | 'swarm';
 			/** @description Socket path for connection socket, e.g. /run/podman/podman.sock */
 			socket?: string;
 			/** @description Host name or IP address for connection tcp-tls */
@@ -4083,10 +4675,10 @@ export interface components {
 		TerminalSession: {
 			id: string;
 			/**
-			 * @description container (exec in a container) or host (host terminal; containerId/containerName are empty)
+			 * @description container (exec in a container), pod (exec in a Kubernetes pod; containerId is namespace/pod/container) or host (host terminal; containerId/containerName are empty)
 			 * @enum {string}
 			 */
-			kind: 'container' | 'host';
+			kind: 'container' | 'host' | 'pod';
 			username: string;
 			environmentId: string;
 			containerId: string;
@@ -5462,7 +6054,7 @@ export interface components {
 			includes?: string[];
 		};
 		/**
-		 * @description `scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed
+		 * @description `scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed; `waiting`: the plan paused at a step for a person (`human`) and continues when it is done
 		 * @enum {string}
 		 */
 		ApprovalStatus:
@@ -5473,7 +6065,8 @@ export interface components {
 			| 'expired'
 			| 'executed'
 			| 'failed'
-			| 'cancelled';
+			| 'cancelled'
+			| 'waiting';
 		/** @enum {string} */
 		ApprovalLevel: 'change' | 'critical';
 		/**
@@ -5506,27 +6099,31 @@ export interface components {
 			};
 			/** @description Unified diff for stack changes (secret values filtered) */
 			diff?: string;
-			/** @enum {string} */
-			status: 'pending' | 'running' | 'succeeded' | 'failed' | 'skipped';
+			/**
+			 * @description `waiting`: a step for a person (tool `human_step`) is due; the plan continues when it is marked done
+			 * @enum {string}
+			 */
+			status: 'pending' | 'running' | 'succeeded' | 'failed' | 'skipped' | 'waiting';
 			/** @description Result of the step (JSON, secret values filtered) */
 			result?: unknown;
 			error?: string;
 			/**
-			 * @description Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive)
+			 * @description Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive), critical (hard to undo, e.g. restore or server update); human: a step a person does (shown as DU)
 			 * @enum {string}
 			 */
-			risk?: 'low' | 'medium' | 'high';
+			risk?: 'low' | 'medium' | 'high' | 'critical' | 'human';
 			/** @description Position of the step in the plan as it was proposed (1-based; stays when steps are split off) */
 			number?: number;
 			/**
-			 * @description Inserted by the execution rules (backup before changes, health check with rollback); cannot be deselected on its own
+			 * @description Inserted by the execution rules (backup before changes, health check with rollback) or by a tool (human, a step for a person); backup and verify cannot be deselected on their own
 			 * @enum {string}
 			 */
-			auto?: 'backup' | 'verify';
+			auto?: 'backup' | 'verify' | 'human';
 			/** @description For automatic steps, the position (1-based, in this request) of the step they belong to */
 			boundTo?: number;
 			/** @description Actions the step counts against the daily limit */
 			actions?: number;
+			human?: components['schemas']['PlanStepHuman'];
 		};
 		ApprovalDecision: {
 			username: string;
@@ -6539,7 +7136,14 @@ export interface components {
 		EnvironmentConnection: 'socket' | 'agent' | 'tcp-tls' | 'kubeconfig' | 'token';
 		/** @enum {string} */
 		EnvironmentFeature:
-			'containers' | 'stacks' | 'files' | 'backups' | 'scans' | 'host_stats' | 'host_shell';
+			| 'containers'
+			| 'stacks'
+			| 'files'
+			| 'backups'
+			| 'scans'
+			| 'host_stats'
+			| 'host_shell'
+			| 'swarm';
 		/**
 		 * @description PEM material of a Docker TCP connection with mutual TLS. Stored encrypted and never
 		 *     returned. On update, leave out the whole object to keep the stored material.
@@ -6577,6 +7181,10 @@ export interface components {
 			/** Format: date-time */
 			clientCertExpiresAt?: string;
 			caFingerprint?: string;
+			/** @description The engine is a manager of an active swarm */
+			swarmManager?: boolean;
+			/** @description Nodes of the swarm (when swarmManager) */
+			swarmNodes?: number;
 			/** @description Things that work differently on this engine (German) */
 			warnings?: string[];
 		};
@@ -6866,6 +7474,499 @@ export interface components {
 			agents: components['schemas']['UpdateAgent'][];
 			history: components['schemas']['UpdateHistoryEntry'][];
 		};
+		/** @description A step a person does (shown as "DU"); the plan pauses there */
+		PlanStepHuman: {
+			/**
+			 * @description `manual`: do something and mark it done; `host_key`: fetch the SSH host key and confirm its fingerprint; `secret`: enter a secret that a later step uses
+			 * @enum {string}
+			 */
+			kind: 'manual' | 'host_key' | 'secret';
+			instruction: string;
+			detail?: string;
+			/** @description Place in the web interface where the person does it (relative path) */
+			link?: string;
+			linkLabel?: string;
+			host?: string;
+			port?: number;
+			environmentId?: string;
+			/** @description `secret`: name of the value to enter */
+			label?: string;
+			/** @description What completes the step by itself when CON10ER sees it done */
+			autoCheck?: string;
+			/** @description Whether the caller may mark the step done now */
+			canComplete?: boolean;
+			completedBy?: string;
+			/** Format: date-time */
+			completedAt?: string;
+			/** @description `host_key`: fingerprint of the confirmed key */
+			fingerprint?: string;
+		};
+		ApprovalStepCompletion: {
+			/** @description `host_key`: the confirmed key ("type base64") */
+			hostKey?: string;
+			/** @description `secret`: the value; sealed, never returned */
+			secret?: string;
+			comment?: string;
+		};
+		SwarmInfo: {
+			clusterId: string;
+			nodes: number;
+			managers: number;
+			/** @description The engine CON10ER talks to is a manager (only managers can be used for a Swarm environment) */
+			controlAvailable: boolean;
+			/** @description inactive, pending, active, error or locked */
+			localNodeState: string;
+			/** @description Node the connection reaches */
+			nodeId?: string;
+			nodeName?: string;
+			engineVersion?: string;
+			/** Format: date-time */
+			createdAt?: string;
+		};
+		/** @enum {string} */
+		SwarmNodeAvailability: 'active' | 'pause' | 'drain';
+		SwarmNode: {
+			id: string;
+			/** @description Hostname of the node */
+			name: string;
+			/** @enum {string} */
+			role: 'manager' | 'worker';
+			leader: boolean;
+			/** @description Manager reachability (reachable, unreachable, unknown) */
+			reachability?: string;
+			/** @description ready, down, disconnected or unknown */
+			state: string;
+			message?: string;
+			availability: components['schemas']['SwarmNodeAvailability'];
+			address?: string;
+			engineVersion?: string;
+			os?: string;
+			architecture?: string;
+			/** @description CPUs the node offers to the swarm */
+			cpus: number;
+			/** Format: int64 */
+			memoryBytes: number;
+			/** @description CPUs reserved by the running tasks on the node (resources.reservations) */
+			reservedCpus: number;
+			/** Format: int64 */
+			reservedMemoryBytes: number;
+			/** @description Running tasks on the node */
+			tasks: number;
+			/** @description The node the connection of this environment reaches */
+			self: boolean;
+			labels?: {
+				[key: string]: string;
+			};
+		};
+		SwarmPort: {
+			published?: number;
+			target: number;
+			protocol: string;
+			/** @description ingress or host */
+			mode: string;
+		};
+		SwarmUpdate: {
+			/**
+			 * @description current (nothing running), updating, paused, rollback_started, rollback_paused,
+			 *     rolled_back (rollback finished) or failing (tasks keep failing to start)
+			 * @enum {string}
+			 */
+			state:
+				| 'current'
+				| 'updating'
+				| 'paused'
+				| 'rollback_started'
+				| 'rollback_paused'
+				| 'rolled_back'
+				| 'failing';
+			/** Format: date-time */
+			startedAt?: string;
+			/** Format: date-time */
+			completedAt?: string;
+			message?: string;
+			/** @description Running tasks with the image of the current spec (during an update) */
+			done?: number;
+			/** @description Tasks the update replaces */
+			total?: number;
+		};
+		SwarmService: {
+			id: string;
+			name: string;
+			/** @description Value of com.docker.stack.namespace */
+			stack?: string;
+			/** @description Image reference without digest */
+			image: string;
+			/** @enum {string} */
+			mode: 'replicated' | 'global' | 'replicated-job' | 'global-job';
+			/** @description Desired replicas of a replicated service */
+			replicas?: number;
+			running: number;
+			desired: number;
+			ports: components['schemas']['SwarmPort'][];
+			update: components['schemas']['SwarmUpdate'];
+			/** Format: date-time */
+			createdAt?: string;
+			/** Format: date-time */
+			updatedAt?: string;
+		};
+		SwarmUpdateConfig: {
+			/** @description Tasks updated at once (0 = all) */
+			parallelism: number;
+			delaySeconds: number;
+			/** @description pause, continue or rollback */
+			failureAction: string;
+			/** @description stop-first or start-first */
+			order: string;
+			monitorSeconds: number;
+		};
+		SwarmTask: {
+			id: string;
+			/** @description service.slot (replicated) or service.node (global) */
+			name: string;
+			slot?: number;
+			nodeId?: string;
+			nodeName?: string;
+			/** @description new, pending, assigned, accepted, preparing, starting, running, complete, shutdown, failed, rejected, remove, orphaned */
+			state: string;
+			desiredState: string;
+			message?: string;
+			error?: string;
+			image: string;
+			/** Format: date-time */
+			since?: string;
+			containerId?: string;
+		};
+		SwarmServiceDetail: components['schemas']['SwarmService'] & {
+			updateConfig?: components['schemas']['SwarmUpdateConfig'];
+			rollbackConfig?: components['schemas']['SwarmUpdateConfig'];
+			/** @description Image of the previous spec, the target of a rollback */
+			previousImage?: string;
+			networks?: string[];
+			constraints?: string[];
+			/** @description Names of the environment variables (values are not returned) */
+			envNames?: string[];
+			/** @description Tasks of the current and recent generations, newest first per slot */
+			tasks: components['schemas']['SwarmTask'][];
+		};
+		SwarmServiceCreate: {
+			name: string;
+			image: string;
+			/**
+			 * @default replicated
+			 * @enum {string}
+			 */
+			mode: 'replicated' | 'global';
+			/** @default 1 */
+			replicas: number;
+			ports?: components['schemas']['SwarmPort'][];
+			/** @description KEY=value */
+			env?: string[];
+			/** @description Names or IDs of overlay networks */
+			networks?: string[];
+		};
+		SwarmServiceAction: {
+			/**
+			 * @description scale (replicas), image (rolling update to image), rollback (to the previous spec),
+			 *     resume (continue a paused update) or restart (replace all tasks with the same spec)
+			 * @enum {string}
+			 */
+			action: 'scale' | 'image' | 'rollback' | 'resume' | 'restart';
+			replicas?: number;
+			image?: string;
+		};
+		SwarmStack: {
+			name: string;
+			services: number;
+			running: number;
+			desired: number;
+			/** @description CON10ER deployed this stack and knows its compose file */
+			managed: boolean;
+			/** @description How often CON10ER deployed it */
+			revision?: number;
+			/** Format: date-time */
+			deployedAt?: string;
+			deployedBy?: string;
+		};
+		SwarmStackDetail: components['schemas']['SwarmStack'] & {
+			compose?: string;
+			env?: string;
+			serviceList: components['schemas']['SwarmService'][];
+		};
+		SwarmStackDeploy: {
+			/** @description Compose file (version 3 format with deploy sections) */
+			compose: string;
+			/** @description KEY=value lines used for ${VAR} substitution */
+			env?: string;
+			/**
+			 * @description Remove services that are no longer in the file
+			 * @default true
+			 */
+			prune: boolean;
+		};
+		SwarmStackDeployResult: {
+			name: string;
+			revision: number;
+			/** @description Output of docker stack deploy */
+			output: string;
+		};
+		SwarmNetwork: {
+			id: string;
+			name: string;
+			driver: string;
+			scope: string;
+			attachable: boolean;
+			internal: boolean;
+			ingress: boolean;
+			encrypted?: boolean;
+			subnets?: string[];
+			/** @description Services attached to the network */
+			services: string[];
+			stack?: string;
+			/** Format: date-time */
+			created?: string;
+		};
+		SwarmNetworkCreate: {
+			name: string;
+			/** @description Standalone containers may join the network */
+			attachable?: boolean;
+			internal?: boolean;
+			/** @description Encrypt traffic between nodes (IPsec) */
+			encrypted?: boolean;
+			/** @description CIDR, e.g. 10.20.0.0/24 */
+			subnet?: string;
+		};
+		SwarmObject: {
+			id: string;
+			name: string;
+			stack?: string;
+			/** Format: date-time */
+			createdAt?: string;
+			/** Format: date-time */
+			updatedAt?: string;
+			/** @description Services that use it */
+			services: string[];
+			labels?: {
+				[key: string]: string;
+			};
+		};
+		SwarmObjectCreate: {
+			name: string;
+			/** @description Content (configs up to 500 KB; secrets are never shown again) */
+			data: string;
+		};
+		/**
+		 * @description How CON10ER reaches a cluster: API server URL, CA and service account token, or a kubeconfig
+		 *     with one of its contexts. Kubeconfigs must carry inline credentials (no files, exec plugins or
+		 *     auth providers). namespaces limits the scope; empty means all namespaces (needs a ClusterRole).
+		 */
+		KubernetesConnection: {
+			/** @enum {string} */
+			auth: 'token' | 'kubeconfig';
+			/** @description API server URL (https://host:6443) */
+			server?: string;
+			/** @description CA certificate of the cluster (PEM); empty uses the system's trusted CAs */
+			ca?: string;
+			/** @description Service account token */
+			token?: string;
+			kubeconfig?: string;
+			/** @description Context of the kubeconfig (default its current context) */
+			context?: string;
+			namespaces?: string[];
+			/** @description Reserved for testing the stored credentials of an environment */
+			environmentId?: string;
+		};
+		KubernetesConnectionTestResult: {
+			ok: boolean;
+			/** @description Why the test failed (German) */
+			message?: string;
+			server?: string;
+			/** @description Kubernetes version, e.g. v1.31.4+k3s1 */
+			version?: string;
+			/** @description Number of nodes; missing when nodes may not be listed */
+			nodes?: number;
+			/** @description Rights that were granted in every namespace of the scope (German labels) */
+			granted?: string[];
+			namespaces?: components['schemas']['KubernetesNamespaceRights'][];
+			caFingerprint?: string;
+			/** Format: date-time */
+			caExpiresAt?: string;
+			/** Format: date-time */
+			tokenExpiresAt?: string;
+			warnings?: string[];
+		};
+		KubernetesNamespaceRights: {
+			/** @description Empty for a cluster-wide scope */
+			namespace: string;
+			exists: boolean;
+			read: boolean;
+			change: boolean;
+			logs: boolean;
+			exec: boolean;
+		};
+		KubeconfigContext: {
+			name: string;
+			cluster: string;
+			server: string;
+			namespace?: string;
+			user?: string;
+			current: boolean;
+		};
+		CreateKubernetesEnvironmentRequest: {
+			name: string;
+			location?: string;
+			labels?: string[];
+			connection: components['schemas']['KubernetesConnection'];
+		};
+		KubernetesOverview: {
+			version: string;
+			endpoint?: string;
+			/** @description Missing when nodes may not be listed */
+			nodes?: number;
+			/** @description Namespaces of the scope (all namespaces of the cluster when the scope is cluster-wide) */
+			namespaces: string[];
+			allNamespaces: boolean;
+			workloads: number;
+			pods: number;
+			/** Format: date-time */
+			tokenExpiresAt?: string;
+		};
+		KubernetesWorkload: {
+			/** @enum {string} */
+			kind: 'Deployment' | 'StatefulSet' | 'DaemonSet';
+			namespace: string;
+			name: string;
+			desired: number;
+			ready: number;
+			updated: number;
+			available: number;
+			images: string[];
+			strategy?: string;
+			selector?: string;
+			paused?: boolean;
+			/** Format: date-time */
+			createdAt: string;
+		};
+		KubernetesTermination: {
+			container: string;
+			reason: string;
+			/** @description Termination message, else the last log line of the crashed container */
+			message?: string;
+			exitCode: number;
+			/** Format: date-time */
+			finishedAt?: string;
+		};
+		KubernetesPod: {
+			namespace: string;
+			name: string;
+			/** @description Status like kubectl get pods (Running, Pending, CrashLoopBackOff, Completed, …) */
+			status: string;
+			phase: string;
+			ready: number;
+			total: number;
+			restarts: number;
+			node: string;
+			ip?: string;
+			/** @description Kind/name of the controlling object */
+			owner?: string;
+			containers: string[];
+			lastTermination?: components['schemas']['KubernetesTermination'];
+			/** Format: date-time */
+			createdAt: string;
+		};
+		KubernetesWorkloadPods: {
+			workload: components['schemas']['KubernetesWorkload'];
+			pods: components['schemas']['KubernetesPod'][];
+		};
+		KubernetesService: {
+			namespace: string;
+			name: string;
+			type: string;
+			clusterIP: string;
+			externalIPs: string[];
+			ports: string[];
+			selector?: string;
+			/** Format: date-time */
+			createdAt: string;
+		};
+		KubernetesIngress: {
+			namespace: string;
+			name: string;
+			class?: string;
+			rules: {
+				host: string;
+				path: string;
+				service: string;
+				port: string;
+			}[];
+			tls: boolean;
+			address: string[];
+			/** Format: date-time */
+			createdAt: string;
+		};
+		KubernetesServiceList: {
+			services: components['schemas']['KubernetesService'][];
+			ingresses: components['schemas']['KubernetesIngress'][];
+		};
+		KubernetesConfigObject: {
+			/** @enum {string} */
+			kind: 'ConfigMap' | 'Secret';
+			namespace: string;
+			name: string;
+			/** @description Secret type, e.g. Opaque or kubernetes.io/tls */
+			type?: string;
+			keys: string[];
+			/** Format: date-time */
+			createdAt: string;
+		};
+		KubernetesNode: {
+			name: string;
+			ready: boolean;
+			unschedulable: boolean;
+			roles: string[];
+			version: string;
+			internalIP: string;
+			osImage: string;
+			runtime: string;
+			architecture: string;
+			cpu: string;
+			/** Format: int64 */
+			memoryBytes: number;
+			/** @description Pods of the scope on this node */
+			pods: number;
+			/** Format: int64 */
+			podCapacity: number;
+			/** @description Conditions that report a problem (e.g. MemoryPressure) */
+			conditions: string[];
+			/** Format: date-time */
+			createdAt: string;
+		};
+		KubernetesManifestRequest: {
+			/** @description One or more YAML documents (or JSON) */
+			manifest: string;
+			/** @description Namespace for objects without metadata.namespace */
+			namespace?: string;
+			/** @description Wait for the rollout of Deployments, StatefulSets and DaemonSets (apply only) */
+			wait?: boolean;
+		};
+		KubernetesManifestResult: {
+			ok: boolean;
+			message?: string;
+			objects: components['schemas']['KubernetesObjectChange'][];
+		};
+		KubernetesObjectChange: {
+			apiVersion: string;
+			kind: string;
+			namespace: string;
+			name: string;
+			/** @enum {string} */
+			action: 'new' | 'changed' | 'unchanged';
+			/** @description Live object as YAML (without status and server-managed metadata); empty for new objects */
+			before: string;
+			/** @description Object after the dry run or apply */
+			after: string;
+			/** @description After apply with wait: ok, timeout with the last state, or an error message */
+			rollout?: string;
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -6879,6 +7980,11 @@ export interface components {
 		};
 	};
 	parameters: {
+		KubernetesNamespace: string;
+		KubernetesName: string;
+		KubernetesWorkloadKind: 'Deployment' | 'StatefulSet' | 'DaemonSet';
+		/** @description One namespace of the scope; empty for all */
+		KubernetesNamespaceQuery: string;
 		ApprovalId: string;
 		ConversationId: string;
 		RepositoryId: string;
@@ -6911,6 +8017,11 @@ export interface components {
 		ProviderId: string;
 		/** @description Language of the handbook (default German) */
 		HandbookLang: 'de' | 'en';
+		/** @description ID or name of the service */
+		SwarmServiceId: string;
+		SwarmStackName: string;
+		/** @description ID or name of the config or secret */
+		SwarmObjectId: string;
 	};
 	requestBodies: never;
 	headers: never;
@@ -11115,7 +12226,7 @@ export interface operations {
 	listApprovals: {
 		parameters: {
 			query?: {
-				/** @description Only requests with this status; `open` means pending, scheduled or approved (running) */
+				/** @description Only requests with this status; `open` means pending, scheduled, approved (running) or waiting (for a person) */
 				status?:
 					| 'open'
 					| 'pending'
@@ -11125,7 +12236,8 @@ export interface operations {
 					| 'expired'
 					| 'executed'
 					| 'failed'
-					| 'cancelled';
+					| 'cancelled'
+					| 'waiting';
 				/** @description Only the caller's own requests */
 				mine?: boolean;
 				limit?: number;
@@ -13064,6 +14176,980 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['UpdateRun'][];
+				};
+			};
+		};
+	};
+	completeApprovalStep: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				approvalId: components['parameters']['ApprovalId'];
+				/** @description Position of the step in this request (1-based) */
+				stepNumber: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['ApprovalStepCompletion'];
+			};
+		};
+		responses: {
+			/** @description Done; the plan continues */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApprovalRequest'];
+				};
+			};
+		};
+	};
+	getSwarmInfo: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Swarm */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmInfo'];
+				};
+			};
+		};
+	};
+	listSwarmNodes: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Nodes */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmNode'][];
+				};
+			};
+		};
+	};
+	updateSwarmNode: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				nodeId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': {
+					availability: components['schemas']['SwarmNodeAvailability'];
+				};
+			};
+		};
+		responses: {
+			/** @description Node */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmNode'];
+				};
+			};
+		};
+	};
+	listSwarmServices: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Services */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmService'][];
+				};
+			};
+		};
+	};
+	createSwarmService: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SwarmServiceCreate'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmServiceDetail'];
+				};
+			};
+		};
+	};
+	getSwarmService: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description ID or name of the service */
+				serviceId: components['parameters']['SwarmServiceId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Service */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmServiceDetail'];
+				};
+			};
+		};
+	};
+	removeSwarmService: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description ID or name of the service */
+				serviceId: components['parameters']['SwarmServiceId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	swarmServiceAction: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description ID or name of the service */
+				serviceId: components['parameters']['SwarmServiceId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SwarmServiceAction'];
+			};
+		};
+		responses: {
+			/** @description Service after the change was accepted (the rolling update continues in the swarm) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmServiceDetail'];
+				};
+			};
+		};
+	};
+	getSwarmServiceLogs: {
+		parameters: {
+			query?: {
+				/** @description Number of lines per task from the end, or "all" */
+				tail?: string;
+				/** @description Only this task (ID) */
+				task?: string;
+				timestamps?: boolean;
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description ID or name of the service */
+				serviceId: components['parameters']['SwarmServiceId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Log text */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'text/plain': string;
+				};
+			};
+		};
+	};
+	listSwarmStacks: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Stacks */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmStack'][];
+				};
+			};
+		};
+	};
+	getSwarmStack: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				stackName: components['parameters']['SwarmStackName'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Stack */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmStackDetail'];
+				};
+			};
+		};
+	};
+	deploySwarmStack: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				stackName: components['parameters']['SwarmStackName'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SwarmStackDeploy'];
+			};
+		};
+		responses: {
+			/** @description Deployed */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmStackDeployResult'];
+				};
+			};
+		};
+	};
+	removeSwarmStack: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				stackName: components['parameters']['SwarmStackName'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listSwarmNetworks: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Networks */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmNetwork'][];
+				};
+			};
+		};
+	};
+	createSwarmNetwork: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SwarmNetworkCreate'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmNetwork'];
+				};
+			};
+		};
+	};
+	listSwarmConfigs: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Configs */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmObject'][];
+				};
+			};
+		};
+	};
+	createSwarmConfig: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SwarmObjectCreate'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmObject'];
+				};
+			};
+		};
+	};
+	removeSwarmConfig: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description ID or name of the config or secret */
+				objectId: components['parameters']['SwarmObjectId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listSwarmSecrets: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Secrets */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmObject'][];
+				};
+			};
+		};
+	};
+	createSwarmSecret: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SwarmObjectCreate'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SwarmObject'];
+				};
+			};
+		};
+	};
+	removeSwarmSecret: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description ID or name of the config or secret */
+				objectId: components['parameters']['SwarmObjectId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	testKubernetesConnection: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['KubernetesConnection'];
+			};
+		};
+		responses: {
+			/** @description Result; ok is false with a message when the cluster is not reachable */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesConnectionTestResult'];
+				};
+			};
+		};
+	};
+	listKubernetesNamespaces: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['KubernetesConnection'];
+			};
+		};
+		responses: {
+			/** @description Namespaces, or ok false with a message (e.g. without a ClusterRole) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': {
+						ok: boolean;
+						message?: string;
+						namespaces: string[];
+					};
+				};
+			};
+		};
+	};
+	listKubeconfigContexts: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': {
+					kubeconfig: string;
+				};
+			};
+		};
+		responses: {
+			/** @description Contexts, or a message when the kubeconfig cannot be used */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': {
+						message?: string;
+						contexts: components['schemas']['KubeconfigContext'][];
+					};
+				};
+			};
+		};
+	};
+	createKubernetesEnvironment: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateKubernetesEnvironmentRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Environment'];
+				};
+			};
+		};
+	};
+	getKubernetesOverview: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Overview */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesOverview'];
+				};
+			};
+		};
+	};
+	listKubernetesWorkloads: {
+		parameters: {
+			query?: {
+				/** @description One namespace of the scope; empty for all */
+				namespace?: components['parameters']['KubernetesNamespaceQuery'];
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Workloads */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesWorkload'][];
+				};
+			};
+		};
+	};
+	getKubernetesWorkloadPods: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				namespace: components['parameters']['KubernetesNamespace'];
+				kind: components['parameters']['KubernetesWorkloadKind'];
+				name: components['parameters']['KubernetesName'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Workload and pods */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesWorkloadPods'];
+				};
+			};
+		};
+	};
+	restartKubernetesWorkload: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				namespace: components['parameters']['KubernetesNamespace'];
+				kind: components['parameters']['KubernetesWorkloadKind'];
+				name: components['parameters']['KubernetesName'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Restart started */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	scaleKubernetesWorkload: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				namespace: components['parameters']['KubernetesNamespace'];
+				kind: components['parameters']['KubernetesWorkloadKind'];
+				name: components['parameters']['KubernetesName'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': {
+					replicas: number;
+				};
+			};
+		};
+		responses: {
+			/** @description Workload after scaling */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesWorkload'];
+				};
+			};
+		};
+	};
+	getKubernetesObjectYaml: {
+		parameters: {
+			query: {
+				kind:
+					| 'Deployment'
+					| 'StatefulSet'
+					| 'DaemonSet'
+					| 'Pod'
+					| 'Service'
+					| 'Ingress'
+					| 'ConfigMap'
+					| 'Node';
+				namespace?: string;
+				name: string;
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description YAML */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': {
+						yaml: string;
+					};
+				};
+			};
+		};
+	};
+	listKubernetesPods: {
+		parameters: {
+			query?: {
+				/** @description One namespace of the scope; empty for all */
+				namespace?: components['parameters']['KubernetesNamespaceQuery'];
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Pods */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesPod'][];
+				};
+			};
+		};
+	};
+	getKubernetesPod: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				namespace: components['parameters']['KubernetesNamespace'];
+				name: components['parameters']['KubernetesName'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Pod */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesPod'];
+				};
+			};
+		};
+	};
+	listKubernetesServices: {
+		parameters: {
+			query?: {
+				/** @description One namespace of the scope; empty for all */
+				namespace?: components['parameters']['KubernetesNamespaceQuery'];
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Services and Ingresses */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesServiceList'];
+				};
+			};
+		};
+	};
+	listKubernetesConfigs: {
+		parameters: {
+			query?: {
+				/** @description One namespace of the scope; empty for all */
+				namespace?: components['parameters']['KubernetesNamespaceQuery'];
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description ConfigMaps and Secrets */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesConfigObject'][];
+				};
+			};
+		};
+	};
+	listKubernetesNodes: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Nodes */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesNode'][];
+				};
+			};
+		};
+	};
+	previewKubernetesManifest: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['KubernetesManifestRequest'];
+			};
+		};
+		responses: {
+			/** @description Result; ok is false with a message when the dry run failed */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesManifestResult'];
+				};
+			};
+		};
+	};
+	applyKubernetesManifest: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['KubernetesManifestRequest'];
+			};
+		};
+		responses: {
+			/** @description Result; ok is false with a message when applying failed */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesManifestResult'];
 				};
 			};
 		};

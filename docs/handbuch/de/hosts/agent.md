@@ -3,7 +3,7 @@ title: Weitere Hosts mit dem Agenten
 summary: Binde weitere Server über den CON10ER-Agenten an, mit Docker oder Podman. Er baut eine ausgehende, verschlüsselte Verbindung auf – auf dem Host musst du keinen Port öffnen.
 order: 20
 runtimes: [docker, podman]
-related: [hosts/docker, hosts/podman, hosts/docker-tcp, hosts/labels, betrieb/update, zugriff/host-terminal]
+related: [hosts/docker, hosts/podman, hosts/docker-tcp, hosts/swarm, hosts/kubernetes, hosts/labels, betrieb/update, zugriff/host-terminal]
 open_in: /hosts/new
 open_in_label: Host hinzufügen
 keywords: [agent, host hinzufügen, remote, registrieren, enrollment, token, fingerprint, mtls, con10er-agent, verbindungsart, später verbinden]
@@ -12,6 +12,8 @@ questions: Wie binde ich meinen zweiten Server an? | Warum verbindet sich mein A
 ---
 
 Mit dem **Agenten** verwaltest du beliebig viele weitere Server mit Docker oder Podman. Der Agent ist ein kleiner Container auf dem jeweiligen Server. Er meldet sich bei CON10ER an und reicht nur erlaubte Docker-Befehle weiter.
+
+Für einen Docker Swarm läuft der Agent auf einem Manager-Node, siehe [Swarm](hb:hosts/swarm). Kubernetes-Cluster brauchen keinen Agenten: CON10ER spricht direkt mit dem API-Server, siehe [Kubernetes](hb:hosts/kubernetes).
 
 Den Server, auf dem CON10ER selbst läuft, brauchst du nicht anzubinden: Er ist als Umgebung `local` schon da, siehe [Dieser Server](hb:hosts/docker).
 
@@ -61,7 +63,7 @@ Statt `docker run` kannst du auch die **Compose-Variante** kopieren. Ist das Tok
 
 ## Wie die Verbindung geschützt ist {#sicherheit}
 
-Der Agent erzeugt seinen Schlüssel selbst und bekommt ein Zertifikat für 90 Tage, das er automatisch erneuert. Die Verbindung ist ein WebSocket mit gegenseitig geprüftem TLS 1.3. Docker-Befehle für Swarm, Plugins, Secrets und Configs sind im Agenten gesperrt.
+Der Agent erzeugt seinen Schlüssel selbst und bekommt ein Zertifikat für 90 Tage, das er automatisch erneuert. Die Verbindung ist ein WebSocket mit gegenseitig geprüftem TLS 1.3. Der Agent lässt nur die Docker-Befehle durch, die CON10ER braucht. Plugins, `docker swarm init`, `join` und `leave` sowie das Entfernen von Nodes sind gesperrt. Swarm-Services, Configs und Secrets erreicht CON10ER nur, wenn der Agent auf einem Manager-Node läuft; mit `CON10ER_AGENT_DENY_PRIVILEGED` lassen sich Services gar nicht anlegen oder ändern.
 
 > [!TIPP]
 > Mit `CON10ER_AGENT_DENY_PRIVILEGED=true` weist der Agent zusätzlich privilegierte Container ab, die den Host übernehmen könnten. Schwachstellen-Scans brauchen allerdings den Docker-Socket und laufen mit dieser Option nicht.

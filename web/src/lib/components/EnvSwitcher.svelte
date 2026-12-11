@@ -6,6 +6,8 @@
 	import { envStatusLabel } from '#lib/environments.ts';
 	import { filterSummary } from '#lib/hostlabels.ts';
 	import { environmentSelection, hostFilter, isEnvPage, shellData } from '#lib/shell.svelte.ts';
+	import { RUNTIME_HOME, inNavSet, navForRuntime, navRuntimeOf } from '#lib/nav.ts';
+	import { badgeKind, badgeLabel } from '#lib/runtimes.ts';
 	import { m } from '#lib/i18n.ts';
 
 	let { onnavigate }: { onnavigate?: () => void } = $props();
@@ -26,6 +28,17 @@
 		if (id === environmentSelection.id) return;
 		environmentSelection.set(id);
 		const path = page.url.pathname;
+		// The sidebar shows the pages of the new runtime; leave a page that is not among them.
+		const runtime = navRuntimeOf(allEnvs.find((e) => e.id === id)?.runtime);
+		if (
+			(isEnvPage(path) || path.startsWith('/swarm/') || path.startsWith('/kubernetes/')) &&
+			!inNavSet(navForRuntime(runtime), path)
+		) {
+			environmentSelection.version++;
+			void goto(RUNTIME_HOME[runtime] + (id ? `?env=${encodeURIComponent(id)}` : ''));
+			onnavigate?.();
+			return;
+		}
 		if (isEnvPage(path) || path === '/') {
 			environmentSelection.version++;
 			if (isEnvPage(path)) {
@@ -66,7 +79,16 @@
 			<span class="text-[11px] leading-[14px] tracking-[0.06em] text-nav-muted uppercase">
 				{m.shell_env_label()}
 			</span>
-			<span class="truncate leading-4">{value}</span>
+			<span class="flex min-w-0 items-center gap-1.5 leading-4">
+				<span class="truncate">{value}</span>
+				{#if current}
+					<span
+						class="shrink-0 rounded bg-nav-line px-1.5 py-px text-[10px] font-semibold tracking-[.04em] text-[#A5E3F8]"
+					>
+						{badgeLabel(badgeKind(current))}
+					</span>
+				{/if}
+			</span>
 			{#if filtered}
 				<span class="truncate text-[11px] leading-[14px] text-nav-muted">
 					{m.host2_sidebar_filter({ filter: filterSummary({ ...hostFilter.value(), text: '' }) })}
