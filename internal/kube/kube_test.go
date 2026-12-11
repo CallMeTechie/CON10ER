@@ -222,28 +222,30 @@ func TestCluster(t *testing.T) {
 	if _, err := c.Workloads(ctx, "kube-system"); !errors.As(err, new(ErrOutOfScope)) {
 		t.Fatalf("out of scope: %v", err)
 	}
-	manifest := fmt.Sprintf("apiVersion: v1\nkind: ConfigMap\nmetadata: {name: con10er-test-%d}\ndata: {a: \"1\"}\n", time.Now().UnixNano())
+	// A fixed name, so repeated runs reuse one object (the service account
+	// of con10er-rbac.yaml may not delete).
+	value := fmt.Sprint(time.Now().UnixNano())
+	manifest := "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: con10er-test}\ndata: {a: \"" + value + "\"}\n"
 	changes, err := c.Apply(ctx, manifest, ns, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(changes) != 1 || changes[0].Action != ActionNew || changes[0].Namespace != ns || !strings.Contains(changes[0].After, "a: \"1\"") {
+	if len(changes) != 1 || changes[0].Action == ActionUnchanged || changes[0].Namespace != ns || !strings.Contains(changes[0].After, value) {
 		t.Fatalf("dry run = %+v", changes)
 	}
-	if _, err := c.Dyn.Resource(gvrConfigMaps).Namespace(ns).Get(ctx, changes[0].Name, metav1.GetOptions{}); err == nil {
-		t.Fatal("dry run stored the object")
+	if live, err := c.Dyn.Resource(gvrConfigMaps).Namespace(ns).Get(ctx, "con10er-test", metav1.GetOptions{}); err == nil {
+		if v, _, _ := unstructured.NestedString(live.Object, "data", "a"); v == value {
+			t.Fatal("dry run stored the object")
+		}
 	}
-	if changes, err = c.Apply(ctx, manifest, ns, false); err != nil || changes[0].Action != ActionNew {
+	if changes, err = c.Apply(ctx, manifest, ns, false); err != nil || changes[0].Action == ActionUnchanged {
 		t.Fatalf("apply = %+v, %v", changes, err)
 	}
-	defer func() {
-		_ = c.Dyn.Resource(gvrConfigMaps).Namespace(ns).Delete(ctx, changes[0].Name, metav1.DeleteOptions{})
-	}()
 	again, err := c.Apply(ctx, manifest, ns, true)
 	if err != nil || again[0].Action != ActionUnchanged {
 		t.Fatalf("second dry run = %+v, %v", again, err)
 	}
-	changed, err := c.Apply(ctx, strings.Replace(manifest, `a: "1"`, `a: "2"`, 1), ns, true)
+	changed, err := c.Apply(ctx, strings.Replace(manifest, value, value+"0", 1), ns, true)
 	if err != nil || changed[0].Action != ActionChanged {
 		t.Fatalf("change dry run = %+v, %v", changed, err)
 	}
