@@ -462,7 +462,8 @@ func TestJobsMigrationGrantsBuiltinRoles(t *testing.T) {
 				t.Errorf("%s lacks %s: %v", role, p, got)
 			}
 		}
-		if role != "operator" && (slices.Contains(got, "job:manage") || slices.Contains(got, "notification:read")) {
+		// The assistant role gets job:manage and notification:read later (migration 00028).
+		if role != "operator" && role != "assistant" && (slices.Contains(got, "job:manage") || slices.Contains(got, "notification:read")) {
 			t.Errorf("%s got operator permissions: %v", role, got)
 		}
 	}

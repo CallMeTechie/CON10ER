@@ -172,6 +172,12 @@ var (
 		PermBackupRestore, PermSwarmManage}
 )
 
+// assistantAdminPerms are the management permissions the assistant role holds on top
+// of the operator set (M24). Access control (users, roles, tokens, identity providers),
+// the assistant's own settings and host shells stay excluded; changes still need a plan.
+var assistantAdminPerms = []string{PermNotificationRead, PermNotificationManage, PermRegistryManage, PermScanPolicy,
+	PermEnvironmentManage, PermSystemUpdate, PermSettingsManage}
+
 // AdministratorPermissions returns every permission except host:shell.
 func AdministratorPermissions() []string {
 	var out []string
@@ -193,9 +199,9 @@ func BuiltinRoles() []BuiltinRole {
 			[]string{PermContainerLogs, PermStackWrite, PermStackDeploy, PermGitManage, PermFileRead}))},
 		{RoleViewer, "Nur lesen, keine Secrets", sorted(concat(readPerms, []string{PermContainerLogs}))},
 		{RoleAuditor, "Audit-Log und Terminal-Aufzeichnungen, sonst nur lesen", sorted(concat(readPerms, []string{PermAuditRead}))},
-		{RoleAssistant, "Wie Operator, aber ohne Terminal, Dateizugriff, Secret-Werte, Git-, Job- und Backup-Verwaltung und ohne Wiederherstellung; für Dienstkonten von KI-Assistenten",
-			sorted(slices.DeleteFunc(concat(readPerms, opPerms), func(p string) bool {
-				return p == PermContainerExec || p == PermGitManage || p == PermJobManage || p == PermBackupManage || p == PermBackupRestore
+		{RoleAssistant, "Für Dienstkonten von KI-Assistenten: verwaltet Hosts, Container, Stacks, Backups, Jobs, Git, Registries, Scan-Richtlinien, Benachrichtigungen, HTTPS und Updates – jede Änderung nur als Plan mit Freigabe; ohne Terminal, Dateizugriff, Secret-Werte und Zugriffsverwaltung",
+			sorted(slices.DeleteFunc(concat(readPerms, opPerms, assistantAdminPerms), func(p string) bool {
+				return p == PermContainerExec
 			}))},
 	}
 }

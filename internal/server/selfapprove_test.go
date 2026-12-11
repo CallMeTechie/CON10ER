@@ -32,3 +32,23 @@ func TestCanDecideOwnChatPlan(t *testing.T) {
 		}
 	}
 }
+
+func TestAssistantRESTAllowed(t *testing.T) {
+	for _, tc := range []struct {
+		method, path string
+		want         bool
+	}{
+		{"GET", "/api/v1/stacks/x", true},
+		{"POST", "/api/v1/approvals", true},
+		{"POST", "/api/v1/approvals/abc/cancel", true},
+		{"POST", "/api/v1/approvals/abc/approve", false},
+		{"POST", "/api/v1/stacks/x/deploy", false},
+		{"DELETE", "/api/v1/environments/e", false},
+		{"PUT", "/api/v1/system/tls", false},
+		{"POST", "/mcp", true},
+	} {
+		if got := assistantRESTAllowed(tc.method, tc.path); got != tc.want {
+			t.Errorf("%s %s: got %v, want %v", tc.method, tc.path, got, tc.want)
+		}
+	}
+}
