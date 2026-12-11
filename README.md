@@ -46,11 +46,16 @@ Entwicklung:
 
 ## Status
 
-**Version 0.1** – erste Vorabversion; bis 1.0 sind inkompatible Änderungen möglich. Signierte Images: `ghcr.io/callmetechie/con10er` und
+**Version 0.2** – Vorabversion; bis 1.0 sind inkompatible Änderungen möglich. Signierte Images: `ghcr.io/callmetechie/con10er` und
 `ghcr.io/callmetechie/con10er-agent` (`amd64`, `arm64`). Änderungen stehen im [Changelog](CHANGELOG.md).
 
 Umgesetzte Meilensteine (neueste zuerst):
 
+- **Version 0.2 (M12–M24)**: Sicherung der eigenen Datenbank, SFTP-Backup-Ziele und Bind-Mounts, Assistent mit
+  schrittweiser Freigabe, Wartungsfenstern, Tageslimit und „DU“-Schritten, Host-Labels, Scan-Richtlinien und
+  Registry-Zugangsdaten, grafischer Stack-Editor mit Rückschreiben nach Git, HTTPS im Server (eigenes Zertifikat oder
+  ACME), Selbst-Update mit Signaturprüfung, Docker-TCP, Podman, Docker Swarm und Kubernetes, integriertes Handbuch
+  (Deutsch/Englisch) und Assistent-Werkzeuge für fast alle API-Operationen (Chat und MCP).
 - **M11 (Release-Vorbereitung)**: Härtung (HSTS, Größenlimits für Anfragen, Ratenbegrenzung für Step-up, Passwortänderung und
   Agent-Registrierung, Healthcheck im Image, Start mit schreibgeschütztem Root-Dateisystem), sicherer Upgrade-Pfad
   (automatische Migrationen, Start-Sperre bei neuerem Schema), Threat-Model, Betriebsdokumentation und signierte

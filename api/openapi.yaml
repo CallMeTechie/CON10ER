@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CON10ER API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
 
@@ -5727,7 +5727,7 @@ components:
           example: CON10ER
         version:
           type: string
-          example: 0.1.0
+          example: 0.2.0
         commit:
           type: string
         buildDate:

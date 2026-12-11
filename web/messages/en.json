@@ -4373,5 +4373,8 @@
 	"asst3_offer_yes_text": "Yes, create a plan.",
 	"pa_kind_tcp_short": "Docker TCP",
 	"pa_kind_swarm_short": "Swarm",
-	"pa_registry_use_label": "Use for"
+	"pa_registry_use_label": "Use for",
+	"rt_list_nodes": "{count} nodes",
+	"rt_list_services": "{count} services",
+	"rt_list_pods": "{count} pods"
 }

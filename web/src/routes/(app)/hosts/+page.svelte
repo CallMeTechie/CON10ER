@@ -54,10 +54,10 @@
 	async function load() {
 		try {
 			const list = await call(api.GET('/environments'));
-			// Local host first, then by name.
+			// By name, this server (local) last as in the design.
 			environments = list.sort(
 				(a, b) =>
-					(a.kind === 'local' ? 0 : 1) - (b.kind === 'local' ? 0 : 1) ||
+					(a.kind === 'local' ? 1 : 0) - (b.kind === 'local' ? 1 : 0) ||
 					a.name.localeCompare(b.name)
 			);
 			failure = '';
