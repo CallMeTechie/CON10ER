@@ -13,6 +13,7 @@ Zweite Vorabversion mit den Meilensteinen M12 bis M24 (siehe `docs/konzept.md`, 
 
 ### Hinzugefügt
 
+- **Rolle „Assistent“:** verwaltet jetzt auch Backups (inkl. Wiederherstellung), Zeitpläne und Jobs, Git, Registries, Scan-Richtlinien, Benachrichtigungen, Hosts, HTTPS und Updates (Migration 00028); Zugriffsverwaltung, Terminal, Dateien und Secret-Werte bleiben ausgeschlossen.
 - **Oberfläche:** Swarm, Kubernetes und Seitenleiste nach den 0.2-Entwürfen: Benutzerblock unten in der Seitenleiste (Jobs, Freigaben, Benachrichtigungen, Git-Zugangsdaten und Zugriff im Benutzermenü), „Alle Umgebungen · n“, Services und Workloads in der Reihenfolge der Stacks bzw. nach Art und Namespace, kompakter Kubernetes-Diff mit YAML-Pfaden.
 - **Oberfläche:** an die Mockups angeglichen: einheitliche Dialoge, Seitenköpfe und Breadcrumbs; Host-Filter mit Labels nur bei Bedarf, kompakte Host-Karten neben dem Editor; „Host hinzufügen“ kompakt bei angedockter Hilfe; Assistent mit Listen/Kursiv, Angebot „Plan erstellen“ unter Handbuch-Antworten und passender rechter Spalte; behoben: Wartungsfenster-Vorschau ignorierte Host-Labels, Podman-Agenten wurden unter Updates als Docker angezeigt.
 - **Werkzeug-Abdeckung (M24):** Der KI-Assistent (Chat und MCP) kann jetzt fast alles verwalten, was die API kann – Backup-Ziele (auch SFTP) und Richtlinien, Registries, Scan-Richtlinien und Ausnahmen, Zeitpläne, Benachrichtigungen, Git, Hosts, HTTPS- und Update-Einstellungen –, mit denselben Freigaben, Limits und Audit-Einträgen. Schritte, die nur ein Mensch erledigen darf (Fingerprint bestätigen, Secret eintragen, Agent einrichten), stehen im Plan als „DU“; der Plan wartet dort und läuft danach weiter. Secrets in Plänen werden versiegelt. Das Werkzeug-Inventar steht in `docs/assistent-werkzeuge.md`.
@@ -34,6 +35,10 @@ Zweite Vorabversion mit den Meilensteinen M12 bis M24 (siehe `docs/konzept.md`, 
 
 - **Release-Signaturen:** Images, SBOM-Attestations und Binaries werden mit cosign 3 im Sigstore-Bundle-Format
   signiert. Zum Prüfen wird cosign 3 benötigt; für 0.1.0 siehe den Hinweis in `docs/release-verifizierung.md`.
+
+### Sicherheit
+
+- Assistent-Konten ändern über die REST-API nichts mehr direkt: Außer Lesen sind nur `POST /approvals` und `POST /approvals/{id}/cancel` erlaubt; jede Änderung läuft als Plan mit Freigabe (vorher konnten Tokens solcher Konten Änderungen an der Freigabe vorbei ausführen).
 
 ## [0.1.0] – 2026-12
 

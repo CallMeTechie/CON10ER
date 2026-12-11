@@ -57,9 +57,18 @@ func (h *handlers) authenticate(next http.Handler) http.Handler {
 				writeError(w, r, http.StatusInternalServerError, "internal", "internal server error")
 				return
 			}
-			if u.Kind == store.UserKindService && !h.assistantEnabled(r.Context()) && h.isAssistantAccount(r.Context(), u) {
-				writeError(w, r, http.StatusServiceUnavailable, "assistant_disabled", "Der KI-Assistent ist per Not-Aus abgeschaltet")
-				return
+			if u.Kind == store.UserKindService && h.isAssistantAccount(r.Context(), u) {
+				if !h.assistantEnabled(r.Context()) {
+					writeError(w, r, http.StatusServiceUnavailable, "assistant_disabled", "Der KI-Assistent ist per Not-Aus abgeschaltet")
+					return
+				}
+				// Assistant accounts change nothing directly over REST: every change is a plan
+				// (POST /approvals) that a person approves; MCP tools create plans the same way.
+				if !assistantRESTAllowed(r.Method, r.URL.Path) {
+					writeError(w, r, http.StatusForbidden, "assistant_plan_required",
+						"Assistent-Konten ändern nichts direkt: lege einen Plan an (POST /api/v1/approvals) oder nutze MCP")
+					return
+				}
 			}
 			h.serveAs(w, r, next, &principal{User: u, Token: &tok}, tok.Permissions)
 			return
@@ -349,4 +358,24 @@ func truncate(s string, n int) string {
 		return s
 	}
 	return s[:n]
+}
+
+// assistantRESTAllowed reports whether an assistant account may send this REST
+// request: reads, and creating or withdrawing its own plans.
+func assistantRESTAllowed(method, path string) bool {
+	switch method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return true
+	}
+	if !strings.HasPrefix(path, "/api/") {
+		return true // /mcp and other non-REST endpoints have their own rules
+	}
+	if method == http.MethodPost && path == "/api/v1/approvals" {
+		return true
+	}
+	if method == http.MethodPost && strings.HasPrefix(path, "/api/v1/approvals/") && strings.HasSuffix(path, "/cancel") &&
+		strings.Count(path, "/") == 5 {
+		return true
+	}
+	return false
 }

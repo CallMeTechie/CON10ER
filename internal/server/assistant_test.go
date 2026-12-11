@@ -178,12 +178,15 @@ func TestMCPProtocol(t *testing.T) {
 			t.Errorf("tool %s missing: %v", want, names)
 		}
 	}
-	// Never offered: shell, exec, revealing secret values, file access; and
-	// the assistant role has no job management. (Secrets may be set: their
-	// values are sealed in the plan, see TestToolSecretsSealed.)
+	// Never offered: shell, exec, revealing secret values, file access, access
+	// control. (Secrets may be set: their values are sealed in the plan, see
+	// TestToolSecretsSealed.) Since 0.2.0 the assistant role manages jobs.
+	if !names["job_create"] {
+		t.Errorf("tool job_create missing: %v", names)
+	}
 	for n := range names {
 		if strings.Contains(n, "exec") || strings.Contains(n, "shell") || strings.Contains(n, "reveal") || strings.Contains(n, "file") ||
-			n == "job_create" {
+			n == "user_update" || n == "role_binding_create" {
 			t.Errorf("tool %s must not be offered", n)
 		}
 	}
@@ -665,7 +668,9 @@ func TestChatWithFakeProvider(t *testing.T) {
 	for _, tl := range tools {
 		names = append(names, tl.(map[string]any)["name"].(string))
 	}
-	if !strings.Contains(strings.Join(names, ","), "container_restart") || strings.Contains(strings.Join(names, ","), "job_create") {
+	// Since 0.2.0 the assistant role manages jobs too; access control stays out.
+	if all := strings.Join(names, ","); !strings.Contains(all, "container_restart") || !strings.Contains(all, "job_create") ||
+		strings.Contains(all, "user_update") || strings.Contains(all, "role_binding_create") {
 		t.Fatalf("tools: %v", names)
 	}
 	// The thinking block is sent back unchanged.
