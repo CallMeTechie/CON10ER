@@ -13,7 +13,7 @@ If the assistant wants to change something, it creates a **plan**. It shows up i
 
 ## Review a plan {#pruefen}
 
-Every step shows what happens, on which host and with which risk. For Compose changes you see the difference as a diff. Steps CON10ER adds itself (backup before, healthcheck after) are marked.
+Every step shows what happens, on which host and with which risk: **low**, **medium**, **high** or **critical**. Steps you do yourself are marked **YOU**. For Compose changes you see the difference as a diff. Steps CON10ER adds itself (backup before, healthcheck after) are marked. Secrets in a plan only appear as “[versiegelt]” (sealed).
 
 ## Approve {#freigeben}
 
@@ -30,8 +30,8 @@ Every tool belongs to a level:
 |---|---|---|
 | Read | look at containers, logs, stacks, scans, handbook | automatic |
 | Change | start, stop, edit Compose, deploy, start backups | approval by 1 person |
-| Destructive | remove containers | approval by 2 people |
-| Blocked | terminals, files, secrets, users, tokens, settings | never allowed |
+| Critical | remove containers or volumes, restore, server update, users and role bindings | approval by 2 people |
+| Blocked | terminals, files, secret values, tokens, role definitions, sign-in, kill switch | never allowed |
 
 You set the levels under **Settings › AI assistant › Approval levels**, as well as after how many minutes open approvals expire.
 
@@ -44,4 +44,12 @@ You set the levels under **Settings › AI assistant › Approval levels**, as w
 
 ## Steps only for people {#menschen}
 
-Some things only a person may do, for example comparing an SFTP target's fingerprint with the provider's details or adding a public key at the provider. The assistant names such steps explicitly as a task for you; they aren't part of the plan CON10ER runs.
+Some things only a person may do, for example comparing an SFTP target's fingerprint with the provider's details, entering a token or running the agent command on a host. Such steps are marked **YOU** in the plan. You approve them like any other step.
+
+When execution reaches a YOU step, **the plan pauses** and waits for you. In the chat and on the approval's page you see what to do, with a link to the right place:
+
+- **Confirm a host key:** **Fetch**, compare the fingerprint with the provider's, tick the box and **Confirm and continue**.
+- **Enter a value**, such as a restic password or token: enter it or **Generate**, then **Save and continue**. The value is stored encrypted and only handed to the step that needs it – never to the assistant.
+- **Do something**, such as adding the public key at the provider: do it, then **Done – continue**. Some things CON10ER notices itself, for example when a new agent connects.
+
+YOU steps are done by whoever requested the plan or could approve it – always a signed-in person, never a service account. They don't count against the daily limit. If you need longer, the plan stays paused; you can cancel it on the approval's page.

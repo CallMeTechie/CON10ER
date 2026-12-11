@@ -13,7 +13,7 @@ Will der Assistent etwas ändern, legt er einen **Plan** an. Er erscheint im Cha
 
 ## Einen Plan prüfen {#pruefen}
 
-Jeder Schritt zeigt, was passiert, auf welchem Host und mit welchem Risiko. Bei Compose-Änderungen siehst du den Unterschied als Diff. Schritte, die CON10ER selbst einfügt (Backup vorher, Healthcheck danach), sind markiert.
+Jeder Schritt zeigt, was passiert, auf welchem Host und mit welchem Risiko: **niedrig**, **mittel**, **hoch** oder **kritisch**. Schritte, die du selbst erledigst, tragen **DU**. Bei Compose-Änderungen siehst du den Unterschied als Diff. Schritte, die CON10ER selbst einfügt (Backup vorher, Healthcheck danach), sind markiert. Secrets in einem Plan erscheinen nur als „[versiegelt]“.
 
 ## Freigeben {#freigeben}
 
@@ -30,8 +30,8 @@ Jedes Werkzeug gehört zu einer Stufe:
 |---|---|---|
 | Lesen | Container, Logs, Stacks, Scans, Handbuch ansehen | automatisch |
 | Ändern | Starten, Stoppen, Compose bearbeiten, deployen, Backups starten | Freigabe durch 1 Person |
-| Zerstörend | Container entfernen | Freigabe von 2 Personen |
-| Gesperrt | Terminals, Dateien, Secrets, Benutzer, Tokens, Einstellungen | nie erlaubt |
+| Kritisch | Container oder Volumes entfernen, wiederherstellen, Server-Update, Benutzer und Rollen-Zuweisungen | Freigabe von 2 Personen |
+| Gesperrt | Terminals, Dateien, Secret-Werte, Tokens, Rollen-Definitionen, Anmeldung, Not-Aus | nie erlaubt |
 
 Die Stufen stellst du unter **Einstellungen › KI-Assistent › Freigabe-Stufen** ein, ebenso nach wie vielen Minuten offene Freigaben verfallen.
 
@@ -44,4 +44,12 @@ Die Stufen stellst du unter **Einstellungen › KI-Assistent › Freigabe-Stufen
 
 ## Schritte nur für Menschen {#menschen}
 
-Manches darf nur ein Mensch tun, etwa den Fingerprint eines SFTP-Ziels mit der Angabe des Anbieters vergleichen oder einen öffentlichen Schlüssel beim Anbieter eintragen. Solche Schritte nennt der Assistent ausdrücklich als Aufgabe für dich; sie sind kein Teil des Plans, den CON10ER ausführt.
+Manches darf nur ein Mensch tun, etwa den Fingerprint eines SFTP-Ziels mit der Angabe des Anbieters vergleichen, ein Token eintragen oder den Agent-Befehl auf einem Host ausführen. Solche Schritte stehen im Plan mit **DU**. Du gibst sie mit frei wie jeden anderen Schritt.
+
+Erreicht die Ausführung einen DU-Schritt, **hält der Plan an** und wartet auf dich. Im Chat und auf der Seite der Freigabe siehst du, was zu tun ist, mit einem Link an die richtige Stelle:
+
+- **Host-Schlüssel bestätigen:** **Abrufen**, den Fingerprint mit der Angabe des Anbieters vergleichen, ankreuzen und **Bestätigen und weiter**.
+- **Wert eintragen**, etwa ein restic-Passwort oder Token: eintragen oder **Erzeugen**, dann **Speichern und weiter**. Der Wert wird verschlüsselt gespeichert und nur dem Schritt übergeben, der ihn braucht – nie dem Assistenten.
+- **Etwas erledigen**, etwa den öffentlichen Schlüssel beim Anbieter eintragen: erledigen, dann **Erledigt – weiter**. Manches erkennt CON10ER selbst, etwa wenn sich ein neuer Agent verbindet.
+
+DU-Schritte erledigt, wer den Plan beantragt hat oder ihn freigeben dürfte – immer ein Mensch mit Anmeldung, nie ein Dienstkonto. Sie zählen nicht gegen das Tageslimit. Brauchst du länger, bleibt der Plan stehen; du kannst ihn auf der Seite der Freigabe abbrechen.

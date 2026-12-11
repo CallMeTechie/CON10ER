@@ -146,6 +146,7 @@ const (
 	ApprovalStatusPending   ApprovalStatus = "pending"
 	ApprovalStatusRejected  ApprovalStatus = "rejected"
 	ApprovalStatusScheduled ApprovalStatus = "scheduled"
+	ApprovalStatusWaiting   ApprovalStatus = "waiting"
 )
 
 // Valid indicates whether the value is a known member of the ApprovalStatus enum.
@@ -166,6 +167,8 @@ func (e ApprovalStatus) Valid() bool {
 	case ApprovalStatusRejected:
 		return true
 	case ApprovalStatusScheduled:
+		return true
+	case ApprovalStatusWaiting:
 		return true
 	default:
 		return false
@@ -1417,6 +1420,7 @@ func (e PermissionInfoScope) Valid() bool {
 // Defines values for PlanStepAuto.
 const (
 	PlanStepAutoBackup PlanStepAuto = "backup"
+	PlanStepAutoHuman  PlanStepAuto = "human"
 	PlanStepAutoVerify PlanStepAuto = "verify"
 )
 
@@ -1424,6 +1428,8 @@ const (
 func (e PlanStepAuto) Valid() bool {
 	switch e {
 	case PlanStepAutoBackup:
+		return true
+	case PlanStepAutoHuman:
 		return true
 	case PlanStepAutoVerify:
 		return true
@@ -1434,15 +1440,21 @@ func (e PlanStepAuto) Valid() bool {
 
 // Defines values for PlanStepRisk.
 const (
-	PlanStepRiskHigh   PlanStepRisk = "high"
-	PlanStepRiskLow    PlanStepRisk = "low"
-	PlanStepRiskMedium PlanStepRisk = "medium"
+	PlanStepRiskCritical PlanStepRisk = "critical"
+	PlanStepRiskHigh     PlanStepRisk = "high"
+	PlanStepRiskHuman    PlanStepRisk = "human"
+	PlanStepRiskLow      PlanStepRisk = "low"
+	PlanStepRiskMedium   PlanStepRisk = "medium"
 )
 
 // Valid indicates whether the value is a known member of the PlanStepRisk enum.
 func (e PlanStepRisk) Valid() bool {
 	switch e {
+	case PlanStepRiskCritical:
+		return true
 	case PlanStepRiskHigh:
+		return true
+	case PlanStepRiskHuman:
 		return true
 	case PlanStepRiskLow:
 		return true
@@ -1460,6 +1472,7 @@ const (
 	PlanStepStatusRunning   PlanStepStatus = "running"
 	PlanStepStatusSkipped   PlanStepStatus = "skipped"
 	PlanStepStatusSucceeded PlanStepStatus = "succeeded"
+	PlanStepStatusWaiting   PlanStepStatus = "waiting"
 )
 
 // Valid indicates whether the value is a known member of the PlanStepStatus enum.
@@ -1474,6 +1487,29 @@ func (e PlanStepStatus) Valid() bool {
 	case PlanStepStatusSkipped:
 		return true
 	case PlanStepStatusSucceeded:
+		return true
+	case PlanStepStatusWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PlanStepHumanKind.
+const (
+	PlanStepHumanKindHostKey PlanStepHumanKind = "host_key"
+	PlanStepHumanKindManual  PlanStepHumanKind = "manual"
+	PlanStepHumanKindSecret  PlanStepHumanKind = "secret"
+)
+
+// Valid indicates whether the value is a known member of the PlanStepHumanKind enum.
+func (e PlanStepHumanKind) Valid() bool {
+	switch e {
+	case PlanStepHumanKindHostKey:
+		return true
+	case PlanStepHumanKindManual:
+		return true
+	case PlanStepHumanKindSecret:
 		return true
 	default:
 		return false
@@ -2406,6 +2442,7 @@ const (
 	ListApprovalsParamsStatusPending   ListApprovalsParamsStatus = "pending"
 	ListApprovalsParamsStatusRejected  ListApprovalsParamsStatus = "rejected"
 	ListApprovalsParamsStatusScheduled ListApprovalsParamsStatus = "scheduled"
+	ListApprovalsParamsStatusWaiting   ListApprovalsParamsStatus = "waiting"
 )
 
 // Valid indicates whether the value is a known member of the ListApprovalsParamsStatus enum.
@@ -2428,6 +2465,8 @@ func (e ListApprovalsParamsStatus) Valid() bool {
 	case ListApprovalsParamsStatusRejected:
 		return true
 	case ListApprovalsParamsStatusScheduled:
+		return true
+	case ListApprovalsParamsStatusWaiting:
 		return true
 	default:
 		return false
@@ -2828,7 +2867,7 @@ type ApprovalRequest struct {
 	// SelectedSteps Steps (1-based) chosen by the first approver while further approvals are missing
 	SelectedSteps *[]int `json:"selectedSteps,omitempty"`
 
-	// Status `scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed
+	// Status `scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed; `waiting`: the plan paused at a step for a person (`human`) and continues when it is done
 	Status     ApprovalStatus `json:"status"`
 	Steps      []PlanStep     `json:"steps"`
 	Title      string         `json:"title"`
@@ -2882,8 +2921,19 @@ type ApprovalScheduleOptions struct {
 	WindowsApply bool `json:"windowsApply"`
 }
 
-// ApprovalStatus `scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed
+// ApprovalStatus `scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed; `waiting`: the plan paused at a step for a person (`human`) and continues when it is done
 type ApprovalStatus string
+
+// ApprovalStepCompletion defines model for ApprovalStepCompletion.
+type ApprovalStepCompletion struct {
+	Comment *string `json:"comment,omitempty"`
+
+	// HostKey `host_key`: the confirmed key ("type base64")
+	HostKey *string `json:"hostKey,omitempty"`
+
+	// Secret `secret`: the value; sealed, never returned
+	Secret *string `json:"secret,omitempty"`
+}
 
 // ApprovalSummary defines model for ApprovalSummary.
 type ApprovalSummary struct {
@@ -5322,7 +5372,7 @@ type PlanStep struct {
 	Actions   *int           `json:"actions,omitempty"`
 	Arguments map[string]any `json:"arguments"`
 
-	// Auto Inserted by the execution rules (backup before changes, health check with rollback); cannot be deselected on its own
+	// Auto Inserted by the execution rules (backup before changes, health check with rollback) or by a tool (human, a step for a person); backup and verify cannot be deselected on their own
 	Auto *PlanStepAuto `json:"auto,omitempty"`
 
 	// BoundTo For automatic steps, the position (1-based, in this request) of the step they belong to
@@ -5337,6 +5387,9 @@ type PlanStep struct {
 	EnvironmentName *string `json:"environmentName,omitempty"`
 	Error           *string `json:"error,omitempty"`
 
+	// Human A step a person does (shown as "DU"); the plan pauses there
+	Human *PlanStepHuman `json:"human,omitempty"`
+
 	// Number Position of the step in the plan as it was proposed (1-based; stays when steps are split off)
 	Number      *int     `json:"number,omitempty"`
 	Permissions []string `json:"permissions"`
@@ -5344,8 +5397,10 @@ type PlanStep struct {
 	// Result Result of the step (JSON, secret values filtered)
 	Result any `json:"result,omitempty"`
 
-	// Risk Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive)
-	Risk   *PlanStepRisk  `json:"risk,omitempty"`
+	// Risk Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive), critical (hard to undo, e.g. restore or server update); human: a step a person does (shown as DU)
+	Risk *PlanStepRisk `json:"risk,omitempty"`
+
+	// Status `waiting`: a step for a person (tool `human_step`) is due; the plan continues when it is marked done
 	Status PlanStepStatus `json:"status"`
 
 	// Summary What the step does, written by the server (not by the requester)
@@ -5353,14 +5408,46 @@ type PlanStep struct {
 	Tool    string `json:"tool"`
 }
 
-// PlanStepAuto Inserted by the execution rules (backup before changes, health check with rollback); cannot be deselected on its own
+// PlanStepAuto Inserted by the execution rules (backup before changes, health check with rollback) or by a tool (human, a step for a person); backup and verify cannot be deselected on their own
 type PlanStepAuto string
 
-// PlanStepRisk Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive)
+// PlanStepRisk Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive), critical (hard to undo, e.g. restore or server update); human: a step a person does (shown as DU)
 type PlanStepRisk string
 
-// PlanStepStatus defines model for PlanStep.Status.
+// PlanStepStatus `waiting`: a step for a person (tool `human_step`) is due; the plan continues when it is marked done
 type PlanStepStatus string
+
+// PlanStepHuman A step a person does (shown as "DU"); the plan pauses there
+type PlanStepHuman struct {
+	// AutoCheck What completes the step by itself when CON10ER sees it done
+	AutoCheck *string `json:"autoCheck,omitempty"`
+
+	// CanComplete Whether the caller may mark the step done now
+	CanComplete   *bool      `json:"canComplete,omitempty"`
+	CompletedAt   *time.Time `json:"completedAt,omitempty"`
+	CompletedBy   *string    `json:"completedBy,omitempty"`
+	Detail        *string    `json:"detail,omitempty"`
+	EnvironmentId *string    `json:"environmentId,omitempty"`
+
+	// Fingerprint `host_key`: fingerprint of the confirmed key
+	Fingerprint *string `json:"fingerprint,omitempty"`
+	Host        *string `json:"host,omitempty"`
+	Instruction string  `json:"instruction"`
+
+	// Kind `manual`: do something and mark it done; `host_key`: fetch the SSH host key and confirm its fingerprint; `secret`: enter a secret that a later step uses
+	Kind PlanStepHumanKind `json:"kind"`
+
+	// Label `secret`: name of the value to enter
+	Label *string `json:"label,omitempty"`
+
+	// Link Place in the web interface where the person does it (relative path)
+	Link      *string `json:"link,omitempty"`
+	LinkLabel *string `json:"linkLabel,omitempty"`
+	Port      *int    `json:"port,omitempty"`
+}
+
+// PlanStepHumanKind `manual`: do something and mark it done; `host_key`: fetch the SSH host key and confirm its fingerprint; `secret`: enter a secret that a later step uses
+type PlanStepHumanKind string
 
 // PlanStepInput defines model for PlanStepInput.
 type PlanStepInput struct {
@@ -6734,7 +6821,7 @@ type VolumeName = string
 
 // ListApprovalsParams defines parameters for ListApprovals.
 type ListApprovalsParams struct {
-	// Status Only requests with this status; `open` means pending, scheduled or approved (running)
+	// Status Only requests with this status; `open` means pending, scheduled, approved (running) or waiting (for a person)
 	Status *ListApprovalsParamsStatus `form:"status,omitempty" json:"status,omitempty"`
 
 	// Mine Only the caller's own requests
@@ -7144,6 +7231,9 @@ type RejectApprovalJSONRequestBody = ApprovalDecisionRequest
 // RescheduleApprovalJSONRequestBody defines body for RescheduleApproval for application/json ContentType.
 type RescheduleApprovalJSONRequestBody = ApprovalScheduleChoice
 
+// CompleteApprovalStepJSONRequestBody defines body for CompleteApprovalStep for application/json ContentType.
+type CompleteApprovalStepJSONRequestBody = ApprovalStepCompletion
+
 // CreateConversationJSONRequestBody defines body for CreateConversation for application/json ContentType.
 type CreateConversationJSONRequestBody CreateConversationJSONBody
 
@@ -7470,6 +7560,9 @@ type ServerInterface interface {
 	// RescheduleApproval Move a scheduled plan to another time (same rules as the choice when approving)
 	// (POST /approvals/{approvalId}/reschedule)
 	RescheduleApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId)
+	// CompleteApprovalStep Mark a step for a person (`human_step`) as done; the paused plan continues
+	// (POST /approvals/{approvalId}/steps/{stepNumber}/complete)
+	CompleteApprovalStep(w http.ResponseWriter, r *http.Request, approvalId ApprovalId, stepNumber int)
 	// ListAssistantActivity Recent audit events of the assistant acting for the caller (needs `assistant:use`)
 	// (GET /assistant/activity)
 	ListAssistantActivity(w http.ResponseWriter, r *http.Request, params ListAssistantActivityParams)
@@ -8288,6 +8381,12 @@ func (_ Unimplemented) RejectApproval(w http.ResponseWriter, r *http.Request, ap
 // RescheduleApproval Move a scheduled plan to another time (same rules as the choice when approving)
 // (POST /approvals/{approvalId}/reschedule)
 func (_ Unimplemented) RescheduleApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CompleteApprovalStep Mark a step for a person (`human_step`) as done; the paused plan continues
+// (POST /approvals/{approvalId}/steps/{stepNumber}/complete)
+func (_ Unimplemented) CompleteApprovalStep(w http.ResponseWriter, r *http.Request, approvalId ApprovalId, stepNumber int) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -10060,6 +10159,41 @@ func (siw *ServerInterfaceWrapper) RescheduleApproval(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RescheduleApproval(w, r, approvalId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CompleteApprovalStep operation middleware
+func (siw *ServerInterfaceWrapper) CompleteApprovalStep(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "approvalId" -------------
+	var approvalId ApprovalId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "approvalId", chi.URLParam(r, "approvalId"), &approvalId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "approvalId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "stepNumber" -------------
+	var stepNumber int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stepNumber", chi.URLParam(r, "stepNumber"), &stepNumber, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stepNumber", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CompleteApprovalStep(w, r, approvalId, stepNumber)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -17812,6 +17946,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/system/updates/agents", wrapper.UpdateAgents)
 	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/approvals/{approvalId}/steps/{stepNumber}/complete", wrapper.CompleteApprovalStep)
+	})
 
 	return r
 }
@@ -18022,6 +18159,30 @@ type RescheduleApprovalResponseObject interface {
 type RescheduleApproval200JSONResponse ApprovalRequest
 
 func (response RescheduleApproval200JSONResponse) VisitRescheduleApprovalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteApprovalStepRequestObject struct {
+	ApprovalId ApprovalId `json:"approvalId"`
+	StepNumber int        `json:"stepNumber"`
+	Body       *CompleteApprovalStepJSONRequestBody
+}
+
+type CompleteApprovalStepResponseObject interface {
+	VisitCompleteApprovalStepResponse(w http.ResponseWriter) error
+}
+
+type CompleteApprovalStep200JSONResponse ApprovalRequest
+
+func (response CompleteApprovalStep200JSONResponse) VisitCompleteApprovalStepResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -23531,6 +23692,9 @@ type StrictServerInterface interface {
 	// RescheduleApproval Move a scheduled plan to another time (same rules as the choice when approving)
 	// (POST /approvals/{approvalId}/reschedule)
 	RescheduleApproval(ctx context.Context, request RescheduleApprovalRequestObject) (RescheduleApprovalResponseObject, error)
+	// CompleteApprovalStep Mark a step for a person (`human_step`) as done; the paused plan continues
+	// (POST /approvals/{approvalId}/steps/{stepNumber}/complete)
+	CompleteApprovalStep(ctx context.Context, request CompleteApprovalStepRequestObject) (CompleteApprovalStepResponseObject, error)
 	// ListAssistantActivity Recent audit events of the assistant acting for the caller (needs `assistant:use`)
 	// (GET /assistant/activity)
 	ListAssistantActivity(ctx context.Context, request ListAssistantActivityRequestObject) (ListAssistantActivityResponseObject, error)
@@ -24612,6 +24776,43 @@ func (sh *strictHandler) RescheduleApproval(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RescheduleApprovalResponseObject); ok {
 		if err := validResponse.VisitRescheduleApprovalResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CompleteApprovalStep operation middleware
+func (sh *strictHandler) CompleteApprovalStep(w http.ResponseWriter, r *http.Request, approvalId ApprovalId, stepNumber int) {
+	var request CompleteApprovalStepRequestObject
+
+	request.ApprovalId = approvalId
+	request.StepNumber = stepNumber
+
+	var body CompleteApprovalStepJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CompleteApprovalStep(ctx, request.(CompleteApprovalStepRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CompleteApprovalStep")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CompleteApprovalStepResponseObject); ok {
+		if err := validResponse.VisitCompleteApprovalStepResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

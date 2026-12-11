@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { Ban, CalendarClock, Timer } from '@lucide/svelte';
 	import AssistantPlanCard from '#lib/components/AssistantPlanCard.svelte';
+	import HumanStepPanel from '#lib/components/HumanStepPanel.svelte';
 	import PlanTimeChoice, { type TimeChoice } from '#lib/components/PlanTimeChoice.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import Notice from '#lib/components/Notice.svelte';
@@ -67,7 +68,13 @@
 		const poll = async () => {
 			await load();
 			if (stopped) return;
-			if (!a || a.status === 'pending' || a.status === 'approved' || a.status === 'scheduled') {
+			if (
+				!a ||
+				a.status === 'pending' ||
+				a.status === 'approved' ||
+				a.status === 'scheduled' ||
+				a.status === 'waiting'
+			) {
 				timer = setTimeout(poll, document.visibilityState === 'visible' ? 3000 : 10000);
 			}
 		};
@@ -348,12 +355,31 @@
 									</code>{:else}{p.text}{/if}{/each}
 						</span>
 						<StatusChip small tone={stepStatusTone(s.status)} label={stepStatusLabel(s.status)} />
-						<StatusChip
-							small
-							tone={s.category === 'critical' ? 'error' : 'warn'}
-							label={categoryLabel(s.category)}
-						/>
+						{#if s.human}
+							<span
+								class="rounded-full bg-[#e8f0fb] px-2 py-0.5 text-[11px] font-bold tracking-[0.04em] text-brand-blue"
+								title={m.tool_du_hint()}
+							>
+								{m.tool_du()}
+							</span>
+						{:else}
+							<StatusChip
+								small
+								tone={s.category === 'critical' ? 'error' : 'warn'}
+								label={categoryLabel(s.category)}
+							/>
+						{/if}
 					</div>
+					{#if s.human}
+						<div class="flex flex-col gap-1.5 text-sm">
+							<HumanStepPanel
+								approvalId={a.id}
+								step={s}
+								number={i + 1}
+								onupdated={(n) => (a = n)}
+							/>
+						</div>
+					{/if}
 					<dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
 						<div>
 							<dt class="label-caps">{m.approval_step_tool()}</dt>

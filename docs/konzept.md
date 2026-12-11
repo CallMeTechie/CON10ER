@@ -817,9 +817,35 @@ Abhängigkeiten (Laufzeit-Abstraktion vor Swarm und Kubernetes).
 | **M21** | Swarm | Swarm-Umgebungen: Nodes, Services, Stacks (`docker stack deploy`), Logs, Skalieren |
 | **M22** | Kubernetes | Cluster per Kubeconfig oder Dienstkonto: Namespaces, Workloads, Pods, Logs, Terminal, Manifeste anwenden mit Diff |
 | **M23** | Handbuch | Integriertes Handbuch (Kapitel, Suche, Hilfe an Ort und Stelle), aus `docs/` gebaut und in den Server eingebettet; Werkzeuge `handbook.search` und `handbook.read` für Assistent und MCP |
+| **M24** | Werkzeug-Abdeckung | Der Assistent (Chat und MCP) verwaltet alles, was die API kann, mit denselben Freigaben, Limits und Audit: Werkzeuge aus der OpenAPI-Beschreibung, Inventar mit Test (`docs/assistent-werkzeuge.md`), Schritte für Menschen („DU“: Host-Schlüssel bestätigen, Secret eintragen, Agent einrichten) mit Pause im Plan, versiegelte Secrets in Plänen |
 
 Swarm und Kubernetes starten in 0.2.0 mit diesen Grundfunktionen; Backups, Dateien und Scans bleiben dort vorerst
 Docker- und Podman-Umgebungen vorbehalten.
+
+#### M24: Werkzeug-Abdeckung
+
+Jede Operation der REST-API ist entweder ein Werkzeug des Assistenten oder mit Grund ausgeschlossen
+(`docs/assistent-werkzeuge.md`, erzeugt und geprüft von `TestToolInventory`). Die meisten Werkzeuge sind dünne Hüllen
+um eine Operation: Ihr Eingabeschema kommt aus `api/openapi.yaml` (über `internal/api/ops.gen.json`), ausgeführt
+werden sie im Server über dieselben Handler wie die API, mit dem Principal des Aufrufers – Rechte, Schutzregeln,
+Validierung und Audit sind also die der API. Lesende Werkzeuge laufen sofort, ändernde werden Schritte eines Plans mit
+Risiko (niedrig, mittel, hoch, kritisch) und durchlaufen Freigabe, Wartungsfenster, Tageslimit und Backup vor
+Änderungen wie bisher.
+
+Ausgeschlossen bleiben Anmeldung, Sitzungen und MFA, Tokens (auch für sich selbst), Dienstkonten, Rollen-Definitionen,
+Identitätsanbieter, der Not-Aus und die Regeln des Assistenten, Freigeben selbst, Datei- und Terminalzugriff sowie
+alles, was ein Secret an das Modell geben würde. Benutzer, Gruppen und Rollen-Zuweisungen sind kritisch und nie für
+das eigene Konto oder eine eigene Gruppe möglich.
+
+Schritte für Menschen (`human_step`, im Plan „DU“, Risiko `human`): `manual` (Anweisung mit Link in die Oberfläche),
+`host_key` (Host-Schlüssel abrufen, Fingerprint vergleichen und bestätigen) und `secret` (Wert eintragen, versiegelt
+im Plan, nur für den Schritt, der ihn per `$step:N` nutzt). Erreicht die Ausführung einen solchen Schritt, hält der
+Plan an (Status `waiting`), bis die Person ihn erledigt (`POST /approvals/{id}/steps/{n}/complete`, nur Menschen mit
+Sitzung: wer beantragt hat oder entscheiden dürfte) oder CON10ER ihn als erledigt erkennt (Agent verbunden, Secret
+vorhanden, Host-Schlüssel gesetzt). Freigegeben wird wie bisher ein Anfang des Plans; DU-Schritte zählen nicht gegen
+das Tageslimit. Werkzeuge fügen solche Schritte selbst ein (`backup_target_create` für SFTP, `environment_create` für
+Agent-Hosts); `$result:N` übernimmt die ID, die ein früherer Schritt anlegt. Secrets in Werkzeug-Argumenten werden
+beim Vorschlag versiegelt (AAD `assistant-plan-secret`) und in API und Audit als „[versiegelt]“ gezeigt.
 
 #### M20: Laufzeit-Abstraktion
 
