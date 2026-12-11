@@ -4366,5 +4366,12 @@
 	"k8s_act_exec": "hat ein Terminal in Pod {name} geöffnet",
 	"k8s_act_restart": "hat {name} neu gestartet",
 	"k8s_act_scale": "hat {name} skaliert",
-	"k8s_act_apply": "hat ein Manifest auf {name} angewendet"
+	"k8s_act_apply": "hat ein Manifest auf {name} angewendet",
+	"asst3_offer_title": "Soll ich das für dich einrichten?",
+	"asst3_offer_no": "Nein, danke",
+	"asst3_offer_yes": "Ja, Plan erstellen",
+	"asst3_offer_yes_text": "Ja, Plan erstellen.",
+	"pa_kind_tcp_short": "Docker-TCP",
+	"pa_kind_swarm_short": "Swarm",
+	"pa_registry_use_label": "Verwenden für"
 }

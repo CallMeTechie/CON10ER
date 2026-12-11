@@ -1,6 +1,5 @@
 <script lang="ts">
 	import HelpButton from './HelpButton.svelte';
-	import PageHelpButton from './PageHelpButton.svelte';
 	import { untrack } from 'svelte';
 	import { Check } from '@lucide/svelte';
 	import CopyButton from './CopyButton.svelte';
@@ -438,10 +437,6 @@
 							<span id="{formId}-kind" class={labelCls}>{m.backup_field_kind()}</span>
 							<HelpButton id="backups.target.type" label={m.backup_field_kind()} />
 						</span>
-						<PageHelpButton
-							id={kind === 'sftp' ? 'backups.target.sftp' : 'backups.target'}
-							compact
-						/>
 					</div>
 					<div role="radiogroup" aria-labelledby="{formId}-kind" class="flex flex-wrap gap-1.5">
 						{#each repositoryKinds as k (k)}

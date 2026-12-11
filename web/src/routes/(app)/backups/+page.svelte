@@ -1121,6 +1121,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
+		line-height: normal;
 		padding: 16px 18px;
 		background: var(--color-card);
 		border: 1px solid var(--color-line);

@@ -102,17 +102,58 @@ export function buildTurns(messages: ChatMessage[]): Turn[] {
 	return turns;
 }
 
-export type InlinePart = { kind: 'text' | 'bold' | 'code'; text: string };
+export type TextBlock = { kind: 'p'; text: string } | { kind: 'ol'; items: string[] };
 
-/** Minimal Markdown for chat texts: **bold** and `code`; everything else stays text. */
+/**
+ * Splits a chat text into paragraphs and numbered lists ("1. …" lines); a
+ * list item may continue on the following lines until the next number.
+ */
+export function textBlocks(text: string): TextBlock[] {
+	const blocks: TextBlock[] = [];
+	let para: string[] = [];
+	let list: string[] | null = null;
+	const flushPara = () => {
+		const t = para.join('\n').trim();
+		if (t) blocks.push({ kind: 'p', text: t });
+		para = [];
+	};
+	const flushList = () => {
+		if (list?.length) blocks.push({ kind: 'ol', items: list });
+		list = null;
+	};
+	for (const line of text.split('\n')) {
+		const item = /^\s*\d+[.)]\s+(.*)$/.exec(line);
+		if (item) {
+			flushPara();
+			list ??= [];
+			list.push(item[1] ?? '');
+		} else if (list && line.trim() && /^\s/.test(line)) {
+			list[list.length - 1] += ' ' + line.trim();
+		} else if (!line.trim()) {
+			flushList();
+			flushPara();
+		} else {
+			flushList();
+			para.push(line);
+		}
+	}
+	flushList();
+	flushPara();
+	return blocks;
+}
+
+export type InlinePart = { kind: 'text' | 'bold' | 'italic' | 'code'; text: string };
+
+/** Minimal Markdown for chat texts: **bold**, *italic* and `code`; everything else stays text. */
 export function inlineMarkdown(text: string): InlinePart[] {
 	const parts: InlinePart[] = [];
-	const re = /\*\*([^*\n]+)\*\*|`([^`\n]+)`/g;
+	const re = /\*\*([^*\n]+)\*\*|`([^`\n]+)`|(?<![\w*])\*([^*\s][^*\n]*?)\*(?![\w*])/g;
 	let last = 0;
 	for (const match of text.matchAll(re)) {
 		const at = match.index ?? 0;
 		if (at > last) parts.push({ kind: 'text', text: text.slice(last, at) });
 		if (match[1] !== undefined) parts.push({ kind: 'bold', text: match[1] });
+		else if (match[3] !== undefined) parts.push({ kind: 'italic', text: match[3] });
 		else parts.push({ kind: 'code', text: match[2] ?? '' });
 		last = at + match[0].length;
 	}

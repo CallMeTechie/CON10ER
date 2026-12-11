@@ -242,7 +242,7 @@
 		}
 	}
 
-	const envLabels = (e: Environment) => [`name=${e.name}`, `kind=${e.kind}`];
+	const envLabels = (e: Environment) => [...(e.labels ?? []), `name=${e.name}`, `kind=${e.kind}`];
 	const matches = $derived(
 		environments.filter((e) => fLabels.every((l) => envLabels(e).includes(l))).map((e) => e.name)
 	);

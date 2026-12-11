@@ -159,8 +159,11 @@
 	const agentUpdate = (env: Environment) =>
 		env.kind === 'agent' && olderVersion(env.agentVersion, serverVersion);
 
-	// Filter bar
+	// Filter bar: the sidebar switch and the frequent labels show while a
+	// filter is set, the host editor is open or the filter has the focus.
 	let filterText = $state(hostFilter.text);
+	let filterFocus = $state(false);
+	const filterCard = $derived(hostFilter.active || hostFilter.sidebar || !!editTarget);
 	const locations = $derived(labelSummary?.locations ?? []);
 	const runtimes = $derived(
 		[...new Set((environments ?? []).map(envRuntime))].sort((a, b) => a.localeCompare(b))
@@ -358,7 +361,16 @@
 				: 'grid-cols-1'}"
 		>
 			<div class="flex min-w-0 flex-col gap-4">
-				<section aria-label={m.host2_filter_region()} class="flex flex-col gap-2">
+				<section
+					aria-label={m.host2_filter_region()}
+					class="flex flex-col {filterCard
+						? 'gap-2.5 rounded-xl border border-line bg-card px-3.5 py-3'
+						: 'gap-2'}"
+					onfocusout={(e) => {
+						const next = e.relatedTarget as Node | null;
+						if (!next || !e.currentTarget.contains(next)) filterFocus = false;
+					}}
+				>
 					<div class="flex flex-wrap items-center gap-2">
 						<label
 							class="flex min-h-[38px] flex-[1_1_320px] items-center gap-2 rounded-lg border border-line-strong bg-card px-2.5 focus-within:border-brand-blue"
@@ -385,6 +397,7 @@
 								aria-label={m.host2_filter_label()}
 								bind:value={filterText}
 								onkeydown={onFilterKey}
+								onfocus={() => (filterFocus = true)}
 							/>
 						</label>
 						<Menu label={locationText} items={locationItems} align="start" triggerClass={dropClass}>
@@ -399,36 +412,49 @@
 								<ChevronDown class="size-3 text-ink-muted" strokeWidth={2.4} aria-hidden="true" />
 							{/snippet}
 						</Menu>
-						<div
-							role="group"
-							aria-label={m.rt_view_label()}
-							class="inline-flex gap-0.5 rounded-[9px] bg-[#e9edf3] p-[3px]"
-						>
-							<button
-								type="button"
-								aria-pressed={view === 'cards'}
-								class="h-[30px] rounded-[7px] px-3 text-[13px] {view === 'cards'
-									? 'bg-card font-semibold text-ink shadow-[0_1px_2px_rgba(16,24,40,.12)]'
-									: 'font-medium text-ink-muted'}"
-								onclick={() => setView('cards')}
+						{#if !editTarget}
+							<div
+								role="group"
+								aria-label={m.rt_view_label()}
+								class="inline-flex gap-0.5 rounded-[9px] bg-[#e9edf3] p-[3px]"
 							>
-								{m.rt_view_cards()}
-							</button>
-							<button
-								type="button"
-								aria-pressed={view === 'list'}
-								class="h-[30px] rounded-[7px] px-3 text-[13px] {view === 'list'
-									? 'bg-card font-semibold text-ink shadow-[0_1px_2px_rgba(16,24,40,.12)]'
-									: 'font-medium text-ink-muted'}"
-								onclick={() => setView('list')}
-							>
-								{m.rt_view_list()}
-							</button>
-						</div>
+								<button
+									type="button"
+									aria-pressed={view === 'cards'}
+									class="h-[30px] rounded-[7px] px-3 text-[13px] {view === 'cards'
+										? 'bg-card font-semibold text-ink shadow-[0_1px_2px_rgba(16,24,40,.12)]'
+										: 'font-medium text-ink-muted'}"
+									onclick={() => setView('cards')}
+								>
+									{m.rt_view_cards()}
+								</button>
+								<button
+									type="button"
+									aria-pressed={view === 'list'}
+									class="h-[30px] rounded-[7px] px-3 text-[13px] {view === 'list'
+										? 'bg-card font-semibold text-ink shadow-[0_1px_2px_rgba(16,24,40,.12)]'
+										: 'font-medium text-ink-muted'}"
+									onclick={() => setView('list')}
+								>
+									{m.rt_view_list()}
+								</button>
+							</div>
+						{/if}
 					</div>
-					{#if frequent.length || hostFilter.active || hostFilter.sidebar}
-						<div class="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
-							{#if frequent.length}
+					{#if filterCard || filterFocus}
+						<span class="text-[13px]">
+							<Toggle
+								checked={hostFilter.sidebar}
+								label={m.host2_filter_sidebar()}
+								showLabel
+								onchange={(on) => {
+									hostFilter.sidebar = on;
+									hostFilter.save();
+								}}
+							/>
+						</span>
+						{#if frequent.length}
+							<div class="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
 								<span>{m.host2_filter_frequent()}</span>
 								{#each frequent as l (l)}
 									<button
@@ -439,20 +465,8 @@
 										{l}
 									</button>
 								{/each}
-							{/if}
-							<span class="flex-1"></span>
-							<span class="text-[13px]">
-								<Toggle
-									checked={hostFilter.sidebar}
-									label={m.host2_filter_sidebar()}
-									showLabel
-									onchange={(on) => {
-										hostFilter.sidebar = on;
-										hostFilter.save();
-									}}
-								/>
-							</span>
-						</div>
+							</div>
+						{/if}
 					{/if}
 				</section>
 
@@ -479,6 +493,7 @@
 								{env}
 								{canManage}
 								selected={env.id === editId}
+								compact={!!editTarget}
 								stats={hostStats.state.stats[env.id]}
 								statsFailed={hostStats.state.failed[env.id]}
 								stackCount={stackCounts[env.id]}
@@ -517,10 +532,6 @@
 				/>
 			{/if}
 		</div>
-	{/if}
-
-	{#if environments?.length}
-		<p class="text-[13px] text-ink-muted">{m.hosts_auto_refresh()}</p>
 	{/if}
 </div>
 

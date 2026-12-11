@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronRight, Menu as MenuIcon, Search } from '@lucide/svelte';
+	import { Menu as MenuIcon, Search } from '@lucide/svelte';
 	import CommandPalette from './CommandPalette.svelte';
 	import LanguageSwitch from './LanguageSwitch.svelte';
 	import NotificationBell from './NotificationBell.svelte';
@@ -42,10 +42,10 @@
 		<MenuIcon class="size-5" aria-hidden="true" />
 	</button>
 	<nav aria-label={m.breadcrumb_label()} class="min-w-0 flex-1">
-		<ol class="flex items-center gap-1.5 truncate text-sm text-ink-muted">
+		<ol class="flex items-center gap-1 truncate text-sm text-ink-muted">
 			{#each breadcrumbs.items as crumb, i (i)}
 				{#if i > 0}
-					<li aria-hidden="true"><ChevronRight class="size-3.5 text-ink-faint" /></li>
+					<li aria-hidden="true">/</li>
 				{/if}
 				<li class="truncate">
 					{#if crumb.href && i < breadcrumbs.items.length - 1}

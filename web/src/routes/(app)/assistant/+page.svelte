@@ -39,6 +39,7 @@
 		activityTime,
 		buildTurns,
 		inlineMarkdown,
+		textBlocks,
 		showActivity,
 		type ToolCall
 	} from '#lib/assistantchat.ts';
@@ -55,6 +56,8 @@
 	import { formatDateTime, formatRelative, getLocale, m, roleLabel } from '#lib/i18n.ts';
 
 	let status = $state<AssistantStatus | undefined>();
+	// Handbook answers whose offer to set things up was declined.
+	let declined = $state(new Set<string>());
 	let conversations = $state<Conversation[] | undefined>();
 	let current = $state<ConversationDetail | undefined>();
 	let failure = $state('');
@@ -477,7 +480,7 @@
 				class="font-semibold"
 			>
 				{p.text}
-			</b>{:else if p.kind === 'code'}<code
+			</b>{:else if p.kind === 'italic'}<i>{p.text}</i>{:else if p.kind === 'code'}<code
 				class="rounded bg-page px-[5px] py-px font-mono text-[13px]"
 			>
 				{p.text}
@@ -577,12 +580,22 @@
 						<div class="flex flex-col gap-[18px]">
 							{#each turn.segments as seg, i (i)}
 								{#if seg.kind === 'text'}
-									<p
-										class="max-w-[86%] text-sm leading-[1.6] break-words whitespace-pre-wrap"
+									<div
+										class="flex max-w-[86%] flex-col gap-2.5 text-sm leading-[1.6] break-words"
 										data-testid="chat-assistant-text"
 									>
-										{@render rich(seg.text, refs)}
-									</p>
+										{#each textBlocks(seg.text) as b, bi (bi)}
+											{#if b.kind === 'ol'}
+												<ol class="flex list-decimal flex-col gap-1 pl-5">
+													{#each b.items as item, ii (ii)}
+														<li>{@render rich(item, refs)}</li>
+													{/each}
+												</ol>
+											{:else}
+												<p class="whitespace-pre-wrap">{@render rich(b.text, refs)}</p>
+											{/if}
+										{/each}
+									</div>
 								{:else if seg.kind === 'tools'}
 									<div class="-mt-2 flex max-w-[86%] flex-col gap-2">
 										<div class="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
@@ -644,6 +657,30 @@
 							{/each}
 							{#if refs.length}
 								<div class="-mt-1.5 max-w-[92%]"><HandbookSources {refs} /></div>
+								{#if !turn.segments.some((sg) => sg.kind === 'plan') && !declined.has(turn.key)}
+									{@const isLast = turn === turns[turns.length - 1]}
+									<div
+										class="flex max-w-[92%] flex-wrap items-center gap-2 rounded-[10px] border border-line-strong bg-[#f4f7fc] px-3.5 py-3 text-sm"
+									>
+										<span class="min-w-[200px] flex-1 font-semibold">{m.asst3_offer_title()}</span>
+										<button
+											type="button"
+											class="h-9 rounded-lg border border-line bg-card px-3.5 text-[13px] font-medium hover:bg-page"
+											disabled={!isLast || sending}
+											onclick={() => (declined = new Set([...declined, turn.key]))}
+										>
+											{m.asst3_offer_no()}
+										</button>
+										<button
+											type="button"
+											class="btn btn-primary h-9 text-[13px]"
+											disabled={!isLast || !ready || sending}
+											onclick={() => sendText(m.asst3_offer_yes_text())}
+										>
+											{m.asst3_offer_yes()}
+										</button>
+									</div>
+								{/if}
 							{/if}
 						</div>
 					{/if}
@@ -702,6 +739,8 @@
 		</div>
 	</section>
 
+	<!-- A handbook answer shows its sources and the handbook card; other
+	     conversations show plans, approvals, the session frame and the log. -->
 	<aside class="flex flex-col gap-4" aria-label={m.asst_side()}>
 		{#if lastRefs.length}
 			<section class="card flex flex-col gap-2.5 p-[18px]" aria-labelledby="asst-sources">
@@ -709,255 +748,262 @@
 				<HandbookSources refs={lastRefs} variant="list" />
 			</section>
 		{/if}
-		<section class="card flex flex-col gap-3 p-[18px]" aria-labelledby="asst-scheduled">
-			<h2 id="asst-scheduled" class="font-display text-base font-bold">
-				{m.asst2_scheduled_title()}
-			</h2>
-			{#if !scheduled}
-				<Spinner label={m.common_loading()} />
-			{:else if scheduled.length === 0}
-				<p class="text-[13px] text-ink-muted">{m.asst2_scheduled_none()}</p>
-			{:else}
-				<ul class="flex flex-col gap-2">
-					{#each scheduled.slice(0, 4) as a (a.id)}
-						{@const approvers = a.decisions
-							.filter((d) => d.decision === 'approve')
-							.map((d) => d.username)}
-						<li class="flex flex-col gap-1.5 rounded-lg border border-line-strong bg-[#f4f7fc] p-3">
-							<div class="flex justify-between gap-2">
-								<span class="text-[13px] font-semibold break-words">{a.title}</span>
-								<span class="text-xs font-semibold whitespace-nowrap text-brand-blue">
-									{a.scheduledAt
-										? whenText(a.scheduledAt, now, a.scheduleOptions?.timezone ?? usage?.timezone)
-										: m.asst2_at_now()}
-								</span>
-							</div>
-							<span class="text-xs text-ink-muted">
-								{[
-									a.steps[0]?.environmentName,
-									a.steps.length === 1
-										? m.asst_open_step_one()
-										: m.asst_open_steps({ count: a.steps.length }),
-									approvers.length ? m.asst2_approved_by({ users: approvers.join(', ') }) : ''
-								]
-									.filter(Boolean)
-									.join(' · ')}
-							</span>
-							<a
-								href={approvalHref(a.id)}
-								class="self-start text-xs font-semibold text-brand-blue hover:underline"
+		{#if !lastRefs.length}
+			<section class="card flex flex-col gap-3 p-[18px]" aria-labelledby="asst-scheduled">
+				<h2 id="asst-scheduled" class="font-display text-base font-bold">
+					{m.asst2_scheduled_title()}
+				</h2>
+				{#if !scheduled}
+					<Spinner label={m.common_loading()} />
+				{:else if scheduled.length === 0}
+					<p class="text-[13px] text-ink-muted">{m.asst2_scheduled_none()}</p>
+				{:else}
+					<ul class="flex flex-col gap-2">
+						{#each scheduled.slice(0, 4) as a (a.id)}
+							{@const approvers = a.decisions
+								.filter((d) => d.decision === 'approve')
+								.map((d) => d.username)}
+							<li
+								class="flex flex-col gap-1.5 rounded-lg border border-line-strong bg-[#f4f7fc] p-3"
 							>
-								{m.asst2_move_or_cancel()}
-							</a>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</section>
-
-		<section class="card flex flex-col gap-3 p-[18px]" aria-labelledby="asst-open">
-			<div class="flex items-baseline justify-between gap-2">
-				<h2 id="asst-open" class="font-display text-base font-bold">{m.asst_open_title()}</h2>
-				{#if open && open.length > 0}
-					<a href="/approvals" class="text-xs font-semibold text-brand-blue hover:underline">
-						{m.asst_open_all()}
-					</a>
-				{/if}
-			</div>
-			{#if !open}
-				<Spinner label={m.common_loading()} />
-			{:else if open.length === 0}
-				<p class="text-[13px] text-ink-muted">{m.asst_open_none()}</p>
-			{:else}
-				<ul class="flex flex-col gap-2">
-					{#each open.slice(0, 5) as a (a.id)}
-						<li>
-							<a
-								href={approvalHref(a.id)}
-								class="flex flex-col gap-1 rounded-lg border p-2.5 hover:border-line-strong {a.canDecide
-									? 'border-[#f6ddb0] bg-[#fffaf0]'
-									: 'border-line'}"
-							>
-								<span class="text-[13px] font-semibold break-words">{a.title}</span>
+								<div class="flex justify-between gap-2">
+									<span class="text-[13px] font-semibold break-words">{a.title}</span>
+									<span class="text-xs font-semibold whitespace-nowrap text-brand-blue">
+										{a.scheduledAt
+											? whenText(a.scheduledAt, now, a.scheduleOptions?.timezone ?? usage?.timezone)
+											: m.asst2_at_now()}
+									</span>
+								</div>
 								<span class="text-xs text-ink-muted">
 									{[
+										a.steps[0]?.environmentName,
 										a.steps.length === 1
 											? m.asst_open_step_one()
 											: m.asst_open_steps({ count: a.steps.length }),
-										formatRelative(a.createdAt),
-										a.canDecide ? '' : m.asst_open_by({ user: a.requestedBy })
+										approvers.length ? m.asst2_approved_by({ users: approvers.join(', ') }) : ''
 									]
 										.filter(Boolean)
 										.join(' · ')}
 								</span>
-							</a>
-						</li>
-					{/each}
-				</ul>
-				{#if open.length > 5}
-					<a href="/approvals" class="text-xs text-brand-blue hover:underline">
-						{m.asst_open_more({ count: open.length - 5 })}
-					</a>
+								<a
+									href={approvalHref(a.id)}
+									class="self-start text-xs font-semibold text-brand-blue hover:underline"
+								>
+									{m.asst2_move_or_cancel()}
+								</a>
+							</li>
+						{/each}
+					</ul>
 				{/if}
-			{/if}
-		</section>
+			</section>
 
-		<section class="card flex flex-col gap-2.5 p-[18px]" aria-labelledby="asst-frame">
-			<h2 id="asst-frame" class="font-display text-base font-bold">{m.asst_frame_title()}</h2>
-			<dl class="flex flex-col gap-2.5 text-[13px]">
-				<div class="flex justify-between gap-3">
-					<dt class="text-ink-muted">{m.asst_frame_account()}</dt>
-					<dd class="truncate font-mono">{user?.username ?? '–'}</dd>
+			<section class="card flex flex-col gap-3 p-[18px]" aria-labelledby="asst-open">
+				<div class="flex items-baseline justify-between gap-2">
+					<h2 id="asst-open" class="font-display text-base font-bold">{m.asst_open_title()}</h2>
+					{#if open && open.length > 0}
+						<a href="/approvals" class="text-xs font-semibold text-brand-blue hover:underline">
+							{m.asst_open_all()}
+						</a>
+					{/if}
 				</div>
-				<div class="flex justify-between gap-3">
-					<dt class="text-ink-muted">{m.asst_frame_role()}</dt>
-					<dd>{user ? roleLabel(user.role) : '–'}</dd>
-				</div>
-				{#if usage}
-					<div class="flex flex-col gap-1.5">
-						<dt class="sr-only">{m.asst2_actions_today()}</dt>
-						<dd class="flex flex-col gap-1.5">
-							<ActionMeter used={usage.used} limit={usage.limit} />
-							<span class="text-xs text-ink-muted">
-								{[
-									m.asst2_resets({ time: clockTime(usage.resetsAt) }),
-									planNeeds ? m.asst2_plan_needs({ count: planNeeds }) : ''
-								]
-									.filter(Boolean)
-									.join(' · ')}
-							</span>
-						</dd>
-					</div>
-					<div class="flex justify-between gap-3">
-						<dt class="text-ink-muted">{m.asst2_backup_before()}</dt>
-						<dd
-							class="font-semibold {usage.backupBeforeChange
-								? 'text-success-ink'
-								: 'text-ink-muted'}"
-						>
-							{usage.backupBeforeChange ? m.asst2_on() : m.asst2_off()}
-						</dd>
-					</div>
-				{/if}
-				{#if status && !status.enabled}
-					<div class="flex justify-between gap-3">
-						<dt class="text-ink-muted">{m.asst_frame_state()}</dt>
-						<dd class="font-semibold text-danger-ink">{m.ai_state_off()}</dd>
-					</div>
-				{/if}
-			</dl>
-			{#if canStop && status}
-				{#if status.enabled}
-					<button
-						type="button"
-						class="btn mt-1.5 h-9 border border-[#f5b5b5] bg-chip-error text-[13px] text-danger-ink hover:bg-[#fbd5d5]"
-						disabled={switching}
-						onclick={() => (stopOpen = true)}
-						data-testid="asst-stop"
-					>
-						{m.asst_stop()}
-					</button>
+				{#if !open}
+					<Spinner label={m.common_loading()} />
+				{:else if open.length === 0}
+					<p class="text-[13px] text-ink-muted">{m.asst_open_none()}</p>
 				{:else}
-					<button
-						type="button"
-						class="btn btn-secondary mt-1.5 h-9 text-[13px]"
-						disabled={switching}
-						onclick={() => setEnabled(true)}
-					>
-						{m.ai_killswitch_turn_on()}
-					</button>
+					<ul class="flex flex-col gap-2">
+						{#each open.slice(0, 5) as a (a.id)}
+							<li>
+								<a
+									href={approvalHref(a.id)}
+									class="flex flex-col gap-1 rounded-lg border p-2.5 hover:border-line-strong {a.canDecide
+										? 'border-[#f6ddb0] bg-[#fffaf0]'
+										: 'border-line'}"
+								>
+									<span class="text-[13px] font-semibold break-words">{a.title}</span>
+									<span class="text-xs text-ink-muted">
+										{[
+											a.steps.length === 1
+												? m.asst_open_step_one()
+												: m.asst_open_steps({ count: a.steps.length }),
+											formatRelative(a.createdAt),
+											a.canDecide ? '' : m.asst_open_by({ user: a.requestedBy })
+										]
+											.filter(Boolean)
+											.join(' · ')}
+									</span>
+								</a>
+							</li>
+						{/each}
+					</ul>
+					{#if open.length > 5}
+						<a href="/approvals" class="text-xs text-brand-blue hover:underline">
+							{m.asst_open_more({ count: open.length - 5 })}
+						</a>
+					{/if}
 				{/if}
-			{/if}
-		</section>
+			</section>
 
-		<section class="card flex flex-col gap-2.5 p-[18px]" aria-labelledby="asst-windows">
-			<div class="flex items-baseline justify-between gap-2">
-				<h2 id="asst-windows" class="font-display text-base font-bold">
-					{m.asst2_windows_title()}
-				</h2>
-				{#if canWindows}
-					<a
-						href="/settings?tab=assistant&sub=rules"
-						class="text-xs font-semibold text-brand-blue hover:underline"
-					>
-						{m.asst2_manage_short()}
+			<section class="card flex flex-col gap-2.5 p-[18px]" aria-labelledby="asst-frame">
+				<h2 id="asst-frame" class="font-display text-base font-bold">{m.asst_frame_title()}</h2>
+				<dl class="flex flex-col gap-2.5 text-[13px]">
+					<div class="flex justify-between gap-3">
+						<dt class="text-ink-muted">{m.asst_frame_account()}</dt>
+						<dd class="truncate font-mono">{user?.username ?? '–'}</dd>
+					</div>
+					<div class="flex justify-between gap-3">
+						<dt class="text-ink-muted">{m.asst_frame_role()}</dt>
+						<dd>{user ? roleLabel(user.role) : '–'}</dd>
+					</div>
+					{#if usage}
+						<div class="flex flex-col gap-1.5">
+							<dt class="sr-only">{m.asst2_actions_today()}</dt>
+							<dd class="flex flex-col gap-1.5">
+								<ActionMeter used={usage.used} limit={usage.limit} />
+								<span class="text-xs text-ink-muted">
+									{[
+										m.asst2_resets({ time: clockTime(usage.resetsAt) }),
+										planNeeds ? m.asst2_plan_needs({ count: planNeeds }) : ''
+									]
+										.filter(Boolean)
+										.join(' · ')}
+								</span>
+							</dd>
+						</div>
+						<div class="flex justify-between gap-3">
+							<dt class="text-ink-muted">{m.asst2_backup_before()}</dt>
+							<dd
+								class="font-semibold {usage.backupBeforeChange
+									? 'text-success-ink'
+									: 'text-ink-muted'}"
+							>
+								{usage.backupBeforeChange ? m.asst2_on() : m.asst2_off()}
+							</dd>
+						</div>
+					{/if}
+					{#if status && !status.enabled}
+						<div class="flex justify-between gap-3">
+							<dt class="text-ink-muted">{m.asst_frame_state()}</dt>
+							<dd class="font-semibold text-danger-ink">{m.ai_state_off()}</dd>
+						</div>
+					{/if}
+				</dl>
+				{#if canStop && status}
+					{#if status.enabled}
+						<button
+							type="button"
+							class="btn mt-1.5 h-9 border border-[#f5b5b5] bg-chip-error text-[13px] text-danger-ink hover:bg-[#fbd5d5]"
+							disabled={switching}
+							onclick={() => (stopOpen = true)}
+							data-testid="asst-stop"
+						>
+							{m.asst_stop()}
+						</button>
+					{:else}
+						<button
+							type="button"
+							class="btn btn-secondary mt-1.5 h-9 text-[13px]"
+							disabled={switching}
+							onclick={() => setEnabled(true)}
+						>
+							{m.ai_killswitch_turn_on()}
+						</button>
+					{/if}
+				{/if}
+			</section>
+
+			<section class="card flex flex-col gap-2.5 p-[18px]" aria-labelledby="asst-windows">
+				<div class="flex items-baseline justify-between gap-2">
+					<h2 id="asst-windows" class="font-display text-base font-bold">
+						{m.asst2_windows_title()}
+					</h2>
+					{#if canWindows}
+						<a
+							href="/settings?tab=assistant&sub=rules"
+							class="text-xs font-semibold text-brand-blue hover:underline"
+						>
+							{m.asst2_manage_short()}
+						</a>
+					{/if}
+				</div>
+				{#if !windows}
+					<Spinner label={m.common_loading()} />
+				{:else if activeWindows.length === 0}
+					<p class="text-[13px] text-ink-muted">{m.asst2_windows_none()}</p>
+				{:else}
+					<ul class="flex flex-col gap-2.5">
+						{#each activeWindows as w (w.id)}
+							<li class="flex justify-between gap-2 text-[13px]">
+								<span class="font-semibold">{w.name}</span>
+								<span class="text-ink-muted">{windowText(w)}</span>
+							</li>
+						{/each}
+					</ul>
+					<span class="text-xs text-ink-muted">
+						{[usage ? m.asst2_timezone({ tz: usage.timezone }) : '', windowScope]
+							.filter(Boolean)
+							.join(' · ')}
+					</span>
+				{/if}
+			</section>
+
+			<section class="card flex flex-col gap-3 p-[18px]" aria-labelledby="asst-log">
+				<h2 id="asst-log" class="font-display text-base font-bold">{m.asst_log_title()}</h2>
+				{#if !activity}
+					<Spinner label={m.common_loading()} />
+				{:else if activity.length === 0}
+					<p class="text-[13px] text-ink-muted">{m.asst_log_empty()}</p>
+				{:else}
+					<ul class="flex flex-col gap-3">
+						{#each activity as e (e.id)}
+							<li class="flex gap-2.5 text-[13px]">
+								<time
+									class="flex-none font-mono text-xs leading-5 text-ink-muted"
+									datetime={e.at}
+									title={formatDateTime(e.at)}
+								>
+									{activityTime(e.at)}
+								</time>
+								<span
+									class="min-w-0 break-words {e.outcome === 'success' ? '' : 'text-danger-ink'}"
+								>
+									{activityText(e)}
+								</span>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				{#if session.can('audit:read')}
+					<a href="/audit" class="text-[13px] font-semibold text-brand-blue hover:underline">
+						{m.asst_log_open()}
 					</a>
 				{/if}
-			</div>
-			{#if !windows}
-				<Spinner label={m.common_loading()} />
-			{:else if activeWindows.length === 0}
-				<p class="text-[13px] text-ink-muted">{m.asst2_windows_none()}</p>
-			{:else}
-				<ul class="flex flex-col gap-2.5">
-					{#each activeWindows as w (w.id)}
-						<li class="flex justify-between gap-2 text-[13px]">
-							<span class="font-semibold">{w.name}</span>
-							<span class="text-ink-muted">{windowText(w)}</span>
-						</li>
-					{/each}
-				</ul>
-				<span class="text-xs text-ink-muted">
-					{[usage ? m.asst2_timezone({ tz: usage.timezone }) : '', windowScope]
-						.filter(Boolean)
-						.join(' · ')}
-				</span>
-			{/if}
-		</section>
-
-		<section class="card flex flex-col gap-3 p-[18px]" aria-labelledby="asst-log">
-			<h2 id="asst-log" class="font-display text-base font-bold">{m.asst_log_title()}</h2>
-			{#if !activity}
-				<Spinner label={m.common_loading()} />
-			{:else if activity.length === 0}
-				<p class="text-[13px] text-ink-muted">{m.asst_log_empty()}</p>
-			{:else}
-				<ul class="flex flex-col gap-3">
-					{#each activity as e (e.id)}
-						<li class="flex gap-2.5 text-[13px]">
-							<time
-								class="flex-none font-mono text-xs leading-5 text-ink-muted"
-								datetime={e.at}
-								title={formatDateTime(e.at)}
-							>
-								{activityTime(e.at)}
-							</time>
-							<span class="min-w-0 break-words {e.outcome === 'success' ? '' : 'text-danger-ink'}">
-								{activityText(e)}
-							</span>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-			{#if session.can('audit:read')}
-				<a href="/audit" class="text-[13px] font-semibold text-brand-blue hover:underline">
-					{m.asst_log_open()}
-				</a>
-			{/if}
-		</section>
-		<section class="card flex flex-col gap-2.5 p-[18px]" aria-labelledby="asst-handbook">
-			<h2 id="asst-handbook" class="font-display text-base font-bold">{m.hb_for_assistant()}</h2>
-			<dl class="flex flex-col gap-2.5 text-[13px]">
-				<div class="flex justify-between gap-3">
-					<dt class="text-ink-muted">{m.hb_for_assistant_tools()}</dt>
-					<dd class="text-right font-mono">handbook.search, handbook.read</dd>
-				</div>
-				<div class="flex justify-between gap-3">
-					<dt class="text-ink-muted">{m.hb_for_assistant_level()}</dt>
-					<dd class="text-right">{m.hb_for_assistant_level_value()}</dd>
-				</div>
-				<div class="flex justify-between gap-3">
-					<dt class="text-ink-muted">{m.hb_for_assistant_state()}</dt>
-					<dd class="text-right">
-						{m.hb_for_assistant_state_value({
-							version: handbook?.version ?? '–',
-							language: getLocale() === 'en' ? m.shell_language_en() : m.shell_language_de()
-						})}
-					</dd>
-				</div>
-			</dl>
-			<p class="text-xs leading-normal text-ink-muted">{m.hb_for_assistant_note()}</p>
-		</section>
+			</section>
+		{:else}
+			<section class="card flex flex-col gap-2.5 p-[18px]" aria-labelledby="asst-handbook">
+				<h2 id="asst-handbook" class="font-display text-base font-bold">{m.hb_for_assistant()}</h2>
+				<dl class="flex flex-col gap-2.5 text-[13px]">
+					<div class="flex justify-between gap-3">
+						<dt class="text-ink-muted">{m.hb_for_assistant_tools()}</dt>
+						<dd class="text-right font-mono">handbook.search, handbook.read</dd>
+					</div>
+					<div class="flex justify-between gap-3">
+						<dt class="text-ink-muted">{m.hb_for_assistant_level()}</dt>
+						<dd class="text-right">{m.hb_for_assistant_level_value()}</dd>
+					</div>
+					<div class="flex justify-between gap-3">
+						<dt class="text-ink-muted">{m.hb_for_assistant_state()}</dt>
+						<dd class="text-right">
+							{m.hb_for_assistant_state_value({
+								version: handbook?.version ?? '–',
+								language: getLocale() === 'en' ? m.shell_language_en() : m.shell_language_de()
+							})}
+						</dd>
+					</div>
+				</dl>
+				<p class="text-xs leading-normal text-ink-muted">{m.hb_for_assistant_note()}</p>
+			</section>
+		{/if}
 	</aside>
 </div>
 

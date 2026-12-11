@@ -1,6 +1,5 @@
 <script lang="ts">
 	import HelpButton from './HelpButton.svelte';
-	import PageHelpButton from './PageHelpButton.svelte';
 	import Notice from './Notice.svelte';
 	import ScanExceptionDialog from './ScanExceptionDialog.svelte';
 	import Spinner from './Spinner.svelte';
@@ -301,13 +300,14 @@
 			<div
 				class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-[18px] py-4"
 			>
-				<h2 id="scan2-policies-title" class="font-display text-base font-bold">
+				<h2
+					id="scan2-policies-title"
+					class="flex items-center gap-2 font-display text-base font-bold"
+				>
 					{m.scan2_policies_title()}
+					<HelpButton id="scans.policies" label={m.scan2_policies_title()} />
 				</h2>
-				<span class="flex items-center gap-3">
-					<span class="text-xs text-ink-muted">{m.scan2_policies_rule()}</span>
-					<PageHelpButton id="scans.policies" compact />
-				</span>
+				<span class="text-xs text-ink-muted">{m.scan2_policies_rule()}</span>
 			</div>
 			<table class="t w-full">
 				<thead>
