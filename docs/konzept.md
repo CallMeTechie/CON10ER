@@ -949,7 +949,11 @@ die Zertifikate. Erster Einsatz: ein VPS mit fester IP; der Heimserver hinter NA
 | **M28** | DNS | Zwei Wege, frei wählbar: (a) Wildcard-Eintrag beim eigenen DNS-Anbieter, mit Prüfung und optionalem DynDNS per API; (b) CON10ER als autoritativer DNS-Server für eine delegierte Zone (empfohlen: Subdomain wie `apps.example.de` per NS-Eintrag), mit automatischen Einträgen pro Projekt, Zonentransfer an einen zweiten Nameserver und Hinweisen zu Port 53 und Redundanz |
 | **M29** | Tunnel | Erreichbarkeit ohne öffentliche IPv4 (DS-Lite/CGNAT), z. B. über Cloudflare Tunnel |
 
-Assistent-Werkzeuge, Handbuch und Mockups gehören zu jedem Meilenstein.
+Für jeden Meilenstein gilt:
+- **Assistent:** Jede Funktion ist als Werkzeug verfügbar, im eingebauten Chat ebenso wie extern über MCP und die REST-API, mit Plänen, Freigaben und „DU“-Schritten für alles, was nur ein Mensch beim Registrar oder DNS-Anbieter erledigen kann.
+- **Dokumentation:** ausführliche Handbuch-Kapitel (Deutsch und Englisch) mit Schritt-für-Schritt-Anleitungen, Anbieter-Beispielen und Fehlersuche.
+- **Einrichtung per Assistent-Dialog (Wizard):** Besonders M28 führt live durch die Einrichtung: Weg wählen, Zone wählen, Voraussetzungen prüfen (Port 53, öffentliche IP, Firewall), Einträge beim Anbieter setzen mit Live-Prüfung über öffentliche Resolver, optionaler zweiter Nameserver, Test. Der KI-Assistent kann denselben Ablauf für den Benutzer durchführen.
+- **Mockups** vor der Umsetzung; am Ende 1:1-Abgleich.
 
 ---
 
