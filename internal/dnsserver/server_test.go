@@ -3,6 +3,7 @@ package dnsserver
 import (
 	"context"
 	"net/netip"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -249,6 +250,16 @@ func TestTransfer(t *testing.T) {
 	}
 	if len(rrs) < 10 || rrs[0].Header().Rrtype != dns.TypeSOA || rrs[len(rrs)-1].Header().Rrtype != dns.TypeSOA {
 		t.Fatalf("transfer: %d records: %v", len(rrs), rrs)
+	}
+	// The server reports a served transfer after the last message went out,
+	// so the client may be done first: wait for the event.
+	for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
+		mu.Lock()
+		served := slices.ContainsFunc(events, func(e TransferEvent) bool { return e.Allowed })
+		mu.Unlock()
+		if served {
+			break
+		}
 	}
 	// Address not on the list: refused even with the key.
 	z := testZone()
