@@ -216,3 +216,20 @@ Nicht konfigurierbar, aber für den Betrieb relevant:
 | Step-up-2FA, Passwortänderung, TOTP abschalten | pro Konto 10 auf einmal, dann einer alle 6 s |
 | Agent-Registrierung mit ungültigem Token | serverweit 20 auf einmal, dann eine alle 10 s |
 | HTTP-Header lesen | 10 s (`ReadHeaderTimeout`), Leerlauf 120 s |
+
+## DNS (M28)
+
+Der eingebaute DNS-Server lauscht nur, solange eine Zone mit „CON10ER als DNS-Server“ existiert. Im Container
+Port 53 für UDP und TCP veröffentlichen (`"53:53/udp"`, `"53:53/tcp"`) und `cap_add: [NET_BIND_SERVICE]` setzen,
+oder auf einem hohen Port lauschen und diesen auf 53 abbilden.
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `CON10ER_DNS` | `auto` | `off` schaltet den DNS-Server ab (Zonen beim Anbieter funktionieren weiter). |
+| `CON10ER_DNS_LISTEN` | `:53` | Adresse des DNS-Servers (UDP und TCP), z. B. `:5353` hinter einer Portabbildung. |
+| `CON10ER_DNS_ACME_NAMESERVER` | – | `host:port`, über den der Proxy RFC-2136-Updates für DNS-01 schickt; Standard: öffentliche IP der Zone, Port 53. |
+
+Ausgehend nutzt CON10ER DNS (UDP/TCP 53) zu `1.1.1.1`, `8.8.8.8`, `9.9.9.9`, `208.67.222.222`, `216.239.32.10` und den
+Nameservern der übergeordneten Zonen sowie HTTPS zu `api.cloudflare.com`, `api.hetzner.cloud`, `api.domrobot.com`,
+`api.hosting.ionos.com` und `desec.io`, wenn eine Zone den jeweiligen Anbieter nutzt.
+
