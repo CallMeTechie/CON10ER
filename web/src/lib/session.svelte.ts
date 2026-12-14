@@ -62,7 +62,11 @@ export type Permission =
 	| 'registry:manage'
 	| 'system:update'
 	| 'swarm:read'
-	| 'swarm:manage';
+	| 'swarm:manage'
+	| 'proxy:read'
+	| 'proxy:manage'
+	| 'dns:read'
+	| 'dns:manage';
 
 /** How recent a second-factor confirmation must be for sensitive actions (server: 5 min). */
 export const STEP_UP_WINDOW_MS = 5 * 60 * 1000;

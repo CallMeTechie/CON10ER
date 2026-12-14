@@ -15,6 +15,7 @@ import (
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/backup"
+	"github.com/callmetechie/con10er/internal/proxy"
 	"github.com/callmetechie/con10er/internal/store"
 )
 
@@ -41,11 +42,14 @@ const (
 // action done. "{id}" in its fields is the ID in the result of the step
 // the human step belongs to (e.g. a host created just before).
 type humanCheck struct {
-	Kind          string `json:"kind"` // environment_connected, stack_secret, backup_host_key
+	Kind          string `json:"kind"` // environment_connected, stack_secret, backup_host_key, dns_delegation
 	EnvironmentID string `json:"environmentId,omitempty"`
+	ZoneID        string `json:"zoneId,omitempty"`
 	StackID       string `json:"stackId,omitempty"`
 	Name          string `json:"name,omitempty"`
 	RepositoryID  string `json:"repositoryId,omitempty"`
+	// Records of a dns_records check: done when all of them resolve.
+	Records []humanDNSRecord `json:"records,omitempty"`
 }
 
 type humanArgs struct {
@@ -154,9 +158,18 @@ func (h *handlers) prepareHuman(ctx context.Context, a *humanArgs) (toolPrep, er
 	}
 	if c := a.Check; c != nil {
 		switch c.Kind {
-		case "environment_connected", "stack_secret", "backup_host_key":
+		case "environment_connected", "stack_secret", "backup_host_key", "dns_delegation":
+		case humanCheckDNS:
+			if len(c.Records) == 0 || len(c.Records) > 20 {
+				return toolPrep{}, badRequest("check.records: 1 bis 20 DNS-Einträge")
+			}
+			for _, r := range c.Records {
+				if (r.Type != "A" && r.Type != "AAAA") || !proxy.ValidHostname(strings.TrimPrefix(r.Name, "*.")) || r.Value == "" {
+					return toolPrep{}, badRequest("check.records: Name, Typ A oder AAAA und Wert")
+				}
+			}
 		default:
-			return toolPrep{}, badRequest("check.kind: environment_connected, stack_secret oder backup_host_key")
+			return toolPrep{}, badRequest("check.kind: environment_connected, stack_secret, backup_host_key oder dns_delegation")
 		}
 	}
 	return toolPrep{envID: a.EnvironmentID, summary: a.Instruction, perms: a.Perms}, nil
@@ -181,10 +194,10 @@ func humanStepTool() toolDef {
 			"environmentId": strProp("host_key: Host, von dem aus der Schlüssel abgerufen wird (Standard: wie das Backup)"),
 			"label":         strProp("secret: Name des Werts, z. B. \"restic-Passwort\""),
 			"check": objSchema(map[string]any{
-				"kind": map[string]any{"type": "string", "enum": []string{"environment_connected", "stack_secret", "backup_host_key"},
+				"kind": map[string]any{"type": "string", "enum": []string{"environment_connected", "stack_secret", "backup_host_key", "dns_delegation"},
 					"description": "Woran CON10ER erkennt, dass der Schritt erledigt ist"},
 				"environmentId": strProp("environment_connected"), "stackId": strProp("stack_secret"), "name": strProp("stack_secret: Name"),
-				"repositoryId": strProp("backup_host_key")}, "kind"),
+				"repositoryId": strProp("backup_host_key"), "zoneId": strProp("dns_delegation: Zone, deren Delegation sichtbar sein muss")}, "kind"),
 		}), "instruction")},
 		func(ctx context.Context, h *handlers, a *humanArgs) (toolPrep, error) { return h.prepareHuman(ctx, a) },
 		func(context.Context, *handlers, *humanArgs) (any, error) {
@@ -247,6 +260,7 @@ func resolveHuman(steps []planStep, i int) {
 	a.Link = rep(a.Link)
 	if a.Check != nil {
 		a.Check.EnvironmentID, a.Check.StackID, a.Check.RepositoryID = rep(a.Check.EnvironmentID), rep(a.Check.StackID), rep(a.Check.RepositoryID)
+		a.Check.ZoneID = rep(a.Check.ZoneID)
 	}
 	steps[i].Arguments, _ = json.Marshal(a)
 }
@@ -265,7 +279,7 @@ func url0(id string) string {
 func (h *handlers) humanDone(ctx context.Context, s planStep) bool {
 	a := decodeHuman(s)
 	c := a.Check
-	if c == nil || strings.Contains(c.EnvironmentID+c.StackID+c.RepositoryID, "{id}") {
+	if c == nil || strings.Contains(c.EnvironmentID+c.StackID+c.RepositoryID+c.ZoneID, "{id}") {
 		return false
 	}
 	switch c.Kind {
@@ -289,6 +303,8 @@ func (h *handlers) humanDone(ctx context.Context, s planStep) bool {
 				return true
 			}
 		}
+	case humanCheckDNS:
+		return h.dnsRecordsDone(ctx, c)
 	case "backup_host_key":
 		r, err := h.opts.Store.GetBackupRepository(ctx, c.RepositoryID)
 		if err != nil {
@@ -299,6 +315,16 @@ func (h *handlers) humanDone(ctx context.Context, s planStep) bool {
 		}
 		_ = json.Unmarshal([]byte(r.Config), &cfg)
 		return cfg.HostKey != "" && r.HostKeyChangedAt == nil
+	case "dns_delegation":
+		z, err := h.loadDNSZone(ctx, auth.PermDNSRead, c.ZoneID)
+		if err != nil || z.Mode != store.DNSModeAuthoritative {
+			return false
+		}
+		maxAge := h.opts.DNS.DelegationCache
+		if maxAge <= 0 {
+			maxAge = 25 * time.Second
+		}
+		return h.delegationVisible(ctx, z, maxAge)
 	}
 	return false
 }

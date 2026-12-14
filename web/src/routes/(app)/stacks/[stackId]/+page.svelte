@@ -8,10 +8,12 @@
 		PowerOff,
 		RotateCw,
 		Square,
+		Sparkles,
 		Trash2
 	} from '@lucide/svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import DeleteStackDialog from '#lib/components/DeleteStackDialog.svelte';
+	import StackDomainsPanel from '#lib/components/domains/StackDomainsPanel.svelte';
 	import GitWritebackDialog from '#lib/components/GitWritebackDialog.svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -131,9 +133,15 @@
 	const envId = $derived(stack?.environmentId ?? '');
 	const canGitRead = $derived(!!envId && canInEnvironment('git:read', envId));
 	const canGitManage = $derived(!!envId && canInEnvironment('git:manage', envId));
+	// Domains per project (M26): reading needs proxy:read on the host, changing proxy:manage.
+	const canDomains = $derived(!!envId && canInEnvironment('proxy:read', envId));
+	const canDomainsManage = $derived(
+		!!envId && canInEnvironment('proxy:manage', envId) && canWrite && canDeploy
+	);
+	let domainPending = $state(false);
 
 	// Tabs: the files, then secrets, the graphical overview and the history.
-	const tabIdsList = ['compose', 'env', 'secrets', 'graph', 'history', 'git'];
+	const tabIdsList = ['compose', 'env', 'secrets', 'graph', 'history', 'git', 'domains'];
 	/** Tab names of earlier versions, so old links still land in the right place. */
 	const legacyTabs: Record<string, string> = {
 		editor: 'compose',
@@ -152,7 +160,8 @@
 		{ id: 'history', label: m.stk_tab_history() },
 		...(canGitRead && (stack?.gitConnected || tab === 'git')
 			? [{ id: 'git', label: m.git_tab() }]
-			: [])
+			: []),
+		...(canDomains ? [{ id: 'domains', label: m.dom_tab(), dot: domainPending }] : [])
 	]);
 
 	const editorVisible = $derived(tab === 'compose' || tab === 'env');
@@ -365,7 +374,14 @@
 			<div class="flex min-w-0 flex-col gap-2">
 				<div class="flex flex-wrap items-center gap-3">
 					<h1 class="font-display text-[28px] leading-tight font-bold break-all">{stack.name}</h1>
-					{#if graphChanges > 0}
+					{#if tab === 'domains' && domainPending}
+						<span
+							class="rounded-full bg-chip-warn px-2.5 py-1 text-xs font-semibold text-[#92400e]"
+							role="status"
+						>
+							{m.dom_pending_chip()}
+						</span>
+					{:else if graphChanges > 0}
 						<span
 							class="rounded-full bg-chip-warn px-2.5 py-1 text-xs font-semibold text-[#92400e]"
 							role="status"
@@ -392,94 +408,115 @@
 						/>
 					{/if}
 				</div>
-				<div class="flex flex-wrap gap-x-[18px] gap-y-1 text-[13px] text-ink-muted">
-					<span>{m.stack_host()} {environment?.name ?? stack.environmentId}</span>
-					<span>
-						{#if stack.activeRevision != null}
-							{m.stk_meta_revision({ rev: stack.activeRevision })}
-							{#if stack.deployedAt}
-								<span title={formatDateTime(stack.deployedAt)}>
-									· {m.stk_meta_deployed({ when: formatRelative(stack.deployedAt) })}
-								</span>
+				{#if tab === 'domains'}
+					<div class="text-[13px] text-ink-muted">
+						{stack.activeRevision != null
+							? m.dom_stack_meta({
+									host: environment?.name ?? stack.environmentId,
+									rev: stack.activeRevision,
+									count: stack.servicesDetail.length || stack.services.total
+								})
+							: `${m.stack_host()} ${environment?.name ?? stack.environmentId} · ${m.stk_meta_never_deployed()}`}
+					</div>
+				{:else}
+					<div class="flex flex-wrap gap-x-[18px] gap-y-1 text-[13px] text-ink-muted">
+						<span>{m.stack_host()} {environment?.name ?? stack.environmentId}</span>
+						<span>
+							{#if stack.activeRevision != null}
+								{m.stk_meta_revision({ rev: stack.activeRevision })}
+								{#if stack.deployedAt}
+									<span title={formatDateTime(stack.deployedAt)}>
+										· {m.stk_meta_deployed({ when: formatRelative(stack.deployedAt) })}
+									</span>
+								{/if}
+							{:else}
+								{m.stk_meta_never_deployed()}
 							{/if}
-						{:else}
-							{m.stk_meta_never_deployed()}
-						{/if}
-					</span>
-					<span>
-						{#if stack.gitConnected}
-							{m.stk_meta_source_git()}
-							{#if git}
-								·
-								<button
-									type="button"
-									class="hover:underline"
-									title={git.repoUrl}
-									onclick={() => showTab('git')}
-								>
-									<span class="font-mono text-ink">{repoShort}</span>
-									{#if git.ref}@ {git.ref}{/if}
-								</button>
+						</span>
+						<span>
+							{#if stack.gitConnected}
+								{m.stk_meta_source_git()}
+								{#if git}
+									·
+									<button
+										type="button"
+										class="hover:underline"
+										title={git.repoUrl}
+										onclick={() => showTab('git')}
+									>
+										<span class="font-mono text-ink">{repoShort}</span>
+										{#if git.ref}@ {git.ref}{/if}
+									</button>
+								{/if}
+							{:else}
+								{m.stk_meta_source_local()}
+								{#if canGitManage}
+									·
+									<button
+										type="button"
+										class="font-semibold text-brand-blue hover:underline"
+										onclick={() => showTab('git')}
+									>
+										{m.stk_meta_connect_git()}
+									</button>
+								{/if}
 							{/if}
-						{:else}
-							{m.stk_meta_source_local()}
-							{#if canGitManage}
-								·
-								<button
-									type="button"
-									class="font-semibold text-brand-blue hover:underline"
-									onclick={() => showTab('git')}
-								>
-									{m.stk_meta_connect_git()}
-								</button>
-							{/if}
-						{/if}
-					</span>
-				</div>
+						</span>
+					</div>
+				{/if}
 			</div>
 			<div class="flex flex-wrap items-center gap-2 xl:shrink-0">
-				{#if canWrite}
-					<button
-						type="button"
-						class="btn btn-ghost"
-						disabled={!dirty}
-						onclick={() => (discardOpen = true)}
+				{#if tab === 'domains'}
+					<a
+						class="btn ask h-[44px] text-[15px]"
+						href="/assistant?prompt={encodeURIComponent(m.dom_ask_prompt({ name: stack.name }))}"
 					>
-						{m.stk_discard()}
-					</button>
-				{/if}
-				<!-- In the graph of a Git stack, taking changes to the repository replaces saving. -->
-				{#if canWrite && !(tab === 'graph' && canWriteBack)}
-					<button
-						type="button"
-						class="btn btn-secondary"
-						disabled={!dirty}
-						onclick={() => editorPanel?.save()}
-						aria-keyshortcuts="Control+S Meta+S"
-					>
-						{m.common_save()}
-					</button>
-				{/if}
-				{#if canWriteBack}
-					<button type="button" class="btn btn-secondary" onclick={() => (writebackOpen = true)}>
-						{m.stk2_writeback()}
-					</button>
-				{/if}
-				{#if canDeploy}
-					<button type="button" class="btn btn-primary" disabled={busy} onclick={openDeploy}>
-						{m.stk_check_and_deploy()}
-					</button>
-				{/if}
-				{#if menuItems.length}
-					<Menu
-						label={m.stack_more_actions({ name: stack.name })}
-						items={menuItems}
-						triggerClass="btn btn-secondary size-10 p-0 text-ink-muted"
-					>
-						{#snippet trigger()}
-							<EllipsisVertical class="size-[18px]" aria-hidden="true" />
-						{/snippet}
-					</Menu>
+						<Sparkles class="size-4" aria-hidden="true" />{m.dom_ask_assistant()}
+					</a>
+				{:else}
+					{#if canWrite}
+						<button
+							type="button"
+							class="btn btn-ghost"
+							disabled={!dirty}
+							onclick={() => (discardOpen = true)}
+						>
+							{m.stk_discard()}
+						</button>
+					{/if}
+					<!-- In the graph of a Git stack, taking changes to the repository replaces saving. -->
+					{#if canWrite && !(tab === 'graph' && canWriteBack)}
+						<button
+							type="button"
+							class="btn btn-secondary"
+							disabled={!dirty}
+							onclick={() => editorPanel?.save()}
+							aria-keyshortcuts="Control+S Meta+S"
+						>
+							{m.common_save()}
+						</button>
+					{/if}
+					{#if canWriteBack}
+						<button type="button" class="btn btn-secondary" onclick={() => (writebackOpen = true)}>
+							{m.stk2_writeback()}
+						</button>
+					{/if}
+					{#if canDeploy}
+						<button type="button" class="btn btn-primary" disabled={busy} onclick={openDeploy}>
+							{m.stk_check_and_deploy()}
+						</button>
+					{/if}
+					{#if menuItems.length}
+						<Menu
+							label={m.stack_more_actions({ name: stack.name })}
+							items={menuItems}
+							triggerClass="btn btn-secondary size-10 p-0 text-ink-muted"
+						>
+							{#snippet trigger()}
+								<EllipsisVertical class="size-[18px]" aria-hidden="true" />
+							{/snippet}
+						</Menu>
+					{/if}
 				{/if}
 			</div>
 		</div>
@@ -567,6 +604,22 @@
 					{dirty}
 					onchanged={refresh}
 					onstarted={started}
+				/>
+			</div>
+		{:else if tab === 'domains' && canDomains}
+			{@const ids = tabIds('st', 'domains')}
+			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="-1">
+				<StackDomainsPanel
+					{stack}
+					hostName={environment?.name ?? stack.environmentId}
+					canManage={canDomainsManage}
+					{busy}
+					reloadKey={historyKey}
+					bind:pending={domainPending}
+					onstarted={(op) => {
+						started(op);
+						historyKey++;
+					}}
 				/>
 			</div>
 		{:else if tab === 'secrets'}
@@ -679,3 +732,12 @@
 		{/snippet}
 	</Modal>
 {/if}
+
+<style>
+	.ask {
+		border: 1px solid #b9dcf5;
+		background: var(--color-chip-info);
+		color: var(--color-brand-blue);
+		font-weight: 600;
+	}
+</style>

@@ -153,6 +153,8 @@ export interface ShellCounts {
 	stacks?: number;
 	hosts?: number;
 	critical?: number;
+	/** Hostnames of the proxy routes (M25). */
+	domains?: number;
 }
 
 /** Hosts plus counters for the sidebar; refreshed by the sidebar while it is shown. */
@@ -164,6 +166,8 @@ class ShellData {
 	criticalByEnv = $state<Record<string, number>>({});
 	/** Services and stacks per Swarm environment id. */
 	swarmByEnv = $state<Record<string, { services: number; stacks: number }>>({});
+	/** Hostnames of proxy routes per host id. */
+	domainsByEnv = $state<Record<string, number>>({});
 
 	/** Hosts the current selection covers. */
 	scope(): Environment[] {
@@ -182,7 +186,8 @@ class ShellData {
 			hosts: this.environments.length,
 			containers: sum((e) => e.containers?.total),
 			stacks: sum((e) => this.stacksByEnv[e.id]),
-			critical: sum((e) => this.criticalByEnv[e.id])
+			critical: sum((e) => this.criticalByEnv[e.id]),
+			domains: sum((e) => this.domainsByEnv[e.id])
 		};
 	}
 
@@ -207,7 +212,26 @@ class ShellData {
 		const stacks: Record<string, number> = {};
 		const critical: Record<string, number> = {};
 		const swarm: Record<string, { services: number; stacks: number }> = {};
+		const domains: Record<string, number> = {};
+		const proxyRead =
+			session.can('proxy:read') ||
+			Object.values(session.me.environmentPermissions ?? {}).some((p) => p.includes('proxy:read'));
 		await Promise.all([
+			(async () => {
+				if (!proxyRead) return;
+				try {
+					const routes = await call(api.GET('/proxy/routes'));
+					const seen = new Set<string>();
+					for (const r of routes) {
+						const key = r.environmentId + ' ' + r.hostname;
+						if (seen.has(key)) continue;
+						seen.add(key);
+						domains[r.environmentId] = (domains[r.environmentId] ?? 0) + 1;
+					}
+				} catch {
+					// The counter is optional.
+				}
+			})(),
 			...online
 				.filter((e) => e.runtime === 'swarm' && session.canEnv('swarm:read', e.id))
 				.map(async (e) => {
@@ -252,6 +276,7 @@ class ShellData {
 		this.stacksByEnv = stacks;
 		this.criticalByEnv = critical;
 		this.swarmByEnv = swarm;
+		this.domainsByEnv = domains;
 	}
 }
 

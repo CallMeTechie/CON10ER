@@ -61,7 +61,18 @@ export const helpTargets = {
 	'assistant.settings.rules': { ref: 'assistent/regeln' },
 	'assistant.settings.tools': { ref: 'assistent/einstellungen#werkzeuge' },
 	'assistant.settings.killswitch': { ref: 'assistent/einstellungen#not-aus' },
-	'assistant.settings.mcp': { ref: 'mcp/einrichten' }
+	'assistant.settings.mcp': { ref: 'mcp/einrichten' },
+	// DNS (M28)
+	'dns.way': { ref: 'dns/weg-waehlen' },
+	'dns.zone': { ref: 'dns/delegation#subdomain' },
+	'dns.prerequisites': { ref: 'dns/dns-server#port-53' },
+	'dns.provider': { ref: 'dns/dns-server#anbieter' },
+	'dns.secondary': { ref: 'dns/zweiter-nameserver' },
+	'dns.test': { ref: 'dns/dns-server#test' },
+	'dns.wildcard.provider': { ref: 'dns/wildcard#einrichten' },
+	'dns.wildcard.token': { ref: 'dns/wildcard#token' },
+	'dns.wildcard.check': { ref: 'dns/wildcard#pruefen' },
+	'dns.dyndns': { ref: 'dns/dyndns' }
 } as const satisfies Record<string, { ref: string }>;
 
 export type HelpId = keyof typeof helpTargets;
@@ -97,7 +108,9 @@ export const pageHelp: { path: string; ref: string }[] = [
 	{ path: '/kubernetes/pods', ref: 'kubernetes/workloads#pods' },
 	{ path: '/kubernetes/services', ref: 'kubernetes/workloads#services' },
 	{ path: '/kubernetes/config', ref: 'kubernetes/workloads#configmaps' },
-	{ path: '/kubernetes/nodes', ref: 'kubernetes/workloads#nodes' }
+	{ path: '/kubernetes/nodes', ref: 'kubernetes/workloads#nodes' },
+	{ path: '/domains/dns', ref: 'dns/weg-waehlen' },
+	{ path: '/domains/dns/new', ref: 'dns/dns-server' }
 ];
 
 /** The help reference of a page, if there is one. */

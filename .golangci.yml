@@ -9,6 +9,9 @@ linters:
     - revive
     - unconvert
   settings:
+    misspell:
+      # Image name of the MQTT broker (eclipse-mosquitto).
+      ignore-rules: [mosquitto]
     gosec:
       excludes:
         - G104 # unchecked errors are covered by errcheck

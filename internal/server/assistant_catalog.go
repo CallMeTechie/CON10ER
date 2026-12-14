@@ -370,6 +370,68 @@ func apiToolCatalog() []toolDef {
 			withDesc("Aktualisiert den Server auf die neueste geprüfte Version (Neustart). Hohes Risiko.")),
 		criticalTool("agents_update", "updateAgents", auth.PermSystemUpdate, "Agenten aktualisieren",
 			"Agenten aktualisieren (alle: {all})", withRisk(high)),
+
+		// Built-in proxy, routes and certificates (M25, M27).
+		readTool("proxy_status", "listProxyHosts", auth.PermProxyRead, "Proxy-Status der Hosts",
+			withDesc("Zustand, Ports, Version, Routen, Anfragen pro Minute und Zertifikate des Proxys auf jedem Host.")),
+		readTool("proxy_access_log", "getProxyAccessLog", auth.PermProxyRead, "Zugriffslog des Proxys"),
+		changeTool("proxy_configure", "configureProxy", auth.PermProxyManage, "Proxy einrichten",
+			"Proxy auf {env} {enabled} (HTTP {httpPort}, HTTPS {httpsPort})", withRisk(medium),
+			withDesc("Schaltet den Proxy eines Hosts ein oder aus und setzt seine Ports (Standard 80 und 443). Belegte Ports lassen den Start scheitern.")),
+		criticalTool("proxy_remove", "removeProxy", auth.PermProxyManage, "Proxy entfernen",
+			"Proxy auf {env} entfernen (Zertifikate löschen: {removeData})", withRisk(high)),
+		changeTool("proxy_reload", "reloadProxies", auth.PermProxyManage, "Proxys neu laden",
+			"Proxys neu laden ({environmentId})", withRisk(low)),
+		readTool("proxy_get_settings", "getProxySettings", auth.PermProxyRead, "Proxy-Standards und ACME"),
+		changeTool("proxy_update_settings", "updateProxySettings", auth.PermProxyManage, "Proxy-Standards und ACME ändern",
+			"Standards für alle Routen und Let’s-Encrypt-Einstellungen ändern", withRisk(medium)),
+		readTool("route_list", "listProxyRoutes", auth.PermProxyRead, "Routen (Domains)",
+			withDesc("Alle Hostnamen mit Ziel, Proxy-Host, Optionen und Zertifikatsstatus; filterbar nach Host und Projekt.")),
+		readTool("route_get", "getProxyRoute", auth.PermProxyRead, "Route"),
+		changeTool("route_create", "createProxyRoute", auth.PermProxyManage, "Route anlegen",
+			"Route {hostname}{pathPrefix} auf {env} anlegen ({kind})", withRisk(medium), withDrop("basicAuth"),
+			withDesc("Leitet einen Hostnamen (optional mit Pfad) oder einen TCP-Port an einen Dienst eines Projekts oder an die CON10ER-Oberfläche. Die DNS-Einträge setzt ein Mensch beim Anbieter, falls CON10ER die Zone nicht selbst pflegt. Basic-Auth-Passwörter setzt ein Mensch in der Oberfläche.")),
+		changeTool("route_update", "updateProxyRoute", auth.PermProxyManage, "Route ändern",
+			"Route {route} ändern", withRisk(medium), withDrop("basicAuth")),
+		changeTool("route_delete", "deleteProxyRoute", auth.PermProxyManage, "Route löschen",
+			"Route {route} löschen", withRisk(high)),
+		readTool("certificate_list", "listProxyCertificates", auth.PermProxyRead, "Zertifikate",
+			withDesc("Zertifikate der Proxys mit Ablaufdatum, Challenge und letztem Fehler.")),
+		changeTool("certificate_renew", "renewProxyCertificate", auth.PermProxyManage, "Zertifikat neu ausstellen",
+			"Zertifikat {name} auf {env} neu ausstellen (Proxy startet neu)", withRisk(medium),
+			withDesc("Verwirft das Zertifikat und lässt den Proxy ein neues holen. Vorsicht mit Rate Limits von Let’s Encrypt (5 gleiche Zertifikate pro Woche).")),
+		readTool("acme_dns_provider_list", "listAcmeDNSProviders", auth.PermProxyRead, "DNS-Anbieter für Zertifikate"),
+
+		// Domains per project (M26); domains_apply and its steps are in assistant_domains.go.
+		readTool("domains_get", "getStackDomains", auth.PermStackRead, "Domain eines Stacks",
+			withDesc("Domain eines Stacks mit Entscheidung pro Dienst, DNS- und Zertifikatsstatus und ob sich die Dienste seitdem geändert haben.")),
+		readTool("domains_propose", "proposeStackDomains", auth.PermStackRead, "Domain-Vorschlag für einen Stack",
+			withDesc("Schlägt vor, wie die Dienste eines Stacks unter einer Domain erreichbar sind (Haupt-, Subdomain, Pfad, TCP oder nur "+
+				"intern, mit Begründung), welche DNS-Einträge nötig sind und was sich ändert (Host-Ports, Routen, Revision). Ändert nichts.")),
+		criticalTool("domains_remove", "removeStackDomains", auth.PermProxyManage, "Domain eines Stacks entfernen",
+			"Domain von Stack {stack} entfernen (Routen löschen)", withRisk(high)),
+		changeTool("proxy_set_addresses", "setProxyHostAddresses", auth.PermProxyManage, "Öffentliche Adressen eines Hosts",
+			"Öffentliche Adressen von {env} setzen (IPv4 {ipv4}, IPv6 {ipv6})", withRisk(low),
+			withDesc("Setzt die öffentliche IPv4 und IPv6 eines Proxy-Hosts, auf die DNS-Einträge zeigen müssen.")),
+		changeTool("acme_dns_provider_delete", "deleteAcmeDNSProvider", auth.PermProxyManage, "DNS-Anbieter entfernen",
+			"DNS-Anbieter {providerId} für DNS-01 entfernen", withRisk(medium)),
+
+		// Tunnel for hosts without a public IPv4 (M29).
+		readTool("tunnel_status", "listProxyTunnels", auth.PermProxyRead, "Tunnel-Status der Hosts",
+			withDesc("Cloudflare Tunnel jedes Hosts: Zustand, Verbindungen zu Cloudflare (Rechenzentren), Hostnamen durch den Tunnel "+
+				"(routed, missing, elsewhere, tcp) und das Ziel, auf das öffentliche Hostnamen im Cloudflare-Dashboard zeigen müssen.")),
+		readTool("tunnel_get", "getProxyTunnel", auth.PermProxyRead, "Tunnel eines Hosts"),
+		changeTool("tunnel_configure", "configureProxyTunnel", auth.PermProxyManage, "Tunnel einrichten",
+			"Cloudflare Tunnel auf {env} einrichten ({mode})", withRisk(medium), withSecrets("token", "apiToken"),
+			withDesc("Richtet den Cloudflare Tunnel eines Hosts ein (Host ohne öffentliche IPv4, DS-Lite, CGNAT). mode token: Tunnel-Token "+
+				"aus dem Cloudflare-Dashboard; mode api: CON10ER legt Tunnel und DNS-Einträge mit einem API-Token selbst an. Beide Tokens "+
+				"trägt ein Mensch ein: human_step (kind secret) davor und token bzw. apiToken \"$step:N\". Ohne Token bleibt das "+
+				"gespeicherte. Let’s Encrypt per HTTP-01 geht hinter dem Tunnel nicht; TLS endet bei Cloudflare.")),
+		changeTool("tunnel_set_enabled", "setProxyTunnelEnabled", auth.PermProxyManage, "Tunnel ein- oder ausschalten",
+			"Tunnel auf {env} einschalten: {enabled}", withRisk(medium),
+			withDesc("Aus stoppt cloudflared; die Hostnamen sind dann von außen nicht mehr erreichbar, die Tokens bleiben gespeichert.")),
+		criticalTool("tunnel_remove", "removeProxyTunnel", auth.PermProxyManage, "Tunnel entfernen",
+			"Tunnel auf {env} entfernen (bei Cloudflare aufräumen: {cleanup})", withRisk(high)),
 	}
 }
 
@@ -621,6 +683,8 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"listSwarmSecrets":   "Secrets verwaltet ein Mensch auf der Seite Configs & Secrets",
 	"createSwarmSecret":  "Secret-Werte erreichen nie ein Modell",
 	"removeSwarmSecret":  "Secrets verwaltet ein Mensch auf der Seite Configs & Secrets",
+	// Built-in proxy (M25, M27).
+	"putAcmeDNSProvider": "API-Tokens von DNS-Anbietern sind Secrets: ein Mensch trägt sie ein (DU-Schritt im Plan)",
 	// Kubernetes (M22).
 	"testKubernetesConnection":    "Test mit eingegebenen Zugangsdaten (Token, Kubeconfig) gehört ins Formular",
 	"listKubernetesNamespaces":    "Gehört zur Seite Host hinzufügen (mit eingegebenen Zugangsdaten)",
@@ -657,6 +721,8 @@ var handWrittenOps = map[string][]string{
 	"backup_run":           {"runBackupPolicy"},
 	"job_create":           {"createJob"},
 	"propose_plan":         {"createApproval"},
+	toolDomainsApply:       {"applyStackDomains"},
+	toolDomainsDNS:         {"setStackDomainDNSRecords"},
 	toolHandbookSearch:     {"searchHandbook"},
 	toolHandbookRead:       {"getHandbookArticle"},
 	// Docker Swarm (M21), see swarm_tools.go.

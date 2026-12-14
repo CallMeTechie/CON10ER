@@ -99,6 +99,7 @@ func newEnvWith(t *testing.T, mod func(*Options)) *env {
 		srv.Close()
 		cancel()
 		hs.loops.Wait()
+		hs.proxy.wg.Wait()
 		if hs.notifier != nil {
 			hs.notifier.close()
 		}

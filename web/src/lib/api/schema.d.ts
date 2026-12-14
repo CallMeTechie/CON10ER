@@ -4319,6 +4319,578 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/proxy/hosts': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Managed proxy of every Docker, Podman and Swarm host (needs `proxy:read` for the host)
+		 * @description State, ports, version, routes, requests per minute (from the access log of the last minute) and certificates per host. Hosts without a proxy appear with state off.
+		 */
+		get: operations['listProxyHosts'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/proxy': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Switch the proxy of a host on or off and set its ports (needs `proxy:manage`); applied in the background, audited */
+		put: operations['configureProxy'];
+		post?: never;
+		/** Remove the proxy container of a host (needs `proxy:manage`); routes stay, audited */
+		delete: operations['removeProxy'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/proxy/reload': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Write the configuration of all proxies (or one host) again and restart them if needed (needs `proxy:manage`) */
+		post: operations['reloadProxies'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/proxy/access-log': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		/** Newest requests of a proxy, newest first (needs `proxy:read`) */
+		get: operations['getProxyAccessLog'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/proxy/settings': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Defaults of all routes and the ACME settings (needs `proxy:read`) */
+		get: operations['getProxySettings'];
+		/** Change defaults and ACME settings (needs `proxy:manage` globally); all proxies are reloaded, audited */
+		put: operations['updateProxySettings'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/proxy/routes': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Routes (hostnames) of all hosts with target and certificate state (needs `proxy:read` for the host) */
+		get: operations['listProxyRoutes'];
+		put?: never;
+		/** Create a route (needs `proxy:manage` for the host); the proxy is reloaded, audited */
+		post: operations['createProxyRoute'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/proxy/routes/{routeId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				routeId: string;
+			};
+			cookie?: never;
+		};
+		/** One route (needs `proxy:read`) */
+		get: operations['getProxyRoute'];
+		/** Change a route (needs `proxy:manage` for the old and the new host); basicAuth omitted keeps the users, audited */
+		put: operations['updateProxyRoute'];
+		post?: never;
+		/** Delete a route (needs `proxy:manage`), audited */
+		delete: operations['deleteProxyRoute'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/proxy/certificates': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Certificates of the proxies with expiry and errors (needs `proxy:read` for the host) */
+		get: operations['listProxyCertificates'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/proxy/certificates/{name}/renew': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Main name of the certificate, e.g. shop.example.de or *.example.de */
+				name: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited */
+		post: operations['renewProxyCertificate'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/proxy/dns-providers': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`) */
+		get: operations['listAcmeDNSProviders'];
+		put?: never;
+		/** Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited */
+		post: operations['putAcmeDNSProvider'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/proxy/dns-providers/{providerId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Remove a DNS provider (needs `proxy:manage` globally), audited */
+		delete: operations['deleteAcmeDNSProvider'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dns/server': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** State of the built-in DNS server and the public addresses of this server (needs `dns:read`) */
+		get: operations['getDNSServer'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dns/lookups': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Ask public resolvers (and optionally the parent zone's name servers) for a record (needs `dns:read`)
+		 * @description Live check: queries 1.1.1.1, 8.8.8.8, 9.9.9.9 and OpenDNS, with `authoritative` also the
+		 *     name servers of the zone above the name. With `values`, every answer is compared with them.
+		 */
+		post: operations['lookupDNS'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dns/zones': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** DNS zones without tokens and keys (needs `dns:read`) */
+		get: operations['listDNSZones'];
+		put?: never;
+		/** Set up a zone, either with a wildcard at the DNS provider or with CON10ER as its DNS server (needs `dns:manage`) */
+		post: operations['createDNSZone'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dns/zones/{zoneId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		/** One zone with its last check results (needs `dns:read`) */
+		get: operations['getDNSZone'];
+		put?: never;
+		post?: never;
+		/** Remove a zone and its records; the DNS server stops answering for it (needs `dns:manage`) */
+		delete: operations['deleteDNSZone'];
+		options?: never;
+		head?: never;
+		/** Change the settings of a zone; omitted fields stay, an empty token keeps the stored one (needs `dns:manage`) */
+		patch: operations['updateDNSZone'];
+		trace?: never;
+	};
+	'/dns/zones/{zoneId}/token-check': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Check the stored API token of the provider and its access to the zone (needs `dns:manage`) */
+		post: operations['checkDNSZoneToken'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dns/zones/{zoneId}/wildcard-apply': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Set the wildcard A/AAAA records at the provider via its API ("Per API eintragen", needs `dns:manage`) */
+		post: operations['applyDNSWildcard'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dns/zones/{zoneId}/delegation-apply': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Enter NS and glue of an authoritative zone in the parent zone via the API of its provider (needs `dns:manage`)
+		 * @description Works when the parent zone (e.g. example.de for apps.example.de) is set up as a zone with a
+		 *     wildcard at a provider with API token (see `delegationVia` of the zone).
+		 */
+		post: operations['applyDNSDelegation'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dns/zones/{zoneId}/records': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		/** Records of an authoritative zone (generated, from projects, manual and DNS-01) with the serial (needs `dns:read`) */
+		get: operations['listDNSRecords'];
+		put?: never;
+		/** Add a manual record to an authoritative zone (needs `dns:manage`) */
+		post: operations['createDNSRecord'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dns/zones/{zoneId}/records/{recordId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+				recordId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Remove a manual or DNS-01 record (needs `dns:manage`) */
+		delete: operations['deleteDNSRecord'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dns/zones/{zoneId}/checks': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Run a live check of a zone (needs `dns:read`); the result is stored with the zone
+		 * @description Kinds: `prerequisites` (public address, listener, port 53 over UDP and TCP), `delegation`
+		 *     (NS and glue at public resolvers and the parent zone's name servers), `wildcard` (the
+		 *     wildcard records at resolvers and a random name), `final` (test queries from outside)
+		 *     and `transfer` (NOTIFY to the secondaries and their serial).
+		 */
+		post: operations['checkDNSZone'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dns/zones/{zoneId}/tsig-key': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited */
+		post: operations['revealDNSTsigKey'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/proxy/tunnels': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Tunnels of the hosts that can run the proxy (needs `proxy:read`), with connections and routed hostnames */
+		get: operations['listProxyTunnels'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/proxy/tunnel': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		/** Tunnel of a host with live state (needs `proxy:read`) */
+		get: operations['getProxyTunnel'];
+		/** Set up the Cloudflare Tunnel of a host (needs `proxy:manage`): with a tunnel token from the Cloudflare dashboard, or with an API token with which CON10ER creates the tunnel and the DNS records itself. Tokens are stored encrypted and never returned; applied in the background, audited */
+		put: operations['configureProxyTunnel'];
+		post?: never;
+		/** Remove the tunnel of a host and its tokens (needs `proxy:manage`), audited */
+		delete: operations['removeProxyTunnel'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/proxy/tunnel/enabled': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Switch a configured tunnel on or off (needs `proxy:manage`); off stops cloudflared and keeps the tokens, audited */
+		put: operations['setProxyTunnelEnabled'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/domains': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		/** Domain of a stack (M26) with the decision per service, DNS and certificate state and whether the services changed since (needs `stack:read` and `proxy:read`) */
+		get: operations['getStackDomains'];
+		put?: never;
+		/**
+		 * Give the stack a domain (needs `stack:write`, `stack:deploy` and `proxy:manage`)
+		 * @description Creates or updates the routes of the stack (source `stack`), removes host ports that are no longer
+		 *     needed in a new revision of compose.yaml and deploys it (scan policy applies; optionally a backup first).
+		 *     With `apply: plan` nothing changes now: the server proposes a plan (approval request) with a step for
+		 *     a person when DNS records are missing; assistant accounts can only use `plan`. Audited.
+		 */
+		post: operations['applyStackDomains'];
+		/** Take the domain away from a stack (needs `proxy:manage`); its routes are removed, host ports are not restored, audited */
+		delete: operations['removeStackDomains'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/domains/proposal': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Propose how the services of a stack are reachable under a domain, with DNS records and a preview of the changes; changes nothing (needs `stack:read` and `proxy:read`) */
+		post: operations['proposeStackDomains'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/proxy/addresses': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Set the public IPv4 and IPv6 address of a proxy host, which DNS records must point to (needs `proxy:manage`), audited */
+		put: operations['setProxyHostAddresses'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/domains/dns-records': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Set the missing A/AAAA records of a stack's domain at the DNS provider of its zone (needs `stack:read`, `proxy:read` and `dns:manage`), audited
+		 * @description Only for zones of the DNS module with a wildcard at the provider and an API token ("Jetzt setzen" in the
+		 *     domain wizard). Records of zones served by CON10ER itself are automatic. Returns the records with their
+		 *     new state.
+		 */
+		post: operations['setStackDomainDNSRecords'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4710,6 +5282,8 @@ export interface components {
 			/** Format: date-time */
 			updatedAt?: string;
 			lastOperation?: components['schemas']['StackOperation'];
+			/** @description Domain of the stack (M26), if it has one */
+			domain?: string;
 		};
 		StackDraft: {
 			compose: string;
@@ -7493,6 +8067,8 @@ export interface components {
 			label?: string;
 			/** @description What completes the step by itself when CON10ER sees it done */
 			autoCheck?: string;
+			/** @description Check `dns_records`: the DNS records the person sets, with their current state */
+			dnsRecords?: components['schemas']['DomainDnsRecord'][];
 			/** @description Whether the caller may mark the step done now */
 			canComplete?: boolean;
 			completedBy?: string;
@@ -7967,6 +8543,844 @@ export interface components {
 			/** @description After apply with wait: ok, timeout with the last state, or an error message */
 			rollout?: string;
 		};
+		ProxyHost: {
+			addresses?: components['schemas']['DomainHostAddresses'];
+			environmentId: string;
+			environmentName: string;
+			runtime: string;
+			/** @description A proxy was set up for this host (enabled or not) */
+			configured: boolean;
+			enabled: boolean;
+			/** @enum {string} */
+			state: 'off' | 'pending' | 'running' | 'stopped' | 'error' | 'unreachable';
+			/** @description Error or hint of the last apply */
+			message?: string;
+			httpPort: number;
+			httpsPort: number;
+			tcpPorts: number[];
+			/** @description CON10ER version that set up the running proxy */
+			version?: string;
+			/** @description Traefik version of the image */
+			proxyVersion?: string;
+			image?: string;
+			routesHttp: number;
+			routesTcp: number;
+			/** @description Requests in the last minute (missing when the proxy does not run) */
+			requestsPerMinute?: number;
+			certificates: components['schemas']['ProxyCertificateCounts'];
+			/** @description The proxy runs as a Swarm service on the manager CON10ER is connected to */
+			swarm: boolean;
+			/** @description A route of this host leads to the CON10ER web interface */
+			servesUi: boolean;
+			uiHostname?: string;
+			/** @description HTTPS in the server (M18) is on while this host serves the web interface through the proxy */
+			serverTlsActive?: boolean;
+			/** Format: date-time */
+			appliedAt?: string;
+		};
+		ProxyCertificateCounts: {
+			total: number;
+			valid: number;
+			expiring: number;
+			failed: number;
+			pending: number;
+			wildcards?: string[];
+		};
+		ProxyHostInput: {
+			enabled: boolean;
+			/** @default 80 */
+			httpPort: number;
+			/** @default 443 */
+			httpsPort: number;
+		};
+		ProxyReloadRequest: {
+			/** @description Only this host; all hosts when missing */
+			environmentId?: string;
+		};
+		ProxyReloadResult: {
+			/** @description Number of proxies being reloaded */
+			hosts: number;
+		};
+		ProxyAccessLog: {
+			entries: components['schemas']['ProxyAccessEntry'][];
+			requestsPerMinute?: number;
+		};
+		ProxyAccessEntry: {
+			/** Format: date-time */
+			time: string;
+			status: number;
+			host: string;
+			method: string;
+			path: string;
+			scheme?: string;
+			routeId?: string;
+			project?: string;
+			/** @description Service and port of the route (e.g. web:8443), "→ https" for redirects */
+			target?: string;
+			/** @description Reason for refusals, e.g. ip_denied or redirect */
+			note?: string;
+			durationMs: number;
+			clientIp?: string;
+		};
+		ProxyDefaults: {
+			redirectHttps: boolean;
+			hsts: boolean;
+			securityHeaders: boolean;
+			/** @description 0 means no limit */
+			maxUploadMb: number;
+			accessLogDays: number;
+		};
+		ProxyAcmeSettings: {
+			email: string;
+			/** @enum {string} */
+			defaultChallenge: 'http01' | 'dns01';
+			staging: boolean;
+		};
+		ProxySettings: {
+			defaults: components['schemas']['ProxyDefaults'];
+			acme: components['schemas']['ProxyAcmeSettings'];
+			/** @description ACME directory in use (set by the server configuration when it differs from Let's Encrypt) */
+			directoryUrl?: string;
+			/** @enum {string} */
+			account: 'none' | 'registered';
+			/** Format: date-time */
+			accountRegisteredAt?: string;
+			/** @description Certificates are renewed this many days before they expire */
+			renewDays: number;
+			certificates: number;
+			/** Format: date-time */
+			nextRenewal?: string;
+		};
+		ProxySettingsInput: {
+			defaults?: components['schemas']['ProxyDefaults'];
+			acme?: components['schemas']['ProxyAcmeSettings'];
+		};
+		ProxyRouteTarget: {
+			/** @enum {string} */
+			kind: 'service' | 'ui';
+			/** @description Compose project or Swarm stack */
+			project?: string;
+			service?: string;
+			port?: number;
+		};
+		ProxyBasicAuthUser: {
+			username: string;
+			/** Format: password */
+			password: string;
+		};
+		ProxyRouteInput: {
+			environmentId: string;
+			/** @enum {string} */
+			kind: 'http' | 'tcp';
+			hostname: string;
+			pathPrefix?: string;
+			/** @description Host port of a TCP route */
+			entryPort?: number;
+			target: components['schemas']['ProxyRouteTarget'];
+			/**
+			 * @default auto
+			 * @enum {string}
+			 */
+			tls: 'auto' | 'http01' | 'dns01' | 'none';
+			/** @description Certificate for another name, e.g. a wildcard *.shop.example.de (needs DNS-01) */
+			certDomain?: string;
+			/** @description Overrides the default */
+			redirectHttps?: boolean;
+			hsts?: boolean;
+			securityHeaders?: boolean;
+			maxUploadMb?: number;
+			/** @description IP addresses or networks (CIDR) that may connect; empty allows all */
+			ipAllow?: string[];
+			backendHttps?: boolean;
+			/** @description Users for Basic Auth; omitted keeps the users on update, an empty list removes Basic Auth */
+			basicAuth?: components['schemas']['ProxyBasicAuthUser'][];
+			/** @default true */
+			enabled: boolean;
+			note?: string;
+			/** @description manual (default) or stack (created from the domains of a stack) */
+			source?: string;
+		};
+		ProxyRoute: {
+			id: string;
+			environmentId: string;
+			environmentName: string;
+			/** @enum {string} */
+			kind: 'http' | 'tcp';
+			hostname: string;
+			pathPrefix: string;
+			entryPort?: number;
+			target: components['schemas']['ProxyRouteTarget'];
+			/** @enum {string} */
+			tls: 'auto' | 'http01' | 'dns01' | 'none';
+			certDomain?: string;
+			redirectHttps?: boolean;
+			hsts?: boolean;
+			securityHeaders?: boolean;
+			maxUploadMb?: number;
+			ipAllow: string[];
+			backendHttps?: boolean;
+			basicAuthUsers: string[];
+			enabled: boolean;
+			source: string;
+			note?: string;
+			/** @description Why the route cannot work as asked (e.g. no DNS provider for DNS-01) */
+			problem?: string;
+			/** @description The target was found on the host at the last apply */
+			reachable?: boolean;
+			certificate: components['schemas']['ProxyRouteCertificate'];
+			dns?: components['schemas']['DomainDnsStatus'];
+			/** @description Stack the route belongs to (source stack) */
+			stackId?: string;
+			createdBy?: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			updatedAt: string;
+		};
+		ProxyRouteCertificate: {
+			/**
+			 * @description edge – the host has a tunnel and TLS for visitors terminates at the tunnel provider (no certificate on the host)
+			 * @enum {string}
+			 */
+			status: 'none' | 'pending' | 'valid' | 'expiring' | 'failed' | 'edge';
+			/** @description Main name of the certificate (the hostname or a wildcard) */
+			name?: string;
+			/** @enum {string} */
+			challenge?: 'http01' | 'dns01';
+			/** Format: date-time */
+			notAfter?: string;
+			error?: string;
+		};
+		ProxyCertificate: {
+			environmentId: string;
+			environmentName: string;
+			name: string;
+			sans: string[];
+			/** @enum {string} */
+			challenge?: 'http01' | 'dns01';
+			issuer?: string;
+			/** Format: date-time */
+			notBefore?: string;
+			/** Format: date-time */
+			notAfter?: string;
+			/** @enum {string} */
+			status: 'pending' | 'valid' | 'expiring' | 'failed';
+			error?: string;
+			/** Format: date-time */
+			errorAt?: string;
+		};
+		AcmeDnsProvider: {
+			id: string;
+			zone: string;
+			provider: string;
+			/** @description Names of the stored variables (values are never returned) */
+			variables: string[];
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			updatedAt: string;
+		};
+		AcmeDnsProviderInput: {
+			/** @description Zone such as example.de; covers its subdomains */
+			zone: string;
+			/** @enum {string} */
+			provider: 'cloudflare' | 'hetzner' | 'inwx' | 'ionos' | 'desec' | 'rfc2136';
+			/** @description lego variables, e.g. CF_DNS_API_TOKEN or RFC2136_NAMESERVER, RFC2136_TSIG_KEY, RFC2136_TSIG_SECRET */
+			credentials: {
+				[key: string]: string;
+			};
+		};
+		DnsServerStatus: {
+			/** @description False when CON10ER_DNS=off */
+			enabled: boolean;
+			/** @description Listen address (CON10ER_DNS_LISTEN) */
+			listen: string;
+			running: boolean;
+			/** @description Sockets the server listens on */
+			addresses: string[];
+			/** @description Why the server could not listen (e.g. port in use or missing permission) */
+			error?: string;
+			/** @description Address the server is seen from on the internet (asked via whoami services) */
+			publicIpv4?: string;
+			publicIpv6?: string;
+			/** @description Global addresses of the network interfaces (inside a container those of the container) */
+			localAddresses: string[];
+			/** @description The public IPv4 address is not on a local interface (NAT or a container network) */
+			natSuspected: boolean;
+			/** @description Name of the local host */
+			host?: string;
+			/** @description Authoritative zones served */
+			zones: number;
+		};
+		DnsLookupRequest: {
+			/** @description Name to look up, e.g. ns1.apps.example.de */
+			name: string;
+			/** @enum {string} */
+			type: 'A' | 'AAAA' | 'NS' | 'CNAME' | 'TXT' | 'CAA' | 'SOA' | 'MX';
+			/** @description Expected values; every answer is compared with them */
+			values?: string[];
+			/** @description Also ask the name servers of the zone above the name */
+			authoritative?: boolean;
+		};
+		/**
+		 * @description provider = wildcard record at the own DNS provider; authoritative = CON10ER is the DNS server of a delegated zone
+		 * @enum {string}
+		 */
+		DnsZoneMode: 'provider' | 'authoritative';
+		/** @enum {string} */
+		DnsProvider: 'cloudflare' | 'hetzner' | 'inwx' | 'ionos' | 'strato' | 'desec' | 'other';
+		DnsZone: {
+			id: string;
+			/** @description Zone, e.g. example.de (provider) or apps.example.de (authoritative) */
+			name: string;
+			mode: components['schemas']['DnsZoneMode'];
+			/**
+			 * @description setup while the wizard runs
+			 * @enum {string}
+			 */
+			state: 'setup' | 'active';
+			provider?: components['schemas']['DnsProvider'];
+			hasToken: boolean;
+			tokenOk: boolean;
+			/** @description What the token may do, or why the check failed */
+			tokenInfo?: string;
+			/** Format: date-time */
+			tokenCheckedAt?: string;
+			/** @description Names relative to the zone that point to this server (usually "*") */
+			wildcardNames: string[];
+			/** @description Address the records point to; empty = the detected public address */
+			targetIpv4?: string;
+			targetIpv6?: string;
+			/** @description Certificates via DNS-01 over the provider API (wildcards) */
+			acmeDns01: boolean;
+			/** @description Update the wildcard records via the API when the public address changes */
+			dyndns: boolean;
+			dyndnsState?: components['schemas']['DnsDynState'];
+			ttl: number;
+			/** Format: int64 */
+			serial: number;
+			/** @description Authoritative: NS of the zone, first this server */
+			nameservers: string[];
+			/** @description Zone above, where the delegation is entered (e.g. example.de) */
+			parentZone?: string;
+			/** @description Authoritative: a zone with provider API token in which CON10ER can enter the delegation itself */
+			delegationVia?: string;
+			secondaryName?: string;
+			/** @description Addresses that may transfer the zone (AXFR) and get NOTIFY */
+			secondaryIps: string[];
+			/** @description Transfers need the TSIG key in addition to an allowed address */
+			transferTsig: boolean;
+			notify: boolean;
+			/** @description Name of the TSIG key for transfers */
+			tsigKeyName: string;
+			/** @description Name of the TSIG key for RFC 2136 updates of _acme-challenge TXT records */
+			updateKeyName: string;
+			lastTransfer?: components['schemas']['DnsTransferInfo'];
+			/** @description Last result per check kind */
+			lastChecks: {
+				[key: string]: components['schemas']['DnsZoneCheck'];
+			};
+			createdBy: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			updatedAt: string;
+		};
+		DnsDynState: {
+			ipv4?: string;
+			ipv6?: string;
+			/** Format: date-time */
+			checkedAt?: string;
+			/** Format: date-time */
+			changedAt?: string;
+			error?: string;
+		};
+		DnsTransferInfo: {
+			client: string;
+			/** Format: int64 */
+			serial: number;
+			/** Format: date-time */
+			at: string;
+			allowed: boolean;
+			reason?: string;
+		};
+		DnsZoneInput: {
+			name: string;
+			mode: components['schemas']['DnsZoneMode'];
+			provider?: components['schemas']['DnsProvider'];
+			/** @description API token of the provider (INWX user:password); stored encrypted, never returned */
+			token?: string;
+			wildcardNames?: string[];
+			targetIpv4?: string;
+			targetIpv6?: string;
+			acmeDns01?: boolean;
+			dyndns?: boolean;
+			secondaryName?: string;
+			secondaryIps?: string[];
+			transferTsig?: boolean;
+			notify?: boolean;
+		};
+		DnsZonePatch: {
+			mode?: components['schemas']['DnsZoneMode'];
+			/** @enum {string} */
+			state?: 'setup' | 'active';
+			provider?: components['schemas']['DnsProvider'];
+			/** @description New API token; empty keeps the stored one */
+			token?: string;
+			/** @description Remove the stored token */
+			clearToken?: boolean;
+			wildcardNames?: string[];
+			targetIpv4?: string;
+			targetIpv6?: string;
+			acmeDns01?: boolean;
+			dyndns?: boolean;
+			secondaryName?: string;
+			secondaryIps?: string[];
+			transferTsig?: boolean;
+			notify?: boolean;
+		};
+		DnsTokenCheck: {
+			ok: boolean;
+			message: string;
+			/** Format: date-time */
+			checkedAt: string;
+		};
+		DnsApplyResult: {
+			records: components['schemas']['DnsRecord'][];
+		};
+		DnsRecord: {
+			/** @description Set for manual and DNS-01 records */
+			id?: string;
+			/** @description Relative to the zone, @ for the zone itself */
+			name: string;
+			type: string;
+			value: string;
+			ttl: number;
+			/** @enum {string} */
+			source: 'system' | 'project' | 'manual' | 'acme';
+			/** @description source project: the stack */
+			project?: string;
+			note?: string;
+			/** Format: date-time */
+			expiresAt?: string;
+		};
+		DnsRecordProblem: {
+			name: string;
+			type: string;
+			value: string;
+			message: string;
+		};
+		DnsRecordList: {
+			/** Format: int64 */
+			serial: number;
+			records: components['schemas']['DnsRecord'][];
+			/** @description Records left out because they are invalid */
+			problems: components['schemas']['DnsRecordProblem'][];
+		};
+		DnsRecordInput: {
+			/** @description Relative to the zone, e.g. www, * or @ */
+			name: string;
+			/** @enum {string} */
+			type: 'A' | 'AAAA' | 'CNAME' | 'TXT' | 'CAA' | 'NS';
+			value: string;
+			/** @description 0 = the zone's TTL */
+			ttl?: number;
+			note?: string;
+		};
+		DnsCheckRequest: {
+			/** @enum {string} */
+			kind: 'prerequisites' | 'delegation' | 'wildcard' | 'final' | 'transfer';
+		};
+		DnsCheckServer: {
+			label: string;
+			addr: string;
+			recursive: boolean;
+			host?: string;
+		};
+		DnsCheckCell: {
+			server: string;
+			/** @enum {string} */
+			state: 'ok' | 'missing' | 'different' | 'error';
+			values?: string[];
+			ttl?: number;
+			ms: number;
+			error?: string;
+		};
+		DnsCheckRow: {
+			name: string;
+			type: string;
+			/** @description Expected values */
+			values: string[];
+			cells: components['schemas']['DnsCheckCell'][];
+			visible: number;
+			total: number;
+			/**
+			 * Format: date-time
+			 * @description When every stale cached answer has expired
+			 */
+			staleUntil?: string;
+		};
+		DnsCheckItem: {
+			/** @description prerequisites: public_ip, listener, udp, tcp; final: query rows; transfer: notify, serial, transfer */
+			id: string;
+			/** @enum {string} */
+			state: 'ok' | 'warning' | 'error' | 'pending';
+			/**
+			 * @description resolver = proven through public resolvers; self = asked by this server via its own public address (no proof from outside)
+			 * @enum {string}
+			 */
+			method?: 'resolver' | 'self' | 'local';
+			name?: string;
+			type?: string;
+			values?: string[];
+			server?: string;
+			ms?: number;
+			detail?: string;
+		};
+		DnsZoneCheck: {
+			/** @enum {string} */
+			kind: 'prerequisites' | 'delegation' | 'wildcard' | 'final' | 'transfer' | 'lookup';
+			/** Format: date-time */
+			checkedAt: string;
+			/** @description Everything visible or reachable */
+			ok: boolean;
+			parentZone?: string;
+			servers: components['schemas']['DnsCheckServer'][];
+			rows: components['schemas']['DnsCheckRow'][];
+			items: components['schemas']['DnsCheckItem'][];
+			message?: string;
+		};
+		DnsTsigKeyRequest: {
+			/** @enum {string} */
+			purpose: 'transfer' | 'update';
+		};
+		DnsTsigKey: {
+			name: string;
+			algorithm: string;
+			/** @description Base64 secret */
+			secret: string;
+			/** @enum {string} */
+			purpose: 'transfer' | 'update';
+		};
+		ProxyTunnel: {
+			environmentId: string;
+			environmentName: string;
+			configured: boolean;
+			enabled: boolean;
+			/**
+			 * @description token – tunnel token from the Cloudflare dashboard; api – created by CON10ER with an API token
+			 * @enum {string}
+			 */
+			mode?: 'token' | 'api';
+			/**
+			 * @description connecting – cloudflared runs but has no connection to Cloudflare yet
+			 * @enum {string}
+			 */
+			state: 'off' | 'pending' | 'connecting' | 'connected' | 'error' | 'stopped' | 'unreachable';
+			message?: string;
+			tunnelId?: string;
+			tunnelName?: string;
+			accountId?: string;
+			/** @description Service URL the public hostnames must point to (the proxy's tunnel entry point) */
+			origin: string;
+			/** @description <tunnel ID>.cfargotunnel.com, the CNAME target of the hostnames */
+			cnameTarget?: string;
+			connections: components['schemas']['ProxyTunnelConnection'][];
+			/** @description Cloudflare data centres of the connections (e.g. fra06) */
+			locations?: string[];
+			hostnames: components['schemas']['ProxyTunnelHostname'][];
+			/** @description Whether cloudflared received a configuration from Cloudflare (public hostnames) */
+			configKnown: boolean;
+			/** @description DNS records CON10ER created (API mode) */
+			dnsRecords?: number;
+			/** @description State of the proxy the tunnel forwards to */
+			proxyState?: string;
+			image?: string;
+			restarts?: number;
+			lastError?: string;
+			/** Format: date-time */
+			appliedAt?: string;
+			createdBy?: string;
+		};
+		ProxyTunnelConnection: {
+			index: number;
+			location: string;
+			ip?: string;
+			protocol?: string;
+			/** Format: date-time */
+			since?: string;
+		};
+		ProxyTunnelHostname: {
+			hostname: string;
+			/**
+			 * @description routed – reaches the proxy through the tunnel; missing – no public hostname in the tunnel; elsewhere – the public hostname points to another service; tcp – TCP routes do not pass the tunnel; extra – public hostname without route; unknown – no configuration received yet
+			 * @enum {string}
+			 */
+			status: 'routed' | 'missing' | 'elsewhere' | 'tcp' | 'extra' | 'unknown';
+			routeId?: string;
+			project?: string;
+			/** @description Service of the public hostname in the tunnel */
+			service?: string;
+			problem?: string;
+		};
+		ProxyTunnelInput: {
+			/** @enum {string} */
+			mode: 'token' | 'api';
+			/** @description Tunnel token, or the command from the dashboard that contains it (token mode; empty keeps the stored one) */
+			token?: string;
+			/** @description Cloudflare API token with Cloudflare Tunnel Edit and DNS Edit (api mode; empty keeps the stored one) */
+			apiToken?: string;
+			/** @description Cloudflare account ID (api mode; needed when the token sees several accounts) */
+			accountId?: string;
+			/** @description Name of the tunnel at Cloudflare (api mode; default con10er-<host>) */
+			tunnelName?: string;
+			/** @default true */
+			enabled: boolean;
+		};
+		ProxyTunnelEnabledInput: {
+			enabled: boolean;
+		};
+		DomainHostAddresses: {
+			/** @description Public IPv4 address of the host ("" for none) */
+			ipv4?: string;
+			/** @description Public IPv6 address of the host ("" for none) */
+			ipv6?: string;
+			/** @description Not set yet; derived from the public URL or the Docker address of the host */
+			readonly guessed?: boolean;
+		};
+		DomainReason: {
+			/** @description Machine-readable reason (for translations), e.g. database, admin_tool, main_public_port */
+			code: string;
+			params?: {
+				[key: string]: string;
+			};
+			/** @description The reason in German */
+			text: string;
+		};
+		DomainDnsStatus: {
+			hostname: string;
+			/**
+			 * @description `ok` points to the proxy host, `partial` only for IPv4 or IPv6, `mismatch` points elsewhere, `missing` no record, `unknown` no target address or the lookup failed
+			 * @enum {string}
+			 */
+			status: 'ok' | 'partial' | 'mismatch' | 'missing' | 'unknown';
+			ipv4: string[];
+			ipv6: string[];
+			/** @description Answered by a wildcard record */
+			wildcard?: boolean;
+			/** @description Zone with a DNS provider in CON10ER (for DNS-01), if any */
+			zone?: string;
+			/** @description Address the name should point to (public IPv4, else IPv6 of the proxy host) */
+			expected?: string;
+			provider?: string;
+			error?: string;
+			/** Format: date-time */
+			checkedAt?: string;
+			/**
+			 * @description The hostname lies in a zone of the DNS module (wildcard at the provider, or CON10ER as DNS server)
+			 * @enum {string}
+			 */
+			zoneMode?: 'provider' | 'authoritative';
+			/** @description Served through the tunnel of its host; the name must be a CNAME to the tunnel at Cloudflare */
+			tunnel?: boolean;
+			/** @description Why the name cannot work as set up, e.g. a tunnel hostname in a zone that is not at Cloudflare */
+			warning?: string;
+		};
+		DomainDnsRecord: {
+			/** @description Full name, e.g. shop.example.de or *.shop.example.de */
+			name: string;
+			/** @enum {string} */
+			type: 'A' | 'AAAA';
+			value: string;
+			/** @enum {string} */
+			status: 'ok' | 'mismatch' | 'missing' | 'unknown';
+			found: string[];
+		};
+		StackDomainChoice: {
+			service: string;
+			/** @enum {string} */
+			mode: 'main' | 'subdomain' | 'path' | 'internal' | 'tcp';
+			/** @description Port in the container the proxy forwards to */
+			port?: number;
+			/** @description Subdomain label (api for api.shop.example.de) of subdomain and TCP routes */
+			label?: string;
+			/** @description Path prefix of path routes, e.g. /api */
+			path?: string;
+			/** @description Port the proxy listens on for TCP routes */
+			entryPort?: number;
+			/** @description TCP routes; the proxy terminates TLS with a certificate */
+			tls?: boolean;
+			/** @description Protect with Basic Auth (user admin, password generated and shown once) */
+			basicAuth?: boolean;
+			ipAllow?: string[];
+		};
+		StackDomainService: {
+			service: string;
+			image: string;
+			/** @description web, api, admin, database, cache, queue, search, mqtt, mail, game, worker or other */
+			kind: string;
+			/** @enum {string} */
+			mode: 'main' | 'subdomain' | 'path' | 'internal' | 'tcp';
+			/**
+			 * @description What CON10ER proposes; differs from mode when someone changed it
+			 * @enum {string}
+			 */
+			proposedMode: 'main' | 'subdomain' | 'path' | 'internal' | 'tcp';
+			/** @enum {string} */
+			alternative?: 'main' | 'subdomain' | 'path' | 'internal' | 'tcp';
+			port?: number;
+			label?: string;
+			path?: string;
+			entryPort?: number;
+			tls: boolean;
+			backendHttps: boolean;
+			basicAuth: boolean;
+			basicAuthUsers?: string[];
+			ipAllow: string[];
+			hostname?: string;
+			/** @description How the service is reached (https://…, host:port) or empty when internal */
+			address?: string;
+			reason: components['schemas']['DomainReason'];
+			/** @description Host ports published in compose.yaml */
+			hostPorts: string[];
+			/** @description Container ports that may serve HTTP */
+			httpPorts: number[];
+			udp?: boolean;
+			/** @description The service was added after the domain was applied */
+			new?: boolean;
+			routeId?: string;
+			dns?: components['schemas']['DomainDnsStatus'];
+			certificate?: components['schemas']['ProxyRouteCertificate'];
+		};
+		StackDomainPreview: {
+			removedPorts: components['schemas']['StackDomainPort'][];
+			keptPorts: components['schemas']['StackDomainPort'][];
+			routes: components['schemas']['StackDomainRouteChange'][];
+			removedRoutes: string[];
+			/** @description Certificates the proxy will obtain */
+			certificates: string[];
+			composeChanged: boolean;
+			/** @description Number of the new revision of compose.yaml */
+			revision?: number;
+			/** @description compose.yaml after the change */
+			compose?: string;
+			/** @description Network the proxy joins to reach the services */
+			network?: string;
+			/** @description Services that are created again by the deploy */
+			recreated: string[];
+			/** @description Ports that were reachable from outside and are no longer (no route instead) */
+			lostPorts: string[];
+			/** @description The draft has other changes that are not deployed yet; they are deployed too */
+			draftDiffers?: boolean;
+		};
+		StackDomainProposal: {
+			stackId: string;
+			stackName: string;
+			environmentId: string;
+			environmentName: string;
+			domain: string;
+			/** @description The stack has a domain */
+			configured: boolean;
+			/** Format: date-time */
+			appliedAt?: string;
+			appliedBy?: string;
+			/** @description Services were added or removed since the domain was applied (propose again) */
+			stale: boolean;
+			newServices: string[];
+			removedServices: string[];
+			/** @description The host can run the proxy (Docker or Podman; Swarm stacks are not Compose stacks) */
+			supported: boolean;
+			unsupportedReason?: string;
+			/** @description State of the proxy on the host (off, pending, running, …) */
+			proxyState?: string;
+			proxyHttpPort?: number;
+			proxyHttpsPort?: number;
+			addresses: components['schemas']['DomainHostAddresses'];
+			/** @description Zone of the domain with a DNS provider in CON10ER (DNS-01, wildcards) */
+			zone?: string;
+			zoneProvider?: string;
+			/** @description Zone of the DNS module the domain lies in */
+			dnsZoneId?: string;
+			/** @enum {string} */
+			dnsZoneMode?: 'provider' | 'authoritative';
+			/** @description CON10ER serves the zone itself; the records appear with the routes */
+			dnsRecordsAutomatic?: boolean;
+			/** @description The zone has a provider API token; missing records can be set by CON10ER (setStackDomainDNSRecords) */
+			dnsCanSet?: boolean;
+			certificate: {
+				/** @enum {string} */
+				mode: 'wildcard' | 'single' | 'none';
+				name?: string;
+				/** @enum {string} */
+				challenge?: 'http01' | 'dns01';
+			};
+			services: components['schemas']['StackDomainService'][];
+			dnsRecords: components['schemas']['DomainDnsRecord'][];
+			/** @description Resolvers asked ("" for the system resolver) */
+			dnsVia?: string;
+			/** Format: date-time */
+			checkedAt?: string;
+			preview: components['schemas']['StackDomainPreview'];
+			backup: {
+				available: boolean;
+				repositoryId?: string;
+				repositoryName?: string;
+				volumes: string[];
+			};
+			/** @description Why no proposal could be made (e.g. compose.yaml not readable) */
+			error?: string;
+		};
+		StackDomainInput: {
+			/** @description Domain of the project, e.g. shop.example.de */
+			domain: string;
+			/** @description Decision per service; omitted services get the proposal */
+			services?: components['schemas']['StackDomainChoice'][];
+			/** @description Services whose host ports stay published */
+			keepHostPorts?: string[];
+			addresses?: components['schemas']['DomainHostAddresses'];
+			/** @description Back up the stack (volumes and files) before the change */
+			backup?: boolean;
+			/** @description Deploy the new revision right away (default true) */
+			deploy?: boolean;
+			/**
+			 * @description `now` applies directly, `plan` proposes an approval request (default now)
+			 * @enum {string}
+			 */
+			apply?: 'now' | 'plan';
+			/** @description Check DNS again (proposal only) */
+			refresh?: boolean;
+		};
+		StackDomainApplyResult: {
+			domain: string;
+			routes: components['schemas']['ProxyRoute'][];
+			composeChanged: boolean;
+			operation?: components['schemas']['StackOperation'];
+			approval?: components['schemas']['ApprovalRequest'];
+			/** @description Generated Basic Auth logins, shown only now */
+			credentials: components['schemas']['StackDomainCredential'][];
+		};
+		StackDomainPort: {
+			service: string;
+			/** @description Entry of "ports" as written, e.g. 443:8443 */
+			port: string;
+		};
+		StackDomainRouteChange: {
+			/** @enum {string} */
+			kind: 'http' | 'tcp';
+			hostname: string;
+			path?: string;
+			entryPort?: number;
+			service: string;
+			port: number;
+			/** @description The route exists already and is updated */
+			existing: boolean;
+		};
+		StackDomainCredential: {
+			service: string;
+			hostname: string;
+			username: string;
+			password: string;
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -7980,6 +9394,7 @@ export interface components {
 		};
 	};
 	parameters: {
+		DnsZoneId: string;
 		KubernetesNamespace: string;
 		KubernetesName: string;
 		KubernetesWorkloadKind: 'Deployment' | 'StatefulSet' | 'DaemonSet';
@@ -15150,6 +16565,1001 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['KubernetesManifestResult'];
+				};
+			};
+		};
+	};
+	listProxyHosts: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Proxies */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyHost'][];
+				};
+			};
+		};
+	};
+	configureProxy: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ProxyHostInput'];
+			};
+		};
+		responses: {
+			/** @description Saved; state is pending until the proxy runs */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyHost'];
+				};
+			};
+		};
+	};
+	removeProxy: {
+		parameters: {
+			query?: {
+				/** @description Also delete the volume with the certificates */
+				removeData?: boolean;
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	reloadProxies: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['ProxyReloadRequest'];
+			};
+		};
+		responses: {
+			/** @description Started */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyReloadResult'];
+				};
+			};
+		};
+	};
+	getProxyAccessLog: {
+		parameters: {
+			query?: {
+				limit?: number;
+				/** @description Only requests of routes to this project */
+				project?: string;
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Access log */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyAccessLog'];
+				};
+			};
+		};
+	};
+	getProxySettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxySettings'];
+				};
+			};
+		};
+	};
+	updateProxySettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ProxySettingsInput'];
+			};
+		};
+		responses: {
+			/** @description Saved */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxySettings'];
+				};
+			};
+		};
+	};
+	listProxyRoutes: {
+		parameters: {
+			query?: {
+				environmentId?: string;
+				project?: string;
+				/** @description Add the DNS state of every hostname (answers are kept for a minute) */
+				dns?: boolean;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Routes */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyRoute'][];
+				};
+			};
+		};
+	};
+	createProxyRoute: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ProxyRouteInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyRoute'];
+				};
+			};
+		};
+	};
+	getProxyRoute: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				routeId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Route */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyRoute'];
+				};
+			};
+		};
+	};
+	updateProxyRoute: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				routeId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ProxyRouteInput'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyRoute'];
+				};
+			};
+		};
+	};
+	deleteProxyRoute: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				routeId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listProxyCertificates: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Certificates */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyCertificate'][];
+				};
+			};
+		};
+	};
+	renewProxyCertificate: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Main name of the certificate, e.g. shop.example.de or *.example.de */
+				name: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Started */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listAcmeDNSProviders: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Providers */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AcmeDnsProvider'][];
+				};
+			};
+		};
+	};
+	putAcmeDNSProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AcmeDnsProviderInput'];
+			};
+		};
+		responses: {
+			/** @description Saved */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AcmeDnsProvider'];
+				};
+			};
+		};
+	};
+	deleteAcmeDNSProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	getDNSServer: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Status */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsServerStatus'];
+				};
+			};
+		};
+	};
+	lookupDNS: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DnsLookupRequest'];
+			};
+		};
+		responses: {
+			/** @description What every server answered */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsZoneCheck'];
+				};
+			};
+		};
+	};
+	listDNSZones: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Zones by name */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsZone'][];
+				};
+			};
+		};
+	};
+	createDNSZone: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DnsZoneInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsZone'];
+				};
+			};
+		};
+	};
+	getDNSZone: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Zone */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsZone'];
+				};
+			};
+		};
+	};
+	deleteDNSZone: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	updateDNSZone: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DnsZonePatch'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsZone'];
+				};
+			};
+		};
+	};
+	checkDNSZoneToken: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Outcome, also stored with the zone */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsTokenCheck'];
+				};
+			};
+		};
+	};
+	applyDNSWildcard: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Records set */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsApplyResult'];
+				};
+			};
+		};
+	};
+	applyDNSDelegation: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Records set in the parent zone */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsApplyResult'];
+				};
+			};
+		};
+	};
+	listDNSRecords: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Records */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsRecordList'];
+				};
+			};
+		};
+	};
+	createDNSRecord: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DnsRecordInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsRecord'];
+				};
+			};
+		};
+	};
+	deleteDNSRecord: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+				recordId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	checkDNSZone: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DnsCheckRequest'];
+			};
+		};
+		responses: {
+			/** @description Result */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsZoneCheck'];
+				};
+			};
+		};
+	};
+	revealDNSTsigKey: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DnsTsigKeyRequest'];
+			};
+		};
+		responses: {
+			/** @description Key with secret */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsTsigKey'];
+				};
+			};
+		};
+	};
+	listProxyTunnels: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description One entry per host the caller may see */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyTunnel'][];
+				};
+			};
+		};
+	};
+	getProxyTunnel: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Tunnel (configured false without one) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyTunnel'];
+				};
+			};
+		};
+	};
+	configureProxyTunnel: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ProxyTunnelInput'];
+			};
+		};
+		responses: {
+			/** @description Saved; state is pending until cloudflared runs */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyTunnel'];
+				};
+			};
+		};
+	};
+	removeProxyTunnel: {
+		parameters: {
+			query?: {
+				/** @description API mode only – also delete the DNS records CON10ER created and the tunnel at Cloudflare */
+				cleanup?: boolean;
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	setProxyTunnelEnabled: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ProxyTunnelEnabledInput'];
+			};
+		};
+		responses: {
+			/** @description Saved */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyTunnel'];
+				};
+			};
+		};
+	};
+	getStackDomains: {
+		parameters: {
+			query?: {
+				/** @description Check DNS again instead of using answers from the last minute */
+				refresh?: boolean;
+			};
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Domain of the stack */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackDomainProposal'];
+				};
+			};
+		};
+	};
+	applyStackDomains: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StackDomainInput'];
+			};
+		};
+		responses: {
+			/** @description Applied (deploy running) or plan proposed */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackDomainApplyResult'];
+				};
+			};
+		};
+	};
+	removeStackDomains: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	proposeStackDomains: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StackDomainInput'];
+			};
+		};
+		responses: {
+			/** @description Proposal */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackDomainProposal'];
+				};
+			};
+		};
+	};
+	setProxyHostAddresses: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DomainHostAddresses'];
+			};
+		};
+		responses: {
+			/** @description Saved */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DomainHostAddresses'];
+				};
+			};
+		};
+	};
+	setStackDomainDNSRecords: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StackDomainInput'];
+			};
+		};
+		responses: {
+			/** @description Records after the change */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DomainDnsRecord'][];
 				};
 			};
 		};

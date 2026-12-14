@@ -27,6 +27,44 @@
   ]
  },
  {
+  "id": "applyDNSDelegation",
+  "method": "POST",
+  "path": "/dns/zones/{zoneId}/delegation-apply",
+  "summary": "Enter NS and glue of an authoritative zone in the parent zone via the API of its provider (needs `dns:manage`)",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "applyDNSWildcard",
+  "method": "POST",
+  "path": "/dns/zones/{zoneId}/wildcard-apply",
+  "summary": "Set the wildcard A/AAAA records at the provider via its API (\"Per API eintragen\", needs `dns:manage`)",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "applyKubernetesManifest",
   "method": "POST",
   "path": "/environments/{envId}/kubernetes/manifest-applies",
@@ -89,6 +127,143 @@
    "required": [
     "version",
     "backup"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "applyStackDomains",
+  "method": "POST",
+  "path": "/stacks/{stackId}/domains",
+  "summary": "Give the stack a domain (needs `stack:write`, `stack:deploy` and `proxy:manage`)",
+  "tags": [
+   "domains"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "addresses": {
+     "properties": {
+      "guessed": {
+       "description": "Not set yet; derived from the public URL or the Docker address of the host",
+       "readOnly": true,
+       "type": "boolean"
+      },
+      "ipv4": {
+       "description": "Public IPv4 address of the host (\"\" for none)",
+       "type": "string"
+      },
+      "ipv6": {
+       "description": "Public IPv6 address of the host (\"\" for none)",
+       "type": "string"
+      }
+     },
+     "type": "object"
+    },
+    "apply": {
+     "description": "`now` applies directly, `plan` proposes an approval request (default now)",
+     "enum": [
+      "now",
+      "plan"
+     ],
+     "type": "string"
+    },
+    "backup": {
+     "description": "Back up the stack (volumes and files) before the change",
+     "type": "boolean"
+    },
+    "deploy": {
+     "description": "Deploy the new revision right away (default true)",
+     "type": "boolean"
+    },
+    "domain": {
+     "description": "Domain of the project, e.g. shop.example.de",
+     "type": "string"
+    },
+    "keepHostPorts": {
+     "description": "Services whose host ports stay published",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "refresh": {
+     "description": "Check DNS again (proposal only)",
+     "type": "boolean"
+    },
+    "services": {
+     "description": "Decision per service; omitted services get the proposal",
+     "items": {
+      "properties": {
+       "basicAuth": {
+        "description": "Protect with Basic Auth (user admin, password generated and shown once)",
+        "type": "boolean"
+       },
+       "entryPort": {
+        "description": "Port the proxy listens on for TCP routes",
+        "maximum": 65535,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "ipAllow": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "label": {
+        "description": "Subdomain label (api for api.shop.example.de) of subdomain and TCP routes",
+        "type": "string"
+       },
+       "mode": {
+        "enum": [
+         "main",
+         "subdomain",
+         "path",
+         "internal",
+         "tcp"
+        ],
+        "type": "string"
+       },
+       "path": {
+        "description": "Path prefix of path routes, e.g. /api",
+        "type": "string"
+       },
+       "port": {
+        "description": "Port in the container the proxy forwards to",
+        "maximum": 65535,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "service": {
+        "type": "string"
+       },
+       "tls": {
+        "description": "TCP routes; the proxy terminates TLS with a certificate",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "service",
+       "mode"
+      ],
+      "type": "object"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "domain"
    ],
    "type": "object"
   },
@@ -370,6 +545,63 @@
   }
  },
  {
+  "id": "checkDNSZone",
+  "method": "POST",
+  "path": "/dns/zones/{zoneId}/checks",
+  "summary": "Run a live check of a zone (needs `dns:read`); the result is stored with the zone",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "kind": {
+     "enum": [
+      "prerequisites",
+      "delegation",
+      "wildcard",
+      "final",
+      "transfer"
+     ],
+     "type": "string"
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "checkDNSZoneToken",
+  "method": "POST",
+  "path": "/dns/zones/{zoneId}/token-check",
+  "summary": "Check the stored API token of the provider and its access to the zone (needs `dns:manage`)",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "checkImageUpdates",
   "method": "POST",
   "path": "/environments/{envId}/image-updates/check",
@@ -539,6 +771,104 @@
    },
    "required": [
     "method"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "configureProxy",
+  "method": "PUT",
+  "path": "/environments/{envId}/proxy",
+  "summary": "Switch the proxy of a host on or off and set its ports (needs `proxy:manage`); applied in the background, audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "enabled": {
+     "type": "boolean"
+    },
+    "httpPort": {
+     "default": 80,
+     "maximum": 65535,
+     "minimum": 1,
+     "type": "integer"
+    },
+    "httpsPort": {
+     "default": 443,
+     "maximum": 65535,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "enabled"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "configureProxyTunnel",
+  "method": "PUT",
+  "path": "/environments/{envId}/proxy/tunnel",
+  "summary": "Set up the Cloudflare Tunnel of a host (needs `proxy:manage`): with a tunnel token from the Cloudflare dashboard, or with an API token with which CON10ER creates the tunnel and the DNS records itself. Tokens are stored encrypted and never returned; applied in the background, audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "accountId": {
+     "description": "Cloudflare account ID (api mode; needed when the token sees several accounts)",
+     "type": "string"
+    },
+    "apiToken": {
+     "description": "Cloudflare API token with Cloudflare Tunnel Edit and DNS Edit (api mode; empty keeps the stored one)",
+     "type": "string"
+    },
+    "enabled": {
+     "default": true,
+     "type": "boolean"
+    },
+    "mode": {
+     "enum": [
+      "token",
+      "api"
+     ],
+     "type": "string"
+    },
+    "token": {
+     "description": "Tunnel token, or the command from the dashboard that contains it (token mode; empty keeps the stored one)",
+     "type": "string"
+    },
+    "tunnelName": {
+     "description": "Name of the tunnel at Cloudflare (api mode; default con10er-\u003chost\u003e)",
+     "type": "string"
+    }
+   },
+   "required": [
+    "mode"
    ],
    "type": "object"
   },
@@ -1045,6 +1375,152 @@
    },
    "type": "object"
   }
+ },
+ {
+  "id": "createDNSRecord",
+  "method": "POST",
+  "path": "/dns/zones/{zoneId}/records",
+  "summary": "Add a manual record to an authoritative zone (needs `dns:manage`)",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "name": {
+     "description": "Relative to the zone, e.g. www, * or @",
+     "maxLength": 200,
+     "minLength": 1,
+     "type": "string"
+    },
+    "note": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "ttl": {
+     "description": "0 = the zone's TTL",
+     "maximum": 86400,
+     "minimum": 0,
+     "type": "integer"
+    },
+    "type": {
+     "enum": [
+      "A",
+      "AAAA",
+      "CNAME",
+      "TXT",
+      "CAA",
+      "NS"
+     ],
+     "type": "string"
+    },
+    "value": {
+     "maxLength": 2000,
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "type",
+    "value"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "createDNSZone",
+  "method": "POST",
+  "path": "/dns/zones",
+  "summary": "Set up a zone, either with a wildcard at the DNS provider or with CON10ER as its DNS server (needs `dns:manage`)",
+  "tags": [
+   "dns"
+  ],
+  "body": {
+   "properties": {
+    "acmeDns01": {
+     "type": "boolean"
+    },
+    "dyndns": {
+     "type": "boolean"
+    },
+    "mode": {
+     "description": "provider = wildcard record at the own DNS provider; authoritative = CON10ER is the DNS server of a delegated zone",
+     "enum": [
+      "provider",
+      "authoritative"
+     ],
+     "type": "string"
+    },
+    "name": {
+     "maxLength": 200,
+     "minLength": 3,
+     "type": "string"
+    },
+    "notify": {
+     "type": "boolean"
+    },
+    "provider": {
+     "enum": [
+      "cloudflare",
+      "hetzner",
+      "inwx",
+      "ionos",
+      "strato",
+      "desec",
+      "other"
+     ],
+     "type": "string"
+    },
+    "secondaryIps": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 10,
+     "type": "array"
+    },
+    "secondaryName": {
+     "type": "string"
+    },
+    "targetIpv4": {
+     "type": "string"
+    },
+    "targetIpv6": {
+     "type": "string"
+    },
+    "token": {
+     "description": "API token of the provider (INWX user:password); stored encrypted, never returned",
+     "maxLength": 4096,
+     "type": "string"
+    },
+    "transferTsig": {
+     "type": "boolean"
+    },
+    "wildcardNames": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 20,
+     "type": "array"
+    }
+   },
+   "required": [
+    "name",
+    "mode"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "createEnrollment",
@@ -1722,6 +2198,144 @@
    },
    "required": [
     "name"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "createProxyRoute",
+  "method": "POST",
+  "path": "/proxy/routes",
+  "summary": "Create a route (needs `proxy:manage` for the host); the proxy is reloaded, audited",
+  "tags": [
+   "proxy"
+  ],
+  "body": {
+   "properties": {
+    "backendHttps": {
+     "type": "boolean"
+    },
+    "basicAuth": {
+     "description": "Users for Basic Auth; omitted keeps the users on update, an empty list removes Basic Auth",
+     "items": {
+      "properties": {
+       "password": {
+        "format": "password",
+        "type": "string",
+        "writeOnly": true
+       },
+       "username": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "username",
+       "password"
+      ],
+      "type": "object"
+     },
+     "type": "array"
+    },
+    "certDomain": {
+     "description": "Certificate for another name, e.g. a wildcard *.shop.example.de (needs DNS-01)",
+     "type": "string"
+    },
+    "enabled": {
+     "default": true,
+     "type": "boolean"
+    },
+    "entryPort": {
+     "description": "Host port of a TCP route",
+     "type": "integer"
+    },
+    "environmentId": {
+     "type": "string"
+    },
+    "hostname": {
+     "type": "string"
+    },
+    "hsts": {
+     "type": "boolean"
+    },
+    "ipAllow": {
+     "description": "IP addresses or networks (CIDR) that may connect; empty allows all",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "kind": {
+     "enum": [
+      "http",
+      "tcp"
+     ],
+     "type": "string"
+    },
+    "maxUploadMb": {
+     "minimum": 0,
+     "type": "integer"
+    },
+    "note": {
+     "type": "string"
+    },
+    "pathPrefix": {
+     "type": "string"
+    },
+    "redirectHttps": {
+     "description": "Overrides the default",
+     "type": "boolean"
+    },
+    "securityHeaders": {
+     "type": "boolean"
+    },
+    "source": {
+     "description": "manual (default) or stack (created from the domains of a stack)",
+     "type": "string"
+    },
+    "target": {
+     "properties": {
+      "kind": {
+       "enum": [
+        "service",
+        "ui"
+       ],
+       "type": "string"
+      },
+      "port": {
+       "maximum": 65535,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "project": {
+       "description": "Compose project or Swarm stack",
+       "type": "string"
+      },
+      "service": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "kind"
+     ],
+     "type": "object"
+    },
+    "tls": {
+     "default": "auto",
+     "enum": [
+      "auto",
+      "http01",
+      "dns01",
+      "none"
+     ],
+     "type": "string"
+    }
+   },
+   "required": [
+    "environmentId",
+    "kind",
+    "hostname",
+    "target"
    ],
    "type": "object"
   },
@@ -2477,6 +3091,25 @@
   "bodyRequired": true
  },
  {
+  "id": "deleteAcmeDNSProvider",
+  "method": "DELETE",
+  "path": "/proxy/dns-providers/{providerId}",
+  "summary": "Remove a DNS provider (needs `proxy:manage` globally), audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "providerId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "deleteBackupPolicy",
   "method": "DELETE",
   "path": "/backup-policies/{policyId}",
@@ -2562,6 +3195,52 @@
   "params": [
    {
     "name": "conversationId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "deleteDNSRecord",
+  "method": "DELETE",
+  "path": "/dns/zones/{zoneId}/records/{recordId}",
+  "summary": "Remove a manual or DNS-01 record (needs `dns:manage`)",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "recordId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "deleteDNSZone",
+  "method": "DELETE",
+  "path": "/dns/zones/{zoneId}",
+  "summary": "Remove a zone and its records; the DNS server stops answering for it (needs `dns:manage`)",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
     "in": "path",
     "required": true,
     "schema": {
@@ -2703,6 +3382,25 @@
   "params": [
    {
     "name": "ruleId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "deleteProxyRoute",
+  "method": "DELETE",
+  "path": "/proxy/routes/{routeId}",
+  "summary": "Delete a route (needs `proxy:manage`), audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "routeId",
     "in": "path",
     "required": true,
     "schema": {
@@ -3477,6 +4175,34 @@
   ]
  },
  {
+  "id": "getDNSServer",
+  "method": "GET",
+  "path": "/dns/server",
+  "summary": "State of the built-in DNS server and the public addresses of this server (needs `dns:read`)",
+  "tags": [
+   "dns"
+  ]
+ },
+ {
+  "id": "getDNSZone",
+  "method": "GET",
+  "path": "/dns/zones/{zoneId}",
+  "summary": "One zone with its last check results (needs `dns:read`)",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "getEnvironment",
   "method": "GET",
   "path": "/environments/{envId}",
@@ -3874,6 +4600,90 @@
   ]
  },
  {
+  "id": "getProxyAccessLog",
+  "method": "GET",
+  "path": "/environments/{envId}/proxy/access-log",
+  "summary": "Newest requests of a proxy, newest first (needs `proxy:read`)",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "schema": {
+     "default": 50,
+     "maximum": 500,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   {
+    "name": "project",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Only requests of routes to this project"
+   }
+  ]
+ },
+ {
+  "id": "getProxyRoute",
+  "method": "GET",
+  "path": "/proxy/routes/{routeId}",
+  "summary": "One route (needs `proxy:read`)",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "routeId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getProxySettings",
+  "method": "GET",
+  "path": "/proxy/settings",
+  "summary": "Defaults of all routes and the ACME settings (needs `proxy:read`)",
+  "tags": [
+   "proxy"
+  ]
+ },
+ {
+  "id": "getProxyTunnel",
+  "method": "GET",
+  "path": "/environments/{envId}/proxy/tunnel",
+  "summary": "Tunnel of a host with live state (needs `proxy:read`)",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "getRole",
   "method": "GET",
   "path": "/roles/{roleName}",
@@ -4035,6 +4845,33 @@
     "schema": {
      "type": "string"
     }
+   }
+  ]
+ },
+ {
+  "id": "getStackDomains",
+  "method": "GET",
+  "path": "/stacks/{stackId}/domains",
+  "summary": "Domain of a stack (M26) with the decision per service, DNS and certificate state and whether the services changed since (needs `stack:read` and `proxy:read`)",
+  "tags": [
+   "domains"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "refresh",
+    "in": "query",
+    "schema": {
+     "type": "boolean"
+    },
+    "description": "Check DNS again instead of using answers from the last minute"
    }
   ]
  },
@@ -4483,6 +5320,15 @@
   "bodyRequired": true
  },
  {
+  "id": "listAcmeDNSProviders",
+  "method": "GET",
+  "path": "/proxy/dns-providers",
+  "summary": "DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)",
+  "tags": [
+   "proxy"
+  ]
+ },
+ {
   "id": "listAllTokens",
   "method": "GET",
   "path": "/api-tokens",
@@ -4830,6 +5676,34 @@
   "summary": "The caller's chat conversations (needs `assistant:use`)",
   "tags": [
    "assistant"
+  ]
+ },
+ {
+  "id": "listDNSRecords",
+  "method": "GET",
+  "path": "/dns/zones/{zoneId}/records",
+  "summary": "Records of an authoritative zone (generated, from projects, manual and DNS-01) with the serial (needs `dns:read`)",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "listDNSZones",
+  "method": "GET",
+  "path": "/dns/zones",
+  "summary": "DNS zones without tokens and keys (needs `dns:read`)",
+  "tags": [
+   "dns"
   ]
  },
  {
@@ -5327,6 +6201,66 @@
   "summary": "Every permission the server knows, with description and scope",
   "tags": [
    "access"
+  ]
+ },
+ {
+  "id": "listProxyCertificates",
+  "method": "GET",
+  "path": "/proxy/certificates",
+  "summary": "Certificates of the proxies with expiry and errors (needs `proxy:read` for the host)",
+  "tags": [
+   "proxy"
+  ]
+ },
+ {
+  "id": "listProxyHosts",
+  "method": "GET",
+  "path": "/proxy/hosts",
+  "summary": "Managed proxy of every Docker, Podman and Swarm host (needs `proxy:read` for the host)",
+  "tags": [
+   "proxy"
+  ]
+ },
+ {
+  "id": "listProxyRoutes",
+  "method": "GET",
+  "path": "/proxy/routes",
+  "summary": "Routes (hostnames) of all hosts with target and certificate state (needs `proxy:read` for the host)",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "environmentId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "project",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "dns",
+    "in": "query",
+    "schema": {
+     "type": "boolean"
+    },
+    "description": "Add the DNS state of every hostname (answers are kept for a minute)"
+   }
+  ]
+ },
+ {
+  "id": "listProxyTunnels",
+  "method": "GET",
+  "path": "/proxy/tunnels",
+  "summary": "Tunnels of the hosts that can run the proxy (needs `proxy:read`), with connections and routed hostnames",
+  "tags": [
+   "proxy"
   ]
  },
  {
@@ -5871,6 +6805,55 @@
   ]
  },
  {
+  "id": "lookupDNS",
+  "method": "POST",
+  "path": "/dns/lookups",
+  "summary": "Ask public resolvers (and optionally the parent zone's name servers) for a record (needs `dns:read`)",
+  "tags": [
+   "dns"
+  ],
+  "body": {
+   "properties": {
+    "authoritative": {
+     "description": "Also ask the name servers of the zone above the name",
+     "type": "boolean"
+    },
+    "name": {
+     "description": "Name to look up, e.g. ns1.apps.example.de",
+     "maxLength": 253,
+     "minLength": 1,
+     "type": "string"
+    },
+    "type": {
+     "enum": [
+      "A",
+      "AAAA",
+      "NS",
+      "CNAME",
+      "TXT",
+      "CAA",
+      "SOA",
+      "MX"
+     ],
+     "type": "string"
+    },
+    "values": {
+     "description": "Expected values; every answer is compared with them",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "name",
+    "type"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "passkeyLogin",
   "method": "POST",
   "path": "/auth/passkey/login",
@@ -6015,6 +6998,143 @@
   "bodyRequired": true
  },
  {
+  "id": "proposeStackDomains",
+  "method": "POST",
+  "path": "/stacks/{stackId}/domains/proposal",
+  "summary": "Propose how the services of a stack are reachable under a domain, with DNS records and a preview of the changes; changes nothing (needs `stack:read` and `proxy:read`)",
+  "tags": [
+   "domains"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "addresses": {
+     "properties": {
+      "guessed": {
+       "description": "Not set yet; derived from the public URL or the Docker address of the host",
+       "readOnly": true,
+       "type": "boolean"
+      },
+      "ipv4": {
+       "description": "Public IPv4 address of the host (\"\" for none)",
+       "type": "string"
+      },
+      "ipv6": {
+       "description": "Public IPv6 address of the host (\"\" for none)",
+       "type": "string"
+      }
+     },
+     "type": "object"
+    },
+    "apply": {
+     "description": "`now` applies directly, `plan` proposes an approval request (default now)",
+     "enum": [
+      "now",
+      "plan"
+     ],
+     "type": "string"
+    },
+    "backup": {
+     "description": "Back up the stack (volumes and files) before the change",
+     "type": "boolean"
+    },
+    "deploy": {
+     "description": "Deploy the new revision right away (default true)",
+     "type": "boolean"
+    },
+    "domain": {
+     "description": "Domain of the project, e.g. shop.example.de",
+     "type": "string"
+    },
+    "keepHostPorts": {
+     "description": "Services whose host ports stay published",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "refresh": {
+     "description": "Check DNS again (proposal only)",
+     "type": "boolean"
+    },
+    "services": {
+     "description": "Decision per service; omitted services get the proposal",
+     "items": {
+      "properties": {
+       "basicAuth": {
+        "description": "Protect with Basic Auth (user admin, password generated and shown once)",
+        "type": "boolean"
+       },
+       "entryPort": {
+        "description": "Port the proxy listens on for TCP routes",
+        "maximum": 65535,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "ipAllow": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "label": {
+        "description": "Subdomain label (api for api.shop.example.de) of subdomain and TCP routes",
+        "type": "string"
+       },
+       "mode": {
+        "enum": [
+         "main",
+         "subdomain",
+         "path",
+         "internal",
+         "tcp"
+        ],
+        "type": "string"
+       },
+       "path": {
+        "description": "Path prefix of path routes, e.g. /api",
+        "type": "string"
+       },
+       "port": {
+        "description": "Port in the container the proxy forwards to",
+        "maximum": 65535,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "service": {
+        "type": "string"
+       },
+       "tls": {
+        "description": "TCP routes; the proxy terminates TLS with a certificate",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "service",
+       "mode"
+      ],
+      "type": "object"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "domain"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "pruneBackupRepository",
   "method": "POST",
   "path": "/backup-repositories/{repositoryId}/prune",
@@ -6112,6 +7232,48 @@
    },
    "required": [
     "image"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "putAcmeDNSProvider",
+  "method": "POST",
+  "path": "/proxy/dns-providers",
+  "summary": "Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited",
+  "tags": [
+   "proxy"
+  ],
+  "body": {
+   "properties": {
+    "credentials": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "lego variables, e.g. CF_DNS_API_TOKEN or RFC2136_NAMESERVER, RFC2136_TSIG_KEY, RFC2136_TSIG_SECRET",
+     "type": "object"
+    },
+    "provider": {
+     "enum": [
+      "cloudflare",
+      "hetzner",
+      "inwx",
+      "ionos",
+      "desec",
+      "rfc2136"
+     ],
+     "type": "string"
+    },
+    "zone": {
+     "description": "Zone such as example.de; covers its subdomains",
+     "type": "string"
+    }
+   },
+   "required": [
+    "zone",
+    "provider",
+    "credentials"
    ],
    "type": "object"
   },
@@ -6446,6 +7608,24 @@
   }
  },
  {
+  "id": "reloadProxies",
+  "method": "POST",
+  "path": "/proxy/reload",
+  "summary": "Write the configuration of all proxies (or one host) again and restart them if needed (needs `proxy:manage`)",
+  "tags": [
+   "proxy"
+  ],
+  "body": {
+   "properties": {
+    "environmentId": {
+     "description": "Only this host; all hosts when missing",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  }
+ },
+ {
   "id": "removeContainer",
   "method": "DELETE",
   "path": "/environments/{envId}/containers/{containerId}",
@@ -6572,6 +7752,79 @@
    },
    {
     "name": "networkId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "removeProxy",
+  "method": "DELETE",
+  "path": "/environments/{envId}/proxy",
+  "summary": "Remove the proxy container of a host (needs `proxy:manage`); routes stay, audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "removeData",
+    "in": "query",
+    "schema": {
+     "type": "boolean"
+    },
+    "description": "Also delete the volume with the certificates"
+   }
+  ]
+ },
+ {
+  "id": "removeProxyTunnel",
+  "method": "DELETE",
+  "path": "/environments/{envId}/proxy/tunnel",
+  "summary": "Remove the tunnel of a host and its tokens (needs `proxy:manage`), audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "cleanup",
+    "in": "query",
+    "schema": {
+     "type": "boolean"
+    },
+    "description": "API mode only – also delete the DNS records CON10ER created and the tunnel at Cloudflare"
+   }
+  ]
+ },
+ {
+  "id": "removeStackDomains",
+  "method": "DELETE",
+  "path": "/stacks/{stackId}/domains",
+  "summary": "Take the domain away from a stack (needs `proxy:manage`); its routes are removed, host ports are not restored, audited",
+  "tags": [
+   "domains"
+  ],
+  "params": [
+   {
+    "name": "stackId",
     "in": "path",
     "required": true,
     "schema": {
@@ -6846,6 +8099,34 @@
   "bodyRequired": true
  },
  {
+  "id": "renewProxyCertificate",
+  "method": "POST",
+  "path": "/environments/{envId}/proxy/certificates/{name}/renew",
+  "summary": "Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "name",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "Main name of the certificate, e.g. shop.example.de or *.example.de"
+   }
+  ]
+ },
+ {
   "id": "renewServerTLS",
   "method": "POST",
   "path": "/system/tls/renew",
@@ -7068,6 +8349,41 @@
    },
    "required": [
     "sourcePath"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "revealDNSTsigKey",
+  "method": "POST",
+  "path": "/dns/zones/{zoneId}/tsig-key",
+  "summary": "Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "purpose": {
+     "enum": [
+      "transfer",
+      "update"
+     ],
+     "type": "string"
+    }
+   },
+   "required": [
+    "purpose"
    ],
    "type": "object"
   },
@@ -7485,6 +8801,212 @@
    },
    "required": [
     "enabled"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "setProxyHostAddresses",
+  "method": "PUT",
+  "path": "/environments/{envId}/proxy/addresses",
+  "summary": "Set the public IPv4 and IPv6 address of a proxy host, which DNS records must point to (needs `proxy:manage`), audited",
+  "tags": [
+   "domains"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "guessed": {
+     "description": "Not set yet; derived from the public URL or the Docker address of the host",
+     "readOnly": true,
+     "type": "boolean"
+    },
+    "ipv4": {
+     "description": "Public IPv4 address of the host (\"\" for none)",
+     "type": "string"
+    },
+    "ipv6": {
+     "description": "Public IPv6 address of the host (\"\" for none)",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "setProxyTunnelEnabled",
+  "method": "PUT",
+  "path": "/environments/{envId}/proxy/tunnel/enabled",
+  "summary": "Switch a configured tunnel on or off (needs `proxy:manage`); off stops cloudflared and keeps the tokens, audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "enabled": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "enabled"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "setStackDomainDNSRecords",
+  "method": "POST",
+  "path": "/stacks/{stackId}/domains/dns-records",
+  "summary": "Set the missing A/AAAA records of a stack's domain at the DNS provider of its zone (needs `stack:read`, `proxy:read` and `dns:manage`), audited",
+  "tags": [
+   "domains"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "addresses": {
+     "properties": {
+      "guessed": {
+       "description": "Not set yet; derived from the public URL or the Docker address of the host",
+       "readOnly": true,
+       "type": "boolean"
+      },
+      "ipv4": {
+       "description": "Public IPv4 address of the host (\"\" for none)",
+       "type": "string"
+      },
+      "ipv6": {
+       "description": "Public IPv6 address of the host (\"\" for none)",
+       "type": "string"
+      }
+     },
+     "type": "object"
+    },
+    "apply": {
+     "description": "`now` applies directly, `plan` proposes an approval request (default now)",
+     "enum": [
+      "now",
+      "plan"
+     ],
+     "type": "string"
+    },
+    "backup": {
+     "description": "Back up the stack (volumes and files) before the change",
+     "type": "boolean"
+    },
+    "deploy": {
+     "description": "Deploy the new revision right away (default true)",
+     "type": "boolean"
+    },
+    "domain": {
+     "description": "Domain of the project, e.g. shop.example.de",
+     "type": "string"
+    },
+    "keepHostPorts": {
+     "description": "Services whose host ports stay published",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "refresh": {
+     "description": "Check DNS again (proposal only)",
+     "type": "boolean"
+    },
+    "services": {
+     "description": "Decision per service; omitted services get the proposal",
+     "items": {
+      "properties": {
+       "basicAuth": {
+        "description": "Protect with Basic Auth (user admin, password generated and shown once)",
+        "type": "boolean"
+       },
+       "entryPort": {
+        "description": "Port the proxy listens on for TCP routes",
+        "maximum": 65535,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "ipAllow": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "label": {
+        "description": "Subdomain label (api for api.shop.example.de) of subdomain and TCP routes",
+        "type": "string"
+       },
+       "mode": {
+        "enum": [
+         "main",
+         "subdomain",
+         "path",
+         "internal",
+         "tcp"
+        ],
+        "type": "string"
+       },
+       "path": {
+        "description": "Path prefix of path routes, e.g. /api",
+        "type": "string"
+       },
+       "port": {
+        "description": "Port in the container the proxy forwards to",
+        "maximum": 65535,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "service": {
+        "type": "string"
+       },
+       "tls": {
+        "description": "TCP routes; the proxy terminates TLS with a certificate",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "service",
+       "mode"
+      ],
+      "type": "object"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "domain"
    ],
    "type": "object"
   },
@@ -8714,6 +10236,102 @@
   "bodyRequired": true
  },
  {
+  "id": "updateDNSZone",
+  "method": "PATCH",
+  "path": "/dns/zones/{zoneId}",
+  "summary": "Change the settings of a zone; omitted fields stay, an empty token keeps the stored one (needs `dns:manage`)",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "acmeDns01": {
+     "type": "boolean"
+    },
+    "clearToken": {
+     "description": "Remove the stored token",
+     "type": "boolean"
+    },
+    "dyndns": {
+     "type": "boolean"
+    },
+    "mode": {
+     "description": "provider = wildcard record at the own DNS provider; authoritative = CON10ER is the DNS server of a delegated zone",
+     "enum": [
+      "provider",
+      "authoritative"
+     ],
+     "type": "string"
+    },
+    "notify": {
+     "type": "boolean"
+    },
+    "provider": {
+     "enum": [
+      "cloudflare",
+      "hetzner",
+      "inwx",
+      "ionos",
+      "strato",
+      "desec",
+      "other"
+     ],
+     "type": "string"
+    },
+    "secondaryIps": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 10,
+     "type": "array"
+    },
+    "secondaryName": {
+     "type": "string"
+    },
+    "state": {
+     "enum": [
+      "setup",
+      "active"
+     ],
+     "type": "string"
+    },
+    "targetIpv4": {
+     "type": "string"
+    },
+    "targetIpv6": {
+     "type": "string"
+    },
+    "token": {
+     "description": "New API token; empty keeps the stored one",
+     "maxLength": 4096,
+     "type": "string"
+    },
+    "transferTsig": {
+     "type": "boolean"
+    },
+    "wildcardNames": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 20,
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "updateEnvironment",
   "method": "PATCH",
   "path": "/environments/{envId}",
@@ -9259,6 +10877,223 @@
     "channelId",
     "events"
    ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateProxyRoute",
+  "method": "PUT",
+  "path": "/proxy/routes/{routeId}",
+  "summary": "Change a route (needs `proxy:manage` for the old and the new host); basicAuth omitted keeps the users, audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "routeId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "backendHttps": {
+     "type": "boolean"
+    },
+    "basicAuth": {
+     "description": "Users for Basic Auth; omitted keeps the users on update, an empty list removes Basic Auth",
+     "items": {
+      "properties": {
+       "password": {
+        "format": "password",
+        "type": "string",
+        "writeOnly": true
+       },
+       "username": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "username",
+       "password"
+      ],
+      "type": "object"
+     },
+     "type": "array"
+    },
+    "certDomain": {
+     "description": "Certificate for another name, e.g. a wildcard *.shop.example.de (needs DNS-01)",
+     "type": "string"
+    },
+    "enabled": {
+     "default": true,
+     "type": "boolean"
+    },
+    "entryPort": {
+     "description": "Host port of a TCP route",
+     "type": "integer"
+    },
+    "environmentId": {
+     "type": "string"
+    },
+    "hostname": {
+     "type": "string"
+    },
+    "hsts": {
+     "type": "boolean"
+    },
+    "ipAllow": {
+     "description": "IP addresses or networks (CIDR) that may connect; empty allows all",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "kind": {
+     "enum": [
+      "http",
+      "tcp"
+     ],
+     "type": "string"
+    },
+    "maxUploadMb": {
+     "minimum": 0,
+     "type": "integer"
+    },
+    "note": {
+     "type": "string"
+    },
+    "pathPrefix": {
+     "type": "string"
+    },
+    "redirectHttps": {
+     "description": "Overrides the default",
+     "type": "boolean"
+    },
+    "securityHeaders": {
+     "type": "boolean"
+    },
+    "source": {
+     "description": "manual (default) or stack (created from the domains of a stack)",
+     "type": "string"
+    },
+    "target": {
+     "properties": {
+      "kind": {
+       "enum": [
+        "service",
+        "ui"
+       ],
+       "type": "string"
+      },
+      "port": {
+       "maximum": 65535,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "project": {
+       "description": "Compose project or Swarm stack",
+       "type": "string"
+      },
+      "service": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "kind"
+     ],
+     "type": "object"
+    },
+    "tls": {
+     "default": "auto",
+     "enum": [
+      "auto",
+      "http01",
+      "dns01",
+      "none"
+     ],
+     "type": "string"
+    }
+   },
+   "required": [
+    "environmentId",
+    "kind",
+    "hostname",
+    "target"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateProxySettings",
+  "method": "PUT",
+  "path": "/proxy/settings",
+  "summary": "Change defaults and ACME settings (needs `proxy:manage` globally); all proxies are reloaded, audited",
+  "tags": [
+   "proxy"
+  ],
+  "body": {
+   "properties": {
+    "acme": {
+     "properties": {
+      "defaultChallenge": {
+       "enum": [
+        "http01",
+        "dns01"
+       ],
+       "type": "string"
+      },
+      "email": {
+       "type": "string"
+      },
+      "staging": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "email",
+      "defaultChallenge",
+      "staging"
+     ],
+     "type": "object"
+    },
+    "defaults": {
+     "properties": {
+      "accessLogDays": {
+       "maximum": 365,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "hsts": {
+       "type": "boolean"
+      },
+      "maxUploadMb": {
+       "description": "0 means no limit",
+       "minimum": 0,
+       "type": "integer"
+      },
+      "redirectHttps": {
+       "type": "boolean"
+      },
+      "securityHeaders": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "redirectHttps",
+      "hsts",
+      "securityHeaders",
+      "maxUploadMb",
+      "accessLogDays"
+     ],
+     "type": "object"
+    }
+   },
    "type": "object"
   },
   "bodyRequired": true

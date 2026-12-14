@@ -21,6 +21,7 @@ import {
 	ClipboardCheck,
 	Database,
 	FileText,
+	Globe,
 	KeyRound,
 	LayoutGrid,
 	Layers,
@@ -79,6 +80,14 @@ export interface NavItem {
 export type NavRuntime = 'docker' | 'swarm' | 'kubernetes';
 
 const dashboard: NavItem = { label: m.nav_dashboard, href: '/', icon: LayoutDashboard };
+/** Domains, proxy, certificates and DNS zones (M25-M28): in the Docker and Swarm sets, not in Kubernetes. */
+const domains: NavItem = {
+	label: m.px_nav,
+	href: '/domains',
+	icon: Globe,
+	visible: () => canAnywhere('proxy:read') || session.can('dns:read'),
+	count: () => shellData.counts.domains
+};
 const hosts: NavItem = {
 	label: m.nav_hosts,
 	href: '/hosts',
@@ -107,7 +116,8 @@ export const primaryNav: NavItem[] = [
 	hosts,
 	{ label: m.nav_images, href: '/images', icon: Box, permission: 'image:read' },
 	{ label: m.nav_networks, href: '/networks', icon: NetworkIcon, permission: 'network:read' },
-	{ label: m.nav_volumes, href: '/volumes', icon: Database, permission: 'volume:read' }
+	{ label: m.nav_volumes, href: '/volumes', icon: Database, permission: 'volume:read' },
+	domains
 ];
 
 /** A Docker Swarm environment (M21). */
@@ -146,7 +156,8 @@ export const swarmNav: NavItem[] = [
 		href: '/swarm/configs',
 		icon: FileText,
 		envPermission: 'swarm:read'
-	}
+	},
+	domains
 ];
 
 /**

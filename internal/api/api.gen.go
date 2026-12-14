@@ -16,6 +16,36 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// Defines values for AcmeDnsProviderInputProvider.
+const (
+	AcmeDnsProviderInputProviderCloudflare AcmeDnsProviderInputProvider = "cloudflare"
+	AcmeDnsProviderInputProviderDesec      AcmeDnsProviderInputProvider = "desec"
+	AcmeDnsProviderInputProviderHetzner    AcmeDnsProviderInputProvider = "hetzner"
+	AcmeDnsProviderInputProviderInwx       AcmeDnsProviderInputProvider = "inwx"
+	AcmeDnsProviderInputProviderIonos      AcmeDnsProviderInputProvider = "ionos"
+	AcmeDnsProviderInputProviderRfc2136    AcmeDnsProviderInputProvider = "rfc2136"
+)
+
+// Valid indicates whether the value is a known member of the AcmeDnsProviderInputProvider enum.
+func (e AcmeDnsProviderInputProvider) Valid() bool {
+	switch e {
+	case AcmeDnsProviderInputProviderCloudflare:
+		return true
+	case AcmeDnsProviderInputProviderDesec:
+		return true
+	case AcmeDnsProviderInputProviderHetzner:
+		return true
+	case AcmeDnsProviderInputProviderInwx:
+		return true
+	case AcmeDnsProviderInputProviderIonos:
+		return true
+	case AcmeDnsProviderInputProviderRfc2136:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ApprovalDecisionDecision.
 const (
 	ApprovalDecisionDecisionApprove ApprovalDecisionDecision = "approve"
@@ -733,6 +763,432 @@ func (e CreateEnvironmentRequestRuntime) Valid() bool {
 	case CreateEnvironmentRequestRuntimePodman:
 		return true
 	case CreateEnvironmentRequestRuntimeSwarm:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsCheckCellState.
+const (
+	DnsCheckCellStateDifferent DnsCheckCellState = "different"
+	DnsCheckCellStateError     DnsCheckCellState = "error"
+	DnsCheckCellStateMissing   DnsCheckCellState = "missing"
+	DnsCheckCellStateOk        DnsCheckCellState = "ok"
+)
+
+// Valid indicates whether the value is a known member of the DnsCheckCellState enum.
+func (e DnsCheckCellState) Valid() bool {
+	switch e {
+	case DnsCheckCellStateDifferent:
+		return true
+	case DnsCheckCellStateError:
+		return true
+	case DnsCheckCellStateMissing:
+		return true
+	case DnsCheckCellStateOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsCheckItemMethod.
+const (
+	DnsCheckItemMethodLocal    DnsCheckItemMethod = "local"
+	DnsCheckItemMethodResolver DnsCheckItemMethod = "resolver"
+	DnsCheckItemMethodSelf     DnsCheckItemMethod = "self"
+)
+
+// Valid indicates whether the value is a known member of the DnsCheckItemMethod enum.
+func (e DnsCheckItemMethod) Valid() bool {
+	switch e {
+	case DnsCheckItemMethodLocal:
+		return true
+	case DnsCheckItemMethodResolver:
+		return true
+	case DnsCheckItemMethodSelf:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsCheckItemState.
+const (
+	DnsCheckItemStateError   DnsCheckItemState = "error"
+	DnsCheckItemStateOk      DnsCheckItemState = "ok"
+	DnsCheckItemStatePending DnsCheckItemState = "pending"
+	DnsCheckItemStateWarning DnsCheckItemState = "warning"
+)
+
+// Valid indicates whether the value is a known member of the DnsCheckItemState enum.
+func (e DnsCheckItemState) Valid() bool {
+	switch e {
+	case DnsCheckItemStateError:
+		return true
+	case DnsCheckItemStateOk:
+		return true
+	case DnsCheckItemStatePending:
+		return true
+	case DnsCheckItemStateWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsCheckRequestKind.
+const (
+	DnsCheckRequestKindDelegation    DnsCheckRequestKind = "delegation"
+	DnsCheckRequestKindFinal         DnsCheckRequestKind = "final"
+	DnsCheckRequestKindPrerequisites DnsCheckRequestKind = "prerequisites"
+	DnsCheckRequestKindTransfer      DnsCheckRequestKind = "transfer"
+	DnsCheckRequestKindWildcard      DnsCheckRequestKind = "wildcard"
+)
+
+// Valid indicates whether the value is a known member of the DnsCheckRequestKind enum.
+func (e DnsCheckRequestKind) Valid() bool {
+	switch e {
+	case DnsCheckRequestKindDelegation:
+		return true
+	case DnsCheckRequestKindFinal:
+		return true
+	case DnsCheckRequestKindPrerequisites:
+		return true
+	case DnsCheckRequestKindTransfer:
+		return true
+	case DnsCheckRequestKindWildcard:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsLookupRequestType.
+const (
+	DnsLookupRequestTypeA     DnsLookupRequestType = "A"
+	DnsLookupRequestTypeAAAA  DnsLookupRequestType = "AAAA"
+	DnsLookupRequestTypeCAA   DnsLookupRequestType = "CAA"
+	DnsLookupRequestTypeCNAME DnsLookupRequestType = "CNAME"
+	DnsLookupRequestTypeMX    DnsLookupRequestType = "MX"
+	DnsLookupRequestTypeNS    DnsLookupRequestType = "NS"
+	DnsLookupRequestTypeSOA   DnsLookupRequestType = "SOA"
+	DnsLookupRequestTypeTXT   DnsLookupRequestType = "TXT"
+)
+
+// Valid indicates whether the value is a known member of the DnsLookupRequestType enum.
+func (e DnsLookupRequestType) Valid() bool {
+	switch e {
+	case DnsLookupRequestTypeA:
+		return true
+	case DnsLookupRequestTypeAAAA:
+		return true
+	case DnsLookupRequestTypeCAA:
+		return true
+	case DnsLookupRequestTypeCNAME:
+		return true
+	case DnsLookupRequestTypeMX:
+		return true
+	case DnsLookupRequestTypeNS:
+		return true
+	case DnsLookupRequestTypeSOA:
+		return true
+	case DnsLookupRequestTypeTXT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsProvider.
+const (
+	DnsProviderCloudflare DnsProvider = "cloudflare"
+	DnsProviderDesec      DnsProvider = "desec"
+	DnsProviderHetzner    DnsProvider = "hetzner"
+	DnsProviderInwx       DnsProvider = "inwx"
+	DnsProviderIonos      DnsProvider = "ionos"
+	DnsProviderOther      DnsProvider = "other"
+	DnsProviderStrato     DnsProvider = "strato"
+)
+
+// Valid indicates whether the value is a known member of the DnsProvider enum.
+func (e DnsProvider) Valid() bool {
+	switch e {
+	case DnsProviderCloudflare:
+		return true
+	case DnsProviderDesec:
+		return true
+	case DnsProviderHetzner:
+		return true
+	case DnsProviderInwx:
+		return true
+	case DnsProviderIonos:
+		return true
+	case DnsProviderOther:
+		return true
+	case DnsProviderStrato:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsRecordSource.
+const (
+	DnsRecordSourceAcme    DnsRecordSource = "acme"
+	DnsRecordSourceManual  DnsRecordSource = "manual"
+	DnsRecordSourceProject DnsRecordSource = "project"
+	DnsRecordSourceSystem  DnsRecordSource = "system"
+)
+
+// Valid indicates whether the value is a known member of the DnsRecordSource enum.
+func (e DnsRecordSource) Valid() bool {
+	switch e {
+	case DnsRecordSourceAcme:
+		return true
+	case DnsRecordSourceManual:
+		return true
+	case DnsRecordSourceProject:
+		return true
+	case DnsRecordSourceSystem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsRecordInputType.
+const (
+	DnsRecordInputTypeA     DnsRecordInputType = "A"
+	DnsRecordInputTypeAAAA  DnsRecordInputType = "AAAA"
+	DnsRecordInputTypeCAA   DnsRecordInputType = "CAA"
+	DnsRecordInputTypeCNAME DnsRecordInputType = "CNAME"
+	DnsRecordInputTypeNS    DnsRecordInputType = "NS"
+	DnsRecordInputTypeTXT   DnsRecordInputType = "TXT"
+)
+
+// Valid indicates whether the value is a known member of the DnsRecordInputType enum.
+func (e DnsRecordInputType) Valid() bool {
+	switch e {
+	case DnsRecordInputTypeA:
+		return true
+	case DnsRecordInputTypeAAAA:
+		return true
+	case DnsRecordInputTypeCAA:
+		return true
+	case DnsRecordInputTypeCNAME:
+		return true
+	case DnsRecordInputTypeNS:
+		return true
+	case DnsRecordInputTypeTXT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsTsigKeyPurpose.
+const (
+	DnsTsigKeyPurposeTransfer DnsTsigKeyPurpose = "transfer"
+	DnsTsigKeyPurposeUpdate   DnsTsigKeyPurpose = "update"
+)
+
+// Valid indicates whether the value is a known member of the DnsTsigKeyPurpose enum.
+func (e DnsTsigKeyPurpose) Valid() bool {
+	switch e {
+	case DnsTsigKeyPurposeTransfer:
+		return true
+	case DnsTsigKeyPurposeUpdate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsTsigKeyRequestPurpose.
+const (
+	DnsTsigKeyRequestPurposeTransfer DnsTsigKeyRequestPurpose = "transfer"
+	DnsTsigKeyRequestPurposeUpdate   DnsTsigKeyRequestPurpose = "update"
+)
+
+// Valid indicates whether the value is a known member of the DnsTsigKeyRequestPurpose enum.
+func (e DnsTsigKeyRequestPurpose) Valid() bool {
+	switch e {
+	case DnsTsigKeyRequestPurposeTransfer:
+		return true
+	case DnsTsigKeyRequestPurposeUpdate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsZoneState.
+const (
+	DnsZoneStateActive DnsZoneState = "active"
+	DnsZoneStateSetup  DnsZoneState = "setup"
+)
+
+// Valid indicates whether the value is a known member of the DnsZoneState enum.
+func (e DnsZoneState) Valid() bool {
+	switch e {
+	case DnsZoneStateActive:
+		return true
+	case DnsZoneStateSetup:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsZoneCheckKind.
+const (
+	DnsZoneCheckKindDelegation    DnsZoneCheckKind = "delegation"
+	DnsZoneCheckKindFinal         DnsZoneCheckKind = "final"
+	DnsZoneCheckKindLookup        DnsZoneCheckKind = "lookup"
+	DnsZoneCheckKindPrerequisites DnsZoneCheckKind = "prerequisites"
+	DnsZoneCheckKindTransfer      DnsZoneCheckKind = "transfer"
+	DnsZoneCheckKindWildcard      DnsZoneCheckKind = "wildcard"
+)
+
+// Valid indicates whether the value is a known member of the DnsZoneCheckKind enum.
+func (e DnsZoneCheckKind) Valid() bool {
+	switch e {
+	case DnsZoneCheckKindDelegation:
+		return true
+	case DnsZoneCheckKindFinal:
+		return true
+	case DnsZoneCheckKindLookup:
+		return true
+	case DnsZoneCheckKindPrerequisites:
+		return true
+	case DnsZoneCheckKindTransfer:
+		return true
+	case DnsZoneCheckKindWildcard:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsZoneMode.
+const (
+	DnsZoneModeAuthoritative DnsZoneMode = "authoritative"
+	DnsZoneModeProvider      DnsZoneMode = "provider"
+)
+
+// Valid indicates whether the value is a known member of the DnsZoneMode enum.
+func (e DnsZoneMode) Valid() bool {
+	switch e {
+	case DnsZoneModeAuthoritative:
+		return true
+	case DnsZoneModeProvider:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsZonePatchState.
+const (
+	DnsZonePatchStateActive DnsZonePatchState = "active"
+	DnsZonePatchStateSetup  DnsZonePatchState = "setup"
+)
+
+// Valid indicates whether the value is a known member of the DnsZonePatchState enum.
+func (e DnsZonePatchState) Valid() bool {
+	switch e {
+	case DnsZonePatchStateActive:
+		return true
+	case DnsZonePatchStateSetup:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DomainDnsRecordStatus.
+const (
+	DomainDnsRecordStatusMismatch DomainDnsRecordStatus = "mismatch"
+	DomainDnsRecordStatusMissing  DomainDnsRecordStatus = "missing"
+	DomainDnsRecordStatusOk       DomainDnsRecordStatus = "ok"
+	DomainDnsRecordStatusUnknown  DomainDnsRecordStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the DomainDnsRecordStatus enum.
+func (e DomainDnsRecordStatus) Valid() bool {
+	switch e {
+	case DomainDnsRecordStatusMismatch:
+		return true
+	case DomainDnsRecordStatusMissing:
+		return true
+	case DomainDnsRecordStatusOk:
+		return true
+	case DomainDnsRecordStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DomainDnsRecordType.
+const (
+	DomainDnsRecordTypeA    DomainDnsRecordType = "A"
+	DomainDnsRecordTypeAAAA DomainDnsRecordType = "AAAA"
+)
+
+// Valid indicates whether the value is a known member of the DomainDnsRecordType enum.
+func (e DomainDnsRecordType) Valid() bool {
+	switch e {
+	case DomainDnsRecordTypeA:
+		return true
+	case DomainDnsRecordTypeAAAA:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DomainDnsStatusStatus.
+const (
+	DomainDnsStatusStatusMismatch DomainDnsStatusStatus = "mismatch"
+	DomainDnsStatusStatusMissing  DomainDnsStatusStatus = "missing"
+	DomainDnsStatusStatusOk       DomainDnsStatusStatus = "ok"
+	DomainDnsStatusStatusPartial  DomainDnsStatusStatus = "partial"
+	DomainDnsStatusStatusUnknown  DomainDnsStatusStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the DomainDnsStatusStatus enum.
+func (e DomainDnsStatusStatus) Valid() bool {
+	switch e {
+	case DomainDnsStatusStatusMismatch:
+		return true
+	case DomainDnsStatusStatusMissing:
+		return true
+	case DomainDnsStatusStatusOk:
+		return true
+	case DomainDnsStatusStatusPartial:
+		return true
+	case DomainDnsStatusStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DomainDnsStatusZoneMode.
+const (
+	DomainDnsStatusZoneModeAuthoritative DomainDnsStatusZoneMode = "authoritative"
+	DomainDnsStatusZoneModeProvider      DomainDnsStatusZoneMode = "provider"
+)
+
+// Valid indicates whether the value is a known member of the DomainDnsStatusZoneMode enum.
+func (e DomainDnsStatusZoneMode) Valid() bool {
+	switch e {
+	case DomainDnsStatusZoneModeAuthoritative:
+		return true
+	case DomainDnsStatusZoneModeProvider:
 		return true
 	default:
 		return false
@@ -1603,6 +2059,363 @@ func (e PlanStepHumanKind) Valid() bool {
 	}
 }
 
+// Defines values for ProxyAcmeSettingsDefaultChallenge.
+const (
+	ProxyAcmeSettingsDefaultChallengeDns01  ProxyAcmeSettingsDefaultChallenge = "dns01"
+	ProxyAcmeSettingsDefaultChallengeHttp01 ProxyAcmeSettingsDefaultChallenge = "http01"
+)
+
+// Valid indicates whether the value is a known member of the ProxyAcmeSettingsDefaultChallenge enum.
+func (e ProxyAcmeSettingsDefaultChallenge) Valid() bool {
+	switch e {
+	case ProxyAcmeSettingsDefaultChallengeDns01:
+		return true
+	case ProxyAcmeSettingsDefaultChallengeHttp01:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyCertificateChallenge.
+const (
+	ProxyCertificateChallengeDns01  ProxyCertificateChallenge = "dns01"
+	ProxyCertificateChallengeHttp01 ProxyCertificateChallenge = "http01"
+)
+
+// Valid indicates whether the value is a known member of the ProxyCertificateChallenge enum.
+func (e ProxyCertificateChallenge) Valid() bool {
+	switch e {
+	case ProxyCertificateChallengeDns01:
+		return true
+	case ProxyCertificateChallengeHttp01:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyCertificateStatus.
+const (
+	ProxyCertificateStatusExpiring ProxyCertificateStatus = "expiring"
+	ProxyCertificateStatusFailed   ProxyCertificateStatus = "failed"
+	ProxyCertificateStatusPending  ProxyCertificateStatus = "pending"
+	ProxyCertificateStatusValid    ProxyCertificateStatus = "valid"
+)
+
+// Valid indicates whether the value is a known member of the ProxyCertificateStatus enum.
+func (e ProxyCertificateStatus) Valid() bool {
+	switch e {
+	case ProxyCertificateStatusExpiring:
+		return true
+	case ProxyCertificateStatusFailed:
+		return true
+	case ProxyCertificateStatusPending:
+		return true
+	case ProxyCertificateStatusValid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyHostState.
+const (
+	ProxyHostStateError       ProxyHostState = "error"
+	ProxyHostStateOff         ProxyHostState = "off"
+	ProxyHostStatePending     ProxyHostState = "pending"
+	ProxyHostStateRunning     ProxyHostState = "running"
+	ProxyHostStateStopped     ProxyHostState = "stopped"
+	ProxyHostStateUnreachable ProxyHostState = "unreachable"
+)
+
+// Valid indicates whether the value is a known member of the ProxyHostState enum.
+func (e ProxyHostState) Valid() bool {
+	switch e {
+	case ProxyHostStateError:
+		return true
+	case ProxyHostStateOff:
+		return true
+	case ProxyHostStatePending:
+		return true
+	case ProxyHostStateRunning:
+		return true
+	case ProxyHostStateStopped:
+		return true
+	case ProxyHostStateUnreachable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyRouteKind.
+const (
+	ProxyRouteKindHttp ProxyRouteKind = "http"
+	ProxyRouteKindTcp  ProxyRouteKind = "tcp"
+)
+
+// Valid indicates whether the value is a known member of the ProxyRouteKind enum.
+func (e ProxyRouteKind) Valid() bool {
+	switch e {
+	case ProxyRouteKindHttp:
+		return true
+	case ProxyRouteKindTcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyRouteTls.
+const (
+	ProxyRouteTlsAuto   ProxyRouteTls = "auto"
+	ProxyRouteTlsDns01  ProxyRouteTls = "dns01"
+	ProxyRouteTlsHttp01 ProxyRouteTls = "http01"
+	ProxyRouteTlsNone   ProxyRouteTls = "none"
+)
+
+// Valid indicates whether the value is a known member of the ProxyRouteTls enum.
+func (e ProxyRouteTls) Valid() bool {
+	switch e {
+	case ProxyRouteTlsAuto:
+		return true
+	case ProxyRouteTlsDns01:
+		return true
+	case ProxyRouteTlsHttp01:
+		return true
+	case ProxyRouteTlsNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyRouteCertificateChallenge.
+const (
+	ProxyRouteCertificateChallengeDns01  ProxyRouteCertificateChallenge = "dns01"
+	ProxyRouteCertificateChallengeHttp01 ProxyRouteCertificateChallenge = "http01"
+)
+
+// Valid indicates whether the value is a known member of the ProxyRouteCertificateChallenge enum.
+func (e ProxyRouteCertificateChallenge) Valid() bool {
+	switch e {
+	case ProxyRouteCertificateChallengeDns01:
+		return true
+	case ProxyRouteCertificateChallengeHttp01:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyRouteCertificateStatus.
+const (
+	ProxyRouteCertificateStatusEdge     ProxyRouteCertificateStatus = "edge"
+	ProxyRouteCertificateStatusExpiring ProxyRouteCertificateStatus = "expiring"
+	ProxyRouteCertificateStatusFailed   ProxyRouteCertificateStatus = "failed"
+	ProxyRouteCertificateStatusNone     ProxyRouteCertificateStatus = "none"
+	ProxyRouteCertificateStatusPending  ProxyRouteCertificateStatus = "pending"
+	ProxyRouteCertificateStatusValid    ProxyRouteCertificateStatus = "valid"
+)
+
+// Valid indicates whether the value is a known member of the ProxyRouteCertificateStatus enum.
+func (e ProxyRouteCertificateStatus) Valid() bool {
+	switch e {
+	case ProxyRouteCertificateStatusEdge:
+		return true
+	case ProxyRouteCertificateStatusExpiring:
+		return true
+	case ProxyRouteCertificateStatusFailed:
+		return true
+	case ProxyRouteCertificateStatusNone:
+		return true
+	case ProxyRouteCertificateStatusPending:
+		return true
+	case ProxyRouteCertificateStatusValid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyRouteInputKind.
+const (
+	ProxyRouteInputKindHttp ProxyRouteInputKind = "http"
+	ProxyRouteInputKindTcp  ProxyRouteInputKind = "tcp"
+)
+
+// Valid indicates whether the value is a known member of the ProxyRouteInputKind enum.
+func (e ProxyRouteInputKind) Valid() bool {
+	switch e {
+	case ProxyRouteInputKindHttp:
+		return true
+	case ProxyRouteInputKindTcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyRouteInputTls.
+const (
+	ProxyRouteInputTlsAuto   ProxyRouteInputTls = "auto"
+	ProxyRouteInputTlsDns01  ProxyRouteInputTls = "dns01"
+	ProxyRouteInputTlsHttp01 ProxyRouteInputTls = "http01"
+	ProxyRouteInputTlsNone   ProxyRouteInputTls = "none"
+)
+
+// Valid indicates whether the value is a known member of the ProxyRouteInputTls enum.
+func (e ProxyRouteInputTls) Valid() bool {
+	switch e {
+	case ProxyRouteInputTlsAuto:
+		return true
+	case ProxyRouteInputTlsDns01:
+		return true
+	case ProxyRouteInputTlsHttp01:
+		return true
+	case ProxyRouteInputTlsNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyRouteTargetKind.
+const (
+	ProxyRouteTargetKindService ProxyRouteTargetKind = "service"
+	ProxyRouteTargetKindUi      ProxyRouteTargetKind = "ui"
+)
+
+// Valid indicates whether the value is a known member of the ProxyRouteTargetKind enum.
+func (e ProxyRouteTargetKind) Valid() bool {
+	switch e {
+	case ProxyRouteTargetKindService:
+		return true
+	case ProxyRouteTargetKindUi:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxySettingsAccount.
+const (
+	ProxySettingsAccountNone       ProxySettingsAccount = "none"
+	ProxySettingsAccountRegistered ProxySettingsAccount = "registered"
+)
+
+// Valid indicates whether the value is a known member of the ProxySettingsAccount enum.
+func (e ProxySettingsAccount) Valid() bool {
+	switch e {
+	case ProxySettingsAccountNone:
+		return true
+	case ProxySettingsAccountRegistered:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyTunnelMode.
+const (
+	ProxyTunnelModeApi   ProxyTunnelMode = "api"
+	ProxyTunnelModeToken ProxyTunnelMode = "token"
+)
+
+// Valid indicates whether the value is a known member of the ProxyTunnelMode enum.
+func (e ProxyTunnelMode) Valid() bool {
+	switch e {
+	case ProxyTunnelModeApi:
+		return true
+	case ProxyTunnelModeToken:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyTunnelState.
+const (
+	ProxyTunnelStateConnected   ProxyTunnelState = "connected"
+	ProxyTunnelStateConnecting  ProxyTunnelState = "connecting"
+	ProxyTunnelStateError       ProxyTunnelState = "error"
+	ProxyTunnelStateOff         ProxyTunnelState = "off"
+	ProxyTunnelStatePending     ProxyTunnelState = "pending"
+	ProxyTunnelStateStopped     ProxyTunnelState = "stopped"
+	ProxyTunnelStateUnreachable ProxyTunnelState = "unreachable"
+)
+
+// Valid indicates whether the value is a known member of the ProxyTunnelState enum.
+func (e ProxyTunnelState) Valid() bool {
+	switch e {
+	case ProxyTunnelStateConnected:
+		return true
+	case ProxyTunnelStateConnecting:
+		return true
+	case ProxyTunnelStateError:
+		return true
+	case ProxyTunnelStateOff:
+		return true
+	case ProxyTunnelStatePending:
+		return true
+	case ProxyTunnelStateStopped:
+		return true
+	case ProxyTunnelStateUnreachable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyTunnelHostnameStatus.
+const (
+	ProxyTunnelHostnameStatusElsewhere ProxyTunnelHostnameStatus = "elsewhere"
+	ProxyTunnelHostnameStatusExtra     ProxyTunnelHostnameStatus = "extra"
+	ProxyTunnelHostnameStatusMissing   ProxyTunnelHostnameStatus = "missing"
+	ProxyTunnelHostnameStatusRouted    ProxyTunnelHostnameStatus = "routed"
+	ProxyTunnelHostnameStatusTcp       ProxyTunnelHostnameStatus = "tcp"
+	ProxyTunnelHostnameStatusUnknown   ProxyTunnelHostnameStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the ProxyTunnelHostnameStatus enum.
+func (e ProxyTunnelHostnameStatus) Valid() bool {
+	switch e {
+	case ProxyTunnelHostnameStatusElsewhere:
+		return true
+	case ProxyTunnelHostnameStatusExtra:
+		return true
+	case ProxyTunnelHostnameStatusMissing:
+		return true
+	case ProxyTunnelHostnameStatusRouted:
+		return true
+	case ProxyTunnelHostnameStatusTcp:
+		return true
+	case ProxyTunnelHostnameStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyTunnelInputMode.
+const (
+	ProxyTunnelInputModeApi   ProxyTunnelInputMode = "api"
+	ProxyTunnelInputModeToken ProxyTunnelInputMode = "token"
+)
+
+// Valid indicates whether the value is a known member of the ProxyTunnelInputMode enum.
+func (e ProxyTunnelInputMode) Valid() bool {
+	switch e {
+	case ProxyTunnelInputModeApi:
+		return true
+	case ProxyTunnelInputModeToken:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ScanCheckDecision.
 const (
 	ScanCheckDecisionAllow ScanCheckDecision = "allow"
@@ -1996,6 +2809,207 @@ func (e StackAction) Valid() bool {
 	case StackActionStart:
 		return true
 	case StackActionStop:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackDomainChoiceMode.
+const (
+	StackDomainChoiceModeInternal  StackDomainChoiceMode = "internal"
+	StackDomainChoiceModeMain      StackDomainChoiceMode = "main"
+	StackDomainChoiceModePath      StackDomainChoiceMode = "path"
+	StackDomainChoiceModeSubdomain StackDomainChoiceMode = "subdomain"
+	StackDomainChoiceModeTcp       StackDomainChoiceMode = "tcp"
+)
+
+// Valid indicates whether the value is a known member of the StackDomainChoiceMode enum.
+func (e StackDomainChoiceMode) Valid() bool {
+	switch e {
+	case StackDomainChoiceModeInternal:
+		return true
+	case StackDomainChoiceModeMain:
+		return true
+	case StackDomainChoiceModePath:
+		return true
+	case StackDomainChoiceModeSubdomain:
+		return true
+	case StackDomainChoiceModeTcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackDomainInputApply.
+const (
+	StackDomainInputApplyNow  StackDomainInputApply = "now"
+	StackDomainInputApplyPlan StackDomainInputApply = "plan"
+)
+
+// Valid indicates whether the value is a known member of the StackDomainInputApply enum.
+func (e StackDomainInputApply) Valid() bool {
+	switch e {
+	case StackDomainInputApplyNow:
+		return true
+	case StackDomainInputApplyPlan:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackDomainProposalCertificateChallenge.
+const (
+	StackDomainProposalCertificateChallengeDns01  StackDomainProposalCertificateChallenge = "dns01"
+	StackDomainProposalCertificateChallengeHttp01 StackDomainProposalCertificateChallenge = "http01"
+)
+
+// Valid indicates whether the value is a known member of the StackDomainProposalCertificateChallenge enum.
+func (e StackDomainProposalCertificateChallenge) Valid() bool {
+	switch e {
+	case StackDomainProposalCertificateChallengeDns01:
+		return true
+	case StackDomainProposalCertificateChallengeHttp01:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackDomainProposalCertificateMode.
+const (
+	StackDomainProposalCertificateModeNone     StackDomainProposalCertificateMode = "none"
+	StackDomainProposalCertificateModeSingle   StackDomainProposalCertificateMode = "single"
+	StackDomainProposalCertificateModeWildcard StackDomainProposalCertificateMode = "wildcard"
+)
+
+// Valid indicates whether the value is a known member of the StackDomainProposalCertificateMode enum.
+func (e StackDomainProposalCertificateMode) Valid() bool {
+	switch e {
+	case StackDomainProposalCertificateModeNone:
+		return true
+	case StackDomainProposalCertificateModeSingle:
+		return true
+	case StackDomainProposalCertificateModeWildcard:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackDomainProposalDnsZoneMode.
+const (
+	StackDomainProposalDnsZoneModeAuthoritative StackDomainProposalDnsZoneMode = "authoritative"
+	StackDomainProposalDnsZoneModeProvider      StackDomainProposalDnsZoneMode = "provider"
+)
+
+// Valid indicates whether the value is a known member of the StackDomainProposalDnsZoneMode enum.
+func (e StackDomainProposalDnsZoneMode) Valid() bool {
+	switch e {
+	case StackDomainProposalDnsZoneModeAuthoritative:
+		return true
+	case StackDomainProposalDnsZoneModeProvider:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackDomainRouteChangeKind.
+const (
+	StackDomainRouteChangeKindHttp StackDomainRouteChangeKind = "http"
+	StackDomainRouteChangeKindTcp  StackDomainRouteChangeKind = "tcp"
+)
+
+// Valid indicates whether the value is a known member of the StackDomainRouteChangeKind enum.
+func (e StackDomainRouteChangeKind) Valid() bool {
+	switch e {
+	case StackDomainRouteChangeKindHttp:
+		return true
+	case StackDomainRouteChangeKindTcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackDomainServiceAlternative.
+const (
+	StackDomainServiceAlternativeInternal  StackDomainServiceAlternative = "internal"
+	StackDomainServiceAlternativeMain      StackDomainServiceAlternative = "main"
+	StackDomainServiceAlternativePath      StackDomainServiceAlternative = "path"
+	StackDomainServiceAlternativeSubdomain StackDomainServiceAlternative = "subdomain"
+	StackDomainServiceAlternativeTcp       StackDomainServiceAlternative = "tcp"
+)
+
+// Valid indicates whether the value is a known member of the StackDomainServiceAlternative enum.
+func (e StackDomainServiceAlternative) Valid() bool {
+	switch e {
+	case StackDomainServiceAlternativeInternal:
+		return true
+	case StackDomainServiceAlternativeMain:
+		return true
+	case StackDomainServiceAlternativePath:
+		return true
+	case StackDomainServiceAlternativeSubdomain:
+		return true
+	case StackDomainServiceAlternativeTcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackDomainServiceMode.
+const (
+	StackDomainServiceModeInternal  StackDomainServiceMode = "internal"
+	StackDomainServiceModeMain      StackDomainServiceMode = "main"
+	StackDomainServiceModePath      StackDomainServiceMode = "path"
+	StackDomainServiceModeSubdomain StackDomainServiceMode = "subdomain"
+	StackDomainServiceModeTcp       StackDomainServiceMode = "tcp"
+)
+
+// Valid indicates whether the value is a known member of the StackDomainServiceMode enum.
+func (e StackDomainServiceMode) Valid() bool {
+	switch e {
+	case StackDomainServiceModeInternal:
+		return true
+	case StackDomainServiceModeMain:
+		return true
+	case StackDomainServiceModePath:
+		return true
+	case StackDomainServiceModeSubdomain:
+		return true
+	case StackDomainServiceModeTcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackDomainServiceProposedMode.
+const (
+	StackDomainServiceProposedModeInternal  StackDomainServiceProposedMode = "internal"
+	StackDomainServiceProposedModeMain      StackDomainServiceProposedMode = "main"
+	StackDomainServiceProposedModePath      StackDomainServiceProposedMode = "path"
+	StackDomainServiceProposedModeSubdomain StackDomainServiceProposedMode = "subdomain"
+	StackDomainServiceProposedModeTcp       StackDomainServiceProposedMode = "tcp"
+)
+
+// Valid indicates whether the value is a known member of the StackDomainServiceProposedMode enum.
+func (e StackDomainServiceProposedMode) Valid() bool {
+	switch e {
+	case StackDomainServiceProposedModeInternal:
+		return true
+	case StackDomainServiceProposedModeMain:
+		return true
+	case StackDomainServiceProposedModePath:
+		return true
+	case StackDomainServiceProposedModeSubdomain:
+		return true
+	case StackDomainServiceProposedModeTcp:
 		return true
 	default:
 		return false
@@ -3057,6 +4071,31 @@ func (e UpdateScheduleParamsLang) Valid() bool {
 		return false
 	}
 }
+
+// AcmeDnsProvider defines model for AcmeDnsProvider.
+type AcmeDnsProvider struct {
+	CreatedAt time.Time `json:"createdAt"`
+	Id        string    `json:"id"`
+	Provider  string    `json:"provider"`
+	UpdatedAt time.Time `json:"updatedAt"`
+
+	// Variables Names of the stored variables (values are never returned)
+	Variables []string `json:"variables"`
+	Zone      string   `json:"zone"`
+}
+
+// AcmeDnsProviderInput defines model for AcmeDnsProviderInput.
+type AcmeDnsProviderInput struct {
+	// Credentials lego variables, e.g. CF_DNS_API_TOKEN or RFC2136_NAMESERVER, RFC2136_TSIG_KEY, RFC2136_TSIG_SECRET
+	Credentials map[string]string            `json:"credentials"`
+	Provider    AcmeDnsProviderInputProvider `json:"provider"`
+
+	// Zone Zone such as example.de; covers its subdomains
+	Zone string `json:"zone"`
+}
+
+// AcmeDnsProviderInputProvider defines model for AcmeDnsProviderInput.Provider.
+type AcmeDnsProviderInputProvider string
 
 // ApiToken defines model for ApiToken.
 type ApiToken struct {
@@ -4398,6 +5437,441 @@ type DeployRequest struct {
 type DisableTotpRequest struct {
 	Code     *string `json:"code,omitempty"`
 	Password *string `json:"password,omitempty"`
+}
+
+// DnsApplyResult defines model for DnsApplyResult.
+type DnsApplyResult struct {
+	Records []DnsRecord `json:"records"`
+}
+
+// DnsCheckCell defines model for DnsCheckCell.
+type DnsCheckCell struct {
+	Error  *string           `json:"error,omitempty"`
+	Ms     int               `json:"ms"`
+	Server string            `json:"server"`
+	State  DnsCheckCellState `json:"state"`
+	Ttl    *int              `json:"ttl,omitempty"`
+	Values *[]string         `json:"values,omitempty"`
+}
+
+// DnsCheckCellState defines model for DnsCheckCell.State.
+type DnsCheckCellState string
+
+// DnsCheckItem defines model for DnsCheckItem.
+type DnsCheckItem struct {
+	Detail *string `json:"detail,omitempty"`
+
+	// Id prerequisites: public_ip, listener, udp, tcp; final: query rows; transfer: notify, serial, transfer
+	Id string `json:"id"`
+
+	// Method resolver = proven through public resolvers; self = asked by this server via its own public address (no proof from outside)
+	Method *DnsCheckItemMethod `json:"method,omitempty"`
+	Ms     *int                `json:"ms,omitempty"`
+	Name   *string             `json:"name,omitempty"`
+	Server *string             `json:"server,omitempty"`
+	State  DnsCheckItemState   `json:"state"`
+	Type   *string             `json:"type,omitempty"`
+	Values *[]string           `json:"values,omitempty"`
+}
+
+// DnsCheckItemMethod resolver = proven through public resolvers; self = asked by this server via its own public address (no proof from outside)
+type DnsCheckItemMethod string
+
+// DnsCheckItemState defines model for DnsCheckItem.State.
+type DnsCheckItemState string
+
+// DnsCheckRequest defines model for DnsCheckRequest.
+type DnsCheckRequest struct {
+	Kind DnsCheckRequestKind `json:"kind"`
+}
+
+// DnsCheckRequestKind defines model for DnsCheckRequest.Kind.
+type DnsCheckRequestKind string
+
+// DnsCheckRow defines model for DnsCheckRow.
+type DnsCheckRow struct {
+	Cells []DnsCheckCell `json:"cells"`
+	Name  string         `json:"name"`
+
+	// StaleUntil When every stale cached answer has expired
+	StaleUntil *time.Time `json:"staleUntil,omitempty"`
+	Total      int        `json:"total"`
+	Type       string     `json:"type"`
+
+	// Values Expected values
+	Values  []string `json:"values"`
+	Visible int      `json:"visible"`
+}
+
+// DnsCheckServer defines model for DnsCheckServer.
+type DnsCheckServer struct {
+	Addr      string  `json:"addr"`
+	Host      *string `json:"host,omitempty"`
+	Label     string  `json:"label"`
+	Recursive bool    `json:"recursive"`
+}
+
+// DnsDynState defines model for DnsDynState.
+type DnsDynState struct {
+	ChangedAt *time.Time `json:"changedAt,omitempty"`
+	CheckedAt *time.Time `json:"checkedAt,omitempty"`
+	Error     *string    `json:"error,omitempty"`
+	Ipv4      *string    `json:"ipv4,omitempty"`
+	Ipv6      *string    `json:"ipv6,omitempty"`
+}
+
+// DnsLookupRequest defines model for DnsLookupRequest.
+type DnsLookupRequest struct {
+	// Authoritative Also ask the name servers of the zone above the name
+	Authoritative *bool `json:"authoritative,omitempty"`
+
+	// Name Name to look up, e.g. ns1.apps.example.de
+	Name string               `json:"name"`
+	Type DnsLookupRequestType `json:"type"`
+
+	// Values Expected values; every answer is compared with them
+	Values *[]string `json:"values,omitempty"`
+}
+
+// DnsLookupRequestType defines model for DnsLookupRequest.Type.
+type DnsLookupRequestType string
+
+// DnsProvider defines model for DnsProvider.
+type DnsProvider string
+
+// DnsRecord defines model for DnsRecord.
+type DnsRecord struct {
+	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
+
+	// Id Set for manual and DNS-01 records
+	Id *string `json:"id,omitempty"`
+
+	// Name Relative to the zone, @ for the zone itself
+	Name string  `json:"name"`
+	Note *string `json:"note,omitempty"`
+
+	// Project source project: the stack
+	Project *string         `json:"project,omitempty"`
+	Source  DnsRecordSource `json:"source"`
+	Ttl     int             `json:"ttl"`
+	Type    string          `json:"type"`
+	Value   string          `json:"value"`
+}
+
+// DnsRecordSource defines model for DnsRecord.Source.
+type DnsRecordSource string
+
+// DnsRecordInput defines model for DnsRecordInput.
+type DnsRecordInput struct {
+	// Name Relative to the zone, e.g. www, * or @
+	Name string  `json:"name"`
+	Note *string `json:"note,omitempty"`
+
+	// Ttl 0 = the zone's TTL
+	Ttl   *int               `json:"ttl,omitempty"`
+	Type  DnsRecordInputType `json:"type"`
+	Value string             `json:"value"`
+}
+
+// DnsRecordInputType defines model for DnsRecordInput.Type.
+type DnsRecordInputType string
+
+// DnsRecordList defines model for DnsRecordList.
+type DnsRecordList struct {
+	// Problems Records left out because they are invalid
+	Problems []DnsRecordProblem `json:"problems"`
+	Records  []DnsRecord        `json:"records"`
+	Serial   int64              `json:"serial"`
+}
+
+// DnsRecordProblem defines model for DnsRecordProblem.
+type DnsRecordProblem struct {
+	Message string `json:"message"`
+	Name    string `json:"name"`
+	Type    string `json:"type"`
+	Value   string `json:"value"`
+}
+
+// DnsServerStatus defines model for DnsServerStatus.
+type DnsServerStatus struct {
+	// Addresses Sockets the server listens on
+	Addresses []string `json:"addresses"`
+
+	// Enabled False when CON10ER_DNS=off
+	Enabled bool `json:"enabled"`
+
+	// Error Why the server could not listen (e.g. port in use or missing permission)
+	Error *string `json:"error,omitempty"`
+
+	// Host Name of the local host
+	Host *string `json:"host,omitempty"`
+
+	// Listen Listen address (CON10ER_DNS_LISTEN)
+	Listen string `json:"listen"`
+
+	// LocalAddresses Global addresses of the network interfaces (inside a container those of the container)
+	LocalAddresses []string `json:"localAddresses"`
+
+	// NatSuspected The public IPv4 address is not on a local interface (NAT or a container network)
+	NatSuspected bool `json:"natSuspected"`
+
+	// PublicIpv4 Address the server is seen from on the internet (asked via whoami services)
+	PublicIpv4 *string `json:"publicIpv4,omitempty"`
+	PublicIpv6 *string `json:"publicIpv6,omitempty"`
+	Running    bool    `json:"running"`
+
+	// Zones Authoritative zones served
+	Zones int `json:"zones"`
+}
+
+// DnsTokenCheck defines model for DnsTokenCheck.
+type DnsTokenCheck struct {
+	CheckedAt time.Time `json:"checkedAt"`
+	Message   string    `json:"message"`
+	Ok        bool      `json:"ok"`
+}
+
+// DnsTransferInfo defines model for DnsTransferInfo.
+type DnsTransferInfo struct {
+	Allowed bool      `json:"allowed"`
+	At      time.Time `json:"at"`
+	Client  string    `json:"client"`
+	Reason  *string   `json:"reason,omitempty"`
+	Serial  int64     `json:"serial"`
+}
+
+// DnsTsigKey defines model for DnsTsigKey.
+type DnsTsigKey struct {
+	Algorithm string            `json:"algorithm"`
+	Name      string            `json:"name"`
+	Purpose   DnsTsigKeyPurpose `json:"purpose"`
+
+	// Secret Base64 secret
+	Secret string `json:"secret"`
+}
+
+// DnsTsigKeyPurpose defines model for DnsTsigKey.Purpose.
+type DnsTsigKeyPurpose string
+
+// DnsTsigKeyRequest defines model for DnsTsigKeyRequest.
+type DnsTsigKeyRequest struct {
+	Purpose DnsTsigKeyRequestPurpose `json:"purpose"`
+}
+
+// DnsTsigKeyRequestPurpose defines model for DnsTsigKeyRequest.Purpose.
+type DnsTsigKeyRequestPurpose string
+
+// DnsZone defines model for DnsZone.
+type DnsZone struct {
+	// AcmeDns01 Certificates via DNS-01 over the provider API (wildcards)
+	AcmeDns01 bool      `json:"acmeDns01"`
+	CreatedAt time.Time `json:"createdAt"`
+	CreatedBy string    `json:"createdBy"`
+
+	// DelegationVia Authoritative: a zone with provider API token in which CON10ER can enter the delegation itself
+	DelegationVia *string `json:"delegationVia,omitempty"`
+
+	// Dyndns Update the wildcard records via the API when the public address changes
+	Dyndns      bool         `json:"dyndns"`
+	DyndnsState *DnsDynState `json:"dyndnsState,omitempty"`
+	HasToken    bool         `json:"hasToken"`
+	Id          string       `json:"id"`
+
+	// LastChecks Last result per check kind
+	LastChecks   map[string]DnsZoneCheck `json:"lastChecks"`
+	LastTransfer *DnsTransferInfo        `json:"lastTransfer,omitempty"`
+
+	// Mode provider = wildcard record at the own DNS provider; authoritative = CON10ER is the DNS server of a delegated zone
+	Mode DnsZoneMode `json:"mode"`
+
+	// Name Zone, e.g. example.de (provider) or apps.example.de (authoritative)
+	Name string `json:"name"`
+
+	// Nameservers Authoritative: NS of the zone, first this server
+	Nameservers []string `json:"nameservers"`
+	Notify      bool     `json:"notify"`
+
+	// ParentZone Zone above, where the delegation is entered (e.g. example.de)
+	ParentZone *string      `json:"parentZone,omitempty"`
+	Provider   *DnsProvider `json:"provider,omitempty"`
+
+	// SecondaryIps Addresses that may transfer the zone (AXFR) and get NOTIFY
+	SecondaryIps  []string `json:"secondaryIps"`
+	SecondaryName *string  `json:"secondaryName,omitempty"`
+	Serial        int64    `json:"serial"`
+
+	// State setup while the wizard runs
+	State DnsZoneState `json:"state"`
+
+	// TargetIpv4 Address the records point to; empty = the detected public address
+	TargetIpv4     *string    `json:"targetIpv4,omitempty"`
+	TargetIpv6     *string    `json:"targetIpv6,omitempty"`
+	TokenCheckedAt *time.Time `json:"tokenCheckedAt,omitempty"`
+
+	// TokenInfo What the token may do, or why the check failed
+	TokenInfo *string `json:"tokenInfo,omitempty"`
+	TokenOk   bool    `json:"tokenOk"`
+
+	// TransferTsig Transfers need the TSIG key in addition to an allowed address
+	TransferTsig bool `json:"transferTsig"`
+
+	// TsigKeyName Name of the TSIG key for transfers
+	TsigKeyName string `json:"tsigKeyName"`
+	Ttl         int    `json:"ttl"`
+
+	// UpdateKeyName Name of the TSIG key for RFC 2136 updates of _acme-challenge TXT records
+	UpdateKeyName string    `json:"updateKeyName"`
+	UpdatedAt     time.Time `json:"updatedAt"`
+
+	// WildcardNames Names relative to the zone that point to this server (usually "*")
+	WildcardNames []string `json:"wildcardNames"`
+}
+
+// DnsZoneState setup while the wizard runs
+type DnsZoneState string
+
+// DnsZoneCheck defines model for DnsZoneCheck.
+type DnsZoneCheck struct {
+	CheckedAt time.Time        `json:"checkedAt"`
+	Items     []DnsCheckItem   `json:"items"`
+	Kind      DnsZoneCheckKind `json:"kind"`
+	Message   *string          `json:"message,omitempty"`
+
+	// Ok Everything visible or reachable
+	Ok         bool             `json:"ok"`
+	ParentZone *string          `json:"parentZone,omitempty"`
+	Rows       []DnsCheckRow    `json:"rows"`
+	Servers    []DnsCheckServer `json:"servers"`
+}
+
+// DnsZoneCheckKind defines model for DnsZoneCheck.Kind.
+type DnsZoneCheckKind string
+
+// DnsZoneInput defines model for DnsZoneInput.
+type DnsZoneInput struct {
+	AcmeDns01 *bool `json:"acmeDns01,omitempty"`
+	Dyndns    *bool `json:"dyndns,omitempty"`
+
+	// Mode provider = wildcard record at the own DNS provider; authoritative = CON10ER is the DNS server of a delegated zone
+	Mode          DnsZoneMode  `json:"mode"`
+	Name          string       `json:"name"`
+	Notify        *bool        `json:"notify,omitempty"`
+	Provider      *DnsProvider `json:"provider,omitempty"`
+	SecondaryIps  *[]string    `json:"secondaryIps,omitempty"`
+	SecondaryName *string      `json:"secondaryName,omitempty"`
+	TargetIpv4    *string      `json:"targetIpv4,omitempty"`
+	TargetIpv6    *string      `json:"targetIpv6,omitempty"`
+
+	// Token API token of the provider (INWX user:password); stored encrypted, never returned
+	Token         *string   `json:"token,omitempty"`
+	TransferTsig  *bool     `json:"transferTsig,omitempty"`
+	WildcardNames *[]string `json:"wildcardNames,omitempty"`
+}
+
+// DnsZoneMode provider = wildcard record at the own DNS provider; authoritative = CON10ER is the DNS server of a delegated zone
+type DnsZoneMode string
+
+// DnsZonePatch defines model for DnsZonePatch.
+type DnsZonePatch struct {
+	AcmeDns01 *bool `json:"acmeDns01,omitempty"`
+
+	// ClearToken Remove the stored token
+	ClearToken *bool `json:"clearToken,omitempty"`
+	Dyndns     *bool `json:"dyndns,omitempty"`
+
+	// Mode provider = wildcard record at the own DNS provider; authoritative = CON10ER is the DNS server of a delegated zone
+	Mode          *DnsZoneMode       `json:"mode,omitempty"`
+	Notify        *bool              `json:"notify,omitempty"`
+	Provider      *DnsProvider       `json:"provider,omitempty"`
+	SecondaryIps  *[]string          `json:"secondaryIps,omitempty"`
+	SecondaryName *string            `json:"secondaryName,omitempty"`
+	State         *DnsZonePatchState `json:"state,omitempty"`
+	TargetIpv4    *string            `json:"targetIpv4,omitempty"`
+	TargetIpv6    *string            `json:"targetIpv6,omitempty"`
+
+	// Token New API token; empty keeps the stored one
+	Token         *string   `json:"token,omitempty"`
+	TransferTsig  *bool     `json:"transferTsig,omitempty"`
+	WildcardNames *[]string `json:"wildcardNames,omitempty"`
+}
+
+// DnsZonePatchState defines model for DnsZonePatch.State.
+type DnsZonePatchState string
+
+// DomainDnsRecord defines model for DomainDnsRecord.
+type DomainDnsRecord struct {
+	Found []string `json:"found"`
+
+	// Name Full name, e.g. shop.example.de or *.shop.example.de
+	Name   string                `json:"name"`
+	Status DomainDnsRecordStatus `json:"status"`
+	Type   DomainDnsRecordType   `json:"type"`
+	Value  string                `json:"value"`
+}
+
+// DomainDnsRecordStatus defines model for DomainDnsRecord.Status.
+type DomainDnsRecordStatus string
+
+// DomainDnsRecordType defines model for DomainDnsRecord.Type.
+type DomainDnsRecordType string
+
+// DomainDnsStatus defines model for DomainDnsStatus.
+type DomainDnsStatus struct {
+	CheckedAt *time.Time `json:"checkedAt,omitempty"`
+	Error     *string    `json:"error,omitempty"`
+
+	// Expected Address the name should point to (public IPv4, else IPv6 of the proxy host)
+	Expected *string  `json:"expected,omitempty"`
+	Hostname string   `json:"hostname"`
+	Ipv4     []string `json:"ipv4"`
+	Ipv6     []string `json:"ipv6"`
+	Provider *string  `json:"provider,omitempty"`
+
+	// Status `ok` points to the proxy host, `partial` only for IPv4 or IPv6, `mismatch` points elsewhere, `missing` no record, `unknown` no target address or the lookup failed
+	Status DomainDnsStatusStatus `json:"status"`
+
+	// Tunnel Served through the tunnel of its host; the name must be a CNAME to the tunnel at Cloudflare
+	Tunnel *bool `json:"tunnel,omitempty"`
+
+	// Warning Why the name cannot work as set up, e.g. a tunnel hostname in a zone that is not at Cloudflare
+	Warning *string `json:"warning,omitempty"`
+
+	// Wildcard Answered by a wildcard record
+	Wildcard *bool `json:"wildcard,omitempty"`
+
+	// Zone Zone with a DNS provider in CON10ER (for DNS-01), if any
+	Zone *string `json:"zone,omitempty"`
+
+	// ZoneMode The hostname lies in a zone of the DNS module (wildcard at the provider, or CON10ER as DNS server)
+	ZoneMode *DomainDnsStatusZoneMode `json:"zoneMode,omitempty"`
+}
+
+// DomainDnsStatusStatus `ok` points to the proxy host, `partial` only for IPv4 or IPv6, `mismatch` points elsewhere, `missing` no record, `unknown` no target address or the lookup failed
+type DomainDnsStatusStatus string
+
+// DomainDnsStatusZoneMode The hostname lies in a zone of the DNS module (wildcard at the provider, or CON10ER as DNS server)
+type DomainDnsStatusZoneMode string
+
+// DomainHostAddresses defines model for DomainHostAddresses.
+type DomainHostAddresses struct {
+	// Guessed Not set yet; derived from the public URL or the Docker address of the host
+	Guessed *bool `json:"guessed,omitempty"`
+
+	// Ipv4 Public IPv4 address of the host ("" for none)
+	Ipv4 *string `json:"ipv4,omitempty"`
+
+	// Ipv6 Public IPv6 address of the host ("" for none)
+	Ipv6 *string `json:"ipv6,omitempty"`
+}
+
+// DomainReason defines model for DomainReason.
+type DomainReason struct {
+	// Code Machine-readable reason (for translations), e.g. database, admin_tool, main_public_port
+	Code   string             `json:"code"`
+	Params *map[string]string `json:"params,omitempty"`
+
+	// Text The reason in German
+	Text string `json:"text"`
 }
 
 // Enrollment defines model for Enrollment.
@@ -5991,11 +7465,14 @@ type PlanStepHuman struct {
 	AutoCheck *string `json:"autoCheck,omitempty"`
 
 	// CanComplete Whether the caller may mark the step done now
-	CanComplete   *bool      `json:"canComplete,omitempty"`
-	CompletedAt   *time.Time `json:"completedAt,omitempty"`
-	CompletedBy   *string    `json:"completedBy,omitempty"`
-	Detail        *string    `json:"detail,omitempty"`
-	EnvironmentId *string    `json:"environmentId,omitempty"`
+	CanComplete *bool      `json:"canComplete,omitempty"`
+	CompletedAt *time.Time `json:"completedAt,omitempty"`
+	CompletedBy *string    `json:"completedBy,omitempty"`
+	Detail      *string    `json:"detail,omitempty"`
+
+	// DnsRecords Check `dns_records`: the DNS records the person sets, with their current state
+	DnsRecords    *[]DomainDnsRecord `json:"dnsRecords,omitempty"`
+	EnvironmentId *string            `json:"environmentId,omitempty"`
 
 	// Fingerprint `host_key`: fingerprint of the confirmed key
 	Fingerprint *string `json:"fingerprint,omitempty"`
@@ -6032,6 +7509,396 @@ type PortMapping struct {
 	PublicPort  *int    `json:"publicPort,omitempty"`
 	Type        string  `json:"type"`
 }
+
+// ProxyAccessEntry defines model for ProxyAccessEntry.
+type ProxyAccessEntry struct {
+	ClientIp   *string `json:"clientIp,omitempty"`
+	DurationMs int     `json:"durationMs"`
+	Host       string  `json:"host"`
+	Method     string  `json:"method"`
+
+	// Note Reason for refusals, e.g. ip_denied or redirect
+	Note    *string `json:"note,omitempty"`
+	Path    string  `json:"path"`
+	Project *string `json:"project,omitempty"`
+	RouteId *string `json:"routeId,omitempty"`
+	Scheme  *string `json:"scheme,omitempty"`
+	Status  int     `json:"status"`
+
+	// Target Service and port of the route (e.g. web:8443), "→ https" for redirects
+	Target *string   `json:"target,omitempty"`
+	Time   time.Time `json:"time"`
+}
+
+// ProxyAccessLog defines model for ProxyAccessLog.
+type ProxyAccessLog struct {
+	Entries           []ProxyAccessEntry `json:"entries"`
+	RequestsPerMinute *int               `json:"requestsPerMinute,omitempty"`
+}
+
+// ProxyAcmeSettings defines model for ProxyAcmeSettings.
+type ProxyAcmeSettings struct {
+	DefaultChallenge ProxyAcmeSettingsDefaultChallenge `json:"defaultChallenge"`
+	Email            string                            `json:"email"`
+	Staging          bool                              `json:"staging"`
+}
+
+// ProxyAcmeSettingsDefaultChallenge defines model for ProxyAcmeSettings.DefaultChallenge.
+type ProxyAcmeSettingsDefaultChallenge string
+
+// ProxyBasicAuthUser defines model for ProxyBasicAuthUser.
+type ProxyBasicAuthUser struct {
+	Password *string `json:"password,omitempty"`
+	Username string  `json:"username"`
+}
+
+// ProxyCertificate defines model for ProxyCertificate.
+type ProxyCertificate struct {
+	Challenge       *ProxyCertificateChallenge `json:"challenge,omitempty"`
+	EnvironmentId   string                     `json:"environmentId"`
+	EnvironmentName string                     `json:"environmentName"`
+	Error           *string                    `json:"error,omitempty"`
+	ErrorAt         *time.Time                 `json:"errorAt,omitempty"`
+	Issuer          *string                    `json:"issuer,omitempty"`
+	Name            string                     `json:"name"`
+	NotAfter        *time.Time                 `json:"notAfter,omitempty"`
+	NotBefore       *time.Time                 `json:"notBefore,omitempty"`
+	Sans            []string                   `json:"sans"`
+	Status          ProxyCertificateStatus     `json:"status"`
+}
+
+// ProxyCertificateChallenge defines model for ProxyCertificate.Challenge.
+type ProxyCertificateChallenge string
+
+// ProxyCertificateStatus defines model for ProxyCertificate.Status.
+type ProxyCertificateStatus string
+
+// ProxyCertificateCounts defines model for ProxyCertificateCounts.
+type ProxyCertificateCounts struct {
+	Expiring  int       `json:"expiring"`
+	Failed    int       `json:"failed"`
+	Pending   int       `json:"pending"`
+	Total     int       `json:"total"`
+	Valid     int       `json:"valid"`
+	Wildcards *[]string `json:"wildcards,omitempty"`
+}
+
+// ProxyDefaults defines model for ProxyDefaults.
+type ProxyDefaults struct {
+	AccessLogDays int  `json:"accessLogDays"`
+	Hsts          bool `json:"hsts"`
+
+	// MaxUploadMb 0 means no limit
+	MaxUploadMb     int  `json:"maxUploadMb"`
+	RedirectHttps   bool `json:"redirectHttps"`
+	SecurityHeaders bool `json:"securityHeaders"`
+}
+
+// ProxyHost defines model for ProxyHost.
+type ProxyHost struct {
+	Addresses    *DomainHostAddresses   `json:"addresses,omitempty"`
+	AppliedAt    *time.Time             `json:"appliedAt,omitempty"`
+	Certificates ProxyCertificateCounts `json:"certificates"`
+
+	// Configured A proxy was set up for this host (enabled or not)
+	Configured      bool    `json:"configured"`
+	Enabled         bool    `json:"enabled"`
+	EnvironmentId   string  `json:"environmentId"`
+	EnvironmentName string  `json:"environmentName"`
+	HttpPort        int     `json:"httpPort"`
+	HttpsPort       int     `json:"httpsPort"`
+	Image           *string `json:"image,omitempty"`
+
+	// Message Error or hint of the last apply
+	Message *string `json:"message,omitempty"`
+
+	// ProxyVersion Traefik version of the image
+	ProxyVersion *string `json:"proxyVersion,omitempty"`
+
+	// RequestsPerMinute Requests in the last minute (missing when the proxy does not run)
+	RequestsPerMinute *int   `json:"requestsPerMinute,omitempty"`
+	RoutesHttp        int    `json:"routesHttp"`
+	RoutesTcp         int    `json:"routesTcp"`
+	Runtime           string `json:"runtime"`
+
+	// ServerTlsActive HTTPS in the server (M18) is on while this host serves the web interface through the proxy
+	ServerTlsActive *bool `json:"serverTlsActive,omitempty"`
+
+	// ServesUi A route of this host leads to the CON10ER web interface
+	ServesUi bool           `json:"servesUi"`
+	State    ProxyHostState `json:"state"`
+
+	// Swarm The proxy runs as a Swarm service on the manager CON10ER is connected to
+	Swarm      bool    `json:"swarm"`
+	TcpPorts   []int   `json:"tcpPorts"`
+	UiHostname *string `json:"uiHostname,omitempty"`
+
+	// Version CON10ER version that set up the running proxy
+	Version *string `json:"version,omitempty"`
+}
+
+// ProxyHostState defines model for ProxyHost.State.
+type ProxyHostState string
+
+// ProxyHostInput defines model for ProxyHostInput.
+type ProxyHostInput struct {
+	Enabled   bool `json:"enabled"`
+	HttpPort  *int `json:"httpPort,omitempty"`
+	HttpsPort *int `json:"httpsPort,omitempty"`
+}
+
+// ProxyReloadRequest defines model for ProxyReloadRequest.
+type ProxyReloadRequest struct {
+	// EnvironmentId Only this host; all hosts when missing
+	EnvironmentId *string `json:"environmentId,omitempty"`
+}
+
+// ProxyReloadResult defines model for ProxyReloadResult.
+type ProxyReloadResult struct {
+	// Hosts Number of proxies being reloaded
+	Hosts int `json:"hosts"`
+}
+
+// ProxyRoute defines model for ProxyRoute.
+type ProxyRoute struct {
+	BackendHttps    *bool                 `json:"backendHttps,omitempty"`
+	BasicAuthUsers  []string              `json:"basicAuthUsers"`
+	CertDomain      *string               `json:"certDomain,omitempty"`
+	Certificate     ProxyRouteCertificate `json:"certificate"`
+	CreatedAt       time.Time             `json:"createdAt"`
+	CreatedBy       *string               `json:"createdBy,omitempty"`
+	Dns             *DomainDnsStatus      `json:"dns,omitempty"`
+	Enabled         bool                  `json:"enabled"`
+	EntryPort       *int                  `json:"entryPort,omitempty"`
+	EnvironmentId   string                `json:"environmentId"`
+	EnvironmentName string                `json:"environmentName"`
+	Hostname        string                `json:"hostname"`
+	Hsts            *bool                 `json:"hsts,omitempty"`
+	Id              string                `json:"id"`
+	IpAllow         []string              `json:"ipAllow"`
+	Kind            ProxyRouteKind        `json:"kind"`
+	MaxUploadMb     *int                  `json:"maxUploadMb,omitempty"`
+	Note            *string               `json:"note,omitempty"`
+	PathPrefix      string                `json:"pathPrefix"`
+
+	// Problem Why the route cannot work as asked (e.g. no DNS provider for DNS-01)
+	Problem *string `json:"problem,omitempty"`
+
+	// Reachable The target was found on the host at the last apply
+	Reachable       *bool  `json:"reachable,omitempty"`
+	RedirectHttps   *bool  `json:"redirectHttps,omitempty"`
+	SecurityHeaders *bool  `json:"securityHeaders,omitempty"`
+	Source          string `json:"source"`
+
+	// StackId Stack the route belongs to (source stack)
+	StackId   *string          `json:"stackId,omitempty"`
+	Target    ProxyRouteTarget `json:"target"`
+	Tls       ProxyRouteTls    `json:"tls"`
+	UpdatedAt time.Time        `json:"updatedAt"`
+}
+
+// ProxyRouteKind defines model for ProxyRoute.Kind.
+type ProxyRouteKind string
+
+// ProxyRouteTls defines model for ProxyRoute.Tls.
+type ProxyRouteTls string
+
+// ProxyRouteCertificate defines model for ProxyRouteCertificate.
+type ProxyRouteCertificate struct {
+	Challenge *ProxyRouteCertificateChallenge `json:"challenge,omitempty"`
+	Error     *string                         `json:"error,omitempty"`
+
+	// Name Main name of the certificate (the hostname or a wildcard)
+	Name     *string    `json:"name,omitempty"`
+	NotAfter *time.Time `json:"notAfter,omitempty"`
+
+	// Status edge – the host has a tunnel and TLS for visitors terminates at the tunnel provider (no certificate on the host)
+	Status ProxyRouteCertificateStatus `json:"status"`
+}
+
+// ProxyRouteCertificateChallenge defines model for ProxyRouteCertificate.Challenge.
+type ProxyRouteCertificateChallenge string
+
+// ProxyRouteCertificateStatus edge – the host has a tunnel and TLS for visitors terminates at the tunnel provider (no certificate on the host)
+type ProxyRouteCertificateStatus string
+
+// ProxyRouteInput defines model for ProxyRouteInput.
+type ProxyRouteInput struct {
+	BackendHttps *bool `json:"backendHttps,omitempty"`
+
+	// BasicAuth Users for Basic Auth; omitted keeps the users on update, an empty list removes Basic Auth
+	BasicAuth *[]ProxyBasicAuthUser `json:"basicAuth,omitempty"`
+
+	// CertDomain Certificate for another name, e.g. a wildcard *.shop.example.de (needs DNS-01)
+	CertDomain *string `json:"certDomain,omitempty"`
+	Enabled    *bool   `json:"enabled,omitempty"`
+
+	// EntryPort Host port of a TCP route
+	EntryPort     *int   `json:"entryPort,omitempty"`
+	EnvironmentId string `json:"environmentId"`
+	Hostname      string `json:"hostname"`
+	Hsts          *bool  `json:"hsts,omitempty"`
+
+	// IpAllow IP addresses or networks (CIDR) that may connect; empty allows all
+	IpAllow     *[]string           `json:"ipAllow,omitempty"`
+	Kind        ProxyRouteInputKind `json:"kind"`
+	MaxUploadMb *int                `json:"maxUploadMb,omitempty"`
+	Note        *string             `json:"note,omitempty"`
+	PathPrefix  *string             `json:"pathPrefix,omitempty"`
+
+	// RedirectHttps Overrides the default
+	RedirectHttps   *bool `json:"redirectHttps,omitempty"`
+	SecurityHeaders *bool `json:"securityHeaders,omitempty"`
+
+	// Source manual (default) or stack (created from the domains of a stack)
+	Source *string             `json:"source,omitempty"`
+	Target ProxyRouteTarget    `json:"target"`
+	Tls    *ProxyRouteInputTls `json:"tls,omitempty"`
+}
+
+// ProxyRouteInputKind defines model for ProxyRouteInput.Kind.
+type ProxyRouteInputKind string
+
+// ProxyRouteInputTls defines model for ProxyRouteInput.Tls.
+type ProxyRouteInputTls string
+
+// ProxyRouteTarget defines model for ProxyRouteTarget.
+type ProxyRouteTarget struct {
+	Kind ProxyRouteTargetKind `json:"kind"`
+	Port *int                 `json:"port,omitempty"`
+
+	// Project Compose project or Swarm stack
+	Project *string `json:"project,omitempty"`
+	Service *string `json:"service,omitempty"`
+}
+
+// ProxyRouteTargetKind defines model for ProxyRouteTarget.Kind.
+type ProxyRouteTargetKind string
+
+// ProxySettings defines model for ProxySettings.
+type ProxySettings struct {
+	Account             ProxySettingsAccount `json:"account"`
+	AccountRegisteredAt *time.Time           `json:"accountRegisteredAt,omitempty"`
+	Acme                ProxyAcmeSettings    `json:"acme"`
+	Certificates        int                  `json:"certificates"`
+	Defaults            ProxyDefaults        `json:"defaults"`
+
+	// DirectoryUrl ACME directory in use (set by the server configuration when it differs from Let's Encrypt)
+	DirectoryUrl *string    `json:"directoryUrl,omitempty"`
+	NextRenewal  *time.Time `json:"nextRenewal,omitempty"`
+
+	// RenewDays Certificates are renewed this many days before they expire
+	RenewDays int `json:"renewDays"`
+}
+
+// ProxySettingsAccount defines model for ProxySettings.Account.
+type ProxySettingsAccount string
+
+// ProxySettingsInput defines model for ProxySettingsInput.
+type ProxySettingsInput struct {
+	Acme     *ProxyAcmeSettings `json:"acme,omitempty"`
+	Defaults *ProxyDefaults     `json:"defaults,omitempty"`
+}
+
+// ProxyTunnel defines model for ProxyTunnel.
+type ProxyTunnel struct {
+	AccountId *string    `json:"accountId,omitempty"`
+	AppliedAt *time.Time `json:"appliedAt,omitempty"`
+
+	// CnameTarget <tunnel ID>.cfargotunnel.com, the CNAME target of the hostnames
+	CnameTarget *string `json:"cnameTarget,omitempty"`
+
+	// ConfigKnown Whether cloudflared received a configuration from Cloudflare (public hostnames)
+	ConfigKnown bool                    `json:"configKnown"`
+	Configured  bool                    `json:"configured"`
+	Connections []ProxyTunnelConnection `json:"connections"`
+	CreatedBy   *string                 `json:"createdBy,omitempty"`
+
+	// DnsRecords DNS records CON10ER created (API mode)
+	DnsRecords      *int                  `json:"dnsRecords,omitempty"`
+	Enabled         bool                  `json:"enabled"`
+	EnvironmentId   string                `json:"environmentId"`
+	EnvironmentName string                `json:"environmentName"`
+	Hostnames       []ProxyTunnelHostname `json:"hostnames"`
+	Image           *string               `json:"image,omitempty"`
+	LastError       *string               `json:"lastError,omitempty"`
+
+	// Locations Cloudflare data centres of the connections (e.g. fra06)
+	Locations *[]string `json:"locations,omitempty"`
+	Message   *string   `json:"message,omitempty"`
+
+	// Mode token – tunnel token from the Cloudflare dashboard; api – created by CON10ER with an API token
+	Mode *ProxyTunnelMode `json:"mode,omitempty"`
+
+	// Origin Service URL the public hostnames must point to (the proxy's tunnel entry point)
+	Origin string `json:"origin"`
+
+	// ProxyState State of the proxy the tunnel forwards to
+	ProxyState *string `json:"proxyState,omitempty"`
+	Restarts   *int    `json:"restarts,omitempty"`
+
+	// State connecting – cloudflared runs but has no connection to Cloudflare yet
+	State      ProxyTunnelState `json:"state"`
+	TunnelId   *string          `json:"tunnelId,omitempty"`
+	TunnelName *string          `json:"tunnelName,omitempty"`
+}
+
+// ProxyTunnelMode token – tunnel token from the Cloudflare dashboard; api – created by CON10ER with an API token
+type ProxyTunnelMode string
+
+// ProxyTunnelState connecting – cloudflared runs but has no connection to Cloudflare yet
+type ProxyTunnelState string
+
+// ProxyTunnelConnection defines model for ProxyTunnelConnection.
+type ProxyTunnelConnection struct {
+	Index    int        `json:"index"`
+	Ip       *string    `json:"ip,omitempty"`
+	Location string     `json:"location"`
+	Protocol *string    `json:"protocol,omitempty"`
+	Since    *time.Time `json:"since,omitempty"`
+}
+
+// ProxyTunnelEnabledInput defines model for ProxyTunnelEnabledInput.
+type ProxyTunnelEnabledInput struct {
+	Enabled bool `json:"enabled"`
+}
+
+// ProxyTunnelHostname defines model for ProxyTunnelHostname.
+type ProxyTunnelHostname struct {
+	Hostname string  `json:"hostname"`
+	Problem  *string `json:"problem,omitempty"`
+	Project  *string `json:"project,omitempty"`
+	RouteId  *string `json:"routeId,omitempty"`
+
+	// Service Service of the public hostname in the tunnel
+	Service *string `json:"service,omitempty"`
+
+	// Status routed – reaches the proxy through the tunnel; missing – no public hostname in the tunnel; elsewhere – the public hostname points to another service; tcp – TCP routes do not pass the tunnel; extra – public hostname without route; unknown – no configuration received yet
+	Status ProxyTunnelHostnameStatus `json:"status"`
+}
+
+// ProxyTunnelHostnameStatus routed – reaches the proxy through the tunnel; missing – no public hostname in the tunnel; elsewhere – the public hostname points to another service; tcp – TCP routes do not pass the tunnel; extra – public hostname without route; unknown – no configuration received yet
+type ProxyTunnelHostnameStatus string
+
+// ProxyTunnelInput defines model for ProxyTunnelInput.
+type ProxyTunnelInput struct {
+	// AccountId Cloudflare account ID (api mode; needed when the token sees several accounts)
+	AccountId *string `json:"accountId,omitempty"`
+
+	// ApiToken Cloudflare API token with Cloudflare Tunnel Edit and DNS Edit (api mode; empty keeps the stored one)
+	ApiToken *string              `json:"apiToken,omitempty"`
+	Enabled  *bool                `json:"enabled,omitempty"`
+	Mode     ProxyTunnelInputMode `json:"mode"`
+
+	// Token Tunnel token, or the command from the dashboard that contains it (token mode; empty keeps the stored one)
+	Token *string `json:"token,omitempty"`
+
+	// TunnelName Name of the tunnel at Cloudflare (api mode; default con10er-<host>)
+	TunnelName *string `json:"tunnelName,omitempty"`
+}
+
+// ProxyTunnelInputMode defines model for ProxyTunnelInput.Mode.
+type ProxyTunnelInputMode string
 
 // PruneRequest defines model for PruneRequest.
 type PruneRequest struct {
@@ -6670,8 +8537,11 @@ type StackDetail struct {
 	ActiveRevision *int `json:"activeRevision,omitempty"`
 
 	// Busy An operation is running
-	Busy          *bool      `json:"busy,omitempty"`
-	DeployedAt    *time.Time `json:"deployedAt,omitempty"`
+	Busy       *bool      `json:"busy,omitempty"`
+	DeployedAt *time.Time `json:"deployedAt,omitempty"`
+
+	// Domain Domain of the stack (M26), if it has one
+	Domain        *string    `json:"domain,omitempty"`
 	Draft         StackDraft `json:"draft"`
 	EnvironmentId string     `json:"environmentId"`
 
@@ -6691,6 +8561,256 @@ type StackDetail struct {
 	Status    StackStatus `json:"status"`
 	UpdatedAt *time.Time  `json:"updatedAt,omitempty"`
 }
+
+// StackDomainApplyResult defines model for StackDomainApplyResult.
+type StackDomainApplyResult struct {
+	Approval       *ApprovalRequest `json:"approval,omitempty"`
+	ComposeChanged bool             `json:"composeChanged"`
+
+	// Credentials Generated Basic Auth logins, shown only now
+	Credentials []StackDomainCredential `json:"credentials"`
+	Domain      string                  `json:"domain"`
+	Operation   *StackOperation         `json:"operation,omitempty"`
+	Routes      []ProxyRoute            `json:"routes"`
+}
+
+// StackDomainChoice defines model for StackDomainChoice.
+type StackDomainChoice struct {
+	// BasicAuth Protect with Basic Auth (user admin, password generated and shown once)
+	BasicAuth *bool `json:"basicAuth,omitempty"`
+
+	// EntryPort Port the proxy listens on for TCP routes
+	EntryPort *int      `json:"entryPort,omitempty"`
+	IpAllow   *[]string `json:"ipAllow,omitempty"`
+
+	// Label Subdomain label (api for api.shop.example.de) of subdomain and TCP routes
+	Label *string               `json:"label,omitempty"`
+	Mode  StackDomainChoiceMode `json:"mode"`
+
+	// Path Path prefix of path routes, e.g. /api
+	Path *string `json:"path,omitempty"`
+
+	// Port Port in the container the proxy forwards to
+	Port    *int   `json:"port,omitempty"`
+	Service string `json:"service"`
+
+	// Tls TCP routes; the proxy terminates TLS with a certificate
+	Tls *bool `json:"tls,omitempty"`
+}
+
+// StackDomainChoiceMode defines model for StackDomainChoice.Mode.
+type StackDomainChoiceMode string
+
+// StackDomainCredential defines model for StackDomainCredential.
+type StackDomainCredential struct {
+	Hostname string `json:"hostname"`
+	Password string `json:"password"`
+	Service  string `json:"service"`
+	Username string `json:"username"`
+}
+
+// StackDomainInput defines model for StackDomainInput.
+type StackDomainInput struct {
+	Addresses *DomainHostAddresses `json:"addresses,omitempty"`
+
+	// Apply `now` applies directly, `plan` proposes an approval request (default now)
+	Apply *StackDomainInputApply `json:"apply,omitempty"`
+
+	// Backup Back up the stack (volumes and files) before the change
+	Backup *bool `json:"backup,omitempty"`
+
+	// Deploy Deploy the new revision right away (default true)
+	Deploy *bool `json:"deploy,omitempty"`
+
+	// Domain Domain of the project, e.g. shop.example.de
+	Domain string `json:"domain"`
+
+	// KeepHostPorts Services whose host ports stay published
+	KeepHostPorts *[]string `json:"keepHostPorts,omitempty"`
+
+	// Refresh Check DNS again (proposal only)
+	Refresh *bool `json:"refresh,omitempty"`
+
+	// Services Decision per service; omitted services get the proposal
+	Services *[]StackDomainChoice `json:"services,omitempty"`
+}
+
+// StackDomainInputApply `now` applies directly, `plan` proposes an approval request (default now)
+type StackDomainInputApply string
+
+// StackDomainPort defines model for StackDomainPort.
+type StackDomainPort struct {
+	// Port Entry of "ports" as written, e.g. 443:8443
+	Port    string `json:"port"`
+	Service string `json:"service"`
+}
+
+// StackDomainPreview defines model for StackDomainPreview.
+type StackDomainPreview struct {
+	// Certificates Certificates the proxy will obtain
+	Certificates []string `json:"certificates"`
+
+	// Compose compose.yaml after the change
+	Compose        *string `json:"compose,omitempty"`
+	ComposeChanged bool    `json:"composeChanged"`
+
+	// DraftDiffers The draft has other changes that are not deployed yet; they are deployed too
+	DraftDiffers *bool             `json:"draftDiffers,omitempty"`
+	KeptPorts    []StackDomainPort `json:"keptPorts"`
+
+	// LostPorts Ports that were reachable from outside and are no longer (no route instead)
+	LostPorts []string `json:"lostPorts"`
+
+	// Network Network the proxy joins to reach the services
+	Network *string `json:"network,omitempty"`
+
+	// Recreated Services that are created again by the deploy
+	Recreated     []string          `json:"recreated"`
+	RemovedPorts  []StackDomainPort `json:"removedPorts"`
+	RemovedRoutes []string          `json:"removedRoutes"`
+
+	// Revision Number of the new revision of compose.yaml
+	Revision *int                     `json:"revision,omitempty"`
+	Routes   []StackDomainRouteChange `json:"routes"`
+}
+
+// StackDomainProposal defines model for StackDomainProposal.
+type StackDomainProposal struct {
+	Addresses DomainHostAddresses `json:"addresses"`
+	AppliedAt *time.Time          `json:"appliedAt,omitempty"`
+	AppliedBy *string             `json:"appliedBy,omitempty"`
+	Backup    struct {
+		Available      bool     `json:"available"`
+		RepositoryId   *string  `json:"repositoryId,omitempty"`
+		RepositoryName *string  `json:"repositoryName,omitempty"`
+		Volumes        []string `json:"volumes"`
+	} `json:"backup"`
+	Certificate struct {
+		Challenge *StackDomainProposalCertificateChallenge `json:"challenge,omitempty"`
+		Mode      StackDomainProposalCertificateMode       `json:"mode"`
+		Name      *string                                  `json:"name,omitempty"`
+	} `json:"certificate"`
+	CheckedAt *time.Time `json:"checkedAt,omitempty"`
+
+	// Configured The stack has a domain
+	Configured bool `json:"configured"`
+
+	// DnsCanSet The zone has a provider API token; missing records can be set by CON10ER (setStackDomainDNSRecords)
+	DnsCanSet  *bool             `json:"dnsCanSet,omitempty"`
+	DnsRecords []DomainDnsRecord `json:"dnsRecords"`
+
+	// DnsRecordsAutomatic CON10ER serves the zone itself; the records appear with the routes
+	DnsRecordsAutomatic *bool `json:"dnsRecordsAutomatic,omitempty"`
+
+	// DnsVia Resolvers asked ("" for the system resolver)
+	DnsVia *string `json:"dnsVia,omitempty"`
+
+	// DnsZoneId Zone of the DNS module the domain lies in
+	DnsZoneId       *string                         `json:"dnsZoneId,omitempty"`
+	DnsZoneMode     *StackDomainProposalDnsZoneMode `json:"dnsZoneMode,omitempty"`
+	Domain          string                          `json:"domain"`
+	EnvironmentId   string                          `json:"environmentId"`
+	EnvironmentName string                          `json:"environmentName"`
+
+	// Error Why no proposal could be made (e.g. compose.yaml not readable)
+	Error          *string            `json:"error,omitempty"`
+	NewServices    []string           `json:"newServices"`
+	Preview        StackDomainPreview `json:"preview"`
+	ProxyHttpPort  *int               `json:"proxyHttpPort,omitempty"`
+	ProxyHttpsPort *int               `json:"proxyHttpsPort,omitempty"`
+
+	// ProxyState State of the proxy on the host (off, pending, running, …)
+	ProxyState      *string              `json:"proxyState,omitempty"`
+	RemovedServices []string             `json:"removedServices"`
+	Services        []StackDomainService `json:"services"`
+	StackId         string               `json:"stackId"`
+	StackName       string               `json:"stackName"`
+
+	// Stale Services were added or removed since the domain was applied (propose again)
+	Stale bool `json:"stale"`
+
+	// Supported The host can run the proxy (Docker or Podman; Swarm stacks are not Compose stacks)
+	Supported         bool    `json:"supported"`
+	UnsupportedReason *string `json:"unsupportedReason,omitempty"`
+
+	// Zone Zone of the domain with a DNS provider in CON10ER (DNS-01, wildcards)
+	Zone         *string `json:"zone,omitempty"`
+	ZoneProvider *string `json:"zoneProvider,omitempty"`
+}
+
+// StackDomainProposalCertificateChallenge defines model for StackDomainProposal.Certificate.Challenge.
+type StackDomainProposalCertificateChallenge string
+
+// StackDomainProposalCertificateMode defines model for StackDomainProposal.Certificate.Mode.
+type StackDomainProposalCertificateMode string
+
+// StackDomainProposalDnsZoneMode defines model for StackDomainProposal.DnsZoneMode.
+type StackDomainProposalDnsZoneMode string
+
+// StackDomainRouteChange defines model for StackDomainRouteChange.
+type StackDomainRouteChange struct {
+	EntryPort *int `json:"entryPort,omitempty"`
+
+	// Existing The route exists already and is updated
+	Existing bool                       `json:"existing"`
+	Hostname string                     `json:"hostname"`
+	Kind     StackDomainRouteChangeKind `json:"kind"`
+	Path     *string                    `json:"path,omitempty"`
+	Port     int                        `json:"port"`
+	Service  string                     `json:"service"`
+}
+
+// StackDomainRouteChangeKind defines model for StackDomainRouteChange.Kind.
+type StackDomainRouteChangeKind string
+
+// StackDomainService defines model for StackDomainService.
+type StackDomainService struct {
+	// Address How the service is reached (https://…, host:port) or empty when internal
+	Address        *string                        `json:"address,omitempty"`
+	Alternative    *StackDomainServiceAlternative `json:"alternative,omitempty"`
+	BackendHttps   bool                           `json:"backendHttps"`
+	BasicAuth      bool                           `json:"basicAuth"`
+	BasicAuthUsers *[]string                      `json:"basicAuthUsers,omitempty"`
+	Certificate    *ProxyRouteCertificate         `json:"certificate,omitempty"`
+	Dns            *DomainDnsStatus               `json:"dns,omitempty"`
+	EntryPort      *int                           `json:"entryPort,omitempty"`
+
+	// HostPorts Host ports published in compose.yaml
+	HostPorts []string `json:"hostPorts"`
+	Hostname  *string  `json:"hostname,omitempty"`
+
+	// HttpPorts Container ports that may serve HTTP
+	HttpPorts []int    `json:"httpPorts"`
+	Image     string   `json:"image"`
+	IpAllow   []string `json:"ipAllow"`
+
+	// Kind web, api, admin, database, cache, queue, search, mqtt, mail, game, worker or other
+	Kind  string                 `json:"kind"`
+	Label *string                `json:"label,omitempty"`
+	Mode  StackDomainServiceMode `json:"mode"`
+
+	// New The service was added after the domain was applied
+	New  *bool   `json:"new,omitempty"`
+	Path *string `json:"path,omitempty"`
+	Port *int    `json:"port,omitempty"`
+
+	// ProposedMode What CON10ER proposes; differs from mode when someone changed it
+	ProposedMode StackDomainServiceProposedMode `json:"proposedMode"`
+	Reason       DomainReason                   `json:"reason"`
+	RouteId      *string                        `json:"routeId,omitempty"`
+	Service      string                         `json:"service"`
+	Tls          bool                           `json:"tls"`
+	Udp          *bool                          `json:"udp,omitempty"`
+}
+
+// StackDomainServiceAlternative defines model for StackDomainService.Alternative.
+type StackDomainServiceAlternative string
+
+// StackDomainServiceMode defines model for StackDomainService.Mode.
+type StackDomainServiceMode string
+
+// StackDomainServiceProposedMode What CON10ER proposes; differs from mode when someone changed it
+type StackDomainServiceProposedMode string
 
 // StackDraft defines model for StackDraft.
 type StackDraft struct {
@@ -6858,7 +8978,10 @@ type StackStatus string
 type StackSummary struct {
 	ActiveRevision *int       `json:"activeRevision,omitempty"`
 	DeployedAt     *time.Time `json:"deployedAt,omitempty"`
-	EnvironmentId  string     `json:"environmentId"`
+
+	// Domain Domain of the stack (M26), if it has one
+	Domain        *string `json:"domain,omitempty"`
+	EnvironmentId string  `json:"environmentId"`
 
 	// Id Missing for unmanaged Compose projects
 	Id            *string         `json:"id,omitempty"`
@@ -7649,6 +9772,9 @@ type ConversationId = string
 // CredentialId defines model for CredentialId.
 type CredentialId = string
 
+// DnsZoneId defines model for DnsZoneId.
+type DnsZoneId = string
+
 // EnvId defines model for EnvId.
 type EnvId = string
 
@@ -7979,6 +10105,26 @@ type GetKubernetesObjectYamlParams struct {
 // GetKubernetesObjectYamlParamsKind defines parameters for GetKubernetesObjectYaml.
 type GetKubernetesObjectYamlParamsKind string
 
+// RemoveProxyParams defines parameters for RemoveProxy.
+type RemoveProxyParams struct {
+	// RemoveData Also delete the volume with the certificates
+	RemoveData *bool `form:"removeData,omitempty" json:"removeData,omitempty"`
+}
+
+// GetProxyAccessLogParams defines parameters for GetProxyAccessLog.
+type GetProxyAccessLogParams struct {
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Project Only requests of routes to this project
+	Project *string `form:"project,omitempty" json:"project,omitempty"`
+}
+
+// RemoveProxyTunnelParams defines parameters for RemoveProxyTunnel.
+type RemoveProxyTunnelParams struct {
+	// Cleanup API mode only – also delete the DNS records CON10ER created and the tunnel at Cloudflare
+	Cleanup *bool `form:"cleanup,omitempty" json:"cleanup,omitempty"`
+}
+
 // UpdateSwarmNodeJSONBody defines body for UpdateSwarmNode for application/json ContentType.
 type UpdateSwarmNodeJSONBody struct {
 	Availability SwarmNodeAvailability `json:"availability"`
@@ -8080,6 +10226,15 @@ type ListNotificationRulesParams struct {
 	ChannelId *string `form:"channelId,omitempty" json:"channelId,omitempty"`
 }
 
+// ListProxyRoutesParams defines parameters for ListProxyRoutes.
+type ListProxyRoutesParams struct {
+	EnvironmentId *string `form:"environmentId,omitempty" json:"environmentId,omitempty"`
+	Project       *string `form:"project,omitempty" json:"project,omitempty"`
+
+	// Dns Add the DNS state of every hostname (answers are kept for a minute)
+	Dns *bool `form:"dns,omitempty" json:"dns,omitempty"`
+}
+
 // ListRoleBindingsParams defines parameters for ListRoleBindings.
 type ListRoleBindingsParams struct {
 	SubjectType *SubjectType `form:"subjectType,omitempty" json:"subjectType,omitempty"`
@@ -8159,6 +10314,12 @@ type DeleteStackParams struct {
 
 	// Volumes Also remove named volumes (only with down)
 	Volumes *bool `form:"volumes,omitempty" json:"volumes,omitempty"`
+}
+
+// GetStackDomainsParams defines parameters for GetStackDomains.
+type GetStackDomainsParams struct {
+	// Refresh Check DNS again instead of using answers from the last minute
+	Refresh *bool `form:"refresh,omitempty" json:"refresh,omitempty"`
 }
 
 // GetStackGitWritebackParams defines parameters for GetStackGitWriteback.
@@ -8306,6 +10467,24 @@ type TestBackupRepositoryJSONRequestBody = BackupHostRequest
 // RefreshBackupUsageJSONRequestBody defines body for RefreshBackupUsage for application/json ContentType.
 type RefreshBackupUsageJSONRequestBody = BackupHostRequest
 
+// LookupDNSJSONRequestBody defines body for LookupDNS for application/json ContentType.
+type LookupDNSJSONRequestBody = DnsLookupRequest
+
+// CreateDNSZoneJSONRequestBody defines body for CreateDNSZone for application/json ContentType.
+type CreateDNSZoneJSONRequestBody = DnsZoneInput
+
+// UpdateDNSZoneJSONRequestBody defines body for UpdateDNSZone for application/json ContentType.
+type UpdateDNSZoneJSONRequestBody = DnsZonePatch
+
+// CheckDNSZoneJSONRequestBody defines body for CheckDNSZone for application/json ContentType.
+type CheckDNSZoneJSONRequestBody = DnsCheckRequest
+
+// CreateDNSRecordJSONRequestBody defines body for CreateDNSRecord for application/json ContentType.
+type CreateDNSRecordJSONRequestBody = DnsRecordInput
+
+// RevealDNSTsigKeyJSONRequestBody defines body for RevealDNSTsigKey for application/json ContentType.
+type RevealDNSTsigKeyJSONRequestBody = DnsTsigKeyRequest
+
 // TestEnvironmentConnectionJSONRequestBody defines body for TestEnvironmentConnection for application/json ContentType.
 type TestEnvironmentConnectionJSONRequestBody = EnvironmentConnectionTest
 
@@ -8341,6 +10520,18 @@ type PreviewKubernetesManifestJSONRequestBody = KubernetesManifestRequest
 
 // ScaleKubernetesWorkloadJSONRequestBody defines body for ScaleKubernetesWorkload for application/json ContentType.
 type ScaleKubernetesWorkloadJSONRequestBody ScaleKubernetesWorkloadJSONBody
+
+// ConfigureProxyJSONRequestBody defines body for ConfigureProxy for application/json ContentType.
+type ConfigureProxyJSONRequestBody = ProxyHostInput
+
+// SetProxyHostAddressesJSONRequestBody defines body for SetProxyHostAddresses for application/json ContentType.
+type SetProxyHostAddressesJSONRequestBody = DomainHostAddresses
+
+// ConfigureProxyTunnelJSONRequestBody defines body for ConfigureProxyTunnel for application/json ContentType.
+type ConfigureProxyTunnelJSONRequestBody = ProxyTunnelInput
+
+// SetProxyTunnelEnabledJSONRequestBody defines body for SetProxyTunnelEnabled for application/json ContentType.
+type SetProxyTunnelEnabledJSONRequestBody = ProxyTunnelEnabledInput
 
 // PruneResourcesJSONRequestBody defines body for PruneResources for application/json ContentType.
 type PruneResourcesJSONRequestBody = PruneRequest
@@ -8435,6 +10626,21 @@ type CreateNotificationRuleJSONRequestBody = NotificationRuleRequest
 // UpdateNotificationRuleJSONRequestBody defines body for UpdateNotificationRule for application/json ContentType.
 type UpdateNotificationRuleJSONRequestBody = NotificationRuleRequest
 
+// PutAcmeDNSProviderJSONRequestBody defines body for PutAcmeDNSProvider for application/json ContentType.
+type PutAcmeDNSProviderJSONRequestBody = AcmeDnsProviderInput
+
+// ReloadProxiesJSONRequestBody defines body for ReloadProxies for application/json ContentType.
+type ReloadProxiesJSONRequestBody = ProxyReloadRequest
+
+// CreateProxyRouteJSONRequestBody defines body for CreateProxyRoute for application/json ContentType.
+type CreateProxyRouteJSONRequestBody = ProxyRouteInput
+
+// UpdateProxyRouteJSONRequestBody defines body for UpdateProxyRoute for application/json ContentType.
+type UpdateProxyRouteJSONRequestBody = ProxyRouteInput
+
+// UpdateProxySettingsJSONRequestBody defines body for UpdateProxySettings for application/json ContentType.
+type UpdateProxySettingsJSONRequestBody = ProxySettingsInput
+
 // CreateRegistryCredentialJSONRequestBody defines body for CreateRegistryCredential for application/json ContentType.
 type CreateRegistryCredentialJSONRequestBody = RegistryCredentialInput
 
@@ -8488,6 +10694,15 @@ type StackActionJSONRequestBody = StackActionRequest
 
 // DeployStackJSONRequestBody defines body for DeployStack for application/json ContentType.
 type DeployStackJSONRequestBody = DeployRequest
+
+// ApplyStackDomainsJSONRequestBody defines body for ApplyStackDomains for application/json ContentType.
+type ApplyStackDomainsJSONRequestBody = StackDomainInput
+
+// SetStackDomainDNSRecordsJSONRequestBody defines body for SetStackDomainDNSRecords for application/json ContentType.
+type SetStackDomainDNSRecordsJSONRequestBody = StackDomainInput
+
+// ProposeStackDomainsJSONRequestBody defines body for ProposeStackDomains for application/json ContentType.
+type ProposeStackDomainsJSONRequestBody = StackDomainInput
 
 // SaveStackDraftJSONRequestBody defines body for SaveStackDraft for application/json ContentType.
 type SaveStackDraftJSONRequestBody = SaveDraftRequest
@@ -8818,6 +11033,51 @@ type ServerInterface interface {
 	// ListStackGitUpdates Stacks whose Git repository has a commit that is not deployed (needs `stack:read` per environment)
 	// (GET /dashboard/stack-updates)
 	ListStackGitUpdates(w http.ResponseWriter, r *http.Request)
+	// LookupDNS Ask public resolvers (and optionally the parent zone's name servers) for a record (needs `dns:read`)
+	// (POST /dns/lookups)
+	LookupDNS(w http.ResponseWriter, r *http.Request)
+	// GetDNSServer State of the built-in DNS server and the public addresses of this server (needs `dns:read`)
+	// (GET /dns/server)
+	GetDNSServer(w http.ResponseWriter, r *http.Request)
+	// ListDNSZones DNS zones without tokens and keys (needs `dns:read`)
+	// (GET /dns/zones)
+	ListDNSZones(w http.ResponseWriter, r *http.Request)
+	// CreateDNSZone Set up a zone, either with a wildcard at the DNS provider or with CON10ER as its DNS server (needs `dns:manage`)
+	// (POST /dns/zones)
+	CreateDNSZone(w http.ResponseWriter, r *http.Request)
+	// DeleteDNSZone Remove a zone and its records; the DNS server stops answering for it (needs `dns:manage`)
+	// (DELETE /dns/zones/{zoneId})
+	DeleteDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
+	// GetDNSZone One zone with its last check results (needs `dns:read`)
+	// (GET /dns/zones/{zoneId})
+	GetDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
+	// UpdateDNSZone Change the settings of a zone; omitted fields stay, an empty token keeps the stored one (needs `dns:manage`)
+	// (PATCH /dns/zones/{zoneId})
+	UpdateDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
+	// CheckDNSZone Run a live check of a zone (needs `dns:read`); the result is stored with the zone
+	// (POST /dns/zones/{zoneId}/checks)
+	CheckDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
+	// ApplyDNSDelegation Enter NS and glue of an authoritative zone in the parent zone via the API of its provider (needs `dns:manage`)
+	// (POST /dns/zones/{zoneId}/delegation-apply)
+	ApplyDNSDelegation(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
+	// ListDNSRecords Records of an authoritative zone (generated, from projects, manual and DNS-01) with the serial (needs `dns:read`)
+	// (GET /dns/zones/{zoneId}/records)
+	ListDNSRecords(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
+	// CreateDNSRecord Add a manual record to an authoritative zone (needs `dns:manage`)
+	// (POST /dns/zones/{zoneId}/records)
+	CreateDNSRecord(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
+	// DeleteDNSRecord Remove a manual or DNS-01 record (needs `dns:manage`)
+	// (DELETE /dns/zones/{zoneId}/records/{recordId})
+	DeleteDNSRecord(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId, recordId string)
+	// CheckDNSZoneToken Check the stored API token of the provider and its access to the zone (needs `dns:manage`)
+	// (POST /dns/zones/{zoneId}/token-check)
+	CheckDNSZoneToken(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
+	// RevealDNSTsigKey Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited
+	// (POST /dns/zones/{zoneId}/tsig-key)
+	RevealDNSTsigKey(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
+	// ApplyDNSWildcard Set the wildcard A/AAAA records at the provider via its API ("Per API eintragen", needs `dns:manage`)
+	// (POST /dns/zones/{zoneId}/wildcard-apply)
+	ApplyDNSWildcard(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
 	// TestEnvironmentConnection Test a socket or Docker TCP connection before adding or changing a host (needs `environment:manage`)
 	// (POST /environment-connection-tests)
 	TestEnvironmentConnection(w http.ResponseWriter, r *http.Request)
@@ -8941,6 +11201,33 @@ type ServerInterface interface {
 	// RemoveNetwork Remove a network
 	// (DELETE /environments/{envId}/networks/{networkId})
 	RemoveNetwork(w http.ResponseWriter, r *http.Request, envId EnvId, networkId string)
+	// RemoveProxy Remove the proxy container of a host (needs `proxy:manage`); routes stay, audited
+	// (DELETE /environments/{envId}/proxy)
+	RemoveProxy(w http.ResponseWriter, r *http.Request, envId EnvId, params RemoveProxyParams)
+	// ConfigureProxy Switch the proxy of a host on or off and set its ports (needs `proxy:manage`); applied in the background, audited
+	// (PUT /environments/{envId}/proxy)
+	ConfigureProxy(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// GetProxyAccessLog Newest requests of a proxy, newest first (needs `proxy:read`)
+	// (GET /environments/{envId}/proxy/access-log)
+	GetProxyAccessLog(w http.ResponseWriter, r *http.Request, envId EnvId, params GetProxyAccessLogParams)
+	// SetProxyHostAddresses Set the public IPv4 and IPv6 address of a proxy host, which DNS records must point to (needs `proxy:manage`), audited
+	// (PUT /environments/{envId}/proxy/addresses)
+	SetProxyHostAddresses(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// RenewProxyCertificate Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited
+	// (POST /environments/{envId}/proxy/certificates/{name}/renew)
+	RenewProxyCertificate(w http.ResponseWriter, r *http.Request, envId EnvId, name string)
+	// RemoveProxyTunnel Remove the tunnel of a host and its tokens (needs `proxy:manage`), audited
+	// (DELETE /environments/{envId}/proxy/tunnel)
+	RemoveProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId, params RemoveProxyTunnelParams)
+	// GetProxyTunnel Tunnel of a host with live state (needs `proxy:read`)
+	// (GET /environments/{envId}/proxy/tunnel)
+	GetProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// ConfigureProxyTunnel Set up the Cloudflare Tunnel of a host (needs `proxy:manage`): with a tunnel token from the Cloudflare dashboard, or with an API token with which CON10ER creates the tunnel and the DNS records itself. Tokens are stored encrypted and never returned; applied in the background, audited
+	// (PUT /environments/{envId}/proxy/tunnel)
+	ConfigureProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// SetProxyTunnelEnabled Switch a configured tunnel on or off (needs `proxy:manage`); off stops cloudflared and keeps the tokens, audited
+	// (PUT /environments/{envId}/proxy/tunnel/enabled)
+	SetProxyTunnelEnabled(w http.ResponseWriter, r *http.Request, envId EnvId)
 	// PruneResources Remove unused images, networks or volumes
 	// (POST /environments/{envId}/prune)
 	PruneResources(w http.ResponseWriter, r *http.Request, envId EnvId)
@@ -9184,6 +11471,48 @@ type ServerInterface interface {
 	// ListPermissions Every permission the server knows, with description and scope
 	// (GET /permissions)
 	ListPermissions(w http.ResponseWriter, r *http.Request)
+	// ListProxyCertificates Certificates of the proxies with expiry and errors (needs `proxy:read` for the host)
+	// (GET /proxy/certificates)
+	ListProxyCertificates(w http.ResponseWriter, r *http.Request)
+	// ListAcmeDNSProviders DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)
+	// (GET /proxy/dns-providers)
+	ListAcmeDNSProviders(w http.ResponseWriter, r *http.Request)
+	// PutAcmeDNSProvider Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited
+	// (POST /proxy/dns-providers)
+	PutAcmeDNSProvider(w http.ResponseWriter, r *http.Request)
+	// DeleteAcmeDNSProvider Remove a DNS provider (needs `proxy:manage` globally), audited
+	// (DELETE /proxy/dns-providers/{providerId})
+	DeleteAcmeDNSProvider(w http.ResponseWriter, r *http.Request, providerId string)
+	// ListProxyHosts Managed proxy of every Docker, Podman and Swarm host (needs `proxy:read` for the host)
+	// (GET /proxy/hosts)
+	ListProxyHosts(w http.ResponseWriter, r *http.Request)
+	// ReloadProxies Write the configuration of all proxies (or one host) again and restart them if needed (needs `proxy:manage`)
+	// (POST /proxy/reload)
+	ReloadProxies(w http.ResponseWriter, r *http.Request)
+	// ListProxyRoutes Routes (hostnames) of all hosts with target and certificate state (needs `proxy:read` for the host)
+	// (GET /proxy/routes)
+	ListProxyRoutes(w http.ResponseWriter, r *http.Request, params ListProxyRoutesParams)
+	// CreateProxyRoute Create a route (needs `proxy:manage` for the host); the proxy is reloaded, audited
+	// (POST /proxy/routes)
+	CreateProxyRoute(w http.ResponseWriter, r *http.Request)
+	// DeleteProxyRoute Delete a route (needs `proxy:manage`), audited
+	// (DELETE /proxy/routes/{routeId})
+	DeleteProxyRoute(w http.ResponseWriter, r *http.Request, routeId string)
+	// GetProxyRoute One route (needs `proxy:read`)
+	// (GET /proxy/routes/{routeId})
+	GetProxyRoute(w http.ResponseWriter, r *http.Request, routeId string)
+	// UpdateProxyRoute Change a route (needs `proxy:manage` for the old and the new host); basicAuth omitted keeps the users, audited
+	// (PUT /proxy/routes/{routeId})
+	UpdateProxyRoute(w http.ResponseWriter, r *http.Request, routeId string)
+	// GetProxySettings Defaults of all routes and the ACME settings (needs `proxy:read`)
+	// (GET /proxy/settings)
+	GetProxySettings(w http.ResponseWriter, r *http.Request)
+	// UpdateProxySettings Change defaults and ACME settings (needs `proxy:manage` globally); all proxies are reloaded, audited
+	// (PUT /proxy/settings)
+	UpdateProxySettings(w http.ResponseWriter, r *http.Request)
+	// ListProxyTunnels Tunnels of the hosts that can run the proxy (needs `proxy:read`), with connections and routed hostnames
+	// (GET /proxy/tunnels)
+	ListProxyTunnels(w http.ResponseWriter, r *http.Request)
 	// ListRegistryCredentials Registry credentials without secrets (needs `registry:manage`)
 	// (GET /registry-credentials)
 	ListRegistryCredentials(w http.ResponseWriter, r *http.Request)
@@ -9316,6 +11645,21 @@ type ServerInterface interface {
 	// DeployStack Deploy the draft (or roll back to a revision); runs in the background
 	// (POST /stacks/{stackId}/deploy)
 	DeployStack(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// RemoveStackDomains Take the domain away from a stack (needs `proxy:manage`); its routes are removed, host ports are not restored, audited
+	// (DELETE /stacks/{stackId}/domains)
+	RemoveStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// GetStackDomains Domain of a stack (M26) with the decision per service, DNS and certificate state and whether the services changed since (needs `stack:read` and `proxy:read`)
+	// (GET /stacks/{stackId}/domains)
+	GetStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId, params GetStackDomainsParams)
+	// ApplyStackDomains Give the stack a domain (needs `stack:write`, `stack:deploy` and `proxy:manage`)
+	// (POST /stacks/{stackId}/domains)
+	ApplyStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// SetStackDomainDNSRecords Set the missing A/AAAA records of a stack's domain at the DNS provider of its zone (needs `stack:read`, `proxy:read` and `dns:manage`), audited
+	// (POST /stacks/{stackId}/domains/dns-records)
+	SetStackDomainDNSRecords(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// ProposeStackDomains Propose how the services of a stack are reachable under a domain, with DNS records and a preview of the changes; changes nothing (needs `stack:read` and `proxy:read`)
+	// (POST /stacks/{stackId}/domains/proposal)
+	ProposeStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId)
 	// SaveStackDraft Save the draft; fails with 409 if someone saved in between
 	// (PUT /stacks/{stackId}/draft)
 	SaveStackDraft(w http.ResponseWriter, r *http.Request, stackId StackId)
@@ -9999,6 +12343,96 @@ func (_ Unimplemented) ListStackGitUpdates(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// LookupDNS Ask public resolvers (and optionally the parent zone's name servers) for a record (needs `dns:read`)
+// (POST /dns/lookups)
+func (_ Unimplemented) LookupDNS(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetDNSServer State of the built-in DNS server and the public addresses of this server (needs `dns:read`)
+// (GET /dns/server)
+func (_ Unimplemented) GetDNSServer(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListDNSZones DNS zones without tokens and keys (needs `dns:read`)
+// (GET /dns/zones)
+func (_ Unimplemented) ListDNSZones(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateDNSZone Set up a zone, either with a wildcard at the DNS provider or with CON10ER as its DNS server (needs `dns:manage`)
+// (POST /dns/zones)
+func (_ Unimplemented) CreateDNSZone(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteDNSZone Remove a zone and its records; the DNS server stops answering for it (needs `dns:manage`)
+// (DELETE /dns/zones/{zoneId})
+func (_ Unimplemented) DeleteDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetDNSZone One zone with its last check results (needs `dns:read`)
+// (GET /dns/zones/{zoneId})
+func (_ Unimplemented) GetDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateDNSZone Change the settings of a zone; omitted fields stay, an empty token keeps the stored one (needs `dns:manage`)
+// (PATCH /dns/zones/{zoneId})
+func (_ Unimplemented) UpdateDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckDNSZone Run a live check of a zone (needs `dns:read`); the result is stored with the zone
+// (POST /dns/zones/{zoneId}/checks)
+func (_ Unimplemented) CheckDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApplyDNSDelegation Enter NS and glue of an authoritative zone in the parent zone via the API of its provider (needs `dns:manage`)
+// (POST /dns/zones/{zoneId}/delegation-apply)
+func (_ Unimplemented) ApplyDNSDelegation(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListDNSRecords Records of an authoritative zone (generated, from projects, manual and DNS-01) with the serial (needs `dns:read`)
+// (GET /dns/zones/{zoneId}/records)
+func (_ Unimplemented) ListDNSRecords(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateDNSRecord Add a manual record to an authoritative zone (needs `dns:manage`)
+// (POST /dns/zones/{zoneId}/records)
+func (_ Unimplemented) CreateDNSRecord(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteDNSRecord Remove a manual or DNS-01 record (needs `dns:manage`)
+// (DELETE /dns/zones/{zoneId}/records/{recordId})
+func (_ Unimplemented) DeleteDNSRecord(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId, recordId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckDNSZoneToken Check the stored API token of the provider and its access to the zone (needs `dns:manage`)
+// (POST /dns/zones/{zoneId}/token-check)
+func (_ Unimplemented) CheckDNSZoneToken(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RevealDNSTsigKey Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited
+// (POST /dns/zones/{zoneId}/tsig-key)
+func (_ Unimplemented) RevealDNSTsigKey(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApplyDNSWildcard Set the wildcard A/AAAA records at the provider via its API ("Per API eintragen", needs `dns:manage`)
+// (POST /dns/zones/{zoneId}/wildcard-apply)
+func (_ Unimplemented) ApplyDNSWildcard(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // TestEnvironmentConnection Test a socket or Docker TCP connection before adding or changing a host (needs `environment:manage`)
 // (POST /environment-connection-tests)
 func (_ Unimplemented) TestEnvironmentConnection(w http.ResponseWriter, r *http.Request) {
@@ -10242,6 +12676,60 @@ func (_ Unimplemented) ListNetworks(w http.ResponseWriter, r *http.Request, envI
 // RemoveNetwork Remove a network
 // (DELETE /environments/{envId}/networks/{networkId})
 func (_ Unimplemented) RemoveNetwork(w http.ResponseWriter, r *http.Request, envId EnvId, networkId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveProxy Remove the proxy container of a host (needs `proxy:manage`); routes stay, audited
+// (DELETE /environments/{envId}/proxy)
+func (_ Unimplemented) RemoveProxy(w http.ResponseWriter, r *http.Request, envId EnvId, params RemoveProxyParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ConfigureProxy Switch the proxy of a host on or off and set its ports (needs `proxy:manage`); applied in the background, audited
+// (PUT /environments/{envId}/proxy)
+func (_ Unimplemented) ConfigureProxy(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetProxyAccessLog Newest requests of a proxy, newest first (needs `proxy:read`)
+// (GET /environments/{envId}/proxy/access-log)
+func (_ Unimplemented) GetProxyAccessLog(w http.ResponseWriter, r *http.Request, envId EnvId, params GetProxyAccessLogParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetProxyHostAddresses Set the public IPv4 and IPv6 address of a proxy host, which DNS records must point to (needs `proxy:manage`), audited
+// (PUT /environments/{envId}/proxy/addresses)
+func (_ Unimplemented) SetProxyHostAddresses(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RenewProxyCertificate Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited
+// (POST /environments/{envId}/proxy/certificates/{name}/renew)
+func (_ Unimplemented) RenewProxyCertificate(w http.ResponseWriter, r *http.Request, envId EnvId, name string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveProxyTunnel Remove the tunnel of a host and its tokens (needs `proxy:manage`), audited
+// (DELETE /environments/{envId}/proxy/tunnel)
+func (_ Unimplemented) RemoveProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId, params RemoveProxyTunnelParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetProxyTunnel Tunnel of a host with live state (needs `proxy:read`)
+// (GET /environments/{envId}/proxy/tunnel)
+func (_ Unimplemented) GetProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ConfigureProxyTunnel Set up the Cloudflare Tunnel of a host (needs `proxy:manage`): with a tunnel token from the Cloudflare dashboard, or with an API token with which CON10ER creates the tunnel and the DNS records itself. Tokens are stored encrypted and never returned; applied in the background, audited
+// (PUT /environments/{envId}/proxy/tunnel)
+func (_ Unimplemented) ConfigureProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetProxyTunnelEnabled Switch a configured tunnel on or off (needs `proxy:manage`); off stops cloudflared and keeps the tokens, audited
+// (PUT /environments/{envId}/proxy/tunnel/enabled)
+func (_ Unimplemented) SetProxyTunnelEnabled(w http.ResponseWriter, r *http.Request, envId EnvId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -10731,6 +13219,90 @@ func (_ Unimplemented) ListPermissions(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListProxyCertificates Certificates of the proxies with expiry and errors (needs `proxy:read` for the host)
+// (GET /proxy/certificates)
+func (_ Unimplemented) ListProxyCertificates(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListAcmeDNSProviders DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)
+// (GET /proxy/dns-providers)
+func (_ Unimplemented) ListAcmeDNSProviders(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PutAcmeDNSProvider Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited
+// (POST /proxy/dns-providers)
+func (_ Unimplemented) PutAcmeDNSProvider(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteAcmeDNSProvider Remove a DNS provider (needs `proxy:manage` globally), audited
+// (DELETE /proxy/dns-providers/{providerId})
+func (_ Unimplemented) DeleteAcmeDNSProvider(w http.ResponseWriter, r *http.Request, providerId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListProxyHosts Managed proxy of every Docker, Podman and Swarm host (needs `proxy:read` for the host)
+// (GET /proxy/hosts)
+func (_ Unimplemented) ListProxyHosts(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReloadProxies Write the configuration of all proxies (or one host) again and restart them if needed (needs `proxy:manage`)
+// (POST /proxy/reload)
+func (_ Unimplemented) ReloadProxies(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListProxyRoutes Routes (hostnames) of all hosts with target and certificate state (needs `proxy:read` for the host)
+// (GET /proxy/routes)
+func (_ Unimplemented) ListProxyRoutes(w http.ResponseWriter, r *http.Request, params ListProxyRoutesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateProxyRoute Create a route (needs `proxy:manage` for the host); the proxy is reloaded, audited
+// (POST /proxy/routes)
+func (_ Unimplemented) CreateProxyRoute(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteProxyRoute Delete a route (needs `proxy:manage`), audited
+// (DELETE /proxy/routes/{routeId})
+func (_ Unimplemented) DeleteProxyRoute(w http.ResponseWriter, r *http.Request, routeId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetProxyRoute One route (needs `proxy:read`)
+// (GET /proxy/routes/{routeId})
+func (_ Unimplemented) GetProxyRoute(w http.ResponseWriter, r *http.Request, routeId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateProxyRoute Change a route (needs `proxy:manage` for the old and the new host); basicAuth omitted keeps the users, audited
+// (PUT /proxy/routes/{routeId})
+func (_ Unimplemented) UpdateProxyRoute(w http.ResponseWriter, r *http.Request, routeId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetProxySettings Defaults of all routes and the ACME settings (needs `proxy:read`)
+// (GET /proxy/settings)
+func (_ Unimplemented) GetProxySettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateProxySettings Change defaults and ACME settings (needs `proxy:manage` globally); all proxies are reloaded, audited
+// (PUT /proxy/settings)
+func (_ Unimplemented) UpdateProxySettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListProxyTunnels Tunnels of the hosts that can run the proxy (needs `proxy:read`), with connections and routed hostnames
+// (GET /proxy/tunnels)
+func (_ Unimplemented) ListProxyTunnels(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListRegistryCredentials Registry credentials without secrets (needs `registry:manage`)
 // (GET /registry-credentials)
 func (_ Unimplemented) ListRegistryCredentials(w http.ResponseWriter, r *http.Request) {
@@ -10992,6 +13564,36 @@ func (_ Unimplemented) StackAction(w http.ResponseWriter, r *http.Request, stack
 // DeployStack Deploy the draft (or roll back to a revision); runs in the background
 // (POST /stacks/{stackId}/deploy)
 func (_ Unimplemented) DeployStack(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveStackDomains Take the domain away from a stack (needs `proxy:manage`); its routes are removed, host ports are not restored, audited
+// (DELETE /stacks/{stackId}/domains)
+func (_ Unimplemented) RemoveStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetStackDomains Domain of a stack (M26) with the decision per service, DNS and certificate state and whether the services changed since (needs `stack:read` and `proxy:read`)
+// (GET /stacks/{stackId}/domains)
+func (_ Unimplemented) GetStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId, params GetStackDomainsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApplyStackDomains Give the stack a domain (needs `stack:write`, `stack:deploy` and `proxy:manage`)
+// (POST /stacks/{stackId}/domains)
+func (_ Unimplemented) ApplyStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetStackDomainDNSRecords Set the missing A/AAAA records of a stack's domain at the DNS provider of its zone (needs `stack:read`, `proxy:read` and `dns:manage`), audited
+// (POST /stacks/{stackId}/domains/dns-records)
+func (_ Unimplemented) SetStackDomainDNSRecords(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ProposeStackDomains Propose how the services of a stack are reachable under a domain, with DNS records and a preview of the changes; changes nothing (needs `stack:read` and `proxy:read`)
+// (POST /stacks/{stackId}/domains/proposal)
+func (_ Unimplemented) ProposeStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -13438,6 +16040,357 @@ func (siw *ServerInterfaceWrapper) ListStackGitUpdates(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// LookupDNS operation middleware
+func (siw *ServerInterfaceWrapper) LookupDNS(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LookupDNS(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDNSServer operation middleware
+func (siw *ServerInterfaceWrapper) GetDNSServer(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDNSServer(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDNSZones operation middleware
+func (siw *ServerInterfaceWrapper) ListDNSZones(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDNSZones(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDNSZone operation middleware
+func (siw *ServerInterfaceWrapper) CreateDNSZone(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDNSZone(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteDNSZone operation middleware
+func (siw *ServerInterfaceWrapper) DeleteDNSZone(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteDNSZone(w, r, zoneId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDNSZone operation middleware
+func (siw *ServerInterfaceWrapper) GetDNSZone(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDNSZone(w, r, zoneId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateDNSZone operation middleware
+func (siw *ServerInterfaceWrapper) UpdateDNSZone(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateDNSZone(w, r, zoneId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckDNSZone operation middleware
+func (siw *ServerInterfaceWrapper) CheckDNSZone(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckDNSZone(w, r, zoneId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApplyDNSDelegation operation middleware
+func (siw *ServerInterfaceWrapper) ApplyDNSDelegation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApplyDNSDelegation(w, r, zoneId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDNSRecords operation middleware
+func (siw *ServerInterfaceWrapper) ListDNSRecords(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDNSRecords(w, r, zoneId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDNSRecord operation middleware
+func (siw *ServerInterfaceWrapper) CreateDNSRecord(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDNSRecord(w, r, zoneId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteDNSRecord operation middleware
+func (siw *ServerInterfaceWrapper) DeleteDNSRecord(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "recordId" -------------
+	var recordId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "recordId", chi.URLParam(r, "recordId"), &recordId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "recordId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteDNSRecord(w, r, zoneId, recordId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckDNSZoneToken operation middleware
+func (siw *ServerInterfaceWrapper) CheckDNSZoneToken(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckDNSZoneToken(w, r, zoneId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevealDNSTsigKey operation middleware
+func (siw *ServerInterfaceWrapper) RevealDNSTsigKey(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevealDNSTsigKey(w, r, zoneId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApplyDNSWildcard operation middleware
+func (siw *ServerInterfaceWrapper) ApplyDNSWildcard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApplyDNSWildcard(w, r, zoneId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // TestEnvironmentConnection operation middleware
 func (siw *ServerInterfaceWrapper) TestEnvironmentConnection(w http.ResponseWriter, r *http.Request) {
 
@@ -15011,6 +17964,310 @@ func (siw *ServerInterfaceWrapper) RemoveNetwork(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RemoveNetwork(w, r, envId, networkId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveProxy operation middleware
+func (siw *ServerInterfaceWrapper) RemoveProxy(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RemoveProxyParams
+
+	// ------------- Optional query parameter "removeData" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "removeData", r.URL.Query(), &params.RemoveData, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "removeData"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "removeData", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveProxy(w, r, envId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConfigureProxy operation middleware
+func (siw *ServerInterfaceWrapper) ConfigureProxy(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfigureProxy(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProxyAccessLog operation middleware
+func (siw *ServerInterfaceWrapper) GetProxyAccessLog(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetProxyAccessLogParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "project" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "project", r.URL.Query(), &params.Project, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProxyAccessLog(w, r, envId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetProxyHostAddresses operation middleware
+func (siw *ServerInterfaceWrapper) SetProxyHostAddresses(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetProxyHostAddresses(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RenewProxyCertificate operation middleware
+func (siw *ServerInterfaceWrapper) RenewProxyCertificate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "name" -------------
+	var name string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "name", chi.URLParam(r, "name"), &name, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "name", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenewProxyCertificate(w, r, envId, name)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveProxyTunnel operation middleware
+func (siw *ServerInterfaceWrapper) RemoveProxyTunnel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RemoveProxyTunnelParams
+
+	// ------------- Optional query parameter "cleanup" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cleanup", r.URL.Query(), &params.Cleanup, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cleanup"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cleanup", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveProxyTunnel(w, r, envId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProxyTunnel operation middleware
+func (siw *ServerInterfaceWrapper) GetProxyTunnel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProxyTunnel(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConfigureProxyTunnel operation middleware
+func (siw *ServerInterfaceWrapper) ConfigureProxyTunnel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfigureProxyTunnel(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetProxyTunnelEnabled operation middleware
+func (siw *ServerInterfaceWrapper) SetProxyTunnelEnabled(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetProxyTunnelEnabled(w, r, envId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -17373,6 +20630,295 @@ func (siw *ServerInterfaceWrapper) ListPermissions(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// ListProxyCertificates operation middleware
+func (siw *ServerInterfaceWrapper) ListProxyCertificates(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProxyCertificates(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAcmeDNSProviders operation middleware
+func (siw *ServerInterfaceWrapper) ListAcmeDNSProviders(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAcmeDNSProviders(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutAcmeDNSProvider operation middleware
+func (siw *ServerInterfaceWrapper) PutAcmeDNSProvider(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutAcmeDNSProvider(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteAcmeDNSProvider operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAcmeDNSProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", chi.URLParam(r, "providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteAcmeDNSProvider(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProxyHosts operation middleware
+func (siw *ServerInterfaceWrapper) ListProxyHosts(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProxyHosts(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReloadProxies operation middleware
+func (siw *ServerInterfaceWrapper) ReloadProxies(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReloadProxies(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProxyRoutes operation middleware
+func (siw *ServerInterfaceWrapper) ListProxyRoutes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListProxyRoutesParams
+
+	// ------------- Optional query parameter "environmentId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "environmentId", r.URL.Query(), &params.EnvironmentId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "environmentId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "environmentId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "project" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "project", r.URL.Query(), &params.Project, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "dns" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "dns", r.URL.Query(), &params.Dns, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "dns"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dns", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProxyRoutes(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateProxyRoute operation middleware
+func (siw *ServerInterfaceWrapper) CreateProxyRoute(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateProxyRoute(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteProxyRoute operation middleware
+func (siw *ServerInterfaceWrapper) DeleteProxyRoute(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "routeId" -------------
+	var routeId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "routeId", chi.URLParam(r, "routeId"), &routeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "routeId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteProxyRoute(w, r, routeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProxyRoute operation middleware
+func (siw *ServerInterfaceWrapper) GetProxyRoute(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "routeId" -------------
+	var routeId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "routeId", chi.URLParam(r, "routeId"), &routeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "routeId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProxyRoute(w, r, routeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateProxyRoute operation middleware
+func (siw *ServerInterfaceWrapper) UpdateProxyRoute(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "routeId" -------------
+	var routeId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "routeId", chi.URLParam(r, "routeId"), &routeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "routeId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateProxyRoute(w, r, routeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProxySettings operation middleware
+func (siw *ServerInterfaceWrapper) GetProxySettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProxySettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateProxySettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateProxySettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateProxySettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProxyTunnels operation middleware
+func (siw *ServerInterfaceWrapper) ListProxyTunnels(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProxyTunnels(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListRegistryCredentials operation middleware
 func (siw *ServerInterfaceWrapper) ListRegistryCredentials(w http.ResponseWriter, r *http.Request) {
 
@@ -18606,6 +22152,152 @@ func (siw *ServerInterfaceWrapper) DeployStack(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.DeployStack(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveStackDomains operation middleware
+func (siw *ServerInterfaceWrapper) RemoveStackDomains(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveStackDomains(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetStackDomains operation middleware
+func (siw *ServerInterfaceWrapper) GetStackDomains(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetStackDomainsParams
+
+	// ------------- Optional query parameter "refresh" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "refresh", r.URL.Query(), &params.Refresh, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "refresh"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "refresh", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStackDomains(w, r, stackId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApplyStackDomains operation middleware
+func (siw *ServerInterfaceWrapper) ApplyStackDomains(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApplyStackDomains(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetStackDomainDNSRecords operation middleware
+func (siw *ServerInterfaceWrapper) SetStackDomainDNSRecords(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetStackDomainDNSRecords(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProposeStackDomains operation middleware
+func (siw *ServerInterfaceWrapper) ProposeStackDomains(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProposeStackDomains(w, r, stackId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -20697,6 +24389,135 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/environments/{envId}/kubernetes/manifest-applies", wrapper.ApplyKubernetesManifest)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/proxy/hosts", wrapper.ListProxyHosts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/environments/{envId}/proxy", wrapper.RemoveProxy)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/environments/{envId}/proxy", wrapper.ConfigureProxy)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/proxy/reload", wrapper.ReloadProxies)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/proxy/access-log", wrapper.GetProxyAccessLog)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/proxy/settings", wrapper.GetProxySettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/proxy/settings", wrapper.UpdateProxySettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/proxy/routes", wrapper.ListProxyRoutes)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/proxy/routes", wrapper.CreateProxyRoute)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/proxy/routes/{routeId}", wrapper.DeleteProxyRoute)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/proxy/routes/{routeId}", wrapper.GetProxyRoute)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/proxy/routes/{routeId}", wrapper.UpdateProxyRoute)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/proxy/certificates", wrapper.ListProxyCertificates)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/proxy/certificates/{name}/renew", wrapper.RenewProxyCertificate)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/proxy/dns-providers", wrapper.ListAcmeDNSProviders)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/proxy/dns-providers", wrapper.PutAcmeDNSProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/proxy/dns-providers/{providerId}", wrapper.DeleteAcmeDNSProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/dns/server", wrapper.GetDNSServer)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/dns/lookups", wrapper.LookupDNS)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/dns/zones", wrapper.ListDNSZones)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/dns/zones", wrapper.CreateDNSZone)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/dns/zones/{zoneId}", wrapper.DeleteDNSZone)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/dns/zones/{zoneId}", wrapper.GetDNSZone)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/dns/zones/{zoneId}", wrapper.UpdateDNSZone)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/dns/zones/{zoneId}/token-check", wrapper.CheckDNSZoneToken)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/dns/zones/{zoneId}/wildcard-apply", wrapper.ApplyDNSWildcard)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/dns/zones/{zoneId}/delegation-apply", wrapper.ApplyDNSDelegation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/dns/zones/{zoneId}/records", wrapper.ListDNSRecords)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/dns/zones/{zoneId}/records", wrapper.CreateDNSRecord)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/dns/zones/{zoneId}/records/{recordId}", wrapper.DeleteDNSRecord)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/dns/zones/{zoneId}/checks", wrapper.CheckDNSZone)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/dns/zones/{zoneId}/tsig-key", wrapper.RevealDNSTsigKey)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/proxy/tunnels", wrapper.ListProxyTunnels)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/environments/{envId}/proxy/tunnel", wrapper.RemoveProxyTunnel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/proxy/tunnel", wrapper.GetProxyTunnel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/environments/{envId}/proxy/tunnel", wrapper.ConfigureProxyTunnel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/environments/{envId}/proxy/tunnel/enabled", wrapper.SetProxyTunnelEnabled)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/stacks/{stackId}/domains", wrapper.RemoveStackDomains)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/stacks/{stackId}/domains", wrapper.GetStackDomains)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/domains", wrapper.ApplyStackDomains)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/domains/proposal", wrapper.ProposeStackDomains)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/environments/{envId}/proxy/addresses", wrapper.SetProxyHostAddresses)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/domains/dns-records", wrapper.SetStackDomainDNSRecords)
+	})
 
 	return r
 }
@@ -22666,6 +26487,327 @@ func (response ListStackGitUpdates200JSONResponse) VisitListStackGitUpdatesRespo
 	return err
 }
 
+type LookupDNSRequestObject struct {
+	Body *LookupDNSJSONRequestBody
+}
+
+type LookupDNSResponseObject interface {
+	VisitLookupDNSResponse(w http.ResponseWriter) error
+}
+
+type LookupDNS200JSONResponse DnsZoneCheck
+
+func (response LookupDNS200JSONResponse) VisitLookupDNSResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDNSServerRequestObject struct {
+}
+
+type GetDNSServerResponseObject interface {
+	VisitGetDNSServerResponse(w http.ResponseWriter) error
+}
+
+type GetDNSServer200JSONResponse DnsServerStatus
+
+func (response GetDNSServer200JSONResponse) VisitGetDNSServerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDNSZonesRequestObject struct {
+}
+
+type ListDNSZonesResponseObject interface {
+	VisitListDNSZonesResponse(w http.ResponseWriter) error
+}
+
+type ListDNSZones200JSONResponse []DnsZone
+
+func (response ListDNSZones200JSONResponse) VisitListDNSZonesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDNSZoneRequestObject struct {
+	Body *CreateDNSZoneJSONRequestBody
+}
+
+type CreateDNSZoneResponseObject interface {
+	VisitCreateDNSZoneResponse(w http.ResponseWriter) error
+}
+
+type CreateDNSZone201JSONResponse DnsZone
+
+func (response CreateDNSZone201JSONResponse) VisitCreateDNSZoneResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDNSZoneRequestObject struct {
+	ZoneId DnsZoneId `json:"zoneId"`
+}
+
+type DeleteDNSZoneResponseObject interface {
+	VisitDeleteDNSZoneResponse(w http.ResponseWriter) error
+}
+
+type DeleteDNSZone204Response struct {
+}
+
+func (response DeleteDNSZone204Response) VisitDeleteDNSZoneResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetDNSZoneRequestObject struct {
+	ZoneId DnsZoneId `json:"zoneId"`
+}
+
+type GetDNSZoneResponseObject interface {
+	VisitGetDNSZoneResponse(w http.ResponseWriter) error
+}
+
+type GetDNSZone200JSONResponse DnsZone
+
+func (response GetDNSZone200JSONResponse) VisitGetDNSZoneResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDNSZoneRequestObject struct {
+	ZoneId DnsZoneId `json:"zoneId"`
+	Body   *UpdateDNSZoneJSONRequestBody
+}
+
+type UpdateDNSZoneResponseObject interface {
+	VisitUpdateDNSZoneResponse(w http.ResponseWriter) error
+}
+
+type UpdateDNSZone200JSONResponse DnsZone
+
+func (response UpdateDNSZone200JSONResponse) VisitUpdateDNSZoneResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckDNSZoneRequestObject struct {
+	ZoneId DnsZoneId `json:"zoneId"`
+	Body   *CheckDNSZoneJSONRequestBody
+}
+
+type CheckDNSZoneResponseObject interface {
+	VisitCheckDNSZoneResponse(w http.ResponseWriter) error
+}
+
+type CheckDNSZone200JSONResponse DnsZoneCheck
+
+func (response CheckDNSZone200JSONResponse) VisitCheckDNSZoneResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyDNSDelegationRequestObject struct {
+	ZoneId DnsZoneId `json:"zoneId"`
+}
+
+type ApplyDNSDelegationResponseObject interface {
+	VisitApplyDNSDelegationResponse(w http.ResponseWriter) error
+}
+
+type ApplyDNSDelegation200JSONResponse DnsApplyResult
+
+func (response ApplyDNSDelegation200JSONResponse) VisitApplyDNSDelegationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDNSRecordsRequestObject struct {
+	ZoneId DnsZoneId `json:"zoneId"`
+}
+
+type ListDNSRecordsResponseObject interface {
+	VisitListDNSRecordsResponse(w http.ResponseWriter) error
+}
+
+type ListDNSRecords200JSONResponse DnsRecordList
+
+func (response ListDNSRecords200JSONResponse) VisitListDNSRecordsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDNSRecordRequestObject struct {
+	ZoneId DnsZoneId `json:"zoneId"`
+	Body   *CreateDNSRecordJSONRequestBody
+}
+
+type CreateDNSRecordResponseObject interface {
+	VisitCreateDNSRecordResponse(w http.ResponseWriter) error
+}
+
+type CreateDNSRecord201JSONResponse DnsRecord
+
+func (response CreateDNSRecord201JSONResponse) VisitCreateDNSRecordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDNSRecordRequestObject struct {
+	ZoneId   DnsZoneId `json:"zoneId"`
+	RecordId string    `json:"recordId"`
+}
+
+type DeleteDNSRecordResponseObject interface {
+	VisitDeleteDNSRecordResponse(w http.ResponseWriter) error
+}
+
+type DeleteDNSRecord204Response struct {
+}
+
+func (response DeleteDNSRecord204Response) VisitDeleteDNSRecordResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type CheckDNSZoneTokenRequestObject struct {
+	ZoneId DnsZoneId `json:"zoneId"`
+}
+
+type CheckDNSZoneTokenResponseObject interface {
+	VisitCheckDNSZoneTokenResponse(w http.ResponseWriter) error
+}
+
+type CheckDNSZoneToken200JSONResponse DnsTokenCheck
+
+func (response CheckDNSZoneToken200JSONResponse) VisitCheckDNSZoneTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevealDNSTsigKeyRequestObject struct {
+	ZoneId DnsZoneId `json:"zoneId"`
+	Body   *RevealDNSTsigKeyJSONRequestBody
+}
+
+type RevealDNSTsigKeyResponseObject interface {
+	VisitRevealDNSTsigKeyResponse(w http.ResponseWriter) error
+}
+
+type RevealDNSTsigKey200JSONResponse DnsTsigKey
+
+func (response RevealDNSTsigKey200JSONResponse) VisitRevealDNSTsigKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyDNSWildcardRequestObject struct {
+	ZoneId DnsZoneId `json:"zoneId"`
+}
+
+type ApplyDNSWildcardResponseObject interface {
+	VisitApplyDNSWildcardResponse(w http.ResponseWriter) error
+}
+
+type ApplyDNSWildcard200JSONResponse DnsApplyResult
+
+func (response ApplyDNSWildcard200JSONResponse) VisitApplyDNSWildcardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type TestEnvironmentConnectionRequestObject struct {
 	Body *TestEnvironmentConnectionJSONRequestBody
 }
@@ -23573,6 +27715,194 @@ type RemoveNetwork204Response struct {
 func (response RemoveNetwork204Response) VisitRemoveNetworkResponse(w http.ResponseWriter) error {
 	w.WriteHeader(204)
 	return nil
+}
+
+type RemoveProxyRequestObject struct {
+	EnvId  EnvId `json:"envId"`
+	Params RemoveProxyParams
+}
+
+type RemoveProxyResponseObject interface {
+	VisitRemoveProxyResponse(w http.ResponseWriter) error
+}
+
+type RemoveProxy204Response struct {
+}
+
+func (response RemoveProxy204Response) VisitRemoveProxyResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ConfigureProxyRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *ConfigureProxyJSONRequestBody
+}
+
+type ConfigureProxyResponseObject interface {
+	VisitConfigureProxyResponse(w http.ResponseWriter) error
+}
+
+type ConfigureProxy200JSONResponse ProxyHost
+
+func (response ConfigureProxy200JSONResponse) VisitConfigureProxyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProxyAccessLogRequestObject struct {
+	EnvId  EnvId `json:"envId"`
+	Params GetProxyAccessLogParams
+}
+
+type GetProxyAccessLogResponseObject interface {
+	VisitGetProxyAccessLogResponse(w http.ResponseWriter) error
+}
+
+type GetProxyAccessLog200JSONResponse ProxyAccessLog
+
+func (response GetProxyAccessLog200JSONResponse) VisitGetProxyAccessLogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetProxyHostAddressesRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *SetProxyHostAddressesJSONRequestBody
+}
+
+type SetProxyHostAddressesResponseObject interface {
+	VisitSetProxyHostAddressesResponse(w http.ResponseWriter) error
+}
+
+type SetProxyHostAddresses200JSONResponse DomainHostAddresses
+
+func (response SetProxyHostAddresses200JSONResponse) VisitSetProxyHostAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenewProxyCertificateRequestObject struct {
+	EnvId EnvId  `json:"envId"`
+	Name  string `json:"name"`
+}
+
+type RenewProxyCertificateResponseObject interface {
+	VisitRenewProxyCertificateResponse(w http.ResponseWriter) error
+}
+
+type RenewProxyCertificate202Response struct {
+}
+
+func (response RenewProxyCertificate202Response) VisitRenewProxyCertificateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(202)
+	return nil
+}
+
+type RemoveProxyTunnelRequestObject struct {
+	EnvId  EnvId `json:"envId"`
+	Params RemoveProxyTunnelParams
+}
+
+type RemoveProxyTunnelResponseObject interface {
+	VisitRemoveProxyTunnelResponse(w http.ResponseWriter) error
+}
+
+type RemoveProxyTunnel204Response struct {
+}
+
+func (response RemoveProxyTunnel204Response) VisitRemoveProxyTunnelResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetProxyTunnelRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type GetProxyTunnelResponseObject interface {
+	VisitGetProxyTunnelResponse(w http.ResponseWriter) error
+}
+
+type GetProxyTunnel200JSONResponse ProxyTunnel
+
+func (response GetProxyTunnel200JSONResponse) VisitGetProxyTunnelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfigureProxyTunnelRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *ConfigureProxyTunnelJSONRequestBody
+}
+
+type ConfigureProxyTunnelResponseObject interface {
+	VisitConfigureProxyTunnelResponse(w http.ResponseWriter) error
+}
+
+type ConfigureProxyTunnel200JSONResponse ProxyTunnel
+
+func (response ConfigureProxyTunnel200JSONResponse) VisitConfigureProxyTunnelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetProxyTunnelEnabledRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *SetProxyTunnelEnabledJSONRequestBody
+}
+
+type SetProxyTunnelEnabledResponseObject interface {
+	VisitSetProxyTunnelEnabledResponse(w http.ResponseWriter) error
+}
+
+type SetProxyTunnelEnabled200JSONResponse ProxyTunnel
+
+func (response SetProxyTunnelEnabled200JSONResponse) VisitSetProxyTunnelEnabledResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type PruneResourcesRequestObject struct {
@@ -25352,6 +29682,298 @@ func (response ListPermissions200JSONResponse) VisitListPermissionsResponse(w ht
 	return err
 }
 
+type ListProxyCertificatesRequestObject struct {
+}
+
+type ListProxyCertificatesResponseObject interface {
+	VisitListProxyCertificatesResponse(w http.ResponseWriter) error
+}
+
+type ListProxyCertificates200JSONResponse []ProxyCertificate
+
+func (response ListProxyCertificates200JSONResponse) VisitListProxyCertificatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAcmeDNSProvidersRequestObject struct {
+}
+
+type ListAcmeDNSProvidersResponseObject interface {
+	VisitListAcmeDNSProvidersResponse(w http.ResponseWriter) error
+}
+
+type ListAcmeDNSProviders200JSONResponse []AcmeDnsProvider
+
+func (response ListAcmeDNSProviders200JSONResponse) VisitListAcmeDNSProvidersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAcmeDNSProviderRequestObject struct {
+	Body *PutAcmeDNSProviderJSONRequestBody
+}
+
+type PutAcmeDNSProviderResponseObject interface {
+	VisitPutAcmeDNSProviderResponse(w http.ResponseWriter) error
+}
+
+type PutAcmeDNSProvider200JSONResponse AcmeDnsProvider
+
+func (response PutAcmeDNSProvider200JSONResponse) VisitPutAcmeDNSProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAcmeDNSProviderRequestObject struct {
+	ProviderId string `json:"providerId"`
+}
+
+type DeleteAcmeDNSProviderResponseObject interface {
+	VisitDeleteAcmeDNSProviderResponse(w http.ResponseWriter) error
+}
+
+type DeleteAcmeDNSProvider204Response struct {
+}
+
+func (response DeleteAcmeDNSProvider204Response) VisitDeleteAcmeDNSProviderResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ListProxyHostsRequestObject struct {
+}
+
+type ListProxyHostsResponseObject interface {
+	VisitListProxyHostsResponse(w http.ResponseWriter) error
+}
+
+type ListProxyHosts200JSONResponse []ProxyHost
+
+func (response ListProxyHosts200JSONResponse) VisitListProxyHostsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReloadProxiesRequestObject struct {
+	Body *ReloadProxiesJSONRequestBody
+}
+
+type ReloadProxiesResponseObject interface {
+	VisitReloadProxiesResponse(w http.ResponseWriter) error
+}
+
+type ReloadProxies202JSONResponse ProxyReloadResult
+
+func (response ReloadProxies202JSONResponse) VisitReloadProxiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProxyRoutesRequestObject struct {
+	Params ListProxyRoutesParams
+}
+
+type ListProxyRoutesResponseObject interface {
+	VisitListProxyRoutesResponse(w http.ResponseWriter) error
+}
+
+type ListProxyRoutes200JSONResponse []ProxyRoute
+
+func (response ListProxyRoutes200JSONResponse) VisitListProxyRoutesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProxyRouteRequestObject struct {
+	Body *CreateProxyRouteJSONRequestBody
+}
+
+type CreateProxyRouteResponseObject interface {
+	VisitCreateProxyRouteResponse(w http.ResponseWriter) error
+}
+
+type CreateProxyRoute201JSONResponse ProxyRoute
+
+func (response CreateProxyRoute201JSONResponse) VisitCreateProxyRouteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteProxyRouteRequestObject struct {
+	RouteId string `json:"routeId"`
+}
+
+type DeleteProxyRouteResponseObject interface {
+	VisitDeleteProxyRouteResponse(w http.ResponseWriter) error
+}
+
+type DeleteProxyRoute204Response struct {
+}
+
+func (response DeleteProxyRoute204Response) VisitDeleteProxyRouteResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetProxyRouteRequestObject struct {
+	RouteId string `json:"routeId"`
+}
+
+type GetProxyRouteResponseObject interface {
+	VisitGetProxyRouteResponse(w http.ResponseWriter) error
+}
+
+type GetProxyRoute200JSONResponse ProxyRoute
+
+func (response GetProxyRoute200JSONResponse) VisitGetProxyRouteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProxyRouteRequestObject struct {
+	RouteId string `json:"routeId"`
+	Body    *UpdateProxyRouteJSONRequestBody
+}
+
+type UpdateProxyRouteResponseObject interface {
+	VisitUpdateProxyRouteResponse(w http.ResponseWriter) error
+}
+
+type UpdateProxyRoute200JSONResponse ProxyRoute
+
+func (response UpdateProxyRoute200JSONResponse) VisitUpdateProxyRouteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProxySettingsRequestObject struct {
+}
+
+type GetProxySettingsResponseObject interface {
+	VisitGetProxySettingsResponse(w http.ResponseWriter) error
+}
+
+type GetProxySettings200JSONResponse ProxySettings
+
+func (response GetProxySettings200JSONResponse) VisitGetProxySettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProxySettingsRequestObject struct {
+	Body *UpdateProxySettingsJSONRequestBody
+}
+
+type UpdateProxySettingsResponseObject interface {
+	VisitUpdateProxySettingsResponse(w http.ResponseWriter) error
+}
+
+type UpdateProxySettings200JSONResponse ProxySettings
+
+func (response UpdateProxySettings200JSONResponse) VisitUpdateProxySettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProxyTunnelsRequestObject struct {
+}
+
+type ListProxyTunnelsResponseObject interface {
+	VisitListProxyTunnelsResponse(w http.ResponseWriter) error
+}
+
+type ListProxyTunnels200JSONResponse []ProxyTunnel
+
+func (response ListProxyTunnels200JSONResponse) VisitListProxyTunnelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListRegistryCredentialsRequestObject struct {
 }
 
@@ -26266,6 +30888,114 @@ func (response DeployStack202JSONResponse) VisitDeployStackResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveStackDomainsRequestObject struct {
+	StackId StackId `json:"stackId"`
+}
+
+type RemoveStackDomainsResponseObject interface {
+	VisitRemoveStackDomainsResponse(w http.ResponseWriter) error
+}
+
+type RemoveStackDomains204Response struct {
+}
+
+func (response RemoveStackDomains204Response) VisitRemoveStackDomainsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetStackDomainsRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Params  GetStackDomainsParams
+}
+
+type GetStackDomainsResponseObject interface {
+	VisitGetStackDomainsResponse(w http.ResponseWriter) error
+}
+
+type GetStackDomains200JSONResponse StackDomainProposal
+
+func (response GetStackDomains200JSONResponse) VisitGetStackDomainsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyStackDomainsRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Body    *ApplyStackDomainsJSONRequestBody
+}
+
+type ApplyStackDomainsResponseObject interface {
+	VisitApplyStackDomainsResponse(w http.ResponseWriter) error
+}
+
+type ApplyStackDomains202JSONResponse StackDomainApplyResult
+
+func (response ApplyStackDomains202JSONResponse) VisitApplyStackDomainsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetStackDomainDNSRecordsRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Body    *SetStackDomainDNSRecordsJSONRequestBody
+}
+
+type SetStackDomainDNSRecordsResponseObject interface {
+	VisitSetStackDomainDNSRecordsResponse(w http.ResponseWriter) error
+}
+
+type SetStackDomainDNSRecords200JSONResponse []DomainDnsRecord
+
+func (response SetStackDomainDNSRecords200JSONResponse) VisitSetStackDomainDNSRecordsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ProposeStackDomainsRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Body    *ProposeStackDomainsJSONRequestBody
+}
+
+type ProposeStackDomainsResponseObject interface {
+	VisitProposeStackDomainsResponse(w http.ResponseWriter) error
+}
+
+type ProposeStackDomains200JSONResponse StackDomainProposal
+
+func (response ProposeStackDomains200JSONResponse) VisitProposeStackDomainsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -27532,6 +32262,51 @@ type StrictServerInterface interface {
 	// ListStackGitUpdates Stacks whose Git repository has a commit that is not deployed (needs `stack:read` per environment)
 	// (GET /dashboard/stack-updates)
 	ListStackGitUpdates(ctx context.Context, request ListStackGitUpdatesRequestObject) (ListStackGitUpdatesResponseObject, error)
+	// LookupDNS Ask public resolvers (and optionally the parent zone's name servers) for a record (needs `dns:read`)
+	// (POST /dns/lookups)
+	LookupDNS(ctx context.Context, request LookupDNSRequestObject) (LookupDNSResponseObject, error)
+	// GetDNSServer State of the built-in DNS server and the public addresses of this server (needs `dns:read`)
+	// (GET /dns/server)
+	GetDNSServer(ctx context.Context, request GetDNSServerRequestObject) (GetDNSServerResponseObject, error)
+	// ListDNSZones DNS zones without tokens and keys (needs `dns:read`)
+	// (GET /dns/zones)
+	ListDNSZones(ctx context.Context, request ListDNSZonesRequestObject) (ListDNSZonesResponseObject, error)
+	// CreateDNSZone Set up a zone, either with a wildcard at the DNS provider or with CON10ER as its DNS server (needs `dns:manage`)
+	// (POST /dns/zones)
+	CreateDNSZone(ctx context.Context, request CreateDNSZoneRequestObject) (CreateDNSZoneResponseObject, error)
+	// DeleteDNSZone Remove a zone and its records; the DNS server stops answering for it (needs `dns:manage`)
+	// (DELETE /dns/zones/{zoneId})
+	DeleteDNSZone(ctx context.Context, request DeleteDNSZoneRequestObject) (DeleteDNSZoneResponseObject, error)
+	// GetDNSZone One zone with its last check results (needs `dns:read`)
+	// (GET /dns/zones/{zoneId})
+	GetDNSZone(ctx context.Context, request GetDNSZoneRequestObject) (GetDNSZoneResponseObject, error)
+	// UpdateDNSZone Change the settings of a zone; omitted fields stay, an empty token keeps the stored one (needs `dns:manage`)
+	// (PATCH /dns/zones/{zoneId})
+	UpdateDNSZone(ctx context.Context, request UpdateDNSZoneRequestObject) (UpdateDNSZoneResponseObject, error)
+	// CheckDNSZone Run a live check of a zone (needs `dns:read`); the result is stored with the zone
+	// (POST /dns/zones/{zoneId}/checks)
+	CheckDNSZone(ctx context.Context, request CheckDNSZoneRequestObject) (CheckDNSZoneResponseObject, error)
+	// ApplyDNSDelegation Enter NS and glue of an authoritative zone in the parent zone via the API of its provider (needs `dns:manage`)
+	// (POST /dns/zones/{zoneId}/delegation-apply)
+	ApplyDNSDelegation(ctx context.Context, request ApplyDNSDelegationRequestObject) (ApplyDNSDelegationResponseObject, error)
+	// ListDNSRecords Records of an authoritative zone (generated, from projects, manual and DNS-01) with the serial (needs `dns:read`)
+	// (GET /dns/zones/{zoneId}/records)
+	ListDNSRecords(ctx context.Context, request ListDNSRecordsRequestObject) (ListDNSRecordsResponseObject, error)
+	// CreateDNSRecord Add a manual record to an authoritative zone (needs `dns:manage`)
+	// (POST /dns/zones/{zoneId}/records)
+	CreateDNSRecord(ctx context.Context, request CreateDNSRecordRequestObject) (CreateDNSRecordResponseObject, error)
+	// DeleteDNSRecord Remove a manual or DNS-01 record (needs `dns:manage`)
+	// (DELETE /dns/zones/{zoneId}/records/{recordId})
+	DeleteDNSRecord(ctx context.Context, request DeleteDNSRecordRequestObject) (DeleteDNSRecordResponseObject, error)
+	// CheckDNSZoneToken Check the stored API token of the provider and its access to the zone (needs `dns:manage`)
+	// (POST /dns/zones/{zoneId}/token-check)
+	CheckDNSZoneToken(ctx context.Context, request CheckDNSZoneTokenRequestObject) (CheckDNSZoneTokenResponseObject, error)
+	// RevealDNSTsigKey Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited
+	// (POST /dns/zones/{zoneId}/tsig-key)
+	RevealDNSTsigKey(ctx context.Context, request RevealDNSTsigKeyRequestObject) (RevealDNSTsigKeyResponseObject, error)
+	// ApplyDNSWildcard Set the wildcard A/AAAA records at the provider via its API ("Per API eintragen", needs `dns:manage`)
+	// (POST /dns/zones/{zoneId}/wildcard-apply)
+	ApplyDNSWildcard(ctx context.Context, request ApplyDNSWildcardRequestObject) (ApplyDNSWildcardResponseObject, error)
 	// TestEnvironmentConnection Test a socket or Docker TCP connection before adding or changing a host (needs `environment:manage`)
 	// (POST /environment-connection-tests)
 	TestEnvironmentConnection(ctx context.Context, request TestEnvironmentConnectionRequestObject) (TestEnvironmentConnectionResponseObject, error)
@@ -27655,6 +32430,33 @@ type StrictServerInterface interface {
 	// RemoveNetwork Remove a network
 	// (DELETE /environments/{envId}/networks/{networkId})
 	RemoveNetwork(ctx context.Context, request RemoveNetworkRequestObject) (RemoveNetworkResponseObject, error)
+	// RemoveProxy Remove the proxy container of a host (needs `proxy:manage`); routes stay, audited
+	// (DELETE /environments/{envId}/proxy)
+	RemoveProxy(ctx context.Context, request RemoveProxyRequestObject) (RemoveProxyResponseObject, error)
+	// ConfigureProxy Switch the proxy of a host on or off and set its ports (needs `proxy:manage`); applied in the background, audited
+	// (PUT /environments/{envId}/proxy)
+	ConfigureProxy(ctx context.Context, request ConfigureProxyRequestObject) (ConfigureProxyResponseObject, error)
+	// GetProxyAccessLog Newest requests of a proxy, newest first (needs `proxy:read`)
+	// (GET /environments/{envId}/proxy/access-log)
+	GetProxyAccessLog(ctx context.Context, request GetProxyAccessLogRequestObject) (GetProxyAccessLogResponseObject, error)
+	// SetProxyHostAddresses Set the public IPv4 and IPv6 address of a proxy host, which DNS records must point to (needs `proxy:manage`), audited
+	// (PUT /environments/{envId}/proxy/addresses)
+	SetProxyHostAddresses(ctx context.Context, request SetProxyHostAddressesRequestObject) (SetProxyHostAddressesResponseObject, error)
+	// RenewProxyCertificate Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited
+	// (POST /environments/{envId}/proxy/certificates/{name}/renew)
+	RenewProxyCertificate(ctx context.Context, request RenewProxyCertificateRequestObject) (RenewProxyCertificateResponseObject, error)
+	// RemoveProxyTunnel Remove the tunnel of a host and its tokens (needs `proxy:manage`), audited
+	// (DELETE /environments/{envId}/proxy/tunnel)
+	RemoveProxyTunnel(ctx context.Context, request RemoveProxyTunnelRequestObject) (RemoveProxyTunnelResponseObject, error)
+	// GetProxyTunnel Tunnel of a host with live state (needs `proxy:read`)
+	// (GET /environments/{envId}/proxy/tunnel)
+	GetProxyTunnel(ctx context.Context, request GetProxyTunnelRequestObject) (GetProxyTunnelResponseObject, error)
+	// ConfigureProxyTunnel Set up the Cloudflare Tunnel of a host (needs `proxy:manage`): with a tunnel token from the Cloudflare dashboard, or with an API token with which CON10ER creates the tunnel and the DNS records itself. Tokens are stored encrypted and never returned; applied in the background, audited
+	// (PUT /environments/{envId}/proxy/tunnel)
+	ConfigureProxyTunnel(ctx context.Context, request ConfigureProxyTunnelRequestObject) (ConfigureProxyTunnelResponseObject, error)
+	// SetProxyTunnelEnabled Switch a configured tunnel on or off (needs `proxy:manage`); off stops cloudflared and keeps the tokens, audited
+	// (PUT /environments/{envId}/proxy/tunnel/enabled)
+	SetProxyTunnelEnabled(ctx context.Context, request SetProxyTunnelEnabledRequestObject) (SetProxyTunnelEnabledResponseObject, error)
 	// PruneResources Remove unused images, networks or volumes
 	// (POST /environments/{envId}/prune)
 	PruneResources(ctx context.Context, request PruneResourcesRequestObject) (PruneResourcesResponseObject, error)
@@ -27898,6 +32700,48 @@ type StrictServerInterface interface {
 	// ListPermissions Every permission the server knows, with description and scope
 	// (GET /permissions)
 	ListPermissions(ctx context.Context, request ListPermissionsRequestObject) (ListPermissionsResponseObject, error)
+	// ListProxyCertificates Certificates of the proxies with expiry and errors (needs `proxy:read` for the host)
+	// (GET /proxy/certificates)
+	ListProxyCertificates(ctx context.Context, request ListProxyCertificatesRequestObject) (ListProxyCertificatesResponseObject, error)
+	// ListAcmeDNSProviders DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)
+	// (GET /proxy/dns-providers)
+	ListAcmeDNSProviders(ctx context.Context, request ListAcmeDNSProvidersRequestObject) (ListAcmeDNSProvidersResponseObject, error)
+	// PutAcmeDNSProvider Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited
+	// (POST /proxy/dns-providers)
+	PutAcmeDNSProvider(ctx context.Context, request PutAcmeDNSProviderRequestObject) (PutAcmeDNSProviderResponseObject, error)
+	// DeleteAcmeDNSProvider Remove a DNS provider (needs `proxy:manage` globally), audited
+	// (DELETE /proxy/dns-providers/{providerId})
+	DeleteAcmeDNSProvider(ctx context.Context, request DeleteAcmeDNSProviderRequestObject) (DeleteAcmeDNSProviderResponseObject, error)
+	// ListProxyHosts Managed proxy of every Docker, Podman and Swarm host (needs `proxy:read` for the host)
+	// (GET /proxy/hosts)
+	ListProxyHosts(ctx context.Context, request ListProxyHostsRequestObject) (ListProxyHostsResponseObject, error)
+	// ReloadProxies Write the configuration of all proxies (or one host) again and restart them if needed (needs `proxy:manage`)
+	// (POST /proxy/reload)
+	ReloadProxies(ctx context.Context, request ReloadProxiesRequestObject) (ReloadProxiesResponseObject, error)
+	// ListProxyRoutes Routes (hostnames) of all hosts with target and certificate state (needs `proxy:read` for the host)
+	// (GET /proxy/routes)
+	ListProxyRoutes(ctx context.Context, request ListProxyRoutesRequestObject) (ListProxyRoutesResponseObject, error)
+	// CreateProxyRoute Create a route (needs `proxy:manage` for the host); the proxy is reloaded, audited
+	// (POST /proxy/routes)
+	CreateProxyRoute(ctx context.Context, request CreateProxyRouteRequestObject) (CreateProxyRouteResponseObject, error)
+	// DeleteProxyRoute Delete a route (needs `proxy:manage`), audited
+	// (DELETE /proxy/routes/{routeId})
+	DeleteProxyRoute(ctx context.Context, request DeleteProxyRouteRequestObject) (DeleteProxyRouteResponseObject, error)
+	// GetProxyRoute One route (needs `proxy:read`)
+	// (GET /proxy/routes/{routeId})
+	GetProxyRoute(ctx context.Context, request GetProxyRouteRequestObject) (GetProxyRouteResponseObject, error)
+	// UpdateProxyRoute Change a route (needs `proxy:manage` for the old and the new host); basicAuth omitted keeps the users, audited
+	// (PUT /proxy/routes/{routeId})
+	UpdateProxyRoute(ctx context.Context, request UpdateProxyRouteRequestObject) (UpdateProxyRouteResponseObject, error)
+	// GetProxySettings Defaults of all routes and the ACME settings (needs `proxy:read`)
+	// (GET /proxy/settings)
+	GetProxySettings(ctx context.Context, request GetProxySettingsRequestObject) (GetProxySettingsResponseObject, error)
+	// UpdateProxySettings Change defaults and ACME settings (needs `proxy:manage` globally); all proxies are reloaded, audited
+	// (PUT /proxy/settings)
+	UpdateProxySettings(ctx context.Context, request UpdateProxySettingsRequestObject) (UpdateProxySettingsResponseObject, error)
+	// ListProxyTunnels Tunnels of the hosts that can run the proxy (needs `proxy:read`), with connections and routed hostnames
+	// (GET /proxy/tunnels)
+	ListProxyTunnels(ctx context.Context, request ListProxyTunnelsRequestObject) (ListProxyTunnelsResponseObject, error)
 	// ListRegistryCredentials Registry credentials without secrets (needs `registry:manage`)
 	// (GET /registry-credentials)
 	ListRegistryCredentials(ctx context.Context, request ListRegistryCredentialsRequestObject) (ListRegistryCredentialsResponseObject, error)
@@ -28030,6 +32874,21 @@ type StrictServerInterface interface {
 	// DeployStack Deploy the draft (or roll back to a revision); runs in the background
 	// (POST /stacks/{stackId}/deploy)
 	DeployStack(ctx context.Context, request DeployStackRequestObject) (DeployStackResponseObject, error)
+	// RemoveStackDomains Take the domain away from a stack (needs `proxy:manage`); its routes are removed, host ports are not restored, audited
+	// (DELETE /stacks/{stackId}/domains)
+	RemoveStackDomains(ctx context.Context, request RemoveStackDomainsRequestObject) (RemoveStackDomainsResponseObject, error)
+	// GetStackDomains Domain of a stack (M26) with the decision per service, DNS and certificate state and whether the services changed since (needs `stack:read` and `proxy:read`)
+	// (GET /stacks/{stackId}/domains)
+	GetStackDomains(ctx context.Context, request GetStackDomainsRequestObject) (GetStackDomainsResponseObject, error)
+	// ApplyStackDomains Give the stack a domain (needs `stack:write`, `stack:deploy` and `proxy:manage`)
+	// (POST /stacks/{stackId}/domains)
+	ApplyStackDomains(ctx context.Context, request ApplyStackDomainsRequestObject) (ApplyStackDomainsResponseObject, error)
+	// SetStackDomainDNSRecords Set the missing A/AAAA records of a stack's domain at the DNS provider of its zone (needs `stack:read`, `proxy:read` and `dns:manage`), audited
+	// (POST /stacks/{stackId}/domains/dns-records)
+	SetStackDomainDNSRecords(ctx context.Context, request SetStackDomainDNSRecordsRequestObject) (SetStackDomainDNSRecordsResponseObject, error)
+	// ProposeStackDomains Propose how the services of a stack are reachable under a domain, with DNS records and a preview of the changes; changes nothing (needs `stack:read` and `proxy:read`)
+	// (POST /stacks/{stackId}/domains/proposal)
+	ProposeStackDomains(ctx context.Context, request ProposeStackDomainsRequestObject) (ProposeStackDomainsResponseObject, error)
 	// SaveStackDraft Save the draft; fails with 409 if someone saved in between
 	// (PUT /stacks/{stackId}/draft)
 	SaveStackDraft(ctx context.Context, request SaveStackDraftRequestObject) (SaveStackDraftResponseObject, error)
@@ -30784,6 +35643,431 @@ func (sh *strictHandler) ListStackGitUpdates(w http.ResponseWriter, r *http.Requ
 	}
 }
 
+// LookupDNS operation middleware
+func (sh *strictHandler) LookupDNS(w http.ResponseWriter, r *http.Request) {
+	var request LookupDNSRequestObject
+
+	var body LookupDNSJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.LookupDNS(ctx, request.(LookupDNSRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LookupDNS")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LookupDNSResponseObject); ok {
+		if err := validResponse.VisitLookupDNSResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDNSServer operation middleware
+func (sh *strictHandler) GetDNSServer(w http.ResponseWriter, r *http.Request) {
+	var request GetDNSServerRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDNSServer(ctx, request.(GetDNSServerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDNSServer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDNSServerResponseObject); ok {
+		if err := validResponse.VisitGetDNSServerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDNSZones operation middleware
+func (sh *strictHandler) ListDNSZones(w http.ResponseWriter, r *http.Request) {
+	var request ListDNSZonesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDNSZones(ctx, request.(ListDNSZonesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDNSZones")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDNSZonesResponseObject); ok {
+		if err := validResponse.VisitListDNSZonesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateDNSZone operation middleware
+func (sh *strictHandler) CreateDNSZone(w http.ResponseWriter, r *http.Request) {
+	var request CreateDNSZoneRequestObject
+
+	var body CreateDNSZoneJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateDNSZone(ctx, request.(CreateDNSZoneRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDNSZone")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDNSZoneResponseObject); ok {
+		if err := validResponse.VisitCreateDNSZoneResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteDNSZone operation middleware
+func (sh *strictHandler) DeleteDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	var request DeleteDNSZoneRequestObject
+
+	request.ZoneId = zoneId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteDNSZone(ctx, request.(DeleteDNSZoneRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteDNSZone")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteDNSZoneResponseObject); ok {
+		if err := validResponse.VisitDeleteDNSZoneResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDNSZone operation middleware
+func (sh *strictHandler) GetDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	var request GetDNSZoneRequestObject
+
+	request.ZoneId = zoneId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDNSZone(ctx, request.(GetDNSZoneRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDNSZone")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDNSZoneResponseObject); ok {
+		if err := validResponse.VisitGetDNSZoneResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateDNSZone operation middleware
+func (sh *strictHandler) UpdateDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	var request UpdateDNSZoneRequestObject
+
+	request.ZoneId = zoneId
+
+	var body UpdateDNSZoneJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateDNSZone(ctx, request.(UpdateDNSZoneRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateDNSZone")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateDNSZoneResponseObject); ok {
+		if err := validResponse.VisitUpdateDNSZoneResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckDNSZone operation middleware
+func (sh *strictHandler) CheckDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	var request CheckDNSZoneRequestObject
+
+	request.ZoneId = zoneId
+
+	var body CheckDNSZoneJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckDNSZone(ctx, request.(CheckDNSZoneRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckDNSZone")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckDNSZoneResponseObject); ok {
+		if err := validResponse.VisitCheckDNSZoneResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApplyDNSDelegation operation middleware
+func (sh *strictHandler) ApplyDNSDelegation(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	var request ApplyDNSDelegationRequestObject
+
+	request.ZoneId = zoneId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ApplyDNSDelegation(ctx, request.(ApplyDNSDelegationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApplyDNSDelegation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApplyDNSDelegationResponseObject); ok {
+		if err := validResponse.VisitApplyDNSDelegationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDNSRecords operation middleware
+func (sh *strictHandler) ListDNSRecords(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	var request ListDNSRecordsRequestObject
+
+	request.ZoneId = zoneId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDNSRecords(ctx, request.(ListDNSRecordsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDNSRecords")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDNSRecordsResponseObject); ok {
+		if err := validResponse.VisitListDNSRecordsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateDNSRecord operation middleware
+func (sh *strictHandler) CreateDNSRecord(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	var request CreateDNSRecordRequestObject
+
+	request.ZoneId = zoneId
+
+	var body CreateDNSRecordJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateDNSRecord(ctx, request.(CreateDNSRecordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDNSRecord")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDNSRecordResponseObject); ok {
+		if err := validResponse.VisitCreateDNSRecordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteDNSRecord operation middleware
+func (sh *strictHandler) DeleteDNSRecord(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId, recordId string) {
+	var request DeleteDNSRecordRequestObject
+
+	request.ZoneId = zoneId
+	request.RecordId = recordId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteDNSRecord(ctx, request.(DeleteDNSRecordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteDNSRecord")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteDNSRecordResponseObject); ok {
+		if err := validResponse.VisitDeleteDNSRecordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckDNSZoneToken operation middleware
+func (sh *strictHandler) CheckDNSZoneToken(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	var request CheckDNSZoneTokenRequestObject
+
+	request.ZoneId = zoneId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckDNSZoneToken(ctx, request.(CheckDNSZoneTokenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckDNSZoneToken")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckDNSZoneTokenResponseObject); ok {
+		if err := validResponse.VisitCheckDNSZoneTokenResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevealDNSTsigKey operation middleware
+func (sh *strictHandler) RevealDNSTsigKey(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	var request RevealDNSTsigKeyRequestObject
+
+	request.ZoneId = zoneId
+
+	var body RevealDNSTsigKeyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RevealDNSTsigKey(ctx, request.(RevealDNSTsigKeyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevealDNSTsigKey")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevealDNSTsigKeyResponseObject); ok {
+		if err := validResponse.VisitRevealDNSTsigKeyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApplyDNSWildcard operation middleware
+func (sh *strictHandler) ApplyDNSWildcard(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	var request ApplyDNSWildcardRequestObject
+
+	request.ZoneId = zoneId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ApplyDNSWildcard(ctx, request.(ApplyDNSWildcardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApplyDNSWildcard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApplyDNSWildcardResponseObject); ok {
+		if err := validResponse.VisitApplyDNSWildcardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // TestEnvironmentConnection operation middleware
 func (sh *strictHandler) TestEnvironmentConnection(w http.ResponseWriter, r *http.Request) {
 	var request TestEnvironmentConnectionRequestObject
@@ -31968,6 +37252,272 @@ func (sh *strictHandler) RemoveNetwork(w http.ResponseWriter, r *http.Request, e
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RemoveNetworkResponseObject); ok {
 		if err := validResponse.VisitRemoveNetworkResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveProxy operation middleware
+func (sh *strictHandler) RemoveProxy(w http.ResponseWriter, r *http.Request, envId EnvId, params RemoveProxyParams) {
+	var request RemoveProxyRequestObject
+
+	request.EnvId = envId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveProxy(ctx, request.(RemoveProxyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveProxy")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveProxyResponseObject); ok {
+		if err := validResponse.VisitRemoveProxyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConfigureProxy operation middleware
+func (sh *strictHandler) ConfigureProxy(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request ConfigureProxyRequestObject
+
+	request.EnvId = envId
+
+	var body ConfigureProxyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ConfigureProxy(ctx, request.(ConfigureProxyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConfigureProxy")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConfigureProxyResponseObject); ok {
+		if err := validResponse.VisitConfigureProxyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProxyAccessLog operation middleware
+func (sh *strictHandler) GetProxyAccessLog(w http.ResponseWriter, r *http.Request, envId EnvId, params GetProxyAccessLogParams) {
+	var request GetProxyAccessLogRequestObject
+
+	request.EnvId = envId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetProxyAccessLog(ctx, request.(GetProxyAccessLogRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProxyAccessLog")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProxyAccessLogResponseObject); ok {
+		if err := validResponse.VisitGetProxyAccessLogResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetProxyHostAddresses operation middleware
+func (sh *strictHandler) SetProxyHostAddresses(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request SetProxyHostAddressesRequestObject
+
+	request.EnvId = envId
+
+	var body SetProxyHostAddressesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetProxyHostAddresses(ctx, request.(SetProxyHostAddressesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetProxyHostAddresses")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetProxyHostAddressesResponseObject); ok {
+		if err := validResponse.VisitSetProxyHostAddressesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RenewProxyCertificate operation middleware
+func (sh *strictHandler) RenewProxyCertificate(w http.ResponseWriter, r *http.Request, envId EnvId, name string) {
+	var request RenewProxyCertificateRequestObject
+
+	request.EnvId = envId
+	request.Name = name
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RenewProxyCertificate(ctx, request.(RenewProxyCertificateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RenewProxyCertificate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RenewProxyCertificateResponseObject); ok {
+		if err := validResponse.VisitRenewProxyCertificateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveProxyTunnel operation middleware
+func (sh *strictHandler) RemoveProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId, params RemoveProxyTunnelParams) {
+	var request RemoveProxyTunnelRequestObject
+
+	request.EnvId = envId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveProxyTunnel(ctx, request.(RemoveProxyTunnelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveProxyTunnel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveProxyTunnelResponseObject); ok {
+		if err := validResponse.VisitRemoveProxyTunnelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProxyTunnel operation middleware
+func (sh *strictHandler) GetProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request GetProxyTunnelRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetProxyTunnel(ctx, request.(GetProxyTunnelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProxyTunnel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProxyTunnelResponseObject); ok {
+		if err := validResponse.VisitGetProxyTunnelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConfigureProxyTunnel operation middleware
+func (sh *strictHandler) ConfigureProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request ConfigureProxyTunnelRequestObject
+
+	request.EnvId = envId
+
+	var body ConfigureProxyTunnelJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ConfigureProxyTunnel(ctx, request.(ConfigureProxyTunnelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConfigureProxyTunnel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConfigureProxyTunnelResponseObject); ok {
+		if err := validResponse.VisitConfigureProxyTunnelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetProxyTunnelEnabled operation middleware
+func (sh *strictHandler) SetProxyTunnelEnabled(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request SetProxyTunnelEnabledRequestObject
+
+	request.EnvId = envId
+
+	var body SetProxyTunnelEnabledJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetProxyTunnelEnabled(ctx, request.(SetProxyTunnelEnabledRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetProxyTunnelEnabled")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetProxyTunnelEnabledResponseObject); ok {
+		if err := validResponse.VisitSetProxyTunnelEnabledResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -34292,6 +39842,390 @@ func (sh *strictHandler) ListPermissions(w http.ResponseWriter, r *http.Request)
 	}
 }
 
+// ListProxyCertificates operation middleware
+func (sh *strictHandler) ListProxyCertificates(w http.ResponseWriter, r *http.Request) {
+	var request ListProxyCertificatesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListProxyCertificates(ctx, request.(ListProxyCertificatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProxyCertificates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProxyCertificatesResponseObject); ok {
+		if err := validResponse.VisitListProxyCertificatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAcmeDNSProviders operation middleware
+func (sh *strictHandler) ListAcmeDNSProviders(w http.ResponseWriter, r *http.Request) {
+	var request ListAcmeDNSProvidersRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAcmeDNSProviders(ctx, request.(ListAcmeDNSProvidersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAcmeDNSProviders")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAcmeDNSProvidersResponseObject); ok {
+		if err := validResponse.VisitListAcmeDNSProvidersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutAcmeDNSProvider operation middleware
+func (sh *strictHandler) PutAcmeDNSProvider(w http.ResponseWriter, r *http.Request) {
+	var request PutAcmeDNSProviderRequestObject
+
+	var body PutAcmeDNSProviderJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutAcmeDNSProvider(ctx, request.(PutAcmeDNSProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutAcmeDNSProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutAcmeDNSProviderResponseObject); ok {
+		if err := validResponse.VisitPutAcmeDNSProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteAcmeDNSProvider operation middleware
+func (sh *strictHandler) DeleteAcmeDNSProvider(w http.ResponseWriter, r *http.Request, providerId string) {
+	var request DeleteAcmeDNSProviderRequestObject
+
+	request.ProviderId = providerId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteAcmeDNSProvider(ctx, request.(DeleteAcmeDNSProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteAcmeDNSProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteAcmeDNSProviderResponseObject); ok {
+		if err := validResponse.VisitDeleteAcmeDNSProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProxyHosts operation middleware
+func (sh *strictHandler) ListProxyHosts(w http.ResponseWriter, r *http.Request) {
+	var request ListProxyHostsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListProxyHosts(ctx, request.(ListProxyHostsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProxyHosts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProxyHostsResponseObject); ok {
+		if err := validResponse.VisitListProxyHostsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReloadProxies operation middleware
+func (sh *strictHandler) ReloadProxies(w http.ResponseWriter, r *http.Request) {
+	var request ReloadProxiesRequestObject
+
+	var body ReloadProxiesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ReloadProxies(ctx, request.(ReloadProxiesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReloadProxies")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReloadProxiesResponseObject); ok {
+		if err := validResponse.VisitReloadProxiesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProxyRoutes operation middleware
+func (sh *strictHandler) ListProxyRoutes(w http.ResponseWriter, r *http.Request, params ListProxyRoutesParams) {
+	var request ListProxyRoutesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListProxyRoutes(ctx, request.(ListProxyRoutesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProxyRoutes")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProxyRoutesResponseObject); ok {
+		if err := validResponse.VisitListProxyRoutesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateProxyRoute operation middleware
+func (sh *strictHandler) CreateProxyRoute(w http.ResponseWriter, r *http.Request) {
+	var request CreateProxyRouteRequestObject
+
+	var body CreateProxyRouteJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateProxyRoute(ctx, request.(CreateProxyRouteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateProxyRoute")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateProxyRouteResponseObject); ok {
+		if err := validResponse.VisitCreateProxyRouteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteProxyRoute operation middleware
+func (sh *strictHandler) DeleteProxyRoute(w http.ResponseWriter, r *http.Request, routeId string) {
+	var request DeleteProxyRouteRequestObject
+
+	request.RouteId = routeId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteProxyRoute(ctx, request.(DeleteProxyRouteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteProxyRoute")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteProxyRouteResponseObject); ok {
+		if err := validResponse.VisitDeleteProxyRouteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProxyRoute operation middleware
+func (sh *strictHandler) GetProxyRoute(w http.ResponseWriter, r *http.Request, routeId string) {
+	var request GetProxyRouteRequestObject
+
+	request.RouteId = routeId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetProxyRoute(ctx, request.(GetProxyRouteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProxyRoute")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProxyRouteResponseObject); ok {
+		if err := validResponse.VisitGetProxyRouteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateProxyRoute operation middleware
+func (sh *strictHandler) UpdateProxyRoute(w http.ResponseWriter, r *http.Request, routeId string) {
+	var request UpdateProxyRouteRequestObject
+
+	request.RouteId = routeId
+
+	var body UpdateProxyRouteJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateProxyRoute(ctx, request.(UpdateProxyRouteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateProxyRoute")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateProxyRouteResponseObject); ok {
+		if err := validResponse.VisitUpdateProxyRouteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProxySettings operation middleware
+func (sh *strictHandler) GetProxySettings(w http.ResponseWriter, r *http.Request) {
+	var request GetProxySettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetProxySettings(ctx, request.(GetProxySettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProxySettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProxySettingsResponseObject); ok {
+		if err := validResponse.VisitGetProxySettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateProxySettings operation middleware
+func (sh *strictHandler) UpdateProxySettings(w http.ResponseWriter, r *http.Request) {
+	var request UpdateProxySettingsRequestObject
+
+	var body UpdateProxySettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateProxySettings(ctx, request.(UpdateProxySettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateProxySettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateProxySettingsResponseObject); ok {
+		if err := validResponse.VisitUpdateProxySettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProxyTunnels operation middleware
+func (sh *strictHandler) ListProxyTunnels(w http.ResponseWriter, r *http.Request) {
+	var request ListProxyTunnelsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListProxyTunnels(ctx, request.(ListProxyTunnelsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProxyTunnels")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProxyTunnelsResponseObject); ok {
+		if err := validResponse.VisitListProxyTunnelsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListRegistryCredentials operation middleware
 func (sh *strictHandler) ListRegistryCredentials(w http.ResponseWriter, r *http.Request) {
 	var request ListRegistryCredentialsRequestObject
@@ -35536,6 +41470,158 @@ func (sh *strictHandler) DeployStack(w http.ResponseWriter, r *http.Request, sta
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(DeployStackResponseObject); ok {
 		if err := validResponse.VisitDeployStackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveStackDomains operation middleware
+func (sh *strictHandler) RemoveStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request RemoveStackDomainsRequestObject
+
+	request.StackId = stackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveStackDomains(ctx, request.(RemoveStackDomainsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveStackDomains")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveStackDomainsResponseObject); ok {
+		if err := validResponse.VisitRemoveStackDomainsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetStackDomains operation middleware
+func (sh *strictHandler) GetStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId, params GetStackDomainsParams) {
+	var request GetStackDomainsRequestObject
+
+	request.StackId = stackId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetStackDomains(ctx, request.(GetStackDomainsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetStackDomains")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetStackDomainsResponseObject); ok {
+		if err := validResponse.VisitGetStackDomainsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApplyStackDomains operation middleware
+func (sh *strictHandler) ApplyStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request ApplyStackDomainsRequestObject
+
+	request.StackId = stackId
+
+	var body ApplyStackDomainsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ApplyStackDomains(ctx, request.(ApplyStackDomainsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApplyStackDomains")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApplyStackDomainsResponseObject); ok {
+		if err := validResponse.VisitApplyStackDomainsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetStackDomainDNSRecords operation middleware
+func (sh *strictHandler) SetStackDomainDNSRecords(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request SetStackDomainDNSRecordsRequestObject
+
+	request.StackId = stackId
+
+	var body SetStackDomainDNSRecordsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetStackDomainDNSRecords(ctx, request.(SetStackDomainDNSRecordsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetStackDomainDNSRecords")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetStackDomainDNSRecordsResponseObject); ok {
+		if err := validResponse.VisitSetStackDomainDNSRecordsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ProposeStackDomains operation middleware
+func (sh *strictHandler) ProposeStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request ProposeStackDomainsRequestObject
+
+	request.StackId = stackId
+
+	var body ProposeStackDomainsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ProposeStackDomains(ctx, request.(ProposeStackDomainsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ProposeStackDomains")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ProposeStackDomainsResponseObject); ok {
+		if err := validResponse.VisitProposeStackDomainsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

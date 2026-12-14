@@ -163,6 +163,28 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 		return api.ApprovalRequest{}, err
 	}
 	ctx, ps := withPlanState(ctx)
+	// Composite tools become several steps (domains_apply, M26).
+	var expanded []stepInput
+	for i, s := range in.steps {
+		if s.tool != toolDomainsApply {
+			expanded = append(expanded, s)
+			continue
+		}
+		parts, err := h.expandDomainsApply(ctx, s.args)
+		if err != nil {
+			var he *httpError
+			if errors.As(err, &he) {
+				return api.ApprovalRequest{}, &httpError{Status: he.Status, Code: he.Code,
+					Message: fmt.Sprintf("Schritt %d (%s): %s", i+1, s.tool, he.Message)}
+			}
+			return api.ApprovalRequest{}, err
+		}
+		expanded = append(expanded, parts...)
+	}
+	if len(expanded) > maxPlanSteps {
+		return api.ApprovalRequest{}, badRequest(fmt.Sprintf("Ein Plan hat 1 bis %d Schritte", maxPlanSteps))
+	}
+	in.steps = expanded
 	steps := make([]planStep, 0, len(in.steps))
 	human, _ := h.toolByName(toolHumanStep)
 	humanStep := func(a humanArgs, bound int) (planStep, error) {
@@ -405,6 +427,9 @@ func (h *handlers) toAPIApproval(ctx context.Context, p *principal, r store.Appr
 			Arguments: map[string]any{}, Risk: ptr(h.stepRisk(s.Tool, s.Category)), Number: ptr(s.Number), Actions: ptr(s.actions())}
 		if s.Tool == toolHumanStep {
 			st.Human = toAPIHuman(ctx, p, r, s)
+			if recs := h.humanDNSRecords(ctx, s); recs != nil {
+				st.Human.DnsRecords = &recs
+			}
 		}
 		if s.Auto != "" {
 			st.Auto = ptr(api.PlanStepAuto(s.Auto))

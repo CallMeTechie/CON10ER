@@ -175,6 +175,37 @@ also genau die der API.
 | `getContainer` | `GET /environments/{envId}/containers/{containerId}` | `get_container` | lesen (automatisch) | – | Container-Details |
 | `listContainers` | `GET /environments/{envId}/containers` | `list_containers` | lesen (automatisch) | – | Container auflisten |
 
+### dns
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `lookupDNS` | `POST /dns/lookups` | `dns_check` | lesen (automatisch) | – | DNS live prüfen |
+| `getDNSServer` | `GET /dns/server` | `dns_server_status` | lesen (automatisch) | – | Status des DNS-Servers |
+| `checkDNSZone` | `POST /dns/zones/{zoneId}/checks` | `dns_zone_check` | lesen (automatisch) | – | DNS-Zone prüfen |
+| `applyDNSDelegation` | `POST /dns/zones/{zoneId}/delegation-apply` | `dns_delegation_apply` | Freigabe | hoch | Delegation per API eintragen |
+| `deleteDNSRecord` | `DELETE /dns/zones/{zoneId}/records/{recordId}` | `dns_record_delete` | Freigabe | mittel | DNS-Eintrag löschen |
+| `listDNSRecords` | `GET /dns/zones/{zoneId}/records` | `dns_record_list` | lesen (automatisch) | – | Einträge einer DNS-Zone |
+| `createDNSRecord` | `POST /dns/zones/{zoneId}/records` | `dns_record_create` | Freigabe | niedrig | DNS-Eintrag anlegen |
+| `checkDNSZoneToken` | `POST /dns/zones/{zoneId}/token-check` | `dns_token_check` | lesen (automatisch) | – | Anbieter-Token prüfen |
+| `revealDNSTsigKey` | `POST /dns/zones/{zoneId}/tsig-key` | – | ausgeschlossen | – | TSIG-Schlüssel (Secret) zeigt CON10ER nur Menschen im Browser |
+| `applyDNSWildcard` | `POST /dns/zones/{zoneId}/wildcard-apply` | `dns_wildcard_apply` | Freigabe | mittel | Wildcard per API eintragen |
+| `deleteDNSZone` | `DELETE /dns/zones/{zoneId}` | `dns_zone_delete` | Freigabe (kritisch) | hoch | DNS-Zone löschen |
+| `getDNSZone` | `GET /dns/zones/{zoneId}` | `dns_zone_get` | lesen (automatisch) | – | DNS-Zone lesen |
+| `updateDNSZone` | `PATCH /dns/zones/{zoneId}` | `dns_zone_update` | Freigabe | mittel | DNS-Zone ändern |
+| `listDNSZones` | `GET /dns/zones` | `dns_zone_list` | lesen (automatisch) | – | DNS-Zonen auflisten |
+| `createDNSZone` | `POST /dns/zones` | `dns_zone_create` | Freigabe | mittel | DNS-Zone einrichten |
+
+### domains
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `setProxyHostAddresses` | `PUT /environments/{envId}/proxy/addresses` | `proxy_set_addresses` | Freigabe | niedrig | Öffentliche Adressen eines Hosts |
+| `setStackDomainDNSRecords` | `POST /stacks/{stackId}/domains/dns-records` | `domains_dns` | Freigabe | niedrig | DNS-Einträge einer Domain beim Anbieter setzen |
+| `proposeStackDomains` | `POST /stacks/{stackId}/domains/proposal` | `domains_propose` | lesen (automatisch) | – | Domain-Vorschlag für einen Stack |
+| `removeStackDomains` | `DELETE /stacks/{stackId}/domains` | `domains_remove` | Freigabe (kritisch) | hoch | Domain eines Stacks entfernen |
+| `getStackDomains` | `GET /stacks/{stackId}/domains` | `domains_get` | lesen (automatisch) | – | Domain eines Stacks |
+| `applyStackDomains` | `POST /stacks/{stackId}/domains` | `domains_apply` | Freigabe | mittel | Domain zuweisen |
+
 ### environments
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
@@ -299,6 +330,33 @@ also genau die der API.
 | `updateNotificationRule` | `PUT /notification-rules/{ruleId}` | `notification_rule_update` | Freigabe | niedrig | Regel ändern |
 | `listNotificationRules` | `GET /notification-rules` | `list_notification_rules` | lesen (automatisch) | – | Regeln |
 | `createNotificationRule` | `POST /notification-rules` | `notification_rule_create` | Freigabe | niedrig | Regel anlegen |
+
+### proxy
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `getProxyAccessLog` | `GET /environments/{envId}/proxy/access-log` | `proxy_access_log` | lesen (automatisch) | – | Zugriffslog des Proxys |
+| `renewProxyCertificate` | `POST /environments/{envId}/proxy/certificates/{name}/renew` | `certificate_renew` | Freigabe | mittel | Zertifikat neu ausstellen |
+| `setProxyTunnelEnabled` | `PUT /environments/{envId}/proxy/tunnel/enabled` | `tunnel_set_enabled` | Freigabe | mittel | Tunnel ein- oder ausschalten |
+| `removeProxyTunnel` | `DELETE /environments/{envId}/proxy/tunnel` | `tunnel_remove` | Freigabe (kritisch) | hoch | Tunnel entfernen |
+| `getProxyTunnel` | `GET /environments/{envId}/proxy/tunnel` | `tunnel_get` | lesen (automatisch) | – | Tunnel eines Hosts |
+| `configureProxyTunnel` | `PUT /environments/{envId}/proxy/tunnel` | `tunnel_configure` | Freigabe | mittel | Tunnel einrichten |
+| `removeProxy` | `DELETE /environments/{envId}/proxy` | `proxy_remove` | Freigabe (kritisch) | hoch | Proxy entfernen |
+| `configureProxy` | `PUT /environments/{envId}/proxy` | `proxy_configure` | Freigabe | mittel | Proxy einrichten |
+| `listProxyCertificates` | `GET /proxy/certificates` | `certificate_list` | lesen (automatisch) | – | Zertifikate |
+| `deleteAcmeDNSProvider` | `DELETE /proxy/dns-providers/{providerId}` | `acme_dns_provider_delete` | Freigabe | mittel | DNS-Anbieter entfernen |
+| `listAcmeDNSProviders` | `GET /proxy/dns-providers` | `acme_dns_provider_list` | lesen (automatisch) | – | DNS-Anbieter für Zertifikate |
+| `putAcmeDNSProvider` | `POST /proxy/dns-providers` | – | ausgeschlossen | – | API-Tokens von DNS-Anbietern sind Secrets: ein Mensch trägt sie ein (DU-Schritt im Plan) |
+| `listProxyHosts` | `GET /proxy/hosts` | `proxy_status` | lesen (automatisch) | – | Proxy-Status der Hosts |
+| `reloadProxies` | `POST /proxy/reload` | `proxy_reload` | Freigabe | niedrig | Proxys neu laden |
+| `deleteProxyRoute` | `DELETE /proxy/routes/{routeId}` | `route_delete` | Freigabe | hoch | Route löschen |
+| `getProxyRoute` | `GET /proxy/routes/{routeId}` | `route_get` | lesen (automatisch) | – | Route |
+| `updateProxyRoute` | `PUT /proxy/routes/{routeId}` | `route_update` | Freigabe | mittel | Route ändern |
+| `listProxyRoutes` | `GET /proxy/routes` | `route_list` | lesen (automatisch) | – | Routen (Domains) |
+| `createProxyRoute` | `POST /proxy/routes` | `route_create` | Freigabe | mittel | Route anlegen |
+| `getProxySettings` | `GET /proxy/settings` | `proxy_get_settings` | lesen (automatisch) | – | Proxy-Standards und ACME |
+| `updateProxySettings` | `PUT /proxy/settings` | `proxy_update_settings` | Freigabe | mittel | Proxy-Standards und ACME ändern |
+| `listProxyTunnels` | `GET /proxy/tunnels` | `tunnel_status` | lesen (automatisch) | – | Tunnel-Status der Hosts |
 
 ### resources
 
@@ -456,6 +514,10 @@ also genau die der API.
 ## Werkzeuge ohne eigene Operation
 
 - `assistant_backup` – Backup vor Änderungen
+- `domains_certificates` – Zertifikate einer Domain
+- `domains_compose` – Host-Ports aus compose.yaml entfernen
+- `domains_routes` – Proxy-Routen einer Domain
+- `domains_verify` – Adressen einer Domain testen
 - `human_step` – Schritt für einen Menschen
 - `k8s_get_pod_logs` – Pod-Logs
 - `stack_redeploy` – Stack neu ausrollen
@@ -463,4 +525,4 @@ also genau die der API.
 
 ## Summe
 
-301 Operationen: 190 mit Werkzeug, 111 ausgeschlossen. 202 Werkzeuge.
+344 Operationen: 231 mit Werkzeug, 113 ausgeschlossen. 247 Werkzeuge.
