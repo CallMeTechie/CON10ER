@@ -8517,6 +8517,8 @@ export interface components {
 			wildcard?: boolean;
 			/** @description Zone with a DNS provider in CON10ER (for DNS-01), if any */
 			zone?: string;
+			/** @description Address the name should point to (public IPv4, else IPv6 of the proxy host) */
+			expected?: string;
 			provider?: string;
 			error?: string;
 			/** Format: date-time */

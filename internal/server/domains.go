@@ -526,6 +526,11 @@ func (h *handlers) dnsStatus(ctx context.Context, host string, t domains.Targets
 	if st.Error != "" {
 		out.Error = ptr(st.Error)
 	}
+	if t.IPv4 != "" {
+		out.Expected = ptr(t.IPv4)
+	} else if t.IPv6 != "" {
+		out.Expected = ptr(t.IPv6)
+	}
 	if p, ok := proxy.ZoneFor(providers, host); ok {
 		out.Zone, out.Provider = ptr(p.Zone), ptr(p.Provider)
 	}

@@ -4813,5 +4813,7 @@
 	"dom_wz_zone_add": "Zone hinzufügen",
 	"dom_wz_zone_change": "Zone ändern",
 	"dom_wz_zone_wildcard": "Wildcard beim Anbieter · {provider}",
-	"dom_zone_at": "Zone {zone} bei {provider}"
+	"dom_zone_at": "Zone {zone} bei {provider}",
+	"dom_hint_dns_elsewhere": "DNS zeigt nicht auf diesen Host: Eintrag beim Anbieter prüfen",
+	"dom_hint_dns_missing": "Kein DNS-Eintrag: beim Anbieter setzen"
 }

@@ -4983,10 +4983,13 @@ type DomainDnsRecordType string
 type DomainDnsStatus struct {
 	CheckedAt *time.Time `json:"checkedAt,omitempty"`
 	Error     *string    `json:"error,omitempty"`
-	Hostname  string     `json:"hostname"`
-	Ipv4      []string   `json:"ipv4"`
-	Ipv6      []string   `json:"ipv6"`
-	Provider  *string    `json:"provider,omitempty"`
+
+	// Expected Address the name should point to (public IPv4, else IPv6 of the proxy host)
+	Expected *string  `json:"expected,omitempty"`
+	Hostname string   `json:"hostname"`
+	Ipv4     []string `json:"ipv4"`
+	Ipv6     []string `json:"ipv6"`
+	Provider *string  `json:"provider,omitempty"`
 
 	// Status `ok` points to the proxy host, `partial` only for IPv4 or IPv6, `mismatch` points elsewhere, `missing` no record, `unknown` no target address or the lookup failed
 	Status DomainDnsStatusStatus `json:"status"`

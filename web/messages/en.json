@@ -4813,5 +4813,7 @@
 	"dom_wz_zone_add": "Add zone",
 	"dom_wz_zone_change": "Change zone",
 	"dom_wz_zone_wildcard": "Wildcard at the provider · {provider}",
-	"dom_zone_at": "zone {zone} at {provider}"
+	"dom_zone_at": "zone {zone} at {provider}",
+	"dom_hint_dns_elsewhere": "DNS does not point to this host: check the record at the provider",
+	"dom_hint_dns_missing": "No DNS record: set it at the provider"
 }

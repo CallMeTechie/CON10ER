@@ -23,6 +23,7 @@
 		type ProxyHost,
 		type ProxyRoute
 	} from '#lib/proxy.ts';
+	import { dnsDetail, dnsView } from '#lib/stack-domains.ts';
 
 	const uid = $props.id();
 	let routes = $state<ProxyRoute[] | undefined>();
@@ -45,7 +46,7 @@
 	async function load() {
 		try {
 			[routes, hosts] = await Promise.all([
-				call(api.GET('/proxy/routes')),
+				call(api.GET('/proxy/routes', { params: { query: { dns: true } } })),
 				call(api.GET('/proxy/hosts'))
 			]);
 			failure = '';
@@ -247,6 +248,7 @@
 					{#each shown as r (r.id)}
 						{@const cv = certView(r)}
 						{@const warn = routeWarning(r)}
+						{@const dv = dnsView(r.dns)}
 						<tr class={warn ? 'bg-[#fffaf0]' : ''}>
 							<th scope="row" class="font-normal">
 								{#if canManage}
@@ -264,10 +266,29 @@
 							<td>
 								<span class="flex items-center gap-1.5">
 									<KindChip kind={r.target.kind === 'ui' ? 'ui' : r.kind} />
-									<span class="text-[13px]">{targetText(r)}</span>
+									{#if r.stackId}
+										<a
+											href="/stacks/{encodeURIComponent(r.stackId)}?tab=domains"
+											class="text-[13px] hover:text-brand-blue hover:underline"
+										>
+											{targetText(r)}
+										</a>
+									{:else}
+										<span class="text-[13px]">{targetText(r)}</span>
+									{/if}
 								</span>
 							</td>
-							<td><span class="text-xs text-ink-muted" title={m.px_dns_unknown()}>–</span></td>
+							<td>
+								{#if dv}
+									<DotLabel
+										tone={dv.tone}
+										label={dv.label}
+										detail={dnsDetail(r.dns, r.dns?.expected)}
+									/>
+								{:else}
+									<span class="text-xs text-ink-muted" title={m.px_dns_unknown()}>–</span>
+								{/if}
+							</td>
 							<td>
 								{#if cv}
 									<DotLabel tone={cv.tone} label={cv.label} detail={cv.detail} />
