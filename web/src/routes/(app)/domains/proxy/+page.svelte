@@ -74,6 +74,12 @@
 	});
 
 	const running = $derived((hosts ?? []).filter((h) => h.state === 'running'));
+	// Hosts that cannot be reached come last; the working proxies stay at the top.
+	const sortedHosts = $derived(
+		[...(hosts ?? [])].sort(
+			(a, b) => Number(a.state === 'unreachable') - Number(b.state === 'unreachable')
+		)
+	);
 	// The access log follows the busiest running proxy unless one is chosen.
 	$effect(() => {
 		if (running.length && !running.some((h) => h.environmentId === logHost)) {
@@ -283,7 +289,7 @@
 		<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
 			<div class="flex min-w-0 flex-col gap-4">
 				<div class="grid gap-4 md:grid-cols-2">
-					{#each hosts as h (h.environmentId)}
+					{#each sortedHosts as h (h.environmentId)}
 						<ProxyHostCard
 							host={h}
 							onsetup={openSetup}

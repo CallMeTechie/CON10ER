@@ -190,7 +190,8 @@ export function dnsDetail(d: DomainDnsStatus | undefined, expected?: string): st
 	const parts: string[] = [];
 	if (d.tunnel) parts.push(m.dom_dns_tunnel());
 	if (d.wildcard) parts.push(m.dom_dns_wildcard());
-	if (d.provider) parts.push(providerName(d.provider));
+	// The provider is already named at the hostname that does not come from the wildcard.
+	else if (d.provider) parts.push(providerName(d.provider));
 	return parts.join(' · ');
 }
 

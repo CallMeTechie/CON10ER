@@ -141,6 +141,16 @@
 	.btn-secondary:not(:disabled):hover {
 		background: var(--color-select);
 	}
+	/* Neutral outline button (dark text), e.g. "Neu vorschlagen", "Verwerfen". */
+	.btn-neutral {
+		background: #fff;
+		color: var(--color-ink);
+		border: 1px solid var(--color-line);
+		font-weight: 500;
+	}
+	.btn-neutral:not(:disabled):hover {
+		background: var(--color-line-soft);
+	}
 	.btn-ghost {
 		background: transparent;
 		color: var(--color-ink-muted);

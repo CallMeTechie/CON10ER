@@ -337,6 +337,40 @@ func (c *Checker) ParentServers(ctx context.Context, zone string) (string, []Ser
 	return "", nil, lastErr
 }
 
+// Provider returns the DNS provider of name, guessed from the name servers of
+// the zone it lies in (e.g. INWX for ns.inwx.de), or "" when unknown.
+func (c *Checker) Provider(ctx context.Context, name string) string {
+	if len(c.Resolvers) == 0 {
+		return ""
+	}
+	res := c.Resolvers[0]
+	n := dns.CanonicalName(name)
+	for n != "." {
+		r, _, err := c.Query(ctx, res, n, dns.TypeNS, "udp")
+		if err == nil {
+			var hosts []string
+			for _, rr := range r.Answer {
+				if ns, ok := rr.(*dns.NS); ok && dns.CanonicalName(ns.Hdr.Name) == n {
+					hosts = append(hosts, dns.CanonicalName(ns.Ns))
+				}
+			}
+			if len(hosts) > 0 {
+				slices.Sort(hosts)
+				if l := ProviderLabel(hosts[0]); !strings.Contains(l, ".") {
+					return l
+				}
+				return ""
+			}
+		}
+		i, end := dns.NextLabel(n, 0)
+		if end {
+			break
+		}
+		n = n[i:]
+	}
+	return ""
+}
+
 // ProviderLabel guesses the DNS provider from a name server host.
 func ProviderLabel(host string) string {
 	h := strings.ToLower(host)

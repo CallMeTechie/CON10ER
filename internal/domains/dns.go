@@ -52,7 +52,7 @@ func (r NetResolver) Via() string {
 		}
 		names[i] = h
 	}
-	return strings.Join(names, " und ")
+	return strings.Join(names, ", ")
 }
 
 // Lookup implements Resolver. With several servers, the first answer wins.

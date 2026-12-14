@@ -46,11 +46,15 @@ Entwicklung:
 
 ## Status
 
-**Version 0.2** – Vorabversion; bis 1.0 sind inkompatible Änderungen möglich. Signierte Images: `ghcr.io/callmetechie/con10er` und
+**Version 0.3** – Vorabversion; bis 1.0 sind inkompatible Änderungen möglich. Signierte Images: `ghcr.io/callmetechie/con10er` und
 `ghcr.io/callmetechie/con10er-agent` (`amd64`, `arm64`). Änderungen stehen im [Changelog](CHANGELOG.md).
 
 Umgesetzte Meilensteine (neueste zuerst):
 
+- **Version 0.3 (M25–M29, Domains & Zertifikate)**: eingebauter Reverse-Proxy pro Host, Domains pro Projekt mit
+  Vorschlag pro Dienst (Hauptdomain, Subdomain, Pfad, TCP, intern), Let's-Encrypt-Zertifikate per HTTP-01 oder DNS-01,
+  DNS als Wildcard beim Anbieter oder mit eingebautem autoritativem DNS-Server (geführter Wizard mit Live-Prüfung),
+  Cloudflare Tunnel für Hosts ohne öffentliche IPv4; alles auch über Assistent, MCP und REST-API.
 - **Version 0.2 (M12–M24)**: Sicherung der eigenen Datenbank, SFTP-Backup-Ziele und Bind-Mounts, Assistent mit
   schrittweiser Freigabe, Wartungsfenstern, Tageslimit und „DU“-Schritten, Host-Labels, Scan-Richtlinien und
   Registry-Zugangsdaten, grafischer Stack-Editor mit Rückschreiben nach Git, HTTPS im Server (eigenes Zertifikat oder

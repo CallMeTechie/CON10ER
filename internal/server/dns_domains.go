@@ -34,7 +34,7 @@ func (r dnsModuleResolver) Via() string {
 	for _, s := range servers {
 		names = append(names, s.Label)
 	}
-	return strings.Join(names, " und ")
+	return strings.Join(names, ", ")
 }
 
 func (r dnsModuleResolver) servers() []dnscheck.Server {

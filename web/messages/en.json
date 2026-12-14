@@ -5318,5 +5318,11 @@
 	"px_addr_hint": "Unknown: enter the public IP that DNS records should point to.",
 	"px_addr_save": "Save",
 	"px_addr_saved": "Addresses of {host} saved",
-	"dom_zone_own": "zone {zone}, CON10ER as DNS server"
+	"dom_zone_own": "zone {zone}, CON10ER as DNS server",
+	"par3_wz_can_set_wildcard": "For {family} the wildcard {type} record is missing. CON10ER can set it with the {provider} token.",
+	"par3_wz_dns_set": "DNS: set {type} {name} via {provider}",
+	"par3_dns_badge_provider": "Wildcard at the provider",
+	"par3_px_unreachable": "The host is not connected right now, the state of its proxy is unknown.",
+	"par3_du_hint_provider": "At {provider}: add the record · CON10ER keeps checking and continues once the records are visible",
+	"par3_side_token_provider": "Rather store a {provider} token"
 }

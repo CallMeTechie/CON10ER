@@ -423,7 +423,7 @@ func TestDNS(t *testing.T) {
 	if len(single) != 2 || single[1].Name != "mqtt.nextshop.de" || single[0].Status != DNSUnknown {
 		t.Errorf("single %+v", single)
 	}
-	if v := (NetResolver{Servers: []string{"1.1.1.1:53", "9.9.9.9"}}).Via(); v != "1.1.1.1 und 9.9.9.9" {
+	if v := (NetResolver{Servers: []string{"1.1.1.1:53", "9.9.9.9"}}).Via(); v != "1.1.1.1, 9.9.9.9" {
 		t.Errorf("via %q", v)
 	}
 }

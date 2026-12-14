@@ -50,6 +50,8 @@ type humanCheck struct {
 	RepositoryID  string `json:"repositoryId,omitempty"`
 	// Records of a dns_records check: done when all of them resolve.
 	Records []humanDNSRecord `json:"records,omitempty"`
+	// Provider of the domain of a dns_records check, from its name servers.
+	Provider string `json:"provider,omitempty"`
 }
 
 type humanArgs struct {
@@ -579,6 +581,7 @@ func toAPIHuman(ctx context.Context, p *principal, r store.ApprovalRequest, s pl
 	}
 	if a.Check != nil {
 		out.AutoCheck = ptr(a.Check.Kind)
+		out.DnsProvider = nonEmpty(a.Check.Provider)
 	}
 	if s.Status == stepWaiting && r.Status == store.ApprovalWaiting {
 		out.CanComplete = ptr(canCompleteHuman(ctx, p, r, s))

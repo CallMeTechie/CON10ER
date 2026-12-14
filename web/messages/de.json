@@ -5318,5 +5318,11 @@
 	"px_addr_hint": "Unbekannt: Trag die öffentliche IP ein, auf die DNS-Einträge zeigen sollen.",
 	"px_addr_save": "Speichern",
 	"px_addr_saved": "Adressen von {host} gespeichert",
-	"dom_zone_own": "Zone {zone}, CON10ER als DNS-Server"
+	"dom_zone_own": "Zone {zone}, CON10ER als DNS-Server",
+	"par3_wz_can_set_wildcard": "Für {family} fehlt der Wildcard-{type}-Eintrag. CON10ER kann ihn über das {provider}-Token setzen.",
+	"par3_wz_dns_set": "DNS: {type} {name} über {provider} setzen",
+	"par3_dns_badge_provider": "Wildcard beim Anbieter",
+	"par3_px_unreachable": "Der Host ist gerade nicht verbunden, der Stand des Proxys ist unbekannt.",
+	"par3_du_hint_provider": "Bei {provider}: Eintrag hinzufügen · CON10ER prüft laufend und macht weiter, sobald die Einträge sichtbar sind",
+	"par3_side_token_provider": "Lieber {provider}-Token hinterlegen"
 }

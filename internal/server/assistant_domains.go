@@ -705,20 +705,29 @@ func (h *handlers) dnsHumanStep(ctx context.Context, dc *domainContext, prop api
 			lines = append(lines, fmt.Sprintf("%s %s → %s", typ, strings.Join(names, " und "), val))
 		}
 	}
-	where := "beim DNS-Anbieter"
+	// Without a zone in CON10ER the name servers tell where the domain is
+	// (e.g. INWX), so the person knows where to set the records.
+	provider := ""
 	if prop.ZoneProvider != nil {
-		where = "bei " + *prop.ZoneProvider
+		provider = *prop.ZoneProvider
+	} else if h.dns != nil && h.dns.check != nil {
+		pctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		provider = h.dns.check.Provider(pctx, prop.Domain)
+		cancel()
+	}
+	where := "beim DNS-Anbieter"
+	if provider != "" {
+		where = "bei " + provider
 	}
 	kinds := "Einträge"
 	if len(recs) == 1 {
 		kinds = "Eintrag"
 	}
-	_ = ctx
 	return humanArgs{Kind: humanManual,
 		Instruction: fmt.Sprintf("DNS-%s für %s %s setzen", kinds, prop.Domain, where),
 		Detail:      strings.Join(lines, "; ") + ". CON10ER prüft die Einträge laufend und macht weiter, sobald sie sichtbar sind.",
 		Link:        "/stacks/" + url0(dc.stack.ID) + "?tab=domains", LinkLabel: "Domains des Stacks",
-		Check: &humanCheck{Kind: humanCheckDNS, StackID: dc.stack.ID, Name: prop.Domain, Records: recs}}, true
+		Check: &humanCheck{Kind: humanCheckDNS, StackID: dc.stack.ID, Name: prop.Domain, Records: recs, Provider: provider}}, true
 }
 
 // relName returns "@" for the domain itself, "*" for its wildcard, else the

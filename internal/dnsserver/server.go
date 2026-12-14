@@ -130,7 +130,13 @@ func (s *Server) SOA(zone string) *dns.SOA {
 // reachability test through public resolvers). name must lie in a served
 // zone.
 func (s *Server) AddEphemeral(name string, txt []string, ttl time.Duration) {
-	s.extra.Store(Fqdn(name), ephemeral{txt: txt, expires: time.Now().Add(ttl)})
+	// A character-string holds at most 255 bytes: longer values (the large
+	// record of the TCP check) are cut, resolvers join them again.
+	var cut []string
+	for _, t := range txt {
+		cut = append(cut, chunk(t)...)
+	}
+	s.extra.Store(Fqdn(name), ephemeral{txt: cut, expires: time.Now().Add(ttl)})
 }
 
 // Start listens on UDP and TCP. It returns the bind error (e.g. port in use

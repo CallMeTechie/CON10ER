@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CON10ER API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
 
@@ -6456,7 +6456,7 @@ components:
           example: CON10ER
         version:
           type: string
-          example: 0.2.0
+          example: 0.3.0
         commit:
           type: string
         buildDate:
@@ -11947,6 +11947,9 @@ components:
         fingerprint:
           type: string
           description: "`host_key`: fingerprint of the confirmed key"
+        dnsProvider:
+          type: string
+          description: "Check `dns_records`: DNS provider of the domain, guessed from its name servers (e.g. INWX); empty when unknown"
     ApprovalStepCompletion:
       type: object
       properties:
@@ -14252,7 +14255,7 @@ components:
             $ref: "#/components/schemas/DomainDnsRecord"
         dnsVia:
           type: string
-          description: Resolvers asked ("" for the system resolver)
+          description: Resolvers asked, separated by ", " ("" for the system resolver)
         checkedAt:
           type: string
           format: date-time
