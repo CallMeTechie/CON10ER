@@ -9,7 +9,7 @@
 	import RouteDialog from '#lib/components/domains/RouteDialog.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
-	import { hostDnsView, zoneForHost, type DnsZone } from '#lib/dns.ts';
+	import { zoneForHost, type DnsZone } from '#lib/dns.ts';
 	import { canAnywhere } from '#lib/git.ts';
 	import { m } from '#lib/i18n.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
@@ -25,11 +25,12 @@
 		type ProxyRoute
 	} from '#lib/proxy.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import { dnsDetail, dnsView } from '#lib/stack-domains.ts';
 
 	const uid = $props.id();
 	let routes = $state<ProxyRoute[] | undefined>();
 	let hosts = $state<ProxyHost[]>([]);
-	// DNS zones (M28) with their live checks; undefined without dns:read.
+	// DNS zones (M28) for the zone card and filter; undefined without dns:read.
 	let dnsZones = $state<DnsZone[] | undefined>();
 	let failure = $state('');
 	let text = $state('');
@@ -49,7 +50,7 @@
 	async function load() {
 		try {
 			[routes, hosts, dnsZones] = await Promise.all([
-				call(api.GET('/proxy/routes')),
+				call(api.GET('/proxy/routes', { params: { query: { dns: true } } })),
 				call(api.GET('/proxy/hosts')),
 				session.can('dns:read')
 					? call(api.GET('/dns/zones')).catch(() => undefined)
@@ -75,9 +76,7 @@
 			? dnsZones.map((z) => z.name).sort((a, b) => a.length - b.length || a.localeCompare(b))
 			: [...new Set(all.map((r) => baseDomain(r.hostname)))].sort()
 	);
-	const warnOf = (r: ProxyRoute) =>
-		routeWarning(r) || (!!dnsZones && hostDnsView(r.hostname, dnsZones)?.tone === 'error');
-	const warnings = $derived(all.filter(warnOf));
+	const warnings = $derived(all.filter(routeWarning));
 	const filtered = $derived(
 		(warningsOnly ? warnings : all).filter((r) => {
 			const q = text.trim().toLowerCase();
@@ -268,8 +267,8 @@
 				<tbody>
 					{#each shown as r (r.id)}
 						{@const cv = certView(r)}
-						{@const dv = dnsZones ? hostDnsView(r.hostname, dnsZones) : undefined}
-						{@const warn = warnOf(r)}
+						{@const dv = dnsView(r.dns)}
+						{@const warn = routeWarning(r)}
 						{@const hint = routeHint(r, hostOf(r.environmentId))}
 						<tr class={warn ? 'bg-[#fffaf0]' : ''}>
 							<th scope="row" class="font-normal">
@@ -288,19 +287,27 @@
 							<td>
 								<span class="flex items-center gap-1.5">
 									<KindChip kind={r.target.kind === 'ui' ? 'ui' : r.kind} />
-									<span class="text-[13px]">{targetText(r)}</span>
+									{#if r.stackId}
+										<a
+											href="/stacks/{encodeURIComponent(r.stackId)}?tab=domains"
+											class="text-[13px] hover:text-brand-blue hover:underline"
+										>
+											{targetText(r)}
+										</a>
+									{:else}
+										<span class="text-[13px]">{targetText(r)}</span>
+									{/if}
 								</span>
 							</td>
 							<td>
 								{#if dv}
-									<DotLabel tone={dv.tone} label={dv.label} detail={dv.detail} />
+									<DotLabel
+										tone={dv.tone}
+										label={dv.label}
+										detail={dnsDetail(r.dns, r.dns?.expected)}
+									/>
 								{:else}
-									<span
-										class="text-xs text-ink-muted"
-										title={dnsZones ? m.px_dnsv_no_zone() : m.px_dns_unknown()}
-									>
-										–
-									</span>
+									<span class="text-xs text-ink-muted" title={m.px_dns_unknown()}>–</span>
 								{/if}
 							</td>
 							<td>

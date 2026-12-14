@@ -195,6 +195,16 @@ also genau die der API.
 | `listDNSZones` | `GET /dns/zones` | `dns_zone_list` | lesen (automatisch) | – | DNS-Zonen auflisten |
 | `createDNSZone` | `POST /dns/zones` | `dns_zone_create` | Freigabe | mittel | DNS-Zone einrichten |
 
+### domains
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `setProxyHostAddresses` | `PUT /environments/{envId}/proxy/addresses` | `proxy_set_addresses` | Freigabe | niedrig | Öffentliche Adressen eines Hosts |
+| `proposeStackDomains` | `POST /stacks/{stackId}/domains/proposal` | `domains_propose` | lesen (automatisch) | – | Domain-Vorschlag für einen Stack |
+| `removeStackDomains` | `DELETE /stacks/{stackId}/domains` | `domains_remove` | Freigabe (kritisch) | hoch | Domain eines Stacks entfernen |
+| `getStackDomains` | `GET /stacks/{stackId}/domains` | `domains_get` | lesen (automatisch) | – | Domain eines Stacks |
+| `applyStackDomains` | `POST /stacks/{stackId}/domains` | `domains_apply` | Freigabe | mittel | Domain zuweisen |
+
 ### environments
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
@@ -503,6 +513,10 @@ also genau die der API.
 ## Werkzeuge ohne eigene Operation
 
 - `assistant_backup` – Backup vor Änderungen
+- `domains_certificates` – Zertifikate einer Domain
+- `domains_compose` – Host-Ports aus compose.yaml entfernen
+- `domains_routes` – Proxy-Routen einer Domain
+- `domains_verify` – Adressen einer Domain testen
 - `human_step` – Schritt für einen Menschen
 - `k8s_get_pod_logs` – Pod-Logs
 - `stack_redeploy` – Stack neu ausrollen
@@ -510,4 +524,4 @@ also genau die der API.
 
 ## Summe
 
-338 Operationen: 225 mit Werkzeug, 113 ausgeschlossen. 237 Werkzeuge.
+343 Operationen: 230 mit Werkzeug, 113 ausgeschlossen. 246 Werkzeuge.

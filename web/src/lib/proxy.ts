@@ -14,7 +14,7 @@ export type ProxyCertificate = components['schemas']['ProxyCertificate'];
 export type AcmeDnsProvider = components['schemas']['AcmeDnsProvider'];
 
 /** Colour family of a status dot with label (DotLabel). */
-export type DotTone = 'ok' | 'warn' | 'error' | 'neutral';
+export type DotTone = 'ok' | 'warn' | 'error' | 'neutral' | 'info';
 
 /** Hostname as shown in lists: with the port of TCP routes and the path of HTTP routes. */
 export function routeName(r: ProxyRoute): string {
@@ -81,7 +81,8 @@ export function routeWarning(r: ProxyRoute): boolean {
 		!!r.problem ||
 		r.reachable === false ||
 		r.certificate.status === 'expiring' ||
-		r.certificate.status === 'failed'
+		r.certificate.status === 'failed' ||
+		r.dns?.status === 'mismatch'
 	);
 }
 
@@ -92,6 +93,8 @@ export function routeHint(r: ProxyRoute, host: ProxyHost | undefined): string {
 	if (!r.enabled) return m.px_hint_disabled();
 	if (host && (!host.configured || !host.enabled)) return m.px_hint_no_proxy();
 	if (r.reachable === false) return m.px_hint_unreachable();
+	if (r.dns?.status === 'mismatch') return m.dom_hint_dns_elsewhere();
+	if (r.dns?.status === 'missing') return m.dom_hint_dns_missing();
 	const parts: string[] = [];
 	if (r.basicAuthUsers.length) parts.push(m.px_hint_basic_auth());
 	if (r.ipAllow.length === 1 && !r.basicAuthUsers.length)

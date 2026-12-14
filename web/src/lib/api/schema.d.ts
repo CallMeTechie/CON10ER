@@ -4802,6 +4802,71 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/stacks/{stackId}/domains': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		/** Domain of a stack (M26) with the decision per service, DNS and certificate state and whether the services changed since (needs `stack:read` and `proxy:read`) */
+		get: operations['getStackDomains'];
+		put?: never;
+		/**
+		 * Give the stack a domain (needs `stack:write`, `stack:deploy` and `proxy:manage`)
+		 * @description Creates or updates the routes of the stack (source `stack`), removes host ports that are no longer
+		 *     needed in a new revision of compose.yaml and deploys it (scan policy applies; optionally a backup first).
+		 *     With `apply: plan` nothing changes now: the server proposes a plan (approval request) with a step for
+		 *     a person when DNS records are missing; assistant accounts can only use `plan`. Audited.
+		 */
+		post: operations['applyStackDomains'];
+		/** Take the domain away from a stack (needs `proxy:manage`); its routes are removed, host ports are not restored, audited */
+		delete: operations['removeStackDomains'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/domains/proposal': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Propose how the services of a stack are reachable under a domain, with DNS records and a preview of the changes; changes nothing (needs `stack:read` and `proxy:read`) */
+		post: operations['proposeStackDomains'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/proxy/addresses': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Set the public IPv4 and IPv6 address of a proxy host, which DNS records must point to (needs `proxy:manage`), audited */
+		put: operations['setProxyHostAddresses'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5193,6 +5258,8 @@ export interface components {
 			/** Format: date-time */
 			updatedAt?: string;
 			lastOperation?: components['schemas']['StackOperation'];
+			/** @description Domain of the stack (M26), if it has one */
+			domain?: string;
 		};
 		StackDraft: {
 			compose: string;
@@ -7976,6 +8043,8 @@ export interface components {
 			label?: string;
 			/** @description What completes the step by itself when CON10ER sees it done */
 			autoCheck?: string;
+			/** @description Check `dns_records`: the DNS records the person sets, with their current state */
+			dnsRecords?: components['schemas']['DomainDnsRecord'][];
 			/** @description Whether the caller may mark the step done now */
 			canComplete?: boolean;
 			completedBy?: string;
@@ -8634,6 +8703,9 @@ export interface components {
 			/** @description The target was found on the host at the last apply */
 			reachable?: boolean;
 			certificate: components['schemas']['ProxyRouteCertificate'];
+			dns?: components['schemas']['DomainDnsStatus'];
+			/** @description Stack the route belongs to (source stack) */
+			stackId?: string;
 			createdBy?: string;
 			/** Format: date-time */
 			createdAt: string;
@@ -9042,6 +9114,230 @@ export interface components {
 		};
 		ProxyTunnelEnabledInput: {
 			enabled: boolean;
+		};
+		DomainHostAddresses: {
+			/** @description Public IPv4 address of the host ("" for none) */
+			ipv4?: string;
+			/** @description Public IPv6 address of the host ("" for none) */
+			ipv6?: string;
+			/** @description Not set yet; derived from the public URL or the Docker address of the host */
+			readonly guessed?: boolean;
+		};
+		DomainReason: {
+			/** @description Machine-readable reason (for translations), e.g. database, admin_tool, main_public_port */
+			code: string;
+			params?: {
+				[key: string]: string;
+			};
+			/** @description The reason in German */
+			text: string;
+		};
+		DomainDnsStatus: {
+			hostname: string;
+			/**
+			 * @description `ok` points to the proxy host, `partial` only for IPv4 or IPv6, `mismatch` points elsewhere, `missing` no record, `unknown` no target address or the lookup failed
+			 * @enum {string}
+			 */
+			status: 'ok' | 'partial' | 'mismatch' | 'missing' | 'unknown';
+			ipv4: string[];
+			ipv6: string[];
+			/** @description Answered by a wildcard record */
+			wildcard?: boolean;
+			/** @description Zone with a DNS provider in CON10ER (for DNS-01), if any */
+			zone?: string;
+			/** @description Address the name should point to (public IPv4, else IPv6 of the proxy host) */
+			expected?: string;
+			provider?: string;
+			error?: string;
+			/** Format: date-time */
+			checkedAt?: string;
+		};
+		DomainDnsRecord: {
+			/** @description Full name, e.g. shop.example.de or *.shop.example.de */
+			name: string;
+			/** @enum {string} */
+			type: 'A' | 'AAAA';
+			value: string;
+			/** @enum {string} */
+			status: 'ok' | 'mismatch' | 'missing' | 'unknown';
+			found: string[];
+		};
+		StackDomainChoice: {
+			service: string;
+			/** @enum {string} */
+			mode: 'main' | 'subdomain' | 'path' | 'internal' | 'tcp';
+			/** @description Port in the container the proxy forwards to */
+			port?: number;
+			/** @description Subdomain label (api for api.shop.example.de) of subdomain and TCP routes */
+			label?: string;
+			/** @description Path prefix of path routes, e.g. /api */
+			path?: string;
+			/** @description Port the proxy listens on for TCP routes */
+			entryPort?: number;
+			/** @description TCP routes; the proxy terminates TLS with a certificate */
+			tls?: boolean;
+			/** @description Protect with Basic Auth (user admin, password generated and shown once) */
+			basicAuth?: boolean;
+			ipAllow?: string[];
+		};
+		StackDomainService: {
+			service: string;
+			image: string;
+			/** @description web, api, admin, database, cache, queue, search, mqtt, mail, game, worker or other */
+			kind: string;
+			/** @enum {string} */
+			mode: 'main' | 'subdomain' | 'path' | 'internal' | 'tcp';
+			/**
+			 * @description What CON10ER proposes; differs from mode when someone changed it
+			 * @enum {string}
+			 */
+			proposedMode: 'main' | 'subdomain' | 'path' | 'internal' | 'tcp';
+			/** @enum {string} */
+			alternative?: 'main' | 'subdomain' | 'path' | 'internal' | 'tcp';
+			port?: number;
+			label?: string;
+			path?: string;
+			entryPort?: number;
+			tls: boolean;
+			backendHttps: boolean;
+			basicAuth: boolean;
+			basicAuthUsers?: string[];
+			ipAllow: string[];
+			hostname?: string;
+			/** @description How the service is reached (https://…, host:port) or empty when internal */
+			address?: string;
+			reason: components['schemas']['DomainReason'];
+			/** @description Host ports published in compose.yaml */
+			hostPorts: string[];
+			/** @description Container ports that may serve HTTP */
+			httpPorts: number[];
+			udp?: boolean;
+			/** @description The service was added after the domain was applied */
+			new?: boolean;
+			routeId?: string;
+			dns?: components['schemas']['DomainDnsStatus'];
+			certificate?: components['schemas']['ProxyRouteCertificate'];
+		};
+		StackDomainPreview: {
+			removedPorts: components['schemas']['StackDomainPort'][];
+			keptPorts: components['schemas']['StackDomainPort'][];
+			routes: components['schemas']['StackDomainRouteChange'][];
+			removedRoutes: string[];
+			/** @description Certificates the proxy will obtain */
+			certificates: string[];
+			composeChanged: boolean;
+			/** @description Number of the new revision of compose.yaml */
+			revision?: number;
+			/** @description compose.yaml after the change */
+			compose?: string;
+			/** @description Network the proxy joins to reach the services */
+			network?: string;
+			/** @description Services that are created again by the deploy */
+			recreated: string[];
+			/** @description Ports that were reachable from outside and are no longer (no route instead) */
+			lostPorts: string[];
+			/** @description The draft has other changes that are not deployed yet; they are deployed too */
+			draftDiffers?: boolean;
+		};
+		StackDomainProposal: {
+			stackId: string;
+			stackName: string;
+			environmentId: string;
+			environmentName: string;
+			domain: string;
+			/** @description The stack has a domain */
+			configured: boolean;
+			/** Format: date-time */
+			appliedAt?: string;
+			appliedBy?: string;
+			/** @description Services were added or removed since the domain was applied (propose again) */
+			stale: boolean;
+			newServices: string[];
+			removedServices: string[];
+			/** @description The host can run the proxy (Docker or Podman; Swarm stacks are not Compose stacks) */
+			supported: boolean;
+			unsupportedReason?: string;
+			/** @description State of the proxy on the host (off, pending, running, …) */
+			proxyState?: string;
+			proxyHttpPort?: number;
+			proxyHttpsPort?: number;
+			addresses: components['schemas']['DomainHostAddresses'];
+			/** @description Zone of the domain with a DNS provider in CON10ER (DNS-01, wildcards) */
+			zone?: string;
+			zoneProvider?: string;
+			certificate: {
+				/** @enum {string} */
+				mode: 'wildcard' | 'single' | 'none';
+				name?: string;
+				/** @enum {string} */
+				challenge?: 'http01' | 'dns01';
+			};
+			services: components['schemas']['StackDomainService'][];
+			dnsRecords: components['schemas']['DomainDnsRecord'][];
+			/** @description Resolvers asked ("" for the system resolver) */
+			dnsVia?: string;
+			/** Format: date-time */
+			checkedAt?: string;
+			preview: components['schemas']['StackDomainPreview'];
+			backup: {
+				available: boolean;
+				repositoryId?: string;
+				repositoryName?: string;
+				volumes: string[];
+			};
+			/** @description Why no proposal could be made (e.g. compose.yaml not readable) */
+			error?: string;
+		};
+		StackDomainInput: {
+			/** @description Domain of the project, e.g. shop.example.de */
+			domain: string;
+			/** @description Decision per service; omitted services get the proposal */
+			services?: components['schemas']['StackDomainChoice'][];
+			/** @description Services whose host ports stay published */
+			keepHostPorts?: string[];
+			addresses?: components['schemas']['DomainHostAddresses'];
+			/** @description Back up the stack (volumes and files) before the change */
+			backup?: boolean;
+			/** @description Deploy the new revision right away (default true) */
+			deploy?: boolean;
+			/**
+			 * @description `now` applies directly, `plan` proposes an approval request (default now)
+			 * @enum {string}
+			 */
+			apply?: 'now' | 'plan';
+			/** @description Check DNS again (proposal only) */
+			refresh?: boolean;
+		};
+		StackDomainApplyResult: {
+			domain: string;
+			routes: components['schemas']['ProxyRoute'][];
+			composeChanged: boolean;
+			operation?: components['schemas']['StackOperation'];
+			approval?: components['schemas']['ApprovalRequest'];
+			/** @description Generated Basic Auth logins, shown only now */
+			credentials: components['schemas']['StackDomainCredential'][];
+		};
+		StackDomainPort: {
+			service: string;
+			/** @description Entry of "ports" as written, e.g. 443:8443 */
+			port: string;
+		};
+		StackDomainRouteChange: {
+			/** @enum {string} */
+			kind: 'http' | 'tcp';
+			hostname: string;
+			path?: string;
+			entryPort?: number;
+			service: string;
+			port: number;
+			/** @description The route exists already and is updated */
+			existing: boolean;
+		};
+		StackDomainCredential: {
+			service: string;
+			hostname: string;
+			username: string;
+			password: string;
 		};
 	};
 	responses: {
@@ -16399,6 +16695,8 @@ export interface operations {
 			query?: {
 				environmentId?: string;
 				project?: string;
+				/** @description Add the DNS state of every hostname (answers are kept for a minute) */
+				dns?: boolean;
 			};
 			header?: never;
 			path?: never;
@@ -17071,6 +17369,129 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['ProxyTunnel'];
+				};
+			};
+		};
+	};
+	getStackDomains: {
+		parameters: {
+			query?: {
+				/** @description Check DNS again instead of using answers from the last minute */
+				refresh?: boolean;
+			};
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Domain of the stack */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackDomainProposal'];
+				};
+			};
+		};
+	};
+	applyStackDomains: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StackDomainInput'];
+			};
+		};
+		responses: {
+			/** @description Applied (deploy running) or plan proposed */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackDomainApplyResult'];
+				};
+			};
+		};
+	};
+	removeStackDomains: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	proposeStackDomains: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StackDomainInput'];
+			};
+		};
+		responses: {
+			/** @description Proposal */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackDomainProposal'];
+				};
+			};
+		};
+	};
+	setProxyHostAddresses: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DomainHostAddresses'];
+			};
+		};
+		responses: {
+			/** @description Saved */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DomainHostAddresses'];
 				};
 			};
 		};

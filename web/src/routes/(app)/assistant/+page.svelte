@@ -12,6 +12,7 @@
 	} from '@lucide/svelte';
 	import { tick } from 'svelte';
 	import ActionMeter from '#lib/components/ActionMeter.svelte';
+	import AssistantDomainSide from '#lib/components/domains/AssistantDomainSide.svelte';
 	import AssistantPlanCard from '#lib/components/AssistantPlanCard.svelte';
 	import HandbookSources from '#lib/components/HandbookSources.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
@@ -379,6 +380,13 @@
 				: []
 		)
 	);
+	/** A plan that gives a stack a domain (M26): the side shows what waits for the person. */
+	const domainPlan = $derived(
+		[...planIds]
+			.reverse()
+			.map((id) => plans[id])
+			.find((a) => a?.steps.some((st) => st.tool.startsWith('domains_')))
+	);
 	const waiting = $derived(
 		planIds.some((id) => plans[id]?.status === 'pending' || plans[id]?.status === 'waiting')
 	);
@@ -525,6 +533,13 @@
 					{#if handbook}· {m.hb_chat_uses({ version: handbook.version })}{/if}
 				</p>
 			</div>
+			{#if domainPlan}
+				<span
+					class="rounded-md bg-line-soft px-2 py-1 text-[11px] font-bold tracking-wide whitespace-nowrap text-ink-muted uppercase"
+				>
+					{m.dom_side_badge()}
+				</span>
+			{/if}
 			{#if badge.tone === 'error' || badge.tone === 'neutral' || !usage}
 				<span role="status" data-testid="chat-state">
 					<StatusChip tone={badge.tone} label={badge.label} />
@@ -742,13 +757,17 @@
 	<!-- A handbook answer shows its sources and the handbook card; other
 	     conversations show plans, approvals, the session frame and the log. -->
 	<aside class="flex flex-col gap-4" aria-label={m.asst_side()}>
-		{#if lastRefs.length}
+		{#if domainPlan}
+			<AssistantDomainSide approval={domainPlan} {usage} />
+		{:else if lastRefs.length}
 			<section class="card flex flex-col gap-2.5 p-[18px]" aria-labelledby="asst-sources">
 				<h2 id="asst-sources" class="font-display text-base font-bold">{m.hb_sources_title()}</h2>
 				<HandbookSources refs={lastRefs} variant="list" />
 			</section>
 		{/if}
-		{#if !lastRefs.length}
+		{#if domainPlan}
+			<!-- the domain plan has its own side -->
+		{:else if !lastRefs.length}
 			<section class="card flex flex-col gap-3 p-[18px]" aria-labelledby="asst-scheduled">
 				<h2 id="asst-scheduled" class="font-display text-base font-bold">
 					{m.asst2_scheduled_title()}

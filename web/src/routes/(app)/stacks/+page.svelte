@@ -3,6 +3,8 @@
 	import { page } from '$app/state';
 	import { Import, Plus } from '@lucide/svelte';
 	import CreateStackDialog from '#lib/components/CreateStackDialog.svelte';
+	import DomainWizard from '#lib/components/domains/DomainWizard.svelte';
+	import { canInEnvironment } from '#lib/git.ts';
 	import HostPicker from '#lib/components/HostPicker.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -36,6 +38,21 @@
 	const envId = $derived(selectedEnvId(environments, page.url.searchParams.get('env')));
 	const env = $derived(environments?.find((e) => e.id === envId));
 	const canWrite = $derived(session.can('stack:write'));
+	const canDomains = $derived(
+		!!envId &&
+			canInEnvironment('proxy:manage', envId) &&
+			canWrite &&
+			session.can('stack:deploy') &&
+			env?.runtime !== 'swarm' &&
+			env?.runtime !== 'kubernetes'
+	);
+	let wizardOpen = $state(false);
+	let wizardStack = $state<StackSummary | undefined>();
+
+	function assignDomain(s: StackSummary) {
+		wizardStack = s;
+		wizardOpen = true;
+	}
 
 	async function load() {
 		try {
@@ -149,6 +166,7 @@
 						<th scope="col">{m.stacks_col_revision()}</th>
 						<th scope="col">{m.stacks_col_deployed()}</th>
 						<th scope="col">{m.stacks_col_last_operation()}</th>
+						<th scope="col">{m.dom_col_domain()}</th>
 						<th scope="col"><span class="sr-only">{m.col_actions()}</span></th>
 					</tr>
 				</thead>
@@ -209,6 +227,24 @@
 									</div>
 								{:else}<span class="text-ink-faint">–</span>{/if}
 							</td>
+							<td class="whitespace-nowrap">
+								{#if s.domain && s.id}
+									<a
+										href="{stackHref(s.id)}?tab=domains"
+										class="font-mono text-[13px] text-ink hover:text-brand-blue hover:underline"
+									>
+										{s.domain}
+									</a>
+								{:else if s.id && canDomains}
+									<button
+										type="button"
+										class="text-[13px] font-semibold text-brand-blue hover:underline"
+										onclick={() => assignDomain(s)}
+									>
+										{m.dom_assign()}<span class="sr-only">: {s.name}</span>
+									</button>
+								{:else}<span class="text-ink-faint">–</span>{/if}
+							</td>
 							<td class="text-right whitespace-nowrap">
 								{#if s.id}
 									<a href={stackHref(s.id)} class="btn btn-secondary btn-sm">{m.stack_open()}</a>
@@ -222,7 +258,7 @@
 						</tr>
 					{:else}
 						<tr>
-							<td colspan="7" class="py-10 text-center text-ink-muted">
+							<td colspan="8" class="py-10 text-center text-ink-muted">
 								{stacks.length === 0 ? m.stacks_empty() : m.stacks_no_match()}
 							</td>
 						</tr>
@@ -238,6 +274,16 @@
 		{/if}
 	</div>
 </div>
+
+{#if env && wizardStack?.id}
+	<DomainWizard
+		bind:open={wizardOpen}
+		stackId={wizardStack.id}
+		stackName={wizardStack.name}
+		hostName={env.name}
+		onapplied={refresh}
+	/>
+{/if}
 
 {#if env}
 	<CreateStackDialog bind:open={createOpen} {envId} hostName={env.name} {adoptName} />

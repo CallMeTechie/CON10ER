@@ -757,6 +757,8 @@ func assistantTools() []toolDef {
 	out = append(out, swarmTools()...)
 	// DNS (M28); see dns_tools.go.
 	out = append(out, dnsTools()...)
+	// Domains per project (M26); see assistant_domains.go.
+	out = append(out, domainsTools()...)
 	for i := range out {
 		if out[i].ops == nil {
 			out[i].ops = handWrittenOps[out[i].name]

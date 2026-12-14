@@ -414,7 +414,8 @@ func (h *handlers) backupTargetOf(ctx context.Context, s planStep) (changeTarget
 			return changeTarget{}, false
 		}
 		return changeTarget{key: "volumes:" + a.VolumeName, args: assistantBackupArgs{EnvironmentID: a.EnvID, Volumes: []string{a.VolumeName}}}, true
-	case "stack_update_draft", "stack_deploy", "stack_redeploy", "stack_delete", "stack_action", "stack_git_apply":
+	case "stack_update_draft", "stack_deploy", "stack_redeploy", "stack_delete", "stack_action", "stack_git_apply",
+		toolDomainsApply, toolDomainsRoutes, toolDomainsCompose:
 		var a struct {
 			StackID string `json:"stackId"`
 		}

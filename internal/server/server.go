@@ -339,6 +339,7 @@ type handlers struct {
 
 	proxy *proxyState // built-in proxy (M25, M27)
 	dns   *dnsState   // DNS zones and server (M28)
+	dom   domainState // domains per project (M26)
 
 	kubeOnce sync.Once
 	kube     *kube.Registry // Kubernetes clients (M22), see kubeRegistry
