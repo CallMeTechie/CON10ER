@@ -155,6 +155,17 @@ func TestQueries(t *testing.T) {
 	if len(r.Answer) != 1 || !strings.Contains(r.Answer[0].String(), "token") {
 		t.Errorf("ephemeral: %v", r.Answer)
 	}
+	// A value longer than one character-string (the TCP check) is served in
+	// pieces of 255 bytes over TCP.
+	big := strings.Repeat("c10-check-big-", 110)
+	s.AddEphemeral("c10-check-big.apps.example.de", []string{big}, time.Minute)
+	r = ask(t, tcpAddr(s), "tcp", "c10-check-big.apps.example.de", dns.TypeTXT, nil)
+	if r.Rcode != dns.RcodeSuccess || len(r.Answer) != 1 {
+		t.Fatalf("big ephemeral over TCP: rcode %d, %v", r.Rcode, r.Answer)
+	}
+	if txt := r.Answer[0].(*dns.TXT); strings.Join(txt.Txt, "") != big || len(txt.Txt) != 7 {
+		t.Errorf("big ephemeral: %d strings", len(txt.Txt))
+	}
 }
 
 func TestNoAmplification(t *testing.T) {
