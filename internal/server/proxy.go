@@ -991,7 +991,7 @@ func (h *handlers) dnsProviderVars(p store.ACMEDNSProvider) []string {
 	return out
 }
 
-func (h *handlers) ListAcmeDnsProviders(ctx context.Context, _ api.ListAcmeDnsProvidersRequestObject) (api.ListAcmeDnsProvidersResponseObject, error) {
+func (h *handlers) ListAcmeDNSProviders(ctx context.Context, _ api.ListAcmeDNSProvidersRequestObject) (api.ListAcmeDNSProvidersResponseObject, error) {
 	p, err := require(ctx, "")
 	if err != nil {
 		return nil, err
@@ -1003,14 +1003,14 @@ func (h *handlers) ListAcmeDnsProviders(ctx context.Context, _ api.ListAcmeDnsPr
 	if err != nil {
 		return nil, err
 	}
-	out := api.ListAcmeDnsProviders200JSONResponse{}
+	out := api.ListAcmeDNSProviders200JSONResponse{}
 	for _, r := range rows {
 		out = append(out, toAPIDNSProvider(r, h.dnsProviderVars(r)))
 	}
 	return out, nil
 }
 
-func (h *handlers) PutAcmeDnsProvider(ctx context.Context, req api.PutAcmeDnsProviderRequestObject) (api.PutAcmeDnsProviderResponseObject, error) {
+func (h *handlers) PutAcmeDNSProvider(ctx context.Context, req api.PutAcmeDNSProviderRequestObject) (api.PutAcmeDNSProviderResponseObject, error) {
 	if _, err := require(ctx, auth.PermProxyManage); err != nil {
 		return nil, err
 	}
@@ -1056,13 +1056,13 @@ func (h *handlers) PutAcmeDnsProvider(ctx context.Context, req api.PutAcmeDnsPro
 	}
 	for _, r := range rows {
 		if r.ID == rec.ID {
-			return api.PutAcmeDnsProvider200JSONResponse(toAPIDNSProvider(r, vars)), nil
+			return api.PutAcmeDNSProvider200JSONResponse(toAPIDNSProvider(r, vars)), nil
 		}
 	}
 	return nil, errStatus(http.StatusInternalServerError, "internal", "DNS-Anbieter nicht gespeichert")
 }
 
-func (h *handlers) DeleteAcmeDnsProvider(ctx context.Context, req api.DeleteAcmeDnsProviderRequestObject) (api.DeleteAcmeDnsProviderResponseObject, error) {
+func (h *handlers) DeleteAcmeDNSProvider(ctx context.Context, req api.DeleteAcmeDNSProviderRequestObject) (api.DeleteAcmeDNSProviderResponseObject, error) {
 	if _, err := require(ctx, auth.PermProxyManage); err != nil {
 		return nil, err
 	}
@@ -1075,5 +1075,5 @@ func (h *handlers) DeleteAcmeDnsProvider(ctx context.Context, req api.DeleteAcme
 	h.audit(ctx, auditEntry{Action: "proxy.dns_provider.delete", ResourceType: "acme-dns-provider", ResourceID: req.ProviderId,
 		Outcome: outcomeSuccess})
 	h.kickProxies(ctx)
-	return api.DeleteAcmeDnsProvider204Response{}, nil
+	return api.DeleteAcmeDNSProvider204Response{}, nil
 }

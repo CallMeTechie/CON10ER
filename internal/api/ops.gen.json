@@ -2658,7 +2658,7 @@
   "bodyRequired": true
  },
  {
-  "id": "deleteAcmeDnsProvider",
+  "id": "deleteAcmeDNSProvider",
   "method": "DELETE",
   "path": "/proxy/dns-providers/{providerId}",
   "summary": "Remove a DNS provider (needs `proxy:manage` globally), audited",
@@ -4767,7 +4767,7 @@
   "bodyRequired": true
  },
  {
-  "id": "listAcmeDnsProviders",
+  "id": "listAcmeDNSProviders",
   "method": "GET",
   "path": "/proxy/dns-providers",
   "summary": "DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)",
@@ -6454,7 +6454,7 @@
   "bodyRequired": true
  },
  {
-  "id": "putAcmeDnsProvider",
+  "id": "putAcmeDNSProvider",
   "method": "POST",
   "path": "/proxy/dns-providers",
   "summary": "Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited",

@@ -44,15 +44,27 @@ func TestValidate(t *testing.T) {
 		}
 	}
 	bad := map[string]Route{
-		"uppercase":         httpRoute("x", "Shop.example.de"),
-		"single label":      httpRoute("x", "localhost"),
-		"tcp without port":  {ID: "x", Kind: KindTCP, Hostname: "a.example.de", TargetKind: TargetService, Project: "p", Service: "s", Port: 1, TLS: TLSNone},
-		"wildcard http01":   func() Route { r := httpRoute("x", "a.example.de"); r.CertDomain, r.TLS = "*.example.de", TLSHTTP01; return r }(),
-		"cert not covering": func() Route { r := httpRoute("x", "a.b.example.de"); r.CertDomain, r.TLS = "*.example.de", TLSDNS01; return r }(),
-		"bad ip":            func() Route { r := httpRoute("x", "a.example.de"); r.Options.IPAllow = []string{"10.0.0.300"}; return r }(),
-		"path injection":    func() Route { r := httpRoute("x", "a.example.de"); r.PathPrefix = "/a`) || Host(`x"; return r }(),
-		"plain auth":        func() Route { r := httpRoute("x", "a.example.de"); r.BasicAuth = []string{"chef:geheim"}; return r }(),
-		"ui with port":      {ID: "x", Kind: KindHTTP, Hostname: "a.example.de", TargetKind: TargetUI, Port: 80, TLS: TLSAuto},
+		"uppercase":        httpRoute("x", "Shop.example.de"),
+		"single label":     httpRoute("x", "localhost"),
+		"tcp without port": {ID: "x", Kind: KindTCP, Hostname: "a.example.de", TargetKind: TargetService, Project: "p", Service: "s", Port: 1, TLS: TLSNone},
+		"wildcard http01": func() Route {
+			r := httpRoute("x", "a.example.de")
+			r.CertDomain, r.TLS = "*.example.de", TLSHTTP01
+			return r
+		}(),
+		"cert not covering": func() Route {
+			r := httpRoute("x", "a.b.example.de")
+			r.CertDomain, r.TLS = "*.example.de", TLSDNS01
+			return r
+		}(),
+		"bad ip": func() Route {
+			r := httpRoute("x", "a.example.de")
+			r.Options.IPAllow = []string{"10.0.0.300"}
+			return r
+		}(),
+		"path injection": func() Route { r := httpRoute("x", "a.example.de"); r.PathPrefix = "/a`) || Host(`x"; return r }(),
+		"plain auth":     func() Route { r := httpRoute("x", "a.example.de"); r.BasicAuth = []string{"chef:geheim"}; return r }(),
+		"ui with port":   {ID: "x", Kind: KindHTTP, Hostname: "a.example.de", TargetKind: TargetUI, Port: 80, TLS: TLSAuto},
 	}
 	for name, r := range bad {
 		if err := r.Validate(); err == nil {

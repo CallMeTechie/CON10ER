@@ -153,11 +153,11 @@ func (e Engine) EnsureImage(ctx context.Context, image, auth string) error {
 	}
 	rc, err := e.C.ImagePull(ctx, image, client.ImagePullOptions{RegistryAuth: auth})
 	if err != nil {
-		return fmt.Errorf("Image %s laden: %w", image, err)
+		return fmt.Errorf("image %s laden: %w", image, err)
 	}
 	defer func() { _ = rc.Close() }()
 	if err := rc.Wait(ctx); err != nil {
-		return fmt.Errorf("Image %s laden: %w", image, err)
+		return fmt.Errorf("image %s laden: %w", image, err)
 	}
 	return nil
 }
@@ -165,7 +165,7 @@ func (e Engine) EnsureImage(ctx context.Context, image, auth string) error {
 func portBindings(s StaticInput) (network.PortSet, network.PortMap) {
 	exposed, bindings := network.PortSet{}, network.PortMap{}
 	add := func(inside, outside int) {
-		p, ok := network.PortFrom(uint16(inside), network.TCP)
+		p, ok := network.PortFrom(uint16(inside), network.TCP) //nolint:gosec // G115: ports are validated (1–65535)
 		if !ok {
 			return
 		}
@@ -201,7 +201,7 @@ func (e Engine) Apply(ctx context.Context, sp Spec, initial []File) (Status, err
 	if cur.State == "missing" {
 		if _, err := e.C.VolumeCreate(ctx, client.VolumeCreateOptions{Name: VolumeName,
 			Labels: map[string]string{LabelRole: RoleProxy}}); err != nil {
-			return Status{}, fmt.Errorf("Volume anlegen: %w", err)
+			return Status{}, fmt.Errorf("volume anlegen: %w", err)
 		}
 		exposed, bindings := portBindings(sp.Static)
 		cfg := &container.Config{Image: sp.Image, Cmd: sp.Static.Args(), Env: sp.Static.Env(), ExposedPorts: exposed,
@@ -214,7 +214,7 @@ func (e Engine) Apply(ctx context.Context, sp Spec, initial []File) (Status, err
 		}
 		created, err := e.C.ContainerCreate(ctx, client.ContainerCreateOptions{Name: ContainerName, Config: cfg, HostConfig: hc})
 		if err != nil {
-			return Status{}, fmt.Errorf("Proxy anlegen: %w", err)
+			return Status{}, fmt.Errorf("proxy anlegen: %w", err)
 		}
 		if err := e.WriteFiles(ctx, created.ID, initial); err != nil {
 			_, _ = e.C.ContainerRemove(context.WithoutCancel(ctx), created.ID, client.ContainerRemoveOptions{Force: true})
@@ -227,7 +227,7 @@ func (e Engine) Apply(ctx context.Context, sp Spec, initial []File) (Status, err
 	}
 	if cur.State != "running" {
 		if _, err := e.C.ContainerStart(ctx, cur.ContainerID, client.ContainerStartOptions{}); err != nil {
-			return Status{}, fmt.Errorf("Proxy starten: %w", explainPort(err))
+			return Status{}, fmt.Errorf("proxy starten: %w", explainPort(err))
 		}
 	}
 	return e.Inspect(ctx, false)
@@ -261,7 +261,7 @@ func (e Engine) connect(ctx context.Context, id string, want []string) error {
 		}
 		if _, err := e.C.NetworkConnect(ctx, n, client.NetworkConnectOptions{Container: id}); err != nil && !cerrdefs.IsConflict(err) &&
 			!strings.Contains(err.Error(), "already exists") {
-			return fmt.Errorf("Netz %s verbinden: %w", n, err)
+			return fmt.Errorf("netz %s verbinden: %w", n, err)
 		}
 	}
 	for n := range have {
@@ -295,8 +295,9 @@ func (e Engine) applyService(ctx context.Context, sp Spec, initial []File) (Stat
 		spec.TaskTemplate.Networks = append(spec.TaskTemplate.Networks, swarm.NetworkAttachmentConfig{Target: n})
 	}
 	add := func(inside, outside int) {
-		spec.EndpointSpec.Ports = append(spec.EndpointSpec.Ports, swarm.PortConfig{Protocol: network.TCP, TargetPort: uint32(inside),
-			PublishedPort: uint32(outside), PublishMode: swarm.PortConfigPublishModeIngress})
+		in, out := uint32(inside), uint32(outside) //nolint:gosec // G115: ports are validated (1–65535)
+		spec.EndpointSpec.Ports = append(spec.EndpointSpec.Ports, swarm.PortConfig{Protocol: network.TCP, TargetPort: in,
+			PublishedPort: out, PublishMode: swarm.PortConfigPublishModeIngress})
 	}
 	add(80, sp.Static.HTTPPort)
 	add(443, sp.Static.HTTPSPort)
@@ -307,7 +308,7 @@ func (e Engine) applyService(ctx context.Context, sp Spec, initial []File) (Stat
 	switch {
 	case isNotFound(err):
 		if _, err := e.C.ServiceCreate(ctx, client.ServiceCreateOptions{Spec: spec}); err != nil {
-			return Status{}, fmt.Errorf("Proxy-Service anlegen: %w", err)
+			return Status{}, fmt.Errorf("proxy-Service anlegen: %w", err)
 		}
 	case err != nil:
 		return Status{}, err
@@ -317,7 +318,7 @@ func (e Engine) applyService(ctx context.Context, sp Spec, initial []File) (Stat
 			slices.Equal(networkTargets(old.TaskTemplate.Networks), networkTargets(spec.TaskTemplate.Networks))
 		if !same {
 			if _, err := e.C.ServiceUpdate(ctx, res.Service.ID, client.ServiceUpdateOptions{Version: res.Service.Version, Spec: spec}); err != nil {
-				return Status{}, fmt.Errorf("Proxy-Service ändern: %w", err)
+				return Status{}, fmt.Errorf("proxy-Service ändern: %w", err)
 			}
 		}
 	}
@@ -433,7 +434,7 @@ func (e Engine) WriteFiles(ctx context.Context, id string, files []File) error {
 		return err
 	}
 	if _, err := e.C.CopyToContainer(ctx, id, client.CopyToContainerOptions{DestinationPath: DataDir, Content: &buf}); err != nil {
-		return fmt.Errorf("Konfiguration in den Proxy schreiben: %w", err)
+		return fmt.Errorf("dateien in den Proxy schreiben: %w", err)
 	}
 	return nil
 }

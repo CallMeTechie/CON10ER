@@ -4498,10 +4498,10 @@ export interface paths {
 			cookie?: never;
 		};
 		/** DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`) */
-		get: operations['listAcmeDnsProviders'];
+		get: operations['listAcmeDNSProviders'];
 		put?: never;
 		/** Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited */
-		post: operations['putAcmeDnsProvider'];
+		post: operations['putAcmeDNSProvider'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -4521,7 +4521,7 @@ export interface paths {
 		put?: never;
 		post?: never;
 		/** Remove a DNS provider (needs `proxy:manage` globally), audited */
-		delete: operations['deleteAcmeDnsProvider'];
+		delete: operations['deleteAcmeDNSProvider'];
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -15922,7 +15922,7 @@ export interface operations {
 			};
 		};
 	};
-	listAcmeDnsProviders: {
+	listAcmeDNSProviders: {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -15942,7 +15942,7 @@ export interface operations {
 			};
 		};
 	};
-	putAcmeDnsProvider: {
+	putAcmeDNSProvider: {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -15966,7 +15966,7 @@ export interface operations {
 			};
 		};
 	};
-	deleteAcmeDnsProvider: {
+	deleteAcmeDNSProvider: {
 		parameters: {
 			query?: never;
 			header?: never;

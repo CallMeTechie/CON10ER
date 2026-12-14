@@ -165,7 +165,9 @@
 			<div class="card flex flex-col gap-1 rounded-xl px-4 py-3.5">
 				<span class="label-caps">{m.px_stat_proxies()}</span>
 				<span class="font-display text-[22px] font-bold">
-					{m.px_stat_proxies_hosts({ count: proxies.length })}
+					{proxies.length === 1
+						? m.px_stat_proxies_host_one()
+						: m.px_stat_proxies_hosts({ count: proxies.length })}
 				</span>
 				{#if !proxies.length}
 					<span class="text-xs font-medium text-ink-muted">{m.px_stat_proxies_none()}</span>

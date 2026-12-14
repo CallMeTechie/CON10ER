@@ -100,6 +100,8 @@ func newProxyState() *proxyState {
 }
 
 // registerACMEDNSSource adds a source of DNS-01 providers (see ACMEDNSSource).
+//
+//nolint:unused // hook for the DNS module (M28)
 func (h *handlers) registerACMEDNSSource(src ACMEDNSSource) {
 	h.proxy.mu.Lock()
 	defer h.proxy.mu.Unlock()

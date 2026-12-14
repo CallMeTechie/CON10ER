@@ -172,10 +172,10 @@ func SecretVar(name string) bool {
 func ValidateDNSProvider(p DNSProvider) error {
 	v, ok := providerVars[p.Provider]
 	if !ok {
-		return fmt.Errorf("Unbekannter DNS-Anbieter %q (möglich: %s)", p.Provider, strings.Join(Providers(), ", "))
+		return fmt.Errorf("unbekannter DNS-Anbieter %q (möglich: %s)", p.Provider, strings.Join(Providers(), ", "))
 	}
 	if !validHostname(p.Zone) {
-		return fmt.Errorf("Ungültige Zone %q", p.Zone)
+		return fmt.Errorf("ungültige Zone %q", p.Zone)
 	}
 	for _, k := range v.required {
 		if strings.TrimSpace(p.Env[k]) == "" {
@@ -378,7 +378,6 @@ func ResolverFor(r Route, acme ACME, providers []DNSProvider) (resolver string, 
 			return "", "Für " + name + " ist kein DNS-Anbieter mit API-Zugang für DNS-01 eingerichtet"
 		}
 		// Auto with DNS-01 as default but no provider for this zone: HTTP-01.
-		mode = TLSHTTP01
 	}
 	if r.Kind == KindTCP {
 		// HTTP-01 works for TCP routes too: the challenge runs on port 80.

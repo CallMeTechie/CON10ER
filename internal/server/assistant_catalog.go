@@ -381,7 +381,7 @@ func apiToolCatalog() []toolDef {
 		criticalTool("proxy_remove", "removeProxy", auth.PermProxyManage, "Proxy entfernen",
 			"Proxy auf {env} entfernen (Zertifikate löschen: {removeData})", withRisk(high)),
 		changeTool("proxy_reload", "reloadProxies", auth.PermProxyManage, "Proxys neu laden",
-			"Konfiguration der Proxys neu schreiben ({environmentId})", withRisk(low)),
+			"Proxys neu laden ({environmentId})", withRisk(low)),
 		readTool("proxy_get_settings", "getProxySettings", auth.PermProxyRead, "Proxy-Standards und ACME"),
 		changeTool("proxy_update_settings", "updateProxySettings", auth.PermProxyManage, "Proxy-Standards und ACME ändern",
 			"Standards für alle Routen und Let’s-Encrypt-Einstellungen ändern", withRisk(medium)),
@@ -400,8 +400,8 @@ func apiToolCatalog() []toolDef {
 		changeTool("certificate_renew", "renewProxyCertificate", auth.PermProxyManage, "Zertifikat neu ausstellen",
 			"Zertifikat {name} auf {env} neu ausstellen (Proxy startet neu)", withRisk(medium),
 			withDesc("Verwirft das Zertifikat und lässt den Proxy ein neues holen. Vorsicht mit Rate Limits von Let’s Encrypt (5 gleiche Zertifikate pro Woche).")),
-		readTool("acme_dns_provider_list", "listAcmeDnsProviders", auth.PermProxyRead, "DNS-Anbieter für Zertifikate"),
-		changeTool("acme_dns_provider_delete", "deleteAcmeDnsProvider", auth.PermProxyManage, "DNS-Anbieter entfernen",
+		readTool("acme_dns_provider_list", "listAcmeDNSProviders", auth.PermProxyRead, "DNS-Anbieter für Zertifikate"),
+		changeTool("acme_dns_provider_delete", "deleteAcmeDNSProvider", auth.PermProxyManage, "DNS-Anbieter entfernen",
 			"DNS-Anbieter {providerId} für DNS-01 entfernen", withRisk(medium)),
 	}
 }
@@ -655,7 +655,7 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"createSwarmSecret":  "Secret-Werte erreichen nie ein Modell",
 	"removeSwarmSecret":  "Secrets verwaltet ein Mensch auf der Seite Configs & Secrets",
 	// Built-in proxy (M25, M27).
-	"putAcmeDnsProvider": "API-Tokens von DNS-Anbietern sind Secrets: ein Mensch trägt sie ein (DU-Schritt im Plan)",
+	"putAcmeDNSProvider": "API-Tokens von DNS-Anbietern sind Secrets: ein Mensch trägt sie ein (DU-Schritt im Plan)",
 	// Kubernetes (M22).
 	"testKubernetesConnection":    "Test mit eingegebenen Zugangsdaten (Token, Kubeconfig) gehört ins Formular",
 	"listKubernetesNamespaces":    "Gehört zur Seite Host hinzufügen (mit eingegebenen Zugangsdaten)",

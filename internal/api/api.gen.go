@@ -9051,8 +9051,8 @@ type CreateNotificationRuleJSONRequestBody = NotificationRuleRequest
 // UpdateNotificationRuleJSONRequestBody defines body for UpdateNotificationRule for application/json ContentType.
 type UpdateNotificationRuleJSONRequestBody = NotificationRuleRequest
 
-// PutAcmeDnsProviderJSONRequestBody defines body for PutAcmeDnsProvider for application/json ContentType.
-type PutAcmeDnsProviderJSONRequestBody = AcmeDnsProviderInput
+// PutAcmeDNSProviderJSONRequestBody defines body for PutAcmeDNSProvider for application/json ContentType.
+type PutAcmeDNSProviderJSONRequestBody = AcmeDnsProviderInput
 
 // ReloadProxiesJSONRequestBody defines body for ReloadProxies for application/json ContentType.
 type ReloadProxiesJSONRequestBody = ProxyReloadRequest
@@ -9830,15 +9830,15 @@ type ServerInterface interface {
 	// ListProxyCertificates Certificates of the proxies with expiry and errors (needs `proxy:read` for the host)
 	// (GET /proxy/certificates)
 	ListProxyCertificates(w http.ResponseWriter, r *http.Request)
-	// ListAcmeDnsProviders DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)
+	// ListAcmeDNSProviders DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)
 	// (GET /proxy/dns-providers)
-	ListAcmeDnsProviders(w http.ResponseWriter, r *http.Request)
-	// PutAcmeDnsProvider Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited
+	ListAcmeDNSProviders(w http.ResponseWriter, r *http.Request)
+	// PutAcmeDNSProvider Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited
 	// (POST /proxy/dns-providers)
-	PutAcmeDnsProvider(w http.ResponseWriter, r *http.Request)
-	// DeleteAcmeDnsProvider Remove a DNS provider (needs `proxy:manage` globally), audited
+	PutAcmeDNSProvider(w http.ResponseWriter, r *http.Request)
+	// DeleteAcmeDNSProvider Remove a DNS provider (needs `proxy:manage` globally), audited
 	// (DELETE /proxy/dns-providers/{providerId})
-	DeleteAcmeDnsProvider(w http.ResponseWriter, r *http.Request, providerId string)
+	DeleteAcmeDNSProvider(w http.ResponseWriter, r *http.Request, providerId string)
 	// ListProxyHosts Managed proxy of every Docker, Podman and Swarm host (needs `proxy:read` for the host)
 	// (GET /proxy/hosts)
 	ListProxyHosts(w http.ResponseWriter, r *http.Request)
@@ -11443,21 +11443,21 @@ func (_ Unimplemented) ListProxyCertificates(w http.ResponseWriter, r *http.Requ
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// ListAcmeDnsProviders DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)
+// ListAcmeDNSProviders DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)
 // (GET /proxy/dns-providers)
-func (_ Unimplemented) ListAcmeDnsProviders(w http.ResponseWriter, r *http.Request) {
+func (_ Unimplemented) ListAcmeDNSProviders(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// PutAcmeDnsProvider Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited
+// PutAcmeDNSProvider Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited
 // (POST /proxy/dns-providers)
-func (_ Unimplemented) PutAcmeDnsProvider(w http.ResponseWriter, r *http.Request) {
+func (_ Unimplemented) PutAcmeDNSProvider(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// DeleteAcmeDnsProvider Remove a DNS provider (needs `proxy:manage` globally), audited
+// DeleteAcmeDNSProvider Remove a DNS provider (needs `proxy:manage` globally), audited
 // (DELETE /proxy/dns-providers/{providerId})
-func (_ Unimplemented) DeleteAcmeDnsProvider(w http.ResponseWriter, r *http.Request, providerId string) {
+func (_ Unimplemented) DeleteAcmeDNSProvider(w http.ResponseWriter, r *http.Request, providerId string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -18329,11 +18329,11 @@ func (siw *ServerInterfaceWrapper) ListProxyCertificates(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
-// ListAcmeDnsProviders operation middleware
-func (siw *ServerInterfaceWrapper) ListAcmeDnsProviders(w http.ResponseWriter, r *http.Request) {
+// ListAcmeDNSProviders operation middleware
+func (siw *ServerInterfaceWrapper) ListAcmeDNSProviders(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListAcmeDnsProviders(w, r)
+		siw.Handler.ListAcmeDNSProviders(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -18343,11 +18343,11 @@ func (siw *ServerInterfaceWrapper) ListAcmeDnsProviders(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
-// PutAcmeDnsProvider operation middleware
-func (siw *ServerInterfaceWrapper) PutAcmeDnsProvider(w http.ResponseWriter, r *http.Request) {
+// PutAcmeDNSProvider operation middleware
+func (siw *ServerInterfaceWrapper) PutAcmeDNSProvider(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.PutAcmeDnsProvider(w, r)
+		siw.Handler.PutAcmeDNSProvider(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -18357,8 +18357,8 @@ func (siw *ServerInterfaceWrapper) PutAcmeDnsProvider(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
-// DeleteAcmeDnsProvider operation middleware
-func (siw *ServerInterfaceWrapper) DeleteAcmeDnsProvider(w http.ResponseWriter, r *http.Request) {
+// DeleteAcmeDNSProvider operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAcmeDNSProvider(w http.ResponseWriter, r *http.Request) {
 
 	var err error
 	_ = err
@@ -18373,7 +18373,7 @@ func (siw *ServerInterfaceWrapper) DeleteAcmeDnsProvider(w http.ResponseWriter, 
 	}
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.DeleteAcmeDnsProvider(w, r, providerId)
+		siw.Handler.DeleteAcmeDNSProvider(w, r, providerId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -21944,13 +21944,13 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/environments/{envId}/proxy/certificates/{name}/renew", wrapper.RenewProxyCertificate)
 	})
 	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/proxy/dns-providers", wrapper.ListAcmeDnsProviders)
+		r.Get(options.BaseURL+"/proxy/dns-providers", wrapper.ListAcmeDNSProviders)
 	})
 	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/proxy/dns-providers", wrapper.PutAcmeDnsProvider)
+		r.Post(options.BaseURL+"/proxy/dns-providers", wrapper.PutAcmeDNSProvider)
 	})
 	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/proxy/dns-providers/{providerId}", wrapper.DeleteAcmeDnsProvider)
+		r.Delete(options.BaseURL+"/proxy/dns-providers/{providerId}", wrapper.DeleteAcmeDNSProvider)
 	})
 
 	return r
@@ -26708,16 +26708,16 @@ func (response ListProxyCertificates200JSONResponse) VisitListProxyCertificatesR
 	return err
 }
 
-type ListAcmeDnsProvidersRequestObject struct {
+type ListAcmeDNSProvidersRequestObject struct {
 }
 
-type ListAcmeDnsProvidersResponseObject interface {
-	VisitListAcmeDnsProvidersResponse(w http.ResponseWriter) error
+type ListAcmeDNSProvidersResponseObject interface {
+	VisitListAcmeDNSProvidersResponse(w http.ResponseWriter) error
 }
 
-type ListAcmeDnsProviders200JSONResponse []AcmeDnsProvider
+type ListAcmeDNSProviders200JSONResponse []AcmeDnsProvider
 
-func (response ListAcmeDnsProviders200JSONResponse) VisitListAcmeDnsProvidersResponse(w http.ResponseWriter) error {
+func (response ListAcmeDNSProviders200JSONResponse) VisitListAcmeDNSProvidersResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -26729,17 +26729,17 @@ func (response ListAcmeDnsProviders200JSONResponse) VisitListAcmeDnsProvidersRes
 	return err
 }
 
-type PutAcmeDnsProviderRequestObject struct {
-	Body *PutAcmeDnsProviderJSONRequestBody
+type PutAcmeDNSProviderRequestObject struct {
+	Body *PutAcmeDNSProviderJSONRequestBody
 }
 
-type PutAcmeDnsProviderResponseObject interface {
-	VisitPutAcmeDnsProviderResponse(w http.ResponseWriter) error
+type PutAcmeDNSProviderResponseObject interface {
+	VisitPutAcmeDNSProviderResponse(w http.ResponseWriter) error
 }
 
-type PutAcmeDnsProvider200JSONResponse AcmeDnsProvider
+type PutAcmeDNSProvider200JSONResponse AcmeDnsProvider
 
-func (response PutAcmeDnsProvider200JSONResponse) VisitPutAcmeDnsProviderResponse(w http.ResponseWriter) error {
+func (response PutAcmeDNSProvider200JSONResponse) VisitPutAcmeDNSProviderResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -26751,18 +26751,18 @@ func (response PutAcmeDnsProvider200JSONResponse) VisitPutAcmeDnsProviderRespons
 	return err
 }
 
-type DeleteAcmeDnsProviderRequestObject struct {
+type DeleteAcmeDNSProviderRequestObject struct {
 	ProviderId string `json:"providerId"`
 }
 
-type DeleteAcmeDnsProviderResponseObject interface {
-	VisitDeleteAcmeDnsProviderResponse(w http.ResponseWriter) error
+type DeleteAcmeDNSProviderResponseObject interface {
+	VisitDeleteAcmeDNSProviderResponse(w http.ResponseWriter) error
 }
 
-type DeleteAcmeDnsProvider204Response struct {
+type DeleteAcmeDNSProvider204Response struct {
 }
 
-func (response DeleteAcmeDnsProvider204Response) VisitDeleteAcmeDnsProviderResponse(w http.ResponseWriter) error {
+func (response DeleteAcmeDNSProvider204Response) VisitDeleteAcmeDNSProviderResponse(w http.ResponseWriter) error {
 	w.WriteHeader(204)
 	return nil
 }
@@ -29519,15 +29519,15 @@ type StrictServerInterface interface {
 	// ListProxyCertificates Certificates of the proxies with expiry and errors (needs `proxy:read` for the host)
 	// (GET /proxy/certificates)
 	ListProxyCertificates(ctx context.Context, request ListProxyCertificatesRequestObject) (ListProxyCertificatesResponseObject, error)
-	// ListAcmeDnsProviders DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)
+	// ListAcmeDNSProviders DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)
 	// (GET /proxy/dns-providers)
-	ListAcmeDnsProviders(ctx context.Context, request ListAcmeDnsProvidersRequestObject) (ListAcmeDnsProvidersResponseObject, error)
-	// PutAcmeDnsProvider Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited
+	ListAcmeDNSProviders(ctx context.Context, request ListAcmeDNSProvidersRequestObject) (ListAcmeDNSProvidersResponseObject, error)
+	// PutAcmeDNSProvider Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited
 	// (POST /proxy/dns-providers)
-	PutAcmeDnsProvider(ctx context.Context, request PutAcmeDnsProviderRequestObject) (PutAcmeDnsProviderResponseObject, error)
-	// DeleteAcmeDnsProvider Remove a DNS provider (needs `proxy:manage` globally), audited
+	PutAcmeDNSProvider(ctx context.Context, request PutAcmeDNSProviderRequestObject) (PutAcmeDNSProviderResponseObject, error)
+	// DeleteAcmeDNSProvider Remove a DNS provider (needs `proxy:manage` globally), audited
 	// (DELETE /proxy/dns-providers/{providerId})
-	DeleteAcmeDnsProvider(ctx context.Context, request DeleteAcmeDnsProviderRequestObject) (DeleteAcmeDnsProviderResponseObject, error)
+	DeleteAcmeDNSProvider(ctx context.Context, request DeleteAcmeDNSProviderRequestObject) (DeleteAcmeDNSProviderResponseObject, error)
 	// ListProxyHosts Managed proxy of every Docker, Podman and Swarm host (needs `proxy:read` for the host)
 	// (GET /proxy/hosts)
 	ListProxyHosts(ctx context.Context, request ListProxyHostsRequestObject) (ListProxyHostsResponseObject, error)
@@ -36087,23 +36087,23 @@ func (sh *strictHandler) ListProxyCertificates(w http.ResponseWriter, r *http.Re
 	}
 }
 
-// ListAcmeDnsProviders operation middleware
-func (sh *strictHandler) ListAcmeDnsProviders(w http.ResponseWriter, r *http.Request) {
-	var request ListAcmeDnsProvidersRequestObject
+// ListAcmeDNSProviders operation middleware
+func (sh *strictHandler) ListAcmeDNSProviders(w http.ResponseWriter, r *http.Request) {
+	var request ListAcmeDNSProvidersRequestObject
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.ListAcmeDnsProviders(ctx, request.(ListAcmeDnsProvidersRequestObject))
+		return sh.ssi.ListAcmeDNSProviders(ctx, request.(ListAcmeDNSProvidersRequestObject))
 	}
 	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "ListAcmeDnsProviders")
+		handler = middleware(handler, "ListAcmeDNSProviders")
 	}
 
 	response, err := handler(r.Context(), w, r, request)
 
 	if err != nil {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(ListAcmeDnsProvidersResponseObject); ok {
-		if err := validResponse.VisitListAcmeDnsProvidersResponse(w); err != nil {
+	} else if validResponse, ok := response.(ListAcmeDNSProvidersResponseObject); ok {
+		if err := validResponse.VisitListAcmeDNSProvidersResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -36111,11 +36111,11 @@ func (sh *strictHandler) ListAcmeDnsProviders(w http.ResponseWriter, r *http.Req
 	}
 }
 
-// PutAcmeDnsProvider operation middleware
-func (sh *strictHandler) PutAcmeDnsProvider(w http.ResponseWriter, r *http.Request) {
-	var request PutAcmeDnsProviderRequestObject
+// PutAcmeDNSProvider operation middleware
+func (sh *strictHandler) PutAcmeDNSProvider(w http.ResponseWriter, r *http.Request) {
+	var request PutAcmeDNSProviderRequestObject
 
-	var body PutAcmeDnsProviderJSONRequestBody
+	var body PutAcmeDNSProviderJSONRequestBody
 	if err := runtime.BindJSONBody(r, &body); err != nil {
 		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
 		return
@@ -36123,18 +36123,18 @@ func (sh *strictHandler) PutAcmeDnsProvider(w http.ResponseWriter, r *http.Reque
 	request.Body = &body
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.PutAcmeDnsProvider(ctx, request.(PutAcmeDnsProviderRequestObject))
+		return sh.ssi.PutAcmeDNSProvider(ctx, request.(PutAcmeDNSProviderRequestObject))
 	}
 	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "PutAcmeDnsProvider")
+		handler = middleware(handler, "PutAcmeDNSProvider")
 	}
 
 	response, err := handler(r.Context(), w, r, request)
 
 	if err != nil {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(PutAcmeDnsProviderResponseObject); ok {
-		if err := validResponse.VisitPutAcmeDnsProviderResponse(w); err != nil {
+	} else if validResponse, ok := response.(PutAcmeDNSProviderResponseObject); ok {
+		if err := validResponse.VisitPutAcmeDNSProviderResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -36142,25 +36142,25 @@ func (sh *strictHandler) PutAcmeDnsProvider(w http.ResponseWriter, r *http.Reque
 	}
 }
 
-// DeleteAcmeDnsProvider operation middleware
-func (sh *strictHandler) DeleteAcmeDnsProvider(w http.ResponseWriter, r *http.Request, providerId string) {
-	var request DeleteAcmeDnsProviderRequestObject
+// DeleteAcmeDNSProvider operation middleware
+func (sh *strictHandler) DeleteAcmeDNSProvider(w http.ResponseWriter, r *http.Request, providerId string) {
+	var request DeleteAcmeDNSProviderRequestObject
 
 	request.ProviderId = providerId
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.DeleteAcmeDnsProvider(ctx, request.(DeleteAcmeDnsProviderRequestObject))
+		return sh.ssi.DeleteAcmeDNSProvider(ctx, request.(DeleteAcmeDNSProviderRequestObject))
 	}
 	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "DeleteAcmeDnsProvider")
+		handler = middleware(handler, "DeleteAcmeDNSProvider")
 	}
 
 	response, err := handler(r.Context(), w, r, request)
 
 	if err != nil {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(DeleteAcmeDnsProviderResponseObject); ok {
-		if err := validResponse.VisitDeleteAcmeDnsProviderResponse(w); err != nil {
+	} else if validResponse, ok := response.(DeleteAcmeDNSProviderResponseObject); ok {
+		if err := validResponse.VisitDeleteAcmeDNSProviderResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

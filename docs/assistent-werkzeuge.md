@@ -309,9 +309,9 @@ also genau die der API.
 | `removeProxy` | `DELETE /environments/{envId}/proxy` | `proxy_remove` | Freigabe (kritisch) | hoch | Proxy entfernen |
 | `configureProxy` | `PUT /environments/{envId}/proxy` | `proxy_configure` | Freigabe | mittel | Proxy einrichten |
 | `listProxyCertificates` | `GET /proxy/certificates` | `certificate_list` | lesen (automatisch) | – | Zertifikate |
-| `deleteAcmeDnsProvider` | `DELETE /proxy/dns-providers/{providerId}` | `acme_dns_provider_delete` | Freigabe | mittel | DNS-Anbieter entfernen |
-| `listAcmeDnsProviders` | `GET /proxy/dns-providers` | `acme_dns_provider_list` | lesen (automatisch) | – | DNS-Anbieter für Zertifikate |
-| `putAcmeDnsProvider` | `POST /proxy/dns-providers` | – | ausgeschlossen | – | API-Tokens von DNS-Anbietern sind Secrets: ein Mensch trägt sie ein (DU-Schritt im Plan) |
+| `deleteAcmeDNSProvider` | `DELETE /proxy/dns-providers/{providerId}` | `acme_dns_provider_delete` | Freigabe | mittel | DNS-Anbieter entfernen |
+| `listAcmeDNSProviders` | `GET /proxy/dns-providers` | `acme_dns_provider_list` | lesen (automatisch) | – | DNS-Anbieter für Zertifikate |
+| `putAcmeDNSProvider` | `POST /proxy/dns-providers` | – | ausgeschlossen | – | API-Tokens von DNS-Anbietern sind Secrets: ein Mensch trägt sie ein (DU-Schritt im Plan) |
 | `listProxyHosts` | `GET /proxy/hosts` | `proxy_status` | lesen (automatisch) | – | Proxy-Status der Hosts |
 | `reloadProxies` | `POST /proxy/reload` | `proxy_reload` | Freigabe | niedrig | Proxys neu laden |
 | `deleteProxyRoute` | `DELETE /proxy/routes/{routeId}` | `route_delete` | Freigabe | hoch | Route löschen |

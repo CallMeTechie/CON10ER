@@ -149,13 +149,13 @@ func ProviderConflicts(providers []DNSProvider) []string {
 // Hash identifies a static configuration; a change recreates the container.
 func (s StaticInput) Hash(image string) string {
 	h := sha256.New()
-	fmt.Fprintln(h, image, s.HTTPPort, s.HTTPSPort)
+	_, _ = fmt.Fprintln(h, image, s.HTTPPort, s.HTTPSPort)
 	for _, a := range s.Args() {
-		fmt.Fprintln(h, a)
+		_, _ = fmt.Fprintln(h, a)
 	}
 	for _, e := range s.Env() {
-		fmt.Fprintln(h, e)
+		_, _ = fmt.Fprintln(h, e)
 	}
-	fmt.Fprintln(h, s.CAPEM)
+	_, _ = fmt.Fprintln(h, s.CAPEM)
 	return hex.EncodeToString(h.Sum(nil))[:16]
 }

@@ -5723,7 +5723,7 @@ paths:
           description: Started
   /proxy/dns-providers:
     get:
-      operationId: listAcmeDnsProviders
+      operationId: listAcmeDNSProviders
       tags: [proxy]
       summary: DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)
       responses:
@@ -5736,7 +5736,7 @@ paths:
                 items:
                   $ref: "#/components/schemas/AcmeDnsProvider"
     post:
-      operationId: putAcmeDnsProvider
+      operationId: putAcmeDNSProvider
       tags: [proxy]
       summary: Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited
       requestBody:
@@ -5760,7 +5760,7 @@ paths:
         schema:
           type: string
     delete:
-      operationId: deleteAcmeDnsProvider
+      operationId: deleteAcmeDNSProvider
       tags: [proxy]
       summary: Remove a DNS provider (needs `proxy:manage` globally), audited
       responses:
