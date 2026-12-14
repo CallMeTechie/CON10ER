@@ -19,6 +19,7 @@ import (
 
 	"github.com/moby/moby/client"
 
+	"github.com/callmetechie/con10er/internal/cftunnel"
 	"github.com/callmetechie/con10er/internal/proxy"
 	"github.com/callmetechie/con10er/internal/runtimes"
 	"github.com/callmetechie/con10er/internal/store"
@@ -42,6 +43,10 @@ type ProxyOptions struct {
 	// SkipPropagationCheck turns lego's DNS propagation check off (tests
 	// against a private DNS server).
 	SkipPropagationCheck bool
+	// TunnelImage overrides the cloudflared image (default cftunnel.DefaultImage).
+	TunnelImage string
+	// CloudflareAPI replaces the Cloudflare API base URL (tests).
+	CloudflareAPI string
 	// ListenAddr is the plain listener of the server (CON10ER_LISTEN), for
 	// the port the proxies reach the web interface on.
 	ListenAddr string
@@ -93,6 +98,7 @@ type proxyState struct {
 	locks   map[string]*sync.Mutex
 	sources []ACMEDNSSource
 	wg      sync.WaitGroup
+	tunnels map[string]*tunnelRuntime // tunnel (M29), see tunnel.go
 }
 
 func newProxyState() *proxyState {
@@ -322,6 +328,10 @@ func (h *handlers) applyProxy(ctx context.Context, envID string) error {
 	if err != nil {
 		return err
 	}
+	tunnelOn := false
+	if t, err := h.opts.Store.GetProxyTunnel(ctx, envID); err == nil && t.Enabled {
+		tunnelOn = true
+	}
 	routes := make([]proxy.Route, 0, len(rows))
 	var tcpPorts []int
 	ui := false
@@ -371,8 +381,14 @@ func (h *handlers) applyProxy(ctx context.Context, envID string) error {
 			}
 		}
 	}
+	if tunnelOn {
+		if err := (cftunnel.Engine{C: c}).EnsureNetwork(ctx, swarmMode); err != nil {
+			return h.proxyFailed(ctx, env, host, cleanDockerMessage(err), "")
+		}
+		networks = append(networks, cftunnel.NetworkName)
+	}
 	slices.Sort(networks)
-	static := proxy.StaticInput{HTTPPort: host.HTTPPort, HTTPSPort: host.HTTPSPort, TCPPorts: tcpPorts, ACME: settings.ACME,
+	static := proxy.StaticInput{Tunnel: tunnelOn, HTTPPort: host.HTTPPort, HTTPSPort: host.HTTPSPort, TCPPorts: tcpPorts, ACME: settings.ACME,
 		Providers: providers, DirectoryURL: h.opts.Proxy.ACMEDirectory, DNSResolvers: h.opts.Proxy.DNSResolvers,
 		SkipPropagationCheck: h.opts.Proxy.SkipPropagationCheck}
 	if h.opts.Proxy.ACMECAFile != "" {
@@ -383,7 +399,7 @@ func (h *handlers) applyProxy(ctx context.Context, envID string) error {
 		static.CAPEM = string(pem)
 	}
 	built := proxy.Build(proxy.BuildInput{Routes: routes, Defaults: settings.Defaults, ACME: settings.ACME, Providers: providers,
-		Upstreams: upstreams, UIUpstream: uiAddr, HTTPSPort: host.HTTPSPort})
+		Upstreams: upstreams, UIUpstream: uiAddr, HTTPSPort: host.HTTPSPort, Tunnel: tunnelOn})
 	for _, zone := range proxy.ProviderConflicts(providers) {
 		for _, r := range routes {
 			if p, ok := proxy.ZoneFor(providers, r.Hostname); ok && p.Zone == zone {
@@ -460,6 +476,13 @@ func (h *handlers) kickProxy(envID string) {
 		if err := h.applyProxy(ctx, envID); err != nil && !isStoreNotFound(err) {
 			h.log.Warn("applying proxy failed", "environment", envID, "error", err)
 		}
+		if err := h.applyTunnel(ctx, envID); isStoreNotFound(err) {
+			// No tunnel (any more): container and shared network go (the
+			// network once the proxy left it).
+			h.removeStrayTunnel(ctx, envID)
+		} else if err != nil {
+			h.log.Warn("applying tunnel failed", "environment", envID, "error", err)
+		}
 		if err := h.syncCertificates(ctx, envID); err != nil {
 			h.log.Debug("reading certificates failed", "environment", envID, "error", err)
 		}
@@ -513,6 +536,11 @@ func (h *handlers) startProxyLoop() {
 					}
 					if err := h.applyProxy(ctx, ph.EnvironmentID); err != nil && !isStoreNotFound(err) {
 						h.log.Debug("proxy check failed", "environment", ph.EnvironmentID, "error", err)
+					}
+					if err := h.applyTunnel(ctx, ph.EnvironmentID); isStoreNotFound(err) {
+						h.removeStrayTunnel(ctx, ph.EnvironmentID)
+					} else if err != nil {
+						h.log.Debug("tunnel check failed", "environment", ph.EnvironmentID, "error", err)
 					}
 					if err := h.syncCertificates(ctx, ph.EnvironmentID); err != nil {
 						h.log.Debug("reading certificates failed", "environment", ph.EnvironmentID, "error", err)
@@ -648,11 +676,22 @@ func (h *handlers) syncCertificates(ctx context.Context, envID string) error {
 		}
 	}
 	routes, _ := h.opts.Store.ListProxyRoutes(ctx, envID)
+	// Behind a tunnel, routes that would use HTTP-01 get no certificate
+	// (TLS ends at the tunnel provider): old failures for them go.
+	edge := map[string]bool{}
+	if t, err := h.opts.Store.GetProxyTunnel(ctx, envID); err == nil && t.Enabled {
+		settings, _ := h.loadProxySettings(ctx)
+		for _, r := range routes {
+			if proxy.EdgeTLS(h.toProxyRoute(r), settings.ACME, providers) {
+				edge[r.Hostname] = true
+			}
+		}
+	}
 	wanted := func(name string) bool {
-		return slices.ContainsFunc(routes, func(r store.ProxyRoute) bool { return r.Hostname == name || r.CertDomain == name })
+		return !edge[name] && slices.ContainsFunc(routes, func(r store.ProxyRoute) bool { return r.Hostname == name || r.CertDomain == name })
 	}
 	for name, k := range byName {
-		if !seen[name] && k.NotAfter == nil && !wanted(name) {
+		if edge[name] && k.NotAfter == nil || !seen[name] && k.NotAfter == nil && !wanted(name) {
 			_ = h.opts.Store.DeleteProxyCertificate(ctx, envID, name)
 			continue
 		}

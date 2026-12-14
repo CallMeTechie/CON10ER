@@ -18,6 +18,13 @@ const (
 	DynamicFile = "con10er.yml"
 	// CAFile is an extra ACME CA certificate (tests, private ACME servers).
 	CAFile = "/data/acme-ca.pem"
+
+	// EntryPointTunnel takes the requests of a tunnel (M29): plain HTTP on
+	// TunnelPort inside the container, reachable only on the network shared
+	// with the tunnel connector, never published on the host. TLS for the
+	// visitors terminates at the tunnel provider.
+	EntryPointTunnel = "tunnel"
+	TunnelPort       = 8880
 )
 
 // AcmeStorage returns the storage file of a resolver.
@@ -40,6 +47,8 @@ type StaticInput struct {
 	// SkipPropagationCheck disables lego's DNS propagation check (tests
 	// against a private DNS server).
 	SkipPropagationCheck bool
+	// Tunnel adds the tunnel entry point (M29).
+	Tunnel bool
 }
 
 // DirectoryURLFor returns the ACME directory of the settings.
@@ -71,6 +80,12 @@ func (s StaticInput) Args() []string {
 		"--ping=true",
 		"--global.checknewversion=false",
 		"--global.sendanonymoususage=false",
+	}
+	if s.Tunnel {
+		// Only the tunnel connector reaches this entry point, so the
+		// forwarded headers (visitor IP, https) are trusted.
+		args = append(args, "--entrypoints."+EntryPointTunnel+".address=:"+strconv.Itoa(TunnelPort),
+			"--entrypoints."+EntryPointTunnel+".forwardedheaders.insecure=true")
 	}
 	ports := slices.Clone(s.TCPPorts)
 	slices.Sort(ports)

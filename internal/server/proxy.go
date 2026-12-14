@@ -125,7 +125,7 @@ func routeCertificate(r store.ProxyRoute, certs []store.ProxyCertificate, now ti
 }
 
 func (h *handlers) toAPIRoute(r store.ProxyRoute, envName string, certs []store.ProxyCertificate, settings proxySettings,
-	providers []proxy.DNSProvider) api.ProxyRoute {
+	providers []proxy.DNSProvider, tunnels map[string]bool) api.ProxyRoute {
 	pr := h.toProxyRoute(r)
 	users := []string{}
 	for _, l := range pr.BasicAuth {
@@ -140,6 +140,11 @@ func (h *handlers) toAPIRoute(r store.ProxyRoute, envName string, certs []store.
 		MaxUploadMb: pr.Options.MaxUploadMB, Certificate: routeCertificate(r, certs, time.Now())}
 	if out.IpAllow == nil {
 		out.IpAllow = []string{}
+	}
+	if tunnels[r.EnvironmentID] && proxy.EdgeTLS(pr, settings.ACME, providers) {
+		// Behind the tunnel the proxy asks for no certificate (HTTP-01 cannot
+		// pass it); visitors get Cloudflare's.
+		out.Certificate = api.ProxyRouteCertificate{Status: api.ProxyRouteCertificateStatusEdge}
 	}
 	if r.Kind == proxy.KindTCP {
 		out.EntryPort = ptr(r.EntryPort)
@@ -626,6 +631,7 @@ func (h *handlers) ListProxyRoutes(ctx context.Context, req api.ListProxyRoutesR
 		return nil, err
 	}
 	providers, _ := h.dnsProviders(ctx)
+	tunnels := h.tunnelsOn(ctx)
 	out := api.ListProxyRoutes200JSONResponse{}
 	project := deref(req.Params.Project)
 	for _, r := range rows {
@@ -633,7 +639,7 @@ func (h *handlers) ListProxyRoutes(ctx context.Context, req api.ListProxyRoutesR
 		if !ok || project != "" && r.TargetProject != project {
 			continue
 		}
-		out = append(out, h.toAPIRoute(r, name, certs, settings, providers))
+		out = append(out, h.toAPIRoute(r, name, certs, settings, providers, tunnels))
 	}
 	return out, nil
 }
@@ -754,7 +760,7 @@ func (h *handlers) routeResponse(ctx context.Context, r store.ProxyRoute, envNam
 		return api.ProxyRoute{}, err
 	}
 	providers, _ := h.dnsProviders(ctx)
-	return h.toAPIRoute(r, envName, certs, settings, providers), nil
+	return h.toAPIRoute(r, envName, certs, settings, providers, h.tunnelsOn(ctx)), nil
 }
 
 func routeAuditDetails(r store.ProxyRoute) map[string]any {

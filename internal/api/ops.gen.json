@@ -683,6 +683,61 @@
   "bodyRequired": true
  },
  {
+  "id": "configureProxyTunnel",
+  "method": "PUT",
+  "path": "/environments/{envId}/proxy/tunnel",
+  "summary": "Set up the Cloudflare Tunnel of a host (needs `proxy:manage`): with a tunnel token from the Cloudflare dashboard, or with an API token with which CON10ER creates the tunnel and the DNS records itself. Tokens are stored encrypted and never returned; applied in the background, audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "accountId": {
+     "description": "Cloudflare account ID (api mode; needed when the token sees several accounts)",
+     "type": "string"
+    },
+    "apiToken": {
+     "description": "Cloudflare API token with Cloudflare Tunnel Edit and DNS Edit (api mode; empty keeps the stored one)",
+     "type": "string"
+    },
+    "enabled": {
+     "default": true,
+     "type": "boolean"
+    },
+    "mode": {
+     "enum": [
+      "token",
+      "api"
+     ],
+     "type": "string"
+    },
+    "token": {
+     "description": "Tunnel token, or the command from the dashboard that contains it (token mode; empty keeps the stored one)",
+     "type": "string"
+    },
+    "tunnelName": {
+     "description": "Name of the tunnel at Cloudflare (api mode; default con10er-\u003chost\u003e)",
+     "type": "string"
+    }
+   },
+   "required": [
+    "mode"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "confirmTotp",
   "method": "POST",
   "path": "/auth/mfa/totp/confirm",
@@ -4473,6 +4528,25 @@
   ]
  },
  {
+  "id": "getProxyTunnel",
+  "method": "GET",
+  "path": "/environments/{envId}/proxy/tunnel",
+  "summary": "Tunnel of a host with live state (needs `proxy:read`)",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "getRole",
   "method": "GET",
   "path": "/roles/{roleName}",
@@ -6009,6 +6083,15 @@
   ]
  },
  {
+  "id": "listProxyTunnels",
+  "method": "GET",
+  "path": "/proxy/tunnels",
+  "summary": "Tunnels of the hosts that can run the proxy (needs `proxy:read`), with connections and routed hostnames",
+  "tags": [
+   "proxy"
+  ]
+ },
+ {
   "id": "listRegistryCredentials",
   "method": "GET",
   "path": "/registry-credentials",
@@ -7396,6 +7479,33 @@
   ]
  },
  {
+  "id": "removeProxyTunnel",
+  "method": "DELETE",
+  "path": "/environments/{envId}/proxy/tunnel",
+  "summary": "Remove the tunnel of a host and its tokens (needs `proxy:manage`), audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "cleanup",
+    "in": "query",
+    "schema": {
+     "type": "boolean"
+    },
+    "description": "API mode only – also delete the DNS records CON10ER created and the tunnel at Cloudflare"
+   }
+  ]
+ },
+ {
   "id": "removeSwarmConfig",
   "method": "DELETE",
   "path": "/environments/{envId}/swarm/configs/{objectId}",
@@ -8354,6 +8464,37 @@
   "summary": "Kill switch (needs `settings:manage`)",
   "tags": [
    "assistant"
+  ],
+  "body": {
+   "properties": {
+    "enabled": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "enabled"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "setProxyTunnelEnabled",
+  "method": "PUT",
+  "path": "/environments/{envId}/proxy/tunnel/enabled",
+  "summary": "Switch a configured tunnel on or off (needs `proxy:manage`); off stops cloudflared and keeps the tokens, audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
   ],
   "body": {
    "properties": {

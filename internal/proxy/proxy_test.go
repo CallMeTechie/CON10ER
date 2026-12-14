@@ -250,3 +250,65 @@ not json
 		t.Errorf("failures %+v", failures)
 	}
 }
+
+func TestTunnel(t *testing.T) {
+	s := StaticInput{HTTPPort: 80, HTTPSPort: 443}
+	h := s.Hash("img")
+	if strings.Contains(strings.Join(s.Args(), " "), "entrypoints.tunnel") {
+		t.Fatal("tunnel entry point without tunnel")
+	}
+	s.Tunnel = true
+	args := strings.Join(s.Args(), " ")
+	if !strings.Contains(args, "--entrypoints.tunnel.address=:8880") || !strings.Contains(args, "entrypoints.tunnel.forwardedheaders.insecure=true") ||
+		s.Hash("img") == h {
+		t.Fatalf("args %s", args)
+	}
+
+	web := httpRoute("web", "shop.example.de")
+	web.Options.IPAllow = []string{"192.0.2.0/24"}
+	dns := httpRoute("dns", "app.example.de")
+	dns.TLS = TLSDNS01
+	tcp := Route{ID: "tcp", Kind: KindTCP, Hostname: "git.example.de", EntryPort: 2222, TargetKind: TargetService, Project: "gitea",
+		Service: "server", Port: 22, TLS: TLSNone, Enabled: true}
+	providers := []DNSProvider{{ID: "p", Zone: "example.de", Provider: "hetzner", Env: map[string]string{"HETZNER_API_KEY": "k"}}}
+	acme := ACME{DefaultChallenge: ChallengeHTTP01}
+	res := Build(BuildInput{Routes: []Route{web, dns, tcp}, Defaults: DefaultDefaults(), ACME: acme, Providers: providers, Tunnel: true,
+		Upstreams: map[string]Upstream{"web": {Addresses: []string{"shop-web-1:80"}}}})
+	var cfg struct {
+		HTTP struct {
+			Routers     map[string]map[string]any `json:"routers"`
+			Middlewares map[string]map[string]any `json:"middlewares"`
+		} `json:"http"`
+		TCP struct {
+			Routers map[string]map[string]any `json:"routers"`
+		} `json:"tcp"`
+	}
+	if err := json.Unmarshal(res.JSON(), &cfg); err != nil {
+		t.Fatal(err)
+	}
+	tr := cfg.HTTP.Routers["r-web-tunnel"]
+	if tr == nil || tr["entryPoints"].([]any)[0] != EntryPointTunnel || tr["tls"] != nil || tr["service"] != "s-web" {
+		t.Fatalf("tunnel router %v", tr)
+	}
+	mws := tr["middlewares"].([]any)
+	if mws[0] != "r-web-ip-tunnel" || slices.Contains(mws, any(mwRedirect)) || !slices.Contains(mws, any(mwHSTSTunnel)) ||
+		cfg.HTTP.Middlewares[mwHSTSTunnel]["headers"].(map[string]any)["forceSTSHeader"] != true {
+		t.Fatalf("tunnel middlewares %v", mws)
+	}
+	if cfg.HTTP.Middlewares["r-web-ip-tunnel"]["ipAllowList"].(map[string]any)["ipStrategy"] == nil {
+		t.Fatal("ip allow list behind the tunnel checks the connector")
+	}
+	// HTTP-01 cannot pass the tunnel: no resolver; DNS-01 stays.
+	if _, ok := cfg.HTTP.Routers["r-web"]["tls"].(map[string]any)["certResolver"]; ok {
+		t.Fatal("HTTP-01 behind the tunnel")
+	}
+	if cfg.HTTP.Routers["r-dns"]["tls"].(map[string]any)["certResolver"] != "le-dns-p" {
+		t.Fatal("DNS-01 lost")
+	}
+	if _, ok := cfg.TCP.Routers["r-tcp-tunnel"]; ok {
+		t.Fatal("TCP route through the tunnel")
+	}
+	if !EdgeTLS(web, acme, providers) || EdgeTLS(dns, acme, providers) || EdgeTLS(tcp, acme, providers) {
+		t.Fatal("EdgeTLS")
+	}
+}

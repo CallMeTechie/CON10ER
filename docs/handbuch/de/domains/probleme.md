@@ -26,6 +26,7 @@ Steht ein Zertifikat auf **fehlt** oder **fehlgeschlagen**, lies die Meldung in 
 - **Port 80 von außen nicht erreichbar** (bei HTTP-01): Firewall, Router oder Anbieter blockieren. Teste von einem anderen Netz aus `http://deine-domain/`.
 - **Kein DNS-Anbieter für DNS-01:** Für Wildcards und DNS-01 muss unter **DNS & Zertifikate** eine Zone eingerichtet sein: beim Anbieter mit API-Token und eingeschaltetem DNS-01 oder mit CON10ER als DNS-Server.
 - **Token ohne Rechte:** Das API-Token muss die Zone lesen und schreiben dürfen.
+- **Host ohne öffentliche IPv4 (DS-Lite, CGNAT):** HTTP-01 kann den Host nicht erreichen. Richte einen [Tunnel](hb:domains/tunnel) ein; dann endet TLS bei Cloudflare und der Host braucht kein Zertifikat.
 
 Hast du die Ursache behoben, klicke bei dem Zertifikat auf **Neu ausstellen**, oder warte: Der Proxy versucht es von selbst wieder.
 
