@@ -362,6 +362,13 @@ func TestProviders(t *testing.T) {
 			if vals, _ := p.Get(ctx, "*", "A"); !slices.Equal(vals, []string{"203.0.113.11"}) {
 				t.Fatalf("after change: %v", vals)
 			}
+			// Delegation: NS with and without trailing dot.
+			if err := p.Set(ctx, "apps", "NS", []string{"ns1.apps.example.de."}, 300); err != nil {
+				t.Fatal(err)
+			}
+			if vals, _ := p.Get(ctx, "apps", "NS"); !slices.Equal(vals, []string{"ns1.apps.example.de"}) {
+				t.Fatalf("ns: %v", vals)
+			}
 			// ACME TXT round trip.
 			if err := p.Set(ctx, "_acme-challenge", "TXT", []string{"kX9q2"}, 60); err != nil {
 				t.Fatal(err)

@@ -86,6 +86,15 @@ func (h *handlers) toAPIDnsZone(z store.DNSZone) api.DnsZone {
 	return out
 }
 
+func (h *handlers) withDelegationVia(zones []store.DNSZone, out api.DnsZone, z store.DNSZone) api.DnsZone {
+	if z.Mode == store.DNSModeAuthoritative {
+		if pz, ok := h.delegationProvider(zones, z); ok {
+			out.DelegationVia = ptr(pz.Name)
+		}
+	}
+	return out
+}
+
 func (h *handlers) GetDNSServer(ctx context.Context, _ api.GetDNSServerRequestObject) (api.GetDNSServerResponseObject, error) {
 	if _, err := require(ctx, auth.PermDNSRead); err != nil {
 		return nil, err
@@ -131,7 +140,7 @@ func (h *handlers) ListDNSZones(ctx context.Context, _ api.ListDNSZonesRequestOb
 	}
 	out := api.ListDNSZones200JSONResponse{}
 	for _, z := range zones {
-		out = append(out, h.toAPIDnsZone(z))
+		out = append(out, h.withDelegationVia(zones, h.toAPIDnsZone(z), z))
 	}
 	return out, nil
 }
@@ -141,7 +150,8 @@ func (h *handlers) GetDNSZone(ctx context.Context, req api.GetDNSZoneRequestObje
 	if err != nil {
 		return nil, err
 	}
-	return api.GetDNSZone200JSONResponse(h.toAPIDnsZone(z)), nil
+	zones, _ := h.opts.Store.ListDNSZones(ctx)
+	return api.GetDNSZone200JSONResponse(h.withDelegationVia(zones, h.toAPIDnsZone(z), z)), nil
 }
 
 func validWildcardNames(list []string) ([]string, error) {
@@ -596,4 +606,93 @@ func (h *handlers) LookupDNS(ctx context.Context, req api.LookupDNSRequestObject
 	res.OK = len(values) > 0 && res.Rows[0].Visible == res.Rows[0].Total
 	res.CheckedAt = time.Now().UTC()
 	return api.LookupDNS200JSONResponse(res.toAPI()), nil
+}
+
+// delegationProvider finds a zone with provider API token that contains
+// the parent of an authoritative zone, so CON10ER can enter the delegation.
+func (h *handlers) delegationProvider(zones []store.DNSZone, z store.DNSZone) (store.DNSZone, bool) {
+	var best store.DNSZone
+	for _, p := range zones {
+		if p.ID == z.ID || p.Mode != store.DNSModeProvider || len(p.Token) == 0 || !dnsprovider.HasAPI(p.Provider) {
+			continue
+		}
+		if dnsserver.InZone(z.Name, p.Name) && z.Name != p.Name && len(p.Name) > len(best.Name) {
+			best = p
+		}
+	}
+	return best, best.ID != ""
+}
+
+func (h *handlers) ApplyDNSDelegation(ctx context.Context, req api.ApplyDNSDelegationRequestObject) (api.ApplyDNSDelegationResponseObject, error) {
+	z, err := h.loadDNSZone(ctx, auth.PermDNSManage, req.ZoneId)
+	if err != nil {
+		return nil, err
+	}
+	if z.Mode != store.DNSModeAuthoritative {
+		return nil, badRequest("Nur für Zonen, für die CON10ER der DNS-Server ist")
+	}
+	zones, err := h.opts.Store.ListDNSZones(ctx)
+	if err != nil {
+		return nil, err
+	}
+	pz, ok := h.delegationProvider(zones, z)
+	if !ok {
+		return nil, badRequest("Für die übergeordnete Zone ist kein Anbieter mit API-Token eingerichtet; trage die Delegation selbst ein")
+	}
+	p, err := h.dnsProvider(pz)
+	if err != nil {
+		return nil, err
+	}
+	v4, v6 := h.serverIPs(ctx, z)
+	rel := dnsserver.Relative(z.Name, pz.Name)
+	ns := nameservers(z)
+	out := api.DnsApplyResult{Records: []api.DnsRecord{}}
+	type set struct {
+		name, typ string
+		values    []string
+	}
+	sets := []set{{rel, "NS", ns}}
+	if v4 != "" {
+		sets = append(sets, set{dnsserver.Relative(nsName(z), pz.Name), "A", []string{v4}})
+	}
+	if v6 != "" {
+		sets = append(sets, set{dnsserver.Relative(nsName(z), pz.Name), "AAAA", []string{v6}})
+	}
+	if z.SecondaryName != "" && dnsserver.InZone(z.SecondaryName, z.Name) {
+		var a, aaaa []string
+		for _, ip := range z.SecondaryIPs {
+			if addr, err := netip.ParseAddr(ip); err == nil && addr.Is4() {
+				a = append(a, ip)
+			} else if err == nil {
+				aaaa = append(aaaa, ip)
+			}
+		}
+		for typ, vals := range map[string][]string{"A": a, "AAAA": aaaa} {
+			if len(vals) > 0 {
+				sets = append(sets, set{dnsserver.Relative(z.SecondaryName, pz.Name), typ, vals})
+			}
+		}
+	}
+	cctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+	var applyErr error
+	for _, s := range sets {
+		if applyErr = p.Set(cctx, s.name, s.typ, s.values, 300); applyErr != nil {
+			break
+		}
+		for _, v := range s.values {
+			out.Records = append(out.Records, api.DnsRecord{Name: s.name, Type: s.typ, Value: v, Ttl: 300, Source: api.DnsRecordSourceSystem})
+		}
+	}
+	details := map[string]any{"parentZone": pz.Name, "provider": pz.Provider, "records": len(out.Records)}
+	outcome := outcomeSuccess
+	if applyErr != nil {
+		outcome, details["error"] = outcomeFailure, applyErr.Error()
+	}
+	h.audit(ctx, auditEntry{Action: "dns.delegation.apply", ResourceType: "dns_zone", ResourceID: z.ID, ResourceName: z.Name, Outcome: outcome,
+		Details: details})
+	if applyErr != nil {
+		return nil, errStatus(http.StatusBadGateway, "provider_error", applyErr.Error())
+	}
+	return api.ApplyDNSDelegation200JSONResponse(out), nil
 }

@@ -49,6 +49,10 @@ func dnsTools() []toolDef {
 		changeTool("dns_wildcard_apply", "applyDNSWildcard", auth.PermDNSManage, "Wildcard per API eintragen",
 			"Wildcard-Einträge der Zone {zone} beim Anbieter setzen", withRisk(medium),
 			withDesc("Setzt die Wildcard-Einträge (A/AAAA auf die Server-IP) über die API des Anbieters (\"Per API eintragen\").")),
+		changeTool("dns_delegation_apply", "applyDNSDelegation", auth.PermDNSManage, "Delegation per API eintragen",
+			"NS- und Glue-Einträge für {zone} in der übergeordneten Zone setzen", withRisk(high),
+			withDesc("Trägt die Delegation (NS und Glue) über die API des Anbieters der übergeordneten Zone ein, wenn diese als "+
+				"Zone mit Token eingerichtet ist (delegationVia der Zone). Sonst ist es ein Schritt für einen Menschen.")),
 		changeTool("dns_record_create", "createDNSRecord", auth.PermDNSManage, "DNS-Eintrag anlegen",
 			"Eintrag {name} {type} {value} in {zone} anlegen", withRisk(low)),
 		changeTool("dns_record_delete", "deleteDNSRecord", auth.PermDNSManage, "DNS-Eintrag löschen",

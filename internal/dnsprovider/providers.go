@@ -86,19 +86,20 @@ func (c *cloudflare) Get(ctx context.Context, name, typ string) ([]string, error
 	_, recs, err := c.list(ctx, name, typ)
 	var vals []string
 	for _, r := range recs {
-		vals = append(vals, unquoteTXT(typ, r.Content))
+		vals = append(vals, readHost(typ, unquoteTXT(typ, r.Content)))
 	}
 	return sorted(vals), err
 }
 
 func (c *cloudflare) Set(ctx context.Context, name, typ string, values []string, ttl int) error {
+	values = hostValues(typ, values, false)
 	id, recs, err := c.list(ctx, name, typ)
 	if err != nil {
 		return err
 	}
 	have := map[string]bool{}
 	for _, r := range recs {
-		v := unquoteTXT(typ, r.Content)
+		v := readHost(typ, unquoteTXT(typ, r.Content))
 		if !slices.Contains(values, v) {
 			if err := c.do(ctx, http.MethodDelete, "/zones/"+url.PathEscape(id)+"/dns_records/"+url.PathEscape(r.ID), nil, nil); err != nil {
 				return err
@@ -177,7 +178,7 @@ func (h *hetzner) Get(ctx context.Context, name, typ string) ([]string, error) {
 	}
 	var vals []string
 	for _, r := range out.RRSet.Records {
-		vals = append(vals, unquoteTXT(typ, r.Value))
+		vals = append(vals, readHost(typ, unquoteTXT(typ, r.Value)))
 	}
 	return sorted(vals), nil
 }
@@ -191,6 +192,7 @@ func hzRecords(typ string, values []string) []map[string]string {
 }
 
 func (h *hetzner) Set(ctx context.Context, name, typ string, values []string, ttl int) error {
+	values = hostValues(typ, values, true)
 	if len(values) == 0 {
 		return h.Delete(ctx, name, typ)
 	}
@@ -284,19 +286,20 @@ func (i *ionos) Get(ctx context.Context, name, typ string) ([]string, error) {
 	_, recs, err := i.list(ctx, name, typ)
 	var vals []string
 	for _, r := range recs {
-		vals = append(vals, unquoteTXT(typ, r.Content))
+		vals = append(vals, readHost(typ, unquoteTXT(typ, r.Content)))
 	}
 	return sorted(vals), err
 }
 
 func (i *ionos) Set(ctx context.Context, name, typ string, values []string, ttl int) error {
+	values = hostValues(typ, values, false)
 	id, recs, err := i.list(ctx, name, typ)
 	if err != nil {
 		return err
 	}
 	have := map[string]bool{}
 	for _, r := range recs {
-		v := unquoteTXT(typ, r.Content)
+		v := readHost(typ, unquoteTXT(typ, r.Content))
 		if !slices.Contains(values, v) {
 			if err := i.do(ctx, http.MethodDelete, "/zones/"+url.PathEscape(id)+"/records/"+url.PathEscape(r.ID), nil, nil); err != nil {
 				return err
@@ -359,12 +362,13 @@ func (d *desec) Get(ctx context.Context, name, typ string) ([]string, error) {
 	}
 	var vals []string
 	for _, r := range out.Records {
-		vals = append(vals, unquoteTXT(typ, r))
+		vals = append(vals, readHost(typ, unquoteTXT(typ, r)))
 	}
 	return sorted(vals), err
 }
 
 func (d *desec) Set(ctx context.Context, name, typ string, values []string, ttl int) error {
+	values = hostValues(typ, values, true)
 	recs := []string{}
 	for _, v := range values {
 		recs = append(recs, quoteTXT(typ, v))
@@ -475,12 +479,13 @@ func (n *inwx) Get(ctx context.Context, name, typ string) ([]string, error) {
 	recs, err := n.records(ctx, name, typ)
 	var vals []string
 	for _, r := range recs {
-		vals = append(vals, unquoteTXT(typ, r.Content))
+		vals = append(vals, readHost(typ, unquoteTXT(typ, r.Content)))
 	}
 	return sorted(vals), err
 }
 
 func (n *inwx) Set(ctx context.Context, name, typ string, values []string, ttl int) error {
+	values = hostValues(typ, values, false)
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	if err := n.login(ctx); err != nil {
@@ -492,7 +497,7 @@ func (n *inwx) Set(ctx context.Context, name, typ string, values []string, ttl i
 	}
 	have := map[string]bool{}
 	for _, r := range recs {
-		v := unquoteTXT(typ, r.Content)
+		v := readHost(typ, unquoteTXT(typ, r.Content))
 		if !slices.Contains(values, v) {
 			if err := n.call(ctx, "nameserver.deleteRecord", map[string]any{"id": r.ID}, nil); err != nil {
 				return err

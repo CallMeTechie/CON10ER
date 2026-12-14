@@ -182,6 +182,7 @@ also genau die der API.
 | `lookupDNS` | `POST /dns/lookups` | `dns_check` | lesen (automatisch) | – | DNS live prüfen |
 | `getDNSServer` | `GET /dns/server` | `dns_server_status` | lesen (automatisch) | – | Status des DNS-Servers |
 | `checkDNSZone` | `POST /dns/zones/{zoneId}/checks` | `dns_zone_check` | lesen (automatisch) | – | DNS-Zone prüfen |
+| `applyDNSDelegation` | `POST /dns/zones/{zoneId}/delegation-apply` | `dns_delegation_apply` | Freigabe | hoch | Delegation per API eintragen |
 | `deleteDNSRecord` | `DELETE /dns/zones/{zoneId}/records/{recordId}` | `dns_record_delete` | Freigabe | mittel | DNS-Eintrag löschen |
 | `listDNSRecords` | `GET /dns/zones/{zoneId}/records` | `dns_record_list` | lesen (automatisch) | – | Einträge einer DNS-Zone |
 | `createDNSRecord` | `POST /dns/zones/{zoneId}/records` | `dns_record_create` | Freigabe | niedrig | DNS-Eintrag anlegen |
@@ -482,4 +483,4 @@ also genau die der API.
 
 ## Summe
 
-315 Operationen: 203 mit Werkzeug, 112 ausgeschlossen. 215 Werkzeuge.
+316 Operationen: 204 mit Werkzeug, 112 ausgeschlossen. 216 Werkzeuge.

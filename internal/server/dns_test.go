@@ -360,6 +360,22 @@ func TestDNSProviderZone(t *testing.T) {
 	if code := admin.do("POST", "/dns/zones/"+z.Id+"/records", api.DnsRecordInput{Name: "x", Type: "A", Value: "203.0.113.1"}, nil); code != 400 {
 		t.Fatalf("record in a provider zone: %d", code)
 	}
+	// The delegation of a subdomain goes into the provider zone via its API.
+	var sub api.DnsZone
+	if code := admin.do("POST", "/dns/zones", api.DnsZoneInput{Name: "apps.example.de", Mode: api.DnsZoneModeAuthoritative}, &sub); code != 201 {
+		t.Fatalf("sub zone: %d", code)
+	}
+	admin.do("GET", "/dns/zones/"+sub.Id, nil, &sub)
+	if deref(sub.DelegationVia) != "example.de" {
+		t.Fatalf("delegationVia: %v", sub.DelegationVia)
+	}
+	var applied2 api.DnsApplyResult
+	if code := admin.do("POST", "/dns/zones/"+sub.Id+"/delegation-apply", nil, &applied2); code != 200 || len(applied2.Records) != 3 {
+		t.Fatalf("delegation apply: %d %+v", code, applied2)
+	}
+	if v, _ := prov.Get(context.Background(), "apps", "NS"); !slices.Equal(v, []string{"ns1.apps.example.de"}) {
+		t.Fatalf("delegation at the provider: %v", prov.recs)
+	}
 }
 
 // The assistant runs the wizard: the plan creates the zone, waits at the

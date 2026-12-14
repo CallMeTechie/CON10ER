@@ -27,6 +27,25 @@
   ]
  },
  {
+  "id": "applyDNSDelegation",
+  "method": "POST",
+  "path": "/dns/zones/{zoneId}/delegation-apply",
+  "summary": "Enter NS and glue of an authoritative zone in the parent zone via the API of its provider (needs `dns:manage`)",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "applyDNSWildcard",
   "method": "POST",
   "path": "/dns/zones/{zoneId}/wildcard-apply",

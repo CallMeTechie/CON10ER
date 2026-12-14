@@ -4968,6 +4968,9 @@ type DnsZone struct {
 	CreatedAt time.Time `json:"createdAt"`
 	CreatedBy string    `json:"createdBy"`
 
+	// DelegationVia Authoritative: a zone with provider API token in which CON10ER can enter the delegation itself
+	DelegationVia *string `json:"delegationVia,omitempty"`
+
 	// Dyndns Update the wildcard records via the API when the public address changes
 	Dyndns      bool         `json:"dyndns"`
 	DyndnsState *DnsDynState `json:"dyndnsState,omitempty"`
@@ -9558,6 +9561,9 @@ type ServerInterface interface {
 	// CheckDNSZone Run a live check of a zone (needs `dns:read`); the result is stored with the zone
 	// (POST /dns/zones/{zoneId}/checks)
 	CheckDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
+	// ApplyDNSDelegation Enter NS and glue of an authoritative zone in the parent zone via the API of its provider (needs `dns:manage`)
+	// (POST /dns/zones/{zoneId}/delegation-apply)
+	ApplyDNSDelegation(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
 	// ListDNSRecords Records of an authoritative zone (generated, from projects, manual and DNS-01) with the serial (needs `dns:read`)
 	// (GET /dns/zones/{zoneId}/records)
 	ListDNSRecords(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
@@ -10802,6 +10808,12 @@ func (_ Unimplemented) UpdateDNSZone(w http.ResponseWriter, r *http.Request, zon
 // CheckDNSZone Run a live check of a zone (needs `dns:read`); the result is stored with the zone
 // (POST /dns/zones/{zoneId}/checks)
 func (_ Unimplemented) CheckDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApplyDNSDelegation Enter NS and glue of an authoritative zone in the parent zone via the API of its provider (needs `dns:manage`)
+// (POST /dns/zones/{zoneId}/delegation-apply)
+func (_ Unimplemented) ApplyDNSDelegation(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -14431,6 +14443,32 @@ func (siw *ServerInterfaceWrapper) CheckDNSZone(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CheckDNSZone(w, r, zoneId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApplyDNSDelegation operation middleware
+func (siw *ServerInterfaceWrapper) ApplyDNSDelegation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApplyDNSDelegation(w, r, zoneId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -21892,6 +21930,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/dns/zones/{zoneId}/wildcard-apply", wrapper.ApplyDNSWildcard)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/dns/zones/{zoneId}/delegation-apply", wrapper.ApplyDNSDelegation)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/dns/zones/{zoneId}/records", wrapper.ListDNSRecords)
 	})
 	r.Group(func(r chi.Router) {
@@ -24034,6 +24075,28 @@ type CheckDNSZoneResponseObject interface {
 type CheckDNSZone200JSONResponse DnsZoneCheck
 
 func (response CheckDNSZone200JSONResponse) VisitCheckDNSZoneResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyDNSDelegationRequestObject struct {
+	ZoneId DnsZoneId `json:"zoneId"`
+}
+
+type ApplyDNSDelegationResponseObject interface {
+	VisitApplyDNSDelegationResponse(w http.ResponseWriter) error
+}
+
+type ApplyDNSDelegation200JSONResponse DnsApplyResult
+
+func (response ApplyDNSDelegation200JSONResponse) VisitApplyDNSDelegationResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -29064,6 +29127,9 @@ type StrictServerInterface interface {
 	// CheckDNSZone Run a live check of a zone (needs `dns:read`); the result is stored with the zone
 	// (POST /dns/zones/{zoneId}/checks)
 	CheckDNSZone(ctx context.Context, request CheckDNSZoneRequestObject) (CheckDNSZoneResponseObject, error)
+	// ApplyDNSDelegation Enter NS and glue of an authoritative zone in the parent zone via the API of its provider (needs `dns:manage`)
+	// (POST /dns/zones/{zoneId}/delegation-apply)
+	ApplyDNSDelegation(ctx context.Context, request ApplyDNSDelegationRequestObject) (ApplyDNSDelegationResponseObject, error)
 	// ListDNSRecords Records of an authoritative zone (generated, from projects, manual and DNS-01) with the serial (needs `dns:read`)
 	// (GET /dns/zones/{zoneId}/records)
 	ListDNSRecords(ctx context.Context, request ListDNSRecordsRequestObject) (ListDNSRecordsResponseObject, error)
@@ -32555,6 +32621,32 @@ func (sh *strictHandler) CheckDNSZone(w http.ResponseWriter, r *http.Request, zo
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CheckDNSZoneResponseObject); ok {
 		if err := validResponse.VisitCheckDNSZoneResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApplyDNSDelegation operation middleware
+func (sh *strictHandler) ApplyDNSDelegation(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	var request ApplyDNSDelegationRequestObject
+
+	request.ZoneId = zoneId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ApplyDNSDelegation(ctx, request.(ApplyDNSDelegationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApplyDNSDelegation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApplyDNSDelegationResponseObject); ok {
+		if err := validResponse.VisitApplyDNSDelegationResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -236,6 +236,31 @@ func unquoteTXT(typ, v string) string {
 	return v
 }
 
+// hostValues writes host names (NS, CNAME) the way a provider expects
+// them: absolute with trailing dot or without.
+func hostValues(typ string, values []string, dot bool) []string {
+	if typ != "NS" && typ != "CNAME" {
+		return values
+	}
+	out := make([]string, 0, len(values))
+	for _, v := range values {
+		v = strings.TrimSuffix(strings.TrimSpace(v), ".")
+		if dot {
+			v += "."
+		}
+		out = append(out, v)
+	}
+	return out
+}
+
+// readHost removes the trailing dot of host names read from a provider.
+func readHost(typ, v string) string {
+	if typ == "NS" || typ == "CNAME" {
+		return strings.TrimSuffix(v, ".")
+	}
+	return v
+}
+
 func sorted(v []string) []string {
 	out := slices.Clone(v)
 	slices.Sort(out)

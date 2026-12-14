@@ -5618,6 +5618,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DnsApplyResult"
+  /dns/zones/{zoneId}/delegation-apply:
+    parameters:
+      - $ref: "#/components/parameters/DnsZoneId"
+    post:
+      operationId: applyDNSDelegation
+      tags: [dns]
+      summary: Enter NS and glue of an authoritative zone in the parent zone via the API of its provider (needs `dns:manage`)
+      description: |
+        Works when the parent zone (e.g. example.de for apps.example.de) is set up as a zone with a
+        wildcard at a provider with API token (see `delegationVia` of the zone).
+      responses:
+        "200":
+          description: Records set in the parent zone
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DnsApplyResult"
   /dns/zones/{zoneId}/records:
     parameters:
       - $ref: "#/components/parameters/DnsZoneId"
@@ -12440,6 +12457,9 @@ components:
         parentZone:
           type: string
           description: Zone above, where the delegation is entered (e.g. example.de)
+        delegationVia:
+          type: string
+          description: "Authoritative: a zone with provider API token in which CON10ER can enter the delegation itself"
         secondaryName:
           type: string
         secondaryIps:

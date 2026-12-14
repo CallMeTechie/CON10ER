@@ -152,6 +152,7 @@ func (h *handlers) startDNS() {
 				}
 			case <-d.C:
 				h.dynDNS(ctx)
+				h.pendingDelegations(ctx)
 			}
 			h.syncDNS(ctx)
 		}
@@ -611,6 +612,29 @@ func (h *handlers) dynDNSZone(ctx context.Context, z store.DNSZone, v4, v6 netip
 	}
 	b, _ := json.Marshal(s)
 	_ = h.opts.Store.SetDNSZoneStatus(ctx, z.ID, "dyndns_state", string(b))
+}
+
+// pendingDelegations checks zones whose delegation is not visible yet, so
+// that people hear about it (notification) without keeping the page open.
+func (h *handlers) pendingDelegations(ctx context.Context) {
+	zones, err := h.opts.Store.ListDNSZones(ctx)
+	if err != nil {
+		return
+	}
+	for _, z := range zones {
+		if z.Mode != store.DNSModeAuthoritative || time.Since(z.CreatedAt) > 14*24*time.Hour {
+			continue
+		}
+		var last map[string]json.RawMessage
+		_ = json.Unmarshal([]byte(z.LastCheck), &last)
+		var d struct {
+			Ok bool `json:"ok"`
+		}
+		_ = json.Unmarshal(last["delegation"], &d)
+		if !d.Ok {
+			h.runZoneCheck(ctx, z, "delegation")
+		}
+	}
 }
 
 // setWildcard sets A/AAAA of every wildcard name of a provider zone.
