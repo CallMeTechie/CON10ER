@@ -39,7 +39,6 @@ import (
 // domainState holds the DNS checker. The DNS module (M28) can replace the
 // resolver with registerDNSResolver before the first check.
 type domainState struct {
-	once     sync.Once
 	mu       sync.Mutex
 	resolver domains.Resolver
 	checker  *domains.Checker

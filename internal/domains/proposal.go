@@ -255,10 +255,10 @@ type webCandidate struct {
 	src   string
 }
 
-func isHTTPPort(p int) bool  { return slices.Contains(httpPorts, p) }
+func isHTTPPort(p int) bool { return slices.Contains(httpPorts, p) }
 
 // IsWebPort reports whether a container port usually speaks HTTP or HTTPS.
-func IsWebPort(p int) bool { return isHTTPPort(p) || isHTTPSPort(p) }
+func IsWebPort(p int) bool   { return isHTTPPort(p) || isHTTPSPort(p) }
 func isHTTPSPort(p int) bool { return slices.Contains(httpsPorts, p) }
 
 func publishes(s Service, target int) bool {
@@ -658,7 +658,7 @@ func ValidLabel(l string) bool {
 		return false
 	}
 	for _, r := range l {
-		if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-') {
+		if (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '-' {
 			return false
 		}
 	}
@@ -671,7 +671,7 @@ func ValidPath(p string) bool {
 		return false
 	}
 	for _, r := range p[1:] {
-		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || strings.ContainsRune("-_./~", r)) {
+		if (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (r < '0' || r > '9') && !strings.ContainsRune("-_./~", r) {
 			return false
 		}
 	}

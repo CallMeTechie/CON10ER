@@ -380,7 +380,7 @@ func (h *handlers) runDomainsCompose(ctx context.Context, a *domainApplyArgs) (a
 			return nil, errStatus(http.StatusConflict, "backup_target", "Für ein Backup vorher fehlt ein Backup-Ziel")
 		}
 		by := actorName(ctx)
-		d.before = func(bctx context.Context, log io.Writer) error {
+		d.before = func(bctx context.Context, _ io.Writer) error {
 			_, err := h.backupStackNow(bctx, repo.ID, dc.env.ID, s.ID, by)
 			return err
 		}

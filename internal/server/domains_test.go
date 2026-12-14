@@ -1,0 +1,298 @@
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/callmetechie/con10er/internal/api"
+	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/domains"
+	"github.com/callmetechie/con10er/internal/store"
+)
+
+const domainsTestCompose = `services:
+  web:
+    image: nginx:1.27-alpine
+    ports:
+      - "443:8443"
+    depends_on: [api]
+  api:
+    image: ghcr.io/acme/shop-api
+    expose: ["8080"]
+    depends_on: [db, redis]
+  adminer:
+    image: adminer:4.8
+    ports:
+      - "8081:8080"
+  mqtt:
+    image: eclipse-mosquitto:2
+    ports:
+      - "8883:8883"
+  db:
+    image: postgres:16.6
+    ports:
+      - "5432:5432"
+  redis:
+    image: redis:7.4
+  worker:
+    image: ghcr.io/acme/shop-worker
+`
+
+// fakeDNS answers from a map; it can be changed while a test runs.
+type fakeDNS struct{ m map[string]domains.Answer }
+
+func (f *fakeDNS) Via() string { return "1.1.1.1 und 9.9.9.9" }
+func (f *fakeDNS) Lookup(_ context.Context, host string) (domains.Answer, error) {
+	if a, ok := f.m[host]; ok {
+		return a, nil
+	}
+	// Like a real zone: a wildcard answers every name below it.
+	if i := strings.IndexByte(host, '.'); i > 0 {
+		if a, ok := f.m["*"+host[i:]]; ok {
+			return a, nil
+		}
+	}
+	return domains.Answer{NotFound: true}, nil
+}
+
+func svcOf(t *testing.T, p api.StackDomainProposal, name string) api.StackDomainService {
+	t.Helper()
+	for _, s := range p.Services {
+		if s.Service == name {
+			return s
+		}
+	}
+	t.Fatalf("service %s missing", name)
+	return api.StackDomainService{}
+}
+
+func TestDomainsAPI(t *testing.T) {
+	e := newEnvWith(t, func(o *Options) { o.Proxy.Interval = -1 })
+	ctx := context.Background()
+	if err := e.db.CreateEnvironment(ctx, store.Environment{ID: "env-far", Name: "srv-far", Kind: store.EnvironmentAgent,
+		CreatedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.db.CreateStack(ctx, store.Stack{ID: "st-shop", EnvironmentID: "env-far", Name: "shop-prod", CreatedAt: time.Now(),
+		CreatedBy: "admin", DraftCompose: domainsTestCompose}); err != nil {
+		t.Fatal(err)
+	}
+	dns := &fakeDNS{m: map[string]domains.Answer{
+		"shop.example.de":   {IPv4: []string{"203.0.113.10"}},
+		"*.shop.example.de": {IPv4: []string{"203.0.113.10"}},
+	}}
+	e.h.registerDNSResolver(dns)
+	admin := e.admin()
+	viewer := e.userWithRole(admin, "viewer-dom", auth.RoleViewer)
+
+	var p api.StackDomainProposal
+	if code := admin.do("GET", "/stacks/st-shop/domains", nil, &p); code != 200 || p.Configured || len(p.Services) != 7 || !p.Supported {
+		t.Fatalf("get: %d %+v", code, p)
+	}
+	body := map[string]any{"domain": "Shop.Example.de", "addresses": map[string]any{"ipv4": "203.0.113.10"}}
+	if code := admin.do("POST", "/stacks/st-shop/domains/proposal", body, &p); code != 200 {
+		t.Fatalf("proposal: %d", code)
+	}
+	if p.Domain != "shop.example.de" || deref(p.DnsVia) != "1.1.1.1 und 9.9.9.9" {
+		t.Fatalf("proposal %+v", p)
+	}
+	want := map[string]string{"web": "main", "api": "subdomain", "adminer": "subdomain", "mqtt": "tcp", "db": "internal",
+		"redis": "internal", "worker": "internal"}
+	for svc, m := range want {
+		if s := svcOf(t, p, svc); string(s.Mode) != m {
+			t.Errorf("%s: %s (%s)", svc, s.Mode, s.Reason.Text)
+		}
+	}
+	if web := svcOf(t, p, "web"); web.Dns == nil || web.Dns.Status != "ok" || deref(web.Address) != "https://shop.example.de" {
+		t.Errorf("web dns/address: %+v", web)
+	}
+	if api := svcOf(t, p, "api"); api.Dns == nil || !deref(api.Dns.Wildcard) {
+		t.Errorf("api wildcard: %+v", api.Dns)
+	}
+	if len(p.DnsRecords) != 2 || p.DnsRecords[1].Name != "*.shop.example.de" || p.DnsRecords[1].Status != "ok" {
+		t.Errorf("records %+v", p.DnsRecords)
+	}
+	removed := map[string]bool{}
+	for _, rp := range p.Preview.RemovedPorts {
+		removed[rp.Service+" "+rp.Port] = true
+	}
+	for _, k := range []string{"web 443:8443", "adminer 8081:8080", "db 5432:5432", "mqtt 8883:8883"} {
+		if !removed[k] {
+			t.Errorf("preview misses %s: %+v", k, p.Preview.RemovedPorts)
+		}
+	}
+	if !slices.Contains(p.Preview.LostPorts, "5432") || slices.Contains(p.Preview.LostPorts, "443") || slices.Contains(p.Preview.LostPorts, "8883") {
+		t.Errorf("lost ports %v", p.Preview.LostPorts)
+	}
+	if !p.Preview.ComposeChanged || deref(p.Preview.Revision) != 1 || deref(p.Preview.Network) != "shop-prod_default" || len(p.Preview.Routes) != 4 {
+		t.Errorf("preview %+v", p.Preview)
+	}
+	if p.Certificate.Mode != "single" {
+		t.Errorf("certificate %+v", p.Certificate)
+	}
+	// Changing a row: api as path.
+	body["services"] = []map[string]any{{"service": "api", "mode": "path"}}
+	if code := admin.do("POST", "/stacks/st-shop/domains/proposal", body, &p); code != 200 || deref(svcOf(t, p, "api").Address) != "https://shop.example.de/api" ||
+		svcOf(t, p, "api").ProposedMode != "subdomain" {
+		t.Fatalf("path: %d %+v", code, svcOf(t, p, "api"))
+	}
+	body["services"] = []map[string]any{{"service": "nope", "mode": "main"}}
+	if code := admin.do("POST", "/stacks/st-shop/domains/proposal", body, nil); code != 400 {
+		t.Fatalf("unknown service: %d", code)
+	}
+	delete(body, "services")
+
+	// Viewers may look, not apply.
+	if code := viewer.do("GET", "/stacks/st-shop/domains", nil, nil); code != 200 {
+		t.Fatalf("viewer get: %d", code)
+	}
+	if code := viewer.do("POST", "/stacks/st-shop/domains", body, nil); code != 403 {
+		t.Fatalf("viewer apply: %d", code)
+	}
+
+	// A manual route with the same hostname blocks the apply.
+	manual := map[string]any{"environmentId": "env-far", "kind": "http", "hostname": "api.shop.example.de",
+		"target": map[string]any{"kind": "service", "project": "other", "service": "x", "port": 80}}
+	var mr api.ProxyRoute
+	if code := admin.do("POST", "/proxy/routes", manual, &mr); code != 201 {
+		t.Fatalf("manual: %d", code)
+	}
+	body["deploy"] = false
+	if code := admin.do("POST", "/stacks/st-shop/domains", body, nil); code != 409 {
+		t.Fatalf("conflict: %d", code)
+	}
+	if routes, _ := e.db.ListProxyRoutes(ctx, "env-far"); len(routes) != 1 {
+		t.Fatalf("nothing may be written on a conflict: %d routes", len(routes))
+	}
+	if code := admin.do("DELETE", "/proxy/routes/"+mr.Id, nil, nil); code != 204 {
+		t.Fatal("delete manual")
+	}
+
+	var res api.StackDomainApplyResult
+	if code := admin.do("POST", "/stacks/st-shop/domains", body, &res); code != 202 {
+		t.Fatalf("apply: %d", code)
+	}
+	if len(res.Routes) != 4 || !res.ComposeChanged || res.Operation != nil || len(res.Credentials) != 1 ||
+		res.Credentials[0].Hostname != "admin.shop.example.de" || len(res.Credentials[0].Password) != 20 {
+		t.Fatalf("result %+v", res)
+	}
+	st, _ := e.db.GetStack(ctx, "st-shop")
+	if strings.Contains(st.DraftCompose, "443:8443") || strings.Contains(st.DraftCompose, "5432:5432") || st.DraftVersion != 2 {
+		t.Fatalf("draft:\n%s", st.DraftCompose)
+	}
+	for _, r := range res.Routes {
+		if r.Source != "stack" || deref(r.Target.Project) != "shop-prod" {
+			t.Errorf("route %+v", r)
+		}
+		if r.Kind == "tcp" && (deref(r.EntryPort) != 8883 || deref(r.Target.Port) != 1883 || r.Tls != "auto") {
+			t.Errorf("tcp route %+v", r)
+		}
+	}
+	if a, err := e.db.GetProxyHostAddresses(ctx, "env-far"); err != nil || a.IPv4 != "203.0.113.10" {
+		t.Fatalf("addresses %+v %v", a, err)
+	}
+
+	if code := admin.do("GET", "/stacks/st-shop/domains", nil, &p); code != 200 || !p.Configured || p.Stale || p.Domain != "shop.example.de" ||
+		p.AppliedBy == nil || svcOf(t, p, "adminer").RouteId == nil || len(deref(svcOf(t, p, "adminer").BasicAuthUsers)) != 1 {
+		t.Fatalf("after apply: %d %+v", code, p)
+	}
+	// Applying again changes nothing in compose.yaml and keeps the routes.
+	if code := admin.do("POST", "/stacks/st-shop/domains", body, &res); code != 202 || res.ComposeChanged || len(res.Credentials) != 0 {
+		t.Fatalf("again: %d %+v", code, res)
+	}
+	if routes, _ := e.db.ListProxyRoutes(ctx, "env-far"); len(routes) != 4 {
+		t.Fatalf("routes after second apply: %d", len(routes))
+	}
+	// A new service makes the decision stale.
+	if _, err := e.db.SaveStackDraft(ctx, "st-shop", st.DraftCompose+"  grafana:\n    image: grafana/grafana:11\n", "", 2, "admin", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if code := admin.do("GET", "/stacks/st-shop/domains", nil, &p); code != 200 || !p.Stale || len(p.NewServices) != 1 ||
+		!deref(svcOf(t, p, "grafana").New) {
+		t.Fatalf("stale: %+v", p)
+	}
+
+	// Routes in the overview carry the DNS state and the stack.
+	var list []api.ProxyRoute
+	if code := admin.do("GET", "/proxy/routes?dns=true", nil, &list); code != 200 || len(list) != 4 {
+		t.Fatalf("list %d", code)
+	}
+	for _, r := range list {
+		if r.Dns == nil || deref(r.StackId) != "st-shop" {
+			t.Errorf("route %s: dns %+v stack %v", r.Hostname, r.Dns, r.StackId)
+		}
+	}
+
+	// As a plan: nextshop.de has no records yet, so a step for a person comes first.
+	if _, err := e.db.SaveStackDraft(ctx, "st-shop", domainsTestCompose, "", 3, "admin", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	planBody := map[string]any{"domain": "nextshop.de", "apply": "plan", "addresses": map[string]any{"ipv4": "203.0.113.10"}}
+	res = api.StackDomainApplyResult{}
+	if code := admin.do("POST", "/stacks/st-shop/domains", planBody, &res); code != 202 || res.Approval == nil {
+		var ae api.Error
+		admin.do("POST", "/stacks/st-shop/domains", planBody, &ae)
+		t.Fatalf("plan: %d %s", code, ae.Message)
+	}
+	var tools []string
+	for _, s := range res.Approval.Steps {
+		tools = append(tools, s.Tool)
+	}
+	wantTools := []string{toolHumanStep, toolDomainsRoutes, toolDomainsCompose, toolDomainsCertificates, toolDomainsVerify}
+	if !slices.Equal(tools, wantTools) {
+		t.Fatalf("plan steps %v", tools)
+	}
+	hs := res.Approval.Steps[0]
+	if hs.Human == nil || hs.Human.DnsRecords == nil || len(*hs.Human.DnsRecords) != 2 || deref(hs.Human.AutoCheck) != humanCheckDNS ||
+		!strings.Contains(hs.Summary, "nextshop.de") {
+		t.Fatalf("human step %+v", hs)
+	}
+	if !strings.Contains(res.Approval.Steps[2].Summary, "Revision") {
+		t.Errorf("compose step: %s", res.Approval.Steps[2].Summary)
+	}
+	// The step completes itself once the records resolve.
+	r, _ := e.db.GetApproval(ctx, res.Approval.Id)
+	steps := decodePlan(r)
+	pr, err := e.h.requesterPrincipal(ctx, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctxP := context.WithValue(ctx, ctxPrincipal, pr)
+	if e.h.humanDone(ctxP, steps[0]) {
+		t.Fatal("done before the records exist")
+	}
+	dns.m["nextshop.de"] = domains.Answer{IPv4: []string{"203.0.113.10"}}
+	dns.m["*.nextshop.de"] = domains.Answer{IPv4: []string{"203.0.113.10"}}
+	if !e.h.humanDone(ctxP, steps[0]) {
+		var hc humanArgs
+		_ = json.Unmarshal(steps[0].Arguments, &hc)
+		t.Fatalf("not done with records: %+v", hc.Check)
+	}
+
+	// Removing the domain removes the routes.
+	if code := viewer.do("DELETE", "/stacks/st-shop/domains", nil, nil); code != 403 {
+		t.Fatalf("viewer remove: %d", code)
+	}
+	if code := admin.do("DELETE", "/stacks/st-shop/domains", nil, nil); code != 204 {
+		t.Fatalf("remove: %d", code)
+	}
+	if routes, _ := e.db.ListProxyRoutes(ctx, "env-far"); len(routes) != 0 {
+		t.Fatalf("routes left: %d", len(routes))
+	}
+	if code := admin.do("PUT", "/environments/env-far/proxy/addresses", map[string]any{"ipv4": "2001:db8::1"}, nil); code != 400 {
+		t.Fatalf("bad ipv4: %d", code)
+	}
+	var addr api.DomainHostAddresses
+	if code := admin.do("PUT", "/environments/env-far/proxy/addresses", map[string]any{"ipv4": "203.0.113.11", "ipv6": "2001:DB8::1"}, &addr); code != 200 ||
+		deref(addr.Ipv6) != "2001:db8::1" {
+		t.Fatalf("addresses: %d %+v", code, addr)
+	}
+	events, _ := e.db.ListAudit(ctx, store.AuditFilter{ActionPrefix: "stack.domain."})
+	if len(events) < 3 {
+		t.Fatalf("audit events %d", len(events))
+	}
+}
