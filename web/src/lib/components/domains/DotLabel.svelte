@@ -23,5 +23,7 @@
 	>
 		<span class="size-[7px] flex-none rounded-full {dot[tone]}" aria-hidden="true"></span>{label}
 	</span>
-	{#if detail}<span class="text-xs break-words text-ink-muted">{detail}</span>{/if}
+	{#if detail}<span class="line-clamp-3 text-xs break-words text-ink-muted" title={detail}>
+			{detail}
+		</span>{/if}
 </div>

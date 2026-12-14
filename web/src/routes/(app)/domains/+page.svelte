@@ -269,6 +269,7 @@
 						{@const cv = certView(r)}
 						{@const dv = dnsZones ? hostDnsView(r.hostname, dnsZones) : undefined}
 						{@const warn = warnOf(r)}
+						{@const hint = routeHint(r, hostOf(r.environmentId))}
 						<tr class={warn ? 'bg-[#fffaf0]' : ''}>
 							<th scope="row" class="font-normal">
 								{#if canManage}
@@ -312,8 +313,11 @@
 							</td>
 							<td><span class="text-[13px]">{r.environmentName}</span></td>
 							<td>
-								<span class="text-xs leading-normal break-words text-ink-muted">
-									{routeHint(r, hostOf(r.environmentId))}
+								<span
+									class="line-clamp-3 text-xs leading-normal break-words text-ink-muted"
+									title={hint}
+								>
+									{hint}
 								</span>
 							</td>
 						</tr>
