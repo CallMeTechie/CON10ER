@@ -373,6 +373,11 @@ func assistantRESTAllowed(method, path string) bool {
 	if method == http.MethodPost && path == "/api/v1/approvals" {
 		return true
 	}
+	// Domains of a stack: the handler only accepts "apply": "plan" from assistant accounts.
+	if method == http.MethodPost && strings.HasPrefix(path, "/api/v1/stacks/") && strings.HasSuffix(path, "/domains") &&
+		strings.Count(path, "/") == 5 {
+		return true
+	}
 	if method == http.MethodPost && strings.HasPrefix(path, "/api/v1/approvals/") && strings.HasSuffix(path, "/cancel") &&
 		strings.Count(path, "/") == 5 {
 		return true

@@ -15,6 +15,7 @@ import (
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/backup"
+	"github.com/callmetechie/con10er/internal/proxy"
 	"github.com/callmetechie/con10er/internal/store"
 )
 
@@ -46,6 +47,8 @@ type humanCheck struct {
 	StackID       string `json:"stackId,omitempty"`
 	Name          string `json:"name,omitempty"`
 	RepositoryID  string `json:"repositoryId,omitempty"`
+	// Records of a dns_records check: done when all of them resolve.
+	Records []humanDNSRecord `json:"records,omitempty"`
 }
 
 type humanArgs struct {
@@ -155,6 +158,15 @@ func (h *handlers) prepareHuman(ctx context.Context, a *humanArgs) (toolPrep, er
 	if c := a.Check; c != nil {
 		switch c.Kind {
 		case "environment_connected", "stack_secret", "backup_host_key":
+		case humanCheckDNS:
+			if len(c.Records) == 0 || len(c.Records) > 20 {
+				return toolPrep{}, badRequest("check.records: 1 bis 20 DNS-Einträge")
+			}
+			for _, r := range c.Records {
+				if (r.Type != "A" && r.Type != "AAAA") || !proxy.ValidHostname(r.Name) || r.Value == "" {
+					return toolPrep{}, badRequest("check.records: Name, Typ A oder AAAA und Wert")
+				}
+			}
 		default:
 			return toolPrep{}, badRequest("check.kind: environment_connected, stack_secret oder backup_host_key")
 		}
@@ -289,6 +301,8 @@ func (h *handlers) humanDone(ctx context.Context, s planStep) bool {
 				return true
 			}
 		}
+	case humanCheckDNS:
+		return h.dnsRecordsDone(ctx, c)
 	case "backup_host_key":
 		r, err := h.opts.Store.GetBackupRepository(ctx, c.RepositoryID)
 		if err != nil {

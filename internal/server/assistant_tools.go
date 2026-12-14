@@ -755,6 +755,8 @@ func assistantTools() []toolDef {
 	out = append(out, apiToolCatalog()...)
 	// Swarm tools (M21); see swarm_tools.go.
 	out = append(out, swarmTools()...)
+	// Domains per project (M26); see assistant_domains.go.
+	out = append(out, domainsTools()...)
 	for i := range out {
 		if out[i].ops == nil {
 			out[i].ops = handWrittenOps[out[i].name]

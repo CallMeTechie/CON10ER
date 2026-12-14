@@ -769,6 +769,75 @@ func (e CreateEnvironmentRequestRuntime) Valid() bool {
 	}
 }
 
+// Defines values for DomainDnsRecordStatus.
+const (
+	DomainDnsRecordStatusMismatch DomainDnsRecordStatus = "mismatch"
+	DomainDnsRecordStatusMissing  DomainDnsRecordStatus = "missing"
+	DomainDnsRecordStatusOk       DomainDnsRecordStatus = "ok"
+	DomainDnsRecordStatusUnknown  DomainDnsRecordStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the DomainDnsRecordStatus enum.
+func (e DomainDnsRecordStatus) Valid() bool {
+	switch e {
+	case DomainDnsRecordStatusMismatch:
+		return true
+	case DomainDnsRecordStatusMissing:
+		return true
+	case DomainDnsRecordStatusOk:
+		return true
+	case DomainDnsRecordStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DomainDnsRecordType.
+const (
+	DomainDnsRecordTypeA    DomainDnsRecordType = "A"
+	DomainDnsRecordTypeAAAA DomainDnsRecordType = "AAAA"
+)
+
+// Valid indicates whether the value is a known member of the DomainDnsRecordType enum.
+func (e DomainDnsRecordType) Valid() bool {
+	switch e {
+	case DomainDnsRecordTypeA:
+		return true
+	case DomainDnsRecordTypeAAAA:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DomainDnsStatusStatus.
+const (
+	DomainDnsStatusStatusMismatch DomainDnsStatusStatus = "mismatch"
+	DomainDnsStatusStatusMissing  DomainDnsStatusStatus = "missing"
+	DomainDnsStatusStatusOk       DomainDnsStatusStatus = "ok"
+	DomainDnsStatusStatusPartial  DomainDnsStatusStatus = "partial"
+	DomainDnsStatusStatusUnknown  DomainDnsStatusStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the DomainDnsStatusStatus enum.
+func (e DomainDnsStatusStatus) Valid() bool {
+	switch e {
+	case DomainDnsStatusStatusMismatch:
+		return true
+	case DomainDnsStatusStatusMissing:
+		return true
+	case DomainDnsStatusStatusOk:
+		return true
+	case DomainDnsStatusStatusPartial:
+		return true
+	case DomainDnsStatusStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EnvironmentKind.
 const (
 	EnvironmentKindAgent      EnvironmentKind = "agent"
@@ -2281,6 +2350,189 @@ func (e StackAction) Valid() bool {
 	case StackActionStart:
 		return true
 	case StackActionStop:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackDomainChoiceMode.
+const (
+	StackDomainChoiceModeInternal  StackDomainChoiceMode = "internal"
+	StackDomainChoiceModeMain      StackDomainChoiceMode = "main"
+	StackDomainChoiceModePath      StackDomainChoiceMode = "path"
+	StackDomainChoiceModeSubdomain StackDomainChoiceMode = "subdomain"
+	StackDomainChoiceModeTcp       StackDomainChoiceMode = "tcp"
+)
+
+// Valid indicates whether the value is a known member of the StackDomainChoiceMode enum.
+func (e StackDomainChoiceMode) Valid() bool {
+	switch e {
+	case StackDomainChoiceModeInternal:
+		return true
+	case StackDomainChoiceModeMain:
+		return true
+	case StackDomainChoiceModePath:
+		return true
+	case StackDomainChoiceModeSubdomain:
+		return true
+	case StackDomainChoiceModeTcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackDomainInputApply.
+const (
+	StackDomainInputApplyNow  StackDomainInputApply = "now"
+	StackDomainInputApplyPlan StackDomainInputApply = "plan"
+)
+
+// Valid indicates whether the value is a known member of the StackDomainInputApply enum.
+func (e StackDomainInputApply) Valid() bool {
+	switch e {
+	case StackDomainInputApplyNow:
+		return true
+	case StackDomainInputApplyPlan:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackDomainProposalCertificateChallenge.
+const (
+	StackDomainProposalCertificateChallengeDns01  StackDomainProposalCertificateChallenge = "dns01"
+	StackDomainProposalCertificateChallengeHttp01 StackDomainProposalCertificateChallenge = "http01"
+)
+
+// Valid indicates whether the value is a known member of the StackDomainProposalCertificateChallenge enum.
+func (e StackDomainProposalCertificateChallenge) Valid() bool {
+	switch e {
+	case StackDomainProposalCertificateChallengeDns01:
+		return true
+	case StackDomainProposalCertificateChallengeHttp01:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackDomainProposalCertificateMode.
+const (
+	StackDomainProposalCertificateModeNone     StackDomainProposalCertificateMode = "none"
+	StackDomainProposalCertificateModeSingle   StackDomainProposalCertificateMode = "single"
+	StackDomainProposalCertificateModeWildcard StackDomainProposalCertificateMode = "wildcard"
+)
+
+// Valid indicates whether the value is a known member of the StackDomainProposalCertificateMode enum.
+func (e StackDomainProposalCertificateMode) Valid() bool {
+	switch e {
+	case StackDomainProposalCertificateModeNone:
+		return true
+	case StackDomainProposalCertificateModeSingle:
+		return true
+	case StackDomainProposalCertificateModeWildcard:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackDomainRouteChangeKind.
+const (
+	StackDomainRouteChangeKindHttp StackDomainRouteChangeKind = "http"
+	StackDomainRouteChangeKindTcp  StackDomainRouteChangeKind = "tcp"
+)
+
+// Valid indicates whether the value is a known member of the StackDomainRouteChangeKind enum.
+func (e StackDomainRouteChangeKind) Valid() bool {
+	switch e {
+	case StackDomainRouteChangeKindHttp:
+		return true
+	case StackDomainRouteChangeKindTcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackDomainServiceAlternative.
+const (
+	StackDomainServiceAlternativeInternal  StackDomainServiceAlternative = "internal"
+	StackDomainServiceAlternativeMain      StackDomainServiceAlternative = "main"
+	StackDomainServiceAlternativePath      StackDomainServiceAlternative = "path"
+	StackDomainServiceAlternativeSubdomain StackDomainServiceAlternative = "subdomain"
+	StackDomainServiceAlternativeTcp       StackDomainServiceAlternative = "tcp"
+)
+
+// Valid indicates whether the value is a known member of the StackDomainServiceAlternative enum.
+func (e StackDomainServiceAlternative) Valid() bool {
+	switch e {
+	case StackDomainServiceAlternativeInternal:
+		return true
+	case StackDomainServiceAlternativeMain:
+		return true
+	case StackDomainServiceAlternativePath:
+		return true
+	case StackDomainServiceAlternativeSubdomain:
+		return true
+	case StackDomainServiceAlternativeTcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackDomainServiceMode.
+const (
+	StackDomainServiceModeInternal  StackDomainServiceMode = "internal"
+	StackDomainServiceModeMain      StackDomainServiceMode = "main"
+	StackDomainServiceModePath      StackDomainServiceMode = "path"
+	StackDomainServiceModeSubdomain StackDomainServiceMode = "subdomain"
+	StackDomainServiceModeTcp       StackDomainServiceMode = "tcp"
+)
+
+// Valid indicates whether the value is a known member of the StackDomainServiceMode enum.
+func (e StackDomainServiceMode) Valid() bool {
+	switch e {
+	case StackDomainServiceModeInternal:
+		return true
+	case StackDomainServiceModeMain:
+		return true
+	case StackDomainServiceModePath:
+		return true
+	case StackDomainServiceModeSubdomain:
+		return true
+	case StackDomainServiceModeTcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackDomainServiceProposedMode.
+const (
+	StackDomainServiceProposedModeInternal  StackDomainServiceProposedMode = "internal"
+	StackDomainServiceProposedModeMain      StackDomainServiceProposedMode = "main"
+	StackDomainServiceProposedModePath      StackDomainServiceProposedMode = "path"
+	StackDomainServiceProposedModeSubdomain StackDomainServiceProposedMode = "subdomain"
+	StackDomainServiceProposedModeTcp       StackDomainServiceProposedMode = "tcp"
+)
+
+// Valid indicates whether the value is a known member of the StackDomainServiceProposedMode enum.
+func (e StackDomainServiceProposedMode) Valid() bool {
+	switch e {
+	case StackDomainServiceProposedModeInternal:
+		return true
+	case StackDomainServiceProposedModeMain:
+		return true
+	case StackDomainServiceProposedModePath:
+		return true
+	case StackDomainServiceProposedModeSubdomain:
+		return true
+	case StackDomainServiceProposedModeTcp:
 		return true
 	default:
 		return false
@@ -4710,6 +4962,67 @@ type DisableTotpRequest struct {
 	Password *string `json:"password,omitempty"`
 }
 
+// DomainDnsRecord defines model for DomainDnsRecord.
+type DomainDnsRecord struct {
+	Found []string `json:"found"`
+
+	// Name Full name, e.g. shop.example.de or *.shop.example.de
+	Name   string                `json:"name"`
+	Status DomainDnsRecordStatus `json:"status"`
+	Type   DomainDnsRecordType   `json:"type"`
+	Value  string                `json:"value"`
+}
+
+// DomainDnsRecordStatus defines model for DomainDnsRecord.Status.
+type DomainDnsRecordStatus string
+
+// DomainDnsRecordType defines model for DomainDnsRecord.Type.
+type DomainDnsRecordType string
+
+// DomainDnsStatus defines model for DomainDnsStatus.
+type DomainDnsStatus struct {
+	CheckedAt *time.Time `json:"checkedAt,omitempty"`
+	Error     *string    `json:"error,omitempty"`
+	Hostname  string     `json:"hostname"`
+	Ipv4      []string   `json:"ipv4"`
+	Ipv6      []string   `json:"ipv6"`
+	Provider  *string    `json:"provider,omitempty"`
+
+	// Status `ok` points to the proxy host, `partial` only for IPv4 or IPv6, `mismatch` points elsewhere, `missing` no record, `unknown` no target address or the lookup failed
+	Status DomainDnsStatusStatus `json:"status"`
+
+	// Wildcard Answered by a wildcard record
+	Wildcard *bool `json:"wildcard,omitempty"`
+
+	// Zone Zone with a DNS provider in CON10ER (for DNS-01), if any
+	Zone *string `json:"zone,omitempty"`
+}
+
+// DomainDnsStatusStatus `ok` points to the proxy host, `partial` only for IPv4 or IPv6, `mismatch` points elsewhere, `missing` no record, `unknown` no target address or the lookup failed
+type DomainDnsStatusStatus string
+
+// DomainHostAddresses defines model for DomainHostAddresses.
+type DomainHostAddresses struct {
+	// Guessed Not set yet; derived from the public URL or the Docker address of the host
+	Guessed *bool `json:"guessed,omitempty"`
+
+	// Ipv4 Public IPv4 address of the host ("" for none)
+	Ipv4 *string `json:"ipv4,omitempty"`
+
+	// Ipv6 Public IPv6 address of the host ("" for none)
+	Ipv6 *string `json:"ipv6,omitempty"`
+}
+
+// DomainReason defines model for DomainReason.
+type DomainReason struct {
+	// Code Machine-readable reason (for translations), e.g. database, admin_tool, main_public_port
+	Code   string             `json:"code"`
+	Params *map[string]string `json:"params,omitempty"`
+
+	// Text The reason in German
+	Text string `json:"text"`
+}
+
 // Enrollment defines model for Enrollment.
 type Enrollment struct {
 	CaFingerprint string `json:"caFingerprint"`
@@ -6301,11 +6614,14 @@ type PlanStepHuman struct {
 	AutoCheck *string `json:"autoCheck,omitempty"`
 
 	// CanComplete Whether the caller may mark the step done now
-	CanComplete   *bool      `json:"canComplete,omitempty"`
-	CompletedAt   *time.Time `json:"completedAt,omitempty"`
-	CompletedBy   *string    `json:"completedBy,omitempty"`
-	Detail        *string    `json:"detail,omitempty"`
-	EnvironmentId *string    `json:"environmentId,omitempty"`
+	CanComplete *bool      `json:"canComplete,omitempty"`
+	CompletedAt *time.Time `json:"completedAt,omitempty"`
+	CompletedBy *string    `json:"completedBy,omitempty"`
+	Detail      *string    `json:"detail,omitempty"`
+
+	// DnsRecords Check `dns_records`: the DNS records the person sets, with their current state
+	DnsRecords    *[]DomainDnsRecord `json:"dnsRecords,omitempty"`
+	EnvironmentId *string            `json:"environmentId,omitempty"`
 
 	// Fingerprint `host_key`: fingerprint of the confirmed key
 	Fingerprint *string `json:"fingerprint,omitempty"`
@@ -6499,6 +6815,7 @@ type ProxyRoute struct {
 	Certificate     ProxyRouteCertificate `json:"certificate"`
 	CreatedAt       time.Time             `json:"createdAt"`
 	CreatedBy       *string               `json:"createdBy,omitempty"`
+	Dns             *DomainDnsStatus      `json:"dns,omitempty"`
 	Enabled         bool                  `json:"enabled"`
 	EntryPort       *int                  `json:"entryPort,omitempty"`
 	EnvironmentId   string                `json:"environmentId"`
@@ -6516,13 +6833,16 @@ type ProxyRoute struct {
 	Problem *string `json:"problem,omitempty"`
 
 	// Reachable The target was found on the host at the last apply
-	Reachable       *bool            `json:"reachable,omitempty"`
-	RedirectHttps   *bool            `json:"redirectHttps,omitempty"`
-	SecurityHeaders *bool            `json:"securityHeaders,omitempty"`
-	Source          string           `json:"source"`
-	Target          ProxyRouteTarget `json:"target"`
-	Tls             ProxyRouteTls    `json:"tls"`
-	UpdatedAt       time.Time        `json:"updatedAt"`
+	Reachable       *bool  `json:"reachable,omitempty"`
+	RedirectHttps   *bool  `json:"redirectHttps,omitempty"`
+	SecurityHeaders *bool  `json:"securityHeaders,omitempty"`
+	Source          string `json:"source"`
+
+	// StackId Stack the route belongs to (source stack)
+	StackId   *string          `json:"stackId,omitempty"`
+	Target    ProxyRouteTarget `json:"target"`
+	Tls       ProxyRouteTls    `json:"tls"`
+	UpdatedAt time.Time        `json:"updatedAt"`
 }
 
 // ProxyRouteKind defines model for ProxyRoute.Kind.
@@ -7284,6 +7604,241 @@ type StackDetail struct {
 	Status    StackStatus `json:"status"`
 	UpdatedAt *time.Time  `json:"updatedAt,omitempty"`
 }
+
+// StackDomainApplyResult defines model for StackDomainApplyResult.
+type StackDomainApplyResult struct {
+	Approval       *ApprovalRequest `json:"approval,omitempty"`
+	ComposeChanged bool             `json:"composeChanged"`
+
+	// Credentials Generated Basic Auth logins, shown only now
+	Credentials []StackDomainCredential `json:"credentials"`
+	Domain      string                  `json:"domain"`
+	Operation   *StackOperation         `json:"operation,omitempty"`
+	Routes      []ProxyRoute            `json:"routes"`
+}
+
+// StackDomainChoice defines model for StackDomainChoice.
+type StackDomainChoice struct {
+	// BasicAuth Protect with Basic Auth (user admin, password generated and shown once)
+	BasicAuth *bool `json:"basicAuth,omitempty"`
+
+	// EntryPort Port the proxy listens on for TCP routes
+	EntryPort *int      `json:"entryPort,omitempty"`
+	IpAllow   *[]string `json:"ipAllow,omitempty"`
+
+	// Label Subdomain label (api for api.shop.example.de) of subdomain and TCP routes
+	Label *string               `json:"label,omitempty"`
+	Mode  StackDomainChoiceMode `json:"mode"`
+
+	// Path Path prefix of path routes, e.g. /api
+	Path *string `json:"path,omitempty"`
+
+	// Port Port in the container the proxy forwards to
+	Port    *int   `json:"port,omitempty"`
+	Service string `json:"service"`
+
+	// Tls TCP routes; the proxy terminates TLS with a certificate
+	Tls *bool `json:"tls,omitempty"`
+}
+
+// StackDomainChoiceMode defines model for StackDomainChoice.Mode.
+type StackDomainChoiceMode string
+
+// StackDomainCredential defines model for StackDomainCredential.
+type StackDomainCredential struct {
+	Hostname string `json:"hostname"`
+	Password string `json:"password"`
+	Service  string `json:"service"`
+	Username string `json:"username"`
+}
+
+// StackDomainInput defines model for StackDomainInput.
+type StackDomainInput struct {
+	Addresses *DomainHostAddresses `json:"addresses,omitempty"`
+
+	// Apply `now` applies directly, `plan` proposes an approval request (default now)
+	Apply *StackDomainInputApply `json:"apply,omitempty"`
+
+	// Backup Back up the stack (volumes and files) before the change
+	Backup *bool `json:"backup,omitempty"`
+
+	// Deploy Deploy the new revision right away (default true)
+	Deploy *bool `json:"deploy,omitempty"`
+
+	// Domain Domain of the project, e.g. shop.example.de
+	Domain string `json:"domain"`
+
+	// KeepHostPorts Services whose host ports stay published
+	KeepHostPorts *[]string `json:"keepHostPorts,omitempty"`
+
+	// Refresh Check DNS again (proposal only)
+	Refresh *bool `json:"refresh,omitempty"`
+
+	// Services Decision per service; omitted services get the proposal
+	Services *[]StackDomainChoice `json:"services,omitempty"`
+}
+
+// StackDomainInputApply `now` applies directly, `plan` proposes an approval request (default now)
+type StackDomainInputApply string
+
+// StackDomainPort defines model for StackDomainPort.
+type StackDomainPort struct {
+	// Port Entry of "ports" as written, e.g. 443:8443
+	Port    string `json:"port"`
+	Service string `json:"service"`
+}
+
+// StackDomainPreview defines model for StackDomainPreview.
+type StackDomainPreview struct {
+	// Certificates Certificates the proxy will obtain
+	Certificates []string `json:"certificates"`
+
+	// Compose compose.yaml after the change
+	Compose        *string `json:"compose,omitempty"`
+	ComposeChanged bool    `json:"composeChanged"`
+
+	// DraftDiffers The draft has other changes that are not deployed yet; they are deployed too
+	DraftDiffers *bool             `json:"draftDiffers,omitempty"`
+	KeptPorts    []StackDomainPort `json:"keptPorts"`
+
+	// LostPorts Ports that were reachable from outside and are no longer (no route instead)
+	LostPorts []string `json:"lostPorts"`
+
+	// Network Network the proxy joins to reach the services
+	Network *string `json:"network,omitempty"`
+
+	// Recreated Services that are created again by the deploy
+	Recreated     []string          `json:"recreated"`
+	RemovedPorts  []StackDomainPort `json:"removedPorts"`
+	RemovedRoutes []string          `json:"removedRoutes"`
+
+	// Revision Number of the new revision of compose.yaml
+	Revision *int                     `json:"revision,omitempty"`
+	Routes   []StackDomainRouteChange `json:"routes"`
+}
+
+// StackDomainProposal defines model for StackDomainProposal.
+type StackDomainProposal struct {
+	Addresses DomainHostAddresses `json:"addresses"`
+	AppliedAt *time.Time          `json:"appliedAt,omitempty"`
+	AppliedBy *string             `json:"appliedBy,omitempty"`
+	Backup    struct {
+		Available      bool     `json:"available"`
+		RepositoryId   *string  `json:"repositoryId,omitempty"`
+		RepositoryName *string  `json:"repositoryName,omitempty"`
+		Volumes        []string `json:"volumes"`
+	} `json:"backup"`
+	Certificate struct {
+		Challenge *StackDomainProposalCertificateChallenge `json:"challenge,omitempty"`
+		Mode      StackDomainProposalCertificateMode       `json:"mode"`
+		Name      *string                                  `json:"name,omitempty"`
+	} `json:"certificate"`
+	CheckedAt *time.Time `json:"checkedAt,omitempty"`
+
+	// Configured The stack has a domain
+	Configured bool              `json:"configured"`
+	DnsRecords []DomainDnsRecord `json:"dnsRecords"`
+
+	// DnsVia Resolvers asked ("" for the system resolver)
+	DnsVia          *string `json:"dnsVia,omitempty"`
+	Domain          string  `json:"domain"`
+	EnvironmentId   string  `json:"environmentId"`
+	EnvironmentName string  `json:"environmentName"`
+
+	// Error Why no proposal could be made (e.g. compose.yaml not readable)
+	Error       *string            `json:"error,omitempty"`
+	NewServices []string           `json:"newServices"`
+	Preview     StackDomainPreview `json:"preview"`
+
+	// ProxyState State of the proxy on the host (off, pending, running, …)
+	ProxyState      *string              `json:"proxyState,omitempty"`
+	RemovedServices []string             `json:"removedServices"`
+	Services        []StackDomainService `json:"services"`
+	StackId         string               `json:"stackId"`
+	StackName       string               `json:"stackName"`
+
+	// Stale Services were added or removed since the domain was applied (propose again)
+	Stale bool `json:"stale"`
+
+	// Supported The host can run the proxy (Docker or Podman; Swarm stacks are not Compose stacks)
+	Supported         bool    `json:"supported"`
+	UnsupportedReason *string `json:"unsupportedReason,omitempty"`
+
+	// Zone Zone of the domain with a DNS provider in CON10ER (DNS-01, wildcards)
+	Zone         *string `json:"zone,omitempty"`
+	ZoneProvider *string `json:"zoneProvider,omitempty"`
+}
+
+// StackDomainProposalCertificateChallenge defines model for StackDomainProposal.Certificate.Challenge.
+type StackDomainProposalCertificateChallenge string
+
+// StackDomainProposalCertificateMode defines model for StackDomainProposal.Certificate.Mode.
+type StackDomainProposalCertificateMode string
+
+// StackDomainRouteChange defines model for StackDomainRouteChange.
+type StackDomainRouteChange struct {
+	EntryPort *int `json:"entryPort,omitempty"`
+
+	// Existing The route exists already and is updated
+	Existing bool                       `json:"existing"`
+	Hostname string                     `json:"hostname"`
+	Kind     StackDomainRouteChangeKind `json:"kind"`
+	Path     *string                    `json:"path,omitempty"`
+	Port     int                        `json:"port"`
+	Service  string                     `json:"service"`
+}
+
+// StackDomainRouteChangeKind defines model for StackDomainRouteChange.Kind.
+type StackDomainRouteChangeKind string
+
+// StackDomainService defines model for StackDomainService.
+type StackDomainService struct {
+	// Address How the service is reached (https://…, host:port) or empty when internal
+	Address        *string                        `json:"address,omitempty"`
+	Alternative    *StackDomainServiceAlternative `json:"alternative,omitempty"`
+	BackendHttps   bool                           `json:"backendHttps"`
+	BasicAuth      bool                           `json:"basicAuth"`
+	BasicAuthUsers *[]string                      `json:"basicAuthUsers,omitempty"`
+	Certificate    *ProxyRouteCertificate         `json:"certificate,omitempty"`
+	Dns            *DomainDnsStatus               `json:"dns,omitempty"`
+	EntryPort      *int                           `json:"entryPort,omitempty"`
+
+	// HostPorts Host ports published in compose.yaml
+	HostPorts []string `json:"hostPorts"`
+	Hostname  *string  `json:"hostname,omitempty"`
+
+	// HttpPorts Container ports that may serve HTTP
+	HttpPorts []int    `json:"httpPorts"`
+	Image     string   `json:"image"`
+	IpAllow   []string `json:"ipAllow"`
+
+	// Kind web, api, admin, database, cache, queue, search, mqtt, mail, game, worker or other
+	Kind  string                 `json:"kind"`
+	Label *string                `json:"label,omitempty"`
+	Mode  StackDomainServiceMode `json:"mode"`
+
+	// New The service was added after the domain was applied
+	New  *bool   `json:"new,omitempty"`
+	Path *string `json:"path,omitempty"`
+	Port *int    `json:"port,omitempty"`
+
+	// ProposedMode What CON10ER proposes; differs from mode when someone changed it
+	ProposedMode StackDomainServiceProposedMode `json:"proposedMode"`
+	Reason       DomainReason                   `json:"reason"`
+	RouteId      *string                        `json:"routeId,omitempty"`
+	Service      string                         `json:"service"`
+	Tls          bool                           `json:"tls"`
+	Udp          *bool                          `json:"udp,omitempty"`
+}
+
+// StackDomainServiceAlternative defines model for StackDomainService.Alternative.
+type StackDomainServiceAlternative string
+
+// StackDomainServiceMode defines model for StackDomainService.Mode.
+type StackDomainServiceMode string
+
+// StackDomainServiceProposedMode What CON10ER proposes; differs from mode when someone changed it
+type StackDomainServiceProposedMode string
 
 // StackDraft defines model for StackDraft.
 type StackDraft struct {
@@ -8691,6 +9246,9 @@ type ListNotificationRulesParams struct {
 type ListProxyRoutesParams struct {
 	EnvironmentId *string `form:"environmentId,omitempty" json:"environmentId,omitempty"`
 	Project       *string `form:"project,omitempty" json:"project,omitempty"`
+
+	// Dns Add the DNS state of every hostname (answers are kept for a minute)
+	Dns *bool `form:"dns,omitempty" json:"dns,omitempty"`
 }
 
 // ListRoleBindingsParams defines parameters for ListRoleBindings.
@@ -8772,6 +9330,12 @@ type DeleteStackParams struct {
 
 	// Volumes Also remove named volumes (only with down)
 	Volumes *bool `form:"volumes,omitempty" json:"volumes,omitempty"`
+}
+
+// GetStackDomainsParams defines parameters for GetStackDomains.
+type GetStackDomainsParams struct {
+	// Refresh Check DNS again instead of using answers from the last minute
+	Refresh *bool `form:"refresh,omitempty" json:"refresh,omitempty"`
 }
 
 // GetStackGitWritebackParams defines parameters for GetStackGitWriteback.
@@ -8958,6 +9522,9 @@ type ScaleKubernetesWorkloadJSONRequestBody ScaleKubernetesWorkloadJSONBody
 // ConfigureProxyJSONRequestBody defines body for ConfigureProxy for application/json ContentType.
 type ConfigureProxyJSONRequestBody = ProxyHostInput
 
+// SetProxyHostAddressesJSONRequestBody defines body for SetProxyHostAddresses for application/json ContentType.
+type SetProxyHostAddressesJSONRequestBody = DomainHostAddresses
+
 // PruneResourcesJSONRequestBody defines body for PruneResources for application/json ContentType.
 type PruneResourcesJSONRequestBody = PruneRequest
 
@@ -9119,6 +9686,12 @@ type StackActionJSONRequestBody = StackActionRequest
 
 // DeployStackJSONRequestBody defines body for DeployStack for application/json ContentType.
 type DeployStackJSONRequestBody = DeployRequest
+
+// ApplyStackDomainsJSONRequestBody defines body for ApplyStackDomains for application/json ContentType.
+type ApplyStackDomainsJSONRequestBody = StackDomainInput
+
+// ProposeStackDomainsJSONRequestBody defines body for ProposeStackDomains for application/json ContentType.
+type ProposeStackDomainsJSONRequestBody = StackDomainInput
 
 // SaveStackDraftJSONRequestBody defines body for SaveStackDraft for application/json ContentType.
 type SaveStackDraftJSONRequestBody = SaveDraftRequest
@@ -9581,6 +10154,9 @@ type ServerInterface interface {
 	// GetProxyAccessLog Newest requests of a proxy, newest first (needs `proxy:read`)
 	// (GET /environments/{envId}/proxy/access-log)
 	GetProxyAccessLog(w http.ResponseWriter, r *http.Request, envId EnvId, params GetProxyAccessLogParams)
+	// SetProxyHostAddresses Set the public IPv4 and IPv6 address of a proxy host, which DNS records must point to (needs `proxy:manage`), audited
+	// (PUT /environments/{envId}/proxy/addresses)
+	SetProxyHostAddresses(w http.ResponseWriter, r *http.Request, envId EnvId)
 	// RenewProxyCertificate Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited
 	// (POST /environments/{envId}/proxy/certificates/{name}/renew)
 	RenewProxyCertificate(w http.ResponseWriter, r *http.Request, envId EnvId, name string)
@@ -9998,6 +10574,18 @@ type ServerInterface interface {
 	// DeployStack Deploy the draft (or roll back to a revision); runs in the background
 	// (POST /stacks/{stackId}/deploy)
 	DeployStack(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// RemoveStackDomains Take the domain away from a stack (needs `proxy:manage`); its routes are removed, host ports are not restored, audited
+	// (DELETE /stacks/{stackId}/domains)
+	RemoveStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// GetStackDomains Domain of a stack (M26) with the decision per service, DNS and certificate state and whether the services changed since (needs `stack:read` and `proxy:read`)
+	// (GET /stacks/{stackId}/domains)
+	GetStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId, params GetStackDomainsParams)
+	// ApplyStackDomains Give the stack a domain (needs `stack:write`, `stack:deploy` and `proxy:manage`)
+	// (POST /stacks/{stackId}/domains)
+	ApplyStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// ProposeStackDomains Propose how the services of a stack are reachable under a domain, with DNS records and a preview of the changes; changes nothing (needs `stack:read` and `proxy:read`)
+	// (POST /stacks/{stackId}/domains/proposal)
+	ProposeStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId)
 	// SaveStackDraft Save the draft; fails with 409 if someone saved in between
 	// (PUT /stacks/{stackId}/draft)
 	SaveStackDraft(w http.ResponseWriter, r *http.Request, stackId StackId)
@@ -10945,6 +11533,12 @@ func (_ Unimplemented) GetProxyAccessLog(w http.ResponseWriter, r *http.Request,
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// SetProxyHostAddresses Set the public IPv4 and IPv6 address of a proxy host, which DNS records must point to (needs `proxy:manage`), audited
+// (PUT /environments/{envId}/proxy/addresses)
+func (_ Unimplemented) SetProxyHostAddresses(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // RenewProxyCertificate Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited
 // (POST /environments/{envId}/proxy/certificates/{name}/renew)
 func (_ Unimplemented) RenewProxyCertificate(w http.ResponseWriter, r *http.Request, envId EnvId, name string) {
@@ -11776,6 +12370,30 @@ func (_ Unimplemented) StackAction(w http.ResponseWriter, r *http.Request, stack
 // DeployStack Deploy the draft (or roll back to a revision); runs in the background
 // (POST /stacks/{stackId}/deploy)
 func (_ Unimplemented) DeployStack(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveStackDomains Take the domain away from a stack (needs `proxy:manage`); its routes are removed, host ports are not restored, audited
+// (DELETE /stacks/{stackId}/domains)
+func (_ Unimplemented) RemoveStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetStackDomains Domain of a stack (M26) with the decision per service, DNS and certificate state and whether the services changed since (needs `stack:read` and `proxy:read`)
+// (GET /stacks/{stackId}/domains)
+func (_ Unimplemented) GetStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId, params GetStackDomainsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApplyStackDomains Give the stack a domain (needs `stack:write`, `stack:deploy` and `proxy:manage`)
+// (POST /stacks/{stackId}/domains)
+func (_ Unimplemented) ApplyStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ProposeStackDomains Propose how the services of a stack are reachable under a domain, with DNS records and a preview of the changes; changes nothing (needs `stack:read` and `proxy:read`)
+// (POST /stacks/{stackId}/domains/proposal)
+func (_ Unimplemented) ProposeStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -15927,6 +16545,32 @@ func (siw *ServerInterfaceWrapper) GetProxyAccessLog(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// SetProxyHostAddresses operation middleware
+func (siw *ServerInterfaceWrapper) SetProxyHostAddresses(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetProxyHostAddresses(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RenewProxyCertificate operation middleware
 func (siw *ServerInterfaceWrapper) RenewProxyCertificate(w http.ResponseWriter, r *http.Request) {
 
@@ -18446,6 +19090,19 @@ func (siw *ServerInterfaceWrapper) ListProxyRoutes(w http.ResponseWriter, r *htt
 		return
 	}
 
+	// ------------- Optional query parameter "dns" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "dns", r.URL.Query(), &params.Dns, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "dns"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "dns", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListProxyRoutes(w, r, params)
 	}))
@@ -19810,6 +20467,126 @@ func (siw *ServerInterfaceWrapper) DeployStack(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.DeployStack(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveStackDomains operation middleware
+func (siw *ServerInterfaceWrapper) RemoveStackDomains(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveStackDomains(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetStackDomains operation middleware
+func (siw *ServerInterfaceWrapper) GetStackDomains(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetStackDomainsParams
+
+	// ------------- Optional query parameter "refresh" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "refresh", r.URL.Query(), &params.Refresh, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "refresh"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "refresh", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStackDomains(w, r, stackId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApplyStackDomains operation middleware
+func (siw *ServerInterfaceWrapper) ApplyStackDomains(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApplyStackDomains(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProposeStackDomains operation middleware
+func (siw *ServerInterfaceWrapper) ProposeStackDomains(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProposeStackDomains(w, r, stackId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -21951,6 +22728,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/proxy/dns-providers/{providerId}", wrapper.DeleteAcmeDNSProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/stacks/{stackId}/domains", wrapper.RemoveStackDomains)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/stacks/{stackId}/domains", wrapper.GetStackDomains)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/domains", wrapper.ApplyStackDomains)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/domains/proposal", wrapper.ProposeStackDomains)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/environments/{envId}/proxy/addresses", wrapper.SetProxyHostAddresses)
 	})
 
 	return r
@@ -24882,6 +25674,29 @@ type GetProxyAccessLogResponseObject interface {
 type GetProxyAccessLog200JSONResponse ProxyAccessLog
 
 func (response GetProxyAccessLog200JSONResponse) VisitGetProxyAccessLogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetProxyHostAddressesRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *SetProxyHostAddressesJSONRequestBody
+}
+
+type SetProxyHostAddressesResponseObject interface {
+	VisitSetProxyHostAddressesResponse(w http.ResponseWriter) error
+}
+
+type SetProxyHostAddresses200JSONResponse DomainHostAddresses
+
+func (response SetProxyHostAddresses200JSONResponse) VisitSetProxyHostAddressesResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -27876,6 +28691,91 @@ func (response DeployStack202JSONResponse) VisitDeployStackResponse(w http.Respo
 	return err
 }
 
+type RemoveStackDomainsRequestObject struct {
+	StackId StackId `json:"stackId"`
+}
+
+type RemoveStackDomainsResponseObject interface {
+	VisitRemoveStackDomainsResponse(w http.ResponseWriter) error
+}
+
+type RemoveStackDomains204Response struct {
+}
+
+func (response RemoveStackDomains204Response) VisitRemoveStackDomainsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetStackDomainsRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Params  GetStackDomainsParams
+}
+
+type GetStackDomainsResponseObject interface {
+	VisitGetStackDomainsResponse(w http.ResponseWriter) error
+}
+
+type GetStackDomains200JSONResponse StackDomainProposal
+
+func (response GetStackDomains200JSONResponse) VisitGetStackDomainsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyStackDomainsRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Body    *ApplyStackDomainsJSONRequestBody
+}
+
+type ApplyStackDomainsResponseObject interface {
+	VisitApplyStackDomainsResponse(w http.ResponseWriter) error
+}
+
+type ApplyStackDomains202JSONResponse StackDomainApplyResult
+
+func (response ApplyStackDomains202JSONResponse) VisitApplyStackDomainsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ProposeStackDomainsRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Body    *ProposeStackDomainsJSONRequestBody
+}
+
+type ProposeStackDomainsResponseObject interface {
+	VisitProposeStackDomainsResponse(w http.ResponseWriter) error
+}
+
+type ProposeStackDomains200JSONResponse StackDomainProposal
+
+func (response ProposeStackDomains200JSONResponse) VisitProposeStackDomainsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SaveStackDraftRequestObject struct {
 	StackId StackId `json:"stackId"`
 	Body    *SaveStackDraftJSONRequestBody
@@ -29270,6 +30170,9 @@ type StrictServerInterface interface {
 	// GetProxyAccessLog Newest requests of a proxy, newest first (needs `proxy:read`)
 	// (GET /environments/{envId}/proxy/access-log)
 	GetProxyAccessLog(ctx context.Context, request GetProxyAccessLogRequestObject) (GetProxyAccessLogResponseObject, error)
+	// SetProxyHostAddresses Set the public IPv4 and IPv6 address of a proxy host, which DNS records must point to (needs `proxy:manage`), audited
+	// (PUT /environments/{envId}/proxy/addresses)
+	SetProxyHostAddresses(ctx context.Context, request SetProxyHostAddressesRequestObject) (SetProxyHostAddressesResponseObject, error)
 	// RenewProxyCertificate Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited
 	// (POST /environments/{envId}/proxy/certificates/{name}/renew)
 	RenewProxyCertificate(ctx context.Context, request RenewProxyCertificateRequestObject) (RenewProxyCertificateResponseObject, error)
@@ -29687,6 +30590,18 @@ type StrictServerInterface interface {
 	// DeployStack Deploy the draft (or roll back to a revision); runs in the background
 	// (POST /stacks/{stackId}/deploy)
 	DeployStack(ctx context.Context, request DeployStackRequestObject) (DeployStackResponseObject, error)
+	// RemoveStackDomains Take the domain away from a stack (needs `proxy:manage`); its routes are removed, host ports are not restored, audited
+	// (DELETE /stacks/{stackId}/domains)
+	RemoveStackDomains(ctx context.Context, request RemoveStackDomainsRequestObject) (RemoveStackDomainsResponseObject, error)
+	// GetStackDomains Domain of a stack (M26) with the decision per service, DNS and certificate state and whether the services changed since (needs `stack:read` and `proxy:read`)
+	// (GET /stacks/{stackId}/domains)
+	GetStackDomains(ctx context.Context, request GetStackDomainsRequestObject) (GetStackDomainsResponseObject, error)
+	// ApplyStackDomains Give the stack a domain (needs `stack:write`, `stack:deploy` and `proxy:manage`)
+	// (POST /stacks/{stackId}/domains)
+	ApplyStackDomains(ctx context.Context, request ApplyStackDomainsRequestObject) (ApplyStackDomainsResponseObject, error)
+	// ProposeStackDomains Propose how the services of a stack are reachable under a domain, with DNS records and a preview of the changes; changes nothing (needs `stack:read` and `proxy:read`)
+	// (POST /stacks/{stackId}/domains/proposal)
+	ProposeStackDomains(ctx context.Context, request ProposeStackDomainsRequestObject) (ProposeStackDomainsResponseObject, error)
 	// SaveStackDraft Save the draft; fails with 409 if someone saved in between
 	// (PUT /stacks/{stackId}/draft)
 	SaveStackDraft(ctx context.Context, request SaveStackDraftRequestObject) (SaveStackDraftResponseObject, error)
@@ -33719,6 +34634,39 @@ func (sh *strictHandler) GetProxyAccessLog(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// SetProxyHostAddresses operation middleware
+func (sh *strictHandler) SetProxyHostAddresses(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request SetProxyHostAddressesRequestObject
+
+	request.EnvId = envId
+
+	var body SetProxyHostAddressesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetProxyHostAddresses(ctx, request.(SetProxyHostAddressesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetProxyHostAddresses")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetProxyHostAddressesResponseObject); ok {
+		if err := validResponse.VisitSetProxyHostAddressesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // RenewProxyCertificate operation middleware
 func (sh *strictHandler) RenewProxyCertificate(w http.ResponseWriter, r *http.Request, envId EnvId, name string) {
 	var request RenewProxyCertificateRequestObject
@@ -37667,6 +38615,125 @@ func (sh *strictHandler) DeployStack(w http.ResponseWriter, r *http.Request, sta
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(DeployStackResponseObject); ok {
 		if err := validResponse.VisitDeployStackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveStackDomains operation middleware
+func (sh *strictHandler) RemoveStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request RemoveStackDomainsRequestObject
+
+	request.StackId = stackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveStackDomains(ctx, request.(RemoveStackDomainsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveStackDomains")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveStackDomainsResponseObject); ok {
+		if err := validResponse.VisitRemoveStackDomainsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetStackDomains operation middleware
+func (sh *strictHandler) GetStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId, params GetStackDomainsParams) {
+	var request GetStackDomainsRequestObject
+
+	request.StackId = stackId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetStackDomains(ctx, request.(GetStackDomainsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetStackDomains")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetStackDomainsResponseObject); ok {
+		if err := validResponse.VisitGetStackDomainsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApplyStackDomains operation middleware
+func (sh *strictHandler) ApplyStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request ApplyStackDomainsRequestObject
+
+	request.StackId = stackId
+
+	var body ApplyStackDomainsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ApplyStackDomains(ctx, request.(ApplyStackDomainsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApplyStackDomains")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApplyStackDomainsResponseObject); ok {
+		if err := validResponse.VisitApplyStackDomainsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ProposeStackDomains operation middleware
+func (sh *strictHandler) ProposeStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request ProposeStackDomainsRequestObject
+
+	request.StackId = stackId
+
+	var body ProposeStackDomainsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ProposeStackDomains(ctx, request.(ProposeStackDomainsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ProposeStackDomains")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ProposeStackDomainsResponseObject); ok {
+		if err := validResponse.VisitProposeStackDomainsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -256,6 +256,9 @@ type webCandidate struct {
 }
 
 func isHTTPPort(p int) bool  { return slices.Contains(httpPorts, p) }
+
+// IsWebPort reports whether a container port usually speaks HTTP or HTTPS.
+func IsWebPort(p int) bool { return isHTTPPort(p) || isHTTPSPort(p) }
 func isHTTPSPort(p int) bool { return slices.Contains(httpsPorts, p) }
 
 func publishes(s Service, target int) bool {

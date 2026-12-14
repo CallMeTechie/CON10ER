@@ -128,6 +128,8 @@ tags:
     description: External identity providers (OIDC, LDAP/AD), group mappings and sign-in policy
   - name: proxy
     description: Built-in reverse proxy per host, routes (domains) and certificates
+  - name: domains
+    description: Domains per project (stack) – which service is reachable how, DNS state, applying
 security:
   - sessionCookie: []
   - bearerToken: []
@@ -5623,6 +5625,11 @@ paths:
           in: query
           schema:
             type: string
+        - name: dns
+          in: query
+          description: Add the DNS state of every hostname (answers are kept for a minute)
+          schema:
+            type: boolean
       responses:
         "200":
           description: Routes
@@ -5766,6 +5773,95 @@ paths:
       responses:
         "204":
           description: Deleted
+  /stacks/{stackId}/domains:
+    parameters:
+      - $ref: "#/components/parameters/StackId"
+    get:
+      operationId: getStackDomains
+      tags: [domains]
+      summary: Domain of a stack (M26) with the decision per service, DNS and certificate state and whether the services changed since (needs `stack:read` and `proxy:read`)
+      parameters:
+        - name: refresh
+          in: query
+          description: Check DNS again instead of using answers from the last minute
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Domain of the stack
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackDomainProposal"
+    post:
+      operationId: applyStackDomains
+      tags: [domains]
+      summary: Give the stack a domain (needs `stack:write`, `stack:deploy` and `proxy:manage`)
+      description: |
+        Creates or updates the routes of the stack (source `stack`), removes host ports that are no longer
+        needed in a new revision of compose.yaml and deploys it (scan policy applies; optionally a backup first).
+        With `apply: plan` nothing changes now: the server proposes a plan (approval request) with a step for
+        a person when DNS records are missing; assistant accounts can only use `plan`. Audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StackDomainInput"
+      responses:
+        "202":
+          description: Applied (deploy running) or plan proposed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackDomainApplyResult"
+    delete:
+      operationId: removeStackDomains
+      tags: [domains]
+      summary: Take the domain away from a stack (needs `proxy:manage`); its routes are removed, host ports are not restored, audited
+      responses:
+        "204":
+          description: Removed
+  /stacks/{stackId}/domains/proposal:
+    parameters:
+      - $ref: "#/components/parameters/StackId"
+    post:
+      operationId: proposeStackDomains
+      tags: [domains]
+      summary: Propose how the services of a stack are reachable under a domain, with DNS records and a preview of the changes; changes nothing (needs `stack:read` and `proxy:read`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StackDomainInput"
+      responses:
+        "200":
+          description: Proposal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackDomainProposal"
+  /environments/{envId}/proxy/addresses:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+    put:
+      operationId: setProxyHostAddresses
+      tags: [domains]
+      summary: Set the public IPv4 and IPv6 address of a proxy host, which DNS records must point to (needs `proxy:manage`), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DomainHostAddresses"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DomainHostAddresses"
 components:
   securitySchemes:
     sessionCookie:
@@ -11479,6 +11575,11 @@ components:
         autoCheck:
           type: string
           description: What completes the step by itself when CON10ER sees it done
+        dnsRecords:
+          type: array
+          description: "Check `dns_records`: the DNS records the person sets, with their current state"
+          items:
+            $ref: "#/components/schemas/DomainDnsRecord"
         canComplete:
           type: boolean
           description: Whether the caller may mark the step done now
@@ -12716,6 +12817,11 @@ components:
           description: The target was found on the host at the last apply
         certificate:
           $ref: "#/components/schemas/ProxyRouteCertificate"
+        dns:
+          $ref: "#/components/schemas/DomainDnsStatus"
+        stackId:
+          type: string
+          description: Stack the route belongs to (source stack)
         createdBy:
           type: string
         createdAt:
@@ -12811,3 +12917,423 @@ components:
           description: lego variables, e.g. CF_DNS_API_TOKEN or RFC2136_NAMESERVER, RFC2136_TSIG_KEY, RFC2136_TSIG_SECRET
           additionalProperties:
             type: string
+    DomainHostAddresses:
+      type: object
+      properties:
+        ipv4:
+          type: string
+          description: Public IPv4 address of the host ("" for none)
+        ipv6:
+          type: string
+          description: Public IPv6 address of the host ("" for none)
+        guessed:
+          type: boolean
+          readOnly: true
+          description: Not set yet; derived from the public URL or the Docker address of the host
+    DomainReason:
+      type: object
+      required: [code, text]
+      properties:
+        code:
+          type: string
+          description: Machine-readable reason (for translations), e.g. database, admin_tool, main_public_port
+        params:
+          type: object
+          additionalProperties:
+            type: string
+        text:
+          type: string
+          description: The reason in German
+    DomainDnsStatus:
+      type: object
+      required: [hostname, status, ipv4, ipv6]
+      properties:
+        hostname:
+          type: string
+        status:
+          type: string
+          enum: [ok, partial, mismatch, missing, unknown]
+          description: "`ok` points to the proxy host, `partial` only for IPv4 or IPv6, `mismatch` points elsewhere, `missing` no record, `unknown` no target address or the lookup failed"
+        ipv4:
+          type: array
+          items:
+            type: string
+        ipv6:
+          type: array
+          items:
+            type: string
+        wildcard:
+          type: boolean
+          description: Answered by a wildcard record
+        zone:
+          type: string
+          description: Zone with a DNS provider in CON10ER (for DNS-01), if any
+        provider:
+          type: string
+        error:
+          type: string
+        checkedAt:
+          type: string
+          format: date-time
+    DomainDnsRecord:
+      type: object
+      required: [name, type, value, status, found]
+      properties:
+        name:
+          type: string
+          description: Full name, e.g. shop.example.de or *.shop.example.de
+        type:
+          type: string
+          enum: [A, AAAA]
+        value:
+          type: string
+        status:
+          type: string
+          enum: [ok, mismatch, missing, unknown]
+        found:
+          type: array
+          items:
+            type: string
+    StackDomainChoice:
+      type: object
+      required: [service, mode]
+      properties:
+        service:
+          type: string
+        mode:
+          type: string
+          enum: [main, subdomain, path, internal, tcp]
+        port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          description: Port in the container the proxy forwards to
+        label:
+          type: string
+          description: Subdomain label (api for api.shop.example.de) of subdomain and TCP routes
+        path:
+          type: string
+          description: Path prefix of path routes, e.g. /api
+        entryPort:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          description: Port the proxy listens on for TCP routes
+        tls:
+          type: boolean
+          description: TCP routes; the proxy terminates TLS with a certificate
+        basicAuth:
+          type: boolean
+          description: Protect with Basic Auth (user admin, password generated and shown once)
+        ipAllow:
+          type: array
+          items:
+            type: string
+    StackDomainService:
+      type: object
+      required: [service, image, kind, mode, proposedMode, reason, hostPorts, httpPorts, basicAuth, ipAllow, tls, backendHttps]
+      properties:
+        service:
+          type: string
+        image:
+          type: string
+        kind:
+          type: string
+          description: web, api, admin, database, cache, queue, search, mqtt, mail, game, worker or other
+        mode:
+          type: string
+          enum: [main, subdomain, path, internal, tcp]
+        proposedMode:
+          type: string
+          enum: [main, subdomain, path, internal, tcp]
+          description: What CON10ER proposes; differs from mode when someone changed it
+        alternative:
+          type: string
+          enum: [main, subdomain, path, internal, tcp]
+        port:
+          type: integer
+        label:
+          type: string
+        path:
+          type: string
+        entryPort:
+          type: integer
+        tls:
+          type: boolean
+        backendHttps:
+          type: boolean
+        basicAuth:
+          type: boolean
+        basicAuthUsers:
+          type: array
+          items:
+            type: string
+        ipAllow:
+          type: array
+          items:
+            type: string
+        hostname:
+          type: string
+        address:
+          type: string
+          description: How the service is reached (https://…, host:port) or empty when internal
+        reason:
+          $ref: "#/components/schemas/DomainReason"
+        hostPorts:
+          type: array
+          description: Host ports published in compose.yaml
+          items:
+            type: string
+        httpPorts:
+          type: array
+          description: Container ports that may serve HTTP
+          items:
+            type: integer
+        udp:
+          type: boolean
+        new:
+          type: boolean
+          description: The service was added after the domain was applied
+        routeId:
+          type: string
+        dns:
+          $ref: "#/components/schemas/DomainDnsStatus"
+        certificate:
+          $ref: "#/components/schemas/ProxyRouteCertificate"
+    StackDomainPreview:
+      type: object
+      required: [removedPorts, keptPorts, routes, removedRoutes, certificates, composeChanged, recreated, lostPorts]
+      properties:
+        removedPorts:
+          type: array
+          items:
+            $ref: "#/components/schemas/StackDomainPort"
+        keptPorts:
+          type: array
+          items:
+            $ref: "#/components/schemas/StackDomainPort"
+        routes:
+          type: array
+          items:
+            $ref: "#/components/schemas/StackDomainRouteChange"
+        removedRoutes:
+          type: array
+          items:
+            type: string
+        certificates:
+          type: array
+          description: Certificates the proxy will obtain
+          items:
+            type: string
+        composeChanged:
+          type: boolean
+        revision:
+          type: integer
+          description: Number of the new revision of compose.yaml
+        compose:
+          type: string
+          description: compose.yaml after the change
+        network:
+          type: string
+          description: Network the proxy joins to reach the services
+        recreated:
+          type: array
+          description: Services that are created again by the deploy
+          items:
+            type: string
+        lostPorts:
+          type: array
+          description: Ports that were reachable from outside and are no longer (no route instead)
+          items:
+            type: string
+        draftDiffers:
+          type: boolean
+          description: The draft has other changes that are not deployed yet; they are deployed too
+    StackDomainProposal:
+      type: object
+      required: [stackId, stackName, environmentId, environmentName, domain, configured, stale, newServices, removedServices,
+        addresses, certificate, services, dnsRecords, preview, backup, supported]
+      properties:
+        stackId:
+          type: string
+        stackName:
+          type: string
+        environmentId:
+          type: string
+        environmentName:
+          type: string
+        domain:
+          type: string
+        configured:
+          type: boolean
+          description: The stack has a domain
+        appliedAt:
+          type: string
+          format: date-time
+        appliedBy:
+          type: string
+        stale:
+          type: boolean
+          description: Services were added or removed since the domain was applied (propose again)
+        newServices:
+          type: array
+          items:
+            type: string
+        removedServices:
+          type: array
+          items:
+            type: string
+        supported:
+          type: boolean
+          description: The host can run the proxy (Docker or Podman; Swarm stacks are not Compose stacks)
+        unsupportedReason:
+          type: string
+        proxyState:
+          type: string
+          description: State of the proxy on the host (off, pending, running, …)
+        addresses:
+          $ref: "#/components/schemas/DomainHostAddresses"
+        zone:
+          type: string
+          description: Zone of the domain with a DNS provider in CON10ER (DNS-01, wildcards)
+        zoneProvider:
+          type: string
+        certificate:
+          type: object
+          required: [mode]
+          properties:
+            mode:
+              type: string
+              enum: [wildcard, single, none]
+            name:
+              type: string
+            challenge:
+              type: string
+              enum: [http01, dns01]
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/StackDomainService"
+        dnsRecords:
+          type: array
+          items:
+            $ref: "#/components/schemas/DomainDnsRecord"
+        dnsVia:
+          type: string
+          description: Resolvers asked ("" for the system resolver)
+        checkedAt:
+          type: string
+          format: date-time
+        preview:
+          $ref: "#/components/schemas/StackDomainPreview"
+        backup:
+          type: object
+          required: [available, volumes]
+          properties:
+            available:
+              type: boolean
+            repositoryId:
+              type: string
+            repositoryName:
+              type: string
+            volumes:
+              type: array
+              items:
+                type: string
+        error:
+          type: string
+          description: Why no proposal could be made (e.g. compose.yaml not readable)
+    StackDomainInput:
+      type: object
+      required: [domain]
+      properties:
+        domain:
+          type: string
+          description: Domain of the project, e.g. shop.example.de
+        services:
+          type: array
+          description: Decision per service; omitted services get the proposal
+          items:
+            $ref: "#/components/schemas/StackDomainChoice"
+        keepHostPorts:
+          type: array
+          description: Services whose host ports stay published
+          items:
+            type: string
+        addresses:
+          $ref: "#/components/schemas/DomainHostAddresses"
+        backup:
+          type: boolean
+          description: Back up the stack (volumes and files) before the change
+        deploy:
+          type: boolean
+          description: Deploy the new revision right away (default true)
+        apply:
+          type: string
+          enum: [now, plan]
+          description: "`now` applies directly, `plan` proposes an approval request (default now)"
+        refresh:
+          type: boolean
+          description: Check DNS again (proposal only)
+    StackDomainApplyResult:
+      type: object
+      required: [domain, routes, credentials, composeChanged]
+      properties:
+        domain:
+          type: string
+        routes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProxyRoute"
+        composeChanged:
+          type: boolean
+        operation:
+          $ref: "#/components/schemas/StackOperation"
+        approval:
+          $ref: "#/components/schemas/ApprovalRequest"
+        credentials:
+          type: array
+          description: Generated Basic Auth logins, shown only now
+          items:
+            $ref: "#/components/schemas/StackDomainCredential"
+    StackDomainPort:
+      type: object
+      required: [service, port]
+      properties:
+        service:
+          type: string
+        port:
+          type: string
+          description: Entry of "ports" as written, e.g. 443:8443
+    StackDomainRouteChange:
+      type: object
+      required: [kind, hostname, service, port, existing]
+      properties:
+        kind:
+          type: string
+          enum: [http, tcp]
+        hostname:
+          type: string
+        path:
+          type: string
+        entryPort:
+          type: integer
+        service:
+          type: string
+        port:
+          type: integer
+        existing:
+          type: boolean
+          description: The route exists already and is updated
+    StackDomainCredential:
+      type: object
+      required: [service, hostname, username, password]
+      properties:
+        service:
+          type: string
+        hostname:
+          type: string
+        username:
+          type: string
+        password:
+          type: string

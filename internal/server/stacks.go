@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"sort"
 	"strings"
@@ -633,6 +634,10 @@ type deployment struct {
 	fromRev      *int64 // rollback: the draft is reset to this content
 	// override is the reason for deploying despite a blocking scan policy.
 	override string
+	// before runs inside the operation before anything else (e.g. a backup);
+	// after runs when the deploy succeeded.
+	before func(ctx context.Context, log io.Writer) error
+	after  func(ctx context.Context)
 }
 
 // deploy validates the content and starts "docker compose up" as a stack
@@ -681,6 +686,11 @@ func (h *handlers) deploy(ctx context.Context, s store.Stack, e store.Environmen
 	by := actorName(ctx)
 	pctx := context.WithoutCancel(ctx)
 	return h.startOperation(ctx, s, d.kind, nil, func(bctx context.Context, log *liveOp) (*int64, error) {
+		if d.before != nil {
+			if err := d.before(bctx, log); err != nil {
+				return nil, err
+			}
+		}
 		if rescan {
 			ev = h.rescanBeforeDeploy(bctx, log, s, images, ev, "", by)
 			if err := h.enforcePolicy(pctx, s, ev, d.override); err != nil {
@@ -717,6 +727,9 @@ func (h *handlers) deploy(ctx context.Context, s store.Stack, e store.Environmen
 			}
 		}
 		_, _ = fmt.Fprintf(log, "\nRevision %d ist aktiv.\n", rev)
+		if d.after != nil {
+			d.after(bctx)
+		}
 		return &rev, nil
 	})
 }

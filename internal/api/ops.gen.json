@@ -95,6 +95,143 @@
   "bodyRequired": true
  },
  {
+  "id": "applyStackDomains",
+  "method": "POST",
+  "path": "/stacks/{stackId}/domains",
+  "summary": "Give the stack a domain (needs `stack:write`, `stack:deploy` and `proxy:manage`)",
+  "tags": [
+   "domains"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "addresses": {
+     "properties": {
+      "guessed": {
+       "description": "Not set yet; derived from the public URL or the Docker address of the host",
+       "readOnly": true,
+       "type": "boolean"
+      },
+      "ipv4": {
+       "description": "Public IPv4 address of the host (\"\" for none)",
+       "type": "string"
+      },
+      "ipv6": {
+       "description": "Public IPv6 address of the host (\"\" for none)",
+       "type": "string"
+      }
+     },
+     "type": "object"
+    },
+    "apply": {
+     "description": "`now` applies directly, `plan` proposes an approval request (default now)",
+     "enum": [
+      "now",
+      "plan"
+     ],
+     "type": "string"
+    },
+    "backup": {
+     "description": "Back up the stack (volumes and files) before the change",
+     "type": "boolean"
+    },
+    "deploy": {
+     "description": "Deploy the new revision right away (default true)",
+     "type": "boolean"
+    },
+    "domain": {
+     "description": "Domain of the project, e.g. shop.example.de",
+     "type": "string"
+    },
+    "keepHostPorts": {
+     "description": "Services whose host ports stay published",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "refresh": {
+     "description": "Check DNS again (proposal only)",
+     "type": "boolean"
+    },
+    "services": {
+     "description": "Decision per service; omitted services get the proposal",
+     "items": {
+      "properties": {
+       "basicAuth": {
+        "description": "Protect with Basic Auth (user admin, password generated and shown once)",
+        "type": "boolean"
+       },
+       "entryPort": {
+        "description": "Port the proxy listens on for TCP routes",
+        "maximum": 65535,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "ipAllow": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "label": {
+        "description": "Subdomain label (api for api.shop.example.de) of subdomain and TCP routes",
+        "type": "string"
+       },
+       "mode": {
+        "enum": [
+         "main",
+         "subdomain",
+         "path",
+         "internal",
+         "tcp"
+        ],
+        "type": "string"
+       },
+       "path": {
+        "description": "Path prefix of path routes, e.g. /api",
+        "type": "string"
+       },
+       "port": {
+        "description": "Port in the container the proxy forwards to",
+        "maximum": 65535,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "service": {
+        "type": "string"
+       },
+       "tls": {
+        "description": "TCP routes; the proxy terminates TLS with a certificate",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "service",
+       "mode"
+      ],
+      "type": "object"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "domain"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "applyStackGit",
   "method": "POST",
   "path": "/stacks/{stackId}/git/apply",
@@ -4323,6 +4460,33 @@
   ]
  },
  {
+  "id": "getStackDomains",
+  "method": "GET",
+  "path": "/stacks/{stackId}/domains",
+  "summary": "Domain of a stack (M26) with the decision per service, DNS and certificate state and whether the services changed since (needs `stack:read` and `proxy:read`)",
+  "tags": [
+   "domains"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "refresh",
+    "in": "query",
+    "schema": {
+     "type": "boolean"
+    },
+    "description": "Check DNS again instead of using answers from the last minute"
+   }
+  ]
+ },
+ {
   "id": "getStackGit",
   "method": "GET",
   "path": "/stacks/{stackId}/git",
@@ -5662,6 +5826,14 @@
     "schema": {
      "type": "string"
     }
+   },
+   {
+    "name": "dns",
+    "in": "query",
+    "schema": {
+     "type": "boolean"
+    },
+    "description": "Add the DNS state of every hostname (answers are kept for a minute)"
    }
   ]
  },
@@ -6351,6 +6523,143 @@
   "bodyRequired": true
  },
  {
+  "id": "proposeStackDomains",
+  "method": "POST",
+  "path": "/stacks/{stackId}/domains/proposal",
+  "summary": "Propose how the services of a stack are reachable under a domain, with DNS records and a preview of the changes; changes nothing (needs `stack:read` and `proxy:read`)",
+  "tags": [
+   "domains"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "addresses": {
+     "properties": {
+      "guessed": {
+       "description": "Not set yet; derived from the public URL or the Docker address of the host",
+       "readOnly": true,
+       "type": "boolean"
+      },
+      "ipv4": {
+       "description": "Public IPv4 address of the host (\"\" for none)",
+       "type": "string"
+      },
+      "ipv6": {
+       "description": "Public IPv6 address of the host (\"\" for none)",
+       "type": "string"
+      }
+     },
+     "type": "object"
+    },
+    "apply": {
+     "description": "`now` applies directly, `plan` proposes an approval request (default now)",
+     "enum": [
+      "now",
+      "plan"
+     ],
+     "type": "string"
+    },
+    "backup": {
+     "description": "Back up the stack (volumes and files) before the change",
+     "type": "boolean"
+    },
+    "deploy": {
+     "description": "Deploy the new revision right away (default true)",
+     "type": "boolean"
+    },
+    "domain": {
+     "description": "Domain of the project, e.g. shop.example.de",
+     "type": "string"
+    },
+    "keepHostPorts": {
+     "description": "Services whose host ports stay published",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "refresh": {
+     "description": "Check DNS again (proposal only)",
+     "type": "boolean"
+    },
+    "services": {
+     "description": "Decision per service; omitted services get the proposal",
+     "items": {
+      "properties": {
+       "basicAuth": {
+        "description": "Protect with Basic Auth (user admin, password generated and shown once)",
+        "type": "boolean"
+       },
+       "entryPort": {
+        "description": "Port the proxy listens on for TCP routes",
+        "maximum": 65535,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "ipAllow": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "label": {
+        "description": "Subdomain label (api for api.shop.example.de) of subdomain and TCP routes",
+        "type": "string"
+       },
+       "mode": {
+        "enum": [
+         "main",
+         "subdomain",
+         "path",
+         "internal",
+         "tcp"
+        ],
+        "type": "string"
+       },
+       "path": {
+        "description": "Path prefix of path routes, e.g. /api",
+        "type": "string"
+       },
+       "port": {
+        "description": "Port in the container the proxy forwards to",
+        "maximum": 65535,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "service": {
+        "type": "string"
+       },
+       "tls": {
+        "description": "TCP routes; the proxy terminates TLS with a certificate",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "service",
+       "mode"
+      ],
+      "type": "object"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "domain"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "pruneBackupRepository",
   "method": "POST",
   "path": "/backup-repositories/{repositoryId}/prune",
@@ -7000,6 +7309,25 @@
      "type": "boolean"
     },
     "description": "Also delete the volume with the certificates"
+   }
+  ]
+ },
+ {
+  "id": "removeStackDomains",
+  "method": "DELETE",
+  "path": "/stacks/{stackId}/domains",
+  "summary": "Take the domain away from a stack (needs `proxy:manage`); its routes are removed, host ports are not restored, audited",
+  "tags": [
+   "domains"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
    }
   ]
  },
@@ -7937,6 +8265,44 @@
    "required": [
     "enabled"
    ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "setProxyHostAddresses",
+  "method": "PUT",
+  "path": "/environments/{envId}/proxy/addresses",
+  "summary": "Set the public IPv4 and IPv6 address of a proxy host, which DNS records must point to (needs `proxy:manage`), audited",
+  "tags": [
+   "domains"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "guessed": {
+     "description": "Not set yet; derived from the public URL or the Docker address of the host",
+     "readOnly": true,
+     "type": "boolean"
+    },
+    "ipv4": {
+     "description": "Public IPv4 address of the host (\"\" for none)",
+     "type": "string"
+    },
+    "ipv6": {
+     "description": "Public IPv6 address of the host (\"\" for none)",
+     "type": "string"
+    }
+   },
    "type": "object"
   },
   "bodyRequired": true

@@ -401,6 +401,18 @@ func apiToolCatalog() []toolDef {
 			"Zertifikat {name} auf {env} neu ausstellen (Proxy startet neu)", withRisk(medium),
 			withDesc("Verwirft das Zertifikat und lässt den Proxy ein neues holen. Vorsicht mit Rate Limits von Let’s Encrypt (5 gleiche Zertifikate pro Woche).")),
 		readTool("acme_dns_provider_list", "listAcmeDNSProviders", auth.PermProxyRead, "DNS-Anbieter für Zertifikate"),
+
+		// Domains per project (M26); domains_apply and its steps are in assistant_domains.go.
+		readTool("domains_get", "getStackDomains", auth.PermStackRead, "Domain eines Stacks",
+			withDesc("Domain eines Stacks mit Entscheidung pro Dienst, DNS- und Zertifikatsstatus und ob sich die Dienste seitdem geändert haben.")),
+		readTool("domains_propose", "proposeStackDomains", auth.PermStackRead, "Domain-Vorschlag für einen Stack",
+			withDesc("Schlägt vor, wie die Dienste eines Stacks unter einer Domain erreichbar sind (Haupt-, Subdomain, Pfad, TCP oder nur "+
+				"intern, mit Begründung), welche DNS-Einträge nötig sind und was sich ändert (Host-Ports, Routen, Revision). Ändert nichts.")),
+		criticalTool("domains_remove", "removeStackDomains", auth.PermProxyManage, "Domain eines Stacks entfernen",
+			"Domain von Stack {stack} entfernen (Routen löschen)", withRisk(high)),
+		changeTool("proxy_set_addresses", "setProxyHostAddresses", auth.PermProxyManage, "Öffentliche Adressen eines Hosts",
+			"Öffentliche Adressen von {env} setzen (IPv4 {ipv4}, IPv6 {ipv6})", withRisk(low),
+			withDesc("Setzt die öffentliche IPv4 und IPv6 eines Proxy-Hosts, auf die DNS-Einträge zeigen müssen.")),
 		changeTool("acme_dns_provider_delete", "deleteAcmeDNSProvider", auth.PermProxyManage, "DNS-Anbieter entfernen",
 			"DNS-Anbieter {providerId} für DNS-01 entfernen", withRisk(medium)),
 	}
@@ -692,6 +704,7 @@ var handWrittenOps = map[string][]string{
 	"backup_run":           {"runBackupPolicy"},
 	"job_create":           {"createJob"},
 	"propose_plan":         {"createApproval"},
+	toolDomainsApply:       {"applyStackDomains"},
 	toolHandbookSearch:     {"searchHandbook"},
 	toolHandbookRead:       {"getHandbookArticle"},
 	// Docker Swarm (M21), see swarm_tools.go.

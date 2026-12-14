@@ -635,6 +635,17 @@ func (h *handlers) ListProxyRoutes(ctx context.Context, req api.ListProxyRoutesR
 		}
 		out = append(out, h.toAPIRoute(r, name, certs, settings, providers))
 	}
+	stacks := h.routeStacks(ctx)
+	for i := range out {
+		if out[i].Source == "stack" && out[i].Target.Project != nil {
+			if id, ok := stacks[out[i].EnvironmentId+"/"+*out[i].Target.Project]; ok {
+				out[i].StackId = ptr(id)
+			}
+		}
+	}
+	if deref(req.Params.Dns) {
+		h.routesDNS(ctx, out)
+	}
 	return out, nil
 }
 

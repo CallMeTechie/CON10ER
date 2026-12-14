@@ -334,6 +334,7 @@ type handlers struct {
 	upd *updateState // self-update (M19)
 
 	proxy *proxyState // built-in proxy (M25, M27)
+	dom   domainState // domains per project (M26)
 
 	kubeOnce sync.Once
 	kube     *kube.Registry // Kubernetes clients (M22), see kubeRegistry
