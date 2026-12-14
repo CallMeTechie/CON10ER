@@ -4527,6 +4527,63 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/proxy/tunnels': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Tunnels of the hosts that can run the proxy (needs `proxy:read`), with connections and routed hostnames */
+		get: operations['listProxyTunnels'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/proxy/tunnel': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		/** Tunnel of a host with live state (needs `proxy:read`) */
+		get: operations['getProxyTunnel'];
+		/** Set up the Cloudflare Tunnel of a host (needs `proxy:manage`): with a tunnel token from the Cloudflare dashboard, or with an API token with which CON10ER creates the tunnel and the DNS records itself. Tokens are stored encrypted and never returned; applied in the background, audited */
+		put: operations['configureProxyTunnel'];
+		post?: never;
+		/** Remove the tunnel of a host and its tokens (needs `proxy:manage`), audited */
+		delete: operations['removeProxyTunnel'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/proxy/tunnel/enabled': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Switch a configured tunnel on or off (needs `proxy:manage`); off stops cloudflared and keeps the tokens, audited */
+		put: operations['setProxyTunnelEnabled'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8366,8 +8423,11 @@ export interface components {
 			updatedAt: string;
 		};
 		ProxyRouteCertificate: {
-			/** @enum {string} */
-			status: 'none' | 'pending' | 'valid' | 'expiring' | 'failed';
+			/**
+			 * @description edge – the host has a tunnel and TLS for visitors terminates at the tunnel provider (no certificate on the host)
+			 * @enum {string}
+			 */
+			status: 'none' | 'pending' | 'valid' | 'expiring' | 'failed' | 'edge';
 			/** @description Main name of the certificate (the hostname or a wildcard) */
 			name?: string;
 			/** @enum {string} */
@@ -8414,6 +8474,84 @@ export interface components {
 			credentials: {
 				[key: string]: string;
 			};
+		};
+		ProxyTunnel: {
+			environmentId: string;
+			environmentName: string;
+			configured: boolean;
+			enabled: boolean;
+			/**
+			 * @description token – tunnel token from the Cloudflare dashboard; api – created by CON10ER with an API token
+			 * @enum {string}
+			 */
+			mode?: 'token' | 'api';
+			/**
+			 * @description connecting – cloudflared runs but has no connection to Cloudflare yet
+			 * @enum {string}
+			 */
+			state: 'off' | 'pending' | 'connecting' | 'connected' | 'error' | 'stopped' | 'unreachable';
+			message?: string;
+			tunnelId?: string;
+			tunnelName?: string;
+			accountId?: string;
+			/** @description Service URL the public hostnames must point to (the proxy's tunnel entry point) */
+			origin: string;
+			/** @description <tunnel ID>.cfargotunnel.com, the CNAME target of the hostnames */
+			cnameTarget?: string;
+			connections: components['schemas']['ProxyTunnelConnection'][];
+			/** @description Cloudflare data centres of the connections (e.g. fra06) */
+			locations?: string[];
+			hostnames: components['schemas']['ProxyTunnelHostname'][];
+			/** @description Whether cloudflared received a configuration from Cloudflare (public hostnames) */
+			configKnown: boolean;
+			/** @description DNS records CON10ER created (API mode) */
+			dnsRecords?: number;
+			/** @description State of the proxy the tunnel forwards to */
+			proxyState?: string;
+			image?: string;
+			restarts?: number;
+			lastError?: string;
+			/** Format: date-time */
+			appliedAt?: string;
+			createdBy?: string;
+		};
+		ProxyTunnelConnection: {
+			index: number;
+			location: string;
+			ip?: string;
+			protocol?: string;
+			/** Format: date-time */
+			since?: string;
+		};
+		ProxyTunnelHostname: {
+			hostname: string;
+			/**
+			 * @description routed – reaches the proxy through the tunnel; missing – no public hostname in the tunnel; elsewhere – the public hostname points to another service; tcp – TCP routes do not pass the tunnel; extra – public hostname without route; unknown – no configuration received yet
+			 * @enum {string}
+			 */
+			status: 'routed' | 'missing' | 'elsewhere' | 'tcp' | 'extra' | 'unknown';
+			routeId?: string;
+			project?: string;
+			/** @description Service of the public hostname in the tunnel */
+			service?: string;
+			problem?: string;
+		};
+		ProxyTunnelInput: {
+			/** @enum {string} */
+			mode: 'token' | 'api';
+			/** @description Tunnel token, or the command from the dashboard that contains it (token mode; empty keeps the stored one) */
+			token?: string;
+			/** @description Cloudflare API token with Cloudflare Tunnel Edit and DNS Edit (api mode; empty keeps the stored one) */
+			apiToken?: string;
+			/** @description Cloudflare account ID (api mode; needed when the token sees several accounts) */
+			accountId?: string;
+			/** @description Name of the tunnel at Cloudflare (api mode; default con10er-<host>) */
+			tunnelName?: string;
+			/** @default true */
+			enabled: boolean;
+		};
+		ProxyTunnelEnabledInput: {
+			enabled: boolean;
 		};
 	};
 	responses: {
@@ -15983,6 +16121,123 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+		};
+	};
+	listProxyTunnels: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description One entry per host the caller may see */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyTunnel'][];
+				};
+			};
+		};
+	};
+	getProxyTunnel: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Tunnel (configured false without one) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyTunnel'];
+				};
+			};
+		};
+	};
+	configureProxyTunnel: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ProxyTunnelInput'];
+			};
+		};
+		responses: {
+			/** @description Saved; state is pending until cloudflared runs */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyTunnel'];
+				};
+			};
+		};
+	};
+	removeProxyTunnel: {
+		parameters: {
+			query?: {
+				/** @description API mode only – also delete the DNS records CON10ER created and the tunnel at Cloudflare */
+				cleanup?: boolean;
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	setProxyTunnelEnabled: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ProxyTunnelEnabledInput'];
+			};
+		};
+		responses: {
+			/** @description Saved */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyTunnel'];
+				};
 			};
 		};
 	};

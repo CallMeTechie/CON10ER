@@ -6,12 +6,19 @@
 	import DomainsNav from '#lib/components/domains/DomainsNav.svelte';
 	import MiniSwitch from '#lib/components/domains/MiniSwitch.svelte';
 	import ProxyHostCard from '#lib/components/domains/ProxyHostCard.svelte';
+	import TunnelCard from '#lib/components/domains/TunnelCard.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { canAnywhere } from '#lib/git.ts';
 	import { m } from '#lib/i18n.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
-	import type { ProxyAccessEntry, ProxyHost, ProxyRoute, ProxySettings } from '#lib/proxy.ts';
+	import type {
+		ProxyAccessEntry,
+		ProxyHost,
+		ProxyRoute,
+		ProxySettings,
+		ProxyTunnel
+	} from '#lib/proxy.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 
@@ -19,6 +26,7 @@
 	let hosts = $state<ProxyHost[] | undefined>();
 	let routes = $state<ProxyRoute[]>([]);
 	let settings = $state<ProxySettings | undefined>();
+	let tunnels = $state<ProxyTunnel[]>([]);
 	let failure = $state('');
 	let logHost = $state('');
 	let logProject = $state('');
@@ -46,10 +54,11 @@
 
 	async function load() {
 		try {
-			[hosts, routes, settings] = await Promise.all([
+			[hosts, routes, settings, tunnels] = await Promise.all([
 				call(api.GET('/proxy/hosts')),
 				call(api.GET('/proxy/routes')),
-				call(api.GET('/proxy/settings'))
+				call(api.GET('/proxy/settings')),
+				call(api.GET('/proxy/tunnels'))
 			]);
 			failure = '';
 		} catch (err) {
@@ -165,6 +174,28 @@
 			);
 			toasts.success(m.px_removed({ host: h.environmentName }));
 			removeOpen = false;
+			await refresh();
+		} catch (err) {
+			toasts.error(errorMessage(err));
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function toggleTunnel(t: ProxyTunnel, enabled: boolean) {
+		busy = true;
+		try {
+			await call(
+				api.PUT('/environments/{envId}/proxy/tunnel/enabled', {
+					params: { path: { envId: t.environmentId } },
+					body: { enabled }
+				})
+			);
+			toasts.success(
+				enabled
+					? m.tun_enabled_toast({ host: t.environmentName })
+					: m.tun_disabled_toast({ host: t.environmentName })
+			);
 			await refresh();
 		} catch (err) {
 			toasts.error(errorMessage(err));
@@ -367,23 +398,7 @@
 					</div>
 					<span class="text-xs text-ink-muted">{m.px_def_override()}</span>
 				</section>
-				<section
-					class="flex flex-col gap-2.5 rounded-xl border border-dashed border-line-strong bg-brand-light p-5"
-					aria-labelledby="{uid}-tun"
-				>
-					<div class="flex items-center justify-between">
-						<h2 id="{uid}-tun" class="font-display text-base font-bold">{m.px_tunnel_title()}</h2>
-						<span
-							class="rounded-full bg-[#e9edf3] px-2 py-[3px] text-[11px] font-bold tracking-[.05em] text-ink-muted"
-						>
-							{m.px_tunnel_badge()}
-						</span>
-					</div>
-					<span class="text-[13px] leading-relaxed text-ink-muted">{m.px_tunnel_body()}</span>
-					<button type="button" disabled class="btn btn-secondary btn-sm self-start text-ink-faint">
-						{m.px_tunnel_button()}
-					</button>
-				</section>
+				<TunnelCard {tunnels} {hosts} {busy} ontoggle={toggleTunnel} />
 			</div>
 		</div>
 	{/if}

@@ -68,6 +68,8 @@ export function certView(r: ProxyRoute): { tone: DotTone; label: string; detail:
 			};
 		case 'failed':
 			return { tone: 'error', label: m.px_cert_failed(), detail: c.error ?? '' };
+		case 'edge':
+			return { tone: 'ok', label: m.tun_cert_edge(), detail: m.tun_cert_edge_detail() };
 		default:
 			return { tone: 'neutral', label: m.px_cert_pending(), detail: m.px_cert_pending_detail() };
 	}
@@ -134,4 +136,62 @@ export function stateTone(s: ProxyHost['state']): 'ok' | 'warn' | 'error' | 'neu
 /** Zone of a hostname for the filter: the last two labels (example.de). */
 export function baseDomain(host: string): string {
 	return host.split('.').slice(-2).join('.');
+}
+
+/* Tunnel (M29) */
+
+export type ProxyTunnel = components['schemas']['ProxyTunnel'];
+export type ProxyTunnelHostname = components['schemas']['ProxyTunnelHostname'];
+
+/** Label of a tunnel state. */
+export function tunnelStateLabel(s: ProxyTunnel['state']): string {
+	switch (s) {
+		case 'connected':
+			return m.tun_state_connected();
+		case 'connecting':
+			return m.tun_state_connecting();
+		case 'pending':
+			return m.tun_state_pending();
+		case 'stopped':
+			return m.tun_state_stopped();
+		case 'error':
+			return m.tun_state_error();
+		case 'unreachable':
+			return m.tun_state_unreachable();
+		default:
+			return m.tun_state_off();
+	}
+}
+
+export function tunnelStateTone(s: ProxyTunnel['state']): 'ok' | 'warn' | 'error' | 'neutral' {
+	switch (s) {
+		case 'connected':
+			return 'ok';
+		case 'connecting':
+		case 'pending':
+			return 'warn';
+		case 'error':
+		case 'unreachable':
+			return 'error';
+		default:
+			return 'neutral';
+	}
+}
+
+/** Label and tone of a hostname's way through the tunnel. */
+export function tunnelHostView(h: ProxyTunnelHostname): { tone: DotTone; label: string } {
+	switch (h.status) {
+		case 'routed':
+			return { tone: 'ok', label: m.tun_host_routed() };
+		case 'missing':
+			return { tone: 'warn', label: m.tun_host_missing() };
+		case 'elsewhere':
+			return { tone: 'error', label: m.tun_host_elsewhere({ service: h.service ?? '' }) };
+		case 'tcp':
+			return { tone: 'neutral', label: m.tun_host_tcp() };
+		case 'extra':
+			return { tone: 'neutral', label: m.tun_host_extra() };
+		default:
+			return { tone: 'neutral', label: m.tun_host_unknown() };
+	}
 }

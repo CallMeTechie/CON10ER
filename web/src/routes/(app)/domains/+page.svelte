@@ -88,6 +88,7 @@
 			(r, i, a) =>
 				r.certificate.status !== 'none' &&
 				r.certificate.status !== 'pending' &&
+				r.certificate.status !== 'edge' &&
 				a.findIndex((x) => x.certificate.name === r.certificate.name) === i
 		)
 	);
