@@ -9,6 +9,7 @@
 	import RouteDialog from '#lib/components/domains/RouteDialog.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
+	import { hostDnsView, zoneForHost, type DnsZone } from '#lib/dns.ts';
 	import { canAnywhere } from '#lib/git.ts';
 	import { m } from '#lib/i18n.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
@@ -23,10 +24,13 @@
 		type ProxyHost,
 		type ProxyRoute
 	} from '#lib/proxy.ts';
+	import { session } from '#lib/session.svelte.ts';
 
 	const uid = $props.id();
 	let routes = $state<ProxyRoute[] | undefined>();
 	let hosts = $state<ProxyHost[]>([]);
+	// DNS zones (M28) with their live checks; undefined without dns:read.
+	let dnsZones = $state<DnsZone[] | undefined>();
 	let failure = $state('');
 	let text = $state('');
 	let project = $state('');
@@ -44,9 +48,12 @@
 
 	async function load() {
 		try {
-			[routes, hosts] = await Promise.all([
+			[routes, hosts, dnsZones] = await Promise.all([
 				call(api.GET('/proxy/routes')),
-				call(api.GET('/proxy/hosts'))
+				call(api.GET('/proxy/hosts')),
+				session.can('dns:read')
+					? call(api.GET('/dns/zones')).catch(() => undefined)
+					: Promise.resolve(undefined)
 			]);
 			failure = '';
 		} catch (err) {
@@ -60,8 +67,17 @@
 	const projects = $derived(
 		[...new Set(all.map((r) => r.target.project).filter((p): p is string => !!p))].sort()
 	);
-	const zones = $derived([...new Set(all.map((r) => baseDomain(r.hostname)))].sort());
-	const warnings = $derived(all.filter(routeWarning));
+	// Zones: those set up in the DNS module, else the base domains of the routes.
+	const zoneOf = (host: string) =>
+		dnsZones?.length ? (zoneForHost(host, dnsZones)?.name ?? '') : baseDomain(host);
+	const zones = $derived(
+		dnsZones?.length
+			? dnsZones.map((z) => z.name).sort((a, b) => a.length - b.length || a.localeCompare(b))
+			: [...new Set(all.map((r) => baseDomain(r.hostname)))].sort()
+	);
+	const warnOf = (r: ProxyRoute) =>
+		routeWarning(r) || (!!dnsZones && hostDnsView(r.hostname, dnsZones)?.tone === 'error');
+	const warnings = $derived(all.filter(warnOf));
 	const filtered = $derived(
 		(warningsOnly ? warnings : all).filter((r) => {
 			const q = text.trim().toLowerCase();
@@ -74,7 +90,7 @@
 				return false;
 			if (project && r.target.project !== project) return false;
 			if (hostFilter && r.environmentId !== hostFilter) return false;
-			if (zone && baseDomain(r.hostname) !== zone) return false;
+			if (zone && zoneOf(r.hostname) !== zone) return false;
 			return true;
 		})
 	);
@@ -115,7 +131,12 @@
 <div class="flex flex-col gap-[18px]">
 	<PageHeader title={m.px_title()} subtitle={m.px_overview_subtitle()}>
 		{#snippet actions()}
-			<a href="/domains/dns" class="btn btn-secondary h-[42px] text-[15px]">{m.px_add_zone()}</a>
+			<a
+				href={session.can('dns:manage') ? '/domains/dns/new' : '/domains/dns'}
+				class="btn btn-secondary h-[42px] text-[15px]"
+			>
+				{m.px_add_zone()}
+			</a>
 			{#if canManage}
 				<button type="button" class="btn btn-primary h-[42px] text-[15px]" onclick={openNew}>
 					{m.px_add_domain()}
@@ -246,7 +267,8 @@
 				<tbody>
 					{#each shown as r (r.id)}
 						{@const cv = certView(r)}
-						{@const warn = routeWarning(r)}
+						{@const dv = dnsZones ? hostDnsView(r.hostname, dnsZones) : undefined}
+						{@const warn = warnOf(r)}
 						<tr class={warn ? 'bg-[#fffaf0]' : ''}>
 							<th scope="row" class="font-normal">
 								{#if canManage}
@@ -267,7 +289,18 @@
 									<span class="text-[13px]">{targetText(r)}</span>
 								</span>
 							</td>
-							<td><span class="text-xs text-ink-muted" title={m.px_dns_unknown()}>–</span></td>
+							<td>
+								{#if dv}
+									<DotLabel tone={dv.tone} label={dv.label} detail={dv.detail} />
+								{:else}
+									<span
+										class="text-xs text-ink-muted"
+										title={dnsZones ? m.px_dnsv_no_zone() : m.px_dns_unknown()}
+									>
+										–
+									</span>
+								{/if}
+							</td>
 							<td>
 								{#if cv}
 									<DotLabel tone={cv.tone} label={cv.label} detail={cv.detail} />

@@ -182,3 +182,70 @@ export function richParts(
 	});
 	return out;
 }
+
+/** The most specific zone a host name belongs to (Domains overview, M25 + M28). */
+export function zoneForHost(host: string, zones: DnsZone[]): DnsZone | undefined {
+	const h = host.toLowerCase().replace(/\.$/, '');
+	let best: DnsZone | undefined;
+	for (const z of zones) {
+		if ((h === z.name || h.endsWith('.' + z.name)) && (!best || z.name.length > best.name.length)) {
+			best = z;
+		}
+	}
+	return best;
+}
+
+/** The wildcard name of a provider zone that covers host, e.g. "*.shop.example.de". */
+export function wildcardForHost(host: string, z: DnsZone): string | undefined {
+	const h = host.toLowerCase().replace(/\.$/, '');
+	for (const n of z.wildcardNames) {
+		const fq = n === '@' ? z.name : `${n}.${z.name}`;
+		if (fq === h) return fq;
+		if (fq.startsWith('*.')) {
+			const base = fq.slice(2);
+			if (h.endsWith('.' + base) && !h.slice(0, -base.length - 1).includes('.')) return fq;
+		}
+	}
+	return undefined;
+}
+
+/**
+ * DNS state of a host name in the Domains overview from the live checks of its zone:
+ * the wildcard check of a provider zone, the delegation check of a CON10ER zone.
+ */
+export function hostDnsView(
+	host: string,
+	zones: DnsZone[]
+): { tone: 'ok' | 'warn' | 'error' | 'neutral'; label: string; detail: string } | undefined {
+	const z = zoneForHost(host, zones);
+	if (!z) return undefined;
+	if (z.mode === 'authoritative') {
+		const detail = m.px_dnsv_own_zone();
+		if (z.state === 'setup') return { tone: 'neutral', label: m.px_dnsv_setup(), detail };
+		const c = z.lastChecks['delegation'] ?? z.lastChecks['final'];
+		if (!c) return { tone: 'neutral', label: m.px_dnsv_unchecked(), detail };
+		if (c.ok) return { tone: 'ok', label: m.dns_ok(), detail };
+		return { tone: 'warn', label: m.px_dnsv_delegation_missing(), detail };
+	}
+	const provider = providerLabel(z.provider);
+	const wc = wildcardForHost(host, z);
+	if (!wc) return { tone: 'neutral', label: m.px_dnsv_manual(), detail: provider };
+	const detail = m.px_dnsv_wildcard({ provider });
+	const rows = (z.lastChecks['wildcard']?.rows ?? []).filter((r) => r.name === wc);
+	if (!rows.length) return { tone: 'neutral', label: m.px_dnsv_unchecked(), detail };
+	if (rows.every((r) => rowState(r) === 'done')) return { tone: 'ok', label: m.dns_ok(), detail };
+	for (const r of rows) {
+		const other = r.cells.find((c) => c.state === 'different' && c.values?.length);
+		if (other) {
+			return {
+				tone: 'error',
+				label: m.px_dnsv_elsewhere(),
+				detail: m.px_dnsv_instead({ got: other.values!.join(', '), want: r.values.join(', ') })
+			};
+		}
+	}
+	if (rows.some((r) => rowState(r) === 'partial')) {
+		return { tone: 'warn', label: m.px_dnsv_partial(), detail };
+	}
+	return { tone: 'error', label: m.px_dnsv_missing(), detail };
+}
