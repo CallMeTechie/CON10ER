@@ -7470,6 +7470,9 @@ type PlanStepHuman struct {
 	CompletedBy *string    `json:"completedBy,omitempty"`
 	Detail      *string    `json:"detail,omitempty"`
 
+	// DnsProvider Check `dns_records`: DNS provider of the domain, guessed from its name servers (e.g. INWX); empty when unknown
+	DnsProvider *string `json:"dnsProvider,omitempty"`
+
 	// DnsRecords Check `dns_records`: the DNS records the person sets, with their current state
 	DnsRecords    *[]DomainDnsRecord `json:"dnsRecords,omitempty"`
 	EnvironmentId *string            `json:"environmentId,omitempty"`
@@ -8702,7 +8705,7 @@ type StackDomainProposal struct {
 	// DnsRecordsAutomatic CON10ER serves the zone itself; the records appear with the routes
 	DnsRecordsAutomatic *bool `json:"dnsRecordsAutomatic,omitempty"`
 
-	// DnsVia Resolvers asked ("" for the system resolver)
+	// DnsVia Resolvers asked, separated by ", " ("" for the system resolver)
 	DnsVia *string `json:"dnsVia,omitempty"`
 
 	// DnsZoneId Zone of the DNS module the domain lies in

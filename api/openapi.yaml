@@ -11947,6 +11947,9 @@ components:
         fingerprint:
           type: string
           description: "`host_key`: fingerprint of the confirmed key"
+        dnsProvider:
+          type: string
+          description: "Check `dns_records`: DNS provider of the domain, guessed from its name servers (e.g. INWX); empty when unknown"
     ApprovalStepCompletion:
       type: object
       properties:
@@ -14252,7 +14255,7 @@ components:
             $ref: "#/components/schemas/DomainDnsRecord"
         dnsVia:
           type: string
-          description: Resolvers asked ("" for the system resolver)
+          description: Resolvers asked, separated by ", " ("" for the system resolver)
         checkedAt:
           type: string
           format: date-time
