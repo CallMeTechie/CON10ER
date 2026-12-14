@@ -936,6 +936,21 @@ Einrichtung und Unterschiede für Betreiber: [Laufzeiten](laufzeiten.md).
 - **Assistent:** Werkzeuge `k8s_*` (lesen automatisch; Neustart, Skalieren und Manifeste nur mit Freigabe, Manifeste
   mit Dry-Run und Diff im Plan).
 
+### 12.2 Version 0.3.0: Domains & Zertifikate
+
+Ziel: Einem Projekt (Stack) eine Domain zuweisen; CON10ER verteilt sie richtig auf die Dienste des Projekts und holt
+die Zertifikate. Erster Einsatz: ein VPS mit fester IP; der Heimserver hinter NAT folgt über Tunnel.
+
+| # | Meilenstein | Inhalt |
+|---|---|---|
+| **M25** | Eingebauter Proxy | Verwalteter Reverse-Proxy pro Host (Ports 80/443), Weiterleitung per Domain und Pfad an Container im Projektnetz ohne Host-Ports, auch für die CON10ER-Oberfläche; HTTP→HTTPS, optional Basic Auth und IP-Freigaben, Zugriffslogs |
+| **M26** | Domains pro Projekt | Domain am Stack; Vorschlag pro Dienst (öffentlich als Haupt-/Subdomain oder Pfad, nur intern, eigener Port für Nicht-HTTP) anhand von Image, Ports und Compose-Angaben; Bestätigen, Ändern, Nachziehen bei geänderten Diensten |
+| **M27** | Zertifikate | Let’s Encrypt per HTTP-01 oder DNS-01 (Wildcard) über API-Tokens gängiger DNS-Anbieter; Erneuerung, Status, Warnungen |
+| **M28** | DNS | Zwei Wege, frei wählbar: (a) Wildcard-Eintrag beim eigenen DNS-Anbieter, mit Prüfung und optionalem DynDNS per API; (b) CON10ER als autoritativer DNS-Server für eine delegierte Zone (empfohlen: Subdomain wie `apps.example.de` per NS-Eintrag), mit automatischen Einträgen pro Projekt, Zonentransfer an einen zweiten Nameserver und Hinweisen zu Port 53 und Redundanz |
+| **M29** | Tunnel | Erreichbarkeit ohne öffentliche IPv4 (DS-Lite/CGNAT), z. B. über Cloudflare Tunnel |
+
+Assistent-Werkzeuge, Handbuch und Mockups gehören zu jedem Meilenstein.
+
 ---
 
 ## 13. Offene Entscheidungen
