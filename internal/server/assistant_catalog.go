@@ -370,6 +370,39 @@ func apiToolCatalog() []toolDef {
 			withDesc("Aktualisiert den Server auf die neueste geprüfte Version (Neustart). Hohes Risiko.")),
 		criticalTool("agents_update", "updateAgents", auth.PermSystemUpdate, "Agenten aktualisieren",
 			"Agenten aktualisieren (alle: {all})", withRisk(high)),
+
+		// Built-in proxy, routes and certificates (M25, M27).
+		readTool("proxy_status", "listProxyHosts", auth.PermProxyRead, "Proxy-Status der Hosts",
+			withDesc("Zustand, Ports, Version, Routen, Anfragen pro Minute und Zertifikate des Proxys auf jedem Host.")),
+		readTool("proxy_access_log", "getProxyAccessLog", auth.PermProxyRead, "Zugriffslog des Proxys"),
+		changeTool("proxy_configure", "configureProxy", auth.PermProxyManage, "Proxy einrichten",
+			"Proxy auf {env} {enabled} (HTTP {httpPort}, HTTPS {httpsPort})", withRisk(medium),
+			withDesc("Schaltet den Proxy eines Hosts ein oder aus und setzt seine Ports (Standard 80 und 443). Belegte Ports lassen den Start scheitern.")),
+		criticalTool("proxy_remove", "removeProxy", auth.PermProxyManage, "Proxy entfernen",
+			"Proxy auf {env} entfernen (Zertifikate löschen: {removeData})", withRisk(high)),
+		changeTool("proxy_reload", "reloadProxies", auth.PermProxyManage, "Proxys neu laden",
+			"Konfiguration der Proxys neu schreiben ({environmentId})", withRisk(low)),
+		readTool("proxy_get_settings", "getProxySettings", auth.PermProxyRead, "Proxy-Standards und ACME"),
+		changeTool("proxy_update_settings", "updateProxySettings", auth.PermProxyManage, "Proxy-Standards und ACME ändern",
+			"Standards für alle Routen und Let’s-Encrypt-Einstellungen ändern", withRisk(medium)),
+		readTool("route_list", "listProxyRoutes", auth.PermProxyRead, "Routen (Domains)",
+			withDesc("Alle Hostnamen mit Ziel, Proxy-Host, Optionen und Zertifikatsstatus; filterbar nach Host und Projekt.")),
+		readTool("route_get", "getProxyRoute", auth.PermProxyRead, "Route"),
+		changeTool("route_create", "createProxyRoute", auth.PermProxyManage, "Route anlegen",
+			"Route {hostname}{pathPrefix} auf {env} anlegen ({kind})", withRisk(medium), withDrop("basicAuth"),
+			withDesc("Leitet einen Hostnamen (optional mit Pfad) oder einen TCP-Port an einen Dienst eines Projekts oder an die CON10ER-Oberfläche. Die DNS-Einträge setzt ein Mensch beim Anbieter, falls CON10ER die Zone nicht selbst pflegt. Basic-Auth-Passwörter setzt ein Mensch in der Oberfläche.")),
+		changeTool("route_update", "updateProxyRoute", auth.PermProxyManage, "Route ändern",
+			"Route {route} ändern", withRisk(medium), withDrop("basicAuth")),
+		changeTool("route_delete", "deleteProxyRoute", auth.PermProxyManage, "Route löschen",
+			"Route {route} löschen", withRisk(high)),
+		readTool("certificate_list", "listProxyCertificates", auth.PermProxyRead, "Zertifikate",
+			withDesc("Zertifikate der Proxys mit Ablaufdatum, Challenge und letztem Fehler.")),
+		changeTool("certificate_renew", "renewProxyCertificate", auth.PermProxyManage, "Zertifikat neu ausstellen",
+			"Zertifikat {name} auf {env} neu ausstellen (Proxy startet neu)", withRisk(medium),
+			withDesc("Verwirft das Zertifikat und lässt den Proxy ein neues holen. Vorsicht mit Rate Limits von Let’s Encrypt (5 gleiche Zertifikate pro Woche).")),
+		readTool("acme_dns_provider_list", "listAcmeDnsProviders", auth.PermProxyRead, "DNS-Anbieter für Zertifikate"),
+		changeTool("acme_dns_provider_delete", "deleteAcmeDnsProvider", auth.PermProxyManage, "DNS-Anbieter entfernen",
+			"DNS-Anbieter {providerId} für DNS-01 entfernen", withRisk(medium)),
 	}
 }
 
@@ -621,6 +654,8 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"listSwarmSecrets":   "Secrets verwaltet ein Mensch auf der Seite Configs & Secrets",
 	"createSwarmSecret":  "Secret-Werte erreichen nie ein Modell",
 	"removeSwarmSecret":  "Secrets verwaltet ein Mensch auf der Seite Configs & Secrets",
+	// Built-in proxy (M25, M27).
+	"putAcmeDnsProvider": "API-Tokens von DNS-Anbietern sind Secrets: ein Mensch trägt sie ein (DU-Schritt im Plan)",
 	// Kubernetes (M22).
 	"testKubernetesConnection":    "Test mit eingegebenen Zugangsdaten (Token, Kubeconfig) gehört ins Formular",
 	"listKubernetesNamespaces":    "Gehört zur Seite Host hinzufügen (mit eingegebenen Zugangsdaten)",

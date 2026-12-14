@@ -545,6 +545,49 @@
   "bodyRequired": true
  },
  {
+  "id": "configureProxy",
+  "method": "PUT",
+  "path": "/environments/{envId}/proxy",
+  "summary": "Switch the proxy of a host on or off and set its ports (needs `proxy:manage`); applied in the background, audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "enabled": {
+     "type": "boolean"
+    },
+    "httpPort": {
+     "default": 80,
+     "maximum": 65535,
+     "minimum": 1,
+     "type": "integer"
+    },
+    "httpsPort": {
+     "default": 443,
+     "maximum": 65535,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "enabled"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "confirmTotp",
   "method": "POST",
   "path": "/auth/mfa/totp/confirm",
@@ -1728,6 +1771,144 @@
   "bodyRequired": true
  },
  {
+  "id": "createProxyRoute",
+  "method": "POST",
+  "path": "/proxy/routes",
+  "summary": "Create a route (needs `proxy:manage` for the host); the proxy is reloaded, audited",
+  "tags": [
+   "proxy"
+  ],
+  "body": {
+   "properties": {
+    "backendHttps": {
+     "type": "boolean"
+    },
+    "basicAuth": {
+     "description": "Users for Basic Auth; omitted keeps the users on update, an empty list removes Basic Auth",
+     "items": {
+      "properties": {
+       "password": {
+        "format": "password",
+        "type": "string",
+        "writeOnly": true
+       },
+       "username": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "username",
+       "password"
+      ],
+      "type": "object"
+     },
+     "type": "array"
+    },
+    "certDomain": {
+     "description": "Certificate for another name, e.g. a wildcard *.shop.example.de (needs DNS-01)",
+     "type": "string"
+    },
+    "enabled": {
+     "default": true,
+     "type": "boolean"
+    },
+    "entryPort": {
+     "description": "Host port of a TCP route",
+     "type": "integer"
+    },
+    "environmentId": {
+     "type": "string"
+    },
+    "hostname": {
+     "type": "string"
+    },
+    "hsts": {
+     "type": "boolean"
+    },
+    "ipAllow": {
+     "description": "IP addresses or networks (CIDR) that may connect; empty allows all",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "kind": {
+     "enum": [
+      "http",
+      "tcp"
+     ],
+     "type": "string"
+    },
+    "maxUploadMb": {
+     "minimum": 0,
+     "type": "integer"
+    },
+    "note": {
+     "type": "string"
+    },
+    "pathPrefix": {
+     "type": "string"
+    },
+    "redirectHttps": {
+     "description": "Overrides the default",
+     "type": "boolean"
+    },
+    "securityHeaders": {
+     "type": "boolean"
+    },
+    "source": {
+     "description": "manual (default) or stack (created from the domains of a stack)",
+     "type": "string"
+    },
+    "target": {
+     "properties": {
+      "kind": {
+       "enum": [
+        "service",
+        "ui"
+       ],
+       "type": "string"
+      },
+      "port": {
+       "maximum": 65535,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "project": {
+       "description": "Compose project or Swarm stack",
+       "type": "string"
+      },
+      "service": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "kind"
+     ],
+     "type": "object"
+    },
+    "tls": {
+     "default": "auto",
+     "enum": [
+      "auto",
+      "http01",
+      "dns01",
+      "none"
+     ],
+     "type": "string"
+    }
+   },
+   "required": [
+    "environmentId",
+    "kind",
+    "hostname",
+    "target"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "createRegistryCredential",
   "method": "POST",
   "path": "/registry-credentials",
@@ -2477,6 +2658,25 @@
   "bodyRequired": true
  },
  {
+  "id": "deleteAcmeDnsProvider",
+  "method": "DELETE",
+  "path": "/proxy/dns-providers/{providerId}",
+  "summary": "Remove a DNS provider (needs `proxy:manage` globally), audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "providerId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "deleteBackupPolicy",
   "method": "DELETE",
   "path": "/backup-policies/{policyId}",
@@ -2703,6 +2903,25 @@
   "params": [
    {
     "name": "ruleId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "deleteProxyRoute",
+  "method": "DELETE",
+  "path": "/proxy/routes/{routeId}",
+  "summary": "Delete a route (needs `proxy:manage`), audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "routeId",
     "in": "path",
     "required": true,
     "schema": {
@@ -3874,6 +4093,71 @@
   ]
  },
  {
+  "id": "getProxyAccessLog",
+  "method": "GET",
+  "path": "/environments/{envId}/proxy/access-log",
+  "summary": "Newest requests of a proxy, newest first (needs `proxy:read`)",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "schema": {
+     "default": 50,
+     "maximum": 500,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   {
+    "name": "project",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Only requests of routes to this project"
+   }
+  ]
+ },
+ {
+  "id": "getProxyRoute",
+  "method": "GET",
+  "path": "/proxy/routes/{routeId}",
+  "summary": "One route (needs `proxy:read`)",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "routeId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getProxySettings",
+  "method": "GET",
+  "path": "/proxy/settings",
+  "summary": "Defaults of all routes and the ACME settings (needs `proxy:read`)",
+  "tags": [
+   "proxy"
+  ]
+ },
+ {
   "id": "getRole",
   "method": "GET",
   "path": "/roles/{roleName}",
@@ -4481,6 +4765,15 @@
    "type": "object"
   },
   "bodyRequired": true
+ },
+ {
+  "id": "listAcmeDnsProviders",
+  "method": "GET",
+  "path": "/proxy/dns-providers",
+  "summary": "DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)",
+  "tags": [
+   "proxy"
+  ]
  },
  {
   "id": "listAllTokens",
@@ -5330,6 +5623,49 @@
   ]
  },
  {
+  "id": "listProxyCertificates",
+  "method": "GET",
+  "path": "/proxy/certificates",
+  "summary": "Certificates of the proxies with expiry and errors (needs `proxy:read` for the host)",
+  "tags": [
+   "proxy"
+  ]
+ },
+ {
+  "id": "listProxyHosts",
+  "method": "GET",
+  "path": "/proxy/hosts",
+  "summary": "Managed proxy of every Docker, Podman and Swarm host (needs `proxy:read` for the host)",
+  "tags": [
+   "proxy"
+  ]
+ },
+ {
+  "id": "listProxyRoutes",
+  "method": "GET",
+  "path": "/proxy/routes",
+  "summary": "Routes (hostnames) of all hosts with target and certificate state (needs `proxy:read` for the host)",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "environmentId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "project",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "listRegistryCredentials",
   "method": "GET",
   "path": "/registry-credentials",
@@ -6118,6 +6454,48 @@
   "bodyRequired": true
  },
  {
+  "id": "putAcmeDnsProvider",
+  "method": "POST",
+  "path": "/proxy/dns-providers",
+  "summary": "Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited",
+  "tags": [
+   "proxy"
+  ],
+  "body": {
+   "properties": {
+    "credentials": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "lego variables, e.g. CF_DNS_API_TOKEN or RFC2136_NAMESERVER, RFC2136_TSIG_KEY, RFC2136_TSIG_SECRET",
+     "type": "object"
+    },
+    "provider": {
+     "enum": [
+      "cloudflare",
+      "hetzner",
+      "inwx",
+      "ionos",
+      "desec",
+      "rfc2136"
+     ],
+     "type": "string"
+    },
+    "zone": {
+     "description": "Zone such as example.de; covers its subdomains",
+     "type": "string"
+    }
+   },
+   "required": [
+    "zone",
+    "provider",
+    "credentials"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "putStackGit",
   "method": "PUT",
   "path": "/stacks/{stackId}/git",
@@ -6446,6 +6824,24 @@
   }
  },
  {
+  "id": "reloadProxies",
+  "method": "POST",
+  "path": "/proxy/reload",
+  "summary": "Write the configuration of all proxies (or one host) again and restart them if needed (needs `proxy:manage`)",
+  "tags": [
+   "proxy"
+  ],
+  "body": {
+   "properties": {
+    "environmentId": {
+     "description": "Only this host; all hosts when missing",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  }
+ },
+ {
   "id": "removeContainer",
   "method": "DELETE",
   "path": "/environments/{envId}/containers/{containerId}",
@@ -6577,6 +6973,33 @@
     "schema": {
      "type": "string"
     }
+   }
+  ]
+ },
+ {
+  "id": "removeProxy",
+  "method": "DELETE",
+  "path": "/environments/{envId}/proxy",
+  "summary": "Remove the proxy container of a host (needs `proxy:manage`); routes stay, audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "removeData",
+    "in": "query",
+    "schema": {
+     "type": "boolean"
+    },
+    "description": "Also delete the volume with the certificates"
    }
   ]
  },
@@ -6844,6 +7267,34 @@
    "type": "object"
   },
   "bodyRequired": true
+ },
+ {
+  "id": "renewProxyCertificate",
+  "method": "POST",
+  "path": "/environments/{envId}/proxy/certificates/{name}/renew",
+  "summary": "Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "name",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "Main name of the certificate, e.g. shop.example.de or *.example.de"
+   }
+  ]
  },
  {
   "id": "renewServerTLS",
@@ -9259,6 +9710,223 @@
     "channelId",
     "events"
    ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateProxyRoute",
+  "method": "PUT",
+  "path": "/proxy/routes/{routeId}",
+  "summary": "Change a route (needs `proxy:manage` for the old and the new host); basicAuth omitted keeps the users, audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "routeId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "backendHttps": {
+     "type": "boolean"
+    },
+    "basicAuth": {
+     "description": "Users for Basic Auth; omitted keeps the users on update, an empty list removes Basic Auth",
+     "items": {
+      "properties": {
+       "password": {
+        "format": "password",
+        "type": "string",
+        "writeOnly": true
+       },
+       "username": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "username",
+       "password"
+      ],
+      "type": "object"
+     },
+     "type": "array"
+    },
+    "certDomain": {
+     "description": "Certificate for another name, e.g. a wildcard *.shop.example.de (needs DNS-01)",
+     "type": "string"
+    },
+    "enabled": {
+     "default": true,
+     "type": "boolean"
+    },
+    "entryPort": {
+     "description": "Host port of a TCP route",
+     "type": "integer"
+    },
+    "environmentId": {
+     "type": "string"
+    },
+    "hostname": {
+     "type": "string"
+    },
+    "hsts": {
+     "type": "boolean"
+    },
+    "ipAllow": {
+     "description": "IP addresses or networks (CIDR) that may connect; empty allows all",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "kind": {
+     "enum": [
+      "http",
+      "tcp"
+     ],
+     "type": "string"
+    },
+    "maxUploadMb": {
+     "minimum": 0,
+     "type": "integer"
+    },
+    "note": {
+     "type": "string"
+    },
+    "pathPrefix": {
+     "type": "string"
+    },
+    "redirectHttps": {
+     "description": "Overrides the default",
+     "type": "boolean"
+    },
+    "securityHeaders": {
+     "type": "boolean"
+    },
+    "source": {
+     "description": "manual (default) or stack (created from the domains of a stack)",
+     "type": "string"
+    },
+    "target": {
+     "properties": {
+      "kind": {
+       "enum": [
+        "service",
+        "ui"
+       ],
+       "type": "string"
+      },
+      "port": {
+       "maximum": 65535,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "project": {
+       "description": "Compose project or Swarm stack",
+       "type": "string"
+      },
+      "service": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "kind"
+     ],
+     "type": "object"
+    },
+    "tls": {
+     "default": "auto",
+     "enum": [
+      "auto",
+      "http01",
+      "dns01",
+      "none"
+     ],
+     "type": "string"
+    }
+   },
+   "required": [
+    "environmentId",
+    "kind",
+    "hostname",
+    "target"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateProxySettings",
+  "method": "PUT",
+  "path": "/proxy/settings",
+  "summary": "Change defaults and ACME settings (needs `proxy:manage` globally); all proxies are reloaded, audited",
+  "tags": [
+   "proxy"
+  ],
+  "body": {
+   "properties": {
+    "acme": {
+     "properties": {
+      "defaultChallenge": {
+       "enum": [
+        "http01",
+        "dns01"
+       ],
+       "type": "string"
+      },
+      "email": {
+       "type": "string"
+      },
+      "staging": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "email",
+      "defaultChallenge",
+      "staging"
+     ],
+     "type": "object"
+    },
+    "defaults": {
+     "properties": {
+      "accessLogDays": {
+       "maximum": 365,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "hsts": {
+       "type": "boolean"
+      },
+      "maxUploadMb": {
+       "description": "0 means no limit",
+       "minimum": 0,
+       "type": "integer"
+      },
+      "redirectHttps": {
+       "type": "boolean"
+      },
+      "securityHeaders": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "redirectHttps",
+      "hsts",
+      "securityHeaders",
+      "maxUploadMb",
+      "accessLogDays"
+     ],
+     "type": "object"
+    }
+   },
    "type": "object"
   },
   "bodyRequired": true

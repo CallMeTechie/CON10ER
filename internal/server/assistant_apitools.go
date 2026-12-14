@@ -404,6 +404,8 @@ func (h *handlers) renderSummary(ctx context.Context, tpl string, args map[strin
 			v = named(str("scheduleId"), func(id string) (string, error) { s, err := st.GetSchedule(ctx, id); return s.Name, err })
 		case "user":
 			v = named(str("userId"), func(id string) (string, error) { u, err := st.GetUser(ctx, id); return u.Username, err })
+		case "route":
+			v = named(str("routeId"), func(id string) (string, error) { r, err := st.GetProxyRoute(ctx, id); return r.Hostname, err })
 		case "group":
 			v = named(str("groupId"), func(id string) (string, error) { g, err := st.GetGroup(ctx, id); return g.Name, err })
 		default:

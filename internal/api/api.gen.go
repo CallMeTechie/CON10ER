@@ -16,6 +16,36 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// Defines values for AcmeDnsProviderInputProvider.
+const (
+	AcmeDnsProviderInputProviderCloudflare AcmeDnsProviderInputProvider = "cloudflare"
+	AcmeDnsProviderInputProviderDesec      AcmeDnsProviderInputProvider = "desec"
+	AcmeDnsProviderInputProviderHetzner    AcmeDnsProviderInputProvider = "hetzner"
+	AcmeDnsProviderInputProviderInwx       AcmeDnsProviderInputProvider = "inwx"
+	AcmeDnsProviderInputProviderIonos      AcmeDnsProviderInputProvider = "ionos"
+	AcmeDnsProviderInputProviderRfc2136    AcmeDnsProviderInputProvider = "rfc2136"
+)
+
+// Valid indicates whether the value is a known member of the AcmeDnsProviderInputProvider enum.
+func (e AcmeDnsProviderInputProvider) Valid() bool {
+	switch e {
+	case AcmeDnsProviderInputProviderCloudflare:
+		return true
+	case AcmeDnsProviderInputProviderDesec:
+		return true
+	case AcmeDnsProviderInputProviderHetzner:
+		return true
+	case AcmeDnsProviderInputProviderInwx:
+		return true
+	case AcmeDnsProviderInputProviderIonos:
+		return true
+	case AcmeDnsProviderInputProviderRfc2136:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ApprovalDecisionDecision.
 const (
 	ApprovalDecisionDecisionApprove ApprovalDecisionDecision = "approve"
@@ -1603,6 +1633,261 @@ func (e PlanStepHumanKind) Valid() bool {
 	}
 }
 
+// Defines values for ProxyAcmeSettingsDefaultChallenge.
+const (
+	ProxyAcmeSettingsDefaultChallengeDns01  ProxyAcmeSettingsDefaultChallenge = "dns01"
+	ProxyAcmeSettingsDefaultChallengeHttp01 ProxyAcmeSettingsDefaultChallenge = "http01"
+)
+
+// Valid indicates whether the value is a known member of the ProxyAcmeSettingsDefaultChallenge enum.
+func (e ProxyAcmeSettingsDefaultChallenge) Valid() bool {
+	switch e {
+	case ProxyAcmeSettingsDefaultChallengeDns01:
+		return true
+	case ProxyAcmeSettingsDefaultChallengeHttp01:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyCertificateChallenge.
+const (
+	ProxyCertificateChallengeDns01  ProxyCertificateChallenge = "dns01"
+	ProxyCertificateChallengeHttp01 ProxyCertificateChallenge = "http01"
+)
+
+// Valid indicates whether the value is a known member of the ProxyCertificateChallenge enum.
+func (e ProxyCertificateChallenge) Valid() bool {
+	switch e {
+	case ProxyCertificateChallengeDns01:
+		return true
+	case ProxyCertificateChallengeHttp01:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyCertificateStatus.
+const (
+	ProxyCertificateStatusExpiring ProxyCertificateStatus = "expiring"
+	ProxyCertificateStatusFailed   ProxyCertificateStatus = "failed"
+	ProxyCertificateStatusPending  ProxyCertificateStatus = "pending"
+	ProxyCertificateStatusValid    ProxyCertificateStatus = "valid"
+)
+
+// Valid indicates whether the value is a known member of the ProxyCertificateStatus enum.
+func (e ProxyCertificateStatus) Valid() bool {
+	switch e {
+	case ProxyCertificateStatusExpiring:
+		return true
+	case ProxyCertificateStatusFailed:
+		return true
+	case ProxyCertificateStatusPending:
+		return true
+	case ProxyCertificateStatusValid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyHostState.
+const (
+	ProxyHostStateError       ProxyHostState = "error"
+	ProxyHostStateOff         ProxyHostState = "off"
+	ProxyHostStatePending     ProxyHostState = "pending"
+	ProxyHostStateRunning     ProxyHostState = "running"
+	ProxyHostStateStopped     ProxyHostState = "stopped"
+	ProxyHostStateUnreachable ProxyHostState = "unreachable"
+)
+
+// Valid indicates whether the value is a known member of the ProxyHostState enum.
+func (e ProxyHostState) Valid() bool {
+	switch e {
+	case ProxyHostStateError:
+		return true
+	case ProxyHostStateOff:
+		return true
+	case ProxyHostStatePending:
+		return true
+	case ProxyHostStateRunning:
+		return true
+	case ProxyHostStateStopped:
+		return true
+	case ProxyHostStateUnreachable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyRouteKind.
+const (
+	ProxyRouteKindHttp ProxyRouteKind = "http"
+	ProxyRouteKindTcp  ProxyRouteKind = "tcp"
+)
+
+// Valid indicates whether the value is a known member of the ProxyRouteKind enum.
+func (e ProxyRouteKind) Valid() bool {
+	switch e {
+	case ProxyRouteKindHttp:
+		return true
+	case ProxyRouteKindTcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyRouteTls.
+const (
+	ProxyRouteTlsAuto   ProxyRouteTls = "auto"
+	ProxyRouteTlsDns01  ProxyRouteTls = "dns01"
+	ProxyRouteTlsHttp01 ProxyRouteTls = "http01"
+	ProxyRouteTlsNone   ProxyRouteTls = "none"
+)
+
+// Valid indicates whether the value is a known member of the ProxyRouteTls enum.
+func (e ProxyRouteTls) Valid() bool {
+	switch e {
+	case ProxyRouteTlsAuto:
+		return true
+	case ProxyRouteTlsDns01:
+		return true
+	case ProxyRouteTlsHttp01:
+		return true
+	case ProxyRouteTlsNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyRouteCertificateChallenge.
+const (
+	ProxyRouteCertificateChallengeDns01  ProxyRouteCertificateChallenge = "dns01"
+	ProxyRouteCertificateChallengeHttp01 ProxyRouteCertificateChallenge = "http01"
+)
+
+// Valid indicates whether the value is a known member of the ProxyRouteCertificateChallenge enum.
+func (e ProxyRouteCertificateChallenge) Valid() bool {
+	switch e {
+	case ProxyRouteCertificateChallengeDns01:
+		return true
+	case ProxyRouteCertificateChallengeHttp01:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyRouteCertificateStatus.
+const (
+	ProxyRouteCertificateStatusExpiring ProxyRouteCertificateStatus = "expiring"
+	ProxyRouteCertificateStatusFailed   ProxyRouteCertificateStatus = "failed"
+	ProxyRouteCertificateStatusNone     ProxyRouteCertificateStatus = "none"
+	ProxyRouteCertificateStatusPending  ProxyRouteCertificateStatus = "pending"
+	ProxyRouteCertificateStatusValid    ProxyRouteCertificateStatus = "valid"
+)
+
+// Valid indicates whether the value is a known member of the ProxyRouteCertificateStatus enum.
+func (e ProxyRouteCertificateStatus) Valid() bool {
+	switch e {
+	case ProxyRouteCertificateStatusExpiring:
+		return true
+	case ProxyRouteCertificateStatusFailed:
+		return true
+	case ProxyRouteCertificateStatusNone:
+		return true
+	case ProxyRouteCertificateStatusPending:
+		return true
+	case ProxyRouteCertificateStatusValid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyRouteInputKind.
+const (
+	ProxyRouteInputKindHttp ProxyRouteInputKind = "http"
+	ProxyRouteInputKindTcp  ProxyRouteInputKind = "tcp"
+)
+
+// Valid indicates whether the value is a known member of the ProxyRouteInputKind enum.
+func (e ProxyRouteInputKind) Valid() bool {
+	switch e {
+	case ProxyRouteInputKindHttp:
+		return true
+	case ProxyRouteInputKindTcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyRouteInputTls.
+const (
+	ProxyRouteInputTlsAuto   ProxyRouteInputTls = "auto"
+	ProxyRouteInputTlsDns01  ProxyRouteInputTls = "dns01"
+	ProxyRouteInputTlsHttp01 ProxyRouteInputTls = "http01"
+	ProxyRouteInputTlsNone   ProxyRouteInputTls = "none"
+)
+
+// Valid indicates whether the value is a known member of the ProxyRouteInputTls enum.
+func (e ProxyRouteInputTls) Valid() bool {
+	switch e {
+	case ProxyRouteInputTlsAuto:
+		return true
+	case ProxyRouteInputTlsDns01:
+		return true
+	case ProxyRouteInputTlsHttp01:
+		return true
+	case ProxyRouteInputTlsNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyRouteTargetKind.
+const (
+	ProxyRouteTargetKindService ProxyRouteTargetKind = "service"
+	ProxyRouteTargetKindUi      ProxyRouteTargetKind = "ui"
+)
+
+// Valid indicates whether the value is a known member of the ProxyRouteTargetKind enum.
+func (e ProxyRouteTargetKind) Valid() bool {
+	switch e {
+	case ProxyRouteTargetKindService:
+		return true
+	case ProxyRouteTargetKindUi:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxySettingsAccount.
+const (
+	ProxySettingsAccountNone       ProxySettingsAccount = "none"
+	ProxySettingsAccountRegistered ProxySettingsAccount = "registered"
+)
+
+// Valid indicates whether the value is a known member of the ProxySettingsAccount enum.
+func (e ProxySettingsAccount) Valid() bool {
+	switch e {
+	case ProxySettingsAccountNone:
+		return true
+	case ProxySettingsAccountRegistered:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ScanCheckDecision.
 const (
 	ScanCheckDecisionAllow ScanCheckDecision = "allow"
@@ -3057,6 +3342,31 @@ func (e UpdateScheduleParamsLang) Valid() bool {
 		return false
 	}
 }
+
+// AcmeDnsProvider defines model for AcmeDnsProvider.
+type AcmeDnsProvider struct {
+	CreatedAt time.Time `json:"createdAt"`
+	Id        string    `json:"id"`
+	Provider  string    `json:"provider"`
+	UpdatedAt time.Time `json:"updatedAt"`
+
+	// Variables Names of the stored variables (values are never returned)
+	Variables []string `json:"variables"`
+	Zone      string   `json:"zone"`
+}
+
+// AcmeDnsProviderInput defines model for AcmeDnsProviderInput.
+type AcmeDnsProviderInput struct {
+	// Credentials lego variables, e.g. CF_DNS_API_TOKEN or RFC2136_NAMESERVER, RFC2136_TSIG_KEY, RFC2136_TSIG_SECRET
+	Credentials map[string]string            `json:"credentials"`
+	Provider    AcmeDnsProviderInputProvider `json:"provider"`
+
+	// Zone Zone such as example.de; covers its subdomains
+	Zone string `json:"zone"`
+}
+
+// AcmeDnsProviderInputProvider defines model for AcmeDnsProviderInput.Provider.
+type AcmeDnsProviderInputProvider string
 
 // ApiToken defines model for ApiToken.
 type ApiToken struct {
@@ -6033,6 +6343,289 @@ type PortMapping struct {
 	Type        string  `json:"type"`
 }
 
+// ProxyAccessEntry defines model for ProxyAccessEntry.
+type ProxyAccessEntry struct {
+	ClientIp   *string `json:"clientIp,omitempty"`
+	DurationMs int     `json:"durationMs"`
+	Host       string  `json:"host"`
+	Method     string  `json:"method"`
+
+	// Note Reason for refusals, e.g. ip_denied or redirect
+	Note    *string `json:"note,omitempty"`
+	Path    string  `json:"path"`
+	Project *string `json:"project,omitempty"`
+	RouteId *string `json:"routeId,omitempty"`
+	Scheme  *string `json:"scheme,omitempty"`
+	Status  int     `json:"status"`
+
+	// Target Service and port of the route (e.g. web:8443), "→ https" for redirects
+	Target *string   `json:"target,omitempty"`
+	Time   time.Time `json:"time"`
+}
+
+// ProxyAccessLog defines model for ProxyAccessLog.
+type ProxyAccessLog struct {
+	Entries           []ProxyAccessEntry `json:"entries"`
+	RequestsPerMinute *int               `json:"requestsPerMinute,omitempty"`
+}
+
+// ProxyAcmeSettings defines model for ProxyAcmeSettings.
+type ProxyAcmeSettings struct {
+	DefaultChallenge ProxyAcmeSettingsDefaultChallenge `json:"defaultChallenge"`
+	Email            string                            `json:"email"`
+	Staging          bool                              `json:"staging"`
+}
+
+// ProxyAcmeSettingsDefaultChallenge defines model for ProxyAcmeSettings.DefaultChallenge.
+type ProxyAcmeSettingsDefaultChallenge string
+
+// ProxyBasicAuthUser defines model for ProxyBasicAuthUser.
+type ProxyBasicAuthUser struct {
+	Password *string `json:"password,omitempty"`
+	Username string  `json:"username"`
+}
+
+// ProxyCertificate defines model for ProxyCertificate.
+type ProxyCertificate struct {
+	Challenge       *ProxyCertificateChallenge `json:"challenge,omitempty"`
+	EnvironmentId   string                     `json:"environmentId"`
+	EnvironmentName string                     `json:"environmentName"`
+	Error           *string                    `json:"error,omitempty"`
+	ErrorAt         *time.Time                 `json:"errorAt,omitempty"`
+	Issuer          *string                    `json:"issuer,omitempty"`
+	Name            string                     `json:"name"`
+	NotAfter        *time.Time                 `json:"notAfter,omitempty"`
+	NotBefore       *time.Time                 `json:"notBefore,omitempty"`
+	Sans            []string                   `json:"sans"`
+	Status          ProxyCertificateStatus     `json:"status"`
+}
+
+// ProxyCertificateChallenge defines model for ProxyCertificate.Challenge.
+type ProxyCertificateChallenge string
+
+// ProxyCertificateStatus defines model for ProxyCertificate.Status.
+type ProxyCertificateStatus string
+
+// ProxyCertificateCounts defines model for ProxyCertificateCounts.
+type ProxyCertificateCounts struct {
+	Expiring  int       `json:"expiring"`
+	Failed    int       `json:"failed"`
+	Pending   int       `json:"pending"`
+	Total     int       `json:"total"`
+	Valid     int       `json:"valid"`
+	Wildcards *[]string `json:"wildcards,omitempty"`
+}
+
+// ProxyDefaults defines model for ProxyDefaults.
+type ProxyDefaults struct {
+	AccessLogDays int  `json:"accessLogDays"`
+	Hsts          bool `json:"hsts"`
+
+	// MaxUploadMb 0 means no limit
+	MaxUploadMb     int  `json:"maxUploadMb"`
+	RedirectHttps   bool `json:"redirectHttps"`
+	SecurityHeaders bool `json:"securityHeaders"`
+}
+
+// ProxyHost defines model for ProxyHost.
+type ProxyHost struct {
+	AppliedAt    *time.Time             `json:"appliedAt,omitempty"`
+	Certificates ProxyCertificateCounts `json:"certificates"`
+
+	// Configured A proxy was set up for this host (enabled or not)
+	Configured      bool    `json:"configured"`
+	Enabled         bool    `json:"enabled"`
+	EnvironmentId   string  `json:"environmentId"`
+	EnvironmentName string  `json:"environmentName"`
+	HttpPort        int     `json:"httpPort"`
+	HttpsPort       int     `json:"httpsPort"`
+	Image           *string `json:"image,omitempty"`
+
+	// Message Error or hint of the last apply
+	Message *string `json:"message,omitempty"`
+
+	// ProxyVersion Traefik version of the image
+	ProxyVersion *string `json:"proxyVersion,omitempty"`
+
+	// RequestsPerMinute Requests in the last minute (missing when the proxy does not run)
+	RequestsPerMinute *int   `json:"requestsPerMinute,omitempty"`
+	RoutesHttp        int    `json:"routesHttp"`
+	RoutesTcp         int    `json:"routesTcp"`
+	Runtime           string `json:"runtime"`
+
+	// ServerTlsActive HTTPS in the server (M18) is on while this host serves the web interface through the proxy
+	ServerTlsActive *bool `json:"serverTlsActive,omitempty"`
+
+	// ServesUi A route of this host leads to the CON10ER web interface
+	ServesUi bool           `json:"servesUi"`
+	State    ProxyHostState `json:"state"`
+
+	// Swarm The proxy runs as a Swarm service on the manager CON10ER is connected to
+	Swarm      bool    `json:"swarm"`
+	TcpPorts   []int   `json:"tcpPorts"`
+	UiHostname *string `json:"uiHostname,omitempty"`
+
+	// Version CON10ER version that set up the running proxy
+	Version *string `json:"version,omitempty"`
+}
+
+// ProxyHostState defines model for ProxyHost.State.
+type ProxyHostState string
+
+// ProxyHostInput defines model for ProxyHostInput.
+type ProxyHostInput struct {
+	Enabled   bool `json:"enabled"`
+	HttpPort  *int `json:"httpPort,omitempty"`
+	HttpsPort *int `json:"httpsPort,omitempty"`
+}
+
+// ProxyReloadRequest defines model for ProxyReloadRequest.
+type ProxyReloadRequest struct {
+	// EnvironmentId Only this host; all hosts when missing
+	EnvironmentId *string `json:"environmentId,omitempty"`
+}
+
+// ProxyReloadResult defines model for ProxyReloadResult.
+type ProxyReloadResult struct {
+	// Hosts Number of proxies being reloaded
+	Hosts int `json:"hosts"`
+}
+
+// ProxyRoute defines model for ProxyRoute.
+type ProxyRoute struct {
+	BackendHttps    *bool                 `json:"backendHttps,omitempty"`
+	BasicAuthUsers  []string              `json:"basicAuthUsers"`
+	CertDomain      *string               `json:"certDomain,omitempty"`
+	Certificate     ProxyRouteCertificate `json:"certificate"`
+	CreatedAt       time.Time             `json:"createdAt"`
+	CreatedBy       *string               `json:"createdBy,omitempty"`
+	Enabled         bool                  `json:"enabled"`
+	EntryPort       *int                  `json:"entryPort,omitempty"`
+	EnvironmentId   string                `json:"environmentId"`
+	EnvironmentName string                `json:"environmentName"`
+	Hostname        string                `json:"hostname"`
+	Hsts            *bool                 `json:"hsts,omitempty"`
+	Id              string                `json:"id"`
+	IpAllow         []string              `json:"ipAllow"`
+	Kind            ProxyRouteKind        `json:"kind"`
+	MaxUploadMb     *int                  `json:"maxUploadMb,omitempty"`
+	Note            *string               `json:"note,omitempty"`
+	PathPrefix      string                `json:"pathPrefix"`
+
+	// Problem Why the route cannot work as asked (e.g. no DNS provider for DNS-01)
+	Problem *string `json:"problem,omitempty"`
+
+	// Reachable The target was found on the host at the last apply
+	Reachable       *bool            `json:"reachable,omitempty"`
+	RedirectHttps   *bool            `json:"redirectHttps,omitempty"`
+	SecurityHeaders *bool            `json:"securityHeaders,omitempty"`
+	Source          string           `json:"source"`
+	Target          ProxyRouteTarget `json:"target"`
+	Tls             ProxyRouteTls    `json:"tls"`
+	UpdatedAt       time.Time        `json:"updatedAt"`
+}
+
+// ProxyRouteKind defines model for ProxyRoute.Kind.
+type ProxyRouteKind string
+
+// ProxyRouteTls defines model for ProxyRoute.Tls.
+type ProxyRouteTls string
+
+// ProxyRouteCertificate defines model for ProxyRouteCertificate.
+type ProxyRouteCertificate struct {
+	Challenge *ProxyRouteCertificateChallenge `json:"challenge,omitempty"`
+	Error     *string                         `json:"error,omitempty"`
+
+	// Name Main name of the certificate (the hostname or a wildcard)
+	Name     *string                     `json:"name,omitempty"`
+	NotAfter *time.Time                  `json:"notAfter,omitempty"`
+	Status   ProxyRouteCertificateStatus `json:"status"`
+}
+
+// ProxyRouteCertificateChallenge defines model for ProxyRouteCertificate.Challenge.
+type ProxyRouteCertificateChallenge string
+
+// ProxyRouteCertificateStatus defines model for ProxyRouteCertificate.Status.
+type ProxyRouteCertificateStatus string
+
+// ProxyRouteInput defines model for ProxyRouteInput.
+type ProxyRouteInput struct {
+	BackendHttps *bool `json:"backendHttps,omitempty"`
+
+	// BasicAuth Users for Basic Auth; omitted keeps the users on update, an empty list removes Basic Auth
+	BasicAuth *[]ProxyBasicAuthUser `json:"basicAuth,omitempty"`
+
+	// CertDomain Certificate for another name, e.g. a wildcard *.shop.example.de (needs DNS-01)
+	CertDomain *string `json:"certDomain,omitempty"`
+	Enabled    *bool   `json:"enabled,omitempty"`
+
+	// EntryPort Host port of a TCP route
+	EntryPort     *int   `json:"entryPort,omitempty"`
+	EnvironmentId string `json:"environmentId"`
+	Hostname      string `json:"hostname"`
+	Hsts          *bool  `json:"hsts,omitempty"`
+
+	// IpAllow IP addresses or networks (CIDR) that may connect; empty allows all
+	IpAllow     *[]string           `json:"ipAllow,omitempty"`
+	Kind        ProxyRouteInputKind `json:"kind"`
+	MaxUploadMb *int                `json:"maxUploadMb,omitempty"`
+	Note        *string             `json:"note,omitempty"`
+	PathPrefix  *string             `json:"pathPrefix,omitempty"`
+
+	// RedirectHttps Overrides the default
+	RedirectHttps   *bool `json:"redirectHttps,omitempty"`
+	SecurityHeaders *bool `json:"securityHeaders,omitempty"`
+
+	// Source manual (default) or stack (created from the domains of a stack)
+	Source *string             `json:"source,omitempty"`
+	Target ProxyRouteTarget    `json:"target"`
+	Tls    *ProxyRouteInputTls `json:"tls,omitempty"`
+}
+
+// ProxyRouteInputKind defines model for ProxyRouteInput.Kind.
+type ProxyRouteInputKind string
+
+// ProxyRouteInputTls defines model for ProxyRouteInput.Tls.
+type ProxyRouteInputTls string
+
+// ProxyRouteTarget defines model for ProxyRouteTarget.
+type ProxyRouteTarget struct {
+	Kind ProxyRouteTargetKind `json:"kind"`
+	Port *int                 `json:"port,omitempty"`
+
+	// Project Compose project or Swarm stack
+	Project *string `json:"project,omitempty"`
+	Service *string `json:"service,omitempty"`
+}
+
+// ProxyRouteTargetKind defines model for ProxyRouteTarget.Kind.
+type ProxyRouteTargetKind string
+
+// ProxySettings defines model for ProxySettings.
+type ProxySettings struct {
+	Account             ProxySettingsAccount `json:"account"`
+	AccountRegisteredAt *time.Time           `json:"accountRegisteredAt,omitempty"`
+	Acme                ProxyAcmeSettings    `json:"acme"`
+	Certificates        int                  `json:"certificates"`
+	Defaults            ProxyDefaults        `json:"defaults"`
+
+	// DirectoryUrl ACME directory in use (set by the server configuration when it differs from Let's Encrypt)
+	DirectoryUrl *string    `json:"directoryUrl,omitempty"`
+	NextRenewal  *time.Time `json:"nextRenewal,omitempty"`
+
+	// RenewDays Certificates are renewed this many days before they expire
+	RenewDays int `json:"renewDays"`
+}
+
+// ProxySettingsAccount defines model for ProxySettings.Account.
+type ProxySettingsAccount string
+
+// ProxySettingsInput defines model for ProxySettingsInput.
+type ProxySettingsInput struct {
+	Acme     *ProxyAcmeSettings `json:"acme,omitempty"`
+	Defaults *ProxyDefaults     `json:"defaults,omitempty"`
+}
+
 // PruneRequest defines model for PruneRequest.
 type PruneRequest struct {
 	// AllImages Also unused tagged images, not only dangling ones
@@ -7979,6 +8572,20 @@ type GetKubernetesObjectYamlParams struct {
 // GetKubernetesObjectYamlParamsKind defines parameters for GetKubernetesObjectYaml.
 type GetKubernetesObjectYamlParamsKind string
 
+// RemoveProxyParams defines parameters for RemoveProxy.
+type RemoveProxyParams struct {
+	// RemoveData Also delete the volume with the certificates
+	RemoveData *bool `form:"removeData,omitempty" json:"removeData,omitempty"`
+}
+
+// GetProxyAccessLogParams defines parameters for GetProxyAccessLog.
+type GetProxyAccessLogParams struct {
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Project Only requests of routes to this project
+	Project *string `form:"project,omitempty" json:"project,omitempty"`
+}
+
 // UpdateSwarmNodeJSONBody defines body for UpdateSwarmNode for application/json ContentType.
 type UpdateSwarmNodeJSONBody struct {
 	Availability SwarmNodeAvailability `json:"availability"`
@@ -8078,6 +8685,12 @@ type ListKubeconfigContextsJSONBody struct {
 // ListNotificationRulesParams defines parameters for ListNotificationRules.
 type ListNotificationRulesParams struct {
 	ChannelId *string `form:"channelId,omitempty" json:"channelId,omitempty"`
+}
+
+// ListProxyRoutesParams defines parameters for ListProxyRoutes.
+type ListProxyRoutesParams struct {
+	EnvironmentId *string `form:"environmentId,omitempty" json:"environmentId,omitempty"`
+	Project       *string `form:"project,omitempty" json:"project,omitempty"`
 }
 
 // ListRoleBindingsParams defines parameters for ListRoleBindings.
@@ -8342,6 +8955,9 @@ type PreviewKubernetesManifestJSONRequestBody = KubernetesManifestRequest
 // ScaleKubernetesWorkloadJSONRequestBody defines body for ScaleKubernetesWorkload for application/json ContentType.
 type ScaleKubernetesWorkloadJSONRequestBody ScaleKubernetesWorkloadJSONBody
 
+// ConfigureProxyJSONRequestBody defines body for ConfigureProxy for application/json ContentType.
+type ConfigureProxyJSONRequestBody = ProxyHostInput
+
 // PruneResourcesJSONRequestBody defines body for PruneResources for application/json ContentType.
 type PruneResourcesJSONRequestBody = PruneRequest
 
@@ -8434,6 +9050,21 @@ type CreateNotificationRuleJSONRequestBody = NotificationRuleRequest
 
 // UpdateNotificationRuleJSONRequestBody defines body for UpdateNotificationRule for application/json ContentType.
 type UpdateNotificationRuleJSONRequestBody = NotificationRuleRequest
+
+// PutAcmeDnsProviderJSONRequestBody defines body for PutAcmeDnsProvider for application/json ContentType.
+type PutAcmeDnsProviderJSONRequestBody = AcmeDnsProviderInput
+
+// ReloadProxiesJSONRequestBody defines body for ReloadProxies for application/json ContentType.
+type ReloadProxiesJSONRequestBody = ProxyReloadRequest
+
+// CreateProxyRouteJSONRequestBody defines body for CreateProxyRoute for application/json ContentType.
+type CreateProxyRouteJSONRequestBody = ProxyRouteInput
+
+// UpdateProxyRouteJSONRequestBody defines body for UpdateProxyRoute for application/json ContentType.
+type UpdateProxyRouteJSONRequestBody = ProxyRouteInput
+
+// UpdateProxySettingsJSONRequestBody defines body for UpdateProxySettings for application/json ContentType.
+type UpdateProxySettingsJSONRequestBody = ProxySettingsInput
 
 // CreateRegistryCredentialJSONRequestBody defines body for CreateRegistryCredential for application/json ContentType.
 type CreateRegistryCredentialJSONRequestBody = RegistryCredentialInput
@@ -8941,6 +9572,18 @@ type ServerInterface interface {
 	// RemoveNetwork Remove a network
 	// (DELETE /environments/{envId}/networks/{networkId})
 	RemoveNetwork(w http.ResponseWriter, r *http.Request, envId EnvId, networkId string)
+	// RemoveProxy Remove the proxy container of a host (needs `proxy:manage`); routes stay, audited
+	// (DELETE /environments/{envId}/proxy)
+	RemoveProxy(w http.ResponseWriter, r *http.Request, envId EnvId, params RemoveProxyParams)
+	// ConfigureProxy Switch the proxy of a host on or off and set its ports (needs `proxy:manage`); applied in the background, audited
+	// (PUT /environments/{envId}/proxy)
+	ConfigureProxy(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// GetProxyAccessLog Newest requests of a proxy, newest first (needs `proxy:read`)
+	// (GET /environments/{envId}/proxy/access-log)
+	GetProxyAccessLog(w http.ResponseWriter, r *http.Request, envId EnvId, params GetProxyAccessLogParams)
+	// RenewProxyCertificate Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited
+	// (POST /environments/{envId}/proxy/certificates/{name}/renew)
+	RenewProxyCertificate(w http.ResponseWriter, r *http.Request, envId EnvId, name string)
 	// PruneResources Remove unused images, networks or volumes
 	// (POST /environments/{envId}/prune)
 	PruneResources(w http.ResponseWriter, r *http.Request, envId EnvId)
@@ -9184,6 +9827,45 @@ type ServerInterface interface {
 	// ListPermissions Every permission the server knows, with description and scope
 	// (GET /permissions)
 	ListPermissions(w http.ResponseWriter, r *http.Request)
+	// ListProxyCertificates Certificates of the proxies with expiry and errors (needs `proxy:read` for the host)
+	// (GET /proxy/certificates)
+	ListProxyCertificates(w http.ResponseWriter, r *http.Request)
+	// ListAcmeDnsProviders DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)
+	// (GET /proxy/dns-providers)
+	ListAcmeDnsProviders(w http.ResponseWriter, r *http.Request)
+	// PutAcmeDnsProvider Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited
+	// (POST /proxy/dns-providers)
+	PutAcmeDnsProvider(w http.ResponseWriter, r *http.Request)
+	// DeleteAcmeDnsProvider Remove a DNS provider (needs `proxy:manage` globally), audited
+	// (DELETE /proxy/dns-providers/{providerId})
+	DeleteAcmeDnsProvider(w http.ResponseWriter, r *http.Request, providerId string)
+	// ListProxyHosts Managed proxy of every Docker, Podman and Swarm host (needs `proxy:read` for the host)
+	// (GET /proxy/hosts)
+	ListProxyHosts(w http.ResponseWriter, r *http.Request)
+	// ReloadProxies Write the configuration of all proxies (or one host) again and restart them if needed (needs `proxy:manage`)
+	// (POST /proxy/reload)
+	ReloadProxies(w http.ResponseWriter, r *http.Request)
+	// ListProxyRoutes Routes (hostnames) of all hosts with target and certificate state (needs `proxy:read` for the host)
+	// (GET /proxy/routes)
+	ListProxyRoutes(w http.ResponseWriter, r *http.Request, params ListProxyRoutesParams)
+	// CreateProxyRoute Create a route (needs `proxy:manage` for the host); the proxy is reloaded, audited
+	// (POST /proxy/routes)
+	CreateProxyRoute(w http.ResponseWriter, r *http.Request)
+	// DeleteProxyRoute Delete a route (needs `proxy:manage`), audited
+	// (DELETE /proxy/routes/{routeId})
+	DeleteProxyRoute(w http.ResponseWriter, r *http.Request, routeId string)
+	// GetProxyRoute One route (needs `proxy:read`)
+	// (GET /proxy/routes/{routeId})
+	GetProxyRoute(w http.ResponseWriter, r *http.Request, routeId string)
+	// UpdateProxyRoute Change a route (needs `proxy:manage` for the old and the new host); basicAuth omitted keeps the users, audited
+	// (PUT /proxy/routes/{routeId})
+	UpdateProxyRoute(w http.ResponseWriter, r *http.Request, routeId string)
+	// GetProxySettings Defaults of all routes and the ACME settings (needs `proxy:read`)
+	// (GET /proxy/settings)
+	GetProxySettings(w http.ResponseWriter, r *http.Request)
+	// UpdateProxySettings Change defaults and ACME settings (needs `proxy:manage` globally); all proxies are reloaded, audited
+	// (PUT /proxy/settings)
+	UpdateProxySettings(w http.ResponseWriter, r *http.Request)
 	// ListRegistryCredentials Registry credentials without secrets (needs `registry:manage`)
 	// (GET /registry-credentials)
 	ListRegistryCredentials(w http.ResponseWriter, r *http.Request)
@@ -10245,6 +10927,30 @@ func (_ Unimplemented) RemoveNetwork(w http.ResponseWriter, r *http.Request, env
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// RemoveProxy Remove the proxy container of a host (needs `proxy:manage`); routes stay, audited
+// (DELETE /environments/{envId}/proxy)
+func (_ Unimplemented) RemoveProxy(w http.ResponseWriter, r *http.Request, envId EnvId, params RemoveProxyParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ConfigureProxy Switch the proxy of a host on or off and set its ports (needs `proxy:manage`); applied in the background, audited
+// (PUT /environments/{envId}/proxy)
+func (_ Unimplemented) ConfigureProxy(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetProxyAccessLog Newest requests of a proxy, newest first (needs `proxy:read`)
+// (GET /environments/{envId}/proxy/access-log)
+func (_ Unimplemented) GetProxyAccessLog(w http.ResponseWriter, r *http.Request, envId EnvId, params GetProxyAccessLogParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RenewProxyCertificate Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited
+// (POST /environments/{envId}/proxy/certificates/{name}/renew)
+func (_ Unimplemented) RenewProxyCertificate(w http.ResponseWriter, r *http.Request, envId EnvId, name string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // PruneResources Remove unused images, networks or volumes
 // (POST /environments/{envId}/prune)
 func (_ Unimplemented) PruneResources(w http.ResponseWriter, r *http.Request, envId EnvId) {
@@ -10728,6 +11434,84 @@ func (_ Unimplemented) UpdateNotificationRule(w http.ResponseWriter, r *http.Req
 // ListPermissions Every permission the server knows, with description and scope
 // (GET /permissions)
 func (_ Unimplemented) ListPermissions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListProxyCertificates Certificates of the proxies with expiry and errors (needs `proxy:read` for the host)
+// (GET /proxy/certificates)
+func (_ Unimplemented) ListProxyCertificates(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListAcmeDnsProviders DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)
+// (GET /proxy/dns-providers)
+func (_ Unimplemented) ListAcmeDnsProviders(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PutAcmeDnsProvider Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited
+// (POST /proxy/dns-providers)
+func (_ Unimplemented) PutAcmeDnsProvider(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteAcmeDnsProvider Remove a DNS provider (needs `proxy:manage` globally), audited
+// (DELETE /proxy/dns-providers/{providerId})
+func (_ Unimplemented) DeleteAcmeDnsProvider(w http.ResponseWriter, r *http.Request, providerId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListProxyHosts Managed proxy of every Docker, Podman and Swarm host (needs `proxy:read` for the host)
+// (GET /proxy/hosts)
+func (_ Unimplemented) ListProxyHosts(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReloadProxies Write the configuration of all proxies (or one host) again and restart them if needed (needs `proxy:manage`)
+// (POST /proxy/reload)
+func (_ Unimplemented) ReloadProxies(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListProxyRoutes Routes (hostnames) of all hosts with target and certificate state (needs `proxy:read` for the host)
+// (GET /proxy/routes)
+func (_ Unimplemented) ListProxyRoutes(w http.ResponseWriter, r *http.Request, params ListProxyRoutesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateProxyRoute Create a route (needs `proxy:manage` for the host); the proxy is reloaded, audited
+// (POST /proxy/routes)
+func (_ Unimplemented) CreateProxyRoute(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteProxyRoute Delete a route (needs `proxy:manage`), audited
+// (DELETE /proxy/routes/{routeId})
+func (_ Unimplemented) DeleteProxyRoute(w http.ResponseWriter, r *http.Request, routeId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetProxyRoute One route (needs `proxy:read`)
+// (GET /proxy/routes/{routeId})
+func (_ Unimplemented) GetProxyRoute(w http.ResponseWriter, r *http.Request, routeId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateProxyRoute Change a route (needs `proxy:manage` for the old and the new host); basicAuth omitted keeps the users, audited
+// (PUT /proxy/routes/{routeId})
+func (_ Unimplemented) UpdateProxyRoute(w http.ResponseWriter, r *http.Request, routeId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetProxySettings Defaults of all routes and the ACME settings (needs `proxy:read`)
+// (GET /proxy/settings)
+func (_ Unimplemented) GetProxySettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateProxySettings Change defaults and ACME settings (needs `proxy:manage` globally); all proxies are reloaded, audited
+// (PUT /proxy/settings)
+func (_ Unimplemented) UpdateProxySettings(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -15020,6 +15804,164 @@ func (siw *ServerInterfaceWrapper) RemoveNetwork(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// RemoveProxy operation middleware
+func (siw *ServerInterfaceWrapper) RemoveProxy(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RemoveProxyParams
+
+	// ------------- Optional query parameter "removeData" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "removeData", r.URL.Query(), &params.RemoveData, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "removeData"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "removeData", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveProxy(w, r, envId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConfigureProxy operation middleware
+func (siw *ServerInterfaceWrapper) ConfigureProxy(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfigureProxy(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProxyAccessLog operation middleware
+func (siw *ServerInterfaceWrapper) GetProxyAccessLog(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetProxyAccessLogParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "project" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "project", r.URL.Query(), &params.Project, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProxyAccessLog(w, r, envId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RenewProxyCertificate operation middleware
+func (siw *ServerInterfaceWrapper) RenewProxyCertificate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "name" -------------
+	var name string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "name", chi.URLParam(r, "name"), &name, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "name", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenewProxyCertificate(w, r, envId, name)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // PruneResources operation middleware
 func (siw *ServerInterfaceWrapper) PruneResources(w http.ResponseWriter, r *http.Request) {
 
@@ -17364,6 +18306,268 @@ func (siw *ServerInterfaceWrapper) ListPermissions(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListPermissions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProxyCertificates operation middleware
+func (siw *ServerInterfaceWrapper) ListProxyCertificates(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProxyCertificates(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAcmeDnsProviders operation middleware
+func (siw *ServerInterfaceWrapper) ListAcmeDnsProviders(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAcmeDnsProviders(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutAcmeDnsProvider operation middleware
+func (siw *ServerInterfaceWrapper) PutAcmeDnsProvider(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutAcmeDnsProvider(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteAcmeDnsProvider operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAcmeDnsProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", chi.URLParam(r, "providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteAcmeDnsProvider(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProxyHosts operation middleware
+func (siw *ServerInterfaceWrapper) ListProxyHosts(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProxyHosts(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReloadProxies operation middleware
+func (siw *ServerInterfaceWrapper) ReloadProxies(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReloadProxies(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProxyRoutes operation middleware
+func (siw *ServerInterfaceWrapper) ListProxyRoutes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListProxyRoutesParams
+
+	// ------------- Optional query parameter "environmentId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "environmentId", r.URL.Query(), &params.EnvironmentId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "environmentId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "environmentId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "project" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "project", r.URL.Query(), &params.Project, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProxyRoutes(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateProxyRoute operation middleware
+func (siw *ServerInterfaceWrapper) CreateProxyRoute(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateProxyRoute(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteProxyRoute operation middleware
+func (siw *ServerInterfaceWrapper) DeleteProxyRoute(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "routeId" -------------
+	var routeId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "routeId", chi.URLParam(r, "routeId"), &routeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "routeId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteProxyRoute(w, r, routeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProxyRoute operation middleware
+func (siw *ServerInterfaceWrapper) GetProxyRoute(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "routeId" -------------
+	var routeId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "routeId", chi.URLParam(r, "routeId"), &routeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "routeId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProxyRoute(w, r, routeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateProxyRoute operation middleware
+func (siw *ServerInterfaceWrapper) UpdateProxyRoute(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "routeId" -------------
+	var routeId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "routeId", chi.URLParam(r, "routeId"), &routeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "routeId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateProxyRoute(w, r, routeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProxySettings operation middleware
+func (siw *ServerInterfaceWrapper) GetProxySettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProxySettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateProxySettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateProxySettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateProxySettings(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -20697,6 +21901,57 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/environments/{envId}/kubernetes/manifest-applies", wrapper.ApplyKubernetesManifest)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/proxy/hosts", wrapper.ListProxyHosts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/environments/{envId}/proxy", wrapper.RemoveProxy)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/environments/{envId}/proxy", wrapper.ConfigureProxy)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/proxy/reload", wrapper.ReloadProxies)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/proxy/access-log", wrapper.GetProxyAccessLog)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/proxy/settings", wrapper.GetProxySettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/proxy/settings", wrapper.UpdateProxySettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/proxy/routes", wrapper.ListProxyRoutes)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/proxy/routes", wrapper.CreateProxyRoute)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/proxy/routes/{routeId}", wrapper.DeleteProxyRoute)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/proxy/routes/{routeId}", wrapper.GetProxyRoute)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/proxy/routes/{routeId}", wrapper.UpdateProxyRoute)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/proxy/certificates", wrapper.ListProxyCertificates)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/proxy/certificates/{name}/renew", wrapper.RenewProxyCertificate)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/proxy/dns-providers", wrapper.ListAcmeDnsProviders)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/proxy/dns-providers", wrapper.PutAcmeDnsProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/proxy/dns-providers/{providerId}", wrapper.DeleteAcmeDnsProvider)
+	})
 
 	return r
 }
@@ -23575,6 +24830,86 @@ func (response RemoveNetwork204Response) VisitRemoveNetworkResponse(w http.Respo
 	return nil
 }
 
+type RemoveProxyRequestObject struct {
+	EnvId  EnvId `json:"envId"`
+	Params RemoveProxyParams
+}
+
+type RemoveProxyResponseObject interface {
+	VisitRemoveProxyResponse(w http.ResponseWriter) error
+}
+
+type RemoveProxy204Response struct {
+}
+
+func (response RemoveProxy204Response) VisitRemoveProxyResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ConfigureProxyRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *ConfigureProxyJSONRequestBody
+}
+
+type ConfigureProxyResponseObject interface {
+	VisitConfigureProxyResponse(w http.ResponseWriter) error
+}
+
+type ConfigureProxy200JSONResponse ProxyHost
+
+func (response ConfigureProxy200JSONResponse) VisitConfigureProxyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProxyAccessLogRequestObject struct {
+	EnvId  EnvId `json:"envId"`
+	Params GetProxyAccessLogParams
+}
+
+type GetProxyAccessLogResponseObject interface {
+	VisitGetProxyAccessLogResponse(w http.ResponseWriter) error
+}
+
+type GetProxyAccessLog200JSONResponse ProxyAccessLog
+
+func (response GetProxyAccessLog200JSONResponse) VisitGetProxyAccessLogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenewProxyCertificateRequestObject struct {
+	EnvId EnvId  `json:"envId"`
+	Name  string `json:"name"`
+}
+
+type RenewProxyCertificateResponseObject interface {
+	VisitRenewProxyCertificateResponse(w http.ResponseWriter) error
+}
+
+type RenewProxyCertificate202Response struct {
+}
+
+func (response RenewProxyCertificate202Response) VisitRenewProxyCertificateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(202)
+	return nil
+}
+
 type PruneResourcesRequestObject struct {
 	EnvId EnvId `json:"envId"`
 	Body  *PruneResourcesJSONRequestBody
@@ -25341,6 +26676,277 @@ type ListPermissionsResponseObject interface {
 type ListPermissions200JSONResponse []PermissionInfo
 
 func (response ListPermissions200JSONResponse) VisitListPermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProxyCertificatesRequestObject struct {
+}
+
+type ListProxyCertificatesResponseObject interface {
+	VisitListProxyCertificatesResponse(w http.ResponseWriter) error
+}
+
+type ListProxyCertificates200JSONResponse []ProxyCertificate
+
+func (response ListProxyCertificates200JSONResponse) VisitListProxyCertificatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAcmeDnsProvidersRequestObject struct {
+}
+
+type ListAcmeDnsProvidersResponseObject interface {
+	VisitListAcmeDnsProvidersResponse(w http.ResponseWriter) error
+}
+
+type ListAcmeDnsProviders200JSONResponse []AcmeDnsProvider
+
+func (response ListAcmeDnsProviders200JSONResponse) VisitListAcmeDnsProvidersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAcmeDnsProviderRequestObject struct {
+	Body *PutAcmeDnsProviderJSONRequestBody
+}
+
+type PutAcmeDnsProviderResponseObject interface {
+	VisitPutAcmeDnsProviderResponse(w http.ResponseWriter) error
+}
+
+type PutAcmeDnsProvider200JSONResponse AcmeDnsProvider
+
+func (response PutAcmeDnsProvider200JSONResponse) VisitPutAcmeDnsProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAcmeDnsProviderRequestObject struct {
+	ProviderId string `json:"providerId"`
+}
+
+type DeleteAcmeDnsProviderResponseObject interface {
+	VisitDeleteAcmeDnsProviderResponse(w http.ResponseWriter) error
+}
+
+type DeleteAcmeDnsProvider204Response struct {
+}
+
+func (response DeleteAcmeDnsProvider204Response) VisitDeleteAcmeDnsProviderResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ListProxyHostsRequestObject struct {
+}
+
+type ListProxyHostsResponseObject interface {
+	VisitListProxyHostsResponse(w http.ResponseWriter) error
+}
+
+type ListProxyHosts200JSONResponse []ProxyHost
+
+func (response ListProxyHosts200JSONResponse) VisitListProxyHostsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReloadProxiesRequestObject struct {
+	Body *ReloadProxiesJSONRequestBody
+}
+
+type ReloadProxiesResponseObject interface {
+	VisitReloadProxiesResponse(w http.ResponseWriter) error
+}
+
+type ReloadProxies202JSONResponse ProxyReloadResult
+
+func (response ReloadProxies202JSONResponse) VisitReloadProxiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProxyRoutesRequestObject struct {
+	Params ListProxyRoutesParams
+}
+
+type ListProxyRoutesResponseObject interface {
+	VisitListProxyRoutesResponse(w http.ResponseWriter) error
+}
+
+type ListProxyRoutes200JSONResponse []ProxyRoute
+
+func (response ListProxyRoutes200JSONResponse) VisitListProxyRoutesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProxyRouteRequestObject struct {
+	Body *CreateProxyRouteJSONRequestBody
+}
+
+type CreateProxyRouteResponseObject interface {
+	VisitCreateProxyRouteResponse(w http.ResponseWriter) error
+}
+
+type CreateProxyRoute201JSONResponse ProxyRoute
+
+func (response CreateProxyRoute201JSONResponse) VisitCreateProxyRouteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteProxyRouteRequestObject struct {
+	RouteId string `json:"routeId"`
+}
+
+type DeleteProxyRouteResponseObject interface {
+	VisitDeleteProxyRouteResponse(w http.ResponseWriter) error
+}
+
+type DeleteProxyRoute204Response struct {
+}
+
+func (response DeleteProxyRoute204Response) VisitDeleteProxyRouteResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetProxyRouteRequestObject struct {
+	RouteId string `json:"routeId"`
+}
+
+type GetProxyRouteResponseObject interface {
+	VisitGetProxyRouteResponse(w http.ResponseWriter) error
+}
+
+type GetProxyRoute200JSONResponse ProxyRoute
+
+func (response GetProxyRoute200JSONResponse) VisitGetProxyRouteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProxyRouteRequestObject struct {
+	RouteId string `json:"routeId"`
+	Body    *UpdateProxyRouteJSONRequestBody
+}
+
+type UpdateProxyRouteResponseObject interface {
+	VisitUpdateProxyRouteResponse(w http.ResponseWriter) error
+}
+
+type UpdateProxyRoute200JSONResponse ProxyRoute
+
+func (response UpdateProxyRoute200JSONResponse) VisitUpdateProxyRouteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProxySettingsRequestObject struct {
+}
+
+type GetProxySettingsResponseObject interface {
+	VisitGetProxySettingsResponse(w http.ResponseWriter) error
+}
+
+type GetProxySettings200JSONResponse ProxySettings
+
+func (response GetProxySettings200JSONResponse) VisitGetProxySettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProxySettingsRequestObject struct {
+	Body *UpdateProxySettingsJSONRequestBody
+}
+
+type UpdateProxySettingsResponseObject interface {
+	VisitUpdateProxySettingsResponse(w http.ResponseWriter) error
+}
+
+type UpdateProxySettings200JSONResponse ProxySettings
+
+func (response UpdateProxySettings200JSONResponse) VisitUpdateProxySettingsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -27655,6 +29261,18 @@ type StrictServerInterface interface {
 	// RemoveNetwork Remove a network
 	// (DELETE /environments/{envId}/networks/{networkId})
 	RemoveNetwork(ctx context.Context, request RemoveNetworkRequestObject) (RemoveNetworkResponseObject, error)
+	// RemoveProxy Remove the proxy container of a host (needs `proxy:manage`); routes stay, audited
+	// (DELETE /environments/{envId}/proxy)
+	RemoveProxy(ctx context.Context, request RemoveProxyRequestObject) (RemoveProxyResponseObject, error)
+	// ConfigureProxy Switch the proxy of a host on or off and set its ports (needs `proxy:manage`); applied in the background, audited
+	// (PUT /environments/{envId}/proxy)
+	ConfigureProxy(ctx context.Context, request ConfigureProxyRequestObject) (ConfigureProxyResponseObject, error)
+	// GetProxyAccessLog Newest requests of a proxy, newest first (needs `proxy:read`)
+	// (GET /environments/{envId}/proxy/access-log)
+	GetProxyAccessLog(ctx context.Context, request GetProxyAccessLogRequestObject) (GetProxyAccessLogResponseObject, error)
+	// RenewProxyCertificate Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited
+	// (POST /environments/{envId}/proxy/certificates/{name}/renew)
+	RenewProxyCertificate(ctx context.Context, request RenewProxyCertificateRequestObject) (RenewProxyCertificateResponseObject, error)
 	// PruneResources Remove unused images, networks or volumes
 	// (POST /environments/{envId}/prune)
 	PruneResources(ctx context.Context, request PruneResourcesRequestObject) (PruneResourcesResponseObject, error)
@@ -27898,6 +29516,45 @@ type StrictServerInterface interface {
 	// ListPermissions Every permission the server knows, with description and scope
 	// (GET /permissions)
 	ListPermissions(ctx context.Context, request ListPermissionsRequestObject) (ListPermissionsResponseObject, error)
+	// ListProxyCertificates Certificates of the proxies with expiry and errors (needs `proxy:read` for the host)
+	// (GET /proxy/certificates)
+	ListProxyCertificates(ctx context.Context, request ListProxyCertificatesRequestObject) (ListProxyCertificatesResponseObject, error)
+	// ListAcmeDnsProviders DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)
+	// (GET /proxy/dns-providers)
+	ListAcmeDnsProviders(ctx context.Context, request ListAcmeDnsProvidersRequestObject) (ListAcmeDnsProvidersResponseObject, error)
+	// PutAcmeDnsProvider Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited
+	// (POST /proxy/dns-providers)
+	PutAcmeDnsProvider(ctx context.Context, request PutAcmeDnsProviderRequestObject) (PutAcmeDnsProviderResponseObject, error)
+	// DeleteAcmeDnsProvider Remove a DNS provider (needs `proxy:manage` globally), audited
+	// (DELETE /proxy/dns-providers/{providerId})
+	DeleteAcmeDnsProvider(ctx context.Context, request DeleteAcmeDnsProviderRequestObject) (DeleteAcmeDnsProviderResponseObject, error)
+	// ListProxyHosts Managed proxy of every Docker, Podman and Swarm host (needs `proxy:read` for the host)
+	// (GET /proxy/hosts)
+	ListProxyHosts(ctx context.Context, request ListProxyHostsRequestObject) (ListProxyHostsResponseObject, error)
+	// ReloadProxies Write the configuration of all proxies (or one host) again and restart them if needed (needs `proxy:manage`)
+	// (POST /proxy/reload)
+	ReloadProxies(ctx context.Context, request ReloadProxiesRequestObject) (ReloadProxiesResponseObject, error)
+	// ListProxyRoutes Routes (hostnames) of all hosts with target and certificate state (needs `proxy:read` for the host)
+	// (GET /proxy/routes)
+	ListProxyRoutes(ctx context.Context, request ListProxyRoutesRequestObject) (ListProxyRoutesResponseObject, error)
+	// CreateProxyRoute Create a route (needs `proxy:manage` for the host); the proxy is reloaded, audited
+	// (POST /proxy/routes)
+	CreateProxyRoute(ctx context.Context, request CreateProxyRouteRequestObject) (CreateProxyRouteResponseObject, error)
+	// DeleteProxyRoute Delete a route (needs `proxy:manage`), audited
+	// (DELETE /proxy/routes/{routeId})
+	DeleteProxyRoute(ctx context.Context, request DeleteProxyRouteRequestObject) (DeleteProxyRouteResponseObject, error)
+	// GetProxyRoute One route (needs `proxy:read`)
+	// (GET /proxy/routes/{routeId})
+	GetProxyRoute(ctx context.Context, request GetProxyRouteRequestObject) (GetProxyRouteResponseObject, error)
+	// UpdateProxyRoute Change a route (needs `proxy:manage` for the old and the new host); basicAuth omitted keeps the users, audited
+	// (PUT /proxy/routes/{routeId})
+	UpdateProxyRoute(ctx context.Context, request UpdateProxyRouteRequestObject) (UpdateProxyRouteResponseObject, error)
+	// GetProxySettings Defaults of all routes and the ACME settings (needs `proxy:read`)
+	// (GET /proxy/settings)
+	GetProxySettings(ctx context.Context, request GetProxySettingsRequestObject) (GetProxySettingsResponseObject, error)
+	// UpdateProxySettings Change defaults and ACME settings (needs `proxy:manage` globally); all proxies are reloaded, audited
+	// (PUT /proxy/settings)
+	UpdateProxySettings(ctx context.Context, request UpdateProxySettingsRequestObject) (UpdateProxySettingsResponseObject, error)
 	// ListRegistryCredentials Registry credentials without secrets (needs `registry:manage`)
 	// (GET /registry-credentials)
 	ListRegistryCredentials(ctx context.Context, request ListRegistryCredentialsRequestObject) (ListRegistryCredentialsResponseObject, error)
@@ -31975,6 +33632,120 @@ func (sh *strictHandler) RemoveNetwork(w http.ResponseWriter, r *http.Request, e
 	}
 }
 
+// RemoveProxy operation middleware
+func (sh *strictHandler) RemoveProxy(w http.ResponseWriter, r *http.Request, envId EnvId, params RemoveProxyParams) {
+	var request RemoveProxyRequestObject
+
+	request.EnvId = envId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveProxy(ctx, request.(RemoveProxyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveProxy")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveProxyResponseObject); ok {
+		if err := validResponse.VisitRemoveProxyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConfigureProxy operation middleware
+func (sh *strictHandler) ConfigureProxy(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request ConfigureProxyRequestObject
+
+	request.EnvId = envId
+
+	var body ConfigureProxyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ConfigureProxy(ctx, request.(ConfigureProxyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConfigureProxy")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConfigureProxyResponseObject); ok {
+		if err := validResponse.VisitConfigureProxyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProxyAccessLog operation middleware
+func (sh *strictHandler) GetProxyAccessLog(w http.ResponseWriter, r *http.Request, envId EnvId, params GetProxyAccessLogParams) {
+	var request GetProxyAccessLogRequestObject
+
+	request.EnvId = envId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetProxyAccessLog(ctx, request.(GetProxyAccessLogRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProxyAccessLog")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProxyAccessLogResponseObject); ok {
+		if err := validResponse.VisitGetProxyAccessLogResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RenewProxyCertificate operation middleware
+func (sh *strictHandler) RenewProxyCertificate(w http.ResponseWriter, r *http.Request, envId EnvId, name string) {
+	var request RenewProxyCertificateRequestObject
+
+	request.EnvId = envId
+	request.Name = name
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RenewProxyCertificate(ctx, request.(RenewProxyCertificateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RenewProxyCertificate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RenewProxyCertificateResponseObject); ok {
+		if err := validResponse.VisitRenewProxyCertificateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // PruneResources operation middleware
 func (sh *strictHandler) PruneResources(w http.ResponseWriter, r *http.Request, envId EnvId) {
 	var request PruneResourcesRequestObject
@@ -34285,6 +36056,366 @@ func (sh *strictHandler) ListPermissions(w http.ResponseWriter, r *http.Request)
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListPermissionsResponseObject); ok {
 		if err := validResponse.VisitListPermissionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProxyCertificates operation middleware
+func (sh *strictHandler) ListProxyCertificates(w http.ResponseWriter, r *http.Request) {
+	var request ListProxyCertificatesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListProxyCertificates(ctx, request.(ListProxyCertificatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProxyCertificates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProxyCertificatesResponseObject); ok {
+		if err := validResponse.VisitListProxyCertificatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAcmeDnsProviders operation middleware
+func (sh *strictHandler) ListAcmeDnsProviders(w http.ResponseWriter, r *http.Request) {
+	var request ListAcmeDnsProvidersRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAcmeDnsProviders(ctx, request.(ListAcmeDnsProvidersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAcmeDnsProviders")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAcmeDnsProvidersResponseObject); ok {
+		if err := validResponse.VisitListAcmeDnsProvidersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutAcmeDnsProvider operation middleware
+func (sh *strictHandler) PutAcmeDnsProvider(w http.ResponseWriter, r *http.Request) {
+	var request PutAcmeDnsProviderRequestObject
+
+	var body PutAcmeDnsProviderJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutAcmeDnsProvider(ctx, request.(PutAcmeDnsProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutAcmeDnsProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutAcmeDnsProviderResponseObject); ok {
+		if err := validResponse.VisitPutAcmeDnsProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteAcmeDnsProvider operation middleware
+func (sh *strictHandler) DeleteAcmeDnsProvider(w http.ResponseWriter, r *http.Request, providerId string) {
+	var request DeleteAcmeDnsProviderRequestObject
+
+	request.ProviderId = providerId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteAcmeDnsProvider(ctx, request.(DeleteAcmeDnsProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteAcmeDnsProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteAcmeDnsProviderResponseObject); ok {
+		if err := validResponse.VisitDeleteAcmeDnsProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProxyHosts operation middleware
+func (sh *strictHandler) ListProxyHosts(w http.ResponseWriter, r *http.Request) {
+	var request ListProxyHostsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListProxyHosts(ctx, request.(ListProxyHostsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProxyHosts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProxyHostsResponseObject); ok {
+		if err := validResponse.VisitListProxyHostsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReloadProxies operation middleware
+func (sh *strictHandler) ReloadProxies(w http.ResponseWriter, r *http.Request) {
+	var request ReloadProxiesRequestObject
+
+	var body ReloadProxiesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ReloadProxies(ctx, request.(ReloadProxiesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReloadProxies")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReloadProxiesResponseObject); ok {
+		if err := validResponse.VisitReloadProxiesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProxyRoutes operation middleware
+func (sh *strictHandler) ListProxyRoutes(w http.ResponseWriter, r *http.Request, params ListProxyRoutesParams) {
+	var request ListProxyRoutesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListProxyRoutes(ctx, request.(ListProxyRoutesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProxyRoutes")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProxyRoutesResponseObject); ok {
+		if err := validResponse.VisitListProxyRoutesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateProxyRoute operation middleware
+func (sh *strictHandler) CreateProxyRoute(w http.ResponseWriter, r *http.Request) {
+	var request CreateProxyRouteRequestObject
+
+	var body CreateProxyRouteJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateProxyRoute(ctx, request.(CreateProxyRouteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateProxyRoute")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateProxyRouteResponseObject); ok {
+		if err := validResponse.VisitCreateProxyRouteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteProxyRoute operation middleware
+func (sh *strictHandler) DeleteProxyRoute(w http.ResponseWriter, r *http.Request, routeId string) {
+	var request DeleteProxyRouteRequestObject
+
+	request.RouteId = routeId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteProxyRoute(ctx, request.(DeleteProxyRouteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteProxyRoute")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteProxyRouteResponseObject); ok {
+		if err := validResponse.VisitDeleteProxyRouteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProxyRoute operation middleware
+func (sh *strictHandler) GetProxyRoute(w http.ResponseWriter, r *http.Request, routeId string) {
+	var request GetProxyRouteRequestObject
+
+	request.RouteId = routeId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetProxyRoute(ctx, request.(GetProxyRouteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProxyRoute")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProxyRouteResponseObject); ok {
+		if err := validResponse.VisitGetProxyRouteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateProxyRoute operation middleware
+func (sh *strictHandler) UpdateProxyRoute(w http.ResponseWriter, r *http.Request, routeId string) {
+	var request UpdateProxyRouteRequestObject
+
+	request.RouteId = routeId
+
+	var body UpdateProxyRouteJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateProxyRoute(ctx, request.(UpdateProxyRouteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateProxyRoute")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateProxyRouteResponseObject); ok {
+		if err := validResponse.VisitUpdateProxyRouteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProxySettings operation middleware
+func (sh *strictHandler) GetProxySettings(w http.ResponseWriter, r *http.Request) {
+	var request GetProxySettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetProxySettings(ctx, request.(GetProxySettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProxySettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProxySettingsResponseObject); ok {
+		if err := validResponse.VisitGetProxySettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateProxySettings operation middleware
+func (sh *strictHandler) UpdateProxySettings(w http.ResponseWriter, r *http.Request) {
+	var request UpdateProxySettingsRequestObject
+
+	var body UpdateProxySettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateProxySettings(ctx, request.(UpdateProxySettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateProxySettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateProxySettingsResponseObject); ok {
+		if err := validResponse.VisitUpdateProxySettingsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

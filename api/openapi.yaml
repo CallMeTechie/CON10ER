@@ -126,6 +126,8 @@ tags:
     description: KI-Assistent (tool catalog, kill switch, settings, built-in chat)
   - name: identity
     description: External identity providers (OIDC, LDAP/AD), group mappings and sign-in policy
+  - name: proxy
+    description: Built-in reverse proxy per host, routes (domains) and certificates
 security:
   - sessionCookie: []
   - bearerToken: []
@@ -5486,6 +5488,284 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/KubernetesManifestResult"
+  /proxy/hosts:
+    get:
+      operationId: listProxyHosts
+      tags: [proxy]
+      summary: Managed proxy of every Docker, Podman and Swarm host (needs `proxy:read` for the host)
+      description: State, ports, version, routes, requests per minute (from the access log of the last minute) and certificates per host. Hosts without a proxy appear with state off.
+      responses:
+        "200":
+          description: Proxies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProxyHost"
+  /environments/{envId}/proxy:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+    put:
+      operationId: configureProxy
+      tags: [proxy]
+      summary: Switch the proxy of a host on or off and set its ports (needs `proxy:manage`); applied in the background, audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProxyHostInput"
+      responses:
+        "200":
+          description: Saved; state is pending until the proxy runs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProxyHost"
+    delete:
+      operationId: removeProxy
+      tags: [proxy]
+      summary: Remove the proxy container of a host (needs `proxy:manage`); routes stay, audited
+      parameters:
+        - name: removeData
+          in: query
+          description: Also delete the volume with the certificates
+          schema:
+            type: boolean
+      responses:
+        "204":
+          description: Removed
+  /proxy/reload:
+    post:
+      operationId: reloadProxies
+      tags: [proxy]
+      summary: Write the configuration of all proxies (or one host) again and restart them if needed (needs `proxy:manage`)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProxyReloadRequest"
+      responses:
+        "202":
+          description: Started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProxyReloadResult"
+  /environments/{envId}/proxy/access-log:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+    get:
+      operationId: getProxyAccessLog
+      tags: [proxy]
+      summary: Newest requests of a proxy, newest first (needs `proxy:read`)
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 50
+        - name: project
+          in: query
+          description: Only requests of routes to this project
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Access log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProxyAccessLog"
+  /proxy/settings:
+    get:
+      operationId: getProxySettings
+      tags: [proxy]
+      summary: Defaults of all routes and the ACME settings (needs `proxy:read`)
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProxySettings"
+    put:
+      operationId: updateProxySettings
+      tags: [proxy]
+      summary: Change defaults and ACME settings (needs `proxy:manage` globally); all proxies are reloaded, audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProxySettingsInput"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProxySettings"
+  /proxy/routes:
+    get:
+      operationId: listProxyRoutes
+      tags: [proxy]
+      summary: Routes (hostnames) of all hosts with target and certificate state (needs `proxy:read` for the host)
+      parameters:
+        - name: environmentId
+          in: query
+          schema:
+            type: string
+        - name: project
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Routes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProxyRoute"
+    post:
+      operationId: createProxyRoute
+      tags: [proxy]
+      summary: Create a route (needs `proxy:manage` for the host); the proxy is reloaded, audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProxyRouteInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProxyRoute"
+  /proxy/routes/{routeId}:
+    parameters:
+      - name: routeId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getProxyRoute
+      tags: [proxy]
+      summary: One route (needs `proxy:read`)
+      responses:
+        "200":
+          description: Route
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProxyRoute"
+    put:
+      operationId: updateProxyRoute
+      tags: [proxy]
+      summary: Change a route (needs `proxy:manage` for the old and the new host); basicAuth omitted keeps the users, audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProxyRouteInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProxyRoute"
+    delete:
+      operationId: deleteProxyRoute
+      tags: [proxy]
+      summary: Delete a route (needs `proxy:manage`), audited
+      responses:
+        "204":
+          description: Deleted
+  /proxy/certificates:
+    get:
+      operationId: listProxyCertificates
+      tags: [proxy]
+      summary: Certificates of the proxies with expiry and errors (needs `proxy:read` for the host)
+      responses:
+        "200":
+          description: Certificates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProxyCertificate"
+  /environments/{envId}/proxy/certificates/{name}/renew:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+      - name: name
+        in: path
+        required: true
+        description: Main name of the certificate, e.g. shop.example.de or *.example.de
+        schema:
+          type: string
+    post:
+      operationId: renewProxyCertificate
+      tags: [proxy]
+      summary: Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited
+      responses:
+        "202":
+          description: Started
+  /proxy/dns-providers:
+    get:
+      operationId: listAcmeDnsProviders
+      tags: [proxy]
+      summary: DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)
+      responses:
+        "200":
+          description: Providers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AcmeDnsProvider"
+    post:
+      operationId: putAcmeDnsProvider
+      tags: [proxy]
+      summary: Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcmeDnsProviderInput"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AcmeDnsProvider"
+  /proxy/dns-providers/{providerId}:
+    parameters:
+      - name: providerId
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      operationId: deleteAcmeDnsProvider
+      tags: [proxy]
+      summary: Remove a DNS provider (needs `proxy:manage` globally), audited
+      responses:
+        "204":
+          description: Deleted
 components:
   securitySchemes:
     sessionCookie:
@@ -12086,3 +12366,448 @@ components:
         rollout:
           type: string
           description: "After apply with wait: ok, timeout with the last state, or an error message"
+    ProxyHost:
+      type: object
+      required: [environmentId, environmentName, runtime, configured, enabled, state, httpPort, httpsPort, tcpPorts, routesHttp,
+        routesTcp, certificates, swarm, servesUi]
+      properties:
+        environmentId:
+          type: string
+        environmentName:
+          type: string
+        runtime:
+          type: string
+        configured:
+          type: boolean
+          description: A proxy was set up for this host (enabled or not)
+        enabled:
+          type: boolean
+        state:
+          type: string
+          enum: [off, pending, running, stopped, error, unreachable]
+        message:
+          type: string
+          description: Error or hint of the last apply
+        httpPort:
+          type: integer
+        httpsPort:
+          type: integer
+        tcpPorts:
+          type: array
+          items:
+            type: integer
+        version:
+          type: string
+          description: CON10ER version that set up the running proxy
+        proxyVersion:
+          type: string
+          description: Traefik version of the image
+        image:
+          type: string
+        routesHttp:
+          type: integer
+        routesTcp:
+          type: integer
+        requestsPerMinute:
+          type: integer
+          description: Requests in the last minute (missing when the proxy does not run)
+        certificates:
+          $ref: "#/components/schemas/ProxyCertificateCounts"
+        swarm:
+          type: boolean
+          description: The proxy runs as a Swarm service on the manager CON10ER is connected to
+        servesUi:
+          type: boolean
+          description: A route of this host leads to the CON10ER web interface
+        uiHostname:
+          type: string
+        serverTlsActive:
+          type: boolean
+          description: HTTPS in the server (M18) is on while this host serves the web interface through the proxy
+        appliedAt:
+          type: string
+          format: date-time
+    ProxyCertificateCounts:
+      type: object
+      required: [total, valid, expiring, failed, pending]
+      properties:
+        total:
+          type: integer
+        valid:
+          type: integer
+        expiring:
+          type: integer
+        failed:
+          type: integer
+        pending:
+          type: integer
+        wildcards:
+          type: array
+          items:
+            type: string
+    ProxyHostInput:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+        httpPort:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          default: 80
+        httpsPort:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          default: 443
+    ProxyReloadRequest:
+      type: object
+      properties:
+        environmentId:
+          type: string
+          description: Only this host; all hosts when missing
+    ProxyReloadResult:
+      type: object
+      required: [hosts]
+      properties:
+        hosts:
+          type: integer
+          description: Number of proxies being reloaded
+    ProxyAccessLog:
+      type: object
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProxyAccessEntry"
+        requestsPerMinute:
+          type: integer
+    ProxyAccessEntry:
+      type: object
+      required: [time, status, host, method, path, durationMs]
+      properties:
+        time:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        host:
+          type: string
+        method:
+          type: string
+        path:
+          type: string
+        scheme:
+          type: string
+        routeId:
+          type: string
+        project:
+          type: string
+        target:
+          type: string
+          description: Service and port of the route (e.g. web:8443), "→ https" for redirects
+        note:
+          type: string
+          description: Reason for refusals, e.g. ip_denied or redirect
+        durationMs:
+          type: integer
+        clientIp:
+          type: string
+    ProxyDefaults:
+      type: object
+      required: [redirectHttps, hsts, securityHeaders, maxUploadMb, accessLogDays]
+      properties:
+        redirectHttps:
+          type: boolean
+        hsts:
+          type: boolean
+        securityHeaders:
+          type: boolean
+        maxUploadMb:
+          type: integer
+          minimum: 0
+          description: 0 means no limit
+        accessLogDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+    ProxyAcmeSettings:
+      type: object
+      required: [email, defaultChallenge, staging]
+      properties:
+        email:
+          type: string
+        defaultChallenge:
+          type: string
+          enum: [http01, dns01]
+        staging:
+          type: boolean
+    ProxySettings:
+      type: object
+      required: [defaults, acme, account, renewDays, certificates]
+      properties:
+        defaults:
+          $ref: "#/components/schemas/ProxyDefaults"
+        acme:
+          $ref: "#/components/schemas/ProxyAcmeSettings"
+        directoryUrl:
+          type: string
+          description: ACME directory in use (set by the server configuration when it differs from Let's Encrypt)
+        account:
+          type: string
+          enum: [none, registered]
+        accountRegisteredAt:
+          type: string
+          format: date-time
+        renewDays:
+          type: integer
+          description: Certificates are renewed this many days before they expire
+        certificates:
+          type: integer
+        nextRenewal:
+          type: string
+          format: date-time
+    ProxySettingsInput:
+      type: object
+      properties:
+        defaults:
+          $ref: "#/components/schemas/ProxyDefaults"
+        acme:
+          $ref: "#/components/schemas/ProxyAcmeSettings"
+    ProxyRouteTarget:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [service, ui]
+        project:
+          type: string
+          description: Compose project or Swarm stack
+        service:
+          type: string
+        port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+    ProxyBasicAuthUser:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+          writeOnly: true
+    ProxyRouteInput:
+      type: object
+      required: [environmentId, kind, hostname, target]
+      properties:
+        environmentId:
+          type: string
+        kind:
+          type: string
+          enum: [http, tcp]
+        hostname:
+          type: string
+        pathPrefix:
+          type: string
+        entryPort:
+          type: integer
+          description: Host port of a TCP route
+        target:
+          $ref: "#/components/schemas/ProxyRouteTarget"
+        tls:
+          type: string
+          enum: [auto, http01, dns01, none]
+          default: auto
+        certDomain:
+          type: string
+          description: Certificate for another name, e.g. a wildcard *.shop.example.de (needs DNS-01)
+        redirectHttps:
+          type: boolean
+          description: Overrides the default
+        hsts:
+          type: boolean
+        securityHeaders:
+          type: boolean
+        maxUploadMb:
+          type: integer
+          minimum: 0
+        ipAllow:
+          type: array
+          items:
+            type: string
+          description: IP addresses or networks (CIDR) that may connect; empty allows all
+        backendHttps:
+          type: boolean
+        basicAuth:
+          type: array
+          description: Users for Basic Auth; omitted keeps the users on update, an empty list removes Basic Auth
+          items:
+            $ref: "#/components/schemas/ProxyBasicAuthUser"
+        enabled:
+          type: boolean
+          default: true
+        note:
+          type: string
+        source:
+          type: string
+          description: manual (default) or stack (created from the domains of a stack)
+    ProxyRoute:
+      type: object
+      required: [id, environmentId, environmentName, kind, hostname, pathPrefix, target, tls, enabled, ipAllow, basicAuthUsers, source,
+        certificate, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        environmentId:
+          type: string
+        environmentName:
+          type: string
+        kind:
+          type: string
+          enum: [http, tcp]
+        hostname:
+          type: string
+        pathPrefix:
+          type: string
+        entryPort:
+          type: integer
+        target:
+          $ref: "#/components/schemas/ProxyRouteTarget"
+        tls:
+          type: string
+          enum: [auto, http01, dns01, none]
+        certDomain:
+          type: string
+        redirectHttps:
+          type: boolean
+        hsts:
+          type: boolean
+        securityHeaders:
+          type: boolean
+        maxUploadMb:
+          type: integer
+        ipAllow:
+          type: array
+          items:
+            type: string
+        backendHttps:
+          type: boolean
+        basicAuthUsers:
+          type: array
+          items:
+            type: string
+        enabled:
+          type: boolean
+        source:
+          type: string
+        note:
+          type: string
+        problem:
+          type: string
+          description: Why the route cannot work as asked (e.g. no DNS provider for DNS-01)
+        reachable:
+          type: boolean
+          description: The target was found on the host at the last apply
+        certificate:
+          $ref: "#/components/schemas/ProxyRouteCertificate"
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ProxyRouteCertificate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [none, pending, valid, expiring, failed]
+        name:
+          type: string
+          description: Main name of the certificate (the hostname or a wildcard)
+        challenge:
+          type: string
+          enum: [http01, dns01]
+        notAfter:
+          type: string
+          format: date-time
+        error:
+          type: string
+    ProxyCertificate:
+      type: object
+      required: [environmentId, environmentName, name, sans, status]
+      properties:
+        environmentId:
+          type: string
+        environmentName:
+          type: string
+        name:
+          type: string
+        sans:
+          type: array
+          items:
+            type: string
+        challenge:
+          type: string
+          enum: [http01, dns01]
+        issuer:
+          type: string
+        notBefore:
+          type: string
+          format: date-time
+        notAfter:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [pending, valid, expiring, failed]
+        error:
+          type: string
+        errorAt:
+          type: string
+          format: date-time
+    AcmeDnsProvider:
+      type: object
+      required: [id, zone, provider, variables, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        zone:
+          type: string
+        provider:
+          type: string
+        variables:
+          type: array
+          description: Names of the stored variables (values are never returned)
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    AcmeDnsProviderInput:
+      type: object
+      required: [zone, provider, credentials]
+      properties:
+        zone:
+          type: string
+          description: Zone such as example.de; covers its subdomains
+        provider:
+          type: string
+          enum: [cloudflare, hetzner, inwx, ionos, desec, rfc2136]
+        credentials:
+          type: object
+          description: lego variables, e.g. CF_DNS_API_TOKEN or RFC2136_NAMESERVER, RFC2136_TSIG_KEY, RFC2136_TSIG_SECRET
+          additionalProperties:
+            type: string

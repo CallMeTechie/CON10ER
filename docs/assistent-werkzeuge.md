@@ -300,6 +300,28 @@ also genau die der API.
 | `listNotificationRules` | `GET /notification-rules` | `list_notification_rules` | lesen (automatisch) | – | Regeln |
 | `createNotificationRule` | `POST /notification-rules` | `notification_rule_create` | Freigabe | niedrig | Regel anlegen |
 
+### proxy
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `getProxyAccessLog` | `GET /environments/{envId}/proxy/access-log` | `proxy_access_log` | lesen (automatisch) | – | Zugriffslog des Proxys |
+| `renewProxyCertificate` | `POST /environments/{envId}/proxy/certificates/{name}/renew` | `certificate_renew` | Freigabe | mittel | Zertifikat neu ausstellen |
+| `removeProxy` | `DELETE /environments/{envId}/proxy` | `proxy_remove` | Freigabe (kritisch) | hoch | Proxy entfernen |
+| `configureProxy` | `PUT /environments/{envId}/proxy` | `proxy_configure` | Freigabe | mittel | Proxy einrichten |
+| `listProxyCertificates` | `GET /proxy/certificates` | `certificate_list` | lesen (automatisch) | – | Zertifikate |
+| `deleteAcmeDnsProvider` | `DELETE /proxy/dns-providers/{providerId}` | `acme_dns_provider_delete` | Freigabe | mittel | DNS-Anbieter entfernen |
+| `listAcmeDnsProviders` | `GET /proxy/dns-providers` | `acme_dns_provider_list` | lesen (automatisch) | – | DNS-Anbieter für Zertifikate |
+| `putAcmeDnsProvider` | `POST /proxy/dns-providers` | – | ausgeschlossen | – | API-Tokens von DNS-Anbietern sind Secrets: ein Mensch trägt sie ein (DU-Schritt im Plan) |
+| `listProxyHosts` | `GET /proxy/hosts` | `proxy_status` | lesen (automatisch) | – | Proxy-Status der Hosts |
+| `reloadProxies` | `POST /proxy/reload` | `proxy_reload` | Freigabe | niedrig | Proxys neu laden |
+| `deleteProxyRoute` | `DELETE /proxy/routes/{routeId}` | `route_delete` | Freigabe | hoch | Route löschen |
+| `getProxyRoute` | `GET /proxy/routes/{routeId}` | `route_get` | lesen (automatisch) | – | Route |
+| `updateProxyRoute` | `PUT /proxy/routes/{routeId}` | `route_update` | Freigabe | mittel | Route ändern |
+| `listProxyRoutes` | `GET /proxy/routes` | `route_list` | lesen (automatisch) | – | Routen (Domains) |
+| `createProxyRoute` | `POST /proxy/routes` | `route_create` | Freigabe | mittel | Route anlegen |
+| `getProxySettings` | `GET /proxy/settings` | `proxy_get_settings` | lesen (automatisch) | – | Proxy-Standards und ACME |
+| `updateProxySettings` | `PUT /proxy/settings` | `proxy_update_settings` | Freigabe | mittel | Proxy-Standards und ACME ändern |
+
 ### resources
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
@@ -463,4 +485,4 @@ also genau die der API.
 
 ## Summe
 
-301 Operationen: 190 mit Werkzeug, 111 ausgeschlossen. 202 Werkzeuge.
+318 Operationen: 206 mit Werkzeug, 112 ausgeschlossen. 218 Werkzeuge.

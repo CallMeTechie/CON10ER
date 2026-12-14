@@ -325,6 +325,9 @@ func run(cfg config.Server, log *slog.Logger, restart *atomic.Bool) error {
 		AssistantRetention: time.Duration(cfg.AssistantRetentionDays) * 24 * time.Hour,
 		TLS:                tlsMgr,
 		Updates:            updates,
+		Proxy: server.ProxyOptions{Image: cfg.ProxyImage, ACMEDirectory: cfg.ProxyACMEDirectory, ACMECAFile: cfg.ProxyACMECAFile,
+			UIUpstream: cfg.ProxyUIUpstream, DNSResolvers: cfg.ProxyDNSResolvers, SkipPropagationCheck: !cfg.ProxyDNSPropagationCheck,
+			ListenAddr: cfg.ListenAddr},
 	})
 	tlsMgr.SetHandler(handler)
 	if err := tlsMgr.Start(ctx); err != nil {
