@@ -386,6 +386,16 @@ func ResolverFor(r Route, acme ACME, providers []DNSProvider) (resolver string, 
 	return ResolverHTTP, ""
 }
 
+// EdgeTLS reports whether a route behind a tunnel gets its certificate
+// only from the tunnel provider: HTTP routes that would use HTTP-01.
+func EdgeTLS(r Route, acme ACME, providers []DNSProvider) bool {
+	if r.Kind != KindHTTP || r.TLS == TLSNone {
+		return false
+	}
+	res, _ := ResolverFor(r, acme, providers)
+	return res == ResolverHTTP
+}
+
 // Upstream is where a route's target is reached from the proxy.
 type Upstream struct {
 	// Addresses are host:port pairs (container names on a shared network or
@@ -407,6 +417,11 @@ type BuildInput struct {
 	UIUpstream string
 	// HTTPSPort is the public HTTPS port (for redirects).
 	HTTPSPort int
+	// Tunnel adds a router on the tunnel entry point for every HTTP route
+	// (M29) and leaves out HTTP-01: behind a tunnel the challenge cannot
+	// reach the proxy, and visitors get the certificate of the tunnel
+	// provider anyway.
+	Tunnel bool
 }
 
 // Shared middleware names.
@@ -471,6 +486,11 @@ func Build(in BuildInput) BuildResult {
 		resolver, problem := ResolverFor(r, in.ACME, in.Providers)
 		if problem != "" {
 			res.Problems[r.ID] = problem
+		}
+		if in.Tunnel && r.Kind == KindHTTP && resolver == ResolverHTTP {
+			// Direct HTTPS (e.g. in the LAN) then uses Traefik's default
+			// certificate.
+			resolver = ""
 		}
 		tlsOn := r.TLS != TLSNone
 		var tlsCfg map[string]any
@@ -563,6 +583,23 @@ func Build(in BuildInput) BuildResult {
 		main := map[string]any{"rule": hostRule(r), "service": ServiceName(r.ID)}
 		if len(mws) > 0 {
 			main["middlewares"] = mws
+		}
+		if in.Tunnel {
+			// Visitors come in over HTTPS at the tunnel provider: no redirect,
+			// HSTS as for HTTPS. The IP allow list checks the visitor's
+			// address from X-Forwarded-For instead of the connector's.
+			tmws := slices.Clone(mws)
+			if len(r.Options.IPAllow) > 0 {
+				name := "r-" + r.ID + "-ip-tunnel"
+				middlewares[name] = map[string]any{"ipAllowList": map[string]any{"sourceRange": r.Options.IPAllow,
+					"ipStrategy": map[string]any{"depth": 1}}}
+				tmws[0] = name
+			}
+			t := map[string]any{"rule": hostRule(r), "entryPoints": []string{EntryPointTunnel}, "service": ServiceName(r.ID)}
+			if len(tmws) > 0 {
+				t["middlewares"] = tmws
+			}
+			routers[RouterName(r.ID)+"-tunnel"] = t
 		}
 		if tlsOn {
 			main["entryPoints"] = []string{"websecure"}
