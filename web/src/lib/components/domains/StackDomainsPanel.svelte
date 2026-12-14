@@ -344,10 +344,12 @@
 						{/if}
 						{#if proposal.zone}
 							<span class="text-ink-muted">
-								· {m.dom_zone_at({
-									zone: proposal.zone,
-									provider: providerName(proposal.zoneProvider)
-								})}
+								· {proposal.dnsZoneMode === 'authoritative'
+									? m.dom_zone_own({ zone: proposal.zone })
+									: m.dom_zone_at({
+											zone: proposal.zone,
+											provider: providerName(proposal.zoneProvider)
+										})}
 							</span>
 						{/if}
 					</span>

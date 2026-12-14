@@ -5317,5 +5317,6 @@
 	"px_addr_title": "Public address",
 	"px_addr_hint": "Unknown: enter the public IP that DNS records should point to.",
 	"px_addr_save": "Save",
-	"px_addr_saved": "Addresses of {host} saved"
+	"px_addr_saved": "Addresses of {host} saved",
+	"dom_zone_own": "zone {zone}, CON10ER as DNS server"
 }

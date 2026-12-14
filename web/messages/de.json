@@ -5317,5 +5317,6 @@
 	"px_addr_title": "Öffentliche Adresse",
 	"px_addr_hint": "Unbekannt: Trag die öffentliche IP ein, auf die DNS-Einträge zeigen sollen.",
 	"px_addr_save": "Speichern",
-	"px_addr_saved": "Adressen von {host} gespeichert"
+	"px_addr_saved": "Adressen von {host} gespeichert",
+	"dom_zone_own": "Zone {zone}, CON10ER als DNS-Server"
 }
