@@ -4595,5 +4595,6 @@
 	"px_route_actions": "Aktionen für {host}",
 	"px_route_no_hosts": "Kein Host mit Docker, Podman oder Swarm, auf dem du Routen anlegen darfst.",
 	"px_route_proxy_auto": "Ist auf dem Host noch kein Proxy eingerichtet, startet CON10ER ihn mit den Ports 80 und 443.",
-	"px_route_problem": "Problem: {text}"
+	"px_route_problem": "Problem: {text}",
+	"px_stat_proxies_host_one": "1 Host"
 }

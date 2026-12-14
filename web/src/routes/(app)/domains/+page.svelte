@@ -229,7 +229,7 @@
 		</div>
 
 		<section class="card overflow-x-auto rounded-xl" aria-labelledby="{uid}-cap">
-			<table class="data-table min-w-[900px] table-fixed">
+			<table class="dt w-full min-w-[900px] table-fixed border-collapse">
 				<caption id="{uid}-cap" class="sr-only">{m.px_routes_caption()}</caption>
 				<thead>
 					<tr>
@@ -265,7 +265,7 @@
 									<span class="text-[13px]">{targetText(r)}</span>
 								</span>
 							</td>
-							<td><span class="text-xs text-ink-muted">{m.px_dns_unknown()}</span></td>
+							<td><span class="text-xs text-ink-muted" title={m.px_dns_unknown()}>–</span></td>
 							<td>
 								{#if cv}
 									<DotLabel tone={cv.tone} label={cv.label} detail={cv.detail} />
@@ -324,6 +324,33 @@
 		color: var(--color-ink);
 		appearance: none;
 		cursor: pointer;
+	}
+	.dt thead th {
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--color-ink-muted);
+		text-align: left;
+		padding: 10px 14px;
+		background: var(--color-brand-light);
+		border-bottom: 1px solid var(--color-line);
+	}
+	.dt tbody th {
+		text-align: left;
+		font-weight: 400;
+		padding: 12px 14px;
+		border-bottom: 1px solid var(--color-line-soft);
+		vertical-align: middle;
+		background: inherit;
+	}
+	.dt td {
+		font-size: 13px;
+		padding: 12px 14px;
+		border-bottom: 1px solid var(--color-line-soft);
+		vertical-align: middle;
+	}
+	.dt tbody tr:last-child td,
+	.dt tbody tr:last-child th {
+		border-bottom: 0;
 	}
 	.seg {
 		height: 30px;

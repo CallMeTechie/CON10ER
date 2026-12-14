@@ -93,7 +93,7 @@
 				api.GET('/environments/{envId}/proxy/access-log', {
 					params: {
 						path: { envId: logHost },
-						query: { limit: 30, ...(logProject ? { project: logProject } : {}) }
+						query: { limit: 8, ...(logProject ? { project: logProject } : {}) }
 					}
 				})
 			);
