@@ -604,8 +604,10 @@ func (h *handlers) syncCertificates(ctx context.Context, envID string) error {
 		k := byName[c.Main]
 		nb, na := c.NotBefore, c.NotAfter
 		k.EnvironmentID, k.Name, k.Resolver, k.SANs, k.Issuer, k.NotBefore, k.NotAfter = envID, c.Main, c.Resolver, c.SANs, c.Issuer, &nb, &na
-		// A certificate issued after the last error clears it.
-		if k.ErrorAt != nil && nb.After(*k.ErrorAt) {
+		// A certificate issued after the last error clears it, and so does
+		// one that is not due for renewal (Traefik only asks for missing
+		// certificates and those due for renewal).
+		if k.ErrorAt != nil && (nb.After(*k.ErrorAt) || na.Sub(now) > proxyRenewDays*24*time.Hour) {
 			k.LastError, k.ErrorAt = "", nil
 		}
 		byName[c.Main] = k
@@ -615,6 +617,10 @@ func (h *handlers) syncCertificates(ctx context.Context, envID string) error {
 			k := byName[d]
 			if k.ErrorAt != nil && !f.Time.After(*k.ErrorAt) {
 				continue
+			}
+			if k.NotAfter != nil && k.NotAfter.Sub(now) > proxyRenewDays*24*time.Hour &&
+				slices.ContainsFunc(certs, func(c proxy.Certificate) bool { return c.Main == d }) {
+				continue // an older failure; the certificate is there now
 			}
 			t := f.Time
 			if t.IsZero() {
