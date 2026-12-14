@@ -213,6 +213,9 @@ type Server struct {
 	// ProxyDNSPropagationCheck waits until DNS-01 records are visible
 	// (CON10ER_PROXY_DNS_PROPAGATION_CHECK, default true).
 	ProxyDNSPropagationCheck bool
+	// TunnelImage overrides the cloudflared image of the tunnel
+	// (CON10ER_TUNNEL_IMAGE, default pinned by digest).
+	TunnelImage string
 	// UpdateInsecureSkipVerify and UpdateAPIURL exist for the end-to-end
 	// test of the self-update; they only take effect in test builds
 	// (build tag con10er_insecure_update).
@@ -360,6 +363,7 @@ func loadServer(getenv func(string) string) (Server, error) {
 	c.ProxyACMEDirectory = get("CON10ER_PROXY_ACME_DIRECTORY", "")
 	c.ProxyACMECAFile = get("CON10ER_PROXY_ACME_CA_FILE", "")
 	c.ProxyUIUpstream = get("CON10ER_PROXY_UI_UPSTREAM", "")
+	c.TunnelImage = get("CON10ER_TUNNEL_IMAGE", "")
 	c.ProxyDNSResolvers = splitList(get("CON10ER_PROXY_DNS_RESOLVERS", ""))
 	if c.ProxyDNSPropagationCheck, err = strconv.ParseBool(get("CON10ER_PROXY_DNS_PROPAGATION_CHECK", "true")); err != nil {
 		errs = append(errs, fmt.Errorf("CON10ER_PROXY_DNS_PROPAGATION_CHECK: %w", err))

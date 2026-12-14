@@ -1785,6 +1785,7 @@ func (e ProxyRouteCertificateChallenge) Valid() bool {
 
 // Defines values for ProxyRouteCertificateStatus.
 const (
+	ProxyRouteCertificateStatusEdge     ProxyRouteCertificateStatus = "edge"
 	ProxyRouteCertificateStatusExpiring ProxyRouteCertificateStatus = "expiring"
 	ProxyRouteCertificateStatusFailed   ProxyRouteCertificateStatus = "failed"
 	ProxyRouteCertificateStatusNone     ProxyRouteCertificateStatus = "none"
@@ -1795,6 +1796,8 @@ const (
 // Valid indicates whether the value is a known member of the ProxyRouteCertificateStatus enum.
 func (e ProxyRouteCertificateStatus) Valid() bool {
 	switch e {
+	case ProxyRouteCertificateStatusEdge:
+		return true
 	case ProxyRouteCertificateStatusExpiring:
 		return true
 	case ProxyRouteCertificateStatusFailed:
@@ -1882,6 +1885,105 @@ func (e ProxySettingsAccount) Valid() bool {
 	case ProxySettingsAccountNone:
 		return true
 	case ProxySettingsAccountRegistered:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyTunnelMode.
+const (
+	ProxyTunnelModeApi   ProxyTunnelMode = "api"
+	ProxyTunnelModeToken ProxyTunnelMode = "token"
+)
+
+// Valid indicates whether the value is a known member of the ProxyTunnelMode enum.
+func (e ProxyTunnelMode) Valid() bool {
+	switch e {
+	case ProxyTunnelModeApi:
+		return true
+	case ProxyTunnelModeToken:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyTunnelState.
+const (
+	ProxyTunnelStateConnected   ProxyTunnelState = "connected"
+	ProxyTunnelStateConnecting  ProxyTunnelState = "connecting"
+	ProxyTunnelStateError       ProxyTunnelState = "error"
+	ProxyTunnelStateOff         ProxyTunnelState = "off"
+	ProxyTunnelStatePending     ProxyTunnelState = "pending"
+	ProxyTunnelStateStopped     ProxyTunnelState = "stopped"
+	ProxyTunnelStateUnreachable ProxyTunnelState = "unreachable"
+)
+
+// Valid indicates whether the value is a known member of the ProxyTunnelState enum.
+func (e ProxyTunnelState) Valid() bool {
+	switch e {
+	case ProxyTunnelStateConnected:
+		return true
+	case ProxyTunnelStateConnecting:
+		return true
+	case ProxyTunnelStateError:
+		return true
+	case ProxyTunnelStateOff:
+		return true
+	case ProxyTunnelStatePending:
+		return true
+	case ProxyTunnelStateStopped:
+		return true
+	case ProxyTunnelStateUnreachable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyTunnelHostnameStatus.
+const (
+	ProxyTunnelHostnameStatusElsewhere ProxyTunnelHostnameStatus = "elsewhere"
+	ProxyTunnelHostnameStatusExtra     ProxyTunnelHostnameStatus = "extra"
+	ProxyTunnelHostnameStatusMissing   ProxyTunnelHostnameStatus = "missing"
+	ProxyTunnelHostnameStatusRouted    ProxyTunnelHostnameStatus = "routed"
+	ProxyTunnelHostnameStatusTcp       ProxyTunnelHostnameStatus = "tcp"
+	ProxyTunnelHostnameStatusUnknown   ProxyTunnelHostnameStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the ProxyTunnelHostnameStatus enum.
+func (e ProxyTunnelHostnameStatus) Valid() bool {
+	switch e {
+	case ProxyTunnelHostnameStatusElsewhere:
+		return true
+	case ProxyTunnelHostnameStatusExtra:
+		return true
+	case ProxyTunnelHostnameStatusMissing:
+		return true
+	case ProxyTunnelHostnameStatusRouted:
+		return true
+	case ProxyTunnelHostnameStatusTcp:
+		return true
+	case ProxyTunnelHostnameStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyTunnelInputMode.
+const (
+	ProxyTunnelInputModeApi   ProxyTunnelInputMode = "api"
+	ProxyTunnelInputModeToken ProxyTunnelInputMode = "token"
+)
+
+// Valid indicates whether the value is a known member of the ProxyTunnelInputMode enum.
+func (e ProxyTunnelInputMode) Valid() bool {
+	switch e {
+	case ProxyTunnelInputModeApi:
+		return true
+	case ProxyTunnelInputModeToken:
 		return true
 	default:
 		return false
@@ -6537,15 +6639,17 @@ type ProxyRouteCertificate struct {
 	Error     *string                         `json:"error,omitempty"`
 
 	// Name Main name of the certificate (the hostname or a wildcard)
-	Name     *string                     `json:"name,omitempty"`
-	NotAfter *time.Time                  `json:"notAfter,omitempty"`
-	Status   ProxyRouteCertificateStatus `json:"status"`
+	Name     *string    `json:"name,omitempty"`
+	NotAfter *time.Time `json:"notAfter,omitempty"`
+
+	// Status edge – the host has a tunnel and TLS for visitors terminates at the tunnel provider (no certificate on the host)
+	Status ProxyRouteCertificateStatus `json:"status"`
 }
 
 // ProxyRouteCertificateChallenge defines model for ProxyRouteCertificate.Challenge.
 type ProxyRouteCertificateChallenge string
 
-// ProxyRouteCertificateStatus defines model for ProxyRouteCertificate.Status.
+// ProxyRouteCertificateStatus edge – the host has a tunnel and TLS for visitors terminates at the tunnel provider (no certificate on the host)
 type ProxyRouteCertificateStatus string
 
 // ProxyRouteInput defines model for ProxyRouteInput.
@@ -6625,6 +6729,106 @@ type ProxySettingsInput struct {
 	Acme     *ProxyAcmeSettings `json:"acme,omitempty"`
 	Defaults *ProxyDefaults     `json:"defaults,omitempty"`
 }
+
+// ProxyTunnel defines model for ProxyTunnel.
+type ProxyTunnel struct {
+	AccountId *string    `json:"accountId,omitempty"`
+	AppliedAt *time.Time `json:"appliedAt,omitempty"`
+
+	// CnameTarget <tunnel ID>.cfargotunnel.com, the CNAME target of the hostnames
+	CnameTarget *string `json:"cnameTarget,omitempty"`
+
+	// ConfigKnown Whether cloudflared received a configuration from Cloudflare (public hostnames)
+	ConfigKnown bool                    `json:"configKnown"`
+	Configured  bool                    `json:"configured"`
+	Connections []ProxyTunnelConnection `json:"connections"`
+	CreatedBy   *string                 `json:"createdBy,omitempty"`
+
+	// DnsRecords DNS records CON10ER created (API mode)
+	DnsRecords      *int                  `json:"dnsRecords,omitempty"`
+	Enabled         bool                  `json:"enabled"`
+	EnvironmentId   string                `json:"environmentId"`
+	EnvironmentName string                `json:"environmentName"`
+	Hostnames       []ProxyTunnelHostname `json:"hostnames"`
+	Image           *string               `json:"image,omitempty"`
+	LastError       *string               `json:"lastError,omitempty"`
+
+	// Locations Cloudflare data centres of the connections (e.g. fra06)
+	Locations *[]string `json:"locations,omitempty"`
+	Message   *string   `json:"message,omitempty"`
+
+	// Mode token – tunnel token from the Cloudflare dashboard; api – created by CON10ER with an API token
+	Mode *ProxyTunnelMode `json:"mode,omitempty"`
+
+	// Origin Service URL the public hostnames must point to (the proxy's tunnel entry point)
+	Origin string `json:"origin"`
+
+	// ProxyState State of the proxy the tunnel forwards to
+	ProxyState *string `json:"proxyState,omitempty"`
+	Restarts   *int    `json:"restarts,omitempty"`
+
+	// State connecting – cloudflared runs but has no connection to Cloudflare yet
+	State      ProxyTunnelState `json:"state"`
+	TunnelId   *string          `json:"tunnelId,omitempty"`
+	TunnelName *string          `json:"tunnelName,omitempty"`
+}
+
+// ProxyTunnelMode token – tunnel token from the Cloudflare dashboard; api – created by CON10ER with an API token
+type ProxyTunnelMode string
+
+// ProxyTunnelState connecting – cloudflared runs but has no connection to Cloudflare yet
+type ProxyTunnelState string
+
+// ProxyTunnelConnection defines model for ProxyTunnelConnection.
+type ProxyTunnelConnection struct {
+	Index    int        `json:"index"`
+	Ip       *string    `json:"ip,omitempty"`
+	Location string     `json:"location"`
+	Protocol *string    `json:"protocol,omitempty"`
+	Since    *time.Time `json:"since,omitempty"`
+}
+
+// ProxyTunnelEnabledInput defines model for ProxyTunnelEnabledInput.
+type ProxyTunnelEnabledInput struct {
+	Enabled bool `json:"enabled"`
+}
+
+// ProxyTunnelHostname defines model for ProxyTunnelHostname.
+type ProxyTunnelHostname struct {
+	Hostname string  `json:"hostname"`
+	Problem  *string `json:"problem,omitempty"`
+	Project  *string `json:"project,omitempty"`
+	RouteId  *string `json:"routeId,omitempty"`
+
+	// Service Service of the public hostname in the tunnel
+	Service *string `json:"service,omitempty"`
+
+	// Status routed – reaches the proxy through the tunnel; missing – no public hostname in the tunnel; elsewhere – the public hostname points to another service; tcp – TCP routes do not pass the tunnel; extra – public hostname without route; unknown – no configuration received yet
+	Status ProxyTunnelHostnameStatus `json:"status"`
+}
+
+// ProxyTunnelHostnameStatus routed – reaches the proxy through the tunnel; missing – no public hostname in the tunnel; elsewhere – the public hostname points to another service; tcp – TCP routes do not pass the tunnel; extra – public hostname without route; unknown – no configuration received yet
+type ProxyTunnelHostnameStatus string
+
+// ProxyTunnelInput defines model for ProxyTunnelInput.
+type ProxyTunnelInput struct {
+	// AccountId Cloudflare account ID (api mode; needed when the token sees several accounts)
+	AccountId *string `json:"accountId,omitempty"`
+
+	// ApiToken Cloudflare API token with Cloudflare Tunnel Edit and DNS Edit (api mode; empty keeps the stored one)
+	ApiToken *string              `json:"apiToken,omitempty"`
+	Enabled  *bool                `json:"enabled,omitempty"`
+	Mode     ProxyTunnelInputMode `json:"mode"`
+
+	// Token Tunnel token, or the command from the dashboard that contains it (token mode; empty keeps the stored one)
+	Token *string `json:"token,omitempty"`
+
+	// TunnelName Name of the tunnel at Cloudflare (api mode; default con10er-<host>)
+	TunnelName *string `json:"tunnelName,omitempty"`
+}
+
+// ProxyTunnelInputMode defines model for ProxyTunnelInput.Mode.
+type ProxyTunnelInputMode string
 
 // PruneRequest defines model for PruneRequest.
 type PruneRequest struct {
@@ -8586,6 +8790,12 @@ type GetProxyAccessLogParams struct {
 	Project *string `form:"project,omitempty" json:"project,omitempty"`
 }
 
+// RemoveProxyTunnelParams defines parameters for RemoveProxyTunnel.
+type RemoveProxyTunnelParams struct {
+	// Cleanup API mode only – also delete the DNS records CON10ER created and the tunnel at Cloudflare
+	Cleanup *bool `form:"cleanup,omitempty" json:"cleanup,omitempty"`
+}
+
 // UpdateSwarmNodeJSONBody defines body for UpdateSwarmNode for application/json ContentType.
 type UpdateSwarmNodeJSONBody struct {
 	Availability SwarmNodeAvailability `json:"availability"`
@@ -8957,6 +9167,12 @@ type ScaleKubernetesWorkloadJSONRequestBody ScaleKubernetesWorkloadJSONBody
 
 // ConfigureProxyJSONRequestBody defines body for ConfigureProxy for application/json ContentType.
 type ConfigureProxyJSONRequestBody = ProxyHostInput
+
+// ConfigureProxyTunnelJSONRequestBody defines body for ConfigureProxyTunnel for application/json ContentType.
+type ConfigureProxyTunnelJSONRequestBody = ProxyTunnelInput
+
+// SetProxyTunnelEnabledJSONRequestBody defines body for SetProxyTunnelEnabled for application/json ContentType.
+type SetProxyTunnelEnabledJSONRequestBody = ProxyTunnelEnabledInput
 
 // PruneResourcesJSONRequestBody defines body for PruneResources for application/json ContentType.
 type PruneResourcesJSONRequestBody = PruneRequest
@@ -9584,6 +9800,18 @@ type ServerInterface interface {
 	// RenewProxyCertificate Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited
 	// (POST /environments/{envId}/proxy/certificates/{name}/renew)
 	RenewProxyCertificate(w http.ResponseWriter, r *http.Request, envId EnvId, name string)
+	// RemoveProxyTunnel Remove the tunnel of a host and its tokens (needs `proxy:manage`), audited
+	// (DELETE /environments/{envId}/proxy/tunnel)
+	RemoveProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId, params RemoveProxyTunnelParams)
+	// GetProxyTunnel Tunnel of a host with live state (needs `proxy:read`)
+	// (GET /environments/{envId}/proxy/tunnel)
+	GetProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// ConfigureProxyTunnel Set up the Cloudflare Tunnel of a host (needs `proxy:manage`): with a tunnel token from the Cloudflare dashboard, or with an API token with which CON10ER creates the tunnel and the DNS records itself. Tokens are stored encrypted and never returned; applied in the background, audited
+	// (PUT /environments/{envId}/proxy/tunnel)
+	ConfigureProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// SetProxyTunnelEnabled Switch a configured tunnel on or off (needs `proxy:manage`); off stops cloudflared and keeps the tokens, audited
+	// (PUT /environments/{envId}/proxy/tunnel/enabled)
+	SetProxyTunnelEnabled(w http.ResponseWriter, r *http.Request, envId EnvId)
 	// PruneResources Remove unused images, networks or volumes
 	// (POST /environments/{envId}/prune)
 	PruneResources(w http.ResponseWriter, r *http.Request, envId EnvId)
@@ -9866,6 +10094,9 @@ type ServerInterface interface {
 	// UpdateProxySettings Change defaults and ACME settings (needs `proxy:manage` globally); all proxies are reloaded, audited
 	// (PUT /proxy/settings)
 	UpdateProxySettings(w http.ResponseWriter, r *http.Request)
+	// ListProxyTunnels Tunnels of the hosts that can run the proxy (needs `proxy:read`), with connections and routed hostnames
+	// (GET /proxy/tunnels)
+	ListProxyTunnels(w http.ResponseWriter, r *http.Request)
 	// ListRegistryCredentials Registry credentials without secrets (needs `registry:manage`)
 	// (GET /registry-credentials)
 	ListRegistryCredentials(w http.ResponseWriter, r *http.Request)
@@ -10951,6 +11182,30 @@ func (_ Unimplemented) RenewProxyCertificate(w http.ResponseWriter, r *http.Requ
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// RemoveProxyTunnel Remove the tunnel of a host and its tokens (needs `proxy:manage`), audited
+// (DELETE /environments/{envId}/proxy/tunnel)
+func (_ Unimplemented) RemoveProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId, params RemoveProxyTunnelParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetProxyTunnel Tunnel of a host with live state (needs `proxy:read`)
+// (GET /environments/{envId}/proxy/tunnel)
+func (_ Unimplemented) GetProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ConfigureProxyTunnel Set up the Cloudflare Tunnel of a host (needs `proxy:manage`): with a tunnel token from the Cloudflare dashboard, or with an API token with which CON10ER creates the tunnel and the DNS records itself. Tokens are stored encrypted and never returned; applied in the background, audited
+// (PUT /environments/{envId}/proxy/tunnel)
+func (_ Unimplemented) ConfigureProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetProxyTunnelEnabled Switch a configured tunnel on or off (needs `proxy:manage`); off stops cloudflared and keeps the tokens, audited
+// (PUT /environments/{envId}/proxy/tunnel/enabled)
+func (_ Unimplemented) SetProxyTunnelEnabled(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // PruneResources Remove unused images, networks or volumes
 // (POST /environments/{envId}/prune)
 func (_ Unimplemented) PruneResources(w http.ResponseWriter, r *http.Request, envId EnvId) {
@@ -11512,6 +11767,12 @@ func (_ Unimplemented) GetProxySettings(w http.ResponseWriter, r *http.Request) 
 // UpdateProxySettings Change defaults and ACME settings (needs `proxy:manage` globally); all proxies are reloaded, audited
 // (PUT /proxy/settings)
 func (_ Unimplemented) UpdateProxySettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListProxyTunnels Tunnels of the hosts that can run the proxy (needs `proxy:read`), with connections and routed hostnames
+// (GET /proxy/tunnels)
+func (_ Unimplemented) ListProxyTunnels(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -15962,6 +16223,126 @@ func (siw *ServerInterfaceWrapper) RenewProxyCertificate(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// RemoveProxyTunnel operation middleware
+func (siw *ServerInterfaceWrapper) RemoveProxyTunnel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RemoveProxyTunnelParams
+
+	// ------------- Optional query parameter "cleanup" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cleanup", r.URL.Query(), &params.Cleanup, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cleanup"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cleanup", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveProxyTunnel(w, r, envId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProxyTunnel operation middleware
+func (siw *ServerInterfaceWrapper) GetProxyTunnel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProxyTunnel(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConfigureProxyTunnel operation middleware
+func (siw *ServerInterfaceWrapper) ConfigureProxyTunnel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfigureProxyTunnel(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetProxyTunnelEnabled operation middleware
+func (siw *ServerInterfaceWrapper) SetProxyTunnelEnabled(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetProxyTunnelEnabled(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // PruneResources operation middleware
 func (siw *ServerInterfaceWrapper) PruneResources(w http.ResponseWriter, r *http.Request) {
 
@@ -18568,6 +18949,20 @@ func (siw *ServerInterfaceWrapper) UpdateProxySettings(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateProxySettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProxyTunnels operation middleware
+func (siw *ServerInterfaceWrapper) ListProxyTunnels(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProxyTunnels(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -21952,6 +22347,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/proxy/dns-providers/{providerId}", wrapper.DeleteAcmeDNSProvider)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/proxy/tunnels", wrapper.ListProxyTunnels)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/environments/{envId}/proxy/tunnel", wrapper.RemoveProxyTunnel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/proxy/tunnel", wrapper.GetProxyTunnel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/environments/{envId}/proxy/tunnel", wrapper.ConfigureProxyTunnel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/environments/{envId}/proxy/tunnel/enabled", wrapper.SetProxyTunnelEnabled)
+	})
 
 	return r
 }
@@ -24910,6 +25320,91 @@ func (response RenewProxyCertificate202Response) VisitRenewProxyCertificateRespo
 	return nil
 }
 
+type RemoveProxyTunnelRequestObject struct {
+	EnvId  EnvId `json:"envId"`
+	Params RemoveProxyTunnelParams
+}
+
+type RemoveProxyTunnelResponseObject interface {
+	VisitRemoveProxyTunnelResponse(w http.ResponseWriter) error
+}
+
+type RemoveProxyTunnel204Response struct {
+}
+
+func (response RemoveProxyTunnel204Response) VisitRemoveProxyTunnelResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetProxyTunnelRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type GetProxyTunnelResponseObject interface {
+	VisitGetProxyTunnelResponse(w http.ResponseWriter) error
+}
+
+type GetProxyTunnel200JSONResponse ProxyTunnel
+
+func (response GetProxyTunnel200JSONResponse) VisitGetProxyTunnelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfigureProxyTunnelRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *ConfigureProxyTunnelJSONRequestBody
+}
+
+type ConfigureProxyTunnelResponseObject interface {
+	VisitConfigureProxyTunnelResponse(w http.ResponseWriter) error
+}
+
+type ConfigureProxyTunnel200JSONResponse ProxyTunnel
+
+func (response ConfigureProxyTunnel200JSONResponse) VisitConfigureProxyTunnelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetProxyTunnelEnabledRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *SetProxyTunnelEnabledJSONRequestBody
+}
+
+type SetProxyTunnelEnabledResponseObject interface {
+	VisitSetProxyTunnelEnabledResponse(w http.ResponseWriter) error
+}
+
+type SetProxyTunnelEnabled200JSONResponse ProxyTunnel
+
+func (response SetProxyTunnelEnabled200JSONResponse) VisitSetProxyTunnelEnabledResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PruneResourcesRequestObject struct {
 	EnvId EnvId `json:"envId"`
 	Body  *PruneResourcesJSONRequestBody
@@ -26947,6 +27442,27 @@ type UpdateProxySettingsResponseObject interface {
 type UpdateProxySettings200JSONResponse ProxySettings
 
 func (response UpdateProxySettings200JSONResponse) VisitUpdateProxySettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProxyTunnelsRequestObject struct {
+}
+
+type ListProxyTunnelsResponseObject interface {
+	VisitListProxyTunnelsResponse(w http.ResponseWriter) error
+}
+
+type ListProxyTunnels200JSONResponse []ProxyTunnel
+
+func (response ListProxyTunnels200JSONResponse) VisitListProxyTunnelsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -29273,6 +29789,18 @@ type StrictServerInterface interface {
 	// RenewProxyCertificate Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited
 	// (POST /environments/{envId}/proxy/certificates/{name}/renew)
 	RenewProxyCertificate(ctx context.Context, request RenewProxyCertificateRequestObject) (RenewProxyCertificateResponseObject, error)
+	// RemoveProxyTunnel Remove the tunnel of a host and its tokens (needs `proxy:manage`), audited
+	// (DELETE /environments/{envId}/proxy/tunnel)
+	RemoveProxyTunnel(ctx context.Context, request RemoveProxyTunnelRequestObject) (RemoveProxyTunnelResponseObject, error)
+	// GetProxyTunnel Tunnel of a host with live state (needs `proxy:read`)
+	// (GET /environments/{envId}/proxy/tunnel)
+	GetProxyTunnel(ctx context.Context, request GetProxyTunnelRequestObject) (GetProxyTunnelResponseObject, error)
+	// ConfigureProxyTunnel Set up the Cloudflare Tunnel of a host (needs `proxy:manage`): with a tunnel token from the Cloudflare dashboard, or with an API token with which CON10ER creates the tunnel and the DNS records itself. Tokens are stored encrypted and never returned; applied in the background, audited
+	// (PUT /environments/{envId}/proxy/tunnel)
+	ConfigureProxyTunnel(ctx context.Context, request ConfigureProxyTunnelRequestObject) (ConfigureProxyTunnelResponseObject, error)
+	// SetProxyTunnelEnabled Switch a configured tunnel on or off (needs `proxy:manage`); off stops cloudflared and keeps the tokens, audited
+	// (PUT /environments/{envId}/proxy/tunnel/enabled)
+	SetProxyTunnelEnabled(ctx context.Context, request SetProxyTunnelEnabledRequestObject) (SetProxyTunnelEnabledResponseObject, error)
 	// PruneResources Remove unused images, networks or volumes
 	// (POST /environments/{envId}/prune)
 	PruneResources(ctx context.Context, request PruneResourcesRequestObject) (PruneResourcesResponseObject, error)
@@ -29555,6 +30083,9 @@ type StrictServerInterface interface {
 	// UpdateProxySettings Change defaults and ACME settings (needs `proxy:manage` globally); all proxies are reloaded, audited
 	// (PUT /proxy/settings)
 	UpdateProxySettings(ctx context.Context, request UpdateProxySettingsRequestObject) (UpdateProxySettingsResponseObject, error)
+	// ListProxyTunnels Tunnels of the hosts that can run the proxy (needs `proxy:read`), with connections and routed hostnames
+	// (GET /proxy/tunnels)
+	ListProxyTunnels(ctx context.Context, request ListProxyTunnelsRequestObject) (ListProxyTunnelsResponseObject, error)
 	// ListRegistryCredentials Registry credentials without secrets (needs `registry:manage`)
 	// (GET /registry-credentials)
 	ListRegistryCredentials(ctx context.Context, request ListRegistryCredentialsRequestObject) (ListRegistryCredentialsResponseObject, error)
@@ -33746,6 +34277,125 @@ func (sh *strictHandler) RenewProxyCertificate(w http.ResponseWriter, r *http.Re
 	}
 }
 
+// RemoveProxyTunnel operation middleware
+func (sh *strictHandler) RemoveProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId, params RemoveProxyTunnelParams) {
+	var request RemoveProxyTunnelRequestObject
+
+	request.EnvId = envId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveProxyTunnel(ctx, request.(RemoveProxyTunnelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveProxyTunnel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveProxyTunnelResponseObject); ok {
+		if err := validResponse.VisitRemoveProxyTunnelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProxyTunnel operation middleware
+func (sh *strictHandler) GetProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request GetProxyTunnelRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetProxyTunnel(ctx, request.(GetProxyTunnelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProxyTunnel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProxyTunnelResponseObject); ok {
+		if err := validResponse.VisitGetProxyTunnelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConfigureProxyTunnel operation middleware
+func (sh *strictHandler) ConfigureProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request ConfigureProxyTunnelRequestObject
+
+	request.EnvId = envId
+
+	var body ConfigureProxyTunnelJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ConfigureProxyTunnel(ctx, request.(ConfigureProxyTunnelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConfigureProxyTunnel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConfigureProxyTunnelResponseObject); ok {
+		if err := validResponse.VisitConfigureProxyTunnelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetProxyTunnelEnabled operation middleware
+func (sh *strictHandler) SetProxyTunnelEnabled(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request SetProxyTunnelEnabledRequestObject
+
+	request.EnvId = envId
+
+	var body SetProxyTunnelEnabledJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetProxyTunnelEnabled(ctx, request.(SetProxyTunnelEnabledRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetProxyTunnelEnabled")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetProxyTunnelEnabledResponseObject); ok {
+		if err := validResponse.VisitSetProxyTunnelEnabledResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // PruneResources operation middleware
 func (sh *strictHandler) PruneResources(w http.ResponseWriter, r *http.Request, envId EnvId) {
 	var request PruneResourcesRequestObject
@@ -36416,6 +37066,30 @@ func (sh *strictHandler) UpdateProxySettings(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateProxySettingsResponseObject); ok {
 		if err := validResponse.VisitUpdateProxySettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProxyTunnels operation middleware
+func (sh *strictHandler) ListProxyTunnels(w http.ResponseWriter, r *http.Request) {
+	var request ListProxyTunnelsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListProxyTunnels(ctx, request.(ListProxyTunnelsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProxyTunnels")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProxyTunnelsResponseObject); ok {
+		if err := validResponse.VisitListProxyTunnelsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

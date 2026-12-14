@@ -403,6 +403,23 @@ func apiToolCatalog() []toolDef {
 		readTool("acme_dns_provider_list", "listAcmeDNSProviders", auth.PermProxyRead, "DNS-Anbieter für Zertifikate"),
 		changeTool("acme_dns_provider_delete", "deleteAcmeDNSProvider", auth.PermProxyManage, "DNS-Anbieter entfernen",
 			"DNS-Anbieter {providerId} für DNS-01 entfernen", withRisk(medium)),
+
+		// Tunnel for hosts without a public IPv4 (M29).
+		readTool("tunnel_status", "listProxyTunnels", auth.PermProxyRead, "Tunnel-Status der Hosts",
+			withDesc("Cloudflare Tunnel jedes Hosts: Zustand, Verbindungen zu Cloudflare (Rechenzentren), Hostnamen durch den Tunnel "+
+				"(routed, missing, elsewhere, tcp) und das Ziel, auf das öffentliche Hostnamen im Cloudflare-Dashboard zeigen müssen.")),
+		readTool("tunnel_get", "getProxyTunnel", auth.PermProxyRead, "Tunnel eines Hosts"),
+		changeTool("tunnel_configure", "configureProxyTunnel", auth.PermProxyManage, "Tunnel einrichten",
+			"Cloudflare Tunnel auf {env} einrichten ({mode})", withRisk(medium), withSecrets("token", "apiToken"),
+			withDesc("Richtet den Cloudflare Tunnel eines Hosts ein (Host ohne öffentliche IPv4, DS-Lite, CGNAT). mode token: Tunnel-Token "+
+				"aus dem Cloudflare-Dashboard; mode api: CON10ER legt Tunnel und DNS-Einträge mit einem API-Token selbst an. Beide Tokens "+
+				"trägt ein Mensch ein: human_step (kind secret) davor und token bzw. apiToken \"$step:N\". Ohne Token bleibt das "+
+				"gespeicherte. Let’s Encrypt per HTTP-01 geht hinter dem Tunnel nicht; TLS endet bei Cloudflare.")),
+		changeTool("tunnel_set_enabled", "setProxyTunnelEnabled", auth.PermProxyManage, "Tunnel ein- oder ausschalten",
+			"Tunnel auf {env} einschalten: {enabled}", withRisk(medium),
+			withDesc("Aus stoppt cloudflared; die Hostnamen sind dann von außen nicht mehr erreichbar, die Tokens bleiben gespeichert.")),
+		criticalTool("tunnel_remove", "removeProxyTunnel", auth.PermProxyManage, "Tunnel entfernen",
+			"Tunnel auf {env} entfernen (bei Cloudflare aufräumen: {cleanup})", withRisk(high)),
 	}
 }
 

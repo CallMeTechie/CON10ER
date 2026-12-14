@@ -74,7 +74,7 @@ func (f *fakeDocker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/vnd.docker.multiplexed-stream")
 		var buf bytes.Buffer
 		hdr := make([]byte, 8)
-		hdr[0] = 2 // stderr
+		hdr[0] = 2                                               // stderr
 		binary.BigEndian.PutUint32(hdr[4:], uint32(len(f.logs))) //nolint:gosec // test data
 		buf.Write(hdr)
 		buf.WriteString(f.logs)

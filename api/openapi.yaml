@@ -5766,6 +5766,87 @@ paths:
       responses:
         "204":
           description: Deleted
+  /proxy/tunnels:
+    get:
+      operationId: listProxyTunnels
+      tags: [proxy]
+      summary: Tunnels of the hosts that can run the proxy (needs `proxy:read`), with connections and routed hostnames
+      responses:
+        "200":
+          description: One entry per host the caller may see
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProxyTunnel"
+  /environments/{envId}/proxy/tunnel:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+    get:
+      operationId: getProxyTunnel
+      tags: [proxy]
+      summary: Tunnel of a host with live state (needs `proxy:read`)
+      responses:
+        "200":
+          description: Tunnel (configured false without one)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProxyTunnel"
+    put:
+      operationId: configureProxyTunnel
+      tags: [proxy]
+      summary: >-
+        Set up the Cloudflare Tunnel of a host (needs `proxy:manage`): with a tunnel token from the Cloudflare dashboard, or
+        with an API token with which CON10ER creates the tunnel and the DNS records itself. Tokens are stored encrypted and
+        never returned; applied in the background, audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProxyTunnelInput"
+      responses:
+        "200":
+          description: Saved; state is pending until cloudflared runs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProxyTunnel"
+    delete:
+      operationId: removeProxyTunnel
+      tags: [proxy]
+      summary: Remove the tunnel of a host and its tokens (needs `proxy:manage`), audited
+      parameters:
+        - name: cleanup
+          in: query
+          description: API mode only – also delete the DNS records CON10ER created and the tunnel at Cloudflare
+          schema:
+            type: boolean
+      responses:
+        "204":
+          description: Removed
+  /environments/{envId}/proxy/tunnel/enabled:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+    put:
+      operationId: setProxyTunnelEnabled
+      tags: [proxy]
+      summary: Switch a configured tunnel on or off (needs `proxy:manage`); off stops cloudflared and keeps the tokens, audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProxyTunnelEnabledInput"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProxyTunnel"
 components:
   securitySchemes:
     sessionCookie:
@@ -12730,7 +12811,8 @@ components:
       properties:
         status:
           type: string
-          enum: [none, pending, valid, expiring, failed]
+          enum: [none, pending, valid, expiring, failed, edge]
+          description: edge – the host has a tunnel and TLS for visitors terminates at the tunnel provider (no certificate on the host)
         name:
           type: string
           description: Main name of the certificate (the hostname or a wildcard)
@@ -12811,3 +12893,135 @@ components:
           description: lego variables, e.g. CF_DNS_API_TOKEN or RFC2136_NAMESERVER, RFC2136_TSIG_KEY, RFC2136_TSIG_SECRET
           additionalProperties:
             type: string
+    ProxyTunnel:
+      type: object
+      required: [environmentId, environmentName, configured, enabled, state, origin, connections, hostnames, configKnown]
+      properties:
+        environmentId:
+          type: string
+        environmentName:
+          type: string
+        configured:
+          type: boolean
+        enabled:
+          type: boolean
+        mode:
+          type: string
+          enum: [token, api]
+          description: token – tunnel token from the Cloudflare dashboard; api – created by CON10ER with an API token
+        state:
+          type: string
+          enum: [off, pending, connecting, connected, error, stopped, unreachable]
+          description: connecting – cloudflared runs but has no connection to Cloudflare yet
+        message:
+          type: string
+        tunnelId:
+          type: string
+        tunnelName:
+          type: string
+        accountId:
+          type: string
+        origin:
+          type: string
+          description: Service URL the public hostnames must point to (the proxy's tunnel entry point)
+        cnameTarget:
+          type: string
+          description: <tunnel ID>.cfargotunnel.com, the CNAME target of the hostnames
+        connections:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProxyTunnelConnection"
+        locations:
+          type: array
+          description: Cloudflare data centres of the connections (e.g. fra06)
+          items:
+            type: string
+        hostnames:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProxyTunnelHostname"
+        configKnown:
+          type: boolean
+          description: Whether cloudflared received a configuration from Cloudflare (public hostnames)
+        dnsRecords:
+          type: integer
+          description: DNS records CON10ER created (API mode)
+        proxyState:
+          type: string
+          description: State of the proxy the tunnel forwards to
+        image:
+          type: string
+        restarts:
+          type: integer
+        lastError:
+          type: string
+        appliedAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+    ProxyTunnelConnection:
+      type: object
+      required: [index, location]
+      properties:
+        index:
+          type: integer
+        location:
+          type: string
+        ip:
+          type: string
+        protocol:
+          type: string
+        since:
+          type: string
+          format: date-time
+    ProxyTunnelHostname:
+      type: object
+      required: [hostname, status]
+      properties:
+        hostname:
+          type: string
+        status:
+          type: string
+          enum: [routed, missing, elsewhere, tcp, extra, unknown]
+          description: >-
+            routed – reaches the proxy through the tunnel; missing – no public hostname in the tunnel; elsewhere – the
+            public hostname points to another service; tcp – TCP routes do not pass the tunnel; extra – public hostname
+            without route; unknown – no configuration received yet
+        routeId:
+          type: string
+        project:
+          type: string
+        service:
+          type: string
+          description: Service of the public hostname in the tunnel
+        problem:
+          type: string
+    ProxyTunnelInput:
+      type: object
+      required: [mode]
+      properties:
+        mode:
+          type: string
+          enum: [token, api]
+        token:
+          type: string
+          description: Tunnel token, or the command from the dashboard that contains it (token mode; empty keeps the stored one)
+        apiToken:
+          type: string
+          description: Cloudflare API token with Cloudflare Tunnel Edit and DNS Edit (api mode; empty keeps the stored one)
+        accountId:
+          type: string
+          description: Cloudflare account ID (api mode; needed when the token sees several accounts)
+        tunnelName:
+          type: string
+          description: Name of the tunnel at Cloudflare (api mode; default con10er-<host>)
+        enabled:
+          type: boolean
+          default: true
+    ProxyTunnelEnabledInput:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean

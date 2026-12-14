@@ -306,6 +306,10 @@ also genau die der API.
 |---|---|---|---|---|---|
 | `getProxyAccessLog` | `GET /environments/{envId}/proxy/access-log` | `proxy_access_log` | lesen (automatisch) | – | Zugriffslog des Proxys |
 | `renewProxyCertificate` | `POST /environments/{envId}/proxy/certificates/{name}/renew` | `certificate_renew` | Freigabe | mittel | Zertifikat neu ausstellen |
+| `setProxyTunnelEnabled` | `PUT /environments/{envId}/proxy/tunnel/enabled` | `tunnel_set_enabled` | Freigabe | mittel | Tunnel ein- oder ausschalten |
+| `removeProxyTunnel` | `DELETE /environments/{envId}/proxy/tunnel` | `tunnel_remove` | Freigabe (kritisch) | hoch | Tunnel entfernen |
+| `getProxyTunnel` | `GET /environments/{envId}/proxy/tunnel` | `tunnel_get` | lesen (automatisch) | – | Tunnel eines Hosts |
+| `configureProxyTunnel` | `PUT /environments/{envId}/proxy/tunnel` | `tunnel_configure` | Freigabe | mittel | Tunnel einrichten |
 | `removeProxy` | `DELETE /environments/{envId}/proxy` | `proxy_remove` | Freigabe (kritisch) | hoch | Proxy entfernen |
 | `configureProxy` | `PUT /environments/{envId}/proxy` | `proxy_configure` | Freigabe | mittel | Proxy einrichten |
 | `listProxyCertificates` | `GET /proxy/certificates` | `certificate_list` | lesen (automatisch) | – | Zertifikate |
@@ -321,6 +325,7 @@ also genau die der API.
 | `createProxyRoute` | `POST /proxy/routes` | `route_create` | Freigabe | mittel | Route anlegen |
 | `getProxySettings` | `GET /proxy/settings` | `proxy_get_settings` | lesen (automatisch) | – | Proxy-Standards und ACME |
 | `updateProxySettings` | `PUT /proxy/settings` | `proxy_update_settings` | Freigabe | mittel | Proxy-Standards und ACME ändern |
+| `listProxyTunnels` | `GET /proxy/tunnels` | `tunnel_status` | lesen (automatisch) | – | Tunnel-Status der Hosts |
 
 ### resources
 
@@ -485,4 +490,4 @@ also genau die der API.
 
 ## Summe
 
-318 Operationen: 206 mit Werkzeug, 112 ausgeschlossen. 218 Werkzeuge.
+323 Operationen: 211 mit Werkzeug, 112 ausgeschlossen. 223 Werkzeuge.
