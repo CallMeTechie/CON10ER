@@ -4527,6 +4527,224 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/dns/server': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** State of the built-in DNS server and the public addresses of this server (needs `dns:read`) */
+		get: operations['getDNSServer'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dns/lookups': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Ask public resolvers (and optionally the parent zone's name servers) for a record (needs `dns:read`)
+		 * @description Live check: queries 1.1.1.1, 8.8.8.8, 9.9.9.9 and OpenDNS, with `authoritative` also the
+		 *     name servers of the zone above the name. With `values`, every answer is compared with them.
+		 */
+		post: operations['lookupDNS'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dns/zones': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** DNS zones without tokens and keys (needs `dns:read`) */
+		get: operations['listDNSZones'];
+		put?: never;
+		/** Set up a zone, either with a wildcard at the DNS provider or with CON10ER as its DNS server (needs `dns:manage`) */
+		post: operations['createDNSZone'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dns/zones/{zoneId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		/** One zone with its last check results (needs `dns:read`) */
+		get: operations['getDNSZone'];
+		put?: never;
+		post?: never;
+		/** Remove a zone and its records; the DNS server stops answering for it (needs `dns:manage`) */
+		delete: operations['deleteDNSZone'];
+		options?: never;
+		head?: never;
+		/** Change the settings of a zone; omitted fields stay, an empty token keeps the stored one (needs `dns:manage`) */
+		patch: operations['updateDNSZone'];
+		trace?: never;
+	};
+	'/dns/zones/{zoneId}/token-check': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Check the stored API token of the provider and its access to the zone (needs `dns:manage`) */
+		post: operations['checkDNSZoneToken'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dns/zones/{zoneId}/wildcard-apply': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Set the wildcard A/AAAA records at the provider via its API ("Per API eintragen", needs `dns:manage`) */
+		post: operations['applyDNSWildcard'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dns/zones/{zoneId}/delegation-apply': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Enter NS and glue of an authoritative zone in the parent zone via the API of its provider (needs `dns:manage`)
+		 * @description Works when the parent zone (e.g. example.de for apps.example.de) is set up as a zone with a
+		 *     wildcard at a provider with API token (see `delegationVia` of the zone).
+		 */
+		post: operations['applyDNSDelegation'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dns/zones/{zoneId}/records': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		/** Records of an authoritative zone (generated, from projects, manual and DNS-01) with the serial (needs `dns:read`) */
+		get: operations['listDNSRecords'];
+		put?: never;
+		/** Add a manual record to an authoritative zone (needs `dns:manage`) */
+		post: operations['createDNSRecord'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dns/zones/{zoneId}/records/{recordId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+				recordId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Remove a manual or DNS-01 record (needs `dns:manage`) */
+		delete: operations['deleteDNSRecord'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dns/zones/{zoneId}/checks': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Run a live check of a zone (needs `dns:read`); the result is stored with the zone
+		 * @description Kinds: `prerequisites` (public address, listener, port 53 over UDP and TCP), `delegation`
+		 *     (NS and glue at public resolvers and the parent zone's name servers), `wildcard` (the
+		 *     wildcard records at resolvers and a random name), `final` (test queries from outside)
+		 *     and `transfer` (NOTIFY to the secondaries and their serial).
+		 */
+		post: operations['checkDNSZone'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dns/zones/{zoneId}/tsig-key': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited */
+		post: operations['revealDNSTsigKey'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8415,6 +8633,278 @@ export interface components {
 				[key: string]: string;
 			};
 		};
+		DnsServerStatus: {
+			/** @description False when CON10ER_DNS=off */
+			enabled: boolean;
+			/** @description Listen address (CON10ER_DNS_LISTEN) */
+			listen: string;
+			running: boolean;
+			/** @description Sockets the server listens on */
+			addresses: string[];
+			/** @description Why the server could not listen (e.g. port in use or missing permission) */
+			error?: string;
+			/** @description Address the server is seen from on the internet (asked via whoami services) */
+			publicIpv4?: string;
+			publicIpv6?: string;
+			/** @description Global addresses of the network interfaces (inside a container those of the container) */
+			localAddresses: string[];
+			/** @description The public IPv4 address is not on a local interface (NAT or a container network) */
+			natSuspected: boolean;
+			/** @description Name of the local host */
+			host?: string;
+			/** @description Authoritative zones served */
+			zones: number;
+		};
+		DnsLookupRequest: {
+			/** @description Name to look up, e.g. ns1.apps.example.de */
+			name: string;
+			/** @enum {string} */
+			type: 'A' | 'AAAA' | 'NS' | 'CNAME' | 'TXT' | 'CAA' | 'SOA' | 'MX';
+			/** @description Expected values; every answer is compared with them */
+			values?: string[];
+			/** @description Also ask the name servers of the zone above the name */
+			authoritative?: boolean;
+		};
+		/**
+		 * @description provider = wildcard record at the own DNS provider; authoritative = CON10ER is the DNS server of a delegated zone
+		 * @enum {string}
+		 */
+		DnsZoneMode: 'provider' | 'authoritative';
+		/** @enum {string} */
+		DnsProvider: 'cloudflare' | 'hetzner' | 'inwx' | 'ionos' | 'strato' | 'desec' | 'other';
+		DnsZone: {
+			id: string;
+			/** @description Zone, e.g. example.de (provider) or apps.example.de (authoritative) */
+			name: string;
+			mode: components['schemas']['DnsZoneMode'];
+			/**
+			 * @description setup while the wizard runs
+			 * @enum {string}
+			 */
+			state: 'setup' | 'active';
+			provider?: components['schemas']['DnsProvider'];
+			hasToken: boolean;
+			tokenOk: boolean;
+			/** @description What the token may do, or why the check failed */
+			tokenInfo?: string;
+			/** Format: date-time */
+			tokenCheckedAt?: string;
+			/** @description Names relative to the zone that point to this server (usually "*") */
+			wildcardNames: string[];
+			/** @description Address the records point to; empty = the detected public address */
+			targetIpv4?: string;
+			targetIpv6?: string;
+			/** @description Certificates via DNS-01 over the provider API (wildcards) */
+			acmeDns01: boolean;
+			/** @description Update the wildcard records via the API when the public address changes */
+			dyndns: boolean;
+			dyndnsState?: components['schemas']['DnsDynState'];
+			ttl: number;
+			/** Format: int64 */
+			serial: number;
+			/** @description Authoritative: NS of the zone, first this server */
+			nameservers: string[];
+			/** @description Zone above, where the delegation is entered (e.g. example.de) */
+			parentZone?: string;
+			/** @description Authoritative: a zone with provider API token in which CON10ER can enter the delegation itself */
+			delegationVia?: string;
+			secondaryName?: string;
+			/** @description Addresses that may transfer the zone (AXFR) and get NOTIFY */
+			secondaryIps: string[];
+			/** @description Transfers need the TSIG key in addition to an allowed address */
+			transferTsig: boolean;
+			notify: boolean;
+			/** @description Name of the TSIG key for transfers */
+			tsigKeyName: string;
+			/** @description Name of the TSIG key for RFC 2136 updates of _acme-challenge TXT records */
+			updateKeyName: string;
+			lastTransfer?: components['schemas']['DnsTransferInfo'];
+			/** @description Last result per check kind */
+			lastChecks: {
+				[key: string]: components['schemas']['DnsZoneCheck'];
+			};
+			createdBy: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			updatedAt: string;
+		};
+		DnsDynState: {
+			ipv4?: string;
+			ipv6?: string;
+			/** Format: date-time */
+			checkedAt?: string;
+			/** Format: date-time */
+			changedAt?: string;
+			error?: string;
+		};
+		DnsTransferInfo: {
+			client: string;
+			/** Format: int64 */
+			serial: number;
+			/** Format: date-time */
+			at: string;
+			allowed: boolean;
+			reason?: string;
+		};
+		DnsZoneInput: {
+			name: string;
+			mode: components['schemas']['DnsZoneMode'];
+			provider?: components['schemas']['DnsProvider'];
+			/** @description API token of the provider (INWX user:password); stored encrypted, never returned */
+			token?: string;
+			wildcardNames?: string[];
+			targetIpv4?: string;
+			targetIpv6?: string;
+			acmeDns01?: boolean;
+			dyndns?: boolean;
+			secondaryName?: string;
+			secondaryIps?: string[];
+			transferTsig?: boolean;
+			notify?: boolean;
+		};
+		DnsZonePatch: {
+			mode?: components['schemas']['DnsZoneMode'];
+			/** @enum {string} */
+			state?: 'setup' | 'active';
+			provider?: components['schemas']['DnsProvider'];
+			/** @description New API token; empty keeps the stored one */
+			token?: string;
+			/** @description Remove the stored token */
+			clearToken?: boolean;
+			wildcardNames?: string[];
+			targetIpv4?: string;
+			targetIpv6?: string;
+			acmeDns01?: boolean;
+			dyndns?: boolean;
+			secondaryName?: string;
+			secondaryIps?: string[];
+			transferTsig?: boolean;
+			notify?: boolean;
+		};
+		DnsTokenCheck: {
+			ok: boolean;
+			message: string;
+			/** Format: date-time */
+			checkedAt: string;
+		};
+		DnsApplyResult: {
+			records: components['schemas']['DnsRecord'][];
+		};
+		DnsRecord: {
+			/** @description Set for manual and DNS-01 records */
+			id?: string;
+			/** @description Relative to the zone, @ for the zone itself */
+			name: string;
+			type: string;
+			value: string;
+			ttl: number;
+			/** @enum {string} */
+			source: 'system' | 'project' | 'manual' | 'acme';
+			/** @description source project: the stack */
+			project?: string;
+			note?: string;
+			/** Format: date-time */
+			expiresAt?: string;
+		};
+		DnsRecordProblem: {
+			name: string;
+			type: string;
+			value: string;
+			message: string;
+		};
+		DnsRecordList: {
+			/** Format: int64 */
+			serial: number;
+			records: components['schemas']['DnsRecord'][];
+			/** @description Records left out because they are invalid */
+			problems: components['schemas']['DnsRecordProblem'][];
+		};
+		DnsRecordInput: {
+			/** @description Relative to the zone, e.g. www, * or @ */
+			name: string;
+			/** @enum {string} */
+			type: 'A' | 'AAAA' | 'CNAME' | 'TXT' | 'CAA' | 'NS';
+			value: string;
+			/** @description 0 = the zone's TTL */
+			ttl?: number;
+			note?: string;
+		};
+		DnsCheckRequest: {
+			/** @enum {string} */
+			kind: 'prerequisites' | 'delegation' | 'wildcard' | 'final' | 'transfer';
+		};
+		DnsCheckServer: {
+			label: string;
+			addr: string;
+			recursive: boolean;
+			host?: string;
+		};
+		DnsCheckCell: {
+			server: string;
+			/** @enum {string} */
+			state: 'ok' | 'missing' | 'different' | 'error';
+			values?: string[];
+			ttl?: number;
+			ms: number;
+			error?: string;
+		};
+		DnsCheckRow: {
+			name: string;
+			type: string;
+			/** @description Expected values */
+			values: string[];
+			cells: components['schemas']['DnsCheckCell'][];
+			visible: number;
+			total: number;
+			/**
+			 * Format: date-time
+			 * @description When every stale cached answer has expired
+			 */
+			staleUntil?: string;
+		};
+		DnsCheckItem: {
+			/** @description prerequisites: public_ip, listener, udp, tcp; final: query rows; transfer: notify, serial, transfer */
+			id: string;
+			/** @enum {string} */
+			state: 'ok' | 'warning' | 'error' | 'pending';
+			/**
+			 * @description resolver = proven through public resolvers; self = asked by this server via its own public address (no proof from outside)
+			 * @enum {string}
+			 */
+			method?: 'resolver' | 'self' | 'local';
+			name?: string;
+			type?: string;
+			values?: string[];
+			server?: string;
+			ms?: number;
+			detail?: string;
+		};
+		DnsZoneCheck: {
+			/** @enum {string} */
+			kind: 'prerequisites' | 'delegation' | 'wildcard' | 'final' | 'transfer' | 'lookup';
+			/** Format: date-time */
+			checkedAt: string;
+			/** @description Everything visible or reachable */
+			ok: boolean;
+			parentZone?: string;
+			servers: components['schemas']['DnsCheckServer'][];
+			rows: components['schemas']['DnsCheckRow'][];
+			items: components['schemas']['DnsCheckItem'][];
+			message?: string;
+		};
+		DnsTsigKeyRequest: {
+			/** @enum {string} */
+			purpose: 'transfer' | 'update';
+		};
+		DnsTsigKey: {
+			name: string;
+			algorithm: string;
+			/** @description Base64 secret */
+			secret: string;
+			/** @enum {string} */
+			purpose: 'transfer' | 'update';
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -8428,6 +8918,7 @@ export interface components {
 		};
 	};
 	parameters: {
+		DnsZoneId: string;
 		KubernetesNamespace: string;
 		KubernetesName: string;
 		KubernetesWorkloadKind: 'Deployment' | 'StatefulSet' | 'DaemonSet';
@@ -15983,6 +16474,349 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+		};
+	};
+	getDNSServer: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Status */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsServerStatus'];
+				};
+			};
+		};
+	};
+	lookupDNS: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DnsLookupRequest'];
+			};
+		};
+		responses: {
+			/** @description What every server answered */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsZoneCheck'];
+				};
+			};
+		};
+	};
+	listDNSZones: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Zones by name */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsZone'][];
+				};
+			};
+		};
+	};
+	createDNSZone: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DnsZoneInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsZone'];
+				};
+			};
+		};
+	};
+	getDNSZone: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Zone */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsZone'];
+				};
+			};
+		};
+	};
+	deleteDNSZone: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	updateDNSZone: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DnsZonePatch'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsZone'];
+				};
+			};
+		};
+	};
+	checkDNSZoneToken: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Outcome, also stored with the zone */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsTokenCheck'];
+				};
+			};
+		};
+	};
+	applyDNSWildcard: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Records set */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsApplyResult'];
+				};
+			};
+		};
+	};
+	applyDNSDelegation: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Records set in the parent zone */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsApplyResult'];
+				};
+			};
+		};
+	};
+	listDNSRecords: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Records */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsRecordList'];
+				};
+			};
+		};
+	};
+	createDNSRecord: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DnsRecordInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsRecord'];
+				};
+			};
+		};
+	};
+	deleteDNSRecord: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+				recordId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	checkDNSZone: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DnsCheckRequest'];
+			};
+		};
+		responses: {
+			/** @description Result */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsZoneCheck'];
+				};
+			};
+		};
+	};
+	revealDNSTsigKey: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				zoneId: components['parameters']['DnsZoneId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DnsTsigKeyRequest'];
+			};
+		};
+		responses: {
+			/** @description Key with secret */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsTsigKey'];
+				};
 			};
 		};
 	};

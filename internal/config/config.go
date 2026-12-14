@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/netip"
 	"os"
 	"path/filepath"
@@ -213,6 +214,16 @@ type Server struct {
 	// ProxyDNSPropagationCheck waits until DNS-01 records are visible
 	// (CON10ER_PROXY_DNS_PROPAGATION_CHECK, default true).
 	ProxyDNSPropagationCheck bool
+	// DNSDisabled switches the built-in DNS server off (CON10ER_DNS=off,
+	// default auto: it listens while an authoritative zone exists).
+	DNSDisabled bool
+	// DNSListen is the address of the DNS server (CON10ER_DNS_LISTEN,
+	// default :53, UDP and TCP).
+	DNSListen string
+	// DNSACMENameserver is where the proxy sends RFC 2136 updates for
+	// DNS-01 (CON10ER_DNS_ACME_NAMESERVER, host:port; default the zone's
+	// public IP on port 53).
+	DNSACMENameserver string
 	// UpdateInsecureSkipVerify and UpdateAPIURL exist for the end-to-end
 	// test of the self-update; they only take effect in test builds
 	// (build tag con10er_insecure_update).
@@ -363,6 +374,18 @@ func loadServer(getenv func(string) string) (Server, error) {
 	c.ProxyDNSResolvers = splitList(get("CON10ER_PROXY_DNS_RESOLVERS", ""))
 	if c.ProxyDNSPropagationCheck, err = strconv.ParseBool(get("CON10ER_PROXY_DNS_PROPAGATION_CHECK", "true")); err != nil {
 		errs = append(errs, fmt.Errorf("CON10ER_PROXY_DNS_PROPAGATION_CHECK: %w", err))
+	}
+	switch dnsMode := strings.ToLower(get("CON10ER_DNS", "auto")); dnsMode {
+	case "auto", "on", "true":
+	case "off", "false":
+		c.DNSDisabled = true
+	default:
+		errs = append(errs, fmt.Errorf("CON10ER_DNS: must be auto or off, got %q", dnsMode))
+	}
+	c.DNSListen = get("CON10ER_DNS_LISTEN", ":53")
+	c.DNSACMENameserver = get("CON10ER_DNS_ACME_NAMESERVER", "")
+	if _, _, err := net.SplitHostPort(c.DNSListen); err != nil {
+		errs = append(errs, fmt.Errorf("CON10ER_DNS_LISTEN: must be host:port such as :53, got %q", c.DNSListen))
 	}
 	if c.UpdateCheck, err = strconv.ParseBool(get("CON10ER_UPDATE_CHECK", "true")); err != nil {
 		errs = append(errs, fmt.Errorf("CON10ER_UPDATE_CHECK: %w", err))

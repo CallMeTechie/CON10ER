@@ -27,6 +27,44 @@
   ]
  },
  {
+  "id": "applyDNSDelegation",
+  "method": "POST",
+  "path": "/dns/zones/{zoneId}/delegation-apply",
+  "summary": "Enter NS and glue of an authoritative zone in the parent zone via the API of its provider (needs `dns:manage`)",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "applyDNSWildcard",
+  "method": "POST",
+  "path": "/dns/zones/{zoneId}/wildcard-apply",
+  "summary": "Set the wildcard A/AAAA records at the provider via its API (\"Per API eintragen\", needs `dns:manage`)",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "applyKubernetesManifest",
   "method": "POST",
   "path": "/environments/{envId}/kubernetes/manifest-applies",
@@ -368,6 +406,63 @@
    },
    "type": "object"
   }
+ },
+ {
+  "id": "checkDNSZone",
+  "method": "POST",
+  "path": "/dns/zones/{zoneId}/checks",
+  "summary": "Run a live check of a zone (needs `dns:read`); the result is stored with the zone",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "kind": {
+     "enum": [
+      "prerequisites",
+      "delegation",
+      "wildcard",
+      "final",
+      "transfer"
+     ],
+     "type": "string"
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "checkDNSZoneToken",
+  "method": "POST",
+  "path": "/dns/zones/{zoneId}/token-check",
+  "summary": "Check the stored API token of the provider and its access to the zone (needs `dns:manage`)",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
  },
  {
   "id": "checkImageUpdates",
@@ -1088,6 +1183,152 @@
    },
    "type": "object"
   }
+ },
+ {
+  "id": "createDNSRecord",
+  "method": "POST",
+  "path": "/dns/zones/{zoneId}/records",
+  "summary": "Add a manual record to an authoritative zone (needs `dns:manage`)",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "name": {
+     "description": "Relative to the zone, e.g. www, * or @",
+     "maxLength": 200,
+     "minLength": 1,
+     "type": "string"
+    },
+    "note": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "ttl": {
+     "description": "0 = the zone's TTL",
+     "maximum": 86400,
+     "minimum": 0,
+     "type": "integer"
+    },
+    "type": {
+     "enum": [
+      "A",
+      "AAAA",
+      "CNAME",
+      "TXT",
+      "CAA",
+      "NS"
+     ],
+     "type": "string"
+    },
+    "value": {
+     "maxLength": 2000,
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "type",
+    "value"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "createDNSZone",
+  "method": "POST",
+  "path": "/dns/zones",
+  "summary": "Set up a zone, either with a wildcard at the DNS provider or with CON10ER as its DNS server (needs `dns:manage`)",
+  "tags": [
+   "dns"
+  ],
+  "body": {
+   "properties": {
+    "acmeDns01": {
+     "type": "boolean"
+    },
+    "dyndns": {
+     "type": "boolean"
+    },
+    "mode": {
+     "description": "provider = wildcard record at the own DNS provider; authoritative = CON10ER is the DNS server of a delegated zone",
+     "enum": [
+      "provider",
+      "authoritative"
+     ],
+     "type": "string"
+    },
+    "name": {
+     "maxLength": 200,
+     "minLength": 3,
+     "type": "string"
+    },
+    "notify": {
+     "type": "boolean"
+    },
+    "provider": {
+     "enum": [
+      "cloudflare",
+      "hetzner",
+      "inwx",
+      "ionos",
+      "strato",
+      "desec",
+      "other"
+     ],
+     "type": "string"
+    },
+    "secondaryIps": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 10,
+     "type": "array"
+    },
+    "secondaryName": {
+     "type": "string"
+    },
+    "targetIpv4": {
+     "type": "string"
+    },
+    "targetIpv6": {
+     "type": "string"
+    },
+    "token": {
+     "description": "API token of the provider (INWX user:password); stored encrypted, never returned",
+     "maxLength": 4096,
+     "type": "string"
+    },
+    "transferTsig": {
+     "type": "boolean"
+    },
+    "wildcardNames": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 20,
+     "type": "array"
+    }
+   },
+   "required": [
+    "name",
+    "mode"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "createEnrollment",
@@ -2771,6 +3012,52 @@
   ]
  },
  {
+  "id": "deleteDNSRecord",
+  "method": "DELETE",
+  "path": "/dns/zones/{zoneId}/records/{recordId}",
+  "summary": "Remove a manual or DNS-01 record (needs `dns:manage`)",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "recordId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "deleteDNSZone",
+  "method": "DELETE",
+  "path": "/dns/zones/{zoneId}",
+  "summary": "Remove a zone and its records; the DNS server stops answering for it (needs `dns:manage`)",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "deleteEnvironment",
   "method": "DELETE",
   "path": "/environments/{envId}",
@@ -3687,6 +3974,34 @@
   "params": [
    {
     "name": "conversationId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getDNSServer",
+  "method": "GET",
+  "path": "/dns/server",
+  "summary": "State of the built-in DNS server and the public addresses of this server (needs `dns:read`)",
+  "tags": [
+   "dns"
+  ]
+ },
+ {
+  "id": "getDNSZone",
+  "method": "GET",
+  "path": "/dns/zones/{zoneId}",
+  "summary": "One zone with its last check results (needs `dns:read`)",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
     "in": "path",
     "required": true,
     "schema": {
@@ -5126,6 +5441,34 @@
   ]
  },
  {
+  "id": "listDNSRecords",
+  "method": "GET",
+  "path": "/dns/zones/{zoneId}/records",
+  "summary": "Records of an authoritative zone (generated, from projects, manual and DNS-01) with the serial (needs `dns:read`)",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "listDNSZones",
+  "method": "GET",
+  "path": "/dns/zones",
+  "summary": "DNS zones without tokens and keys (needs `dns:read`)",
+  "tags": [
+   "dns"
+  ]
+ },
+ {
   "id": "listEnvironments",
   "method": "GET",
   "path": "/environments",
@@ -6205,6 +6548,55 @@
   "tags": [
    "auth"
   ]
+ },
+ {
+  "id": "lookupDNS",
+  "method": "POST",
+  "path": "/dns/lookups",
+  "summary": "Ask public resolvers (and optionally the parent zone's name servers) for a record (needs `dns:read`)",
+  "tags": [
+   "dns"
+  ],
+  "body": {
+   "properties": {
+    "authoritative": {
+     "description": "Also ask the name servers of the zone above the name",
+     "type": "boolean"
+    },
+    "name": {
+     "description": "Name to look up, e.g. ns1.apps.example.de",
+     "maxLength": 253,
+     "minLength": 1,
+     "type": "string"
+    },
+    "type": {
+     "enum": [
+      "A",
+      "AAAA",
+      "NS",
+      "CNAME",
+      "TXT",
+      "CAA",
+      "SOA",
+      "MX"
+     ],
+     "type": "string"
+    },
+    "values": {
+     "description": "Expected values; every answer is compared with them",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "name",
+    "type"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "passkeyLogin",
@@ -7519,6 +7911,41 @@
    },
    "required": [
     "sourcePath"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "revealDNSTsigKey",
+  "method": "POST",
+  "path": "/dns/zones/{zoneId}/tsig-key",
+  "summary": "Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "purpose": {
+     "enum": [
+      "transfer",
+      "update"
+     ],
+     "type": "string"
+    }
+   },
+   "required": [
+    "purpose"
    ],
    "type": "object"
   },
@@ -9160,6 +9587,102 @@
     "kind",
     "config"
    ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateDNSZone",
+  "method": "PATCH",
+  "path": "/dns/zones/{zoneId}",
+  "summary": "Change the settings of a zone; omitted fields stay, an empty token keeps the stored one (needs `dns:manage`)",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "acmeDns01": {
+     "type": "boolean"
+    },
+    "clearToken": {
+     "description": "Remove the stored token",
+     "type": "boolean"
+    },
+    "dyndns": {
+     "type": "boolean"
+    },
+    "mode": {
+     "description": "provider = wildcard record at the own DNS provider; authoritative = CON10ER is the DNS server of a delegated zone",
+     "enum": [
+      "provider",
+      "authoritative"
+     ],
+     "type": "string"
+    },
+    "notify": {
+     "type": "boolean"
+    },
+    "provider": {
+     "enum": [
+      "cloudflare",
+      "hetzner",
+      "inwx",
+      "ionos",
+      "strato",
+      "desec",
+      "other"
+     ],
+     "type": "string"
+    },
+    "secondaryIps": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 10,
+     "type": "array"
+    },
+    "secondaryName": {
+     "type": "string"
+    },
+    "state": {
+     "enum": [
+      "setup",
+      "active"
+     ],
+     "type": "string"
+    },
+    "targetIpv4": {
+     "type": "string"
+    },
+    "targetIpv6": {
+     "type": "string"
+    },
+    "token": {
+     "description": "New API token; empty keeps the stored one",
+     "maxLength": 4096,
+     "type": "string"
+    },
+    "transferTsig": {
+     "type": "boolean"
+    },
+    "wildcardNames": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 20,
+     "type": "array"
+    }
+   },
    "type": "object"
   },
   "bodyRequired": true

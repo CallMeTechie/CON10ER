@@ -162,6 +162,30 @@ global, nicht pro Verbindung; MCP unterstützt kein OAuth.
 Daten, die dem Modell gezeigt werden (z. B. Logs), verlassen bei externen Anbietern die eigene Infrastruktur;
 Betreiber wählen den Anbieter (oder ein lokales Modell) bewusst.
 
+### 4.10 DNS: eingebauter Server und DNS-Anbieter (M28)
+
+Umgesetzt in `internal/dnsserver/` (autoritativer Server, TSIG, Ratenbegrenzung), `internal/dnscheck/`
+(Live-Prüfungen), `internal/dnsprovider/` (APIs der Anbieter) und `internal/server/dns*.go`. Der DNS-Server lauscht
+nur, solange eine Zone mit „CON10ER als DNS-Server“ existiert (`CON10ER_DNS_LISTEN`, Standard `:53`;
+`CON10ER_DNS=off` schaltet ihn ab). Bibliothek: `github.com/miekg/dns` v1 (Fehlerbehebungen gepflegt); die Nachfolgerin
+`codeberg.org/miekg/dns` verlangt in aktuellen Versionen Go 1.27 und hat noch keine stabile API.
+
+| STRIDE | Bedrohung | Gegenmaßnahme im Code |
+|---|---|---|
+| D | Missbrauch als offener Resolver oder Verstärker (Amplification) | Keine Rekursion (RA=0); Fragen außerhalb eigener Zonen → REFUSED ohne Verweis; nur Klasse IN; ANY bekommt die minimale Antwort nach RFC 8482; UDP-Antworten höchstens 1232 Byte, größere mit TC=1 (Client wechselt auf TCP); Antwortratenbegrenzung pro /24 bzw. /56 mit „Slip“ (jede zweite gedrosselte Anfrage bekommt eine leere TC-Antwort) (`internal/dnsserver/ratelimit.go`) |
+| D | Erschöpfung durch TCP-Verbindungen | höchstens 256 gleichzeitige TCP-Verbindungen, 100 Anfragen je Verbindung, Lese-/Schreib-Timeouts 5 s (`limitListener` in `internal/dnsserver/server.go`); fehlerhafte Pakete werden verworfen statt beantwortet |
+| I | Zonendaten-Abzug per AXFR | Zonentransfer nur über TCP, nur von eingetragenen Adressen **und** (Standard) mit TSIG-Schlüssel `con10er-axfr.<zone>`; abgelehnte Versuche werden geloggt; die Abschlussprüfung testet, dass ein Transfer ohne Schlüssel verweigert wird |
+| T | Fremde ändern Einträge per RFC 2136 | Updates nur mit gültiger TSIG-Signatur des eigenen Schlüssels `con10er-acme.<zone>` (getrennt vom Transferschlüssel), nur TXT-Einträge unter `_acme-challenge.`, keine Vorbedingungen, höchstens 10 Änderungen je Nachricht und 50 solcher Einträge je Zone; die ganze Nachricht wird vor dem Anwenden geprüft; Einträge verfallen nach 24 h; jede Änderung im Audit-Log (`dns.update`) |
+| S | Gefälschte TSIG-Signaturen | nur HMAC-SHA256/384/512 (kein MD5/SHA-1), der Algorithmus muss zum Schlüssel passen, Vergleich in konstanter Zeit; Schlüssel 256 Bit, AES-GCM-verschlüsselt in der DB, nur auf ausdrückliche Anfrage mit `dns:manage` sichtbar (`dns.tsig.reveal`, nie für Assistent-Konten) |
+| I | API-Tokens der DNS-Anbieter abgegriffen | verschlüsselt gespeichert (Zusatzdaten mit Zonen-ID), nie zurückgegeben, im Plan versiegelt; feste Endpunkte der Anbieter (kein frei wählbarer Host, kein SSRF); Tokens sollten auf eine Zone beschränkt sein |
+| E | Assistent ändert DNS ohne Mensch | Zonen, Einträge, Wildcard und Delegation nur als Plan mit Freigabe; der Eintrag beim Registrar ist ein „DU“-Schritt, den CON10ER nur als erledigt markiert, wenn die Delegation bei den Nameservern der übergeordneten Zone sichtbar ist |
+| R | Unklar, wer DNS geändert hat | Audit für Zonen, Einträge, Token-Prüfung, Wildcard/Delegation per API, DynDNS, RFC-2136-Updates und Schlüsselanzeige |
+| T | Falsche Aussage „von außen erreichbar“ | Vor der Delegation heißt die Prüfung ausdrücklich „vom Server selbst über die öffentliche IP“; erst Testnamen, die öffentliche Resolver (1.1.1.1, 8.8.8.8) auflösen, gelten als Beweis; TCP wird mit einer absichtlich zu großen Antwort erzwungen |
+
+Restrisiken: Keine DNSSEC-Signatur der eigenen Zonen. Die Ratenbegrenzung lebt im Prozess. Die Ermittlung der
+öffentlichen IP vertraut den Antworten von Cloudflare/Google (Abfrage über UDP ohne Signatur). Mit nur einem
+Nameserver ist die Zone bei einem Ausfall weg (Hinweis „Redundanz“ in der Oberfläche).
+
 ### 4.9 Server ↔ Datenbank und Datenverzeichnis
 
 | STRIDE | Bedrohung | Gegenmaßnahme im Code |

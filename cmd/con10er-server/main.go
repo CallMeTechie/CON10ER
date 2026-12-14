@@ -328,6 +328,7 @@ func run(cfg config.Server, log *slog.Logger, restart *atomic.Bool) error {
 		Proxy: server.ProxyOptions{Image: cfg.ProxyImage, ACMEDirectory: cfg.ProxyACMEDirectory, ACMECAFile: cfg.ProxyACMECAFile,
 			UIUpstream: cfg.ProxyUIUpstream, DNSResolvers: cfg.ProxyDNSResolvers, SkipPropagationCheck: !cfg.ProxyDNSPropagationCheck,
 			ListenAddr: cfg.ListenAddr},
+		DNS: server.DNSOptions{Disabled: cfg.DNSDisabled, Listen: cfg.DNSListen, ACMENameserver: cfg.DNSACMENameserver},
 	})
 	tlsMgr.SetHandler(handler)
 	if err := tlsMgr.Start(ctx); err != nil {

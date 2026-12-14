@@ -80,12 +80,12 @@ export interface NavItem {
 export type NavRuntime = 'docker' | 'swarm' | 'kubernetes';
 
 const dashboard: NavItem = { label: m.nav_dashboard, href: '/', icon: LayoutDashboard };
-/** Domains, proxy and certificates (M25): in the Docker and Swarm sets, not in Kubernetes. */
+/** Domains, proxy, certificates and DNS zones (M25-M28): in the Docker and Swarm sets, not in Kubernetes. */
 const domains: NavItem = {
 	label: m.px_nav,
 	href: '/domains',
 	icon: Globe,
-	envPermission: 'proxy:read',
+	visible: () => canAnywhere('proxy:read') || session.can('dns:read'),
 	count: () => shellData.counts.domains
 };
 const hosts: NavItem = {

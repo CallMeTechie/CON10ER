@@ -175,6 +175,26 @@ also genau die der API.
 | `getContainer` | `GET /environments/{envId}/containers/{containerId}` | `get_container` | lesen (automatisch) | – | Container-Details |
 | `listContainers` | `GET /environments/{envId}/containers` | `list_containers` | lesen (automatisch) | – | Container auflisten |
 
+### dns
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `lookupDNS` | `POST /dns/lookups` | `dns_check` | lesen (automatisch) | – | DNS live prüfen |
+| `getDNSServer` | `GET /dns/server` | `dns_server_status` | lesen (automatisch) | – | Status des DNS-Servers |
+| `checkDNSZone` | `POST /dns/zones/{zoneId}/checks` | `dns_zone_check` | lesen (automatisch) | – | DNS-Zone prüfen |
+| `applyDNSDelegation` | `POST /dns/zones/{zoneId}/delegation-apply` | `dns_delegation_apply` | Freigabe | hoch | Delegation per API eintragen |
+| `deleteDNSRecord` | `DELETE /dns/zones/{zoneId}/records/{recordId}` | `dns_record_delete` | Freigabe | mittel | DNS-Eintrag löschen |
+| `listDNSRecords` | `GET /dns/zones/{zoneId}/records` | `dns_record_list` | lesen (automatisch) | – | Einträge einer DNS-Zone |
+| `createDNSRecord` | `POST /dns/zones/{zoneId}/records` | `dns_record_create` | Freigabe | niedrig | DNS-Eintrag anlegen |
+| `checkDNSZoneToken` | `POST /dns/zones/{zoneId}/token-check` | `dns_token_check` | lesen (automatisch) | – | Anbieter-Token prüfen |
+| `revealDNSTsigKey` | `POST /dns/zones/{zoneId}/tsig-key` | – | ausgeschlossen | – | TSIG-Schlüssel (Secret) zeigt CON10ER nur Menschen im Browser |
+| `applyDNSWildcard` | `POST /dns/zones/{zoneId}/wildcard-apply` | `dns_wildcard_apply` | Freigabe | mittel | Wildcard per API eintragen |
+| `deleteDNSZone` | `DELETE /dns/zones/{zoneId}` | `dns_zone_delete` | Freigabe (kritisch) | hoch | DNS-Zone löschen |
+| `getDNSZone` | `GET /dns/zones/{zoneId}` | `dns_zone_get` | lesen (automatisch) | – | DNS-Zone lesen |
+| `updateDNSZone` | `PATCH /dns/zones/{zoneId}` | `dns_zone_update` | Freigabe | mittel | DNS-Zone ändern |
+| `listDNSZones` | `GET /dns/zones` | `dns_zone_list` | lesen (automatisch) | – | DNS-Zonen auflisten |
+| `createDNSZone` | `POST /dns/zones` | `dns_zone_create` | Freigabe | mittel | DNS-Zone einrichten |
+
 ### environments
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
@@ -485,4 +505,4 @@ also genau die der API.
 
 ## Summe
 
-318 Operationen: 206 mit Werkzeug, 112 ausgeschlossen. 218 Werkzeuge.
+333 Operationen: 220 mit Werkzeug, 113 ausgeschlossen. 232 Werkzeuge.

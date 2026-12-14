@@ -72,6 +72,8 @@ const (
 	PermSwarmManage        = "swarm:manage"
 	PermProxyRead          = "proxy:read"
 	PermProxyManage        = "proxy:manage"
+	PermDNSRead            = "dns:read"
+	PermDNSManage          = "dns:manage"
 )
 
 // Permission scopes.
@@ -127,6 +129,8 @@ var Catalog = []PermissionInfo{
 	{PermSwarmManage, "Swarm-Services anlegen, skalieren, aktualisieren, zurückrollen und entfernen, Nodes umschalten, Configs und Secrets anlegen und entfernen", ScopeEnvironment},
 	{PermProxyRead, "Proxy, Routen (Domains) und Zertifikate sehen, Zugriffslogs des Proxys lesen", ScopeEnvironment},
 	{PermProxyManage, "Proxy einrichten und neu laden, Routen anlegen, ändern und löschen, Zertifikate neu ausstellen; global: Standards, ACME und DNS-Anbieter für Zertifikate", ScopeEnvironment},
+	{PermDNSRead, "DNS-Zonen, ihre Einträge und Prüfergebnisse sehen (ohne Tokens und Schlüssel)", ScopeGlobal},
+	{PermDNSManage, "DNS-Zonen einrichten und ändern, Anbieter-Tokens und Einträge verwalten, TSIG-Schlüssel anzeigen", ScopeGlobal},
 	{PermImageRead, "Images sehen", ScopeEnvironment},
 	{PermImageManage, "Images laden und entfernen", ScopeEnvironment},
 	{PermNetworkRead, "Netzwerke sehen", ScopeEnvironment},
@@ -169,7 +173,7 @@ type BuiltinRole struct {
 
 var (
 	readPerms = []string{PermEnvironmentRead, PermContainerRead, PermStackRead, PermImageRead, PermNetworkRead, PermVolumeRead,
-		PermGitRead, PermJobRead, PermScanRead, PermBackupRead, PermSwarmRead, PermProxyRead}
+		PermGitRead, PermJobRead, PermScanRead, PermBackupRead, PermSwarmRead, PermProxyRead, PermDNSRead}
 	opPerms = []string{PermContainerLogs, PermContainerStart, PermContainerStop, PermContainerRestart, PermContainerKill,
 		PermContainerPause, PermContainerRemove, PermContainerExec, PermStackWrite, PermStackDeploy, PermImageManage,
 		PermNetworkManage, PermVolumeManage, PermGitManage, PermJobManage, PermScanRun, PermBackupRun, PermBackupManage,
@@ -180,7 +184,7 @@ var (
 // of the operator set (M24). Access control (users, roles, tokens, identity providers),
 // the assistant's own settings and host shells stay excluded; changes still need a plan.
 var assistantAdminPerms = []string{PermNotificationRead, PermNotificationManage, PermRegistryManage, PermScanPolicy,
-	PermEnvironmentManage, PermSystemUpdate, PermSettingsManage}
+	PermEnvironmentManage, PermSystemUpdate, PermSettingsManage, PermDNSManage}
 
 // AdministratorPermissions returns every permission except host:shell.
 func AdministratorPermissions() []string {
@@ -203,7 +207,7 @@ func BuiltinRoles() []BuiltinRole {
 			[]string{PermContainerLogs, PermStackWrite, PermStackDeploy, PermGitManage, PermFileRead}))},
 		{RoleViewer, "Nur lesen, keine Secrets", sorted(concat(readPerms, []string{PermContainerLogs}))},
 		{RoleAuditor, "Audit-Log und Terminal-Aufzeichnungen, sonst nur lesen", sorted(concat(readPerms, []string{PermAuditRead}))},
-		{RoleAssistant, "Für Dienstkonten von KI-Assistenten: verwaltet Hosts, Container, Stacks, Backups, Jobs, Git, Registries, Scan-Richtlinien, Benachrichtigungen, HTTPS und Updates – jede Änderung nur als Plan mit Freigabe; ohne Terminal, Dateizugriff, Secret-Werte und Zugriffsverwaltung",
+		{RoleAssistant, "Für Dienstkonten von KI-Assistenten: verwaltet Hosts, Container, Stacks, Backups, Jobs, Git, Registries, Scan-Richtlinien, Benachrichtigungen, DNS, HTTPS und Updates – jede Änderung nur als Plan mit Freigabe; ohne Terminal, Dateizugriff, Secret-Werte und Zugriffsverwaltung",
 			sorted(slices.DeleteFunc(concat(readPerms, opPerms, assistantAdminPerms), func(p string) bool {
 				return p == PermContainerExec
 			}))},

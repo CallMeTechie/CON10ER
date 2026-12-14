@@ -373,6 +373,11 @@ func assistantRESTAllowed(method, path string) bool {
 	if method == http.MethodPost && path == "/api/v1/approvals" {
 		return true
 	}
+	// Live DNS checks only read (M28).
+	if method == http.MethodPost && (path == "/api/v1/dns/lookups" ||
+		strings.HasPrefix(path, "/api/v1/dns/zones/") && strings.HasSuffix(path, "/checks") && strings.Count(path, "/") == 6) {
+		return true
+	}
 	if method == http.MethodPost && strings.HasPrefix(path, "/api/v1/approvals/") && strings.HasSuffix(path, "/cancel") &&
 		strings.Count(path, "/") == 5 {
 		return true

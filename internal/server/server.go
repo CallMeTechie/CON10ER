@@ -180,6 +180,8 @@ type Options struct {
 
 	// Proxy configures the built-in proxy and its certificates (M25, M27).
 	Proxy ProxyOptions
+	// DNS configures the DNS zones and the built-in DNS server (M28).
+	DNS DNSOptions
 
 	// HostLoadInterval is how often the CPU and memory usage of the hosts
 	// is recorded for the dashboard (default 1 minute; negative disables).
@@ -236,6 +238,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.startHostLoadSampler()
 	h.startUpdates()
 	h.startProxyLoop()
+	h.startDNS()
 	if o.Hub != nil {
 		o.Hub.SetEventHandler(h.agentEvent)
 	}
@@ -334,6 +337,7 @@ type handlers struct {
 	upd *updateState // self-update (M19)
 
 	proxy *proxyState // built-in proxy (M25, M27)
+	dns   *dnsState   // DNS zones and server (M28)
 
 	kubeOnce sync.Once
 	kube     *kube.Registry // Kubernetes clients (M22), see kubeRegistry
