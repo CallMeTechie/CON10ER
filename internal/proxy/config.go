@@ -428,6 +428,7 @@ type BuildInput struct {
 const (
 	mwRedirect        = "c10-redirect-https"
 	mwHSTS            = "c10-hsts"
+	mwHSTSTunnel      = "c10-hsts-tunnel"
 	mwSecurity        = "c10-security-headers"
 	transportInsecure = "c10-backend-insecure"
 )
@@ -595,6 +596,12 @@ func Build(in BuildInput) BuildResult {
 					"ipStrategy": map[string]any{"depth": 1}}}
 				tmws[0] = name
 			}
+			// The tunnel entry point speaks plain HTTP; visitors always use
+			// HTTPS at the tunnel provider, so HSTS is sent anyway.
+			if i := slices.Index(tmws, mwHSTS); i >= 0 {
+				tmws[i] = mwHSTSTunnel
+				used[mwHSTSTunnel] = true
+			}
 			t := map[string]any{"rule": hostRule(r), "entryPoints": []string{EntryPointTunnel}, "service": ServiceName(r.ID)}
 			if len(tmws) > 0 {
 				t["middlewares"] = tmws
@@ -627,6 +634,10 @@ func Build(in BuildInput) BuildResult {
 	}
 	if used[mwHSTS] {
 		middlewares[mwHSTS] = map[string]any{"headers": map[string]any{"stsSeconds": 15552000, "stsIncludeSubdomains": false}}
+	}
+	if used[mwHSTSTunnel] {
+		middlewares[mwHSTSTunnel] = map[string]any{"headers": map[string]any{"stsSeconds": 15552000, "stsIncludeSubdomains": false,
+			"forceSTSHeader": true}}
 	}
 	if used[mwSecurity] {
 		middlewares[mwSecurity] = map[string]any{"headers": map[string]any{"contentTypeNosniff": true,

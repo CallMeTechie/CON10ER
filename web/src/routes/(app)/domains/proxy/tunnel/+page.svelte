@@ -179,11 +179,13 @@
 			{
 				label: m.tun_check_container(),
 				detail:
-					t.state === 'error'
-						? (t.message ?? t.lastError ?? '')
-						: started
-							? m.tun_check_container_ok({ restarts: t.restarts ?? 0 })
-							: m.tun_check_container_wait(),
+					t.state === 'error' && (t.restarts ?? 0) > 0
+						? m.tun_check_container_loop({ restarts: t.restarts ?? 0 })
+						: t.state === 'error'
+							? (t.message ?? t.lastError ?? '')
+							: started
+								? m.tun_check_container_ok({ restarts: t.restarts ?? 0 })
+								: m.tun_check_container_wait(),
 				state: t.state === 'error' ? 'error' : started ? 'ok' : 'wait'
 			},
 			{
@@ -581,7 +583,9 @@
 							{#if tunnel.mode === 'token' && !tunnel.configKnown && tunnel.connections.length}
 								<p class="text-xs text-ink-muted">{m.tun_s4_no_config()}</p>
 							{/if}
-							<dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[13px]">
+							<dl
+								class="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-4 gap-y-1.5 text-[13px]"
+							>
 								<dt class="text-ink-muted">{m.tun_d_origin()}</dt>
 								<dd class="flex flex-wrap items-center gap-2">
 									<code class="font-mono text-xs">{tunnel.origin}</code>

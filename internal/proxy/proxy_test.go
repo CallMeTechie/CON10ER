@@ -291,7 +291,8 @@ func TestTunnel(t *testing.T) {
 		t.Fatalf("tunnel router %v", tr)
 	}
 	mws := tr["middlewares"].([]any)
-	if mws[0] != "r-web-ip-tunnel" || slices.Contains(mws, any(mwRedirect)) || !slices.Contains(mws, any(mwHSTS)) {
+	if mws[0] != "r-web-ip-tunnel" || slices.Contains(mws, any(mwRedirect)) || !slices.Contains(mws, any(mwHSTSTunnel)) ||
+		cfg.HTTP.Middlewares[mwHSTSTunnel]["headers"].(map[string]any)["forceSTSHeader"] != true {
 		t.Fatalf("tunnel middlewares %v", mws)
 	}
 	if cfg.HTTP.Middlewares["r-web-ip-tunnel"]["ipAllowList"].(map[string]any)["ipStrategy"] == nil {

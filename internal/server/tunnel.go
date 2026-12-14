@@ -147,7 +147,7 @@ func (h *handlers) applyTunnel(ctx context.Context, envID string) error {
 		}
 		eng := cftunnel.Engine{C: c}
 		if err := eng.Remove(ctx); err != nil {
-			return h.tunnelFailed(ctx, env, t, cleanDockerMessage(err), "")
+			return h.tunnelFailed(ctx, env, t, tunnelDockerMessage(err), "")
 		}
 		_ = eng.RemoveNetwork(ctx) // still in use when the proxy has not left it yet
 		return h.opts.Store.SetProxyTunnelState(ctx, envID, "stopped", "", "")
@@ -174,15 +174,15 @@ func (h *handlers) applyTunnel(ctx context.Context, envID string) error {
 	}
 	eng := cftunnel.Engine{C: c}
 	if err := (proxy.Engine{C: c}).EnsureImage(ctx, h.tunnelImage(), h.pullAuthFor(ctx, envID, h.tunnelImage())); err != nil {
-		return h.tunnelFailed(ctx, env, t, cleanDockerMessage(err), "")
+		return h.tunnelFailed(ctx, env, t, tunnelDockerMessage(err), "")
 	}
 	if err := eng.EnsureNetwork(ctx, proxySwarm(env)); err != nil {
-		return h.tunnelFailed(ctx, env, t, cleanDockerMessage(err), "")
+		return h.tunnelFailed(ctx, env, t, tunnelDockerMessage(err), "")
 	}
 	sp := cftunnel.Spec{Image: h.tunnelImage(), Token: token, TunnelID: t.TunnelID, Version: version.Version, Swarm: proxySwarm(env)}
 	st, err := eng.Apply(ctx, sp)
 	if err != nil {
-		return h.tunnelFailed(ctx, env, t, cleanDockerMessage(err), "")
+		return h.tunnelFailed(ctx, env, t, tunnelDockerMessage(err), "")
 	}
 	if st.State != "running" && st.State != "restarting" {
 		return h.tunnelFailed(ctx, env, t, "Der Tunnel-Container läuft nicht ("+st.State+")", st.Hash)
@@ -254,6 +254,16 @@ func (h *handlers) syncTunnelAPI(ctx context.Context, env store.Environment, t *
 	rt.syncHash, rt.problems, rt.synced = hex.EncodeToString(sum[:8]), res.Problems, hosts
 	h.proxy.mu.Unlock()
 	return res.Token, nil
+}
+
+// tunnelDockerMessage shortens Docker errors; a host whose agent is away
+// gets a plain message instead of a failed request URL.
+func tunnelDockerMessage(err error) string {
+	msg := cleanDockerMessage(err)
+	if strings.Contains(msg, "agent is not connected") {
+		return "Der Agent des Hosts ist nicht verbunden; der Tunnel startet, sobald er wieder da ist"
+	}
+	return msg
 }
 
 // tunnelFailed records an error and notifies when it is new.
@@ -356,6 +366,12 @@ func (h *handlers) tunnelLive(ctx context.Context, env store.Environment, out *a
 	switch {
 	case st.State == "running" && len(rep.Connections) > 0:
 		out.State = api.ProxyTunnelStateConnected
+	case st.RestartCount > 0 && rep.LastError != "":
+		// cloudflared exits and Docker restarts it: it will not connect by itself.
+		out.State = api.ProxyTunnelStateError
+		if out.Message == nil {
+			out.Message = out.LastError
+		}
 	case st.State == "running" || st.State == "restarting" && rep.LastError == "":
 		out.State = api.ProxyTunnelStateConnecting
 	default:
@@ -446,6 +462,18 @@ func (h *handlers) tunnelResponse(ctx context.Context, env store.Environment) (a
 		return api.ProxyTunnel{}, err
 	}
 	return h.tunnelStatus(ctx, env, t, routes, ph), nil
+}
+
+// removeStrayTunnel removes the cloudflared container and the shared network
+// of a host without tunnel record (e.g. removed while the agent was away).
+func (h *handlers) removeStrayTunnel(ctx context.Context, envID string) {
+	c, err := h.opts.Docker.Get(envID)
+	if err != nil {
+		return
+	}
+	eng := cftunnel.Engine{C: c}
+	_ = eng.Remove(ctx)
+	_ = eng.RemoveNetwork(ctx)
 }
 
 // kickTunnel applies proxy and tunnel of a host in the background.
@@ -665,9 +693,13 @@ func (h *handlers) RemoveProxyTunnel(ctx context.Context, req api.RemoveProxyTun
 		EnvironmentID: env.ID, Outcome: outcomeSuccess, Details: map[string]any{"mode": t.Mode, "cleanup": cleanup}}
 	if c, err := h.opts.Docker.Get(env.ID); err == nil {
 		if err := (cftunnel.Engine{C: c}).Remove(ctx); err != nil {
-			entry.Outcome, entry.Details["error"] = outcomeFailure, cleanDockerMessage(err)
-			h.audit(ctx, entry)
-			return nil, dockerError(err)
+			if !strings.Contains(err.Error(), "agent is not connected") {
+				entry.Outcome, entry.Details["error"] = outcomeFailure, tunnelDockerMessage(err)
+				h.audit(ctx, entry)
+				return nil, dockerError(err)
+			}
+			// The proxy loop removes the container once the agent is back.
+			entry.Details["removeWhenConnected"] = true
 		}
 	}
 	if cleanup && t.Mode == cftunnel.ModeAPI {

@@ -4611,7 +4611,7 @@
 	"tun_host_extra": "Im Tunnel, ohne Route",
 	"tun_host_unknown": "Noch unbekannt",
 	"tun_cert_edge": "TLS bei Cloudflare",
-	"tun_cert_edge_detail": "über den Tunnel, kein Zertifikat auf dem Host",
+	"tun_cert_edge_detail": "über den Tunnel",
 	"tun_badge_none": "AUS",
 	"tun_card_intro": "Für Hosts ohne öffentliche IPv4, etwa hinter DS-Lite oder CGNAT. Der Host baut eine ausgehende Verbindung zu Cloudflare auf (Cloudflare Tunnel); Ports im Router musst du nicht freigeben.",
 	"tun_card_intro_short": "Diese Hosts sind über eine ausgehende Verbindung zu Cloudflare erreichbar.",
@@ -4727,5 +4727,6 @@
 	"tun_ai_q": "Mein Heimserver hat DS-Lite. Wie mache ich nextcloud.example.de erreichbar?",
 	"tun_ai_a": "Mit einem Cloudflare Tunnel. Ich plane die Schritte; das Token trägst du selbst ein, ich sehe es nie.",
 	"tun_ai_button": "Assistent fragen",
-	"tun_assistant_prompt": "Richte für den Host {host} einen Cloudflare Tunnel ein (kein öffentliches IPv4) und prüfe danach die Verbindung."
+	"tun_assistant_prompt": "Richte für den Host {host} einen Cloudflare Tunnel ein (kein öffentliches IPv4) und prüfe danach die Verbindung.",
+	"tun_check_container_loop": "startet immer wieder neu (Neustarts: {restarts}); den Grund siehst du darunter"
 }
