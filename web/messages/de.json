@@ -4727,5 +4727,10 @@
 	"dns_hw_b2": "Wildcard-Zertifikate brauchen DNS-01, darum das Token.",
 	"dns_qw": "Kannst du den AAAA-Eintrag setzen?",
 	"dns_aw_api": "Ja, über das {provider}-Token. Das ändert deine Zone und braucht deine Freigabe.",
-	"dns_aw_manual": "Ohne API-Token nicht: Du trägst ihn bei deinem Anbieter ein, ich prüfe live, ob er ankommt."
+	"dns_aw_manual": "Ohne API-Token nicht: Du trägst ihn bei deinem Anbieter ein, ich prüfe live, ob er ankommt.",
+	"dns_stale_negative": "Einige Resolver merken sich noch, dass es {name} nicht gibt – spätestens um {time} fragen alle neu. Du kannst die Seite schließen: CON10ER prüft weiter und meldet die Delegation über deine Benachrichtigungskanäle.",
+	"dns_axfr_no_ip": "keine öffentliche IP bekannt",
+	"dns_no_answer": "keine Antwort",
+	"dns_ns_unknown": "nicht gefunden",
+	"dns_pre_wait_ip": "braucht eine öffentliche IP; ohne sie ist der Server von außen nicht erreichbar"
 }

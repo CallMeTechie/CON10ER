@@ -198,7 +198,12 @@
 		const rows = (delegation?.rows ?? []).filter((r) => rowState(r) !== 'done' && r.staleUntil);
 		if (!rows.length) return undefined;
 		const r = rows.reduce((a, b) => ((a.staleUntil ?? '') > (b.staleUntil ?? '') ? a : b));
-		return { name: r.name.replace('.' + parent, ''), ttl: staleTTL(r), until: clock(r.staleUntil) };
+		return {
+			name: r.name.replace('.' + parent, ''),
+			ttl: staleTTL(r),
+			until: clock(r.staleUntil),
+			negative: !r.cells.some((c) => c.state === 'different')
+		};
 	});
 
 	function prereqText(i: DnsCheckItem | undefined, id: string): { title: string; detail: string } {
@@ -227,7 +232,8 @@
 			default: {
 				const proto = id === 'udp' ? 'UDP' : 'TCP';
 				let detail = '';
-				if (!i || i.state === 'pending') detail = m.dns_pre_pending();
+				if (i?.detail === 'no_public_ip') detail = m.dns_pre_wait_ip();
+				else if (!i || i.state === 'pending') detail = m.dns_pre_pending();
 				else if (i.method === 'resolver')
 					detail =
 						i.state === 'ok'
@@ -266,8 +272,16 @@
 			'# docker run: Port 53 veröffentlichen\n-p 53:53/udp -p 53:53/tcp --cap-add NET_BIND_SERVICE\n# docker-compose.yml\nports:\n  - "53:53/udp"\n  - "53:53/tcp"'
 	});
 
+	// Step 4 enters ns1 only; the second name server follows in step 5.
 	const recs = $derived(
-		zone ? delegationRecords({ ...zone, secondaryIps: [], secondaryName: undefined }) : []
+		zone
+			? delegationRecords({
+					...zone,
+					nameservers: zone.nameservers.slice(0, 1),
+					secondaryIps: [],
+					secondaryName: undefined
+				})
+			: []
 	);
 	const allRecs = $derived(recs.map((r) => `${r.name} ${r.type} ${r.value}`).join('\n'));
 
@@ -378,6 +392,8 @@
 	const finalOk = $derived(final?.items.filter((i) => i.state === 'ok').length ?? 0);
 
 	function finalValue(i: DnsCheckItem): string {
+		if (i.id === 'axfr' && i.detail === 'no_public_ip') return m.dns_axfr_no_ip();
+		if (!i.values?.length && i.id !== 'axfr') return i.detail || m.dns_no_answer();
 		if (i.id === 'axfr')
 			return i.detail === 'refused'
 				? m.dns_axfr_refused()
@@ -474,7 +490,9 @@
 			<h1 class="font-display text-[28px] leading-tight font-bold">{m.dns_wizard_title()}</h1>
 			<p class="mt-1.5 text-sm text-ink-muted">{m.dns_wizard_subtitle()}</p>
 		</div>
-		<a href="/domains/dns" class="self-center text-sm font-semibold">{m.dns_cancel()}</a>
+		<a href="/domains/dns" class="self-center text-sm font-semibold text-brand-blue">
+			{m.dns_cancel()}
+		</a>
 	</div>
 
 	<DnsStepper
@@ -554,11 +572,9 @@
 						</span>
 						<span class="text-xs text-ink-muted">
 							<DnsRich
-								render={(v) => m.dns_sub_hint({ example: v.example ?? '', domain: v.domain ?? '' })}
-								values={{
-									example: `grafana.${label || 'apps'}.${domain || 'example.de'}`,
-									domain: domain || 'example.de'
-								}}
+								render={(v) =>
+									m.dns_sub_hint({ example: v.example ?? '', domain: domain || 'example.de' })}
+								values={{ example: `grafana.${label || 'apps'}.${domain || 'example.de'}` }}
 								mono={['example']}
 							/>
 						</span>
@@ -743,7 +759,7 @@
 									values={{
 										zone: parent,
 										rel: relNs,
-										target: nsTarget,
+										target: nsTarget.replace(/\.$/, ''),
 										glue: glueName,
 										ns: 'NS',
 										...provUi(provTab)
@@ -782,7 +798,9 @@
 								<p
 									class="border-t border-line bg-[#fffbeb] px-3.5 py-2.5 text-[12.5px] leading-[1.55] text-warning-ink"
 								>
-									{m.dns_stale({ name: stale.name, ttl: String(stale.ttl), time: stale.until })}
+									{stale.negative
+										? m.dns_stale_negative({ name: stale.name, time: stale.until })
+										: m.dns_stale({ name: stale.name, ttl: String(stale.ttl), time: stale.until })}
 								</p>
 							{:else if doneRows < delegation.rows.length}
 								<p
@@ -955,7 +973,7 @@
 								{#each final?.items ?? [] as i (i.id)}
 									<tr class="border-b border-line-soft last:border-0">
 										<td class="px-3.5 py-2.5 font-mono text-xs">
-											{i.id === 'axfr' ? `${i.name} (TCP)` : i.name}
+											{i.id === 'axfr' ? `${i.name} (TCP)` : i.name?.replace(/\.$/, '')}
 										</td>
 										<td class="px-3.5 py-2.5 text-xs font-bold">{i.type}</td>
 										<td
@@ -991,7 +1009,9 @@
 										})
 									: m.dns_first_none({ zone: zoneName })}
 							</p>
-							<a href="/domains/dns" class="text-[13px] font-semibold">{m.dns_zone_show()}</a>
+							<a href="/domains/dns" class="text-[13px] font-semibold text-brand-blue">
+								{m.dns_zone_show()}
+							</a>
 						</div>
 						<div class="flex flex-col gap-1.5 rounded-xl border border-line p-3.5">
 							<b class="text-sm">{m.dns_certs_title()}</b>
@@ -1049,7 +1069,7 @@
 				class="flex flex-wrap items-center gap-2 rounded-b-xl border-t border-line bg-brand-light px-6 py-4"
 			>
 				{#if step === 1}
-					<a href="/domains/dns/new?way=wildcard" class="text-[13px] font-semibold">
+					<a href="/domains/dns/new?way=wildcard" class="text-[13px] font-semibold text-brand-blue">
 						{m.dns_to_wildcard()}
 					</a>
 					<span class="flex-1"></span>

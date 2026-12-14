@@ -239,7 +239,7 @@
 		<p class="rounded-lg border border-status-warning/40 bg-chip-warn px-3.5 py-2.5 text-[13px]">
 			{m.dns_setup_unfinished()}
 			<a
-				class="font-semibold"
+				class="font-semibold text-brand-blue"
 				href={auth
 					? `/domains/dns/new?zone=${zone.id}&step=3`
 					: `/domains/dns/new?way=wildcard&zone=${zone.id}`}

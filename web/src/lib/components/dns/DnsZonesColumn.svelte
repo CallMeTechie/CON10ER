@@ -12,7 +12,10 @@
 
 	async function load() {
 		try {
-			zones = await call(api.GET('/dns/zones'));
+			const list = await call(api.GET('/dns/zones'));
+			// Domain order: example.de before apps.example.de.
+			const key = (n: string) => n.split('.').reverse().join('.');
+			zones = list.sort((a, b) => key(a.name).localeCompare(key(b.name)));
 			failure = '';
 		} catch (err) {
 			failure = errorMessage(err);

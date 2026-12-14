@@ -222,7 +222,9 @@
 					: m.dns_wizard_subtitle()}
 			</p>
 		</div>
-		<a href="/domains/dns/new" class="self-center text-sm font-semibold">{m.dns_other_way()}</a>
+		<a href="/domains/dns/new" class="self-center text-sm font-semibold text-brand-blue">
+			{m.dns_other_way()}
+		</a>
 	</div>
 
 	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
@@ -326,7 +328,7 @@
 							{/if}
 							<a
 								href={handbookHref(`dns/wildcard#${provider === 'other' ? 'andere' : provider}`)}
-								class="font-semibold"
+								class="font-semibold text-brand-blue"
 							>
 								{m.dns_token_where()}
 							</a>
@@ -408,7 +410,7 @@
 										class="size-3.5 animate-spin text-brand-blue"
 										aria-hidden="true"
 									/>{/if}{m.dns_ww3_every({
-									auth: authLabel || '–'
+									auth: authLabel || m.dns_ns_unknown()
 								})}
 							</span>
 							{#if withApi && tokenDone}

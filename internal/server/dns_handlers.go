@@ -613,7 +613,7 @@ func (h *handlers) LookupDNS(ctx context.Context, req api.LookupDNSRequestObject
 func (h *handlers) delegationProvider(zones []store.DNSZone, z store.DNSZone) (store.DNSZone, bool) {
 	var best store.DNSZone
 	for _, p := range zones {
-		if p.ID == z.ID || p.Mode != store.DNSModeProvider || len(p.Token) == 0 || !dnsprovider.HasAPI(p.Provider) {
+		if p.ID == z.ID || p.Mode != store.DNSModeProvider || len(p.Token) == 0 || !p.TokenOK || !dnsprovider.HasAPI(p.Provider) {
 			continue
 		}
 		if dnsserver.InZone(z.Name, p.Name) && z.Name != p.Name && len(p.Name) > len(best.Name) {
