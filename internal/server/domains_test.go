@@ -45,7 +45,7 @@ const domainsTestCompose = `services:
 // fakeDNS answers from a map; it can be changed while a test runs.
 type fakeDNS struct{ m map[string]domains.Answer }
 
-func (f *fakeDNS) Via() string { return "1.1.1.1 und 9.9.9.9" }
+func (f *fakeDNS) Via() string { return "1.1.1.1, 9.9.9.9" }
 func (f *fakeDNS) Lookup(_ context.Context, host string) (domains.Answer, error) {
 	if a, ok := f.m[host]; ok {
 		return a, nil
@@ -97,7 +97,7 @@ func TestDomainsAPI(t *testing.T) {
 	if code := admin.do("POST", "/stacks/st-shop/domains/proposal", body, &p); code != 200 {
 		t.Fatalf("proposal: %d", code)
 	}
-	if p.Domain != "shop.example.de" || deref(p.DnsVia) != "1.1.1.1 und 9.9.9.9" {
+	if p.Domain != "shop.example.de" || deref(p.DnsVia) != "1.1.1.1, 9.9.9.9" {
 		t.Fatalf("proposal %+v", p)
 	}
 	want := map[string]string{"web": "main", "api": "subdomain", "adminer": "subdomain", "mqtt": "tcp", "db": "internal",

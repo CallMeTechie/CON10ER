@@ -62,7 +62,9 @@
 		</ul>
 		<p class="text-xs text-ink-muted">{m.dom_side_wait_hint()}</p>
 		<a href="/domains/dns" class="text-[13px] font-semibold text-brand-blue hover:underline">
-			{m.dom_side_token()}
+			{du.step?.human?.dnsProvider
+				? m.par3_side_token_provider({ provider: du.step.human.dnsProvider })
+				: m.dom_side_token()}
 		</a>
 	</section>
 {/if}
@@ -95,7 +97,7 @@
 	<h2 id="{uid}-mcp" class="font-display text-base font-bold">{m.dom_side_mcp_title()}</h2>
 	<p class="text-[13px] leading-normal text-ink-muted">{m.dom_side_mcp_text()}</p>
 	<pre
-		class="overflow-x-auto rounded-[10px] bg-brand-anthracite px-3.5 py-3 font-mono text-xs leading-relaxed text-white"><span
+		class="rounded-[10px] bg-brand-anthracite px-3.5 py-3 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap text-white"><span
 			class="text-[#94a3b8]">POST</span
 		> {example.path}
 {`{ "domain": "${example.domain}",

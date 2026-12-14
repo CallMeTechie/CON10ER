@@ -108,6 +108,11 @@
 
 	// "Jetzt setzen": CON10ER sets the missing records with the zone's provider token (M28).
 	let setting = $state(false);
+	// "Hetzner DNS" → "Hetzner" for "über das Hetzner-Token".
+	function shortProvider(p: string | undefined): string {
+		return providerName(p).replace(/ DNS$/, '');
+	}
+
 	async function setRecords() {
 		const d = domain.trim();
 		if (!d || setting) return;
@@ -162,6 +167,15 @@
 		try {
 			const addresses =
 				ipv4.trim() || ipv6.trim() ? { ipv4: ipv4.trim(), ipv6: ipv6.trim() } : undefined;
+			// Records CON10ER can set with the zone's token are set first, as the summary says.
+			if (canSetDns && missing.length) {
+				await call(
+					api.POST('/stacks/{stackId}/domains/dns-records', {
+						params: { path: { stackId } },
+						body: { domain: proposal.domain, services: Object.values(edits), addresses }
+					})
+				);
+			}
 			const res = await call(
 				api.POST('/stacks/{stackId}/domains', {
 					params: { path: { stackId } },
@@ -190,6 +204,7 @@
 
 	const records = $derived(proposal?.dnsRecords ?? []);
 	const missing = $derived(records.filter((r) => r.status !== 'ok'));
+	const canSetDns = $derived(!!proposal?.dnsCanSet && session.can('dns:manage'));
 	const ago = $derived(
 		proposal?.checkedAt
 			? Math.max(0, Math.round((now - new Date(proposal.checkedAt).getTime()) / 1000))
@@ -227,7 +242,7 @@
 	}
 </script>
 
-<Modal bind:open size="wide" title={m.dom_wz_title({ name: stackName })} description={subtitle}>
+<Modal bind:open size="wide" top title={m.dom_wz_title({ name: stackName })} description={subtitle}>
 	{#snippet subheader()}
 		<ol class="mt-3.5 flex items-center gap-3" aria-label={m.dom_wz_steps()}>
 			{#each stepNames as name, i (name)}
@@ -351,17 +366,17 @@
 						<span id="{uid}-rec">{m.dom_wz_records()}</span>
 						<span class="text-ink-muted">
 							{proposal?.dnsVia
-								? m.dom_wz_checked_via({ via: proposal.dnsVia, ago })
+								? m.dom_wz_checked_via({ via: addrList(proposal.dnsVia.split(', ')), ago })
 								: m.dom_wz_checked({ ago })}
 						</span>
 					</div>
-					<table class="w-full text-xs" aria-labelledby="{uid}-rec">
+					<table class="w-full table-fixed text-xs" aria-labelledby="{uid}-rec">
 						<tbody>
 							{#each records as r (r.name + r.type)}
 								{@const rv = recordView(r.status)}
 								<tr class="border-b border-line-soft last:border-0">
-									<td class="w-[44%] px-3 py-2.5 font-mono">{r.name}</td>
-									<td class="w-[14%] px-3 py-2.5 font-bold">{r.type}</td>
+									<td class="w-[232px] px-3 py-2.5 font-mono">{r.name}</td>
+									<td class="w-[70px] px-3 py-2.5 font-bold">{r.type}</td>
 									<td class="px-3 py-2.5 font-mono">
 										{#if r.status === 'ok'}
 											{r.value}
@@ -371,7 +386,7 @@
 											{m.dom_wz_not_set()}
 										{/if}
 									</td>
-									<td class="px-3 py-2.5 text-right">
+									<td class="w-[130px] px-3 py-2.5 text-right">
 										<DotLabel tone={rv.tone} label={rv.label} />
 									</td>
 								</tr>
@@ -394,18 +409,24 @@
 						class="flex items-center gap-2.5 rounded-[10px] border border-chip-info-line bg-chip-info px-3.5 py-3 text-[13px]"
 					>
 						<Info class="size-4 flex-none text-brand-blue" aria-hidden="true" />
-						<span>
+						<span class="min-w-0">
 							{#if canSet}
-								{missing.length === 1
-									? m.dom_wz_can_set_one({
+								{missing.length === 1 && r.name.startsWith('*.')
+									? m.par3_wz_can_set_wildcard({
+											family: r.type === 'AAAA' ? 'IPv6' : 'IPv4',
 											type: r.type,
-											name: r.name,
-											provider: providerName(proposal?.zoneProvider)
+											provider: shortProvider(proposal?.zoneProvider)
 										})
-									: m.dom_wz_can_set({
-											count: missing.length,
-											provider: providerName(proposal?.zoneProvider)
-										})}
+									: missing.length === 1
+										? m.dom_wz_can_set_one({
+												type: r.type,
+												name: r.name,
+												provider: shortProvider(proposal?.zoneProvider)
+											})
+										: m.dom_wz_can_set({
+												count: missing.length,
+												provider: shortProvider(proposal?.zoneProvider)
+											})}
 							{:else}
 								{missing.length === 1
 									? m.dom_wz_missing_one({ type: r.type, name: r.name, value: r.value })
@@ -517,11 +538,10 @@
 			</div>
 			<ul class="flex flex-col gap-2.5 text-[13px]">
 				{#if pv.routes.length}
-					{@const http = addrList(
-						pv.routes
-							.filter((r) => r.kind === 'http')
-							.map((r) => shortHost(r.hostname, proposal?.domain ?? '') + (r.path ?? ''))
-					)}
+					{@const http = pv.routes
+						.filter((r) => r.kind === 'http')
+						.map((r) => shortHost(r.hostname, proposal?.domain ?? '') + (r.path ?? ''))
+						.join(', ')}
 					{@const tcp = addrList(
 						pv.routes.filter((r) => r.kind === 'tcp').map((r) => String(r.entryPort ?? ''))
 					)}
@@ -538,7 +558,15 @@
 				{/if}
 				{#each missing as r (r.name + r.type)}
 					<li class="flex gap-3">
-						<b class="plus">+</b><span>{m.dom_wz_dns_todo({ type: r.type, name: r.name })}</span>
+						<b class="plus">+</b><span>
+							{canSetDns
+								? m.par3_wz_dns_set({
+										type: r.type,
+										name: r.name,
+										provider: providerName(proposal?.zoneProvider)
+									})
+								: m.dom_wz_dns_todo({ type: r.type, name: r.name })}
+						</span>
 					</li>
 				{/each}
 				{#if pv.certificates.length}

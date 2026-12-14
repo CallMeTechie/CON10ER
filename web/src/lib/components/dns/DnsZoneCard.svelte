@@ -119,6 +119,8 @@
 		}
 	}
 
+	let recFormOpen = $state(false);
+
 	async function addRecord(e: SubmitEvent) {
 		e.preventDefault();
 		busy = true;
@@ -214,7 +216,7 @@
 	<header class="flex flex-wrap items-center gap-2.5">
 		<h2 id="zone-{zone.id}" class="font-mono text-lg font-bold">{zone.name}</h2>
 		<span class="rounded-md bg-select px-2 py-0.5 text-xs font-medium text-brand-blue">
-			{auth ? m.dns_way_auth_title() : m.dns_way_provider_short()}
+			{auth ? m.dns_way_auth_title() : m.par3_dns_badge_provider()}
 		</span>
 		<span class="flex-1"></span>
 		<span
@@ -261,7 +263,7 @@
 
 	{#if !auth}
 		<div class="flex flex-col gap-2">
-			<span class="text-[13px] font-semibold">{m.dns_provider_label()}</span>
+			<span class="text-xs font-semibold text-ink-muted">{m.dns_provider_label()}</span>
 			<div class="flex flex-wrap gap-2" role="group" aria-label={m.dns_provider_label()}>
 				{#each PROVIDERS.filter((p) => p.id !== 'strato' || zone.provider === 'strato') as p (p.id)}
 					<button
@@ -280,7 +282,9 @@
 		</div>
 		{#if hasApi(zone.provider)}
 			<div class="flex flex-col gap-1.5">
-				<label class="text-[13px] font-semibold" for="token-{zone.id}">{m.dns_token_label()}</label>
+				<label class="text-xs font-semibold text-ink-muted" for="token-{zone.id}">
+					{m.dns_token_label()}
+				</label>
 				<div class="flex gap-2">
 					<input
 						id="token-{zone.id}"
@@ -508,7 +512,16 @@
 					</tbody>
 				</table>
 			</div>
-			{#if canManage}
+			{#if canManage && !recFormOpen}
+				<!-- Manual records are the exception; the form opens on request. -->
+				<button
+					type="button"
+					class="self-start text-xs font-semibold text-brand-blue hover:underline"
+					onclick={() => (recFormOpen = true)}
+				>
+					+ {m.dns_record_add()}
+				</button>
+			{:else if canManage}
 				<form class="flex flex-wrap items-end gap-2" onsubmit={addRecord}>
 					<label class="flex flex-col gap-1 text-xs font-medium text-ink-muted">
 						{m.dns_col_name()}<input
@@ -579,7 +592,7 @@
 				</div>
 				<div class="flex flex-col gap-1.5">
 					<span class="text-xs font-semibold text-ink-muted">{m.dns_security()}</span>
-					<div class="flex min-h-[42px] flex-wrap items-center gap-2 text-[13px]">
+					<div class="flex min-h-[42px] items-center gap-2.5 text-[13px]">
 						<Toggle
 							checked={zone.transferTsig}
 							label={m.dns_tsig_toggle()}

@@ -8076,6 +8076,8 @@ export interface components {
 			completedAt?: string;
 			/** @description `host_key`: fingerprint of the confirmed key */
 			fingerprint?: string;
+			/** @description Check `dns_records`: DNS provider of the domain, guessed from its name servers (e.g. INWX); empty when unknown */
+			dnsProvider?: string;
 		};
 		ApprovalStepCompletion: {
 			/** @description `host_key`: the confirmed key ("type base64") */
@@ -9316,7 +9318,7 @@ export interface components {
 			};
 			services: components['schemas']['StackDomainService'][];
 			dnsRecords: components['schemas']['DomainDnsRecord'][];
-			/** @description Resolvers asked ("" for the system resolver) */
+			/** @description Resolvers asked, separated by ", " ("" for the system resolver) */
 			dnsVia?: string;
 			/** Format: date-time */
 			checkedAt?: string;

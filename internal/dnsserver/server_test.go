@@ -3,6 +3,7 @@ package dnsserver
 import (
 	"context"
 	"net/netip"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -155,6 +156,17 @@ func TestQueries(t *testing.T) {
 	if len(r.Answer) != 1 || !strings.Contains(r.Answer[0].String(), "token") {
 		t.Errorf("ephemeral: %v", r.Answer)
 	}
+	// A value longer than one character-string (the TCP check) is served in
+	// pieces of 255 bytes over TCP.
+	big := strings.Repeat("c10-check-big-", 110)
+	s.AddEphemeral("c10-check-big.apps.example.de", []string{big}, time.Minute)
+	r = ask(t, tcpAddr(s), "tcp", "c10-check-big.apps.example.de", dns.TypeTXT, nil)
+	if r.Rcode != dns.RcodeSuccess || len(r.Answer) != 1 {
+		t.Fatalf("big ephemeral over TCP: rcode %d, %v", r.Rcode, r.Answer)
+	}
+	if txt := r.Answer[0].(*dns.TXT); strings.Join(txt.Txt, "") != big || len(txt.Txt) != 7 {
+		t.Errorf("big ephemeral: %d strings", len(txt.Txt))
+	}
 }
 
 func TestNoAmplification(t *testing.T) {
@@ -238,6 +250,16 @@ func TestTransfer(t *testing.T) {
 	}
 	if len(rrs) < 10 || rrs[0].Header().Rrtype != dns.TypeSOA || rrs[len(rrs)-1].Header().Rrtype != dns.TypeSOA {
 		t.Fatalf("transfer: %d records: %v", len(rrs), rrs)
+	}
+	// The server reports a served transfer after the last message went out,
+	// so the client may be done first: wait for the event.
+	for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
+		mu.Lock()
+		served := slices.ContainsFunc(events, func(e TransferEvent) bool { return e.Allowed })
+		mu.Unlock()
+		if served {
+			break
+		}
 	}
 	// Address not on the list: refused even with the key.
 	z := testZone()

@@ -46,6 +46,7 @@
 				domain = z.name;
 				provider = z.provider;
 				check = z.lastChecks['wildcard'];
+				void detect();
 			})
 			.catch((err) => toasts.error(errorMessage(err)));
 	});
@@ -238,15 +239,17 @@
 						</h2>
 						{@render status(stage > 1)}
 					</div>
-					<label class="flex flex-col gap-1.5 text-[13px] font-semibold">
-						{m.dns_domain_label()}<input
-							class="input h-10 font-mono"
-							placeholder="example.de"
-							bind:value={domain}
-							disabled={!!zone}
-							onblur={detect}
-						/>
-					</label>
+					{#if !zone}
+						<!-- Once the zone exists its name is in the page subtitle. -->
+						<label class="flex flex-col gap-1.5 text-[13px] font-semibold">
+							{m.dns_domain_label()}<input
+								class="input h-10 font-mono"
+								placeholder="example.de"
+								bind:value={domain}
+								onblur={detect}
+							/>
+						</label>
+					{/if}
 					<div class="flex flex-wrap gap-2" role="group" aria-label={m.dns_provider_label()}>
 						{#each PROVIDERS as p (p.id)}
 							<button
@@ -280,14 +283,14 @@
 							</h2>
 							{@render status(tokenDone)}
 						</div>
-						<label class="text-[13px] font-semibold" for="ww-token">
+						<label class="text-xs font-semibold text-ink-muted" for="ww-token">
 							{m.dns_token_for({ provider: providerLabel(provider) })}
 						</label>
 						<div class="flex gap-2">
 							<input
 								id="ww-token"
 								type="password"
-								class="input h-[42px]"
+								class="input h-[42px] {zone?.hasToken ? 'placeholder:text-ink' : ''}"
 								autocomplete="off"
 								disabled={!zone || (tokenDone && !editToken)}
 								placeholder={zone?.hasToken

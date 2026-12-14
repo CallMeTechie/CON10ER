@@ -134,3 +134,24 @@ func TestPublicIPsAndProbe(t *testing.T) {
 		t.Error("ProviderLabel")
 	}
 }
+
+func TestProvider(t *testing.T) {
+	f := fake{"1.1.1.1:53": {
+		"nextshop.de. NS": {"nextshop.de. 300 IN NS ns2.inwx.de.", "nextshop.de. 300 IN NS ns.inwx.de."},
+		"example.net. NS": {"example.net. 300 IN NS ns1.example-hosting.net."},
+	}}
+	c := &Checker{Ex: f, Resolvers: PublicResolvers}
+	ctx := context.Background()
+	if got := c.Provider(ctx, "nextshop.de"); got != "INWX" {
+		t.Errorf("apex: %q", got)
+	}
+	if got := c.Provider(ctx, "shop.nextshop.de"); got != "INWX" {
+		t.Errorf("below the zone: %q", got)
+	}
+	if got := c.Provider(ctx, "example.net"); got != "" {
+		t.Errorf("unknown provider: %q", got)
+	}
+	if got := c.Provider(ctx, "nowhere.test"); got != "" {
+		t.Errorf("no zone: %q", got)
+	}
+}

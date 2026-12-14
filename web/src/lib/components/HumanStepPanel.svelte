@@ -150,7 +150,9 @@
 					{/each}
 				</tbody>
 			</table>
-			<p class="px-2.5 py-2 text-[11px] text-ink-muted">{m.dom_du_hint()}</p>
+			<p class="px-2.5 py-2 text-[11px] text-ink-muted">
+				{h?.dnsProvider ? m.par3_du_hint_provider({ provider: h.dnsProvider }) : m.dom_du_hint()}
+			</p>
 		</div>
 	{/if}
 	{#if waiting}
