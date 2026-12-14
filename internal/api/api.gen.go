@@ -7583,8 +7583,11 @@ type StackDetail struct {
 	ActiveRevision *int `json:"activeRevision,omitempty"`
 
 	// Busy An operation is running
-	Busy          *bool      `json:"busy,omitempty"`
-	DeployedAt    *time.Time `json:"deployedAt,omitempty"`
+	Busy       *bool      `json:"busy,omitempty"`
+	DeployedAt *time.Time `json:"deployedAt,omitempty"`
+
+	// Domain Domain of the stack (M26), if it has one
+	Domain        *string    `json:"domain,omitempty"`
 	Draft         StackDraft `json:"draft"`
 	EnvironmentId string     `json:"environmentId"`
 
@@ -8006,7 +8009,10 @@ type StackStatus string
 type StackSummary struct {
 	ActiveRevision *int       `json:"activeRevision,omitempty"`
 	DeployedAt     *time.Time `json:"deployedAt,omitempty"`
-	EnvironmentId  string     `json:"environmentId"`
+
+	// Domain Domain of the stack (M26), if it has one
+	Domain        *string `json:"domain,omitempty"`
+	EnvironmentId string  `json:"environmentId"`
 
 	// Id Missing for unmanaged Compose projects
 	Id            *string         `json:"id,omitempty"`

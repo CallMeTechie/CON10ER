@@ -434,7 +434,21 @@ func Propose(services []Service, opts Options) []Choice {
 		port := strconv.Itoa(w.port)
 		if n == 0 {
 			c.Mode = ModeMain
-			c.Reason = reason("main_"+w.why, mainText(w.why, s, w, len(web)), "port", port)
+			proto, pub := "HTTP", ""
+			if w.https {
+				proto = "HTTP(S)"
+			}
+			for _, p := range s.Ports {
+				if (p.Published == 443 || p.Published == 80) && !p.Local() {
+					pub = strconv.Itoa(p.Published)
+					break
+				}
+			}
+			why := w.why
+			if why == "http" && len(web) == 1 {
+				why = "only"
+			}
+			c.Reason = reason("main_"+why, mainText(w.why, s, w, len(web)), "port", port, "proto", proto, "published", pub, "name", s.Name)
 			continue
 		}
 		c.Mode, c.Label = ModeSubdomain, subLabel(s.Name, labels)

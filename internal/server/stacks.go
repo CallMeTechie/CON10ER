@@ -252,8 +252,16 @@ func (h *handlers) ListStacks(ctx context.Context, req api.ListStacksRequestObje
 		}
 	}
 	out := api.ListStacks200JSONResponse{}
+	doms := map[string]string{}
+	if list, err := h.opts.Store.ListStackDomains(ctx); err == nil {
+		for _, d := range list {
+			doms[d.StackID] = d.Domain
+		}
+	}
 	for _, s := range stacks {
-		out = append(out, h.summary(ctx, s, byProject[s.Name]))
+		sum := h.summary(ctx, s, byProject[s.Name])
+		sum.Domain = nonEmpty(doms[s.ID])
+		out = append(out, sum)
 		delete(byProject, s.Name)
 	}
 	for p, cs := range byProject {

@@ -6724,6 +6724,9 @@ components:
           format: date-time
         lastOperation:
           $ref: "#/components/schemas/StackOperation"
+        domain:
+          type: string
+          description: Domain of the stack (M26), if it has one
     StackDraft:
       type: object
       required: [compose, env, version, updatedAt]
