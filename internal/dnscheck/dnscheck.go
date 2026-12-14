@@ -327,7 +327,7 @@ func (c *Checker) ParentServers(ctx context.Context, zone string) (string, []Ser
 			}
 		}
 		if len(out) == 0 {
-			return strings.TrimSuffix(name, "."), nil, errors.New("Adressen der Nameserver nicht gefunden")
+			return strings.TrimSuffix(name, "."), nil, errors.New("keine Adressen der Nameserver gefunden")
 		}
 		return strings.TrimSuffix(name, "."), out, nil
 	}

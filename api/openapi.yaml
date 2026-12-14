@@ -126,6 +126,8 @@ tags:
     description: KI-Assistent (tool catalog, kill switch, settings, built-in chat)
   - name: identity
     description: External identity providers (OIDC, LDAP/AD), group mappings and sign-in policy
+  - name: dns
+    description: DNS zones (wildcard at the provider or the built-in DNS server), records and live checks
 security:
   - sessionCookie: []
   - bearerToken: []
@@ -5486,6 +5488,227 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/KubernetesManifestResult"
+  /dns/server:
+    get:
+      operationId: getDNSServer
+      tags: [dns]
+      summary: State of the built-in DNS server and the public addresses of this server (needs `dns:read`)
+      responses:
+        "200":
+          description: Status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DnsServerStatus"
+  /dns/lookups:
+    post:
+      operationId: lookupDNS
+      tags: [dns]
+      summary: Ask public resolvers (and optionally the parent zone's name servers) for a record (needs `dns:read`)
+      description: |
+        Live check: queries 1.1.1.1, 8.8.8.8, 9.9.9.9 and OpenDNS, with `authoritative` also the
+        name servers of the zone above the name. With `values`, every answer is compared with them.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DnsLookupRequest"
+      responses:
+        "200":
+          description: What every server answered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DnsZoneCheck"
+  /dns/zones:
+    get:
+      operationId: listDNSZones
+      tags: [dns]
+      summary: DNS zones without tokens and keys (needs `dns:read`)
+      responses:
+        "200":
+          description: Zones by name
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DnsZone"
+    post:
+      operationId: createDNSZone
+      tags: [dns]
+      summary: Set up a zone, either with a wildcard at the DNS provider or with CON10ER as its DNS server (needs `dns:manage`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DnsZoneInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DnsZone"
+  /dns/zones/{zoneId}:
+    parameters:
+      - $ref: "#/components/parameters/DnsZoneId"
+    get:
+      operationId: getDNSZone
+      tags: [dns]
+      summary: One zone with its last check results (needs `dns:read`)
+      responses:
+        "200":
+          description: Zone
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DnsZone"
+    patch:
+      operationId: updateDNSZone
+      tags: [dns]
+      summary: Change the settings of a zone; omitted fields stay, an empty token keeps the stored one (needs `dns:manage`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DnsZonePatch"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DnsZone"
+    delete:
+      operationId: deleteDNSZone
+      tags: [dns]
+      summary: Remove a zone and its records; the DNS server stops answering for it (needs `dns:manage`)
+      responses:
+        "204":
+          description: Deleted
+  /dns/zones/{zoneId}/token-check:
+    parameters:
+      - $ref: "#/components/parameters/DnsZoneId"
+    post:
+      operationId: checkDNSZoneToken
+      tags: [dns]
+      summary: Check the stored API token of the provider and its access to the zone (needs `dns:manage`)
+      responses:
+        "200":
+          description: Outcome, also stored with the zone
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DnsTokenCheck"
+  /dns/zones/{zoneId}/wildcard-apply:
+    parameters:
+      - $ref: "#/components/parameters/DnsZoneId"
+    post:
+      operationId: applyDNSWildcard
+      tags: [dns]
+      summary: Set the wildcard A/AAAA records at the provider via its API ("Per API eintragen", needs `dns:manage`)
+      responses:
+        "200":
+          description: Records set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DnsApplyResult"
+  /dns/zones/{zoneId}/records:
+    parameters:
+      - $ref: "#/components/parameters/DnsZoneId"
+    get:
+      operationId: listDNSRecords
+      tags: [dns]
+      summary: Records of an authoritative zone (generated, from projects, manual and DNS-01) with the serial (needs `dns:read`)
+      responses:
+        "200":
+          description: Records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DnsRecordList"
+    post:
+      operationId: createDNSRecord
+      tags: [dns]
+      summary: Add a manual record to an authoritative zone (needs `dns:manage`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DnsRecordInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DnsRecord"
+  /dns/zones/{zoneId}/records/{recordId}:
+    parameters:
+      - $ref: "#/components/parameters/DnsZoneId"
+      - name: recordId
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      operationId: deleteDNSRecord
+      tags: [dns]
+      summary: Remove a manual or DNS-01 record (needs `dns:manage`)
+      responses:
+        "204":
+          description: Deleted
+  /dns/zones/{zoneId}/checks:
+    post:
+      operationId: checkDNSZone
+      tags: [dns]
+      summary: Run a live check of a zone (needs `dns:read`); the result is stored with the zone
+      description: |
+        Kinds: `prerequisites` (public address, listener, port 53 over UDP and TCP), `delegation`
+        (NS and glue at public resolvers and the parent zone's name servers), `wildcard` (the
+        wildcard records at resolvers and a random name), `final` (test queries from outside)
+        and `transfer` (NOTIFY to the secondaries and their serial).
+      parameters:
+        - $ref: "#/components/parameters/DnsZoneId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DnsCheckRequest"
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DnsZoneCheck"
+  /dns/zones/{zoneId}/tsig-key:
+    post:
+      operationId: revealDNSTsigKey
+      tags: [dns]
+      summary: Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited
+      parameters:
+        - $ref: "#/components/parameters/DnsZoneId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DnsTsigKeyRequest"
+      responses:
+        "200":
+          description: Key with secret
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DnsTsigKey"
 components:
   securitySchemes:
     sessionCookie:
@@ -5497,6 +5720,12 @@ components:
       scheme: bearer
       description: API token (`c10t_…`) of a user or service account
   parameters:
+    DnsZoneId:
+      name: zoneId
+      in: path
+      required: true
+      schema:
+        type: string
     KubernetesNamespace:
       name: namespace
       in: path
@@ -12086,3 +12315,512 @@ components:
         rollout:
           type: string
           description: "After apply with wait: ok, timeout with the last state, or an error message"
+    DnsServerStatus:
+      type: object
+      required: [enabled, listen, running, addresses, localAddresses, natSuspected, zones]
+      properties:
+        enabled:
+          type: boolean
+          description: False when CON10ER_DNS=off
+        listen:
+          type: string
+          description: Listen address (CON10ER_DNS_LISTEN)
+        running:
+          type: boolean
+        addresses:
+          type: array
+          description: Sockets the server listens on
+          items:
+            type: string
+        error:
+          type: string
+          description: Why the server could not listen (e.g. port in use or missing permission)
+        publicIpv4:
+          type: string
+          description: Address the server is seen from on the internet (asked via whoami services)
+        publicIpv6:
+          type: string
+        localAddresses:
+          type: array
+          description: Global addresses of the network interfaces (inside a container those of the container)
+          items:
+            type: string
+        natSuspected:
+          type: boolean
+          description: The public IPv4 address is not on a local interface (NAT or a container network)
+        host:
+          type: string
+          description: Name of the local host
+        zones:
+          type: integer
+          description: Authoritative zones served
+    DnsLookupRequest:
+      type: object
+      required: [name, type]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 253
+          description: Name to look up, e.g. ns1.apps.example.de
+        type:
+          type: string
+          enum: [A, AAAA, NS, CNAME, TXT, CAA, SOA, MX]
+        values:
+          type: array
+          description: Expected values; every answer is compared with them
+          items:
+            type: string
+        authoritative:
+          type: boolean
+          description: Also ask the name servers of the zone above the name
+    DnsZoneMode:
+      type: string
+      enum: [provider, authoritative]
+      description: provider = wildcard record at the own DNS provider; authoritative = CON10ER is the DNS server of a delegated zone
+    DnsProvider:
+      type: string
+      enum: [cloudflare, hetzner, inwx, ionos, strato, desec, other]
+    DnsZone:
+      type: object
+      required: [id, name, mode, state, hasToken, tokenOk, wildcardNames, acmeDns01, dyndns, ttl, serial, nameservers, secondaryIps,
+        transferTsig, notify, tsigKeyName, updateKeyName, lastChecks, createdBy, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          description: Zone, e.g. example.de (provider) or apps.example.de (authoritative)
+        mode:
+          $ref: "#/components/schemas/DnsZoneMode"
+        state:
+          type: string
+          enum: [setup, active]
+          description: setup while the wizard runs
+        provider:
+          $ref: "#/components/schemas/DnsProvider"
+        hasToken:
+          type: boolean
+        tokenOk:
+          type: boolean
+        tokenInfo:
+          type: string
+          description: What the token may do, or why the check failed
+        tokenCheckedAt:
+          type: string
+          format: date-time
+        wildcardNames:
+          type: array
+          description: Names relative to the zone that point to this server (usually "*")
+          items:
+            type: string
+        targetIpv4:
+          type: string
+          description: Address the records point to; empty = the detected public address
+        targetIpv6:
+          type: string
+        acmeDns01:
+          type: boolean
+          description: Certificates via DNS-01 over the provider API (wildcards)
+        dyndns:
+          type: boolean
+          description: Update the wildcard records via the API when the public address changes
+        dyndnsState:
+          $ref: "#/components/schemas/DnsDynState"
+        ttl:
+          type: integer
+        serial:
+          type: integer
+          format: int64
+        nameservers:
+          type: array
+          description: "Authoritative: NS of the zone, first this server"
+          items:
+            type: string
+        parentZone:
+          type: string
+          description: Zone above, where the delegation is entered (e.g. example.de)
+        secondaryName:
+          type: string
+        secondaryIps:
+          type: array
+          description: Addresses that may transfer the zone (AXFR) and get NOTIFY
+          items:
+            type: string
+        transferTsig:
+          type: boolean
+          description: Transfers need the TSIG key in addition to an allowed address
+        notify:
+          type: boolean
+        tsigKeyName:
+          type: string
+          description: Name of the TSIG key for transfers
+        updateKeyName:
+          type: string
+          description: Name of the TSIG key for RFC 2136 updates of _acme-challenge TXT records
+        lastTransfer:
+          $ref: "#/components/schemas/DnsTransferInfo"
+        lastChecks:
+          type: object
+          description: Last result per check kind
+          additionalProperties:
+            $ref: "#/components/schemas/DnsZoneCheck"
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    DnsDynState:
+      type: object
+      properties:
+        ipv4:
+          type: string
+        ipv6:
+          type: string
+        checkedAt:
+          type: string
+          format: date-time
+        changedAt:
+          type: string
+          format: date-time
+        error:
+          type: string
+    DnsTransferInfo:
+      type: object
+      required: [client, serial, at, allowed]
+      properties:
+        client:
+          type: string
+        serial:
+          type: integer
+          format: int64
+        at:
+          type: string
+          format: date-time
+        allowed:
+          type: boolean
+        reason:
+          type: string
+    DnsZoneInput:
+      type: object
+      required: [name, mode]
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 200
+        mode:
+          $ref: "#/components/schemas/DnsZoneMode"
+        provider:
+          $ref: "#/components/schemas/DnsProvider"
+        token:
+          type: string
+          maxLength: 4096
+          description: API token of the provider (INWX user:password); stored encrypted, never returned
+        wildcardNames:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+        targetIpv4:
+          type: string
+        targetIpv6:
+          type: string
+        acmeDns01:
+          type: boolean
+        dyndns:
+          type: boolean
+        secondaryName:
+          type: string
+        secondaryIps:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+        transferTsig:
+          type: boolean
+        notify:
+          type: boolean
+    DnsZonePatch:
+      type: object
+      properties:
+        mode:
+          $ref: "#/components/schemas/DnsZoneMode"
+        state:
+          type: string
+          enum: [setup, active]
+        provider:
+          $ref: "#/components/schemas/DnsProvider"
+        token:
+          type: string
+          maxLength: 4096
+          description: New API token; empty keeps the stored one
+        clearToken:
+          type: boolean
+          description: Remove the stored token
+        wildcardNames:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+        targetIpv4:
+          type: string
+        targetIpv6:
+          type: string
+        acmeDns01:
+          type: boolean
+        dyndns:
+          type: boolean
+        secondaryName:
+          type: string
+        secondaryIps:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+        transferTsig:
+          type: boolean
+        notify:
+          type: boolean
+    DnsTokenCheck:
+      type: object
+      required: [ok, message, checkedAt]
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+        checkedAt:
+          type: string
+          format: date-time
+    DnsApplyResult:
+      type: object
+      required: [records]
+      properties:
+        records:
+          type: array
+          items:
+            $ref: "#/components/schemas/DnsRecord"
+    DnsRecord:
+      type: object
+      required: [name, type, value, ttl, source]
+      properties:
+        id:
+          type: string
+          description: Set for manual and DNS-01 records
+        name:
+          type: string
+          description: Relative to the zone, @ for the zone itself
+        type:
+          type: string
+        value:
+          type: string
+        ttl:
+          type: integer
+        source:
+          type: string
+          enum: [system, project, manual, acme]
+        project:
+          type: string
+          description: "source project: the stack"
+        note:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+    DnsRecordProblem:
+      type: object
+      required: [name, type, value, message]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        value:
+          type: string
+        message:
+          type: string
+    DnsRecordList:
+      type: object
+      required: [serial, records, problems]
+      properties:
+        serial:
+          type: integer
+          format: int64
+        records:
+          type: array
+          items:
+            $ref: "#/components/schemas/DnsRecord"
+        problems:
+          type: array
+          description: Records left out because they are invalid
+          items:
+            $ref: "#/components/schemas/DnsRecordProblem"
+    DnsRecordInput:
+      type: object
+      required: [name, type, value]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Relative to the zone, e.g. www, * or @
+        type:
+          type: string
+          enum: [A, AAAA, CNAME, TXT, CAA, NS]
+        value:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        ttl:
+          type: integer
+          minimum: 0
+          maximum: 86400
+          description: 0 = the zone's TTL
+        note:
+          type: string
+          maxLength: 200
+    DnsCheckRequest:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [prerequisites, delegation, wildcard, final, transfer]
+    DnsCheckServer:
+      type: object
+      required: [label, addr, recursive]
+      properties:
+        label:
+          type: string
+        addr:
+          type: string
+        recursive:
+          type: boolean
+        host:
+          type: string
+    DnsCheckCell:
+      type: object
+      required: [server, state, ms]
+      properties:
+        server:
+          type: string
+        state:
+          type: string
+          enum: [ok, missing, different, error]
+        values:
+          type: array
+          items:
+            type: string
+        ttl:
+          type: integer
+        ms:
+          type: integer
+        error:
+          type: string
+    DnsCheckRow:
+      type: object
+      required: [name, type, values, cells, visible, total]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        values:
+          type: array
+          description: Expected values
+          items:
+            type: string
+        cells:
+          type: array
+          items:
+            $ref: "#/components/schemas/DnsCheckCell"
+        visible:
+          type: integer
+        total:
+          type: integer
+        staleUntil:
+          type: string
+          format: date-time
+          description: When every stale cached answer has expired
+    DnsCheckItem:
+      type: object
+      required: [id, state]
+      properties:
+        id:
+          type: string
+          description: "prerequisites: public_ip, listener, udp, tcp; final: query rows; transfer: notify, serial, transfer"
+        state:
+          type: string
+          enum: [ok, warning, error, pending]
+        method:
+          type: string
+          enum: [resolver, self, local]
+          description: resolver = proven through public resolvers; self = asked by this server via its own public address (no proof from outside)
+        name:
+          type: string
+        type:
+          type: string
+        values:
+          type: array
+          items:
+            type: string
+        server:
+          type: string
+        ms:
+          type: integer
+        detail:
+          type: string
+    DnsZoneCheck:
+      type: object
+      required: [kind, checkedAt, ok, servers, rows, items]
+      properties:
+        kind:
+          type: string
+          enum: [prerequisites, delegation, wildcard, final, transfer, lookup]
+        checkedAt:
+          type: string
+          format: date-time
+        ok:
+          type: boolean
+          description: Everything visible or reachable
+        parentZone:
+          type: string
+        servers:
+          type: array
+          items:
+            $ref: "#/components/schemas/DnsCheckServer"
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/DnsCheckRow"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DnsCheckItem"
+        message:
+          type: string
+    DnsTsigKeyRequest:
+      type: object
+      required: [purpose]
+      properties:
+        purpose:
+          type: string
+          enum: [transfer, update]
+    DnsTsigKey:
+      type: object
+      required: [name, algorithm, secret, purpose]
+      properties:
+        name:
+          type: string
+        algorithm:
+          type: string
+        secret:
+          type: string
+          description: Base64 secret
+        purpose:
+          type: string
+          enum: [transfer, update]

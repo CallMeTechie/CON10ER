@@ -739,6 +739,345 @@ func (e CreateEnvironmentRequestRuntime) Valid() bool {
 	}
 }
 
+// Defines values for DnsCheckCellState.
+const (
+	DnsCheckCellStateDifferent DnsCheckCellState = "different"
+	DnsCheckCellStateError     DnsCheckCellState = "error"
+	DnsCheckCellStateMissing   DnsCheckCellState = "missing"
+	DnsCheckCellStateOk        DnsCheckCellState = "ok"
+)
+
+// Valid indicates whether the value is a known member of the DnsCheckCellState enum.
+func (e DnsCheckCellState) Valid() bool {
+	switch e {
+	case DnsCheckCellStateDifferent:
+		return true
+	case DnsCheckCellStateError:
+		return true
+	case DnsCheckCellStateMissing:
+		return true
+	case DnsCheckCellStateOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsCheckItemMethod.
+const (
+	DnsCheckItemMethodLocal    DnsCheckItemMethod = "local"
+	DnsCheckItemMethodResolver DnsCheckItemMethod = "resolver"
+	DnsCheckItemMethodSelf     DnsCheckItemMethod = "self"
+)
+
+// Valid indicates whether the value is a known member of the DnsCheckItemMethod enum.
+func (e DnsCheckItemMethod) Valid() bool {
+	switch e {
+	case DnsCheckItemMethodLocal:
+		return true
+	case DnsCheckItemMethodResolver:
+		return true
+	case DnsCheckItemMethodSelf:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsCheckItemState.
+const (
+	DnsCheckItemStateError   DnsCheckItemState = "error"
+	DnsCheckItemStateOk      DnsCheckItemState = "ok"
+	DnsCheckItemStatePending DnsCheckItemState = "pending"
+	DnsCheckItemStateWarning DnsCheckItemState = "warning"
+)
+
+// Valid indicates whether the value is a known member of the DnsCheckItemState enum.
+func (e DnsCheckItemState) Valid() bool {
+	switch e {
+	case DnsCheckItemStateError:
+		return true
+	case DnsCheckItemStateOk:
+		return true
+	case DnsCheckItemStatePending:
+		return true
+	case DnsCheckItemStateWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsCheckRequestKind.
+const (
+	DnsCheckRequestKindDelegation    DnsCheckRequestKind = "delegation"
+	DnsCheckRequestKindFinal         DnsCheckRequestKind = "final"
+	DnsCheckRequestKindPrerequisites DnsCheckRequestKind = "prerequisites"
+	DnsCheckRequestKindTransfer      DnsCheckRequestKind = "transfer"
+	DnsCheckRequestKindWildcard      DnsCheckRequestKind = "wildcard"
+)
+
+// Valid indicates whether the value is a known member of the DnsCheckRequestKind enum.
+func (e DnsCheckRequestKind) Valid() bool {
+	switch e {
+	case DnsCheckRequestKindDelegation:
+		return true
+	case DnsCheckRequestKindFinal:
+		return true
+	case DnsCheckRequestKindPrerequisites:
+		return true
+	case DnsCheckRequestKindTransfer:
+		return true
+	case DnsCheckRequestKindWildcard:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsLookupRequestType.
+const (
+	DnsLookupRequestTypeA     DnsLookupRequestType = "A"
+	DnsLookupRequestTypeAAAA  DnsLookupRequestType = "AAAA"
+	DnsLookupRequestTypeCAA   DnsLookupRequestType = "CAA"
+	DnsLookupRequestTypeCNAME DnsLookupRequestType = "CNAME"
+	DnsLookupRequestTypeMX    DnsLookupRequestType = "MX"
+	DnsLookupRequestTypeNS    DnsLookupRequestType = "NS"
+	DnsLookupRequestTypeSOA   DnsLookupRequestType = "SOA"
+	DnsLookupRequestTypeTXT   DnsLookupRequestType = "TXT"
+)
+
+// Valid indicates whether the value is a known member of the DnsLookupRequestType enum.
+func (e DnsLookupRequestType) Valid() bool {
+	switch e {
+	case DnsLookupRequestTypeA:
+		return true
+	case DnsLookupRequestTypeAAAA:
+		return true
+	case DnsLookupRequestTypeCAA:
+		return true
+	case DnsLookupRequestTypeCNAME:
+		return true
+	case DnsLookupRequestTypeMX:
+		return true
+	case DnsLookupRequestTypeNS:
+		return true
+	case DnsLookupRequestTypeSOA:
+		return true
+	case DnsLookupRequestTypeTXT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsProvider.
+const (
+	DnsProviderCloudflare DnsProvider = "cloudflare"
+	DnsProviderDesec      DnsProvider = "desec"
+	DnsProviderHetzner    DnsProvider = "hetzner"
+	DnsProviderInwx       DnsProvider = "inwx"
+	DnsProviderIonos      DnsProvider = "ionos"
+	DnsProviderOther      DnsProvider = "other"
+	DnsProviderStrato     DnsProvider = "strato"
+)
+
+// Valid indicates whether the value is a known member of the DnsProvider enum.
+func (e DnsProvider) Valid() bool {
+	switch e {
+	case DnsProviderCloudflare:
+		return true
+	case DnsProviderDesec:
+		return true
+	case DnsProviderHetzner:
+		return true
+	case DnsProviderInwx:
+		return true
+	case DnsProviderIonos:
+		return true
+	case DnsProviderOther:
+		return true
+	case DnsProviderStrato:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsRecordSource.
+const (
+	DnsRecordSourceAcme    DnsRecordSource = "acme"
+	DnsRecordSourceManual  DnsRecordSource = "manual"
+	DnsRecordSourceProject DnsRecordSource = "project"
+	DnsRecordSourceSystem  DnsRecordSource = "system"
+)
+
+// Valid indicates whether the value is a known member of the DnsRecordSource enum.
+func (e DnsRecordSource) Valid() bool {
+	switch e {
+	case DnsRecordSourceAcme:
+		return true
+	case DnsRecordSourceManual:
+		return true
+	case DnsRecordSourceProject:
+		return true
+	case DnsRecordSourceSystem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsRecordInputType.
+const (
+	DnsRecordInputTypeA     DnsRecordInputType = "A"
+	DnsRecordInputTypeAAAA  DnsRecordInputType = "AAAA"
+	DnsRecordInputTypeCAA   DnsRecordInputType = "CAA"
+	DnsRecordInputTypeCNAME DnsRecordInputType = "CNAME"
+	DnsRecordInputTypeNS    DnsRecordInputType = "NS"
+	DnsRecordInputTypeTXT   DnsRecordInputType = "TXT"
+)
+
+// Valid indicates whether the value is a known member of the DnsRecordInputType enum.
+func (e DnsRecordInputType) Valid() bool {
+	switch e {
+	case DnsRecordInputTypeA:
+		return true
+	case DnsRecordInputTypeAAAA:
+		return true
+	case DnsRecordInputTypeCAA:
+		return true
+	case DnsRecordInputTypeCNAME:
+		return true
+	case DnsRecordInputTypeNS:
+		return true
+	case DnsRecordInputTypeTXT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsTsigKeyPurpose.
+const (
+	DnsTsigKeyPurposeTransfer DnsTsigKeyPurpose = "transfer"
+	DnsTsigKeyPurposeUpdate   DnsTsigKeyPurpose = "update"
+)
+
+// Valid indicates whether the value is a known member of the DnsTsigKeyPurpose enum.
+func (e DnsTsigKeyPurpose) Valid() bool {
+	switch e {
+	case DnsTsigKeyPurposeTransfer:
+		return true
+	case DnsTsigKeyPurposeUpdate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsTsigKeyRequestPurpose.
+const (
+	DnsTsigKeyRequestPurposeTransfer DnsTsigKeyRequestPurpose = "transfer"
+	DnsTsigKeyRequestPurposeUpdate   DnsTsigKeyRequestPurpose = "update"
+)
+
+// Valid indicates whether the value is a known member of the DnsTsigKeyRequestPurpose enum.
+func (e DnsTsigKeyRequestPurpose) Valid() bool {
+	switch e {
+	case DnsTsigKeyRequestPurposeTransfer:
+		return true
+	case DnsTsigKeyRequestPurposeUpdate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsZoneState.
+const (
+	DnsZoneStateActive DnsZoneState = "active"
+	DnsZoneStateSetup  DnsZoneState = "setup"
+)
+
+// Valid indicates whether the value is a known member of the DnsZoneState enum.
+func (e DnsZoneState) Valid() bool {
+	switch e {
+	case DnsZoneStateActive:
+		return true
+	case DnsZoneStateSetup:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsZoneCheckKind.
+const (
+	DnsZoneCheckKindDelegation    DnsZoneCheckKind = "delegation"
+	DnsZoneCheckKindFinal         DnsZoneCheckKind = "final"
+	DnsZoneCheckKindLookup        DnsZoneCheckKind = "lookup"
+	DnsZoneCheckKindPrerequisites DnsZoneCheckKind = "prerequisites"
+	DnsZoneCheckKindTransfer      DnsZoneCheckKind = "transfer"
+	DnsZoneCheckKindWildcard      DnsZoneCheckKind = "wildcard"
+)
+
+// Valid indicates whether the value is a known member of the DnsZoneCheckKind enum.
+func (e DnsZoneCheckKind) Valid() bool {
+	switch e {
+	case DnsZoneCheckKindDelegation:
+		return true
+	case DnsZoneCheckKindFinal:
+		return true
+	case DnsZoneCheckKindLookup:
+		return true
+	case DnsZoneCheckKindPrerequisites:
+		return true
+	case DnsZoneCheckKindTransfer:
+		return true
+	case DnsZoneCheckKindWildcard:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsZoneMode.
+const (
+	DnsZoneModeAuthoritative DnsZoneMode = "authoritative"
+	DnsZoneModeProvider      DnsZoneMode = "provider"
+)
+
+// Valid indicates whether the value is a known member of the DnsZoneMode enum.
+func (e DnsZoneMode) Valid() bool {
+	switch e {
+	case DnsZoneModeAuthoritative:
+		return true
+	case DnsZoneModeProvider:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsZonePatchState.
+const (
+	DnsZonePatchStateActive DnsZonePatchState = "active"
+	DnsZonePatchStateSetup  DnsZonePatchState = "setup"
+)
+
+// Valid indicates whether the value is a known member of the DnsZonePatchState enum.
+func (e DnsZonePatchState) Valid() bool {
+	switch e {
+	case DnsZonePatchStateActive:
+		return true
+	case DnsZonePatchStateSetup:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EnvironmentKind.
 const (
 	EnvironmentKindAgent      EnvironmentKind = "agent"
@@ -4400,6 +4739,362 @@ type DisableTotpRequest struct {
 	Password *string `json:"password,omitempty"`
 }
 
+// DnsApplyResult defines model for DnsApplyResult.
+type DnsApplyResult struct {
+	Records []DnsRecord `json:"records"`
+}
+
+// DnsCheckCell defines model for DnsCheckCell.
+type DnsCheckCell struct {
+	Error  *string           `json:"error,omitempty"`
+	Ms     int               `json:"ms"`
+	Server string            `json:"server"`
+	State  DnsCheckCellState `json:"state"`
+	Ttl    *int              `json:"ttl,omitempty"`
+	Values *[]string         `json:"values,omitempty"`
+}
+
+// DnsCheckCellState defines model for DnsCheckCell.State.
+type DnsCheckCellState string
+
+// DnsCheckItem defines model for DnsCheckItem.
+type DnsCheckItem struct {
+	Detail *string `json:"detail,omitempty"`
+
+	// Id prerequisites: public_ip, listener, udp, tcp; final: query rows; transfer: notify, serial, transfer
+	Id string `json:"id"`
+
+	// Method resolver = proven through public resolvers; self = asked by this server via its own public address (no proof from outside)
+	Method *DnsCheckItemMethod `json:"method,omitempty"`
+	Ms     *int                `json:"ms,omitempty"`
+	Name   *string             `json:"name,omitempty"`
+	Server *string             `json:"server,omitempty"`
+	State  DnsCheckItemState   `json:"state"`
+	Type   *string             `json:"type,omitempty"`
+	Values *[]string           `json:"values,omitempty"`
+}
+
+// DnsCheckItemMethod resolver = proven through public resolvers; self = asked by this server via its own public address (no proof from outside)
+type DnsCheckItemMethod string
+
+// DnsCheckItemState defines model for DnsCheckItem.State.
+type DnsCheckItemState string
+
+// DnsCheckRequest defines model for DnsCheckRequest.
+type DnsCheckRequest struct {
+	Kind DnsCheckRequestKind `json:"kind"`
+}
+
+// DnsCheckRequestKind defines model for DnsCheckRequest.Kind.
+type DnsCheckRequestKind string
+
+// DnsCheckRow defines model for DnsCheckRow.
+type DnsCheckRow struct {
+	Cells []DnsCheckCell `json:"cells"`
+	Name  string         `json:"name"`
+
+	// StaleUntil When every stale cached answer has expired
+	StaleUntil *time.Time `json:"staleUntil,omitempty"`
+	Total      int        `json:"total"`
+	Type       string     `json:"type"`
+
+	// Values Expected values
+	Values  []string `json:"values"`
+	Visible int      `json:"visible"`
+}
+
+// DnsCheckServer defines model for DnsCheckServer.
+type DnsCheckServer struct {
+	Addr      string  `json:"addr"`
+	Host      *string `json:"host,omitempty"`
+	Label     string  `json:"label"`
+	Recursive bool    `json:"recursive"`
+}
+
+// DnsDynState defines model for DnsDynState.
+type DnsDynState struct {
+	ChangedAt *time.Time `json:"changedAt,omitempty"`
+	CheckedAt *time.Time `json:"checkedAt,omitempty"`
+	Error     *string    `json:"error,omitempty"`
+	Ipv4      *string    `json:"ipv4,omitempty"`
+	Ipv6      *string    `json:"ipv6,omitempty"`
+}
+
+// DnsLookupRequest defines model for DnsLookupRequest.
+type DnsLookupRequest struct {
+	// Authoritative Also ask the name servers of the zone above the name
+	Authoritative *bool `json:"authoritative,omitempty"`
+
+	// Name Name to look up, e.g. ns1.apps.example.de
+	Name string               `json:"name"`
+	Type DnsLookupRequestType `json:"type"`
+
+	// Values Expected values; every answer is compared with them
+	Values *[]string `json:"values,omitempty"`
+}
+
+// DnsLookupRequestType defines model for DnsLookupRequest.Type.
+type DnsLookupRequestType string
+
+// DnsProvider defines model for DnsProvider.
+type DnsProvider string
+
+// DnsRecord defines model for DnsRecord.
+type DnsRecord struct {
+	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
+
+	// Id Set for manual and DNS-01 records
+	Id *string `json:"id,omitempty"`
+
+	// Name Relative to the zone, @ for the zone itself
+	Name string  `json:"name"`
+	Note *string `json:"note,omitempty"`
+
+	// Project source project: the stack
+	Project *string         `json:"project,omitempty"`
+	Source  DnsRecordSource `json:"source"`
+	Ttl     int             `json:"ttl"`
+	Type    string          `json:"type"`
+	Value   string          `json:"value"`
+}
+
+// DnsRecordSource defines model for DnsRecord.Source.
+type DnsRecordSource string
+
+// DnsRecordInput defines model for DnsRecordInput.
+type DnsRecordInput struct {
+	// Name Relative to the zone, e.g. www, * or @
+	Name string  `json:"name"`
+	Note *string `json:"note,omitempty"`
+
+	// Ttl 0 = the zone's TTL
+	Ttl   *int               `json:"ttl,omitempty"`
+	Type  DnsRecordInputType `json:"type"`
+	Value string             `json:"value"`
+}
+
+// DnsRecordInputType defines model for DnsRecordInput.Type.
+type DnsRecordInputType string
+
+// DnsRecordList defines model for DnsRecordList.
+type DnsRecordList struct {
+	// Problems Records left out because they are invalid
+	Problems []DnsRecordProblem `json:"problems"`
+	Records  []DnsRecord        `json:"records"`
+	Serial   int64              `json:"serial"`
+}
+
+// DnsRecordProblem defines model for DnsRecordProblem.
+type DnsRecordProblem struct {
+	Message string `json:"message"`
+	Name    string `json:"name"`
+	Type    string `json:"type"`
+	Value   string `json:"value"`
+}
+
+// DnsServerStatus defines model for DnsServerStatus.
+type DnsServerStatus struct {
+	// Addresses Sockets the server listens on
+	Addresses []string `json:"addresses"`
+
+	// Enabled False when CON10ER_DNS=off
+	Enabled bool `json:"enabled"`
+
+	// Error Why the server could not listen (e.g. port in use or missing permission)
+	Error *string `json:"error,omitempty"`
+
+	// Host Name of the local host
+	Host *string `json:"host,omitempty"`
+
+	// Listen Listen address (CON10ER_DNS_LISTEN)
+	Listen string `json:"listen"`
+
+	// LocalAddresses Global addresses of the network interfaces (inside a container those of the container)
+	LocalAddresses []string `json:"localAddresses"`
+
+	// NatSuspected The public IPv4 address is not on a local interface (NAT or a container network)
+	NatSuspected bool `json:"natSuspected"`
+
+	// PublicIpv4 Address the server is seen from on the internet (asked via whoami services)
+	PublicIpv4 *string `json:"publicIpv4,omitempty"`
+	PublicIpv6 *string `json:"publicIpv6,omitempty"`
+	Running    bool    `json:"running"`
+
+	// Zones Authoritative zones served
+	Zones int `json:"zones"`
+}
+
+// DnsTokenCheck defines model for DnsTokenCheck.
+type DnsTokenCheck struct {
+	CheckedAt time.Time `json:"checkedAt"`
+	Message   string    `json:"message"`
+	Ok        bool      `json:"ok"`
+}
+
+// DnsTransferInfo defines model for DnsTransferInfo.
+type DnsTransferInfo struct {
+	Allowed bool      `json:"allowed"`
+	At      time.Time `json:"at"`
+	Client  string    `json:"client"`
+	Reason  *string   `json:"reason,omitempty"`
+	Serial  int64     `json:"serial"`
+}
+
+// DnsTsigKey defines model for DnsTsigKey.
+type DnsTsigKey struct {
+	Algorithm string            `json:"algorithm"`
+	Name      string            `json:"name"`
+	Purpose   DnsTsigKeyPurpose `json:"purpose"`
+
+	// Secret Base64 secret
+	Secret string `json:"secret"`
+}
+
+// DnsTsigKeyPurpose defines model for DnsTsigKey.Purpose.
+type DnsTsigKeyPurpose string
+
+// DnsTsigKeyRequest defines model for DnsTsigKeyRequest.
+type DnsTsigKeyRequest struct {
+	Purpose DnsTsigKeyRequestPurpose `json:"purpose"`
+}
+
+// DnsTsigKeyRequestPurpose defines model for DnsTsigKeyRequest.Purpose.
+type DnsTsigKeyRequestPurpose string
+
+// DnsZone defines model for DnsZone.
+type DnsZone struct {
+	// AcmeDns01 Certificates via DNS-01 over the provider API (wildcards)
+	AcmeDns01 bool      `json:"acmeDns01"`
+	CreatedAt time.Time `json:"createdAt"`
+	CreatedBy string    `json:"createdBy"`
+
+	// Dyndns Update the wildcard records via the API when the public address changes
+	Dyndns      bool         `json:"dyndns"`
+	DyndnsState *DnsDynState `json:"dyndnsState,omitempty"`
+	HasToken    bool         `json:"hasToken"`
+	Id          string       `json:"id"`
+
+	// LastChecks Last result per check kind
+	LastChecks   map[string]DnsZoneCheck `json:"lastChecks"`
+	LastTransfer *DnsTransferInfo        `json:"lastTransfer,omitempty"`
+
+	// Mode provider = wildcard record at the own DNS provider; authoritative = CON10ER is the DNS server of a delegated zone
+	Mode DnsZoneMode `json:"mode"`
+
+	// Name Zone, e.g. example.de (provider) or apps.example.de (authoritative)
+	Name string `json:"name"`
+
+	// Nameservers Authoritative: NS of the zone, first this server
+	Nameservers []string `json:"nameservers"`
+	Notify      bool     `json:"notify"`
+
+	// ParentZone Zone above, where the delegation is entered (e.g. example.de)
+	ParentZone *string      `json:"parentZone,omitempty"`
+	Provider   *DnsProvider `json:"provider,omitempty"`
+
+	// SecondaryIps Addresses that may transfer the zone (AXFR) and get NOTIFY
+	SecondaryIps  []string `json:"secondaryIps"`
+	SecondaryName *string  `json:"secondaryName,omitempty"`
+	Serial        int64    `json:"serial"`
+
+	// State setup while the wizard runs
+	State DnsZoneState `json:"state"`
+
+	// TargetIpv4 Address the records point to; empty = the detected public address
+	TargetIpv4     *string    `json:"targetIpv4,omitempty"`
+	TargetIpv6     *string    `json:"targetIpv6,omitempty"`
+	TokenCheckedAt *time.Time `json:"tokenCheckedAt,omitempty"`
+
+	// TokenInfo What the token may do, or why the check failed
+	TokenInfo *string `json:"tokenInfo,omitempty"`
+	TokenOk   bool    `json:"tokenOk"`
+
+	// TransferTsig Transfers need the TSIG key in addition to an allowed address
+	TransferTsig bool `json:"transferTsig"`
+
+	// TsigKeyName Name of the TSIG key for transfers
+	TsigKeyName string `json:"tsigKeyName"`
+	Ttl         int    `json:"ttl"`
+
+	// UpdateKeyName Name of the TSIG key for RFC 2136 updates of _acme-challenge TXT records
+	UpdateKeyName string    `json:"updateKeyName"`
+	UpdatedAt     time.Time `json:"updatedAt"`
+
+	// WildcardNames Names relative to the zone that point to this server (usually "*")
+	WildcardNames []string `json:"wildcardNames"`
+}
+
+// DnsZoneState setup while the wizard runs
+type DnsZoneState string
+
+// DnsZoneCheck defines model for DnsZoneCheck.
+type DnsZoneCheck struct {
+	CheckedAt time.Time        `json:"checkedAt"`
+	Items     []DnsCheckItem   `json:"items"`
+	Kind      DnsZoneCheckKind `json:"kind"`
+	Message   *string          `json:"message,omitempty"`
+
+	// Ok Everything visible or reachable
+	Ok         bool             `json:"ok"`
+	ParentZone *string          `json:"parentZone,omitempty"`
+	Rows       []DnsCheckRow    `json:"rows"`
+	Servers    []DnsCheckServer `json:"servers"`
+}
+
+// DnsZoneCheckKind defines model for DnsZoneCheck.Kind.
+type DnsZoneCheckKind string
+
+// DnsZoneInput defines model for DnsZoneInput.
+type DnsZoneInput struct {
+	AcmeDns01 *bool `json:"acmeDns01,omitempty"`
+	Dyndns    *bool `json:"dyndns,omitempty"`
+
+	// Mode provider = wildcard record at the own DNS provider; authoritative = CON10ER is the DNS server of a delegated zone
+	Mode          DnsZoneMode  `json:"mode"`
+	Name          string       `json:"name"`
+	Notify        *bool        `json:"notify,omitempty"`
+	Provider      *DnsProvider `json:"provider,omitempty"`
+	SecondaryIps  *[]string    `json:"secondaryIps,omitempty"`
+	SecondaryName *string      `json:"secondaryName,omitempty"`
+	TargetIpv4    *string      `json:"targetIpv4,omitempty"`
+	TargetIpv6    *string      `json:"targetIpv6,omitempty"`
+
+	// Token API token of the provider (INWX user:password); stored encrypted, never returned
+	Token         *string   `json:"token,omitempty"`
+	TransferTsig  *bool     `json:"transferTsig,omitempty"`
+	WildcardNames *[]string `json:"wildcardNames,omitempty"`
+}
+
+// DnsZoneMode provider = wildcard record at the own DNS provider; authoritative = CON10ER is the DNS server of a delegated zone
+type DnsZoneMode string
+
+// DnsZonePatch defines model for DnsZonePatch.
+type DnsZonePatch struct {
+	AcmeDns01 *bool `json:"acmeDns01,omitempty"`
+
+	// ClearToken Remove the stored token
+	ClearToken *bool `json:"clearToken,omitempty"`
+	Dyndns     *bool `json:"dyndns,omitempty"`
+
+	// Mode provider = wildcard record at the own DNS provider; authoritative = CON10ER is the DNS server of a delegated zone
+	Mode          *DnsZoneMode       `json:"mode,omitempty"`
+	Notify        *bool              `json:"notify,omitempty"`
+	Provider      *DnsProvider       `json:"provider,omitempty"`
+	SecondaryIps  *[]string          `json:"secondaryIps,omitempty"`
+	SecondaryName *string            `json:"secondaryName,omitempty"`
+	State         *DnsZonePatchState `json:"state,omitempty"`
+	TargetIpv4    *string            `json:"targetIpv4,omitempty"`
+	TargetIpv6    *string            `json:"targetIpv6,omitempty"`
+
+	// Token New API token; empty keeps the stored one
+	Token         *string   `json:"token,omitempty"`
+	TransferTsig  *bool     `json:"transferTsig,omitempty"`
+	WildcardNames *[]string `json:"wildcardNames,omitempty"`
+}
+
+// DnsZonePatchState defines model for DnsZonePatch.State.
+type DnsZonePatchState string
+
 // Enrollment defines model for Enrollment.
 type Enrollment struct {
 	CaFingerprint string `json:"caFingerprint"`
@@ -7649,6 +8344,9 @@ type ConversationId = string
 // CredentialId defines model for CredentialId.
 type CredentialId = string
 
+// DnsZoneId defines model for DnsZoneId.
+type DnsZoneId = string
+
 // EnvId defines model for EnvId.
 type EnvId = string
 
@@ -8306,6 +9004,24 @@ type TestBackupRepositoryJSONRequestBody = BackupHostRequest
 // RefreshBackupUsageJSONRequestBody defines body for RefreshBackupUsage for application/json ContentType.
 type RefreshBackupUsageJSONRequestBody = BackupHostRequest
 
+// LookupDNSJSONRequestBody defines body for LookupDNS for application/json ContentType.
+type LookupDNSJSONRequestBody = DnsLookupRequest
+
+// CreateDNSZoneJSONRequestBody defines body for CreateDNSZone for application/json ContentType.
+type CreateDNSZoneJSONRequestBody = DnsZoneInput
+
+// UpdateDNSZoneJSONRequestBody defines body for UpdateDNSZone for application/json ContentType.
+type UpdateDNSZoneJSONRequestBody = DnsZonePatch
+
+// CheckDNSZoneJSONRequestBody defines body for CheckDNSZone for application/json ContentType.
+type CheckDNSZoneJSONRequestBody = DnsCheckRequest
+
+// CreateDNSRecordJSONRequestBody defines body for CreateDNSRecord for application/json ContentType.
+type CreateDNSRecordJSONRequestBody = DnsRecordInput
+
+// RevealDNSTsigKeyJSONRequestBody defines body for RevealDNSTsigKey for application/json ContentType.
+type RevealDNSTsigKeyJSONRequestBody = DnsTsigKeyRequest
+
 // TestEnvironmentConnectionJSONRequestBody defines body for TestEnvironmentConnection for application/json ContentType.
 type TestEnvironmentConnectionJSONRequestBody = EnvironmentConnectionTest
 
@@ -8818,6 +9534,48 @@ type ServerInterface interface {
 	// ListStackGitUpdates Stacks whose Git repository has a commit that is not deployed (needs `stack:read` per environment)
 	// (GET /dashboard/stack-updates)
 	ListStackGitUpdates(w http.ResponseWriter, r *http.Request)
+	// LookupDNS Ask public resolvers (and optionally the parent zone's name servers) for a record (needs `dns:read`)
+	// (POST /dns/lookups)
+	LookupDNS(w http.ResponseWriter, r *http.Request)
+	// GetDNSServer State of the built-in DNS server and the public addresses of this server (needs `dns:read`)
+	// (GET /dns/server)
+	GetDNSServer(w http.ResponseWriter, r *http.Request)
+	// ListDNSZones DNS zones without tokens and keys (needs `dns:read`)
+	// (GET /dns/zones)
+	ListDNSZones(w http.ResponseWriter, r *http.Request)
+	// CreateDNSZone Set up a zone, either with a wildcard at the DNS provider or with CON10ER as its DNS server (needs `dns:manage`)
+	// (POST /dns/zones)
+	CreateDNSZone(w http.ResponseWriter, r *http.Request)
+	// DeleteDNSZone Remove a zone and its records; the DNS server stops answering for it (needs `dns:manage`)
+	// (DELETE /dns/zones/{zoneId})
+	DeleteDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
+	// GetDNSZone One zone with its last check results (needs `dns:read`)
+	// (GET /dns/zones/{zoneId})
+	GetDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
+	// UpdateDNSZone Change the settings of a zone; omitted fields stay, an empty token keeps the stored one (needs `dns:manage`)
+	// (PATCH /dns/zones/{zoneId})
+	UpdateDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
+	// CheckDNSZone Run a live check of a zone (needs `dns:read`); the result is stored with the zone
+	// (POST /dns/zones/{zoneId}/checks)
+	CheckDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
+	// ListDNSRecords Records of an authoritative zone (generated, from projects, manual and DNS-01) with the serial (needs `dns:read`)
+	// (GET /dns/zones/{zoneId}/records)
+	ListDNSRecords(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
+	// CreateDNSRecord Add a manual record to an authoritative zone (needs `dns:manage`)
+	// (POST /dns/zones/{zoneId}/records)
+	CreateDNSRecord(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
+	// DeleteDNSRecord Remove a manual or DNS-01 record (needs `dns:manage`)
+	// (DELETE /dns/zones/{zoneId}/records/{recordId})
+	DeleteDNSRecord(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId, recordId string)
+	// CheckDNSZoneToken Check the stored API token of the provider and its access to the zone (needs `dns:manage`)
+	// (POST /dns/zones/{zoneId}/token-check)
+	CheckDNSZoneToken(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
+	// RevealDNSTsigKey Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited
+	// (POST /dns/zones/{zoneId}/tsig-key)
+	RevealDNSTsigKey(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
+	// ApplyDNSWildcard Set the wildcard A/AAAA records at the provider via its API ("Per API eintragen", needs `dns:manage`)
+	// (POST /dns/zones/{zoneId}/wildcard-apply)
+	ApplyDNSWildcard(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
 	// TestEnvironmentConnection Test a socket or Docker TCP connection before adding or changing a host (needs `environment:manage`)
 	// (POST /environment-connection-tests)
 	TestEnvironmentConnection(w http.ResponseWriter, r *http.Request)
@@ -9996,6 +10754,90 @@ func (_ Unimplemented) GetHostLoadHistory(w http.ResponseWriter, r *http.Request
 // ListStackGitUpdates Stacks whose Git repository has a commit that is not deployed (needs `stack:read` per environment)
 // (GET /dashboard/stack-updates)
 func (_ Unimplemented) ListStackGitUpdates(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// LookupDNS Ask public resolvers (and optionally the parent zone's name servers) for a record (needs `dns:read`)
+// (POST /dns/lookups)
+func (_ Unimplemented) LookupDNS(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetDNSServer State of the built-in DNS server and the public addresses of this server (needs `dns:read`)
+// (GET /dns/server)
+func (_ Unimplemented) GetDNSServer(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListDNSZones DNS zones without tokens and keys (needs `dns:read`)
+// (GET /dns/zones)
+func (_ Unimplemented) ListDNSZones(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateDNSZone Set up a zone, either with a wildcard at the DNS provider or with CON10ER as its DNS server (needs `dns:manage`)
+// (POST /dns/zones)
+func (_ Unimplemented) CreateDNSZone(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteDNSZone Remove a zone and its records; the DNS server stops answering for it (needs `dns:manage`)
+// (DELETE /dns/zones/{zoneId})
+func (_ Unimplemented) DeleteDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetDNSZone One zone with its last check results (needs `dns:read`)
+// (GET /dns/zones/{zoneId})
+func (_ Unimplemented) GetDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateDNSZone Change the settings of a zone; omitted fields stay, an empty token keeps the stored one (needs `dns:manage`)
+// (PATCH /dns/zones/{zoneId})
+func (_ Unimplemented) UpdateDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckDNSZone Run a live check of a zone (needs `dns:read`); the result is stored with the zone
+// (POST /dns/zones/{zoneId}/checks)
+func (_ Unimplemented) CheckDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListDNSRecords Records of an authoritative zone (generated, from projects, manual and DNS-01) with the serial (needs `dns:read`)
+// (GET /dns/zones/{zoneId}/records)
+func (_ Unimplemented) ListDNSRecords(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateDNSRecord Add a manual record to an authoritative zone (needs `dns:manage`)
+// (POST /dns/zones/{zoneId}/records)
+func (_ Unimplemented) CreateDNSRecord(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteDNSRecord Remove a manual or DNS-01 record (needs `dns:manage`)
+// (DELETE /dns/zones/{zoneId}/records/{recordId})
+func (_ Unimplemented) DeleteDNSRecord(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId, recordId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckDNSZoneToken Check the stored API token of the provider and its access to the zone (needs `dns:manage`)
+// (POST /dns/zones/{zoneId}/token-check)
+func (_ Unimplemented) CheckDNSZoneToken(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RevealDNSTsigKey Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited
+// (POST /dns/zones/{zoneId}/tsig-key)
+func (_ Unimplemented) RevealDNSTsigKey(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApplyDNSWildcard Set the wildcard A/AAAA records at the provider via its API ("Per API eintragen", needs `dns:manage`)
+// (POST /dns/zones/{zoneId}/wildcard-apply)
+func (_ Unimplemented) ApplyDNSWildcard(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -13429,6 +14271,331 @@ func (siw *ServerInterfaceWrapper) ListStackGitUpdates(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListStackGitUpdates(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LookupDNS operation middleware
+func (siw *ServerInterfaceWrapper) LookupDNS(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LookupDNS(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDNSServer operation middleware
+func (siw *ServerInterfaceWrapper) GetDNSServer(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDNSServer(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDNSZones operation middleware
+func (siw *ServerInterfaceWrapper) ListDNSZones(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDNSZones(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDNSZone operation middleware
+func (siw *ServerInterfaceWrapper) CreateDNSZone(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDNSZone(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteDNSZone operation middleware
+func (siw *ServerInterfaceWrapper) DeleteDNSZone(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteDNSZone(w, r, zoneId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDNSZone operation middleware
+func (siw *ServerInterfaceWrapper) GetDNSZone(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDNSZone(w, r, zoneId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateDNSZone operation middleware
+func (siw *ServerInterfaceWrapper) UpdateDNSZone(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateDNSZone(w, r, zoneId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckDNSZone operation middleware
+func (siw *ServerInterfaceWrapper) CheckDNSZone(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckDNSZone(w, r, zoneId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDNSRecords operation middleware
+func (siw *ServerInterfaceWrapper) ListDNSRecords(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDNSRecords(w, r, zoneId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDNSRecord operation middleware
+func (siw *ServerInterfaceWrapper) CreateDNSRecord(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDNSRecord(w, r, zoneId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteDNSRecord operation middleware
+func (siw *ServerInterfaceWrapper) DeleteDNSRecord(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "recordId" -------------
+	var recordId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "recordId", chi.URLParam(r, "recordId"), &recordId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "recordId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteDNSRecord(w, r, zoneId, recordId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckDNSZoneToken operation middleware
+func (siw *ServerInterfaceWrapper) CheckDNSZoneToken(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckDNSZoneToken(w, r, zoneId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevealDNSTsigKey operation middleware
+func (siw *ServerInterfaceWrapper) RevealDNSTsigKey(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevealDNSTsigKey(w, r, zoneId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApplyDNSWildcard operation middleware
+func (siw *ServerInterfaceWrapper) ApplyDNSWildcard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "zoneId" -------------
+	var zoneId DnsZoneId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "zoneId", chi.URLParam(r, "zoneId"), &zoneId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoneId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApplyDNSWildcard(w, r, zoneId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -20697,6 +21864,48 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/environments/{envId}/kubernetes/manifest-applies", wrapper.ApplyKubernetesManifest)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/dns/server", wrapper.GetDNSServer)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/dns/lookups", wrapper.LookupDNS)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/dns/zones", wrapper.ListDNSZones)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/dns/zones", wrapper.CreateDNSZone)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/dns/zones/{zoneId}", wrapper.DeleteDNSZone)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/dns/zones/{zoneId}", wrapper.GetDNSZone)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/dns/zones/{zoneId}", wrapper.UpdateDNSZone)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/dns/zones/{zoneId}/token-check", wrapper.CheckDNSZoneToken)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/dns/zones/{zoneId}/wildcard-apply", wrapper.ApplyDNSWildcard)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/dns/zones/{zoneId}/records", wrapper.ListDNSRecords)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/dns/zones/{zoneId}/records", wrapper.CreateDNSRecord)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/dns/zones/{zoneId}/records/{recordId}", wrapper.DeleteDNSRecord)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/dns/zones/{zoneId}/checks", wrapper.CheckDNSZone)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/dns/zones/{zoneId}/tsig-key", wrapper.RevealDNSTsigKey)
+	})
 
 	return r
 }
@@ -22655,6 +23864,305 @@ type ListStackGitUpdatesResponseObject interface {
 type ListStackGitUpdates200JSONResponse []StackGitUpdate
 
 func (response ListStackGitUpdates200JSONResponse) VisitListStackGitUpdatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LookupDNSRequestObject struct {
+	Body *LookupDNSJSONRequestBody
+}
+
+type LookupDNSResponseObject interface {
+	VisitLookupDNSResponse(w http.ResponseWriter) error
+}
+
+type LookupDNS200JSONResponse DnsZoneCheck
+
+func (response LookupDNS200JSONResponse) VisitLookupDNSResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDNSServerRequestObject struct {
+}
+
+type GetDNSServerResponseObject interface {
+	VisitGetDNSServerResponse(w http.ResponseWriter) error
+}
+
+type GetDNSServer200JSONResponse DnsServerStatus
+
+func (response GetDNSServer200JSONResponse) VisitGetDNSServerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDNSZonesRequestObject struct {
+}
+
+type ListDNSZonesResponseObject interface {
+	VisitListDNSZonesResponse(w http.ResponseWriter) error
+}
+
+type ListDNSZones200JSONResponse []DnsZone
+
+func (response ListDNSZones200JSONResponse) VisitListDNSZonesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDNSZoneRequestObject struct {
+	Body *CreateDNSZoneJSONRequestBody
+}
+
+type CreateDNSZoneResponseObject interface {
+	VisitCreateDNSZoneResponse(w http.ResponseWriter) error
+}
+
+type CreateDNSZone201JSONResponse DnsZone
+
+func (response CreateDNSZone201JSONResponse) VisitCreateDNSZoneResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDNSZoneRequestObject struct {
+	ZoneId DnsZoneId `json:"zoneId"`
+}
+
+type DeleteDNSZoneResponseObject interface {
+	VisitDeleteDNSZoneResponse(w http.ResponseWriter) error
+}
+
+type DeleteDNSZone204Response struct {
+}
+
+func (response DeleteDNSZone204Response) VisitDeleteDNSZoneResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetDNSZoneRequestObject struct {
+	ZoneId DnsZoneId `json:"zoneId"`
+}
+
+type GetDNSZoneResponseObject interface {
+	VisitGetDNSZoneResponse(w http.ResponseWriter) error
+}
+
+type GetDNSZone200JSONResponse DnsZone
+
+func (response GetDNSZone200JSONResponse) VisitGetDNSZoneResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDNSZoneRequestObject struct {
+	ZoneId DnsZoneId `json:"zoneId"`
+	Body   *UpdateDNSZoneJSONRequestBody
+}
+
+type UpdateDNSZoneResponseObject interface {
+	VisitUpdateDNSZoneResponse(w http.ResponseWriter) error
+}
+
+type UpdateDNSZone200JSONResponse DnsZone
+
+func (response UpdateDNSZone200JSONResponse) VisitUpdateDNSZoneResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckDNSZoneRequestObject struct {
+	ZoneId DnsZoneId `json:"zoneId"`
+	Body   *CheckDNSZoneJSONRequestBody
+}
+
+type CheckDNSZoneResponseObject interface {
+	VisitCheckDNSZoneResponse(w http.ResponseWriter) error
+}
+
+type CheckDNSZone200JSONResponse DnsZoneCheck
+
+func (response CheckDNSZone200JSONResponse) VisitCheckDNSZoneResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDNSRecordsRequestObject struct {
+	ZoneId DnsZoneId `json:"zoneId"`
+}
+
+type ListDNSRecordsResponseObject interface {
+	VisitListDNSRecordsResponse(w http.ResponseWriter) error
+}
+
+type ListDNSRecords200JSONResponse DnsRecordList
+
+func (response ListDNSRecords200JSONResponse) VisitListDNSRecordsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDNSRecordRequestObject struct {
+	ZoneId DnsZoneId `json:"zoneId"`
+	Body   *CreateDNSRecordJSONRequestBody
+}
+
+type CreateDNSRecordResponseObject interface {
+	VisitCreateDNSRecordResponse(w http.ResponseWriter) error
+}
+
+type CreateDNSRecord201JSONResponse DnsRecord
+
+func (response CreateDNSRecord201JSONResponse) VisitCreateDNSRecordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDNSRecordRequestObject struct {
+	ZoneId   DnsZoneId `json:"zoneId"`
+	RecordId string    `json:"recordId"`
+}
+
+type DeleteDNSRecordResponseObject interface {
+	VisitDeleteDNSRecordResponse(w http.ResponseWriter) error
+}
+
+type DeleteDNSRecord204Response struct {
+}
+
+func (response DeleteDNSRecord204Response) VisitDeleteDNSRecordResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type CheckDNSZoneTokenRequestObject struct {
+	ZoneId DnsZoneId `json:"zoneId"`
+}
+
+type CheckDNSZoneTokenResponseObject interface {
+	VisitCheckDNSZoneTokenResponse(w http.ResponseWriter) error
+}
+
+type CheckDNSZoneToken200JSONResponse DnsTokenCheck
+
+func (response CheckDNSZoneToken200JSONResponse) VisitCheckDNSZoneTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevealDNSTsigKeyRequestObject struct {
+	ZoneId DnsZoneId `json:"zoneId"`
+	Body   *RevealDNSTsigKeyJSONRequestBody
+}
+
+type RevealDNSTsigKeyResponseObject interface {
+	VisitRevealDNSTsigKeyResponse(w http.ResponseWriter) error
+}
+
+type RevealDNSTsigKey200JSONResponse DnsTsigKey
+
+func (response RevealDNSTsigKey200JSONResponse) VisitRevealDNSTsigKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyDNSWildcardRequestObject struct {
+	ZoneId DnsZoneId `json:"zoneId"`
+}
+
+type ApplyDNSWildcardResponseObject interface {
+	VisitApplyDNSWildcardResponse(w http.ResponseWriter) error
+}
+
+type ApplyDNSWildcard200JSONResponse DnsApplyResult
+
+func (response ApplyDNSWildcard200JSONResponse) VisitApplyDNSWildcardResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -27532,6 +29040,48 @@ type StrictServerInterface interface {
 	// ListStackGitUpdates Stacks whose Git repository has a commit that is not deployed (needs `stack:read` per environment)
 	// (GET /dashboard/stack-updates)
 	ListStackGitUpdates(ctx context.Context, request ListStackGitUpdatesRequestObject) (ListStackGitUpdatesResponseObject, error)
+	// LookupDNS Ask public resolvers (and optionally the parent zone's name servers) for a record (needs `dns:read`)
+	// (POST /dns/lookups)
+	LookupDNS(ctx context.Context, request LookupDNSRequestObject) (LookupDNSResponseObject, error)
+	// GetDNSServer State of the built-in DNS server and the public addresses of this server (needs `dns:read`)
+	// (GET /dns/server)
+	GetDNSServer(ctx context.Context, request GetDNSServerRequestObject) (GetDNSServerResponseObject, error)
+	// ListDNSZones DNS zones without tokens and keys (needs `dns:read`)
+	// (GET /dns/zones)
+	ListDNSZones(ctx context.Context, request ListDNSZonesRequestObject) (ListDNSZonesResponseObject, error)
+	// CreateDNSZone Set up a zone, either with a wildcard at the DNS provider or with CON10ER as its DNS server (needs `dns:manage`)
+	// (POST /dns/zones)
+	CreateDNSZone(ctx context.Context, request CreateDNSZoneRequestObject) (CreateDNSZoneResponseObject, error)
+	// DeleteDNSZone Remove a zone and its records; the DNS server stops answering for it (needs `dns:manage`)
+	// (DELETE /dns/zones/{zoneId})
+	DeleteDNSZone(ctx context.Context, request DeleteDNSZoneRequestObject) (DeleteDNSZoneResponseObject, error)
+	// GetDNSZone One zone with its last check results (needs `dns:read`)
+	// (GET /dns/zones/{zoneId})
+	GetDNSZone(ctx context.Context, request GetDNSZoneRequestObject) (GetDNSZoneResponseObject, error)
+	// UpdateDNSZone Change the settings of a zone; omitted fields stay, an empty token keeps the stored one (needs `dns:manage`)
+	// (PATCH /dns/zones/{zoneId})
+	UpdateDNSZone(ctx context.Context, request UpdateDNSZoneRequestObject) (UpdateDNSZoneResponseObject, error)
+	// CheckDNSZone Run a live check of a zone (needs `dns:read`); the result is stored with the zone
+	// (POST /dns/zones/{zoneId}/checks)
+	CheckDNSZone(ctx context.Context, request CheckDNSZoneRequestObject) (CheckDNSZoneResponseObject, error)
+	// ListDNSRecords Records of an authoritative zone (generated, from projects, manual and DNS-01) with the serial (needs `dns:read`)
+	// (GET /dns/zones/{zoneId}/records)
+	ListDNSRecords(ctx context.Context, request ListDNSRecordsRequestObject) (ListDNSRecordsResponseObject, error)
+	// CreateDNSRecord Add a manual record to an authoritative zone (needs `dns:manage`)
+	// (POST /dns/zones/{zoneId}/records)
+	CreateDNSRecord(ctx context.Context, request CreateDNSRecordRequestObject) (CreateDNSRecordResponseObject, error)
+	// DeleteDNSRecord Remove a manual or DNS-01 record (needs `dns:manage`)
+	// (DELETE /dns/zones/{zoneId}/records/{recordId})
+	DeleteDNSRecord(ctx context.Context, request DeleteDNSRecordRequestObject) (DeleteDNSRecordResponseObject, error)
+	// CheckDNSZoneToken Check the stored API token of the provider and its access to the zone (needs `dns:manage`)
+	// (POST /dns/zones/{zoneId}/token-check)
+	CheckDNSZoneToken(ctx context.Context, request CheckDNSZoneTokenRequestObject) (CheckDNSZoneTokenResponseObject, error)
+	// RevealDNSTsigKey Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited
+	// (POST /dns/zones/{zoneId}/tsig-key)
+	RevealDNSTsigKey(ctx context.Context, request RevealDNSTsigKeyRequestObject) (RevealDNSTsigKeyResponseObject, error)
+	// ApplyDNSWildcard Set the wildcard A/AAAA records at the provider via its API ("Per API eintragen", needs `dns:manage`)
+	// (POST /dns/zones/{zoneId}/wildcard-apply)
+	ApplyDNSWildcard(ctx context.Context, request ApplyDNSWildcardRequestObject) (ApplyDNSWildcardResponseObject, error)
 	// TestEnvironmentConnection Test a socket or Docker TCP connection before adding or changing a host (needs `environment:manage`)
 	// (POST /environment-connection-tests)
 	TestEnvironmentConnection(ctx context.Context, request TestEnvironmentConnectionRequestObject) (TestEnvironmentConnectionResponseObject, error)
@@ -30777,6 +32327,405 @@ func (sh *strictHandler) ListStackGitUpdates(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListStackGitUpdatesResponseObject); ok {
 		if err := validResponse.VisitListStackGitUpdatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LookupDNS operation middleware
+func (sh *strictHandler) LookupDNS(w http.ResponseWriter, r *http.Request) {
+	var request LookupDNSRequestObject
+
+	var body LookupDNSJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.LookupDNS(ctx, request.(LookupDNSRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LookupDNS")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LookupDNSResponseObject); ok {
+		if err := validResponse.VisitLookupDNSResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDNSServer operation middleware
+func (sh *strictHandler) GetDNSServer(w http.ResponseWriter, r *http.Request) {
+	var request GetDNSServerRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDNSServer(ctx, request.(GetDNSServerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDNSServer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDNSServerResponseObject); ok {
+		if err := validResponse.VisitGetDNSServerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDNSZones operation middleware
+func (sh *strictHandler) ListDNSZones(w http.ResponseWriter, r *http.Request) {
+	var request ListDNSZonesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDNSZones(ctx, request.(ListDNSZonesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDNSZones")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDNSZonesResponseObject); ok {
+		if err := validResponse.VisitListDNSZonesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateDNSZone operation middleware
+func (sh *strictHandler) CreateDNSZone(w http.ResponseWriter, r *http.Request) {
+	var request CreateDNSZoneRequestObject
+
+	var body CreateDNSZoneJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateDNSZone(ctx, request.(CreateDNSZoneRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDNSZone")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDNSZoneResponseObject); ok {
+		if err := validResponse.VisitCreateDNSZoneResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteDNSZone operation middleware
+func (sh *strictHandler) DeleteDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	var request DeleteDNSZoneRequestObject
+
+	request.ZoneId = zoneId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteDNSZone(ctx, request.(DeleteDNSZoneRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteDNSZone")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteDNSZoneResponseObject); ok {
+		if err := validResponse.VisitDeleteDNSZoneResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDNSZone operation middleware
+func (sh *strictHandler) GetDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	var request GetDNSZoneRequestObject
+
+	request.ZoneId = zoneId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDNSZone(ctx, request.(GetDNSZoneRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDNSZone")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDNSZoneResponseObject); ok {
+		if err := validResponse.VisitGetDNSZoneResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateDNSZone operation middleware
+func (sh *strictHandler) UpdateDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	var request UpdateDNSZoneRequestObject
+
+	request.ZoneId = zoneId
+
+	var body UpdateDNSZoneJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateDNSZone(ctx, request.(UpdateDNSZoneRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateDNSZone")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateDNSZoneResponseObject); ok {
+		if err := validResponse.VisitUpdateDNSZoneResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckDNSZone operation middleware
+func (sh *strictHandler) CheckDNSZone(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	var request CheckDNSZoneRequestObject
+
+	request.ZoneId = zoneId
+
+	var body CheckDNSZoneJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckDNSZone(ctx, request.(CheckDNSZoneRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckDNSZone")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckDNSZoneResponseObject); ok {
+		if err := validResponse.VisitCheckDNSZoneResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDNSRecords operation middleware
+func (sh *strictHandler) ListDNSRecords(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	var request ListDNSRecordsRequestObject
+
+	request.ZoneId = zoneId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDNSRecords(ctx, request.(ListDNSRecordsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDNSRecords")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDNSRecordsResponseObject); ok {
+		if err := validResponse.VisitListDNSRecordsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateDNSRecord operation middleware
+func (sh *strictHandler) CreateDNSRecord(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	var request CreateDNSRecordRequestObject
+
+	request.ZoneId = zoneId
+
+	var body CreateDNSRecordJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateDNSRecord(ctx, request.(CreateDNSRecordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDNSRecord")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDNSRecordResponseObject); ok {
+		if err := validResponse.VisitCreateDNSRecordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteDNSRecord operation middleware
+func (sh *strictHandler) DeleteDNSRecord(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId, recordId string) {
+	var request DeleteDNSRecordRequestObject
+
+	request.ZoneId = zoneId
+	request.RecordId = recordId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteDNSRecord(ctx, request.(DeleteDNSRecordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteDNSRecord")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteDNSRecordResponseObject); ok {
+		if err := validResponse.VisitDeleteDNSRecordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckDNSZoneToken operation middleware
+func (sh *strictHandler) CheckDNSZoneToken(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	var request CheckDNSZoneTokenRequestObject
+
+	request.ZoneId = zoneId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckDNSZoneToken(ctx, request.(CheckDNSZoneTokenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckDNSZoneToken")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckDNSZoneTokenResponseObject); ok {
+		if err := validResponse.VisitCheckDNSZoneTokenResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevealDNSTsigKey operation middleware
+func (sh *strictHandler) RevealDNSTsigKey(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	var request RevealDNSTsigKeyRequestObject
+
+	request.ZoneId = zoneId
+
+	var body RevealDNSTsigKeyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RevealDNSTsigKey(ctx, request.(RevealDNSTsigKeyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevealDNSTsigKey")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevealDNSTsigKeyResponseObject); ok {
+		if err := validResponse.VisitRevealDNSTsigKeyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApplyDNSWildcard operation middleware
+func (sh *strictHandler) ApplyDNSWildcard(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
+	var request ApplyDNSWildcardRequestObject
+
+	request.ZoneId = zoneId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ApplyDNSWildcard(ctx, request.(ApplyDNSWildcardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApplyDNSWildcard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApplyDNSWildcardResponseObject); ok {
+		if err := validResponse.VisitApplyDNSWildcardResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

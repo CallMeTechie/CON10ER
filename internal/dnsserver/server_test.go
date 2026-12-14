@@ -52,8 +52,7 @@ type updates struct {
 func start(t *testing.T) (*Server, string, *updates) {
 	t.Helper()
 	u := &updates{}
-	var s *Server
-	s = New(Options{Addr: "127.0.0.1:0", Update: func(_ context.Context, zone string, ops []UpdateOp) error {
+	s := New(Options{Addr: "127.0.0.1:0", Update: func(_ context.Context, _ string, ops []UpdateOp) error {
 		u.mu.Lock()
 		defer u.mu.Unlock()
 		u.ops = append(u.ops, ops...)

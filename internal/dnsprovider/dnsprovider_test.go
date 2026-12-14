@@ -3,6 +3,7 @@ package dnsprovider
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -73,7 +74,7 @@ func cloudflareFake(m *memDNS) http.Handler {
 			h(w, r)
 		}
 	}
-	mux.HandleFunc("GET /user/tokens/verify", auth(func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /user/tokens/verify", auth(func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, 200, map[string]any{"result": map[string]any{"status": "active"}})
 	}))
 	mux.HandleFunc("GET /zones", auth(func(w http.ResponseWriter, r *http.Request) {
@@ -138,7 +139,7 @@ func hetznerFake(m *memDNS) http.Handler {
 		}
 		return out
 	}
-	mux.HandleFunc("GET /zones/{zone}", auth(func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /zones/{zone}", auth(func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, 200, map[string]any{"zone": map[string]any{"name": "example.de"}})
 	}))
 	mux.HandleFunc("GET /zones/{zone}/rrsets/{name}/{type}", auth(func(w http.ResponseWriter, r *http.Request) {
@@ -192,7 +193,7 @@ func ionosFake(m *memDNS) http.Handler {
 			h(w, r)
 		}
 	}
-	mux.HandleFunc("GET /zones", auth(func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /zones", auth(func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, 200, []any{map[string]any{"id": "zid", "name": "example.de"}, map[string]any{"id": "o", "name": "other.de"}})
 	}))
 	mux.HandleFunc("GET /zones/zid", auth(func(w http.ResponseWriter, r *http.Request) {
@@ -238,7 +239,7 @@ func desecFake(m *memDNS) http.Handler {
 		}
 		return sub + ".example.de " + typ
 	}
-	mux.HandleFunc("GET /domains/example.de/", auth(func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /domains/example.de/", auth(func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, 200, map[string]any{"name": "example.de"})
 	}))
 	mux.HandleFunc("GET /domains/example.de/rrsets/{sub}/{type}/", auth(func(w http.ResponseWriter, r *http.Request) {
@@ -389,7 +390,7 @@ func TestProviders(t *testing.T) {
 }
 
 func TestNoAPI(t *testing.T) {
-	if _, err := New(Strato, "x", "example.de", Options{}); err != ErrNoAPI {
+	if _, err := New(Strato, "x", "example.de", Options{}); !errors.Is(err, ErrNoAPI) {
 		t.Errorf("strato: %v", err)
 	}
 	if _, err := New(INWX, "nocolon", "example.de", Options{}); err == nil {

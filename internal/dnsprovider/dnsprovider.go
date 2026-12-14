@@ -168,7 +168,7 @@ func (b *base) do(ctx context.Context, method, path string, in, out any) error {
 	}
 	resp, err := b.client.Do(req)
 	if err != nil {
-		return fmt.Errorf("Anbieter nicht erreichbar: %w", err)
+		return fmt.Errorf("keine Verbindung zum Anbieter: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
@@ -258,7 +258,7 @@ func (b *base) doCookie(ctx context.Context, in, out any, cookie *string) error 
 	}
 	resp, err := b.client.Do(req)
 	if err != nil {
-		return fmt.Errorf("Anbieter nicht erreichbar: %w", err)
+		return fmt.Errorf("keine Verbindung zum Anbieter: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))

@@ -46,7 +46,7 @@ func (c *cloudflare) id(ctx context.Context) (string, error) {
 				return
 			}
 		}
-		c.err = fmt.Errorf("Zone %s ist mit diesem Token nicht sichtbar", c.zone)
+		c.err = fmt.Errorf("die Zone %s ist mit diesem Token nicht sichtbar", c.zone)
 	})
 	return c.zoneID, c.err
 }
@@ -61,7 +61,7 @@ func (c *cloudflare) Verify(ctx context.Context) (string, error) {
 		return "", err
 	}
 	if v.Result.Status != "active" {
-		return "", fmt.Errorf("Token ist %s", v.Result.Status)
+		return "", fmt.Errorf("das Token ist %s", v.Result.Status)
 	}
 	if _, err := c.id(ctx); err != nil {
 		return "", err
@@ -150,7 +150,7 @@ func (h *hetzner) Verify(ctx context.Context) (string, error) {
 	}
 	if err := h.do(ctx, http.MethodGet, h.zonePath(), nil, &out); err != nil {
 		if IsNotFound(err) {
-			return "", fmt.Errorf("Zone %s ist mit diesem Token nicht sichtbar", h.zone)
+			return "", fmt.Errorf("die Zone %s ist mit diesem Token nicht sichtbar", h.zone)
 		}
 		return "", err
 	}
@@ -249,7 +249,7 @@ func (i *ionos) id(ctx context.Context) (string, error) {
 				return
 			}
 		}
-		i.err = fmt.Errorf("Zone %s ist mit diesem Schlüssel nicht sichtbar", i.zone)
+		i.err = fmt.Errorf("die Zone %s ist mit diesem Schlüssel nicht sichtbar", i.zone)
 	})
 	return i.zoneID, i.err
 }
@@ -317,7 +317,9 @@ func (i *ionos) Set(ctx context.Context, name, typ string, values []string, ttl 
 	return i.do(ctx, http.MethodPost, "/zones/"+url.PathEscape(id)+"/records", add, nil)
 }
 
-func (i *ionos) Delete(ctx context.Context, name, typ string) error { return i.Set(ctx, name, typ, nil, 0) }
+func (i *ionos) Delete(ctx context.Context, name, typ string) error {
+	return i.Set(ctx, name, typ, nil, 0)
+}
 
 // ---- deSEC ----
 
@@ -336,7 +338,7 @@ func (d *desec) Verify(ctx context.Context) (string, error) {
 	}
 	if err := d.do(ctx, http.MethodGet, "/domains/"+url.PathEscape(d.zone)+"/", nil, &out); err != nil {
 		if IsNotFound(err) {
-			return "", fmt.Errorf("Domain %s ist mit diesem Token nicht sichtbar", d.zone)
+			return "", fmt.Errorf("die Domain %s ist mit diesem Token nicht sichtbar", d.zone)
 		}
 		return "", err
 	}
@@ -372,7 +374,9 @@ func (d *desec) Set(ctx context.Context, name, typ string, values []string, ttl 
 	return d.do(ctx, http.MethodPatch, "/domains/"+url.PathEscape(d.zone)+"/rrsets/", body, nil)
 }
 
-func (d *desec) Delete(ctx context.Context, name, typ string) error { return d.Set(ctx, name, typ, nil, 3600) }
+func (d *desec) Delete(ctx context.Context, name, typ string) error {
+	return d.Set(ctx, name, typ, nil, 3600)
+}
 
 // ---- INWX (JSON-RPC, user and password; accounts with 2FA need an API user without it) ----
 
@@ -457,7 +461,7 @@ func (n *inwx) Verify(ctx context.Context) (string, error) {
 		Record []inwxRecord `json:"record"`
 	}
 	if err := n.call(ctx, "nameserver.info", map[string]any{"domain": n.zone, "type": "SOA"}, &res); err != nil {
-		return "", fmt.Errorf("Zone %s nicht gefunden: %w", n.zone, err)
+		return "", fmt.Errorf("die Zone %s wurde nicht gefunden: %w", n.zone, err)
 	}
 	return "Zugriff auf Zone " + n.zone, nil
 }
@@ -509,4 +513,6 @@ func (n *inwx) Set(ctx context.Context, name, typ string, values []string, ttl i
 	return nil
 }
 
-func (n *inwx) Delete(ctx context.Context, name, typ string) error { return n.Set(ctx, name, typ, nil, 0) }
+func (n *inwx) Delete(ctx context.Context, name, typ string) error {
+	return n.Set(ctx, name, typ, nil, 0)
+}

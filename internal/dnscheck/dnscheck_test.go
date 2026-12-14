@@ -57,7 +57,7 @@ func TestDelegationCheck(t *testing.T) {
 		"208.67.222.222:53": {"ns1.apps.example.de. A": glue, "negative": {"ns:example.de. 3600 IN SOA a.example.de. h.example.de. 1 2 3 4 600"}},
 		// the parent answers with a referral and glue
 		"213.133.100.98:53": {
-			"apps.example.de. NS":     {"ns:apps.example.de. 300 IN NS ns1.apps.example.de.", "ar:ns1.apps.example.de. 300 IN A 203.0.113.10"},
+			"apps.example.de. NS":    {"ns:apps.example.de. 300 IN NS ns1.apps.example.de.", "ar:ns1.apps.example.de. 300 IN A 203.0.113.10"},
 			"ns1.apps.example.de. A": {"ns:apps.example.de. 300 IN NS ns1.apps.example.de.", "ar:ns1.apps.example.de. 300 IN A 203.0.113.10"},
 		},
 	}
@@ -96,7 +96,7 @@ func TestErrorsAndNormalize(t *testing.T) {
 
 func TestParentServers(t *testing.T) {
 	f := fake{"1.1.1.1:53": {
-		"example.de. NS":            {"example.de. 86400 IN NS hydrogen.ns.hetzner.com.", "example.de. 86400 IN NS oxygen.ns.hetzner.com."},
+		"example.de. NS":             {"example.de. 86400 IN NS hydrogen.ns.hetzner.com.", "example.de. 86400 IN NS oxygen.ns.hetzner.com."},
 		"hydrogen.ns.hetzner.com. A": {"hydrogen.ns.hetzner.com. 300 IN A 213.133.100.98"},
 		"oxygen.ns.hetzner.com. A":   {"oxygen.ns.hetzner.com. 300 IN A 88.198.229.192"},
 	}}

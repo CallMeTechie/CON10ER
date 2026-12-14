@@ -141,12 +141,13 @@ func (s *Server) Start() error {
 	if s.running {
 		return nil
 	}
-	pc, err := net.ListenPacket("udp", s.opts.Addr)
+	var lc net.ListenConfig
+	pc, err := lc.ListenPacket(context.Background(), "udp", s.opts.Addr)
 	if err != nil {
 		s.lastErr = err
 		return err
 	}
-	ln, err := net.Listen("tcp", s.opts.Addr)
+	ln, err := lc.Listen(context.Background(), "tcp", s.opts.Addr)
 	if err != nil {
 		_ = pc.Close()
 		s.lastErr = err

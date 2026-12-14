@@ -64,7 +64,7 @@ type Key struct {
 // Allowed TSIG algorithms (no MD5, no SHA-1).
 var allowedAlgorithms = map[string]bool{dns.HmacSHA256: true, dns.HmacSHA384: true, dns.HmacSHA512: true}
 
-// Supported record types for manual records.
+// SupportedTypes are the record types of manual records.
 var SupportedTypes = []string{"A", "AAAA", "CNAME", "TXT", "CAA", "NS"}
 
 // Fqdn returns the lower-case FQDN of a name.
@@ -102,15 +102,15 @@ func InZone(name, zone string) bool {
 func ValidZoneName(name string) error {
 	n := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(name)), ".")
 	if n == "" || len(n) > 200 {
-		return errors.New("Zonenname fehlt oder ist zu lang")
+		return errors.New("der Zonenname fehlt oder ist zu lang")
 	}
 	labels := strings.Split(n, ".")
 	if len(labels) < 2 {
-		return errors.New("Die Zone braucht mindestens zwei Teile, z. B. apps.example.de")
+		return errors.New("die Zone braucht mindestens zwei Teile, z. B. apps.example.de")
 	}
 	for _, l := range labels {
 		if !validLabel(l, false) {
-			return fmt.Errorf("Ungültiger Namensteil %q", l)
+			return fmt.Errorf("ungültiger Namensteil %q", l)
 		}
 	}
 	return nil
@@ -142,14 +142,14 @@ func ValidRecordName(name string) error {
 		return nil
 	}
 	if n == "" || len(n) > 200 || strings.HasSuffix(n, ".") {
-		return errors.New("Name: relativ zur Zone angeben, z. B. www oder @ für die Zone selbst")
+		return errors.New("name: relativ zur Zone angeben, z. B. www oder @ für die Zone selbst")
 	}
 	for i, l := range strings.Split(n, ".") {
 		if l == "*" && i != 0 {
-			return errors.New("Name: * nur ganz vorne")
+			return errors.New("name: * nur ganz vorne")
 		}
 		if !validLabel(l, true) {
-			return fmt.Errorf("Name: ungültiger Teil %q", l)
+			return fmt.Errorf("name: ungültiger Teil %q", l)
 		}
 	}
 	return nil
@@ -159,7 +159,7 @@ func ValidRecordName(name string) error {
 func ParseRecord(r Record, zone string, defTTL uint32) (dns.RR, error) {
 	t := strings.ToUpper(strings.TrimSpace(r.Type))
 	if !slices.Contains(SupportedTypes, t) {
-		return nil, fmt.Errorf("Typ %s wird nicht unterstützt", r.Type)
+		return nil, fmt.Errorf("der Typ %s wird nicht unterstützt", r.Type)
 	}
 	ttl := r.TTL
 	if ttl == 0 {
@@ -168,21 +168,21 @@ func ParseRecord(r Record, zone string, defTTL uint32) (dns.RR, error) {
 	owner := Absolute(r.Name, zone)
 	v := strings.TrimSpace(r.Value)
 	if v == "" || len(v) > 2000 || strings.ContainsAny(v, "\n\r;") && t != "TXT" {
-		return nil, errors.New("Wert fehlt oder ist ungültig")
+		return nil, errors.New("der Wert fehlt oder ist ungültig")
 	}
 	hdr := dns.RR_Header{Name: owner, Class: dns.ClassINET, Ttl: ttl}
 	switch t {
 	case "A":
 		ip, err := netip.ParseAddr(v)
 		if err != nil || !ip.Is4() {
-			return nil, errors.New("A: IPv4-Adresse erwartet")
+			return nil, errors.New("für A ist eine IPv4-Adresse nötig")
 		}
 		hdr.Rrtype = dns.TypeA
 		return &dns.A{Hdr: hdr, A: ip.AsSlice()}, nil
 	case "AAAA":
 		ip, err := netip.ParseAddr(v)
 		if err != nil || !ip.Is6() || ip.Is4In6() {
-			return nil, errors.New("AAAA: IPv6-Adresse erwartet")
+			return nil, errors.New("für AAAA ist eine IPv6-Adresse nötig")
 		}
 		hdr.Rrtype = dns.TypeAAAA
 		return &dns.AAAA{Hdr: hdr, AAAA: ip.AsSlice()}, nil
@@ -192,7 +192,7 @@ func ParseRecord(r Record, zone string, defTTL uint32) (dns.RR, error) {
 			target = Absolute(target, zone)
 		}
 		if _, ok := dns.IsDomainName(target); !ok {
-			return nil, errors.New("Ziel ist kein gültiger Name")
+			return nil, errors.New("das Ziel ist kein gültiger Name")
 		}
 		if t == "CNAME" {
 			hdr.Rrtype = dns.TypeCNAME
@@ -207,7 +207,7 @@ func ParseRecord(r Record, zone string, defTTL uint32) (dns.RR, error) {
 			total += len(s)
 		}
 		if total == 0 || total > 2000 {
-			return nil, errors.New("TXT: 1 bis 2000 Zeichen")
+			return nil, errors.New("ein TXT-Wert hat 1 bis 2000 Zeichen")
 		}
 		hdr.Rrtype = dns.TypeTXT
 		return &dns.TXT{Hdr: hdr, Txt: txt}, nil
@@ -341,17 +341,17 @@ func build(z Zone) (*zoneData, []Problem) {
 	for _, r := range z.Records {
 		rr, err := ParseRecord(r, origin, ttl)
 		if err == nil && !InZone(rr.Header().Name, origin) {
-			err = errors.New("Name liegt außerhalb der Zone")
+			err = errors.New("der Name liegt außerhalb der Zone")
 		}
 		if err == nil && rr.Header().Rrtype == dns.TypeNS && rr.Header().Name == origin {
-			err = errors.New("NS der Zone selbst kommen aus den Einstellungen")
+			err = errors.New("die NS der Zone selbst kommen aus den Einstellungen")
 		}
 		if err == nil {
 			// CNAME cannot live next to other data (RFC 1034 3.6.2).
 			own := d.rrs[rr.Header().Name]
 			isCNAME := rr.Header().Rrtype == dns.TypeCNAME
 			if own != nil && ((isCNAME && len(own) > 0) || (!isCNAME && len(own[dns.TypeCNAME]) > 0)) {
-				err = errors.New("CNAME und andere Einträge mit demselben Namen schließen sich aus")
+				err = errors.New("ein CNAME und andere Einträge mit demselben Namen schließen sich aus")
 			}
 		}
 		if err != nil {

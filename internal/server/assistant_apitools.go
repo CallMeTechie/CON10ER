@@ -402,6 +402,8 @@ func (h *handlers) renderSummary(ctx context.Context, tpl string, args map[strin
 			v = named(id, func(id string) (string, error) { c, err := st.GetNotificationChannel(ctx, id); return c.Name, err })
 		case "schedule":
 			v = named(str("scheduleId"), func(id string) (string, error) { s, err := st.GetSchedule(ctx, id); return s.Name, err })
+		case "zone":
+			v = named(str("zoneId"), func(id string) (string, error) { z, err := st.GetDNSZone(ctx, id); return z.Name, err })
 		case "user":
 			v = named(str("userId"), func(id string) (string, error) { u, err := st.GetUser(ctx, id); return u.Username, err })
 		case "group":
