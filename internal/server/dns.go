@@ -68,6 +68,9 @@ type RouteHost struct {
 	// IPv4 and IPv6 are the addresses of the host the project runs on;
 	// both empty means the zone's server addresses.
 	IPv4, IPv6 string
+	// CNAME is the tunnel target (<id>.cfargotunnel.com) of a host with a
+	// tunnel (M29); it replaces the addresses.
+	CNAME string
 }
 
 const (
@@ -303,6 +306,11 @@ func RecordsForZone(zone, v4, v6 string, hosts []RouteHost) []ZoneRecord {
 		}
 		seen[name] = true
 		rel := dnsserver.Relative(name, zone)
+		if rh.CNAME != "" {
+			out = append(out, ZoneRecord{Record: dnsserver.Record{Name: rel, Type: "CNAME", Value: dnsserver.Fqdn(rh.CNAME)}, Source: "project",
+				Project: rh.Project})
+			continue
+		}
 		a, aaaa := v4, v6
 		if rh.IPv4 != "" || rh.IPv6 != "" {
 			// A host of its own: only its addresses, never the server's.

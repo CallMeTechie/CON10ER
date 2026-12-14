@@ -25,6 +25,9 @@ type Resolver interface {
 // Answer are the addresses of a hostname.
 type Answer struct {
 	IPv4, IPv6 []string
+	// CNAME is set when the name is an alias without addresses of its own
+	// in a zone CON10ER serves (a tunnel hostname, M29).
+	CNAME string
 	// NotFound is true when the name does not exist or has no addresses.
 	NotFound bool
 }

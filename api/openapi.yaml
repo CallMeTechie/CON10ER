@@ -6183,6 +6183,32 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DomainHostAddresses"
+  /stacks/{stackId}/domains/dns-records:
+    parameters:
+      - $ref: "#/components/parameters/StackId"
+    post:
+      operationId: setStackDomainDNSRecords
+      tags: [domains]
+      summary: Set the missing A/AAAA records of a stack's domain at the DNS provider of its zone (needs `stack:read`, `proxy:read` and `dns:manage`), audited
+      description: |
+        Only for zones of the DNS module with a wildcard at the provider and an API token ("Jetzt setzen" in the
+        domain wizard). Records of zones served by CON10ER itself are automatic. Returns the records with their
+        new state.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StackDomainInput"
+      responses:
+        "200":
+          description: Records after the change
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DomainDnsRecord"
 components:
   securitySchemes:
     sessionCookie:
@@ -12802,6 +12828,8 @@ components:
       required: [environmentId, environmentName, runtime, configured, enabled, state, httpPort, httpsPort, tcpPorts, routesHttp,
         routesTcp, certificates, swarm, servesUi]
       properties:
+        addresses:
+          $ref: "#/components/schemas/DomainHostAddresses"
         environmentId:
           type: string
         environmentName:
@@ -13953,6 +13981,16 @@ components:
         checkedAt:
           type: string
           format: date-time
+        zoneMode:
+          type: string
+          enum: [provider, authoritative]
+          description: The hostname lies in a zone of the DNS module (wildcard at the provider, or CON10ER as DNS server)
+        tunnel:
+          type: boolean
+          description: Served through the tunnel of its host; the name must be a CNAME to the tunnel at Cloudflare
+        warning:
+          type: string
+          description: Why the name cannot work as set up, e.g. a tunnel hostname in a zone that is not at Cloudflare
     DomainDnsRecord:
       type: object
       required: [name, type, value, status, found]
@@ -14180,6 +14218,18 @@ components:
           description: Zone of the domain with a DNS provider in CON10ER (DNS-01, wildcards)
         zoneProvider:
           type: string
+        dnsZoneId:
+          type: string
+          description: Zone of the DNS module the domain lies in
+        dnsZoneMode:
+          type: string
+          enum: [provider, authoritative]
+        dnsRecordsAutomatic:
+          type: boolean
+          description: CON10ER serves the zone itself; the records appear with the routes
+        dnsCanSet:
+          type: boolean
+          description: The zone has a provider API token; missing records can be set by CON10ER (setStackDomainDNSRecords)
         certificate:
           type: object
           required: [mode]

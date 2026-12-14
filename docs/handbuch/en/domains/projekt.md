@@ -121,7 +121,7 @@ If a service is added or removed, the **Domains** tab shows a notice. **Propose 
 
 ## With the assistant, over MCP and the REST API {#assistent}
 
-The AI assistant uses the same tools: `domains_propose` reads the proposal, `domains_apply` becomes a plan with single steps (routes, host ports in a new revision, certificates, a test of all addresses with rollback on failure). If DNS records are missing, a **DU step** comes first: you set the records at your provider, CON10ER keeps checking and continues by itself once they are visible. With **Backup before changes** in the rules, a backup of the stack is added.
+The AI assistant uses the same tools: `domains_propose` reads the proposal, `domains_apply` becomes a plan with single steps (routes, host ports in a new revision, certificates, a test of all addresses with rollback on failure). If DNS records are missing, a **DU step** comes first: you set the records at your provider, CON10ER keeps checking and continues by itself once they are visible. There is no DU step when CON10ER can set the records itself: if the domain lies in a zone with a provider API token (**Domains › DNS & certificates**), the step `domains_dns` sets them through the token – in the “Assign domain” wizard this is **Set now**. If CON10ER is the zone’s DNS server, the records appear with the routes automatically. With **Backup before changes** in the rules, a backup of the stack is added.
 
 Over the REST API:
 

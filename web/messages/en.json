@@ -5305,5 +5305,17 @@
 	"dom_side_wait_hint": "CON10ER keeps checking · you get a message as soon as it continues",
 	"dom_side_wait_step": "Step {n}: {text}",
 	"dom_side_wait_title": "Waiting for you",
-	"dom_adjust": "adjust"
+	"dom_adjust": "adjust",
+	"dom_wz_zone_own": "CON10ER as DNS server",
+	"dom_wz_records_auto": "CON10ER is the DNS server of {zone}: these records appear automatically with the routes, you do not need to add anything.",
+	"dom_wz_can_set_one": "The {type} record for {name} is missing. CON10ER can set it with the {provider} token.",
+	"dom_wz_can_set": "{count} records are missing. CON10ER can set them with the {provider} token.",
+	"dom_wz_set_now": "Set now",
+	"dom_wz_set_done": "DNS records set at the provider",
+	"dom_dns_tunnel_zone": "Zone not at Cloudflare",
+	"dom_dns_tunnel": "Tunnel",
+	"px_addr_title": "Public address",
+	"px_addr_hint": "Unknown: enter the public IP that DNS records should point to.",
+	"px_addr_save": "Save",
+	"px_addr_saved": "Addresses of {host} saved"
 }

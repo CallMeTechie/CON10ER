@@ -8,6 +8,7 @@
 	import ModeSelect from '#lib/components/domains/ModeSelect.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { m } from '#lib/i18n.ts';
+	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import {
 		bareAddress,
@@ -102,6 +103,30 @@
 			failure = errorMessage(err);
 		} finally {
 			loading = false;
+		}
+	}
+
+	// "Jetzt setzen": CON10ER sets the missing records with the zone's provider token (M28).
+	let setting = $state(false);
+	async function setRecords() {
+		const d = domain.trim();
+		if (!d || setting) return;
+		setting = true;
+		try {
+			const addresses =
+				ipv4.trim() || ipv6.trim() ? { ipv4: ipv4.trim(), ipv6: ipv6.trim() } : undefined;
+			await call(
+				api.POST('/stacks/{stackId}/domains/dns-records', {
+					params: { path: { stackId } },
+					body: { domain: d, services: Object.values(edits), addresses }
+				})
+			);
+			toasts.success(m.dom_wz_set_done());
+			await propose(true);
+		} catch (err) {
+			toasts.error(errorMessage(err));
+		} finally {
+			setting = false;
 		}
 	}
 
@@ -280,9 +305,11 @@
 						<span class="font-semibold text-ink-muted">{m.dom_wz_zone()}</span>
 						<span class="font-mono">{proposal.zone}</span>
 						<span class="rounded-md bg-select px-2 py-0.5 text-brand-blue">
-							{proposal.certificate.mode === 'wildcard'
-								? m.dom_wz_zone_wildcard({ provider: providerName(proposal.zoneProvider) })
-								: providerName(proposal.zoneProvider)}
+							{proposal.dnsZoneMode === 'authoritative'
+								? m.dom_wz_zone_own()
+								: proposal.dnsZoneMode === 'provider' || proposal.certificate.mode === 'wildcard'
+									? m.dom_wz_zone_wildcard({ provider: providerName(proposal.zoneProvider) })
+									: providerName(proposal.zoneProvider)}
 						</span>
 						<a href="/domains/dns" class="font-semibold text-brand-blue">
 							{m.dom_wz_zone_change()}
@@ -353,18 +380,51 @@
 					</table>
 				</div>
 			{/if}
-			{#each missing.slice(0, 1) as r (r.name + r.type)}
+			{#if proposal?.dnsRecordsAutomatic && records.length}
 				<div
 					class="flex items-start gap-2.5 rounded-[10px] border border-chip-info-line bg-chip-info px-3.5 py-3 text-[13px]"
 				>
 					<Info class="mt-0.5 size-4 flex-none text-brand-blue" aria-hidden="true" />
-					<span>
-						{missing.length === 1
-							? m.dom_wz_missing_one({ type: r.type, name: r.name, value: r.value })
-							: m.dom_wz_missing({ count: missing.length })}
-					</span>
+					<span>{m.dom_wz_records_auto({ zone: proposal.zone ?? '' })}</span>
 				</div>
-			{/each}
+			{:else}
+				{#each missing.slice(0, 1) as r (r.name + r.type)}
+					{@const canSet = !!proposal?.dnsCanSet && session.can('dns:manage')}
+					<div
+						class="flex items-center gap-2.5 rounded-[10px] border border-chip-info-line bg-chip-info px-3.5 py-3 text-[13px]"
+					>
+						<Info class="size-4 flex-none text-brand-blue" aria-hidden="true" />
+						<span>
+							{#if canSet}
+								{missing.length === 1
+									? m.dom_wz_can_set_one({
+											type: r.type,
+											name: r.name,
+											provider: providerName(proposal?.zoneProvider)
+										})
+									: m.dom_wz_can_set({
+											count: missing.length,
+											provider: providerName(proposal?.zoneProvider)
+										})}
+							{:else}
+								{missing.length === 1
+									? m.dom_wz_missing_one({ type: r.type, name: r.name, value: r.value })
+									: m.dom_wz_missing({ count: missing.length })}
+							{/if}
+						</span>
+						{#if canSet}
+							<button
+								type="button"
+								class="btn btn-secondary btn-sm h-7 flex-none bg-white px-2 text-xs"
+								disabled={setting}
+								onclick={setRecords}
+							>
+								{m.dom_wz_set_now()}
+							</button>
+						{/if}
+					</div>
+				{/each}
+			{/if}
 			<p class="text-xs leading-normal text-ink-muted">{m.dom_wz_no_zone_text()}</p>
 			{#if failure}<p class="text-sm text-danger-ink" role="alert">{failure}</p>{/if}
 			{#if proposal?.error}<p class="text-sm text-danger-ink" role="alert">{proposal.error}</p>{/if}

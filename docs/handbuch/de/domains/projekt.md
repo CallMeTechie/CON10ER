@@ -121,7 +121,7 @@ Kommt ein Dienst dazu oder fällt einer weg, zeigt der Tab **Domains** einen Hin
 
 ## Mit dem Assistenten, über MCP und die REST-API {#assistent}
 
-Der KI-Assistent nutzt dieselben Werkzeuge: `domains_propose` liest den Vorschlag, `domains_apply` wird zu einem Plan mit einzelnen Schritten (Routen, Host-Ports in neuer Revision, Zertifikate, Test aller Adressen mit Rückrollen bei Fehler). Fehlen DNS-Einträge, steht davor ein **DU-Schritt**: Du setzt die Einträge beim Anbieter, CON10ER prüft laufend und macht von selbst weiter, sobald sie sichtbar sind. Mit **Backup vor Änderungen** in den Regeln kommt ein Backup des Stacks dazu.
+Der KI-Assistent nutzt dieselben Werkzeuge: `domains_propose` liest den Vorschlag, `domains_apply` wird zu einem Plan mit einzelnen Schritten (Routen, Host-Ports in neuer Revision, Zertifikate, Test aller Adressen mit Rückrollen bei Fehler). Fehlen DNS-Einträge, steht davor ein **DU-Schritt**: Du setzt die Einträge beim Anbieter, CON10ER prüft laufend und macht von selbst weiter, sobald sie sichtbar sind. Den DU-Schritt gibt es nicht, wenn CON10ER die Einträge selbst setzen kann: Liegt die Domain in einer Zone mit API-Token beim Anbieter (**Domains › DNS & Zertifikate**), setzt der Schritt `domains_dns` sie über das Token – im Assistenten „Domain zuweisen“ heißt das **Jetzt setzen**. Ist CON10ER selbst der DNS-Server der Zone, entstehen die Einträge mit den Routen automatisch. Mit **Backup vor Änderungen** in den Regeln kommt ein Backup des Stacks dazu.
 
 Über die REST-API:
 

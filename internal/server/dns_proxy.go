@@ -26,6 +26,8 @@ func (h *handlers) wireDNSProxy() {
 	if h.proxy != nil {
 		h.registerACMEDNSSource(h.dnsACMESource)
 	}
+	// DNS states of stacks and the overview (M26) use the live checks of the DNS module.
+	h.registerDNSResolver(dnsModuleResolver{h: h})
 }
 
 // dnsACMESource turns the DNS-01 providers of the zones into proxy providers.
@@ -85,10 +87,11 @@ func (h *handlers) localDNSProviders(ctx context.Context, env store.Environment,
 }
 
 // proxyRouteHosts lists the host names of the enabled proxy routes for the
-// authoritative zones: routes on this server's own engines point to the
-// zone's server addresses, routes on hosts reached over TCP to the public
-// address of that host. Hosts behind the agent have no known public
-// address; their names stay out until one is known (tunnel, M29).
+// authoritative zones. Addresses: the public addresses stored for the proxy
+// host (M26) first; without them, routes on this server's own engines point
+// to the zone's server addresses and routes on hosts reached over TCP to the
+// public address of that host; agent hosts need stored addresses. HTTP
+// names of a host with a tunnel (M29) are CNAMEs to the tunnel.
 func (h *handlers) proxyRouteHosts(ctx context.Context) ([]RouteHost, error) {
 	if h.opts.Store == nil {
 		return nil, nil
@@ -105,6 +108,8 @@ func (h *handlers) proxyRouteHosts(ctx context.Context) ([]RouteHost, error) {
 	for _, e := range envs {
 		byID[e.ID] = e
 	}
+	stored := h.hostAddresses(ctx)
+	tunnels := h.tunnelTargets(ctx)
 	addrs := map[string][2]string{}
 	var out []RouteHost
 	for _, r := range routes {
@@ -118,6 +123,16 @@ func (h *handlers) proxyRouteHosts(ctx context.Context) ([]RouteHost, error) {
 		rh := RouteHost{Hostname: r.Hostname, Project: r.TargetProject}
 		if r.TargetKind == proxy.TargetUI {
 			rh.Project = "CON10ER"
+		}
+		if t := tunnels[env.ID]; t != "" && r.Kind == proxy.KindHTTP {
+			rh.CNAME = t
+			out = append(out, rh)
+			continue
+		}
+		if a, ok := stored[env.ID]; ok && !a.Empty() {
+			rh.IPv4, rh.IPv6 = a.IPv4, a.IPv6
+			out = append(out, rh)
+			continue
 		}
 		switch env.Kind {
 		case store.EnvironmentLocal, store.EnvironmentSocket:
@@ -133,6 +148,7 @@ func (h *handlers) proxyRouteHosts(ctx context.Context) ([]RouteHost, error) {
 			}
 			rh.IPv4, rh.IPv6 = a[0], a[1]
 		default:
+			// Agent hosts: no address known until one is stored.
 			continue
 		}
 		out = append(out, rh)

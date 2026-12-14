@@ -162,6 +162,7 @@ export function bareAddress(s: StackDomainService): string {
 
 export function dnsView(d: DomainDnsStatus | undefined): { tone: DotTone; label: string } | null {
 	if (!d) return null;
+	if (d.warning) return { tone: 'warn', label: m.dom_dns_tunnel_zone() };
 	switch (d.status) {
 		case 'ok':
 			return { tone: 'ok', label: m.dom_dns_ok() };
@@ -179,6 +180,7 @@ export function dnsView(d: DomainDnsStatus | undefined): { tone: DotTone; label:
 /** Second line of the DNS column in the overview: provider, wildcard or what it points to. */
 export function dnsDetail(d: DomainDnsStatus | undefined, expected?: string): string {
 	if (!d) return '';
+	if (d.warning) return d.warning;
 	if (d.status === 'mismatch') {
 		const found = [...d.ipv4, ...d.ipv6][0] ?? '';
 		return expected ? m.dom_dns_instead({ found, expected }) : found;
@@ -186,6 +188,7 @@ export function dnsDetail(d: DomainDnsStatus | undefined, expected?: string): st
 	if (d.status === 'missing') return m.dom_dns_missing_detail();
 	if (d.status === 'unknown') return d.error ? m.dom_dns_failed() : m.dom_dns_no_target();
 	const parts: string[] = [];
+	if (d.tunnel) parts.push(m.dom_dns_tunnel());
 	if (d.wildcard) parts.push(m.dom_dns_wildcard());
 	if (d.provider) parts.push(providerName(d.provider));
 	return parts.join(' · ');
@@ -237,7 +240,9 @@ const providerNames: Record<string, string> = {
 	inwx: 'INWX',
 	ionos: 'IONOS',
 	desec: 'deSEC',
-	rfc2136: 'RFC 2136'
+	rfc2136: 'RFC 2136',
+	strato: 'Strato',
+	con10er: 'CON10ER-Zone'
 };
 
 export function providerName(p: string | undefined): string {

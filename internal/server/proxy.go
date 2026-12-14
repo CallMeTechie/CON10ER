@@ -323,7 +323,10 @@ func (h *handlers) ListProxyHosts(ctx context.Context, _ api.ListProxyHostsReque
 		if j := slices.IndexFunc(hosts, func(x store.ProxyHost) bool { return x.EnvironmentID == e.ID }); j >= 0 {
 			host = &hosts[j]
 		}
-		wg.Go(func() { out[i] = h.proxyHostStatus(ctx, e, host, routes, certs, serverTLS) })
+		wg.Go(func() {
+			out[i] = h.proxyHostStatus(ctx, e, host, routes, certs, serverTLS)
+			out[i].Addresses = h.proxyHostAddresses(ctx, e)
+		})
 	}
 	wg.Wait()
 	return out, nil

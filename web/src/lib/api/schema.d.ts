@@ -4867,6 +4867,30 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/stacks/{stackId}/domains/dns-records': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Set the missing A/AAAA records of a stack's domain at the DNS provider of its zone (needs `stack:read`, `proxy:read` and `dns:manage`), audited
+		 * @description Only for zones of the DNS module with a wildcard at the provider and an API token ("Jetzt setzen" in the
+		 *     domain wizard). Records of zones served by CON10ER itself are automatic. Returns the records with their
+		 *     new state.
+		 */
+		post: operations['setStackDomainDNSRecords'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8520,6 +8544,7 @@ export interface components {
 			rollout?: string;
 		};
 		ProxyHost: {
+			addresses?: components['schemas']['DomainHostAddresses'];
 			environmentId: string;
 			environmentName: string;
 			runtime: string;
@@ -9151,6 +9176,15 @@ export interface components {
 			error?: string;
 			/** Format: date-time */
 			checkedAt?: string;
+			/**
+			 * @description The hostname lies in a zone of the DNS module (wildcard at the provider, or CON10ER as DNS server)
+			 * @enum {string}
+			 */
+			zoneMode?: 'provider' | 'authoritative';
+			/** @description Served through the tunnel of its host; the name must be a CNAME to the tunnel at Cloudflare */
+			tunnel?: boolean;
+			/** @description Why the name cannot work as set up, e.g. a tunnel hostname in a zone that is not at Cloudflare */
+			warning?: string;
 		};
 		DomainDnsRecord: {
 			/** @description Full name, e.g. shop.example.de or *.shop.example.de */
@@ -9265,6 +9299,14 @@ export interface components {
 			/** @description Zone of the domain with a DNS provider in CON10ER (DNS-01, wildcards) */
 			zone?: string;
 			zoneProvider?: string;
+			/** @description Zone of the DNS module the domain lies in */
+			dnsZoneId?: string;
+			/** @enum {string} */
+			dnsZoneMode?: 'provider' | 'authoritative';
+			/** @description CON10ER serves the zone itself; the records appear with the routes */
+			dnsRecordsAutomatic?: boolean;
+			/** @description The zone has a provider API token; missing records can be set by CON10ER (setStackDomainDNSRecords) */
+			dnsCanSet?: boolean;
 			certificate: {
 				/** @enum {string} */
 				mode: 'wildcard' | 'single' | 'none';
@@ -17492,6 +17534,32 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['DomainHostAddresses'];
+				};
+			};
+		};
+	};
+	setStackDomainDNSRecords: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StackDomainInput'];
+			};
+		};
+		responses: {
+			/** @description Records after the change */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DomainDnsRecord'][];
 				};
 			};
 		};

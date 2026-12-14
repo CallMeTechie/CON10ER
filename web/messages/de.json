@@ -5305,5 +5305,17 @@
 	"dom_side_wait_hint": "CON10ER prüft laufend · du bekommst eine Nachricht, sobald es weitergeht",
 	"dom_side_wait_step": "Schritt {n}: {text}",
 	"dom_side_wait_title": "Wartet auf dich",
-	"dom_adjust": "anpassen"
+	"dom_adjust": "anpassen",
+	"dom_wz_zone_own": "CON10ER als DNS-Server",
+	"dom_wz_records_auto": "CON10ER ist der DNS-Server von {zone}: diese Einträge entstehen automatisch mit den Routen, du musst nichts eintragen.",
+	"dom_wz_can_set_one": "Für {name} fehlt der {type}-Eintrag. CON10ER kann ihn über das {provider}-Token setzen.",
+	"dom_wz_can_set": "{count} Einträge fehlen. CON10ER kann sie über das {provider}-Token setzen.",
+	"dom_wz_set_now": "Jetzt setzen",
+	"dom_wz_set_done": "DNS-Einträge beim Anbieter gesetzt",
+	"dom_dns_tunnel_zone": "Zone nicht bei Cloudflare",
+	"dom_dns_tunnel": "Tunnel",
+	"px_addr_title": "Öffentliche Adresse",
+	"px_addr_hint": "Unbekannt: Trag die öffentliche IP ein, auf die DNS-Einträge zeigen sollen.",
+	"px_addr_save": "Speichern",
+	"px_addr_saved": "Adressen von {host} gespeichert"
 }

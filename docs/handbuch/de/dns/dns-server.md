@@ -87,7 +87,7 @@ Den optionalen **zweiten Nameserver** beschreibt [Zweiter Nameserver](hb:dns/zwe
 
 In **Domains › DNS & Zertifikate** zeigt die Karte der Zone alle Einträge:
 
-- **Aus Projekten:** Bekommt ein Stack eine Domain unter der Zone (eine Route unter **Domains**), legt CON10ER A- und AAAA-Einträge selbst an und entfernt sie wieder. Sie zeigen auf den Host, dessen Proxy die Domain ausliefert: bei Hosts auf diesem Server auf die Adressen der Zone, bei Hosts mit TCP-Verbindung auf deren öffentliche IP. Für Hosts hinter dem Agenten kennt CON10ER noch keine öffentliche Adresse; deren Namen trägst du bis dahin manuell ein.
+- **Aus Projekten:** Bekommt ein Stack eine Domain unter der Zone (eine Route unter **Domains**), legt CON10ER A- und AAAA-Einträge selbst an und entfernt sie wieder. Sie zeigen auf den Host, dessen Proxy die Domain ausliefert: auf die öffentlichen Adressen, die du auf der Proxy-Karte des Hosts (oder im Assistenten „Domain zuweisen“) hinterlegt hast; ohne sie bei Hosts auf diesem Server auf die Adressen der Zone, bei Hosts mit TCP-Verbindung auf deren öffentliche IP. Hosts hinter dem Agenten brauchen eine hinterlegte Adresse. Hat ein Host einen **Tunnel**, wird jeder HTTP-Name stattdessen ein CNAME auf `<Tunnel-ID>.cfargotunnel.com`. Das funktioniert nur, wenn die Zone bei Cloudflare liegt (dort als „proxied“); bei einer Zone von CON10ER zeigt die Übersicht dafür eine Warnung. Weil CON10ER diese Einträge selbst setzt, gibt es beim Zuweisen einer Domain unter dieser Zone keinen Schritt „DU: DNS-Einträge setzen“.
 - **Manuell:** eigene Einträge vom Typ A, AAAA, CNAME, TXT oder CAA, z. B. ein CAA-Eintrag `0 issue "letsencrypt.org"`.
 - **Zertifikat:** kurzlebige `_acme-challenge`-Einträge für DNS-01; sie verschwinden von selbst.
 

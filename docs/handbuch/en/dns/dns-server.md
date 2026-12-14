@@ -87,7 +87,7 @@ The optional **second name server** is described in [Second name server](hb:dns/
 
 In **Domains › DNS & certificates** the card of the zone shows all records:
 
-- **From projects:** when a stack gets a domain under the zone (a route under **Domains**), CON10ER creates A and AAAA records itself and removes them again. They point to the host whose proxy serves the domain: for hosts on this server to the zone’s addresses, for hosts with a TCP connection to their public IP. For hosts behind the agent CON10ER does not know a public address yet; add their names manually until then.
+- **From projects:** when a stack gets a domain under the zone (a route under **Domains**), CON10ER creates A and AAAA records itself and removes them again. They point to the host whose proxy serves the domain: to the public addresses stored on the host’s proxy card (or in the “Assign domain” wizard); without them, for hosts on this server to the zone’s addresses, for hosts with a TCP connection to their public IP. Hosts behind the agent need a stored address. If a host has a **tunnel**, every HTTP name becomes a CNAME to `<tunnel ID>.cfargotunnel.com` instead. That only works when the zone is at Cloudflare (as “proxied”); for a zone of CON10ER the overview shows a warning. Because CON10ER sets these records itself, assigning a domain under this zone has no “YOU: set DNS records” step.
 - **Manual:** own records of type A, AAAA, CNAME, TXT or CAA, e.g. a CAA record `0 issue "letsencrypt.org"`.
 - **Certificate:** short-lived `_acme-challenge` records for DNS-01; they disappear by themselves.
 

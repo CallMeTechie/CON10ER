@@ -8876,6 +8876,143 @@
   "bodyRequired": true
  },
  {
+  "id": "setStackDomainDNSRecords",
+  "method": "POST",
+  "path": "/stacks/{stackId}/domains/dns-records",
+  "summary": "Set the missing A/AAAA records of a stack's domain at the DNS provider of its zone (needs `stack:read`, `proxy:read` and `dns:manage`), audited",
+  "tags": [
+   "domains"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "addresses": {
+     "properties": {
+      "guessed": {
+       "description": "Not set yet; derived from the public URL or the Docker address of the host",
+       "readOnly": true,
+       "type": "boolean"
+      },
+      "ipv4": {
+       "description": "Public IPv4 address of the host (\"\" for none)",
+       "type": "string"
+      },
+      "ipv6": {
+       "description": "Public IPv6 address of the host (\"\" for none)",
+       "type": "string"
+      }
+     },
+     "type": "object"
+    },
+    "apply": {
+     "description": "`now` applies directly, `plan` proposes an approval request (default now)",
+     "enum": [
+      "now",
+      "plan"
+     ],
+     "type": "string"
+    },
+    "backup": {
+     "description": "Back up the stack (volumes and files) before the change",
+     "type": "boolean"
+    },
+    "deploy": {
+     "description": "Deploy the new revision right away (default true)",
+     "type": "boolean"
+    },
+    "domain": {
+     "description": "Domain of the project, e.g. shop.example.de",
+     "type": "string"
+    },
+    "keepHostPorts": {
+     "description": "Services whose host ports stay published",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "refresh": {
+     "description": "Check DNS again (proposal only)",
+     "type": "boolean"
+    },
+    "services": {
+     "description": "Decision per service; omitted services get the proposal",
+     "items": {
+      "properties": {
+       "basicAuth": {
+        "description": "Protect with Basic Auth (user admin, password generated and shown once)",
+        "type": "boolean"
+       },
+       "entryPort": {
+        "description": "Port the proxy listens on for TCP routes",
+        "maximum": 65535,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "ipAllow": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "label": {
+        "description": "Subdomain label (api for api.shop.example.de) of subdomain and TCP routes",
+        "type": "string"
+       },
+       "mode": {
+        "enum": [
+         "main",
+         "subdomain",
+         "path",
+         "internal",
+         "tcp"
+        ],
+        "type": "string"
+       },
+       "path": {
+        "description": "Path prefix of path routes, e.g. /api",
+        "type": "string"
+       },
+       "port": {
+        "description": "Port in the container the proxy forwards to",
+        "maximum": 65535,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "service": {
+        "type": "string"
+       },
+       "tls": {
+        "description": "TCP routes; the proxy terminates TLS with a certificate",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "service",
+       "mode"
+      ],
+      "type": "object"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "domain"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "setStackSecret",
   "method": "PUT",
   "path": "/stacks/{stackId}/secrets/{name}",

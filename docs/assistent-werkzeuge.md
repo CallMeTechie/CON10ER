@@ -200,6 +200,7 @@ also genau die der API.
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
 | `setProxyHostAddresses` | `PUT /environments/{envId}/proxy/addresses` | `proxy_set_addresses` | Freigabe | niedrig | Öffentliche Adressen eines Hosts |
+| `setStackDomainDNSRecords` | `POST /stacks/{stackId}/domains/dns-records` | `domains_dns` | Freigabe | niedrig | DNS-Einträge einer Domain beim Anbieter setzen |
 | `proposeStackDomains` | `POST /stacks/{stackId}/domains/proposal` | `domains_propose` | lesen (automatisch) | – | Domain-Vorschlag für einen Stack |
 | `removeStackDomains` | `DELETE /stacks/{stackId}/domains` | `domains_remove` | Freigabe (kritisch) | hoch | Domain eines Stacks entfernen |
 | `getStackDomains` | `GET /stacks/{stackId}/domains` | `domains_get` | lesen (automatisch) | – | Domain eines Stacks |
@@ -524,4 +525,4 @@ also genau die der API.
 
 ## Summe
 
-343 Operationen: 230 mit Werkzeug, 113 ausgeschlossen. 246 Werkzeuge.
+344 Operationen: 231 mit Werkzeug, 113 ausgeschlossen. 247 Werkzeuge.

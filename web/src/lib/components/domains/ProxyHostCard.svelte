@@ -2,7 +2,9 @@
 	import { MoreHorizontal } from '@lucide/svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
+	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { m } from '#lib/i18n.ts';
+	import { toasts } from '#lib/toast.svelte.ts';
 	import { stateLabel, stateTone, type ProxyHost } from '#lib/proxy.ts';
 	import { session } from '#lib/session.svelte.ts';
 
@@ -19,6 +21,31 @@
 	} = $props();
 
 	const canManage = $derived(session.canEnv('proxy:manage', host.environmentId));
+	// Public address (M26): asked for when neither stored nor detected; DNS records point to it.
+	const addressUnknown = $derived(!host.addresses?.ipv4 && !host.addresses?.ipv6);
+	let addr = $state('');
+	let saving = $state(false);
+	async function saveAddress(e: SubmitEvent) {
+		e.preventDefault();
+		const v = addr.trim();
+		if (!v || saving) return;
+		saving = true;
+		try {
+			const body = v.includes(':') ? { ipv6: v } : { ipv4: v };
+			host.addresses = await call(
+				api.PUT('/environments/{envId}/proxy/addresses', {
+					params: { path: { envId: host.environmentId } },
+					body
+				})
+			);
+			toasts.success(m.px_addr_saved({ host: host.environmentName }));
+			addr = '';
+		} catch (err) {
+			toasts.error(errorMessage(err));
+		} finally {
+			saving = false;
+		}
+	}
 	const active = $derived(host.configured && host.enabled);
 	const ports = $derived(
 		active ? [host.httpPort, host.httpsPort, ...host.tcpPorts] : ([] as number[])
@@ -121,6 +148,29 @@
 				<span class="text-ink-muted">{m.px_card_requests()}</span>
 				<span>{m.px_card_requests_value({ count: host.requestsPerMinute })}</span>
 			</div>
+		{/if}
+		{#if addressUnknown}
+			<form
+				class="flex flex-col gap-1.5 rounded-lg bg-brand-light px-2.5 py-2"
+				onsubmit={saveAddress}
+			>
+				<span class="text-xs font-semibold">{m.px_addr_title()}</span>
+				<span class="text-xs text-ink-muted">{m.px_addr_hint()}</span>
+				{#if canManage}
+					<span class="flex gap-1.5">
+						<input
+							class="input h-8 min-w-0 flex-1 font-mono text-[13px]"
+							bind:value={addr}
+							placeholder="203.0.113.10"
+							aria-label={m.px_addr_title()}
+							autocomplete="off"
+						/>
+						<button type="submit" class="btn btn-secondary btn-sm h-8" disabled={saving}>
+							{m.px_addr_save()}
+						</button>
+					</span>
+				{/if}
+			</form>
 		{/if}
 		{#if host.message && host.state !== 'running'}
 			<p class="text-xs break-words text-danger-ink">{host.message}</p>

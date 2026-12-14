@@ -1177,6 +1177,24 @@ func (e DomainDnsStatusStatus) Valid() bool {
 	}
 }
 
+// Defines values for DomainDnsStatusZoneMode.
+const (
+	DomainDnsStatusZoneModeAuthoritative DomainDnsStatusZoneMode = "authoritative"
+	DomainDnsStatusZoneModeProvider      DomainDnsStatusZoneMode = "provider"
+)
+
+// Valid indicates whether the value is a known member of the DomainDnsStatusZoneMode enum.
+func (e DomainDnsStatusZoneMode) Valid() bool {
+	switch e {
+	case DomainDnsStatusZoneModeAuthoritative:
+		return true
+	case DomainDnsStatusZoneModeProvider:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EnvironmentKind.
 const (
 	EnvironmentKindAgent      EnvironmentKind = "agent"
@@ -2875,6 +2893,24 @@ func (e StackDomainProposalCertificateMode) Valid() bool {
 	case StackDomainProposalCertificateModeSingle:
 		return true
 	case StackDomainProposalCertificateModeWildcard:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackDomainProposalDnsZoneMode.
+const (
+	StackDomainProposalDnsZoneModeAuthoritative StackDomainProposalDnsZoneMode = "authoritative"
+	StackDomainProposalDnsZoneModeProvider      StackDomainProposalDnsZoneMode = "provider"
+)
+
+// Valid indicates whether the value is a known member of the StackDomainProposalDnsZoneMode enum.
+func (e StackDomainProposalDnsZoneMode) Valid() bool {
+	switch e {
+	case StackDomainProposalDnsZoneModeAuthoritative:
+		return true
+	case StackDomainProposalDnsZoneModeProvider:
 		return true
 	default:
 		return false
@@ -5794,15 +5830,27 @@ type DomainDnsStatus struct {
 	// Status `ok` points to the proxy host, `partial` only for IPv4 or IPv6, `mismatch` points elsewhere, `missing` no record, `unknown` no target address or the lookup failed
 	Status DomainDnsStatusStatus `json:"status"`
 
+	// Tunnel Served through the tunnel of its host; the name must be a CNAME to the tunnel at Cloudflare
+	Tunnel *bool `json:"tunnel,omitempty"`
+
+	// Warning Why the name cannot work as set up, e.g. a tunnel hostname in a zone that is not at Cloudflare
+	Warning *string `json:"warning,omitempty"`
+
 	// Wildcard Answered by a wildcard record
 	Wildcard *bool `json:"wildcard,omitempty"`
 
 	// Zone Zone with a DNS provider in CON10ER (for DNS-01), if any
 	Zone *string `json:"zone,omitempty"`
+
+	// ZoneMode The hostname lies in a zone of the DNS module (wildcard at the provider, or CON10ER as DNS server)
+	ZoneMode *DomainDnsStatusZoneMode `json:"zoneMode,omitempty"`
 }
 
 // DomainDnsStatusStatus `ok` points to the proxy host, `partial` only for IPv4 or IPv6, `mismatch` points elsewhere, `missing` no record, `unknown` no target address or the lookup failed
 type DomainDnsStatusStatus string
+
+// DomainDnsStatusZoneMode The hostname lies in a zone of the DNS module (wildcard at the provider, or CON10ER as DNS server)
+type DomainDnsStatusZoneMode string
 
 // DomainHostAddresses defines model for DomainHostAddresses.
 type DomainHostAddresses struct {
@@ -7548,6 +7596,7 @@ type ProxyDefaults struct {
 
 // ProxyHost defines model for ProxyHost.
 type ProxyHost struct {
+	Addresses    *DomainHostAddresses   `json:"addresses,omitempty"`
 	AppliedAt    *time.Time             `json:"appliedAt,omitempty"`
 	Certificates ProxyCertificateCounts `json:"certificates"`
 
@@ -8644,14 +8693,24 @@ type StackDomainProposal struct {
 	CheckedAt *time.Time `json:"checkedAt,omitempty"`
 
 	// Configured The stack has a domain
-	Configured bool              `json:"configured"`
+	Configured bool `json:"configured"`
+
+	// DnsCanSet The zone has a provider API token; missing records can be set by CON10ER (setStackDomainDNSRecords)
+	DnsCanSet  *bool             `json:"dnsCanSet,omitempty"`
 	DnsRecords []DomainDnsRecord `json:"dnsRecords"`
 
+	// DnsRecordsAutomatic CON10ER serves the zone itself; the records appear with the routes
+	DnsRecordsAutomatic *bool `json:"dnsRecordsAutomatic,omitempty"`
+
 	// DnsVia Resolvers asked ("" for the system resolver)
-	DnsVia          *string `json:"dnsVia,omitempty"`
-	Domain          string  `json:"domain"`
-	EnvironmentId   string  `json:"environmentId"`
-	EnvironmentName string  `json:"environmentName"`
+	DnsVia *string `json:"dnsVia,omitempty"`
+
+	// DnsZoneId Zone of the DNS module the domain lies in
+	DnsZoneId       *string                         `json:"dnsZoneId,omitempty"`
+	DnsZoneMode     *StackDomainProposalDnsZoneMode `json:"dnsZoneMode,omitempty"`
+	Domain          string                          `json:"domain"`
+	EnvironmentId   string                          `json:"environmentId"`
+	EnvironmentName string                          `json:"environmentName"`
 
 	// Error Why no proposal could be made (e.g. compose.yaml not readable)
 	Error          *string            `json:"error,omitempty"`
@@ -8684,6 +8743,9 @@ type StackDomainProposalCertificateChallenge string
 
 // StackDomainProposalCertificateMode defines model for StackDomainProposal.Certificate.Mode.
 type StackDomainProposalCertificateMode string
+
+// StackDomainProposalDnsZoneMode defines model for StackDomainProposal.DnsZoneMode.
+type StackDomainProposalDnsZoneMode string
 
 // StackDomainRouteChange defines model for StackDomainRouteChange.
 type StackDomainRouteChange struct {
@@ -10636,6 +10698,9 @@ type DeployStackJSONRequestBody = DeployRequest
 // ApplyStackDomainsJSONRequestBody defines body for ApplyStackDomains for application/json ContentType.
 type ApplyStackDomainsJSONRequestBody = StackDomainInput
 
+// SetStackDomainDNSRecordsJSONRequestBody defines body for SetStackDomainDNSRecords for application/json ContentType.
+type SetStackDomainDNSRecordsJSONRequestBody = StackDomainInput
+
 // ProposeStackDomainsJSONRequestBody defines body for ProposeStackDomains for application/json ContentType.
 type ProposeStackDomainsJSONRequestBody = StackDomainInput
 
@@ -11589,6 +11654,9 @@ type ServerInterface interface {
 	// ApplyStackDomains Give the stack a domain (needs `stack:write`, `stack:deploy` and `proxy:manage`)
 	// (POST /stacks/{stackId}/domains)
 	ApplyStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// SetStackDomainDNSRecords Set the missing A/AAAA records of a stack's domain at the DNS provider of its zone (needs `stack:read`, `proxy:read` and `dns:manage`), audited
+	// (POST /stacks/{stackId}/domains/dns-records)
+	SetStackDomainDNSRecords(w http.ResponseWriter, r *http.Request, stackId StackId)
 	// ProposeStackDomains Propose how the services of a stack are reachable under a domain, with DNS records and a preview of the changes; changes nothing (needs `stack:read` and `proxy:read`)
 	// (POST /stacks/{stackId}/domains/proposal)
 	ProposeStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId)
@@ -13514,6 +13582,12 @@ func (_ Unimplemented) GetStackDomains(w http.ResponseWriter, r *http.Request, s
 // ApplyStackDomains Give the stack a domain (needs `stack:write`, `stack:deploy` and `proxy:manage`)
 // (POST /stacks/{stackId}/domains)
 func (_ Unimplemented) ApplyStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetStackDomainDNSRecords Set the missing A/AAAA records of a stack's domain at the DNS provider of its zone (needs `stack:read`, `proxy:read` and `dns:manage`), audited
+// (POST /stacks/{stackId}/domains/dns-records)
+func (_ Unimplemented) SetStackDomainDNSRecords(w http.ResponseWriter, r *http.Request, stackId StackId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -22181,6 +22255,32 @@ func (siw *ServerInterfaceWrapper) ApplyStackDomains(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// SetStackDomainDNSRecords operation middleware
+func (siw *ServerInterfaceWrapper) SetStackDomainDNSRecords(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetStackDomainDNSRecords(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ProposeStackDomains operation middleware
 func (siw *ServerInterfaceWrapper) ProposeStackDomains(w http.ResponseWriter, r *http.Request) {
 
@@ -24414,6 +24514,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/environments/{envId}/proxy/addresses", wrapper.SetProxyHostAddresses)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/domains/dns-records", wrapper.SetStackDomainDNSRecords)
 	})
 
 	return r
@@ -30851,6 +30954,29 @@ func (response ApplyStackDomains202JSONResponse) VisitApplyStackDomainsResponse(
 	return err
 }
 
+type SetStackDomainDNSRecordsRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Body    *SetStackDomainDNSRecordsJSONRequestBody
+}
+
+type SetStackDomainDNSRecordsResponseObject interface {
+	VisitSetStackDomainDNSRecordsResponse(w http.ResponseWriter) error
+}
+
+type SetStackDomainDNSRecords200JSONResponse []DomainDnsRecord
+
+func (response SetStackDomainDNSRecords200JSONResponse) VisitSetStackDomainDNSRecordsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ProposeStackDomainsRequestObject struct {
 	StackId StackId `json:"stackId"`
 	Body    *ProposeStackDomainsJSONRequestBody
@@ -32757,6 +32883,9 @@ type StrictServerInterface interface {
 	// ApplyStackDomains Give the stack a domain (needs `stack:write`, `stack:deploy` and `proxy:manage`)
 	// (POST /stacks/{stackId}/domains)
 	ApplyStackDomains(ctx context.Context, request ApplyStackDomainsRequestObject) (ApplyStackDomainsResponseObject, error)
+	// SetStackDomainDNSRecords Set the missing A/AAAA records of a stack's domain at the DNS provider of its zone (needs `stack:read`, `proxy:read` and `dns:manage`), audited
+	// (POST /stacks/{stackId}/domains/dns-records)
+	SetStackDomainDNSRecords(ctx context.Context, request SetStackDomainDNSRecordsRequestObject) (SetStackDomainDNSRecordsResponseObject, error)
 	// ProposeStackDomains Propose how the services of a stack are reachable under a domain, with DNS records and a preview of the changes; changes nothing (needs `stack:read` and `proxy:read`)
 	// (POST /stacks/{stackId}/domains/proposal)
 	ProposeStackDomains(ctx context.Context, request ProposeStackDomainsRequestObject) (ProposeStackDomainsResponseObject, error)
@@ -41427,6 +41556,39 @@ func (sh *strictHandler) ApplyStackDomains(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ApplyStackDomainsResponseObject); ok {
 		if err := validResponse.VisitApplyStackDomainsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetStackDomainDNSRecords operation middleware
+func (sh *strictHandler) SetStackDomainDNSRecords(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request SetStackDomainDNSRecordsRequestObject
+
+	request.StackId = stackId
+
+	var body SetStackDomainDNSRecordsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetStackDomainDNSRecords(ctx, request.(SetStackDomainDNSRecordsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetStackDomainDNSRecords")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetStackDomainDNSRecordsResponseObject); ok {
+		if err := validResponse.VisitSetStackDomainDNSRecordsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

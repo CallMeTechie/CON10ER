@@ -722,6 +722,7 @@ var handWrittenOps = map[string][]string{
 	"job_create":           {"createJob"},
 	"propose_plan":         {"createApproval"},
 	toolDomainsApply:       {"applyStackDomains"},
+	toolDomainsDNS:         {"setStackDomainDNSRecords"},
 	toolHandbookSearch:     {"searchHandbook"},
 	toolHandbookRead:       {"getHandbookArticle"},
 	// Docker Swarm (M21), see swarm_tools.go.

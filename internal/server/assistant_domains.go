@@ -33,6 +33,7 @@ const (
 	toolDomainsCompose      = "domains_compose"
 	toolDomainsCertificates = "domains_certificates"
 	toolDomainsVerify       = "domains_verify"
+	toolDomainsDNS          = "domains_dns"
 
 	humanCheckDNS = "dns_records"
 )
@@ -119,6 +120,38 @@ func domainsTools() []toolDef {
 					}
 				}
 				return domainResult(out), nil
+			}),
+		tool(toolDef{name: toolDomainsDNS, title: "DNS-Einträge einer Domain beim Anbieter setzen", category: catChange,
+			perm: auth.PermDNSManage, risk: low,
+			description: "Setzt die fehlenden A/AAAA-Einträge einer Domain über das API-Token ihrer Zone beim DNS-Anbieter (Zone im " +
+				"DNS-Modul mit Wildcard beim Anbieter und Token). Ersetzt in Plänen den Schritt für den Menschen; Teil von domains_apply.",
+			schema: domainArgsSchema(nil)},
+			func(ctx context.Context, h *handlers, a *domainApplyArgs) (toolPrep, error) {
+				in, err := a.input(ctx)
+				if err != nil {
+					return toolPrep{}, err
+				}
+				dc, _, err := h.prepareDomainApply(ctx, a.StackID, in)
+				if err != nil {
+					return toolPrep{}, err
+				}
+				return toolPrep{envID: dc.env.ID, stackID: dc.stack.ID, perms: []string{auth.PermDNSManage},
+					summary: "DNS-Einträge für " + in.domain + " beim Anbieter setzen"}, nil
+			},
+			func(ctx context.Context, h *handlers, a *domainApplyArgs) (any, error) {
+				in, err := a.input(ctx)
+				if err != nil {
+					return nil, err
+				}
+				dc, _, err := h.prepareDomainApply(ctx, a.StackID, in)
+				if err != nil {
+					return nil, err
+				}
+				recs, err := h.setDomainRecords(ctx, dc, in)
+				if err != nil {
+					return nil, err
+				}
+				return map[string]any{"records": recs}, nil
 			}),
 		tool(toolDef{name: toolDomainsRoutes, title: "Proxy-Routen einer Domain", category: catChange, perm: auth.PermProxyManage, risk: medium,
 			description: "Legt die Routen eines Stacks für seine Domain an oder ändert sie (Teil von domains_apply).",
@@ -607,9 +640,19 @@ func (h *handlers) expandDomainsApply(ctx context.Context, raw json.RawMessage) 
 		return stepInput{tool: tool, args: r}
 	}
 	var out []stepInput
-	if hs, ok := h.dnsHumanStep(ctx, dc, prop); ok {
-		r, _ := json.Marshal(hs)
-		out = append(out, stepInput{tool: toolHumanStep, args: r})
+	switch {
+	case deref(prop.DnsRecordsAutomatic):
+		// CON10ER serves the zone: the records come with the routes.
+	case deref(prop.DnsCanSet) && slices.ContainsFunc(prop.DnsRecords, func(r api.DomainDnsRecord) bool {
+		return r.Status != api.DomainDnsRecordStatus(domains.DNSOK)
+	}):
+		// The zone's provider token sets them: no step for a person.
+		out = append(out, step(toolDomainsDNS, func(b *domainApplyArgs) { b.Backup = nil }))
+	default:
+		if hs, ok := h.dnsHumanStep(ctx, dc, prop); ok {
+			r, _ := json.Marshal(hs)
+			out = append(out, stepInput{tool: toolHumanStep, args: r})
+		}
 	}
 	public := slices.ContainsFunc(cs, func(c domains.Choice) bool { return c.Mode != domains.ModeInternal })
 	if public || len(dc.routes) > 0 {

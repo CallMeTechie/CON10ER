@@ -145,7 +145,7 @@ func (h *handlers) guessAddresses(ctx context.Context, env store.Environment) do
 		}
 	}
 	if host == "" {
-		return domains.Targets{}
+		return h.detectedTargets(ctx, env)
 	}
 	var t domains.Targets
 	public := func(s string) bool {
@@ -160,13 +160,16 @@ func (h *handlers) guessAddresses(ctx context.Context, env store.Environment) do
 				t.IPv6 = host
 			}
 		}
+		if t.Empty() {
+			return h.detectedTargets(ctx, env)
+		}
 		return t
 	}
 	lctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 	ips, err := net.DefaultResolver.LookupIPAddr(lctx, host)
 	if err != nil {
-		return t
+		return h.detectedTargets(ctx, env)
 	}
 	for _, ip := range ips {
 		s := ip.IP.String()
@@ -513,7 +516,10 @@ func validAddresses(a api.DomainHostAddresses) (domains.Targets, error) {
 }
 
 // domainCheck is the DNS state of the hostnames of a proposal.
-func (h *handlers) dnsStatus(ctx context.Context, host string, t domains.Targets, fresh bool, providers []proxy.DNSProvider) api.DomainDnsStatus {
+// envID is the host whose proxy serves the name; tunnel is the CNAME target
+// when the name goes through the host's tunnel (M29), else "".
+func (h *handlers) dnsStatus(ctx context.Context, host string, t domains.Targets, fresh bool, providers []proxy.DNSProvider,
+	envID, tunnel string) api.DomainDnsStatus {
 	st := h.dnsChecker().Check(ctx, host, t, fresh)
 	out := api.DomainDnsStatus{Hostname: host, Status: api.DomainDnsStatusStatus(st.Status), Ipv4: st.Found.IPv4, Ipv6: st.Found.IPv6,
 		CheckedAt: ptr(st.CheckedAt)}
@@ -540,6 +546,7 @@ func (h *handlers) dnsStatus(ctx context.Context, host string, t domains.Targets
 			out.Wildcard = ptr(true)
 		}
 	}
+	h.enrichDNSStatus(ctx, &out, envID, tunnel)
 	return out
 }
 
@@ -625,6 +632,9 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 		out.Certificate.Challenge = (*api.StackDomainProposalCertificateChallenge)(ptr(cp.challenge))
 	}
 	out.Zone, out.ZoneProvider = nonEmpty(cp.zone), nonEmpty(cp.provider)
+	if in.domain != "" {
+		h.dnsZoneInfo(ctx, &out, in.domain)
+	}
 
 	var planned []plannedRoute
 	if in.domain != "" {
@@ -640,13 +650,14 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 			hosts = append(hosts, p.route.Hostname)
 		}
 	}
+	tunnel := h.tunnelTargets(ctx)[dc.env.ID]
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	for _, host := range hosts {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			st := h.dnsStatus(ctx, host, dc.targets, in.refresh, providers)
+			st := h.dnsStatus(ctx, host, dc.targets, in.refresh, providers, dc.env.ID, tunnel)
 			mu.Lock()
 			dnsByHost[host] = st
 			mu.Unlock()
@@ -1076,6 +1087,7 @@ func (h *handlers) saveAddresses(ctx context.Context, env store.Environment, a a
 	}
 	h.audit(ctx, auditEntry{Action: "proxy.addresses.set", ResourceType: "environment", ResourceID: env.ID, ResourceName: env.Name,
 		EnvironmentID: env.ID, Outcome: outcomeSuccess, Details: map[string]any{"ipv4": t.IPv4, "ipv6": t.IPv6}})
+	h.kickDNS() // records of authoritative zones follow the addresses
 	return t, nil
 }
 
@@ -1300,6 +1312,7 @@ func (h *handlers) RemoveStackDomains(ctx context.Context, req api.RemoveStackDo
 	if _, err := h.opts.Store.GetProxyHost(ctx, env.ID); err == nil {
 		h.kickProxy(env.ID)
 	}
+	h.kickDNS()
 	return api.RemoveStackDomains204Response{}, nil
 }
 
@@ -1342,7 +1355,21 @@ func (h *handlers) routesDNS(ctx context.Context, routes []api.ProxyRoute) {
 			addrs[a.EnvironmentID] = domains.Targets{IPv4: a.IPv4, IPv6: a.IPv6}
 		}
 	}
+	for _, r := range routes {
+		if _, ok := addrs[r.EnvironmentId]; !ok {
+			if env, err := h.opts.Store.GetEnvironment(ctx, r.EnvironmentId); err == nil {
+				addrs[r.EnvironmentId] = h.guessAddresses(ctx, env)
+			}
+		}
+	}
 	providers, _ := h.dnsProviders(ctx)
+	tunnels := h.tunnelTargets(ctx)
+	httpHost := map[string]bool{}
+	for _, r := range routes {
+		if r.Kind == api.ProxyRouteKindHttp {
+			httpHost[r.EnvironmentId+"/"+r.Hostname] = true
+		}
+	}
 	type key struct{ host, env string }
 	results := map[key]api.DomainDnsStatus{}
 	var mu sync.Mutex
@@ -1364,7 +1391,11 @@ func (h *handlers) routesDNS(ctx context.Context, routes []api.ProxyRoute) {
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			st := h.dnsStatus(ctx, k.host, addrs[k.env], false, providers)
+			tunnel := ""
+			if httpHost[k.env+"/"+k.host] {
+				tunnel = tunnels[k.env]
+			}
+			st := h.dnsStatus(ctx, k.host, addrs[k.env], false, providers, k.env, tunnel)
 			mu.Lock()
 			results[k] = st
 			mu.Unlock()
