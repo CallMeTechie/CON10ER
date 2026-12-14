@@ -64,7 +64,16 @@
 	const refresh = usePolling(load, 20_000);
 
 	const hostOf = (id: string) => hosts.find((h) => h.environmentId === id);
-	const all = $derived(routes ?? []);
+	// Order of the overview: the CON10ER interface first, then by creation, so the hostnames of
+	// one project stay together in the order of its services (main domain first).
+	const all = $derived(
+		[...(routes ?? [])].sort(
+			(a, b) =>
+				Number(b.target.kind === 'ui') - Number(a.target.kind === 'ui') ||
+				a.createdAt.localeCompare(b.createdAt) ||
+				a.hostname.split('.').length - b.hostname.split('.').length
+		)
+	);
 	const projects = $derived(
 		[...new Set(all.map((r) => r.target.project).filter((p): p is string => !!p))].sort()
 	);
@@ -156,48 +165,50 @@
 		<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
 			<div class="card flex flex-col gap-1 rounded-xl px-4 py-3.5">
 				<span class="label-caps">{m.px_stat_hostnames()}</span>
-				<span class="font-display text-[22px] font-bold">{hostnames}</span>
-				<span class="text-xs font-medium text-ink-muted">
+				<span class="font-display text-[22px] leading-tight font-bold">{hostnames}</span>
+				<span class="text-xs font-semibold text-ink-muted">
 					{m.px_stat_in_projects({ count: projectCount })}
 				</span>
 			</div>
 			<div class="card flex flex-col gap-1 rounded-xl px-4 py-3.5">
 				<span class="label-caps">{m.px_stat_zones()}</span>
-				<span class="font-display text-[22px] font-bold">{zones.length}</span>
-				<span class="truncate text-xs font-medium text-ink-muted">{zones.join(' · ') || '–'}</span>
+				<span class="font-display text-[22px] leading-tight font-bold">{zones.length}</span>
+				<span class="truncate text-xs font-semibold text-ink-muted">
+					{zones.join(' · ') || '–'}
+				</span>
 			</div>
 			<div class="card flex flex-col gap-1 rounded-xl px-4 py-3.5">
 				<span class="label-caps">{m.px_stat_certs()}</span>
-				<span class="font-display text-[22px] font-bold">{certs.length}</span>
+				<span class="font-display text-[22px] leading-tight font-bold">{certs.length}</span>
 				{#if expiring.length}
-					<span class="text-xs font-medium text-[#92400e]">
+					<span class="text-xs font-semibold text-[#92400e]">
 						{m.px_stat_certs_expiring({ count: expiring.length, days: soonest })}
 					</span>
 				{:else if failed.length}
-					<span class="text-xs font-medium text-danger-ink">
+					<span class="text-xs font-semibold text-danger-ink">
 						{m.px_stat_certs_failed({ count: failed.length })}
 					</span>
 				{:else}
-					<span class="text-xs font-medium text-ink-muted">
+					<span class="text-xs font-semibold text-ink-muted">
 						{certs.length ? m.px_stat_certs_ok() : m.px_stat_certs_none()}
 					</span>
 				{/if}
 			</div>
 			<div class="card flex flex-col gap-1 rounded-xl px-4 py-3.5">
 				<span class="label-caps">{m.px_stat_proxies()}</span>
-				<span class="font-display text-[22px] font-bold">
+				<span class="font-display text-[22px] leading-tight font-bold">
 					{proxies.length === 1
 						? m.px_stat_proxies_host_one()
 						: m.px_stat_proxies_hosts({ count: proxies.length })}
 				</span>
 				{#if !proxies.length}
-					<span class="text-xs font-medium text-ink-muted">{m.px_stat_proxies_none()}</span>
+					<span class="text-xs font-semibold text-ink-muted">{m.px_stat_proxies_none()}</span>
 				{:else if proxyProblems.length}
-					<span class="text-xs font-medium text-danger-ink">
+					<span class="text-xs font-semibold text-danger-ink">
 						{m.px_stat_proxies_problems({ count: proxyProblems.length })}
 					</span>
 				{:else}
-					<span class="text-xs font-medium text-success-ink">
+					<span class="text-xs font-semibold text-success-ink">
 						{m.px_stat_proxies_all_running()}
 					</span>
 				{/if}
@@ -371,6 +382,8 @@
 		color: var(--color-ink);
 		appearance: none;
 		cursor: pointer;
+		/* As wide as the chosen value, like the filter buttons of the mockup. */
+		field-sizing: content;
 	}
 	.dt thead th {
 		font-size: 12px;

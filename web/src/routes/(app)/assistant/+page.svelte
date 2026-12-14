@@ -612,7 +612,7 @@
 										{/each}
 									</div>
 								{:else if seg.kind === 'tools'}
-									<div class="-mt-2 flex max-w-[86%] flex-col gap-2">
+									<div class="flex max-w-[86%] flex-col gap-2">
 										<div class="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
 											{#each seg.calls as c (c.id)}
 												<button

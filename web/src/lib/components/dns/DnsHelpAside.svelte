@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { BookOpen, Sparkles } from '@lucide/svelte';
+	import { BookOpen } from '@lucide/svelte';
+	import AssistantIcon from '#lib/components/icons/AssistantIcon.svelte';
 	import { handbookHref } from '#lib/handbook.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { m } from '#lib/i18n.ts';
@@ -42,11 +43,7 @@
 		class="flex flex-col gap-2.5 rounded-xl border border-select-line/60 bg-[#f7fafd] px-[18px] py-4"
 	>
 		<b class="flex items-center gap-2 text-sm">
-			<Sparkles
-				class="size-4 text-brand-blue"
-				strokeWidth={1.9}
-				aria-hidden="true"
-			/>{m.dns_ai_title()}
+			<AssistantIcon class="size-4 text-brand-blue" />{m.dns_ai_title()}
 		</b>
 		<p class="text-xs leading-[1.55] text-ink-muted">{m.dns_ai_text()}</p>
 		<p

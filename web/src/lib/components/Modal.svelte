@@ -12,7 +12,8 @@
 		footer,
 		subheader,
 		onclose,
-		onbeforeclose
+		onbeforeclose,
+		top = false
 	}: {
 		open?: boolean;
 		title: string;
@@ -25,6 +26,8 @@
 		onclose?: () => void;
 		/** Asked before the user closes the dialog (Escape, close button); false keeps it open. */
 		onbeforeclose?: () => boolean;
+		/** Place the dialog 40 px below the top instead of centred (wizards whose height changes per step). */
+		top?: boolean;
 	} = $props();
 
 	let dialog: HTMLDialogElement | undefined = $state();
@@ -63,7 +66,7 @@
 
 <dialog
 	bind:this={dialog}
-	class="m-auto w-[calc(100vw-2rem)] {width[
+	class="{top ? 'mx-auto mt-10 mb-auto' : 'm-auto'} w-[calc(100vw-2rem)] {width[
 		size
 	]} rounded-[14px] border border-line bg-card p-0 text-ink shadow-xl"
 	aria-labelledby="{id}-title"

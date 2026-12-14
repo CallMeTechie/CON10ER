@@ -85,20 +85,8 @@ export function buildTurns(messages: ChatMessage[]): Turn[] {
 			}
 		}
 	}
-	// Explanations read better before the tool calls they are based on.
-	for (const t of turns) {
-		if (t.kind !== 'assistant') continue;
-		const s = t.segments;
-		for (let i = 0; i < s.length - 1; i++) {
-			const a = s[i];
-			const b = s[i + 1];
-			if (a?.kind === 'tools' && b?.kind === 'text') {
-				s[i] = b;
-				s[i + 1] = a;
-				i++;
-			}
-		}
-	}
+	// Segments stay in the order they happened: first the reads the assistant
+	// made, then the answer based on them (as in the 0.2 and 0.3 designs).
 	return turns;
 }
 

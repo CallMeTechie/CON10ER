@@ -8,7 +8,6 @@
 		PowerOff,
 		RotateCw,
 		Square,
-		Sparkles,
 		Trash2
 	} from '@lucide/svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
@@ -27,6 +26,7 @@
 	import StackHistoryPanel from '#lib/components/StackHistoryPanel.svelte';
 	import StackSecretsPanel from '#lib/components/StackSecretsPanel.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
+	import AssistantIcon from '#lib/components/icons/AssistantIcon.svelte';
 	import Tabs, { tabIds, type TabItem } from '#lib/components/Tabs.svelte';
 	import {
 		ApiFailure,
@@ -80,7 +80,7 @@
 	useBreadcrumbs(() => [
 		{ label: m.nav_stacks(), href: listHref },
 		{ label: stack?.name ?? stackId },
-		...(stack ? [{ label: m.stk_crumb_edit() }] : [])
+		...(stack ? [{ label: tab === 'domains' ? m.dom_tab() : m.stk_crumb_edit() }] : [])
 	]);
 
 	async function load() {
@@ -161,7 +161,7 @@
 		...(canGitRead && (stack?.gitConnected || tab === 'git')
 			? [{ id: 'git', label: m.git_tab() }]
 			: []),
-		...(canDomains ? [{ id: 'domains', label: m.dom_tab(), dot: domainPending }] : [])
+		...(canDomains ? [{ id: 'domains', label: m.dom_tab() }] : [])
 	]);
 
 	const editorVisible = $derived(tab === 'compose' || tab === 'env');
@@ -468,10 +468,10 @@
 			<div class="flex flex-wrap items-center gap-2 xl:shrink-0">
 				{#if tab === 'domains'}
 					<a
-						class="btn ask h-[44px] text-[15px]"
+						class="btn ask h-[42px] px-3.5 text-[15px]"
 						href="/assistant?prompt={encodeURIComponent(m.dom_ask_prompt({ name: stack.name }))}"
 					>
-						<Sparkles class="size-4" aria-hidden="true" />{m.dom_ask_assistant()}
+						<AssistantIcon class="size-3.5 text-brand-blue" />{m.dom_ask_assistant()}
 					</a>
 				{:else}
 					{#if canWrite}
@@ -735,9 +735,9 @@
 
 <style>
 	.ask {
-		border: 1px solid #b9dcf5;
+		border: 1px solid var(--color-chip-info-line);
 		background: var(--color-chip-info);
-		color: var(--color-brand-blue);
+		color: var(--color-ink);
 		font-weight: 600;
 	}
 </style>

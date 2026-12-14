@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronDown } from '@lucide/svelte';
+	import { ChevronDown, Pencil } from '@lucide/svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import CopyButton from '#lib/components/CopyButton.svelte';
@@ -317,7 +317,7 @@
 						<span id="{uid}-hosthint" class="sr-only">{m.dom_proxy_host_hint()}</span>
 					</label>
 				</div>
-				<div class="info">
+				<div class="info group/ip">
 					<span class="text-ink-muted">{m.dom_dns()}</span>
 					<span class="flex flex-wrap items-center gap-1.5">
 						{#if !proposal.domain}
@@ -402,7 +402,12 @@
 							{#if canManage}
 								<button
 									type="button"
-									class="text-xs font-semibold text-brand-blue hover:underline"
+									class="text-xs font-semibold text-brand-blue hover:underline {(proposal.addresses
+										.ipv4 ||
+										proposal.addresses.ipv6) &&
+									!proposal.addresses.guessed
+										? 'opacity-0 group-focus-within/ip:opacity-100 group-hover/ip:opacity-100 focus-visible:opacity-100'
+										: ''}"
 									onclick={startIpEdit}
 								>
 									{proposal.addresses.ipv4 || proposal.addresses.ipv6
@@ -489,7 +494,7 @@
 				{#if canManage && proposal.supported}
 					<button
 						type="button"
-						class="btn btn-secondary h-9 flex-none text-[13px] font-medium"
+						class="btn btn-neutral h-9 flex-none px-3.5 text-[13px]"
 						onclick={repropose}
 						disabled={proposing}
 					>
@@ -514,14 +519,14 @@
 						{#each services as s (s.service)}
 							{@const dv = dnsView(s.dns)}
 							{@const cv = certCell(s, applied)}
-							<tr>
+							<tr class="group">
 								<th scope="row">
 									<div class="flex flex-col gap-0.5">
 										<b class="text-[13px]">
 											{s.service}
 											{#if s.new}<span class="new">{m.dom_new()}</span>{/if}
 										</b>
-										<span class="font-mono text-[11px] break-all">{s.image}</span>
+										<span class="font-mono text-[11px] break-words">{s.image}</span>
 									</div>
 								</th>
 								<td>
@@ -539,16 +544,21 @@
 										{:else if !proposal.domain}
 											<span class="text-xs text-ink-muted">{m.dom_needs_domain()}</span>
 										{:else}
-											<span class="font-mono text-xs break-all">{addressText(s)}</span>
-										{/if}
-										{#if canManage && proposal.domain && (s.mode === 'subdomain' || s.mode === 'tcp' || s.mode === 'path') && !editing[s.service]}
-											<button
-												type="button"
-												class="self-start text-[11px] font-semibold text-brand-blue hover:underline"
-												onclick={() => (editing = { ...editing, [s.service]: true })}
-											>
-												{m.dom_adjust()}<span class="sr-only">: {s.service}</span>
-											</button>
+											<span class="font-mono text-xs break-all">
+												{addressText(s)}
+												{#if canManage && (s.mode === 'subdomain' || s.mode === 'tcp' || s.mode === 'path') && !editing[s.service]}
+													<!-- Fine-tuning appears on hover or keyboard focus, so the table stays as calm as the proposal. -->
+													<button
+														type="button"
+														class="ml-1 inline-flex align-middle text-brand-blue opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100"
+														title={m.dom_adjust()}
+														onclick={() => (editing = { ...editing, [s.service]: true })}
+													>
+														<Pencil class="size-3" aria-hidden="true" />
+														<span class="sr-only">{m.dom_adjust()}: {s.service}</span>
+													</button>
+												{/if}
+											</span>
 										{/if}
 										{#if canManage && proposal.domain && (s.mode === 'subdomain' || s.mode === 'tcp' || s.mode === 'path') && editing[s.service]}
 											<span class="flex flex-wrap gap-1">
@@ -714,7 +724,7 @@
 					</span>
 					<button
 						type="button"
-						class="btn btn-secondary h-10 text-[13px] font-medium"
+						class="btn btn-neutral h-10 px-3.5 text-[13px]"
 						onclick={reset}
 						disabled={!dirty || applying}
 					>

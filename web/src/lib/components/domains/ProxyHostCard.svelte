@@ -61,6 +61,7 @@
 	const routeTotal = $derived(host.routesHttp + host.routesTcp);
 	const certText = $derived.by(() => {
 		const c = host.certificates;
+		if (!c.total) return m.px_card_certs({ count: 0 });
 		const parts: string[] = [];
 		if (c.wildcards?.length) parts.push(m.px_card_certs_wildcard());
 		if (c.failed) parts.push(m.px_card_certs_failed({ count: c.failed }));
@@ -172,7 +173,10 @@
 				{/if}
 			</form>
 		{/if}
-		{#if host.message && host.state !== 'running'}
+		{#if host.state === 'unreachable'}
+			<!-- The raw connection error of an offline agent says nothing to the user. -->
+			<p class="text-xs text-danger-ink" title={host.message}>{m.par3_px_unreachable()}</p>
+		{:else if host.message && host.state !== 'running'}
 			<p class="text-xs break-words text-danger-ink">{host.message}</p>
 		{/if}
 		{#if host.serverTlsActive}
