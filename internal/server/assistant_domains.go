@@ -445,6 +445,13 @@ func (h *handlers) waitDomainCertificates(ctx context.Context, stackID string, w
 	}
 }
 
+// verifyAttempts and verifyPause bound how long the test of the addresses
+// waits for the proxy.
+var (
+	verifyAttempts = 5
+	verifyPause    = 3 * time.Second
+)
+
 // verifyDomain calls every address of a stack through its proxy and rolls
 // back on failure.
 func (h *handlers) verifyDomain(ctx context.Context, a *domainApplyArgs) (any, error) {
@@ -452,7 +459,24 @@ func (h *handlers) verifyDomain(ctx context.Context, a *domainApplyArgs) (any, e
 	if err != nil {
 		return nil, err
 	}
-	results, failed := h.probeDomainRoutes(ctx, s, env)
+	// The proxy picks up new routes within seconds: apply now and try a few times.
+	if err := h.applyProxy(ctx, env.ID); err != nil && !isStoreNotFound(err) {
+		return nil, errStatus(http.StatusConflict, "proxy_failed", "Proxy: "+errMessage(err))
+	}
+	var results map[string]string
+	var failed []string
+	for attempt := 0; attempt < verifyAttempts; attempt++ {
+		if attempt > 0 {
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(verifyPause):
+			}
+		}
+		if results, failed = h.probeDomainRoutes(ctx, s, env); len(failed) == 0 {
+			break
+		}
+	}
 	if len(failed) == 0 {
 		return map[string]any{"checked": results}, nil
 	}

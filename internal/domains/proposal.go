@@ -494,8 +494,10 @@ func better(s Service, a, b webCandidate) bool {
 	if pa, pb := publishes(s, a.port), publishes(s, b.port); pa != pb {
 		return pa
 	}
-	if a.src == "label" || b.src == "label" {
-		return a.src == "label"
+	// What the Compose file says beats what the image declares.
+	srcRank := map[string]int{"label": 0, "compose": 1, "expose": 2, "image": 3, "known": 4}
+	if ra, rb := srcRank[a.src], srcRank[b.src]; ra != rb {
+		return ra < rb
 	}
 	ia, ib := slices.Index(httpPorts, a.port), slices.Index(httpPorts, b.port)
 	if ia < 0 {

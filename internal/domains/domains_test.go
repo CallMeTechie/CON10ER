@@ -171,6 +171,14 @@ func TestProposeOthers(t *testing.T) {
     image: ghcr.io/x/mail
     ports: ["587:587"]
 `, map[string]Mode{"mc": ModeTCP, "wg": ModeInternal, "smtp": ModeTCP}, ""},
+		{"compose expose beats image", `services:
+  web:
+    image: nginx
+    ports: ["80:80"]
+  api:
+    image: ghcr.io/x/api
+    expose: ["8080"]
+`, map[string]Mode{"api": ModeSubdomain}, "web"},
 		{"label wins", `services:
   a:
     image: nginx
@@ -212,8 +220,14 @@ func TestProposeOthers(t *testing.T) {
 			}
 		})
 	}
+	// expose in the Compose file beats EXPOSE of the image.
+	svcs, _ := ParseServices("services:\n  api:\n    image: x/api\n    expose: [\"8080\"]\n", "")
+	svcs[0].ImageExpose = []int{80}
+	if c := Propose(svcs, Options{})[0]; c.Port != 8080 {
+		t.Errorf("api port %d", c.Port)
+	}
 	// The cron service of Nextcloud uses the web image but has no port of its own.
-	svcs, _ := ParseServices(cases[0].compose, "")
+	svcs, _ = ParseServices(cases[0].compose, "")
 	if c := choiceOf(t, Propose(svcs, Options{}), "cron"); c.Mode != ModeInternal || c.Reason.Code != "worker" {
 		t.Errorf("cron: %+v", c)
 	}
