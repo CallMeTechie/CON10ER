@@ -26,6 +26,7 @@ If a certificate shows **missing** or **failed**, read the message in the **Note
 - **Port 80 not reachable from outside** (with HTTP-01): firewall, router or provider block it. Test `http://your-domain/` from another network.
 - **No DNS provider for DNS-01:** for wildcards and DNS-01, a provider for the zone must be stored under **DNS & certificates**.
 - **Token without permissions:** the API token must be allowed to read and write the zone.
+- **Host without a public IPv4 (DS-Lite, CGNAT):** HTTP-01 cannot reach the host. Set up a [tunnel](hb:domains/tunnel); TLS then ends at Cloudflare and the host needs no certificate.
 
 Once you fixed the cause, click **Reissue** on the certificate, or wait: the proxy retries by itself.
 
