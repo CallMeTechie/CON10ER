@@ -8631,6 +8631,8 @@ export interface components {
 			unsupportedReason?: string;
 			/** @description State of the proxy on the host (off, pending, running, …) */
 			proxyState?: string;
+			proxyHttpPort?: number;
+			proxyHttpsPort?: number;
 			addresses: components['schemas']['DomainHostAddresses'];
 			/** @description Zone of the domain with a DNS provider in CON10ER (DNS-01, wildcards) */
 			zone?: string;

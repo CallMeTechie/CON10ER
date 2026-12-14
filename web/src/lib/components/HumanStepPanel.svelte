@@ -116,7 +116,7 @@
 </script>
 
 {#if h}
-	{#if h.detail}
+	{#if h.detail && !h.dnsRecords?.length}
 		<span class="text-xs text-ink-muted">{h.detail}</span>
 	{/if}
 	{#if step.status === 'succeeded' && (h.completedBy || h.fingerprint)}
@@ -143,7 +143,7 @@
 								<CopyButton
 									text={r.value}
 									label={m.dom_du_copy()}
-									class="h-7 rounded-md border border-line-strong bg-card px-2 text-xs font-semibold text-brand-blue"
+									class="inline-flex h-7 items-center gap-1 rounded-md border border-line-strong bg-card px-2 text-xs font-semibold whitespace-nowrap text-brand-blue"
 								/>
 							</td>
 						</tr>

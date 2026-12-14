@@ -410,11 +410,13 @@
 				</div>
 				{#if tab === 'domains'}
 					<div class="text-[13px] text-ink-muted">
-						{m.dom_stack_meta({
-							host: environment?.name ?? stack.environmentId,
-							rev: stack.activeRevision ?? 0,
-							count: stack.servicesDetail.length || stack.services.total
-						})}
+						{stack.activeRevision != null
+							? m.dom_stack_meta({
+									host: environment?.name ?? stack.environmentId,
+									rev: stack.activeRevision,
+									count: stack.servicesDetail.length || stack.services.total
+								})
+							: `${m.stack_host()} ${environment?.name ?? stack.environmentId} · ${m.stk_meta_never_deployed()}`}
 					</div>
 				{:else}
 					<div class="flex flex-wrap gap-x-[18px] gap-y-1 text-[13px] text-ink-muted">

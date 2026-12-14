@@ -70,8 +70,9 @@
 					params: { path: { stackId }, query: refresh ? { refresh: true } : {} }
 				})
 			);
+			const wasDirty = dirty;
 			saved = p;
-			if (!dirty) {
+			if (!wasDirty) {
 				proposal = p;
 				domain = p.domain;
 			}
@@ -227,8 +228,16 @@
 	);
 	const missingRecords = $derived(proposal?.dnsRecords.filter((r) => r.status !== 'ok') ?? []);
 	const proxyPorts = $derived(
-		['80/443', ...tcpPublic.map((s) => String(s.entryPort ?? ''))].join('/')
+		[
+			`${proposal?.proxyHttpPort ?? 80}/${proposal?.proxyHttpsPort ?? 443}`,
+			...tcpPublic.map((s) => String(s.entryPort ?? ''))
+		].join('/')
 	);
+	let editing = $state<Record<string, boolean>>({});
+	function list(names: string[]): string {
+		if (names.length <= 1) return names.join('');
+		return `${names.slice(0, -1).join(', ')}${m.dom_and()}${names[names.length - 1]}`;
+	}
 	const keptInternal = $derived(
 		internal.filter((s) => pv?.keptPorts.some((k) => k.service === s.service))
 	);
@@ -530,7 +539,16 @@
 										{:else}
 											<span class="font-mono text-xs break-all">{addressText(s)}</span>
 										{/if}
-										{#if canManage && proposal.domain && (s.mode === 'subdomain' || s.mode === 'tcp' || s.mode === 'path')}
+										{#if canManage && proposal.domain && (s.mode === 'subdomain' || s.mode === 'tcp' || s.mode === 'path') && !editing[s.service]}
+											<button
+												type="button"
+												class="self-start text-[11px] font-semibold text-brand-blue hover:underline"
+												onclick={() => (editing = { ...editing, [s.service]: true })}
+											>
+												{m.dom_adjust()}<span class="sr-only">: {s.service}</span>
+											</button>
+										{/if}
+										{#if canManage && proposal.domain && (s.mode === 'subdomain' || s.mode === 'tcp' || s.mode === 'path') && editing[s.service]}
 											<span class="flex flex-wrap gap-1">
 												{#if s.mode === 'path'}
 													<input
@@ -674,7 +692,7 @@
 					{/if}
 					{#if pv.composeChanged}
 						{pv.recreated.length
-							? m.dom_pv_recreated({ names: pv.recreated.join(m.dom_and()) })
+							? m.dom_pv_recreated({ names: list(pv.recreated) })
 							: m.dom_pv_no_downtime()}
 					{/if}
 					{#if proposal.backup.available && pv.composeChanged}

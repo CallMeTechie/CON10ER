@@ -4830,5 +4830,6 @@
 	"dom_side_token": "Lieber ein DNS-Token hinterlegen",
 	"dom_side_wait_hint": "CON10ER prüft laufend · du bekommst eine Nachricht, sobald es weitergeht",
 	"dom_side_wait_step": "Schritt {n}: {text}",
-	"dom_side_wait_title": "Wartet auf dich"
+	"dom_side_wait_title": "Wartet auf dich",
+	"dom_adjust": "anpassen"
 }

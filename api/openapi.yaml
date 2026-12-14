@@ -13197,6 +13197,10 @@ components:
         proxyState:
           type: string
           description: State of the proxy on the host (off, pending, running, …)
+        proxyHttpPort:
+          type: integer
+        proxyHttpsPort:
+          type: integer
         addresses:
           $ref: "#/components/schemas/DomainHostAddresses"
         zone:

@@ -7752,9 +7752,11 @@ type StackDomainProposal struct {
 	EnvironmentName string  `json:"environmentName"`
 
 	// Error Why no proposal could be made (e.g. compose.yaml not readable)
-	Error       *string            `json:"error,omitempty"`
-	NewServices []string           `json:"newServices"`
-	Preview     StackDomainPreview `json:"preview"`
+	Error          *string            `json:"error,omitempty"`
+	NewServices    []string           `json:"newServices"`
+	Preview        StackDomainPreview `json:"preview"`
+	ProxyHttpPort  *int               `json:"proxyHttpPort,omitempty"`
+	ProxyHttpsPort *int               `json:"proxyHttpsPort,omitempty"`
 
 	// ProxyState State of the proxy on the host (off, pending, running, …)
 	ProxyState      *string              `json:"proxyState,omitempty"`

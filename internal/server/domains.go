@@ -565,6 +565,7 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 			state = "stopped"
 		}
 		out.ProxyState = ptr(state)
+		out.ProxyHttpPort, out.ProxyHttpsPort = ptr(ph.HTTPPort), ptr(ph.HTTPSPort)
 	} else {
 		out.ProxyState = ptr("off")
 	}

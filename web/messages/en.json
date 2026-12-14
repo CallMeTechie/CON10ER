@@ -4830,5 +4830,6 @@
 	"dom_side_token": "Rather store a DNS token",
 	"dom_side_wait_hint": "CON10ER keeps checking · you get a message as soon as it continues",
 	"dom_side_wait_step": "Step {n}: {text}",
-	"dom_side_wait_title": "Waiting for you"
+	"dom_side_wait_title": "Waiting for you",
+	"dom_adjust": "adjust"
 }
