@@ -7,13 +7,15 @@
 		ok: 'text-success-ink',
 		warn: 'text-[#92400e]',
 		error: 'text-danger-ink',
-		neutral: 'text-ink-muted'
+		neutral: 'text-ink-muted',
+		info: 'text-brand-blue'
 	};
 	const dot: Record<DotTone, string> = {
 		ok: 'bg-dot-ok',
 		warn: 'bg-status-warning',
 		error: 'bg-status-danger',
-		neutral: 'bg-dot-neutral'
+		neutral: 'bg-dot-neutral',
+		info: 'bg-brand-blue'
 	};
 </script>
 

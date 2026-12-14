@@ -14,7 +14,7 @@ export type ProxyCertificate = components['schemas']['ProxyCertificate'];
 export type AcmeDnsProvider = components['schemas']['AcmeDnsProvider'];
 
 /** Colour family of a status dot with label (DotLabel). */
-export type DotTone = 'ok' | 'warn' | 'error' | 'neutral';
+export type DotTone = 'ok' | 'warn' | 'error' | 'neutral' | 'info';
 
 /** Hostname as shown in lists: with the port of TCP routes and the path of HTTP routes. */
 export function routeName(r: ProxyRoute): string {

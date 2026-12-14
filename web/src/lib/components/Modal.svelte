@@ -10,6 +10,7 @@
 		size = 'md',
 		children,
 		footer,
+		subheader,
 		onclose,
 		onbeforeclose
 	}: {
@@ -19,6 +20,8 @@
 		size?: 'sm' | 'md' | 'lg' | 'dialog' | 'form' | 'wide' | 'xl';
 		children: Snippet;
 		footer?: Snippet;
+		/** Rendered in the header below the description (e.g. the steps of a wizard). */
+		subheader?: Snippet;
 		onclose?: () => void;
 		/** Asked before the user closes the dialog (Escape, close button); false keeps it open. */
 		onbeforeclose?: () => boolean;
@@ -70,11 +73,12 @@
 >
 	{#if open}
 		<div class="flex items-start justify-between gap-4 border-b border-line px-6 pt-[22px] pb-4">
-			<div>
+			<div class={subheader ? 'min-w-0 flex-1' : ''}>
 				<h2 id="{id}-title" class="font-display text-xl leading-tight font-bold">{title}</h2>
 				{#if description}
 					<p id="{id}-desc" class="mt-1.5 text-[13px] text-ink-muted">{description}</p>
 				{/if}
+				{#if subheader}{@render subheader()}{/if}
 			</div>
 			<button
 				type="button"
