@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"net"
 	"net/netip"
 	"os"
 	"slices"
@@ -44,6 +45,10 @@ type DNSOptions struct {
 	// DynDNSInterval how often the public address is compared (default 5m).
 	SyncInterval   time.Duration
 	DynDNSInterval time.Duration
+	// ACMENameserver is the address (host:port) the proxy's ACME client
+	// sends RFC 2136 updates to (CON10ER_DNS_ACME_NAMESERVER); empty = the
+	// zone's public address on port 53.
+	ACMENameserver string
 	// DelegationCache is how long an automatic delegation check (human
 	// steps of plans) is reused (default 25s).
 	DelegationCache time.Duration
@@ -695,4 +700,61 @@ func u32(v int64) uint32 {
 		return math.MaxUint32
 	}
 	return uint32(v)
+}
+
+// ACMEDNSProvider is a DNS-01 provider for the certificates of the proxy
+// (M27): CON10ER's own zones via RFC 2136. It mirrors proxy.DNSProvider;
+// the proxy wires dnsACMEProviders with registerACMEDNSSource.
+type ACMEDNSProvider struct {
+	ID       string
+	Zone     string
+	Provider string
+	// Env are the lego variables of the rfc2136 provider.
+	Env map[string]string
+}
+
+// dnsACMEProviders returns one RFC 2136 provider per authoritative zone.
+// The name server address must be reachable from the proxy container: by
+// default the zone's public IPv4 on port 53 (the published port of the
+// DNS server); DNSOptions.ACMENameserver (CON10ER_DNS_ACME_NAMESERVER)
+// replaces it, e.g. with the server's address on the proxy network.
+//
+//nolint:unused // wired to the proxy's registerACMEDNSSource when M25-M27 merge
+func (h *handlers) dnsACMEProviders(ctx context.Context) ([]ACMEDNSProvider, error) {
+	if h.opts.Store == nil || h.opts.DNS.Disabled {
+		return nil, nil
+	}
+	zones, err := h.opts.Store.ListDNSZones(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []ACMEDNSProvider
+	for _, z := range zones {
+		if z.Mode != store.DNSModeAuthoritative {
+			continue
+		}
+		secret := h.openDNSSecret(z, "update")
+		if secret == "" {
+			continue
+		}
+		ns := h.opts.DNS.ACMENameserver
+		if ns == "" {
+			v4, v6 := h.serverIPs(ctx, z)
+			switch {
+			case v4 != "":
+				ns = net.JoinHostPort(v4, "53")
+			case v6 != "":
+				ns = net.JoinHostPort(v6, "53")
+			default:
+				continue
+			}
+		}
+		out = append(out, ACMEDNSProvider{ID: "dns-" + z.ID, Zone: z.Name, Provider: "rfc2136", Env: map[string]string{
+			"RFC2136_NAMESERVER":     ns,
+			"RFC2136_TSIG_KEY":       tsigName("update", z.Name),
+			"RFC2136_TSIG_SECRET":    secret,
+			"RFC2136_TSIG_ALGORITHM": dnsAlgo,
+		}})
+	}
+	return out, nil
 }

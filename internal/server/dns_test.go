@@ -266,6 +266,11 @@ func TestDNSAuthoritativeZone(t *testing.T) {
 		t.Fatalf("acme txt: %v", r)
 	}
 
+	// DNS-01 for the proxy: RFC 2136 with the update key.
+	acme, err := e.h.dnsACMEProviders(context.Background())
+	if err != nil || len(acme) != 1 || acme[0].Env["RFC2136_TSIG_SECRET"] != ukey.Secret || acme[0].Env["RFC2136_NAMESERVER"] != "203.0.113.10:53" {
+		t.Fatalf("acme providers: %+v %v", acme, err)
+	}
 	// Live check of the delegation with fake resolvers.
 	var chk api.DnsZoneCheck
 	if code := viewer.do("POST", "/dns/zones/"+z.Id+"/checks", api.DnsCheckRequest{Kind: "delegation"}, &chk); code != 200 || chk.Ok ||
