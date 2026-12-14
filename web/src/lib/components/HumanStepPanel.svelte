@@ -4,6 +4,9 @@
 	import type { BackupHostKeyScan as HostKeyScan } from '#lib/backups.ts';
 	import type { ApprovalRequest, PlanStep } from '#lib/approvals.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
+	import CopyButton from '#lib/components/CopyButton.svelte';
+	import DotLabel from '#lib/components/domains/DotLabel.svelte';
+	import { recordView, type DomainDnsRecord } from '#lib/stack-domains.ts';
 	import { formatRelative, m } from '#lib/i18n.ts';
 
 	let {
@@ -81,6 +84,32 @@
 		}
 	}
 
+	// DNS records of a "set the records at the provider" step, grouped as people enter
+	// them: one row per type and value with "@ und *".
+	const dnsRows = $derived.by(() => {
+		const recs = h?.dnsRecords ?? [];
+		const names = new Set(recs.map((r) => r.name));
+		const rel = (n: string) => {
+			if (n.startsWith('*.')) return '*';
+			return names.has(`*.${n}`) ? '@' : n;
+		};
+		const rank = { ok: 0, unknown: 1, missing: 2, mismatch: 3 } as const;
+		const rows: {
+			type: string;
+			names: string[];
+			value: string;
+			status: DomainDnsRecord['status'];
+		}[] = [];
+		for (const r of recs) {
+			const row = rows.find((x) => x.type === r.type && x.value === r.value);
+			if (row) {
+				row.names.push(rel(r.name));
+				if (rank[r.status] > rank[row.status]) row.status = r.status;
+			} else rows.push({ type: r.type, names: [rel(r.name)], value: r.value, status: r.status });
+		}
+		return rows;
+	});
+
 	const btn =
 		'h-8 flex-none rounded-lg border border-line-strong bg-card px-3 text-[13px] font-semibold text-brand-blue hover:bg-page disabled:opacity-60';
 	const primary = 'btn btn-primary btn-sm h-8 px-3.5';
@@ -97,6 +126,32 @@
 				: m.tool_human_completed({ user: h.completedBy ?? '' })}
 			{#if h.fingerprint}· <span class="font-mono">{h.fingerprint}</span>{/if}
 		</span>
+	{/if}
+	{#if dnsRows.length}
+		<div class="mt-1 overflow-hidden rounded-lg border border-line bg-card" data-testid="human-dns">
+			<table class="w-full text-xs">
+				<caption class="sr-only">{m.dom_du_records()}</caption>
+				<tbody>
+					{#each dnsRows as r (r.type + r.value)}
+						{@const rv = recordView(r.status)}
+						<tr class="border-b border-line-soft">
+							<th scope="row" class="w-14 px-2.5 py-2 text-left font-bold">{r.type}</th>
+							<td class="px-2.5 py-2 font-mono">{r.names.join(m.dom_and())}</td>
+							<td class="px-2.5 py-2 font-mono">{r.value}</td>
+							<td class="px-2.5 py-2"><DotLabel tone={rv.tone} label={rv.label} /></td>
+							<td class="w-20 px-2.5 py-1.5 text-right">
+								<CopyButton
+									text={r.value}
+									label={m.dom_du_copy()}
+									class="h-7 rounded-md border border-line-strong bg-card px-2 text-xs font-semibold text-brand-blue"
+								/>
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+			<p class="px-2.5 py-2 text-[11px] text-ink-muted">{m.dom_du_hint()}</p>
+		</div>
 	{/if}
 	{#if waiting}
 		<div

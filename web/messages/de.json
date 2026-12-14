@@ -4815,5 +4815,20 @@
 	"dom_wz_zone_wildcard": "Wildcard beim Anbieter · {provider}",
 	"dom_zone_at": "Zone {zone} bei {provider}",
 	"dom_hint_dns_elsewhere": "DNS zeigt nicht auf diesen Host: Eintrag beim Anbieter prüfen",
-	"dom_hint_dns_missing": "Kein DNS-Eintrag: beim Anbieter setzen"
+	"dom_hint_dns_missing": "Kein DNS-Eintrag: beim Anbieter setzen",
+	"dom_du_copy": "Kopieren",
+	"dom_du_hint": "Beim DNS-Anbieter: Eintrag hinzufügen · CON10ER prüft laufend und macht weiter, sobald die Einträge sichtbar sind",
+	"dom_du_records": "DNS-Einträge",
+	"dom_side_actions": "Aktionen heute",
+	"dom_side_actions_value": "{used} von {limit}",
+	"dom_side_approval_needed": "Freigabe nötig",
+	"dom_side_badge": "Auch über MCP und REST-API",
+	"dom_side_dns_changes": "DNS-Änderungen",
+	"dom_side_mcp_text": "Externe Clients wie Claude Code nutzen dieselben Werkzeuge und dieselben Freigaben. DU-Schritte erscheinen dort als Aufgabe für den Menschen.",
+	"dom_side_mcp_title": "Auch über MCP und REST-API",
+	"dom_side_not_visible": "noch nicht sichtbar",
+	"dom_side_token": "Lieber ein DNS-Token hinterlegen",
+	"dom_side_wait_hint": "CON10ER prüft laufend · du bekommst eine Nachricht, sobald es weitergeht",
+	"dom_side_wait_step": "Schritt {n}: {text}",
+	"dom_side_wait_title": "Wartet auf dich"
 }

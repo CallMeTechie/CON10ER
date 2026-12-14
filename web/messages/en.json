@@ -4815,5 +4815,20 @@
 	"dom_wz_zone_wildcard": "Wildcard at the provider · {provider}",
 	"dom_zone_at": "zone {zone} at {provider}",
 	"dom_hint_dns_elsewhere": "DNS does not point to this host: check the record at the provider",
-	"dom_hint_dns_missing": "No DNS record: set it at the provider"
+	"dom_hint_dns_missing": "No DNS record: set it at the provider",
+	"dom_du_copy": "Copy",
+	"dom_du_hint": "At the DNS provider: add a record · CON10ER keeps checking and continues once the records are visible",
+	"dom_du_records": "DNS records",
+	"dom_side_actions": "Actions today",
+	"dom_side_actions_value": "{used} of {limit}",
+	"dom_side_approval_needed": "Approval needed",
+	"dom_side_badge": "Also via MCP and REST API",
+	"dom_side_dns_changes": "DNS changes",
+	"dom_side_mcp_text": "External clients like Claude Code use the same tools and the same approvals. DU steps show up there as tasks for the person.",
+	"dom_side_mcp_title": "Also via MCP and REST API",
+	"dom_side_not_visible": "not visible yet",
+	"dom_side_token": "Rather store a DNS token",
+	"dom_side_wait_hint": "CON10ER keeps checking · you get a message as soon as it continues",
+	"dom_side_wait_step": "Step {n}: {text}",
+	"dom_side_wait_title": "Waiting for you"
 }
