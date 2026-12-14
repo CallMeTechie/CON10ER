@@ -35,15 +35,17 @@ Wildcard-Zertifikate wie `*.example.de` gehen mit HTTP-01 nicht.
 
 Hier legt der Proxy für die Prüfung kurz einen TXT-Eintrag `_acme-challenge.deine-domain` im DNS an. Dafür braucht er Zugang zu deinem DNS:
 
-- über die **API deines DNS-Anbieters**: Cloudflare, Hetzner DNS, INWX, IONOS oder deSEC, mit einem API-Token;
-- oder über **RFC 2136** (dynamische DNS-Updates mit TSIG-Schlüssel), zum Beispiel an einen eigenen DNS-Server oder an den eingebauten DNS-Server von CON10ER, sobald er eingerichtet ist.
+- über die **API deines DNS-Anbieters**: Cloudflare, Hetzner, INWX, IONOS oder deSEC, mit einem API-Token;
+- oder über **RFC 2136** (dynamische DNS-Updates mit TSIG-Schlüssel) an den eingebauten DNS-Server von CON10ER.
 
-So richtest du es ein:
+Beides richtest du als **Zone** ein:
 
-1. Öffne **DNS & Zertifikate**.
-2. Trage unter **DNS-Anbieter für DNS-01** die **Zone** ein, zum Beispiel `example.de`. Sie gilt auch für alle Subdomains.
-3. Wähle den Anbieter und gib das API-Token ein. CON10ER speichert es verschlüsselt und zeigt es nie wieder an.
+1. Öffne **DNS & Zertifikate** und klicke **Zone einrichten (geführt)**.
+2. **Wildcard beim DNS-Anbieter:** Wähle den Anbieter, gib das API-Token ein und lass **Zertifikate per DNS-01 über die API** eingeschaltet. CON10ER speichert das Token verschlüsselt und zeigt es nie wieder an. Siehe [Wildcard beim Anbieter](hb:dns/wildcard).
+3. **CON10ER als DNS-Server:** Hier braucht es kein Token, der Proxy schreibt die Prüfeinträge mit dem TSIG-Schlüssel der Zone direkt in den eingebauten DNS-Server. Siehe [CON10ER als DNS-Server](hb:dns/dns-server#dns-01).
 4. Wähle für einzelne Domains **DNS-01** oder stelle die **Standard-Challenge** auf DNS-01.
+
+Die Zone gilt auch für alle Subdomains. Für andere Anbieter oder einen fremden RFC-2136-Server legst du den Zugang über die API (`PUT /proxy/dns-providers`) oder den KI-Assistenten an.
 
 Pro Host kann der Proxy je Anbieter nur **einen** Zugang nutzen. Hast du zwei Zonen beim selben Anbieter mit verschiedenen Tokens, nimm ein Token, das beide Zonen darf.
 

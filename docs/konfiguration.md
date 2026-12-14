@@ -227,7 +227,7 @@ oder auf einem hohen Port lauschen und diesen auf 53 abbilden.
 |---|---|---|
 | `CON10ER_DNS` | `auto` | `off` schaltet den DNS-Server ab (Zonen beim Anbieter funktionieren weiter). |
 | `CON10ER_DNS_LISTEN` | `:53` | Adresse des DNS-Servers (UDP und TCP), z. B. `:5353` hinter einer Portabbildung. |
-| `CON10ER_DNS_ACME_NAMESERVER` | – | `host:port`, über den der Proxy RFC-2136-Updates für DNS-01 schickt; Standard: öffentliche IP der Zone, Port 53. |
+| `CON10ER_DNS_ACME_NAMESERVER` | – | `host:port`, über den der Proxy RFC-2136-Updates für DNS-01 schickt, für alle Hosts. Standard: Der Proxy auf diesem Server erreicht den DNS-Server direkt (Container-Name im gemeinsamen Netzwerk oder `host.docker.internal` mit Port aus `CON10ER_DNS_LISTEN`, nicht bei `127.0.0.1`); Proxys auf anderen Hosts nutzen die öffentliche IP der Zone, Port 53. |
 
 Ausgehend nutzt CON10ER DNS (UDP/TCP 53) zu `1.1.1.1`, `8.8.8.8`, `9.9.9.9`, `208.67.222.222`, `216.239.32.10` und den
 Nameservern der übergeordneten Zonen sowie HTTPS zu `api.cloudflare.com`, `api.hetzner.cloud`, `api.domrobot.com`,

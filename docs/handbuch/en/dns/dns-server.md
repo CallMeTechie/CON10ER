@@ -87,7 +87,7 @@ The optional **second name server** is described in [Second name server](hb:dns/
 
 In **Domains › DNS & certificates** the card of the zone shows all records:
 
-- **From projects:** when a stack gets a domain under the zone, CON10ER creates A and AAAA records itself and removes them again.
+- **From projects:** when a stack gets a domain under the zone (a route under **Domains**), CON10ER creates A and AAAA records itself and removes them again. They point to the host whose proxy serves the domain: for hosts on this server to the zone’s addresses, for hosts with a TCP connection to their public IP. For hosts behind the agent CON10ER does not know a public address yet; add their names manually until then.
 - **Manual:** own records of type A, AAAA, CNAME, TXT or CAA, e.g. a CAA record `0 issue "letsencrypt.org"`.
 - **Certificate:** short-lived `_acme-challenge` records for DNS-01; they disappear by themselves.
 
@@ -95,7 +95,11 @@ With every change CON10ER raises the **serial** (scheme YYYYMMDDnn) and notifies
 
 ## Certificates via DNS-01 {#dns-01}
 
-For wildcard certificates such as `*.apps.example.de`, CON10ER answers the DNS-01 challenge itself: the certificate management writes the TXT record via **RFC 2136** (dynamic updates), secured with the TSIG key `con10er-acme.<zone>`. The server accepts updates only with this key and only for TXT records under `_acme-challenge`. If the proxy runs in its own container, it must reach the DNS server – by default via the public IP on port 53; with `CON10ER_DNS_ACME_NAMESERVER` (e.g. `172.18.0.1:53`) you set another address.
+For wildcard certificates such as `*.apps.example.de`, CON10ER answers the DNS-01 challenge itself: the certificate management writes the TXT record via **RFC 2136** (dynamic updates), secured with the TSIG key `con10er-acme.<zone>`. The server accepts updates only with this key and only for TXT records under `_acme-challenge`. The proxy runs in its own container and has to reach the DNS server for that:
+
+- **Proxy on this server** (host “local”): CON10ER sends the updates directly, without a detour through the internet. If CON10ER itself runs as a container in a network of its own, the proxy joins that network and uses the container name and the port of `CON10ER_DNS_LISTEN`; if CON10ER runs directly on the host (or in the host network), the proxy uses `host.docker.internal` (the host gateway). If the DNS server listens on `127.0.0.1` only, this does not work and the public address applies.
+- **Proxy on another host:** via the zone’s public IP on port 53.
+- With `CON10ER_DNS_ACME_NAMESERVER` (e.g. `172.18.0.1:53`) you fix the address for all hosts.
 
 ## With the AI assistant {#assistent}
 

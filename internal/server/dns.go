@@ -56,7 +56,7 @@ type DNSOptions struct {
 	// public address (default 53; tests).
 	ProbePort int
 	// RouteHosts returns the host names of the proxy routes (M25/M26) so
-	// that authoritative zones answer for them; nil until routes exist.
+	// that authoritative zones answer for them; nil means proxyRouteHosts.
 	RouteHosts func(ctx context.Context) ([]RouteHost, error)
 }
 
@@ -66,7 +66,7 @@ type RouteHost struct {
 	// Project is the stack the name belongs to (shown as the record's source).
 	Project string
 	// IPv4 and IPv6 are the addresses of the host the project runs on;
-	// empty means the zone's server address.
+	// both empty means the zone's server addresses.
 	IPv4, IPv6 string
 }
 
@@ -303,7 +303,11 @@ func RecordsForZone(zone, v4, v6 string, hosts []RouteHost) []ZoneRecord {
 		}
 		seen[name] = true
 		rel := dnsserver.Relative(name, zone)
-		a, aaaa := or(rh.IPv4, v4), or(rh.IPv6, v6)
+		a, aaaa := v4, v6
+		if rh.IPv4 != "" || rh.IPv6 != "" {
+			// A host of its own: only its addresses, never the server's.
+			a, aaaa = rh.IPv4, rh.IPv6
+		}
 		if a != "" {
 			out = append(out, ZoneRecord{Record: dnsserver.Record{Name: rel, Type: "A", Value: a}, Source: "project", Project: rh.Project})
 		}
@@ -703,25 +707,56 @@ func u32(v int64) uint32 {
 }
 
 // ACMEDNSProvider is a DNS-01 provider for the certificates of the proxy
-// (M27): CON10ER's own zones via RFC 2136. It mirrors proxy.DNSProvider;
-// the proxy wires dnsACMEProviders with registerACMEDNSSource.
+// (M27): CON10ER's own zones via RFC 2136, and zones with a wildcard at a
+// provider whose API token may set the TXT records. It mirrors
+// proxy.DNSProvider; wireDNSProxy registers dnsACMEProviders with
+// registerACMEDNSSource.
 type ACMEDNSProvider struct {
 	ID       string
 	Zone     string
 	Provider string
-	// Env are the lego variables of the rfc2136 provider.
+	// Env are the lego variables of the provider.
 	Env map[string]string
+	// OwnServer marks the built-in DNS server as the target: a proxy on
+	// this server's own host may reach it directly (localDNSProviders).
+	OwnServer bool
 }
 
-// dnsACMEProviders returns one RFC 2136 provider per authoritative zone.
-// The name server address must be reachable from the proxy container: by
-// default the zone's public IPv4 on port 53 (the published port of the
-// DNS server); DNSOptions.ACMENameserver (CON10ER_DNS_ACME_NAMESERVER)
-// replaces it, e.g. with the server's address on the proxy network.
+// legoProviderEnv maps the API token of a zone with a wildcard at the
+// provider to the variables of the matching lego provider. Hetzner tokens
+// are tokens of the Hetzner Cloud API (as in internal/dnsprovider).
+func legoProviderEnv(kind, token string) (string, map[string]string, bool) {
+	switch kind {
+	case dnsprovider.Cloudflare:
+		return "cloudflare", map[string]string{"CF_DNS_API_TOKEN": token}, true
+	case dnsprovider.Hetzner:
+		return "hetzner", map[string]string{"HETZNER_API_TOKEN": token}, true
+	case dnsprovider.IONOS:
+		return "ionos", map[string]string{"IONOS_API_KEY": token}, true
+	case dnsprovider.DeSEC:
+		return "desec", map[string]string{"DESEC_TOKEN": token}, true
+	case dnsprovider.INWX:
+		user, pass, ok := strings.Cut(token, ":")
+		if !ok || user == "" || pass == "" {
+			return "", nil, false
+		}
+		return "inwx", map[string]string{"INWX_USERNAME": user, "INWX_PASSWORD": pass}, true
+	}
+	return "", nil, false
+}
+
+// dnsACMEProviders returns one RFC 2136 provider per authoritative zone
+// and one API provider per zone with a wildcard at the provider that has
+// "Zertifikate per DNS-01 über die API" switched on and a token.
 //
-//nolint:unused // wired to the proxy's registerACMEDNSSource when M25-M27 merge
+// The name server address of RFC 2136 must be reachable from the proxy
+// container: by default the zone's public IPv4 on port 53 (the published
+// port of the DNS server); DNSOptions.ACMENameserver
+// (CON10ER_DNS_ACME_NAMESERVER) replaces it. Without that setting, the
+// proxy on this server's own host talks to the DNS server directly
+// (localDNSProviders).
 func (h *handlers) dnsACMEProviders(ctx context.Context) ([]ACMEDNSProvider, error) {
-	if h.opts.Store == nil || h.opts.DNS.Disabled {
+	if h.opts.Store == nil {
 		return nil, nil
 	}
 	zones, err := h.opts.Store.ListDNSZones(ctx)
@@ -730,7 +765,20 @@ func (h *handlers) dnsACMEProviders(ctx context.Context) ([]ACMEDNSProvider, err
 	}
 	var out []ACMEDNSProvider
 	for _, z := range zones {
-		if z.Mode != store.DNSModeAuthoritative {
+		if z.Mode == store.DNSModeProvider {
+			if !z.ACMEDNS01 || len(z.Token) == 0 {
+				continue
+			}
+			token, err := h.openDNSToken(z)
+			if err != nil || token == "" {
+				continue
+			}
+			if kind, env, ok := legoProviderEnv(z.Provider, token); ok {
+				out = append(out, ACMEDNSProvider{ID: "dns-" + z.ID, Zone: z.Name, Provider: kind, Env: env})
+			}
+			continue
+		}
+		if z.Mode != store.DNSModeAuthoritative || h.opts.DNS.Disabled {
 			continue
 		}
 		secret := h.openDNSSecret(z, "update")
@@ -754,7 +802,7 @@ func (h *handlers) dnsACMEProviders(ctx context.Context) ([]ACMEDNSProvider, err
 			"RFC2136_TSIG_KEY":       tsigName("update", z.Name),
 			"RFC2136_TSIG_SECRET":    secret,
 			"RFC2136_TSIG_ALGORITHM": dnsAlgo,
-		}})
+		}, OwnServer: h.opts.DNS.ACMENameserver == ""})
 	}
 	return out, nil
 }

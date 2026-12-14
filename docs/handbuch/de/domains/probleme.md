@@ -24,7 +24,7 @@ Steht ein Zertifikat auf **fehlt** oder **fehlgeschlagen**, lies die Meldung in 
 
 - **DNS zeigt nicht auf den Host:** Prüfe mit `dig +short deine-domain`, ob die öffentliche IP des Hosts herauskommt. Neue Einträge brauchen manchmal einige Minuten.
 - **Port 80 von außen nicht erreichbar** (bei HTTP-01): Firewall, Router oder Anbieter blockieren. Teste von einem anderen Netz aus `http://deine-domain/`.
-- **Kein DNS-Anbieter für DNS-01:** Für Wildcards und DNS-01 muss unter **DNS & Zertifikate** ein Anbieter für die Zone hinterlegt sein.
+- **Kein DNS-Anbieter für DNS-01:** Für Wildcards und DNS-01 muss unter **DNS & Zertifikate** eine Zone eingerichtet sein: beim Anbieter mit API-Token und eingeschaltetem DNS-01 oder mit CON10ER als DNS-Server.
 - **Token ohne Rechte:** Das API-Token muss die Zone lesen und schreiben dürfen.
 
 Hast du die Ursache behoben, klicke bei dem Zertifikat auf **Neu ausstellen**, oder warte: Der Proxy versucht es von selbst wieder.

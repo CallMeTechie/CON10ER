@@ -4,6 +4,8 @@ import (
 	"archive/tar"
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -188,6 +190,11 @@ func (e Engine) Apply(ctx context.Context, sp Spec, initial []File) (Status, err
 		return e.applyService(ctx, sp, initial)
 	}
 	hash := sp.Static.Hash(sp.Image)
+	if len(sp.ExtraHosts) > 0 {
+		// Extra hosts are fixed at creation: a change needs a new container.
+		sum := sha256.Sum256([]byte(hash + "\n" + strings.Join(sp.ExtraHosts, "\n")))
+		hash = hex.EncodeToString(sum[:8])
+	}
 	cur, err := e.Inspect(ctx, false)
 	if err != nil {
 		return Status{}, err

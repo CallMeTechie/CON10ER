@@ -238,6 +238,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.startHostLoadSampler()
 	h.startUpdates()
 	h.startProxyLoop()
+	h.wireDNSProxy()
 	h.startDNS()
 	if o.Hub != nil {
 		o.Hub.SetEventHandler(h.agentEvent)

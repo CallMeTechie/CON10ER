@@ -35,15 +35,17 @@ Wildcard certificates such as `*.example.de` do not work with HTTP-01.
 
 Here the proxy briefly creates a TXT record `_acme-challenge.your-domain` in DNS for the check. For that it needs access to your DNS:
 
-- through the **API of your DNS provider**: Cloudflare, Hetzner DNS, INWX, IONOS or deSEC, with an API token;
-- or through **RFC 2136** (dynamic DNS updates with a TSIG key), for example to your own DNS server or to CON10ER’s built-in DNS server once it is set up.
+- through the **API of your DNS provider**: Cloudflare, Hetzner, INWX, IONOS or deSEC, with an API token;
+- or through **RFC 2136** (dynamic DNS updates with a TSIG key) to CON10ER’s built-in DNS server.
 
-How to set it up:
+You set up both as a **zone**:
 
-1. Open **DNS & certificates**.
-2. Under **DNS providers for DNS-01**, enter the **zone**, for example `example.de`. It also covers all subdomains.
-3. Choose the provider and enter the API token. CON10ER stores it encrypted and never shows it again.
+1. Open **DNS & certificates** and click **Set up zone (guided)**.
+2. **Wildcard at the DNS provider:** choose the provider, enter the API token and keep **Certificates via DNS-01 through the API** switched on. CON10ER stores the token encrypted and never shows it again. See [Wildcard at the provider](hb:dns/wildcard).
+3. **CON10ER as DNS server:** no token needed, the proxy writes the challenge records with the zone’s TSIG key straight into the built-in DNS server. See [CON10ER as DNS server](hb:dns/dns-server#dns-01).
 4. Choose **DNS-01** for single domains or set the **default challenge** to DNS-01.
+
+The zone also covers all subdomains. For other providers or a third-party RFC 2136 server, add the credentials through the API (`PUT /proxy/dns-providers`) or the AI assistant.
 
 Per host, the proxy can use only **one** credential per provider. If you have two zones at the same provider with different tokens, use one token that may access both zones.
 

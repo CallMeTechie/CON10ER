@@ -795,6 +795,7 @@ func (h *handlers) ensureProxyHost(ctx context.Context, envID string) {
 		}
 	}
 	h.kickProxy(envID)
+	h.kickDNS() // authoritative zones answer for the route's host name
 }
 
 func (h *handlers) GetProxyRoute(ctx context.Context, req api.GetProxyRouteRequestObject) (api.GetProxyRouteResponseObject, error) {
@@ -875,6 +876,7 @@ func (h *handlers) DeleteProxyRoute(ctx context.Context, req api.DeleteProxyRout
 	if _, err := h.opts.Store.GetProxyHost(ctx, env.ID); err == nil {
 		h.kickProxy(env.ID)
 	}
+	h.kickDNS()
 	return api.DeleteProxyRoute204Response{}, nil
 }
 

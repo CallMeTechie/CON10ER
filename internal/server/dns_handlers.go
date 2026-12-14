@@ -338,6 +338,7 @@ func (h *handlers) CreateDNSZone(ctx context.Context, req api.CreateDNSZoneReque
 	h.audit(ctx, auditEntry{Action: "dns.zone.create", ResourceType: "dns_zone", ResourceID: z.ID, ResourceName: z.Name,
 		Outcome: outcomeSuccess, Details: zoneDetails(z)})
 	h.kickDNS()
+	h.kickProxies(ctx) // DNS-01 providers of the proxies follow the zones
 	return api.CreateDNSZone201JSONResponse(h.toAPIDnsZone(z)), nil
 }
 
@@ -369,6 +370,7 @@ func (h *handlers) UpdateDNSZone(ctx context.Context, req api.UpdateDNSZoneReque
 	h.audit(ctx, auditEntry{Action: "dns.zone.update", ResourceType: "dns_zone", ResourceID: z.ID, ResourceName: z.Name,
 		Outcome: outcomeSuccess, Details: d})
 	h.kickDNS()
+	h.kickProxies(ctx) // DNS-01 providers of the proxies follow the zones
 	return api.UpdateDNSZone200JSONResponse(h.toAPIDnsZone(z)), nil
 }
 
@@ -383,6 +385,7 @@ func (h *handlers) DeleteDNSZone(ctx context.Context, req api.DeleteDNSZoneReque
 	h.audit(ctx, auditEntry{Action: "dns.zone.delete", ResourceType: "dns_zone", ResourceID: z.ID, ResourceName: z.Name,
 		Outcome: outcomeSuccess, Details: zoneDetails(z)})
 	h.kickDNS()
+	h.kickProxies(ctx) // DNS-01 providers of the proxies follow the zones
 	return api.DeleteDNSZone204Response{}, nil
 }
 

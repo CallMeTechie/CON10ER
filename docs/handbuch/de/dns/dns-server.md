@@ -87,7 +87,7 @@ Den optionalen **zweiten Nameserver** beschreibt [Zweiter Nameserver](hb:dns/zwe
 
 In **Domains › DNS & Zertifikate** zeigt die Karte der Zone alle Einträge:
 
-- **Aus Projekten:** Bekommt ein Stack eine Domain unter der Zone, legt CON10ER A- und AAAA-Einträge selbst an und entfernt sie wieder.
+- **Aus Projekten:** Bekommt ein Stack eine Domain unter der Zone (eine Route unter **Domains**), legt CON10ER A- und AAAA-Einträge selbst an und entfernt sie wieder. Sie zeigen auf den Host, dessen Proxy die Domain ausliefert: bei Hosts auf diesem Server auf die Adressen der Zone, bei Hosts mit TCP-Verbindung auf deren öffentliche IP. Für Hosts hinter dem Agenten kennt CON10ER noch keine öffentliche Adresse; deren Namen trägst du bis dahin manuell ein.
 - **Manuell:** eigene Einträge vom Typ A, AAAA, CNAME, TXT oder CAA, z. B. ein CAA-Eintrag `0 issue "letsencrypt.org"`.
 - **Zertifikat:** kurzlebige `_acme-challenge`-Einträge für DNS-01; sie verschwinden von selbst.
 
@@ -95,7 +95,11 @@ Bei jeder Änderung erhöht CON10ER die **Serial** (Schema JJJJMMTTnn) und benac
 
 ## Zertifikate per DNS-01 {#dns-01}
 
-Für Wildcard-Zertifikate wie `*.apps.example.de` beantwortet CON10ER die DNS-01-Prüfung selbst: Die Zertifikatsverwaltung schreibt den TXT-Eintrag über **RFC 2136** (dynamische Updates), abgesichert mit dem TSIG-Schlüssel `con10er-acme.<zone>`. Der Server nimmt Updates nur mit diesem Schlüssel an und nur für TXT-Einträge unter `_acme-challenge`. Läuft der Proxy in einem eigenen Container, muss er den DNS-Server erreichen – standardmäßig über die öffentliche IP auf Port 53; mit `CON10ER_DNS_ACME_NAMESERVER` (z. B. `172.18.0.1:53`) gibst du eine andere Adresse vor.
+Für Wildcard-Zertifikate wie `*.apps.example.de` beantwortet CON10ER die DNS-01-Prüfung selbst: Die Zertifikatsverwaltung schreibt den TXT-Eintrag über **RFC 2136** (dynamische Updates), abgesichert mit dem TSIG-Schlüssel `con10er-acme.<zone>`. Der Server nimmt Updates nur mit diesem Schlüssel an und nur für TXT-Einträge unter `_acme-challenge`. Der Proxy läuft in einem eigenen Container und muss den DNS-Server dafür erreichen:
+
+- **Proxy auf diesem Server** (Host „lokal“): CON10ER schickt die Updates direkt, ohne Umweg über das Internet. Läuft CON10ER selbst als Container in einem eigenen Netzwerk, tritt der Proxy diesem Netzwerk bei und nutzt den Container-Namen und den Port aus `CON10ER_DNS_LISTEN`; läuft CON10ER direkt auf dem Host (oder im Host-Netzwerk), nutzt der Proxy `host.docker.internal` (das Host-Gateway). Lauscht der DNS-Server nur auf `127.0.0.1`, geht das nicht, dann gilt die öffentliche Adresse.
+- **Proxy auf einem anderen Host:** über die öffentliche IP der Zone auf Port 53.
+- Mit `CON10ER_DNS_ACME_NAMESERVER` (z. B. `172.18.0.1:53`) gibst du die Adresse für alle Hosts fest vor.
 
 ## Mit dem KI-Assistenten {#assistent}
 

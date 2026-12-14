@@ -100,8 +100,6 @@ func newProxyState() *proxyState {
 }
 
 // registerACMEDNSSource adds a source of DNS-01 providers (see ACMEDNSSource).
-//
-//nolint:unused // hook for the DNS module (M28)
 func (h *handlers) registerACMEDNSSource(src ACMEDNSSource) {
 	h.proxy.mu.Lock()
 	defer h.proxy.mu.Unlock()
@@ -227,10 +225,17 @@ func (h *handlers) uiUpstream(ctx context.Context, env store.Environment) (addr 
 	if h.opts.Proxy.UIUpstream != "" {
 		return h.opts.Proxy.UIUpstream, nil, nil
 	}
+	return h.selfEndpoint(ctx, env, listenPort(h))
+}
+
+// selfEndpoint finds where a container on the local environment reaches
+// this server on port: the own container on a shared network, its address
+// on the default bridge, or the host gateway when the server runs directly
+// on the host (or in the host network). Other environments get "".
+func (h *handlers) selfEndpoint(ctx context.Context, env store.Environment, port string) (addr string, networks, extraHosts []string) {
 	if env.Kind != store.EnvironmentLocal {
 		return "", nil, nil
 	}
-	port := listenPort(h)
 	self := h.detectInstall(ctx)
 	if self.containerID != "" {
 		if c, err := h.opts.Docker.Get(env.ID); err == nil {
@@ -312,6 +317,7 @@ func (h *handlers) applyProxy(ctx context.Context, envID string) error {
 	if err != nil {
 		return err
 	}
+	providers, dnsNetworks, dnsHosts := h.localDNSProviders(ctx, env, providers)
 	rows, err := h.opts.Store.ListProxyRoutes(ctx, envID)
 	if err != nil {
 		return err
@@ -333,7 +339,7 @@ func (h *handlers) applyProxy(ctx context.Context, envID string) error {
 	if err != nil {
 		return h.proxyFailed(ctx, env, host, cleanDockerMessage(err), "")
 	}
-	var networks, extraHosts []string
+	networks, extraHosts := slices.Clone(dnsNetworks), slices.Clone(dnsHosts)
 	upstreams := map[string]proxy.Upstream{}
 	reachable := map[string]bool{}
 	for id, t := range targets {
@@ -347,11 +353,16 @@ func (h *handlers) applyProxy(ctx context.Context, envID string) error {
 	}
 	uiAddr := ""
 	if ui {
-		var nws []string
-		uiAddr, nws, extraHosts = h.uiUpstream(ctx, env)
+		var nws, hosts []string
+		uiAddr, nws, hosts = h.uiUpstream(ctx, env)
 		for _, n := range nws {
 			if !slices.Contains(networks, n) {
 				networks = append(networks, n)
+			}
+		}
+		for _, x := range hosts {
+			if !slices.Contains(extraHosts, x) {
+				extraHosts = append(extraHosts, x)
 			}
 		}
 		for _, r := range routes {

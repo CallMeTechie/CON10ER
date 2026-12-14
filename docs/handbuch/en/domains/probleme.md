@@ -24,7 +24,7 @@ If a certificate shows **missing** or **failed**, read the message in the **Note
 
 - **DNS does not point to the host:** check with `dig +short your-domain` that the public IP of the host comes out. New records sometimes take a few minutes.
 - **Port 80 not reachable from outside** (with HTTP-01): firewall, router or provider block it. Test `http://your-domain/` from another network.
-- **No DNS provider for DNS-01:** for wildcards and DNS-01, a provider for the zone must be stored under **DNS & certificates**.
+- **No DNS provider for DNS-01:** for wildcards and DNS-01, a zone must be set up under **DNS & certificates**: at the provider with an API token and DNS-01 switched on, or with CON10ER as DNS server.
 - **Token without permissions:** the API token must be allowed to read and write the zone.
 
 Once you fixed the cause, click **Reissue** on the certificate, or wait: the proxy retries by itself.
