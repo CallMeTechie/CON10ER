@@ -4319,6 +4319,214 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/proxy/hosts': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Managed proxy of every Docker, Podman and Swarm host (needs `proxy:read` for the host)
+		 * @description State, ports, version, routes, requests per minute (from the access log of the last minute) and certificates per host. Hosts without a proxy appear with state off.
+		 */
+		get: operations['listProxyHosts'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/proxy': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Switch the proxy of a host on or off and set its ports (needs `proxy:manage`); applied in the background, audited */
+		put: operations['configureProxy'];
+		post?: never;
+		/** Remove the proxy container of a host (needs `proxy:manage`); routes stay, audited */
+		delete: operations['removeProxy'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/proxy/reload': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Write the configuration of all proxies (or one host) again and restart them if needed (needs `proxy:manage`) */
+		post: operations['reloadProxies'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/proxy/access-log': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		/** Newest requests of a proxy, newest first (needs `proxy:read`) */
+		get: operations['getProxyAccessLog'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/proxy/settings': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Defaults of all routes and the ACME settings (needs `proxy:read`) */
+		get: operations['getProxySettings'];
+		/** Change defaults and ACME settings (needs `proxy:manage` globally); all proxies are reloaded, audited */
+		put: operations['updateProxySettings'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/proxy/routes': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Routes (hostnames) of all hosts with target and certificate state (needs `proxy:read` for the host) */
+		get: operations['listProxyRoutes'];
+		put?: never;
+		/** Create a route (needs `proxy:manage` for the host); the proxy is reloaded, audited */
+		post: operations['createProxyRoute'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/proxy/routes/{routeId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				routeId: string;
+			};
+			cookie?: never;
+		};
+		/** One route (needs `proxy:read`) */
+		get: operations['getProxyRoute'];
+		/** Change a route (needs `proxy:manage` for the old and the new host); basicAuth omitted keeps the users, audited */
+		put: operations['updateProxyRoute'];
+		post?: never;
+		/** Delete a route (needs `proxy:manage`), audited */
+		delete: operations['deleteProxyRoute'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/proxy/certificates': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Certificates of the proxies with expiry and errors (needs `proxy:read` for the host) */
+		get: operations['listProxyCertificates'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/proxy/certificates/{name}/renew': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Main name of the certificate, e.g. shop.example.de or *.example.de */
+				name: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited */
+		post: operations['renewProxyCertificate'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/proxy/dns-providers': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`) */
+		get: operations['listAcmeDnsProviders'];
+		put?: never;
+		/** Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited */
+		post: operations['putAcmeDnsProvider'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/proxy/dns-providers/{providerId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Remove a DNS provider (needs `proxy:manage` globally), audited */
+		delete: operations['deleteAcmeDnsProvider'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7966,6 +8174,246 @@ export interface components {
 			after: string;
 			/** @description After apply with wait: ok, timeout with the last state, or an error message */
 			rollout?: string;
+		};
+		ProxyHost: {
+			environmentId: string;
+			environmentName: string;
+			runtime: string;
+			/** @description A proxy was set up for this host (enabled or not) */
+			configured: boolean;
+			enabled: boolean;
+			/** @enum {string} */
+			state: 'off' | 'pending' | 'running' | 'stopped' | 'error' | 'unreachable';
+			/** @description Error or hint of the last apply */
+			message?: string;
+			httpPort: number;
+			httpsPort: number;
+			tcpPorts: number[];
+			/** @description CON10ER version that set up the running proxy */
+			version?: string;
+			/** @description Traefik version of the image */
+			proxyVersion?: string;
+			image?: string;
+			routesHttp: number;
+			routesTcp: number;
+			/** @description Requests in the last minute (missing when the proxy does not run) */
+			requestsPerMinute?: number;
+			certificates: components['schemas']['ProxyCertificateCounts'];
+			/** @description The proxy runs as a Swarm service on the manager CON10ER is connected to */
+			swarm: boolean;
+			/** @description A route of this host leads to the CON10ER web interface */
+			servesUi: boolean;
+			uiHostname?: string;
+			/** @description HTTPS in the server (M18) is on while this host serves the web interface through the proxy */
+			serverTlsActive?: boolean;
+			/** Format: date-time */
+			appliedAt?: string;
+		};
+		ProxyCertificateCounts: {
+			total: number;
+			valid: number;
+			expiring: number;
+			failed: number;
+			pending: number;
+			wildcards?: string[];
+		};
+		ProxyHostInput: {
+			enabled: boolean;
+			/** @default 80 */
+			httpPort: number;
+			/** @default 443 */
+			httpsPort: number;
+		};
+		ProxyReloadRequest: {
+			/** @description Only this host; all hosts when missing */
+			environmentId?: string;
+		};
+		ProxyReloadResult: {
+			/** @description Number of proxies being reloaded */
+			hosts: number;
+		};
+		ProxyAccessLog: {
+			entries: components['schemas']['ProxyAccessEntry'][];
+			requestsPerMinute?: number;
+		};
+		ProxyAccessEntry: {
+			/** Format: date-time */
+			time: string;
+			status: number;
+			host: string;
+			method: string;
+			path: string;
+			scheme?: string;
+			routeId?: string;
+			project?: string;
+			/** @description Service and port of the route (e.g. web:8443), "→ https" for redirects */
+			target?: string;
+			/** @description Reason for refusals, e.g. ip_denied or redirect */
+			note?: string;
+			durationMs: number;
+			clientIp?: string;
+		};
+		ProxyDefaults: {
+			redirectHttps: boolean;
+			hsts: boolean;
+			securityHeaders: boolean;
+			/** @description 0 means no limit */
+			maxUploadMb: number;
+			accessLogDays: number;
+		};
+		ProxyAcmeSettings: {
+			email: string;
+			/** @enum {string} */
+			defaultChallenge: 'http01' | 'dns01';
+			staging: boolean;
+		};
+		ProxySettings: {
+			defaults: components['schemas']['ProxyDefaults'];
+			acme: components['schemas']['ProxyAcmeSettings'];
+			/** @description ACME directory in use (set by the server configuration when it differs from Let's Encrypt) */
+			directoryUrl?: string;
+			/** @enum {string} */
+			account: 'none' | 'registered';
+			/** Format: date-time */
+			accountRegisteredAt?: string;
+			/** @description Certificates are renewed this many days before they expire */
+			renewDays: number;
+			certificates: number;
+			/** Format: date-time */
+			nextRenewal?: string;
+		};
+		ProxySettingsInput: {
+			defaults?: components['schemas']['ProxyDefaults'];
+			acme?: components['schemas']['ProxyAcmeSettings'];
+		};
+		ProxyRouteTarget: {
+			/** @enum {string} */
+			kind: 'service' | 'ui';
+			/** @description Compose project or Swarm stack */
+			project?: string;
+			service?: string;
+			port?: number;
+		};
+		ProxyBasicAuthUser: {
+			username: string;
+			/** Format: password */
+			password: string;
+		};
+		ProxyRouteInput: {
+			environmentId: string;
+			/** @enum {string} */
+			kind: 'http' | 'tcp';
+			hostname: string;
+			pathPrefix?: string;
+			/** @description Host port of a TCP route */
+			entryPort?: number;
+			target: components['schemas']['ProxyRouteTarget'];
+			/**
+			 * @default auto
+			 * @enum {string}
+			 */
+			tls: 'auto' | 'http01' | 'dns01' | 'none';
+			/** @description Certificate for another name, e.g. a wildcard *.shop.example.de (needs DNS-01) */
+			certDomain?: string;
+			/** @description Overrides the default */
+			redirectHttps?: boolean;
+			hsts?: boolean;
+			securityHeaders?: boolean;
+			maxUploadMb?: number;
+			/** @description IP addresses or networks (CIDR) that may connect; empty allows all */
+			ipAllow?: string[];
+			backendHttps?: boolean;
+			/** @description Users for Basic Auth; omitted keeps the users on update, an empty list removes Basic Auth */
+			basicAuth?: components['schemas']['ProxyBasicAuthUser'][];
+			/** @default true */
+			enabled: boolean;
+			note?: string;
+			/** @description manual (default) or stack (created from the domains of a stack) */
+			source?: string;
+		};
+		ProxyRoute: {
+			id: string;
+			environmentId: string;
+			environmentName: string;
+			/** @enum {string} */
+			kind: 'http' | 'tcp';
+			hostname: string;
+			pathPrefix: string;
+			entryPort?: number;
+			target: components['schemas']['ProxyRouteTarget'];
+			/** @enum {string} */
+			tls: 'auto' | 'http01' | 'dns01' | 'none';
+			certDomain?: string;
+			redirectHttps?: boolean;
+			hsts?: boolean;
+			securityHeaders?: boolean;
+			maxUploadMb?: number;
+			ipAllow: string[];
+			backendHttps?: boolean;
+			basicAuthUsers: string[];
+			enabled: boolean;
+			source: string;
+			note?: string;
+			/** @description Why the route cannot work as asked (e.g. no DNS provider for DNS-01) */
+			problem?: string;
+			/** @description The target was found on the host at the last apply */
+			reachable?: boolean;
+			certificate: components['schemas']['ProxyRouteCertificate'];
+			createdBy?: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			updatedAt: string;
+		};
+		ProxyRouteCertificate: {
+			/** @enum {string} */
+			status: 'none' | 'pending' | 'valid' | 'expiring' | 'failed';
+			/** @description Main name of the certificate (the hostname or a wildcard) */
+			name?: string;
+			/** @enum {string} */
+			challenge?: 'http01' | 'dns01';
+			/** Format: date-time */
+			notAfter?: string;
+			error?: string;
+		};
+		ProxyCertificate: {
+			environmentId: string;
+			environmentName: string;
+			name: string;
+			sans: string[];
+			/** @enum {string} */
+			challenge?: 'http01' | 'dns01';
+			issuer?: string;
+			/** Format: date-time */
+			notBefore?: string;
+			/** Format: date-time */
+			notAfter?: string;
+			/** @enum {string} */
+			status: 'pending' | 'valid' | 'expiring' | 'failed';
+			error?: string;
+			/** Format: date-time */
+			errorAt?: string;
+		};
+		AcmeDnsProvider: {
+			id: string;
+			zone: string;
+			provider: string;
+			/** @description Names of the stored variables (values are never returned) */
+			variables: string[];
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			updatedAt: string;
+		};
+		AcmeDnsProviderInput: {
+			/** @description Zone such as example.de; covers its subdomains */
+			zone: string;
+			/** @enum {string} */
+			provider: 'cloudflare' | 'hetzner' | 'inwx' | 'ionos' | 'desec' | 'rfc2136';
+			/** @description lego variables, e.g. CF_DNS_API_TOKEN or RFC2136_NAMESERVER, RFC2136_TSIG_KEY, RFC2136_TSIG_SECRET */
+			credentials: {
+				[key: string]: string;
+			};
 		};
 	};
 	responses: {
@@ -15151,6 +15599,390 @@ export interface operations {
 				content: {
 					'application/json': components['schemas']['KubernetesManifestResult'];
 				};
+			};
+		};
+	};
+	listProxyHosts: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Proxies */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyHost'][];
+				};
+			};
+		};
+	};
+	configureProxy: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ProxyHostInput'];
+			};
+		};
+		responses: {
+			/** @description Saved; state is pending until the proxy runs */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyHost'];
+				};
+			};
+		};
+	};
+	removeProxy: {
+		parameters: {
+			query?: {
+				/** @description Also delete the volume with the certificates */
+				removeData?: boolean;
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	reloadProxies: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['ProxyReloadRequest'];
+			};
+		};
+		responses: {
+			/** @description Started */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyReloadResult'];
+				};
+			};
+		};
+	};
+	getProxyAccessLog: {
+		parameters: {
+			query?: {
+				limit?: number;
+				/** @description Only requests of routes to this project */
+				project?: string;
+			};
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Access log */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyAccessLog'];
+				};
+			};
+		};
+	};
+	getProxySettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxySettings'];
+				};
+			};
+		};
+	};
+	updateProxySettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ProxySettingsInput'];
+			};
+		};
+		responses: {
+			/** @description Saved */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxySettings'];
+				};
+			};
+		};
+	};
+	listProxyRoutes: {
+		parameters: {
+			query?: {
+				environmentId?: string;
+				project?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Routes */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyRoute'][];
+				};
+			};
+		};
+	};
+	createProxyRoute: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ProxyRouteInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyRoute'];
+				};
+			};
+		};
+	};
+	getProxyRoute: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				routeId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Route */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyRoute'];
+				};
+			};
+		};
+	};
+	updateProxyRoute: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				routeId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ProxyRouteInput'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyRoute'];
+				};
+			};
+		};
+	};
+	deleteProxyRoute: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				routeId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listProxyCertificates: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Certificates */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyCertificate'][];
+				};
+			};
+		};
+	};
+	renewProxyCertificate: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Main name of the certificate, e.g. shop.example.de or *.example.de */
+				name: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Started */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listAcmeDnsProviders: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Providers */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AcmeDnsProvider'][];
+				};
+			};
+		};
+	};
+	putAcmeDnsProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AcmeDnsProviderInput'];
+			};
+		};
+		responses: {
+			/** @description Saved */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AcmeDnsProvider'];
+				};
+			};
+		};
+	};
+	deleteAcmeDnsProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};

@@ -1,0 +1,340 @@
+<script lang="ts">
+	import { page } from '$app/state';
+	import { Search } from '@lucide/svelte';
+	import PageHeader from '#lib/components/PageHeader.svelte';
+	import Spinner from '#lib/components/Spinner.svelte';
+	import DomainsNav from '#lib/components/domains/DomainsNav.svelte';
+	import DotLabel from '#lib/components/domains/DotLabel.svelte';
+	import KindChip from '#lib/components/domains/KindChip.svelte';
+	import RouteDialog from '#lib/components/domains/RouteDialog.svelte';
+	import { api, call, errorMessage } from '#lib/api/client.ts';
+	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
+	import { canAnywhere } from '#lib/git.ts';
+	import { m } from '#lib/i18n.ts';
+	import { usePolling } from '#lib/polling.svelte.ts';
+	import {
+		baseDomain,
+		certView,
+		daysLeft,
+		routeHint,
+		routeName,
+		routeWarning,
+		targetText,
+		type ProxyHost,
+		type ProxyRoute
+	} from '#lib/proxy.ts';
+
+	const uid = $props.id();
+	let routes = $state<ProxyRoute[] | undefined>();
+	let hosts = $state<ProxyHost[]>([]);
+	let failure = $state('');
+	let text = $state('');
+	let project = $state('');
+	let hostFilter = $state(page.url.searchParams.get('host') ?? '');
+	let zone = $state('');
+	let warningsOnly = $state(false);
+	let showAll = $state(false);
+	let dialogOpen = $state(false);
+	let editing = $state<ProxyRoute | undefined>();
+
+	const PAGE = 11;
+	const canManage = $derived(canAnywhere('proxy:manage'));
+
+	useBreadcrumbs(() => [{ label: m.px_title() }]);
+
+	async function load() {
+		try {
+			[routes, hosts] = await Promise.all([
+				call(api.GET('/proxy/routes')),
+				call(api.GET('/proxy/hosts'))
+			]);
+			failure = '';
+		} catch (err) {
+			failure = errorMessage(err);
+		}
+	}
+	const refresh = usePolling(load, 20_000);
+
+	const hostOf = (id: string) => hosts.find((h) => h.environmentId === id);
+	const all = $derived(routes ?? []);
+	const projects = $derived(
+		[...new Set(all.map((r) => r.target.project).filter((p): p is string => !!p))].sort()
+	);
+	const zones = $derived([...new Set(all.map((r) => baseDomain(r.hostname)))].sort());
+	const warnings = $derived(all.filter(routeWarning));
+	const filtered = $derived(
+		(warningsOnly ? warnings : all).filter((r) => {
+			const q = text.trim().toLowerCase();
+			if (
+				q &&
+				![r.hostname, r.target.project ?? '', r.target.service ?? ''].some((s) =>
+					s.toLowerCase().includes(q)
+				)
+			)
+				return false;
+			if (project && r.target.project !== project) return false;
+			if (hostFilter && r.environmentId !== hostFilter) return false;
+			if (zone && baseDomain(r.hostname) !== zone) return false;
+			return true;
+		})
+	);
+	const shown = $derived(showAll ? filtered : filtered.slice(0, PAGE));
+
+	// Stat cards.
+	const hostnames = $derived(new Set(all.map((r) => r.hostname)).size);
+	const projectCount = $derived(projects.length);
+	const certs = $derived(
+		all.filter(
+			(r, i, a) =>
+				r.certificate.status !== 'none' &&
+				r.certificate.status !== 'pending' &&
+				a.findIndex((x) => x.certificate.name === r.certificate.name) === i
+		)
+	);
+	const expiring = $derived(certs.filter((r) => r.certificate.status === 'expiring'));
+	const failed = $derived(certs.filter((r) => r.certificate.status === 'failed'));
+	const soonest = $derived(
+		Math.min(...expiring.map((r) => daysLeft(r.certificate.notAfter)), Number.MAX_SAFE_INTEGER)
+	);
+	const proxies = $derived(hosts.filter((h) => h.configured && h.enabled));
+	const proxyProblems = $derived(proxies.filter((h) => h.state !== 'running'));
+
+	function openNew() {
+		editing = undefined;
+		dialogOpen = true;
+	}
+	function openEdit(r: ProxyRoute) {
+		if (!canManage) return;
+		editing = r;
+		dialogOpen = true;
+	}
+</script>
+
+<svelte:head><title>{m.px_title()} · CON10ER</title></svelte:head>
+
+<div class="flex flex-col gap-[18px]">
+	<PageHeader title={m.px_title()} subtitle={m.px_overview_subtitle()}>
+		{#snippet actions()}
+			<a href="/domains/dns" class="btn btn-secondary h-[42px] text-[15px]">{m.px_add_zone()}</a>
+			{#if canManage}
+				<button type="button" class="btn btn-primary h-[42px] text-[15px]" onclick={openNew}>
+					{m.px_add_domain()}
+				</button>
+			{/if}
+		{/snippet}
+	</PageHeader>
+	<DomainsNav />
+
+	{#if failure}
+		<p class="card p-4 text-sm text-danger-ink" role="alert">{failure}</p>
+	{/if}
+
+	{#if !routes && !failure}
+		<div class="card p-6"><Spinner label={m.common_loading()} /></div>
+	{:else if routes}
+		<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+			<div class="card flex flex-col gap-1 rounded-xl px-4 py-3.5">
+				<span class="label-caps">{m.px_stat_hostnames()}</span>
+				<span class="font-display text-[22px] font-bold">{hostnames}</span>
+				<span class="text-xs font-medium text-ink-muted">
+					{m.px_stat_in_projects({ count: projectCount })}
+				</span>
+			</div>
+			<div class="card flex flex-col gap-1 rounded-xl px-4 py-3.5">
+				<span class="label-caps">{m.px_stat_zones()}</span>
+				<span class="font-display text-[22px] font-bold">{zones.length}</span>
+				<span class="truncate text-xs font-medium text-ink-muted">{zones.join(' · ') || '–'}</span>
+			</div>
+			<div class="card flex flex-col gap-1 rounded-xl px-4 py-3.5">
+				<span class="label-caps">{m.px_stat_certs()}</span>
+				<span class="font-display text-[22px] font-bold">{certs.length}</span>
+				{#if expiring.length}
+					<span class="text-xs font-medium text-[#92400e]">
+						{m.px_stat_certs_expiring({ count: expiring.length, days: soonest })}
+					</span>
+				{:else if failed.length}
+					<span class="text-xs font-medium text-danger-ink">
+						{m.px_stat_certs_failed({ count: failed.length })}
+					</span>
+				{:else}
+					<span class="text-xs font-medium text-ink-muted">
+						{certs.length ? m.px_stat_certs_ok() : m.px_stat_certs_none()}
+					</span>
+				{/if}
+			</div>
+			<div class="card flex flex-col gap-1 rounded-xl px-4 py-3.5">
+				<span class="label-caps">{m.px_stat_proxies()}</span>
+				<span class="font-display text-[22px] font-bold">
+					{m.px_stat_proxies_hosts({ count: proxies.length })}
+				</span>
+				{#if !proxies.length}
+					<span class="text-xs font-medium text-ink-muted">{m.px_stat_proxies_none()}</span>
+				{:else if proxyProblems.length}
+					<span class="text-xs font-medium text-danger-ink">
+						{m.px_stat_proxies_problems({ count: proxyProblems.length })}
+					</span>
+				{:else}
+					<span class="text-xs font-medium text-success-ink">
+						{m.px_stat_proxies_all_running()}
+					</span>
+				{/if}
+			</div>
+		</div>
+
+		<div class="flex flex-wrap items-center gap-2">
+			<label
+				class="flex h-[38px] min-w-60 flex-1 items-center gap-2 rounded-lg border border-line-strong bg-card px-3 text-ink-faint focus-within:outline-2 focus-within:outline-brand-blue"
+			>
+				<Search class="size-[15px] shrink-0" aria-hidden="true" />
+				<input
+					class="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none"
+					placeholder={m.px_filter_placeholder()}
+					aria-label={m.px_filter_label()}
+					bind:value={text}
+				/>
+			</label>
+			{#each [{ label: m.px_filter_project(), get: () => project, set: (v: string) => (project = v), options: projects.map( (p) => ({ v: p, l: p }) ) }, { label: m.px_filter_host(), get: () => hostFilter, set: (v: string) => (hostFilter = v), options: hosts.map( (h) => ({ v: h.environmentId, l: h.environmentName }) ) }, { label: m.px_filter_zone(), get: () => zone, set: (v: string) => (zone = v), options: zones.map( (z) => ({ v: z, l: z }) ) }] as f (f.label)}
+				<label class="filter-select">
+					<span class="sr-only">{f.label}</span>
+					<select value={f.get()} onchange={(e) => f.set(e.currentTarget.value)}>
+						<option value="">{f.label}: {m.px_filter_all()}</option>
+						{#each f.options as o (o.v)}
+							<option value={o.v}>{f.label}: {o.l}</option>
+						{/each}
+					</select>
+				</label>
+			{/each}
+			<span
+				role="group"
+				aria-label={m.px_filter_status()}
+				class="inline-flex gap-0.5 rounded-[9px] bg-[#e9edf3] p-[3px]"
+			>
+				<button
+					type="button"
+					aria-pressed={!warningsOnly}
+					class="seg {!warningsOnly ? 'seg-on' : ''}"
+					onclick={() => (warningsOnly = false)}
+				>
+					{m.px_filter_everything({ count: all.length })}
+				</button>
+				<button
+					type="button"
+					aria-pressed={warningsOnly}
+					class="seg text-[#92400e] {warningsOnly ? 'seg-on' : ''}"
+					onclick={() => (warningsOnly = true)}
+				>
+					{m.px_filter_warnings({ count: warnings.length })}
+				</button>
+			</span>
+		</div>
+
+		<section class="card overflow-x-auto rounded-xl" aria-labelledby="{uid}-cap">
+			<table class="data-table min-w-[900px] table-fixed">
+				<caption id="{uid}-cap" class="sr-only">{m.px_routes_caption()}</caption>
+				<thead>
+					<tr>
+						<th scope="col" class="w-[22%]">{m.px_col_hostname()}</th>
+						<th scope="col" class="w-[24%]">{m.px_col_target()}</th>
+						<th scope="col" class="w-[13%]">{m.px_col_dns()}</th>
+						<th scope="col" class="w-[14%]">{m.px_col_cert()}</th>
+						<th scope="col" class="w-[11%]">{m.px_col_host()}</th>
+						<th scope="col" class="w-[16%]">{m.px_col_hint()}</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each shown as r (r.id)}
+						{@const cv = certView(r)}
+						{@const warn = routeWarning(r)}
+						<tr class={warn ? 'bg-[#fffaf0]' : ''}>
+							<th scope="row" class="font-normal">
+								{#if canManage}
+									<button
+										type="button"
+										class="text-left font-mono text-[13px] font-medium break-all hover:underline"
+										onclick={() => openEdit(r)}
+									>
+										{routeName(r)}
+									</button>
+								{:else}
+									<span class="font-mono text-[13px] font-medium break-all">{routeName(r)}</span>
+								{/if}
+							</th>
+							<td>
+								<span class="flex items-center gap-1.5">
+									<KindChip kind={r.target.kind === 'ui' ? 'ui' : r.kind} />
+									<span class="text-[13px]">{targetText(r)}</span>
+								</span>
+							</td>
+							<td><span class="text-xs text-ink-muted">{m.px_dns_unknown()}</span></td>
+							<td>
+								{#if cv}
+									<DotLabel tone={cv.tone} label={cv.label} detail={cv.detail} />
+								{:else}
+									<span class="text-xs text-ink-muted">
+										{r.kind === 'tcp' ? m.px_cert_none_tcp() : m.px_cert_none()}
+									</span>
+								{/if}
+							</td>
+							<td><span class="text-[13px]">{r.environmentName}</span></td>
+							<td>
+								<span class="text-xs leading-normal break-words text-ink-muted">
+									{routeHint(r, hostOf(r.environmentId))}
+								</span>
+							</td>
+						</tr>
+					{:else}
+						<tr>
+							<td colspan="6" class="py-8 text-center text-ink-muted">
+								{all.length ? m.px_routes_none_match() : m.px_routes_empty()}
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+			{#if filtered.length}
+				<div class="border-t border-line px-4 py-2.5 text-xs text-ink-muted">
+					{m.px_routes_footer({ shown: shown.length, total: filtered.length })}
+					{#if filtered.length > PAGE && !showAll}
+						·
+						<button
+							type="button"
+							class="font-semibold text-brand-blue"
+							onclick={() => (showAll = true)}
+						>
+							{m.px_show_all()}
+						</button>
+					{/if}
+				</div>
+			{/if}
+		</section>
+	{/if}
+</div>
+
+<RouteDialog bind:open={dialogOpen} route={editing} {hosts} onsaved={refresh} />
+
+<style>
+	.filter-select select {
+		height: 38px;
+		padding: 0 14px;
+		border-radius: 8px;
+		border: 1px solid var(--color-line);
+		background: #fff;
+		font-size: 13px;
+		font-weight: 500;
+		color: var(--color-ink);
+		appearance: none;
+		cursor: pointer;
+	}
+	.seg {
+		height: 30px;
+		padding: 0 12px;
+		border-radius: 7px;
+		font-size: 13px;
+		font-weight: 500;
+	}
+	.seg-on {
+		background: #fff;
+		font-weight: 600;
+		box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12);
+	}
+</style>
