@@ -6,6 +6,11 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+## [0.3.0] – 2026-12
+
+Dritte Vorabversion: Domains & Zertifikate (M25 bis M29, siehe `docs/konzept.md`, Abschnitt 12.2). Neue Migrationen
+00029 bis 00034 laufen beim Start automatisch; vorher ein Backup anlegen.
+
 ### Hinzugefügt
 
 - **Domains & Zertifikate (M25, M27):** Eingebauter Reverse-Proxy (Traefik, per Digest gepinnt) pro Host, auch als Swarm-Service; Routen per Hostname/Pfad oder TCP-Port an Dienste von Projekten oder an die CON10ER-Oberfläche, ohne Host-Ports. Basic Auth, IP-Freigaben, HTTPS-Umleitung, HSTS, Sicherheits-Header, Upload-Grenze, Live-Zugriffslog. Let's-Encrypt-Zertifikate per HTTP-01 oder DNS-01 (Cloudflare, Hetzner, INWX, IONOS, deSEC, RFC 2136), Wildcards, Staging, Status und Ablaufwarnungen mit Benachrichtigungen. Neue Seite „Domains“ mit Übersicht, DNS & Zertifikate und Proxy, Rechte `proxy:read`/`proxy:manage`, Werkzeuge für den Assistenten, Handbuch-Kapitel „Domains & Zertifikate“.
@@ -13,6 +18,14 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 - **Domains und DNS verbunden:** Zonen, für die CON10ER zuständig ist, beantworten die Hostnamen der Proxy-Routen automatisch; Zertifikate per DNS-01 laufen über den eingebauten DNS-Server (RFC 2136) oder das API-Token einer Zone beim Anbieter; „DNS & Zertifikate“ zeigt Zonen, ACME und Zertifikate, die Übersicht den DNS-Stand je Hostname.
 - **Tunnel für Hosts ohne öffentliche IPv4 (M29):** Heimserver hinter DS-Lite oder CGNAT werden über einen verwalteten Cloudflare Tunnel erreichbar – cloudflared läuft pro Host neben dem Proxy (Image per Digest festgelegt) und leitet an einen eigenen, nicht veröffentlichten Tunnel-Eingang des Proxys. Einrichtung wahlweise mit Tunnel-Token aus dem Cloudflare-Dashboard oder automatisch per API-Token (Tunnel, öffentliche Hostnamen und CNAMEs werden angelegt und mit den Routen nachgezogen); Tokens verschlüsselt. Tunnel-Karte auf Domains → Proxy und geführte Einrichtung mit Live-Status. Hinter dem Tunnel endet TLS bei Cloudflare („TLS bei Cloudflare“), DNS-01 bleibt. Werkzeuge für Assistent, MCP und REST-API; Handbuch-Kapitel „Ohne öffentliche IPv4: Tunnel“.
 - **Domains pro Projekt (M26):** Einem Stack eine Domain geben – CON10ER schlägt pro Dienst vor, ob er die Hauptdomain, eine Subdomain, einen Pfad, einen TCP-Port bekommt oder nur intern bleibt (mit Begründung aus Image, Ports und compose.yaml), legt die Routen im Proxy an, entfernt nicht mehr nötige Host-Ports in einer neuen Revision, prüft die DNS-Einträge live und holt die Zertifikate. Tab „Domains“ im Stack, „Domain zuweisen“, Domain-Spalte in der Stackliste, DNS-Status in der Übersicht, REST-API `/stacks/{id}/domains` und Werkzeuge `domains_propose`/`domains_apply` (als Plan mit DU-Schritt für fehlende DNS-Einträge, auch über MCP und REST).
+
+### Geändert
+
+- Oberfläche an die 0.3-Entwürfe angeglichen; „Domain zuweisen“ setzt fehlende DNS-Einträge per Token selbst; der Assistent nennt im DU-Schritt den DNS-Anbieter einer fremden Domain.
+
+### Behoben
+
+- „Port 53/TCP von außen“ meldete immer „blockiert“ (große TXT-Antwort wird jetzt in 255-Byte-Stücke geteilt).
 
 ## [0.2.0] – 2026-12
 
@@ -105,6 +118,7 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/CallMeTechie/CON10ER/releases/tag/v0.1.0
