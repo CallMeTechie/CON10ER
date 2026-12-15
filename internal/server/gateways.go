@@ -168,6 +168,24 @@ func (h *handlers) gatewayDetail(ctx context.Context, env store.Environment) (ap
 			if i := slices.IndexFunc(list, func(x gatecontrol.Gateway) bool { return x.ID == g.GCGatewayID }); i >= 0 {
 				rt.report = &list[i]
 				out.Gateway.LastSeen, out.Gateway.Version = list[i].LastSeen, nonEmpty(list[i].Version)
+				out.Gateway.LocalAddress, out.Gateway.TunnelIp = list[i].LocalAddress, list[i].TunnelIP
+				// The stored state follows the report only on the next tick of
+				// the background sync (up to a minute): derive it from this
+				// fresh report the same way, so state and checks agree.
+				if s := string(out.Gateway.State); s == "running" || s == "offline" || s == "pairing" {
+					next := "pairing"
+					if list[i].Paired {
+						next = "offline"
+						if list[i].Alive {
+							next = "running"
+						}
+					}
+					if next != s {
+						if err := h.gatewayState(ctx, env, *g, next, ""); err == nil {
+							out.Gateway.State = api.GatewayState(next)
+						}
+					}
+				}
 				if list[i].Networks != nil {
 					out.Gateway.Networks = list[i].Networks
 				}
