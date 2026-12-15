@@ -11,6 +11,12 @@ updated: 0.3.0
 
 For your projects to be reachable under their own names, those names must point to GateControl, the public entrance. CON10ER offers two ways. Both deliver the same certificates from Let’s Encrypt, and you can decide differently per zone and switch later. [Open in CON10ER: Set up DNS](app:/domains/dns/new)
 
+## The target is the IP of GateControl {#ziel}
+
+Whichever way you take: all DNS records of your domains point to the public IP of **GateControl**, not to the host a project runs on. GateControl accepts the requests and passes them on through the gateway of the host. That is why it does not matter whether a host has a fixed IP or sits at home behind DS-Lite.
+
+You find the IP of GateControl under **Domains › GateControl** and in every check as **target GateControl**. Without a connection to GateControl there is no public entrance (see [Connecting GateControl](hb:gatecontrol/anbinden#ohne)).
+
 ## The two ways compared {#vergleich}
 
 | | Wildcard at the provider | CON10ER as DNS server |

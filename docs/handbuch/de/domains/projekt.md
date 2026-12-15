@@ -2,10 +2,10 @@
 title: Einem Projekt eine Domain geben
 summary: Du gibst einem Stack eine Domain, CON10ER schlägt pro Dienst vor, wie er erreichbar ist, legt die Routen an, entfernt nicht mehr nötige Host-Ports und holt die Zertifikate.
 order: 5
-related: [domains/proxy, domains/zertifikate, domains/probleme, stacks/deploy-und-rollback]
+related: [gatecontrol/anbinden, gatecontrol/gateway, gatecontrol/zertifikate, gatecontrol/probleme, stacks/deploy-und-rollback]
 open_in: /stacks
 open_in_label: Stacks
-keywords: [domain, projekt, stack, dienst, subdomain, hauptdomain, pfad, tcp, nur intern, host-port, ports, datenbank, wildcard, dns, a-eintrag, aaaa, vorschlag, domain zuweisen, mqtt, nextcloud, adminer, basic auth]
+keywords: [domain, projekt, stack, dienst, subdomain, hauptdomain, pfad, tcp, nur intern, host-port, ports, datenbank, wildcard, dns, a-eintrag, aaaa, vorschlag, domain zuweisen, mqtt, nextcloud, adminer, routen-login, gateway, gatecontrol]
 updated: 0.3.0
 questions: Wie gebe ich meinem Projekt eine Domain? | Welche Dienste werden öffentlich, welche bleiben intern? | Warum ist meine Datenbank nicht von außen erreichbar? | Pfad oder Subdomain? | Welche DNS-Einträge brauche ich?
 ---
@@ -19,7 +19,7 @@ Ein Projekt (ein Stack) besteht meist aus mehreren Containern: der eigentlichen 
 - Dienste, die kein HTTP sprechen (etwa MQTT), bekommen einen **TCP-Port** an GateControl,
 - Datenbank, Cache und Worker bleiben **nur intern** im Netz des Projekts.
 
-[GateControl](hb:domains/proxy) nimmt dann alle Anfragen an und leitet sie über das Gateway des Hosts an den richtigen Container weiter. Die Container brauchen dafür keine eigenen Ports auf dem Host mehr.
+[GateControl](hb:gatecontrol/anbinden) nimmt dann alle Anfragen an und leitet sie über das Gateway des Hosts an den richtigen Container weiter. Die Container brauchen dafür keine eigenen Ports auf dem Host mehr.
 
 ## So gehst du vor {#vorgehen}
 
@@ -30,8 +30,8 @@ Es gibt zwei Wege, die dasselbe tun:
 
 Schritt für Schritt:
 
-1. **Domain eintragen**, zum Beispiel `shop.example.de`. CON10ER zeigt sofort die nötigen DNS-Einträge und prüft live, ob sie schon auf deinen Server zeigen.
-2. **Öffentliche IP des Hosts** prüfen. Sie steht unter **Ziel-IP**. Kennt CON10ER sie noch nicht, trägst du sie einmal ein (IPv4, optional IPv6). Die Adresse gilt für alle Projekte auf diesem Host.
+1. **Domain eintragen**, zum Beispiel `shop.example.de`. CON10ER zeigt sofort die nötigen DNS-Einträge und prüft live, ob sie schon auf GateControl zeigen.
+2. **Gateway und DNS-Ziel** prüfen. Unter **Gateway** steht das Gateway des Hosts mit seinem Modus, unter **DNS-Ziel** die öffentliche IP von GateControl. Hat der Host noch kein Gateway, richte es zuerst ein (siehe [Gateway pro Host](hb:gatecontrol/gateway)).
 3. **Vorschlag prüfen**: Pro Dienst siehst du, wie er erreichbar sein soll, unter welcher Adresse und **warum**. Passt etwas nicht, wähle in der Spalte **Erreichbar als** etwas anderes. Mit **anpassen** änderst du die Subdomain, den Pfad oder den Port an GateControl.
 4. **Vorschau lesen**: welche Host-Ports wegfallen, welche Routen und Zertifikate dazukommen, welche Container neu erstellt werden.
 5. **Übernehmen** (oder im Assistenten **Domain zuweisen**). CON10ER legt die Routen an, schreibt eine neue Revision von compose.yaml ohne die nicht mehr nötigen Host-Ports und deployt sie. Ist ein Backup-Ziel eingerichtet, sichert es den Stack vorher. Die Scan-Richtlinie gilt wie bei jedem Deploy.
@@ -45,7 +45,7 @@ Der Vorschlag kommt aus dem Image, den Ports und der compose.yaml. Die Regeln, i
 1. **Bekannte interne Dienste bleiben intern.** Datenbanken (postgres, mysql, mariadb, mongo, …), Caches (redis, valkey, memcached), Message-Broker (rabbitmq ohne Verwaltungsoberfläche, nats, kafka) und Suchindizes (elasticsearch, opensearch, meilisearch) werden nur von den anderen Diensten des Projekts genutzt.
 2. **Worker ohne Port bleiben intern.** Heißt ein Dienst zum Beispiel `worker`, `cron` oder `queue` und hat keinen Port, macht er Hintergrundjobs.
 3. **Admin-Werkzeuge bekommen eine geschützte Subdomain.** adminer, phpMyAdmin, pgAdmin, Grafana und Ähnliche landen unter `admin.<domain>` (Grafana unter `grafana.<domain>`) und bekommen den **Routen-Login (GateControl)**; die Anmeldemethode stellst du in GateControl ein. Rufst du CON10ER von einer öffentlichen Adresse auf, schlägt es zusätzlich eine **IP-Freigabe** für genau diese Adresse vor.
-4. **Nicht-HTTP bekommt einen TCP-Port.** MQTT (1883/8883), Mail (25, 465, 587, 993), SSH oder Spieleserver (etwa Minecraft 25565) laufen als TCP-Route. GateControl leitet TCP unverändert weiter: MQTT über TLS geht auf Port 8883, wenn der Dienst selbst TLS spricht, sonst unverschlüsselt auf 1883.
+4. **Nicht-HTTP bekommt einen TCP-Port.** MQTT (1883/8883), Mail (25, 465, 587, 993), SSH oder Spieleserver (etwa Minecraft 25565) laufen als TCP-Route. Spricht der Dienst selbst TLS, leitet GateControl die Verbindung unverändert weiter. Spricht er nur Klartext (etwa MQTT auf 1883), schlägt CON10ER **TLS durch GateControl** vor: Geräte verbinden sich verschlüsselt auf 8883, GateControl reicht Klartext an den Dienst.
 5. **Webdienste**: Ein Dienst gilt als Webdienst, wenn er einen typischen HTTP-Port hat (80, 8080, 3000, 8000, 5000, …), egal ob unter `ports`, `expose` oder als `EXPOSE` im Image. Die Angabe in der compose.yaml zählt vor der im Image. Der **wahrscheinlichste Hauptdienst** bekommt die Hauptdomain. Dafür sprechen: er veröffentlicht Port 80 oder 443, er heißt `web`, `app`, `frontend`, `nginx` oder `caddy`, und er steht am Anfang der `depends_on`-Kette (er nutzt die anderen, aber niemand nutzt ihn). Alle weiteren Webdienste bekommen eine Subdomain mit ihrem Namen, eine API also `api.<domain>` (Alternative: Pfad `/api`).
 6. **Alles andere bleibt intern**, etwa ein unbekannter Port. Die Host-Ports solcher Dienste lässt CON10ER stehen, damit nichts unbemerkt wegbricht.
 
@@ -73,7 +73,7 @@ services:
 | redis | nur intern | Cache, nur von app genutzt |
 | cron | nur intern | Hintergrundjobs, kein Port |
 
-Ein DNS-Eintrag reicht: `cloud.example.de` A auf die IP des Servers.
+Ein DNS-Eintrag reicht: `cloud.example.de` A auf die IP von GateControl.
 
 ### Shop mit API und Admin {#shop}
 
@@ -86,7 +86,7 @@ Ein DNS-Eintrag reicht: `cloud.example.de` A auf die IP des Servers.
 | adminer | Subdomain, Routen-Login | `https://admin.shop.example.de` |
 | db, redis, worker | nur intern | – |
 
-Weil zwei Namen unter `shop.example.de` liegen, schlägt CON10ER einen **Wildcard-Eintrag** vor: `shop.example.de` und `*.shop.example.de`, beide als A (und AAAA) auf die IP von GateControl. Die Zertifikate holt GateControl pro Name per HTTP-01 (siehe [Zertifikate](hb:domains/zertifikate)).
+Weil zwei Namen unter `shop.example.de` liegen, schlägt CON10ER einen **Wildcard-Eintrag** vor: `shop.example.de` und `*.shop.example.de`, beide als A (und AAAA) auf die IP von GateControl. Die Zertifikate holt GateControl pro Name per HTTP-01 (siehe [Zertifikate](hb:gatecontrol/zertifikate)).
 
 ### MQTT-Broker {#mqtt}
 
@@ -142,14 +142,14 @@ Domains pro Projekt gibt es für Compose-Stacks auf Docker und Podman. Gateways 
 
 **DNS „fehlt“**: Der Eintrag ist noch nicht da oder noch nicht verteilt. Neue Einträge sind meist nach wenigen Minuten sichtbar, bei langer TTL alter Einträge auch erst nach Stunden.
 
-**„Ziel-IP des Hosts fehlt“**: Trage unter **Ziel-IP** die öffentliche Adresse des Hosts ein. Hinter NAT ist das die Adresse deines Routers; der muss Ports 80 und 443 an den Host weiterleiten.
+**„kein Gateway“**: Der Host hat noch kein Gateway. Richte es unter **Domains › GateControl** ein (siehe [Gateway pro Host](hb:gatecontrol/gateway)). Bis dahin bleiben die Routen gespeichert, die Dienste aber intern.
 
-**Zertifikat bleibt bei „wird ausgestellt“**: Für HTTP-01 muss Port 80 von außen erreichbar sein und der DNS-Eintrag stimmen. Mehr unter [Wenn etwas nicht klappt](hb:domains/probleme).
+**Zertifikat bleibt bei „wird ausgestellt“**: Für HTTP-01 muss Port 80 von außen erreichbar sein und der DNS-Eintrag stimmen. Mehr unter [Probleme und Konflikte](hb:gatecontrol/probleme).
 
 **502 Bad Gateway**: Das Gateway erreicht den Dienst nicht. Läuft der Container? Stimmt der Port (Spalte **Adresse**, Link **anpassen**)? Spricht der Dienst HTTPS statt HTTP, erkennt CON10ER das an Port 443 oder 8443.
 
 **404 von GateControl**: Kein Name passt. Prüfe die Schreibweise der Domain und ob die Route in der Übersicht unter **Domains** steht.
 
-**Port in GateControl belegt**: Ein TCP-Port (etwa 8883) ist schon vergeben (Konflikt). Wähle mit **anpassen** einen anderen.
+**Konflikt in GateControl**: Der Hostname oder TCP-Port (etwa 8883) ist in GateControl schon vergeben, meist durch eine manuelle Route. Die Zusammenfassung von **Domain zuweisen** zeigt das vorher. Wähle mit **anpassen** einen anderen Namen oder Port (siehe [Konflikte](hb:gatecontrol/probleme#konflikt)).
 
 **„Domain-Vorschlag nicht übernommen“**: Der Stack hat noch keine Domain oder du hast etwas geändert, das noch nicht übernommen ist.

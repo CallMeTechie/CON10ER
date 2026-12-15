@@ -117,7 +117,7 @@ export const pageHelp: { path: string; ref: string }[] = [
 	{ path: '/kubernetes/services', ref: 'kubernetes/workloads#services' },
 	{ path: '/kubernetes/config', ref: 'kubernetes/workloads#configmaps' },
 	{ path: '/kubernetes/nodes', ref: 'kubernetes/workloads#nodes' },
-	{ path: '/domains', ref: 'domains/oberflaeche' },
+	{ path: '/domains', ref: 'domains/routen' },
 	{ path: '/domains/gatecontrol', ref: 'gatecontrol/anbinden' },
 	{ path: '/domains/gatecontrol/gateway', ref: 'gatecontrol/gateway' },
 	{ path: '/domains/dns', ref: 'dns/weg-waehlen' },

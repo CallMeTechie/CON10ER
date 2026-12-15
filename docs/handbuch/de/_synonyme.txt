@@ -18,3 +18,10 @@ proxy, reverse-proxy, caddy, nginx, traefik
 https, tls, zertifikat
 löschen, entfernen
 rechte, berechtigung, rolle
+gatecontrol, öffentlicher eingang, eingang, gc
+gateway, con10er-gateway
+tunnel, wireguard, ds-lite, cgnat, heimserver
+direkt, mtls
+routen-login, basic auth, login vor der seite
+konflikt, manuelle route, belegt
+integrations-token, integrationstoken, con10er-integration

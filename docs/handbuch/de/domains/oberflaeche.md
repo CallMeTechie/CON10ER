@@ -2,7 +2,7 @@
 title: CON10ER selbst über GateControl
 summary: Die Oberfläche von CON10ER unter einer eigenen Domain mit gültigem Zertifikat, über GateControl wie deine Projekte.
 order: 30
-related: [domains/proxy, domains/zertifikate, betrieb/https]
+related: [gatecontrol/anbinden, gatecontrol/zertifikate, betrieb/https]
 open_in: /domains
 open_in_label: Domains
 keywords: [con10er, oberfläche, ui, domain, https, eingebautes tls, reverse proxy, public url]

@@ -1,4 +1,4 @@
 ---
-title: Domains & certificates
+title: Domains
 order: 48
 ---

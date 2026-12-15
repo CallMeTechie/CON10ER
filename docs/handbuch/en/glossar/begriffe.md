@@ -4,7 +4,7 @@ summary: The most important terms around containers, stacks, backups and securit
 order: 10
 related: [erste-schritte/ueberblick]
 keywords: [glossary, terms, explanation, what is, meaning]
-updated: 0.2.0
+updated: 0.3.0
 ---
 
 Short explanations of the terms you meet in CON10ER and in this handbook.
@@ -61,6 +61,14 @@ Short checksum of a key or certificate. If you compare it with the provider's de
 
 A person's consent to a plan of the AI assistant. Only then does CON10ER carry out the change.
 
+## GateControl {#gatecontrol}
+
+The public entrance of your services. GateControl accepts requests from the internet, gets the certificates and forwards them through the gateway of the host to the container. Optional; see [Connecting GateControl](hb:gatecontrol/anbinden).
+
+## Gateway {#gateway}
+
+Small container `con10er-gateway` on a host. It takes requests from GateControl and passes them on to the services in the project network. The mode decides how GateControl reaches it: tunnel, direct or local. See [Gateway per host](hb:gatecontrol/gateway).
+
 ## Healthcheck {#healthcheck}
 
 A test with which a container regularly reports whether the application inside is healthy.
@@ -69,17 +77,33 @@ A test with which a container regularly reports whether the application inside i
 
 A server with Docker (or Podman) that CON10ER manages. Also called environment in the interface.
 
+## HTTP-01 {#http-01}
+
+Method of Let’s Encrypt to check that a domain is yours: it fetches a check address over port 80. GateControl gets one certificate per hostname this way.
+
 ## Image {#image}
 
 The template containers are created from, such as `nginx:1.27`. Images live in registries.
+
+## Integration token {#integrations-token}
+
+Token from GateControl with the permission “CON10ER integration”. CON10ER connects to GateControl with it; it binds itself to exactly one installation.
 
 ## known_hosts {#known-hosts}
 
 List of servers whose fingerprint you confirmed. It protects against a foreign server posing as your target.
 
+## Conflict {#konflikt}
+
+A hostname or TCP port that exists in GateControl already, for example as a manual route. CON10ER then does not create the route and shows the conflict. See [Problems and conflicts](hb:gatecontrol/probleme#konflikt).
+
 ## MCP {#mcp}
 
 Model Context Protocol: an open standard through which AI clients such as Claude Code use tools of programs like CON10ER.
+
+## mTLS {#mtls}
+
+TLS where both sides identify themselves with certificates. In direct mode GateControl and the gateway talk this way.
 
 ## Kill switch {#not-aus}
 
@@ -109,6 +133,10 @@ Saved state of a stack at a deploy. You can roll back to an earlier revision.
 
 A set of permissions, such as Operator or Viewer. Role bindings grant roles for all hosts or single environments.
 
+## Route login {#routen-login}
+
+Login of GateControl in front of a page. In CON10ER you switch it on per route; you set the login method in GateControl.
+
 ## Secret {#secret}
 
 A secret value such as a password, stored encrypted and passed as a variable on deploy.
@@ -132,6 +160,10 @@ A long secret key programs sign in with. CON10ER tokens start with `c10t_`.
 ## TOTP {#totp}
 
 Six-digit one-time codes from an authenticator app, used as a second factor.
+
+## Tunnel {#tunnel}
+
+Mode of the gateway for home servers without a public IPv4: the gateway builds a WireGuard tunnel to GateControl itself, without port forwarding. See [Home servers without a fixed IP](hb:gatecontrol/heimserver).
 
 ## Volume {#volume}
 
