@@ -54,4 +54,4 @@ Registries such as DENIC check, when the name servers of a **whole domain** chan
 
 ## NAT and containers {#nat}
 
-“NAT or container network” in step 3 means the public IP is not on a network interface CON10ER can see. In a container that is normal; then the port must be published. Behind a router you must forward port 53 (UDP and TCP). Without a public IPv4 (DS-Lite, CGNAT), the wildcard way with IPv6 or later the tunnel remains.
+“NAT or container network” in step 3 means the public IP is not on a network interface CON10ER can see. In a container that is normal; then the port must be published. Behind a router you must forward port 53 (UDP and TCP). Without a public IPv4 (DS-Lite, CGNAT), the wildcard way remains; the records point to GateControl anyway, and the host uses the gateway in tunnel mode.

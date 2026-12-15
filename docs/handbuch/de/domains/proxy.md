@@ -1,73 +1,55 @@
 ---
-title: Der eingebaute Proxy
-summary: Ein Proxy pro Host nimmt Ports 80 und 443 an und leitet jede Domain an den richtigen Container weiter, ohne dass die Container eigene Ports brauchen.
+title: GateControl anbinden
+summary: Der öffentliche Eingang ist GateControl (optional). Pro Host verbindet ein schlankes Gateway die Projektnetze; CON10ER legt die Routen in GateControl an und hält sie aktuell.
 order: 10
-related: [domains/zertifikate, domains/oberflaeche, domains/probleme]
+related: [domains/tunnel, domains/zertifikate, domains/oberflaeche, domains/probleme]
 open_in: /domains/proxy
-open_in_label: Proxy
-keywords: [proxy, reverse proxy, traefik, domain, hostname, route, port 80, port 443, basic auth, ip-freigabe, hsts, umleitung, zugriffslog, tcp, sni]
+open_in_label: GateControl
+keywords: [gatecontrol, gateway, reverse proxy, domain, hostname, route, integrations-token, installation, lizenz, routen-login, ip-freigabe, hsts, umleitung, zugriffslog, tcp, konflikt]
 updated: 0.3.0
-questions: Wie mache ich einen Container unter einer Domain erreichbar? | Brauchen meine Container noch Ports auf dem Host? | Wie schütze ich eine Seite mit Passwort?
+questions: Wie mache ich einen Container unter einer Domain erreichbar? | Brauche ich GateControl? | Brauchen meine Container noch Ports auf dem Host? | Wie schütze ich eine Seite mit einem Login?
 ---
 
-## Was der Proxy macht {#was}
+## Was GateControl macht {#was}
 
-Ohne Proxy bekommt jeder Container, der von außen erreichbar sein soll, einen eigenen Port auf dem Host, etwa `8080` oder `3000`. Das ist unübersichtlich, und jede Anwendung muss sich selbst um HTTPS kümmern.
+**GateControl** ist der öffentliche Eingang deiner Dienste. Es nimmt die Anfragen aus dem Internet an (HTTPS auf Port 443, TCP-Ports), holt die Zertifikate und leitet jede Domain über ein **Gateway** an den richtigen Container weiter.
 
-Mit dem **eingebauten Proxy** läuft auf jedem Host genau ein Programm, das die Ports **80** (HTTP) und **443** (HTTPS) annimmt. Es schaut, welche Domain im Browser steht, und reicht die Anfrage an den passenden Container weiter. Die Container brauchen dafür **keine Ports auf dem Host**: Der Proxy tritt den Netzwerken der Projekte bei und spricht die Container dort direkt an.
+GateControl ist **optional**. Ohne GateControl sind deine Dienste nur intern erreichbar: im Projektnetz oder über einen eigenen Reverse-Proxy (siehe [CON10ER hinter einem Reverse-Proxy](hb:betrieb/reverse-proxy)). Die Routen bleiben in CON10ER gespeichert. [In CON10ER öffnen: GateControl](app:/domains/proxy)
 
-CON10ER richtet den Proxy für dich ein und hält ihn aktuell. Unter der Haube ist das **Traefik** in einer festen, geprüften Version. Du musst Traefik aber nicht kennen: Alles stellst du in CON10ER ein. [In CON10ER öffnen: Proxy](app:/domains/proxy)
+## Verbinden {#verbinden}
 
-## Proxy auf einem Host einrichten {#einrichten}
+1. Lege in GateControl unter den API-Tokens ein Token mit dem Scope **integration** an.
+2. Öffne in CON10ER **Domains → GateControl** und trage die **Server-URL** (zum Beispiel `https://gc.example.de`) und das Token ein.
+3. CON10ER prüft den Server und die Version der Schnittstelle, meldet diese Installation an und speichert das Token verschlüsselt.
 
-1. Öffne **Domains → Proxy**. Jeder Host hat eine Karte.
-2. Klicke bei einem Host ohne Proxy auf **Proxy einrichten**.
-3. Lass die Ports auf **80** und **443**, außer dort läuft schon ein anderer Webserver.
-4. Speichere. Nach wenigen Sekunden steht die Karte auf **Läuft**.
+Eine CON10ER-Installation verbindet sich mit genau einem GateControl. Für die Anbindung braucht GateControl eine Edition mit API-Tokens, HTTP- und TCP-Routen.
 
-Legst du eine Domain auf einem Host an, auf dem noch kein Proxy läuft, startet CON10ER ihn automatisch mit 80 und 443.
+## Gateway pro Host {#gateway}
 
-Der Proxy läuft als Container `con10er-proxy` mit dem Volume `con10er-proxy-data` (dort liegen auch die Zertifikate). Er bekommt **keinen** Zugriff auf den Docker-Socket. CON10ER schreibt seine Konfiguration über die Docker-Verbindung, die es ohnehin zum Host hat; das klappt genauso über den Agenten und über Docker-TCP. Podman funktioniert wie Docker.
+Auf jedem Host, dessen Dienste öffentlich sein sollen, läuft ein kleiner Container `con10er-gateway`. Er erreicht die Dienste im Projektnetz per Docker-DNS, braucht **keinen** Docker-Socket und kein Host-Netz. Die Container brauchen keine Ports auf dem Host mehr. Wie GateControl das Gateway erreicht, legt der Modus fest:
 
-Auf einem **Swarm** läuft der Proxy als Service mit einer Instanz auf dem Manager, mit dem CON10ER verbunden ist. Die Ports veröffentlicht der Swarm über sein Ingress-Netz, also auf allen Nodes. Für Kubernetes gibt es keinen eingebauten Proxy; dort übernimmt das ein Ingress.
+- **Direkt:** für einen Server mit fester öffentlicher IP. GateControl verbindet sich per mTLS auf einen Port des Hosts (Standard 8443).
+- **Tunnel:** für Heimserver ohne öffentliche IPv4, siehe [Gateway im Tunnel-Modus](hb:domains/tunnel).
+- **Lokal:** wenn GateControl auf derselben Maschine läuft.
+
+CON10ER schlägt den Modus anhand der IP-Adressen vor, koppelt das Gateway automatisch über das Integrations-Token und legt die Version des Gateways fest.
 
 ## Eine Domain anlegen {#domain}
 
 1. Öffne **Domains** und klicke auf **+ Domain hinzufügen**. [In CON10ER öffnen: Domains](app:/domains)
-2. Wähle den **Proxy-Host**, also den Host, auf dem der Container läuft.
-3. Trage den **Hostnamen** ein, zum Beispiel `shop.example.de`. Optional einen **Pfad** wie `/api`, wenn nur ein Teil der Seite zu diesem Container gehört.
-4. Wähle als **Ziel** das Projekt (den Stack), den Dienst und den Port **im Container**, zum Beispiel `web` und `8080`.
-5. Speichere. Der Proxy übernimmt die Änderung nach wenigen Sekunden, ohne Neustart.
+2. Wähle den Host, trage den **Hostnamen** ein (optional einen **Pfad** wie `/api`) und wähle Projekt, Dienst und Port **im Container**.
+3. Speichere. CON10ER gleicht die Route sofort mit GateControl ab.
 
-Damit die Domain aus dem Internet erreichbar ist, muss ihr DNS-Eintrag auf die öffentliche IP des Hosts zeigen. Wie das geht, steht im Kapitel zu DNS.
-
-Läuft der Dienst gerade nicht, antwortet der Proxy mit **503** und die Übersicht zeigt „Ziel läuft nicht“. Startet der Container wieder, findet ihn der Proxy von selbst.
+Der DNS-Eintrag der Domain zeigt auf die öffentliche IP von **GateControl**, nicht auf die des Hosts. Gibt es den Hostnamen in GateControl schon als manuelle Route, übernimmt CON10ER ihn nicht und zeigt einen **Konflikt**.
 
 ## Nicht-HTTP-Dienste (TCP) {#tcp}
 
-Für Dienste, die kein HTTP sprechen, zum Beispiel MQTT, eine Datenbank oder SSH für Git, legst du eine **TCP-Route** an. Sie bekommt einen eigenen **Eingangsport** auf dem Host, etwa `8883`.
-
-- **Mit TLS:** Der Proxy entschlüsselt die Verbindung mit einem Zertifikat für den Hostnamen und unterscheidet mehrere Dienste am selben Port anhand des Namens (SNI).
-- **Ohne TLS** (zum Beispiel SSH): Der Proxy reicht die Verbindung unverändert durch. Ein Port gehört dann genau einer Route.
+Für Dienste ohne HTTP (MQTT, SSH für Git, Spiele) legst du eine **TCP-Route** mit einem Eingangsport an. GateControl leitet die Verbindung unverändert weiter; TLS spricht der Dienst selbst. Ein Eingangsport gilt für alle Hosts zusammen und gehört genau einer Route. Die Ports 22, 80, 443 und 51820 gehören GateControl.
 
 ## Standards und Schutz pro Route {#schutz}
 
-Unter **Standards für alle Routen** stellst du ein, was für jede Domain gilt:
-
-- **HTTP auf HTTPS umleiten:** Wer `http://` aufruft, landet dauerhaft auf `https://`. Anfragen von Let’s Encrypt zur Prüfung sind ausgenommen.
-- **HSTS:** Der Browser merkt sich sechs Monate lang, dass die Seite nur per HTTPS geht.
-- **Sicherheits-Header:** schützen gegen das Einbetten in fremde Seiten und gegen falsch erkannte Dateitypen.
-- **Max. Upload:** größere Anfragen lehnt der Proxy ab (0 heißt unbegrenzt).
-- **Zugriffslogs aufbewahren:** wie weit zurück das Log angezeigt wird.
-
-Pro Domain kannst du zusätzlich einstellen:
-
-- **Basic Auth:** Benutzer und Passwort, bevor die Seite erscheint. CON10ER speichert nur einen Hash, verschlüsselt.
-- **IP-Freigabe:** nur bestimmte Adressen oder Netze wie `10.0.0.0/8` dürfen zugreifen, alle anderen bekommen **403**.
-- **Ziel spricht HTTPS:** wenn der Container selbst nur HTTPS anbietet.
+Unter **Standards für neue Routen** stellst du ein, was für jede Domain gilt: **HTTP auf HTTPS umleiten**, **HSTS** und eine **Upload-Grenze**. Pro Domain kannst du das überschreiben und zusätzlich eine **IP-Freigabe** setzen oder den **Routen-Login (GateControl)** einschalten. Die Anmeldemethode und weiteren Schutz (WAF, Geo, Rate-Limit) stellst du in GateControl ein; CON10ER zeigt ihn nur an.
 
 ## Zugriffslog {#log}
 
-Unten auf der Seite **Proxy** läuft das **Zugriffslog** live mit: Uhrzeit, Status, Domain, Anfrage, Ziel und Dauer. Mit dem Filter siehst du nur die Anfragen eines Projekts. Die Zahl **Anfragen / min** auf jeder Karte zählt die Anfragen der letzten Minute.
-
-Die Farben helfen beim Lesen: grün heißt erfolgreich, gelb eine Anmeldung fehlt oder die Seite gibt es nicht, rot ein Fehler oder eine gesperrte IP.
+Das **Zugriffslog** kommt aus GateControl und zeigt nur die Routen dieser Installation: Uhrzeit, Status, Domain, Anfrage, Ziel und Dauer.

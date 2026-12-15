@@ -1,11 +1,11 @@
 ---
 title: CON10ER as DNS server
-summary: Step by step, delegate a subdomain to CON10ER – port 53, Docker, records at the provider, live check, test, records of the zone and DNS-01.
+summary: Step by step, delegate a subdomain to CON10ER – port 53, Docker, records at the provider, live check, test, records of the zone.
 order: 40
 related: [dns/delegation, dns/zweiter-nameserver, dns/probleme]
 open_in: /domains/dns/new
 open_in_label: Set up DNS
-keywords: [name server, authoritative, port 53, delegation, ns, glue, docker, net_bind_service, rfc 2136, tsig, dns-01, serial]
+keywords: [name server, authoritative, port 53, delegation, ns, glue, docker, net_bind_service, tsig, serial, gatecontrol]
 updated: 0.3.0
 ---
 
@@ -87,19 +87,10 @@ The optional **second name server** is described in [Second name server](hb:dns/
 
 In **Domains › DNS & certificates** the card of the zone shows all records:
 
-- **From projects:** when a stack gets a domain under the zone (a route under **Domains**), CON10ER creates A and AAAA records itself and removes them again. They point to the host whose proxy serves the domain: to the public addresses stored on the host’s proxy card (or in the “Assign domain” wizard); without them, for hosts on this server to the zone’s addresses, for hosts with a TCP connection to their public IP. Hosts behind the agent need a stored address. If a host has a **tunnel**, every HTTP name becomes a CNAME to `<tunnel ID>.cfargotunnel.com` instead. That only works when the zone is at Cloudflare (as “proxied”); for a zone of CON10ER the overview shows a warning. Because CON10ER sets these records itself, assigning a domain under this zone has no “YOU: set DNS records” step.
+- **From projects:** when a stack gets a domain under the zone (a route under **Domains**), CON10ER creates A and AAAA records itself and removes them again. They point to the public IPv4 and IPv6 of **GateControl**, whatever host the project runs on. Without a GateControl connection there is no public entrance and no such records. If a hostname has no matching A record (for example the zone itself), the zone also answers `_gatecontrol-challenge.<name>` with a TXT record that GateControl accepts as proof of the domain. Because CON10ER sets these records itself, assigning a domain under this zone has no “YOU: set DNS records” step.
 - **Manual:** own records of type A, AAAA, CNAME, TXT or CAA, e.g. a CAA record `0 issue "letsencrypt.org"`.
-- **Certificate:** short-lived `_acme-challenge` records for DNS-01; they disappear by themselves.
 
 With every change CON10ER raises the **serial** (scheme YYYYMMDDnn) and notifies the second name server.
-
-## Certificates via DNS-01 {#dns-01}
-
-For wildcard certificates such as `*.apps.example.de`, CON10ER answers the DNS-01 challenge itself: the certificate management writes the TXT record via **RFC 2136** (dynamic updates), secured with the TSIG key `con10er-acme.<zone>`. The server accepts updates only with this key and only for TXT records under `_acme-challenge`. The proxy runs in its own container and has to reach the DNS server for that:
-
-- **Proxy on this server** (host “local”): CON10ER sends the updates directly, without a detour through the internet. If CON10ER itself runs as a container in a network of its own, the proxy joins that network and uses the container name and the port of `CON10ER_DNS_LISTEN`; if CON10ER runs directly on the host (or in the host network), the proxy uses `host.docker.internal` (the host gateway). If the DNS server listens on `127.0.0.1` only, this does not work and the public address applies.
-- **Proxy on another host:** via the zone’s public IP on port 53.
-- With `CON10ER_DNS_ACME_NAMESERVER` (e.g. `172.18.0.1:53`) you fix the address for all hosts.
 
 ## With the AI assistant {#assistent}
 

@@ -1,73 +1,55 @@
 ---
-title: The built-in proxy
-summary: One proxy per host accepts ports 80 and 443 and forwards every domain to the right container, without the containers needing ports of their own.
+title: Connecting GateControl
+summary: GateControl is the public entrance (optional). On every host a slim gateway connects the project networks; CON10ER creates the routes in GateControl and keeps them current.
 order: 10
-related: [domains/zertifikate, domains/oberflaeche, domains/probleme]
+related: [domains/tunnel, domains/zertifikate, domains/oberflaeche, domains/probleme]
 open_in: /domains/proxy
-open_in_label: Proxy
-keywords: [proxy, reverse proxy, traefik, domain, hostname, route, port 80, port 443, basic auth, ip allow list, hsts, redirect, access log, tcp, sni]
+open_in_label: GateControl
+keywords: [gatecontrol, gateway, reverse proxy, domain, hostname, route, integration token, installation, license, route login, ip allow list, hsts, redirect, access log, tcp, conflict]
 updated: 0.3.0
-questions: How do I make a container reachable under a domain? | Do my containers still need ports on the host? | How do I protect a site with a password?
+questions: How do I make a container reachable under a domain? | Do I need GateControl? | Do my containers still need ports on the host? | How do I protect a page with a login?
 ---
 
-## What the proxy does {#was}
+## What GateControl does {#was}
 
-Without a proxy, every container that should be reachable from outside gets its own port on the host, such as `8080` or `3000`. That gets confusing, and every application has to handle HTTPS itself.
+**GateControl** is the public entrance of your services. It accepts the requests from the internet (HTTPS on port 443, TCP ports), obtains the certificates and forwards every domain through a **gateway** to the right container.
 
-With the **built-in proxy**, exactly one program runs on each host and accepts ports **80** (HTTP) and **443** (HTTPS). It looks at the domain in the browser and hands the request to the matching container. The containers need **no ports on the host**: the proxy joins the networks of the projects and talks to the containers there directly.
+GateControl is **optional**. Without it your services are only reachable internally: in the project network or through a reverse proxy of your own (see [CON10ER behind a reverse proxy](hb:betrieb/reverse-proxy)). The routes stay stored in CON10ER. [Open in CON10ER: GateControl](app:/domains/proxy)
 
-CON10ER sets up the proxy for you and keeps it current. Under the hood it is **Traefik** in a fixed, verified version. You do not need to know Traefik: you configure everything in CON10ER. [Open in CON10ER: Proxy](app:/domains/proxy)
+## Connecting {#verbinden}
 
-## Set up the proxy on a host {#einrichten}
+1. In GateControl, create an API token with the scope **integration**.
+2. In CON10ER open **Domains → GateControl** and enter the **server URL** (for example `https://gc.example.de`) and the token.
+3. CON10ER checks the server and the version of the interface, registers this installation and stores the token encrypted.
 
-1. Open **Domains → Proxy**. Each host has a card.
-2. On a host without a proxy, click **Set up proxy**.
-3. Keep ports **80** and **443**, unless another web server already runs there.
-4. Save. After a few seconds the card shows **Running**.
+A CON10ER installation connects to exactly one GateControl. GateControl needs an edition with API tokens, HTTP and TCP routes.
 
-If you add a domain on a host without a proxy, CON10ER starts it automatically with 80 and 443.
+## A gateway per host {#gateway}
 
-The proxy runs as container `con10er-proxy` with the volume `con10er-proxy-data` (which also holds the certificates). It gets **no** access to the Docker socket. CON10ER writes its configuration over the Docker connection it already has to the host; this works the same over the agent and over Docker TCP. Podman works like Docker.
+On every host whose services should be public, a small container `con10er-gateway` runs. It reaches the services in the project network by Docker DNS and needs **no** Docker socket and no host network. The containers no longer need ports on the host. The mode decides how GateControl reaches the gateway:
 
-On a **swarm**, the proxy runs as a service with one instance on the manager CON10ER is connected to. The swarm publishes the ports through its ingress network, i.e. on all nodes. Kubernetes has no built-in proxy; an ingress does that job there.
+- **Direct:** for a server with a fixed public IP. GateControl connects via mTLS to one port of the host (default 8443).
+- **Tunnel:** for home servers without a public IPv4, see [Gateway in tunnel mode](hb:domains/tunnel).
+- **Local:** when GateControl runs on the same machine.
 
-## Add a domain {#domain}
+CON10ER proposes the mode from the IP addresses, pairs the gateway automatically through the integration token and decides the version of the gateway.
+
+## Adding a domain {#domain}
 
 1. Open **Domains** and click **+ Add domain**. [Open in CON10ER: Domains](app:/domains)
-2. Choose the **proxy host**, i.e. the host the container runs on.
-3. Enter the **hostname**, for example `shop.example.de`. Optionally a **path** such as `/api` if only part of the site belongs to this container.
-4. As **target**, choose the project (the stack), the service and the port **inside the container**, for example `web` and `8080`.
-5. Save. The proxy picks up the change after a few seconds, without a restart.
+2. Choose the host, enter the **hostname** (optionally a **path** such as `/api`) and choose project, service and port **inside the container**.
+3. Save. CON10ER syncs the route with GateControl right away.
 
-For the domain to be reachable from the internet, its DNS record must point to the public IP of the host. The DNS chapter explains how.
-
-If the service is not running, the proxy answers **503** and the overview shows “target not running”. When the container starts again, the proxy finds it by itself.
+The DNS record of the domain points to the public IP of **GateControl**, not to the host's. If the hostname already exists in GateControl as a manual route, CON10ER does not take it over and shows a **conflict**.
 
 ## Non-HTTP services (TCP) {#tcp}
 
-For services that do not speak HTTP, for example MQTT, a database or SSH for Git, add a **TCP route**. It gets its own **entry port** on the host, such as `8883`.
-
-- **With TLS:** the proxy decrypts the connection with a certificate for the hostname and tells several services on the same port apart by name (SNI).
-- **Without TLS** (for example SSH): the proxy passes the connection through unchanged. A port then belongs to exactly one route.
+For services without HTTP (MQTT, SSH for Git, games) you add a **TCP route** with an entry port. GateControl forwards the connection as it is; TLS is spoken by the service itself. An entry port counts for all hosts together and belongs to exactly one route. Ports 22, 80, 443 and 51820 belong to GateControl.
 
 ## Defaults and protection per route {#schutz}
 
-Under **Defaults for all routes** you set what applies to every domain:
-
-- **Redirect HTTP to HTTPS:** whoever opens `http://` lands permanently on `https://`. Validation requests from Let’s Encrypt are excepted.
-- **HSTS:** the browser remembers for six months that the site only works over HTTPS.
-- **Security headers:** protect against embedding in foreign sites and against wrongly detected file types.
-- **Max. upload:** the proxy refuses larger requests (0 means unlimited).
-- **Keep access logs:** how far back the log is shown.
-
-Per domain you can also set:
-
-- **Basic auth:** user and password before the site appears. CON10ER only stores a hash, encrypted.
-- **IP allow list:** only certain addresses or networks such as `10.0.0.0/8` may connect, everyone else gets **403**.
-- **Target speaks HTTPS:** when the container itself only offers HTTPS.
+Under **Defaults for new routes** you set what applies to every domain: **redirect HTTP to HTTPS**, **HSTS** and an **upload limit**. Per domain you can override them and also set an **IP allow list** or switch on the **route login (GateControl)**. The login method and further protection (WAF, geo, rate limit) are set in GateControl; CON10ER only shows them.
 
 ## Access log {#log}
 
-At the bottom of the **Proxy** page, the **access log** runs live: time, status, domain, request, target and duration. With the filter you only see the requests of one project. The **Requests / min** number on each card counts the requests of the last minute.
-
-The colours help reading: green means success, yellow a login is missing or the page does not exist, red an error or a blocked IP.
+The **access log** comes from GateControl and shows only the routes of this installation: time, status, domain, request, target and duration.

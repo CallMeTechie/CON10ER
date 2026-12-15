@@ -16,10 +16,10 @@ A project (a stack) usually consists of several containers: the application itse
 
 - the application gets the **main domain** `shop.example.de`,
 - an API or an admin tool gets a **subdomain** such as `api.shop.example.de` or `admin.shop.example.de`,
-- services that do not speak HTTP (such as MQTT) get a **TCP port** on the proxy,
+- services that do not speak HTTP (such as MQTT) get a **TCP port** on GateControl,
 - database, cache and worker stay **internal only** in the network of the project.
 
-The [built-in proxy](hb:domains/proxy) then accepts all requests and forwards them to the right container. The containers no longer need ports of their own on the host.
+[GateControl](hb:domains/proxy) then accepts all requests and forwards them through the gateway of the host to the right container. The containers no longer need ports of their own on the host.
 
 ## How to do it {#vorgehen}
 
@@ -32,7 +32,7 @@ Step by step:
 
 1. **Enter the domain**, for example `shop.example.de`. CON10ER shows the DNS records needed right away and checks live whether they already point to your server.
 2. **Check the public IP of the host** under **Target IP**. If CON10ER does not know it yet, enter it once (IPv4, IPv6 optional). It applies to all projects on this host.
-3. **Check the proposal**: per service you see how it should be reachable, at which address and **why**. If something does not fit, pick something else under **Reachable as**. **adjust** changes the subdomain, the path or the port on the proxy.
+3. **Check the proposal**: per service you see how it should be reachable, at which address and **why**. If something does not fit, pick something else under **Reachable as**. **adjust** changes the subdomain, the path or the port on GateControl.
 4. **Read the preview**: which host ports go away, which routes and certificates are added, which containers are recreated.
 5. **Apply** (or **Assign domain** in the wizard). CON10ER creates the routes, writes a new revision of compose.yaml without the host ports that are no longer needed and deploys it. If a backup target is set up, it backs up the stack first. The scan policy applies as for every deploy.
 
@@ -44,8 +44,8 @@ The proposal comes from the image, the ports and compose.yaml. The rules, in thi
 
 1. **Known internal services stay internal.** Databases (postgres, mysql, mariadb, mongo, …), caches (redis, valkey, memcached), message brokers (rabbitmq without management UI, nats, kafka) and search indexes (elasticsearch, opensearch, meilisearch) are only used by the other services of the project.
 2. **Workers without a port stay internal.** A service named for example `worker`, `cron` or `queue` without a port runs background jobs.
-3. **Admin tools get a protected subdomain.** adminer, phpMyAdmin, pgAdmin, Grafana and similar end up under `admin.<domain>` (Grafana under `grafana.<domain>`) with **Basic Auth**, user `admin` and a generated password you see only once. If you use CON10ER from a public address, it also proposes an **IP allow list** with exactly that address.
-4. **Non-HTTP gets a TCP port.** MQTT (1883/8883), mail (25, 465, 587, 993), SSH or game servers (e.g. Minecraft 25565) run as TCP routes. For MQTT the proxy accepts TLS on port 8883 and forwards to 1883 in the container; the certificate comes from the proxy.
+3. **Admin tools get a protected subdomain.** adminer, phpMyAdmin, pgAdmin, Grafana and similar end up under `admin.<domain>` (Grafana under `grafana.<domain>`) with the **route login (GateControl)**; you set the login method in GateControl. If you use CON10ER from a public address, it also proposes an **IP allow list** with exactly that address.
+4. **Non-HTTP gets a TCP port.** MQTT (1883/8883), mail (25, 465, 587, 993), SSH or game servers (e.g. Minecraft 25565) run as TCP routes. GateControl forwards TCP as it is: MQTT over TLS uses port 8883 when the service speaks TLS itself, otherwise plain 1883.
 5. **Web services**: a service counts as web service if it has a typical HTTP port (80, 8080, 3000, 8000, 5000, …), whether under `ports`, `expose` or as `EXPOSE` in the image. compose.yaml wins over the image. The **most likely main service** gets the main domain. Hints: it publishes port 80 or 443, it is called `web`, `app`, `frontend`, `nginx` or `caddy`, and it is at the start of the `depends_on` chain (it uses the others, nobody uses it). All other web services get a subdomain with their name, an API therefore `api.<domain>` (alternative: path `/api`).
 6. **Everything else stays internal**, for example an unknown port. CON10ER keeps the host ports of such services so that nothing breaks unnoticed.
 
@@ -83,19 +83,19 @@ One DNS record is enough: `cloud.example.de` A to the IP of the server.
 |---|---|---|
 | web | main domain | `https://shop.example.de` |
 | api | subdomain | `https://api.shop.example.de` |
-| adminer | subdomain, Basic Auth | `https://admin.shop.example.de` |
+| adminer | subdomain, route login | `https://admin.shop.example.de` |
 | db, redis, worker | internal only | – |
 
-Because two names are below `shop.example.de`, CON10ER proposes a **wildcard record**: `shop.example.de` and `*.shop.example.de`, both as A (and AAAA) to your server. If a DNS provider is set up for the zone (see [Certificates](hb:domains/zertifikate)), the proxy obtains a wildcard certificate via DNS-01, otherwise one per name via HTTP-01.
+Because two names are below `shop.example.de`, CON10ER proposes a **wildcard record**: `shop.example.de` and `*.shop.example.de`, both as A (and AAAA) to GateControl's IP. GateControl obtains the certificates per name via HTTP-01 (see [Certificates](hb:domains/zertifikate)).
 
 ### MQTT broker {#mqtt}
 
-`mqtt` (eclipse-mosquitto) gets a TCP port: `mqtt.shop.example.de:8883`. Devices connect with MQTT over TLS; the proxy checks the name (SNI), decrypts and forwards to port 1883 in the container. If 8883 is taken on the host, pick another port with **adjust**.
+`mqtt` (eclipse-mosquitto) gets a TCP port: `mqtt.shop.example.de:8883`. Devices connect with MQTT over TLS directly to the broker; GateControl passes the connection through. A TCP port counts for all hosts together; if 8883 is taken, pick another port with **adjust**.
 
 ## Path or subdomain? {#pfad-oder-subdomain}
 
 - A **subdomain** (`api.shop.example.de`) is almost always the better choice: the application gets requests exactly as it expects them, cookies and redirects work without changes.
-- A **path** (`shop.example.de/api`) saves a DNS name. The proxy forwards the path unchanged, so the application has to answer under `/api` (many APIs do). Applications that assume they live at `/` need a setting such as “base URL”.
+- A **path** (`shop.example.de/api`) saves a DNS name. GateControl forwards the path unchanged, so the application has to answer under `/api` (many APIs do). Applications that assume they live at `/` need a setting such as “base URL”.
 
 ## Why databases stay internal {#datenbanken}
 
@@ -111,9 +111,9 @@ Ports published only on `127.0.0.1` (`127.0.0.1:5432:5432`) stay: they are not r
 
 ## What changes in compose.yaml {#compose}
 
-CON10ER removes the entries under `ports` of the services that now run through the proxy or stay internal. Comments and order stay. This creates a new revision; the **History** tab shows the difference and lets you roll back. UDP ports and ports on `127.0.0.1` stay. The proxy cannot reach services with `network_mode: host` in the project network; they stay as they are.
+CON10ER removes the entries under `ports` of the services that now run through GateControl or stay internal. Comments and order stay. This creates a new revision; the **History** tab shows the difference and lets you roll back. UDP ports and ports on `127.0.0.1` stay. The gateway cannot reach services with `network_mode: host` in the project network; they stay as they are.
 
-The proxy joins the network of the project (usually `<stack>_default`). Only services whose ports go away are recreated; the others keep running.
+The gateway joins the network of the project (usually `<stack>_default`). Only services whose ports go away are recreated; the others keep running.
 
 ## When the services change {#nachziehen}
 
@@ -134,7 +134,7 @@ With `"apply": "plan"` nothing changes right away; an approval request is create
 
 ## Swarm and Kubernetes {#swarm}
 
-Domains per project exist for Compose stacks on Docker and Podman. In a swarm you create routes under **Domains → Proxy** yourself (project = name of the swarm stack); the proxy runs as a swarm service there. In Kubernetes an ingress does this job.
+Domains per project exist for Compose stacks on Docker and Podman. Gateways for swarm follow; until then swarm services stay internal. In Kubernetes an ingress does this job.
 
 ## Troubleshooting {#fehlersuche}
 
@@ -146,10 +146,10 @@ Domains per project exist for Compose stacks on Docker and Podman. In a swarm yo
 
 **Certificate stays at “being issued”**: for HTTP-01, port 80 must be reachable from outside and the DNS record must be right. More under [When something goes wrong](hb:domains/probleme).
 
-**502 Bad Gateway**: the proxy does not reach the service. Is the container running? Is the port right (**Address** column, **adjust**)? If the service speaks HTTPS instead of HTTP, CON10ER detects that on port 443 or 8443.
+**502 Bad Gateway**: the gateway does not reach the service. Is the container running? Is the port right (**Address** column, **adjust**)? If the service speaks HTTPS instead of HTTP, CON10ER detects that on port 443 or 8443.
 
-**404 from the proxy**: no name matches. Check the spelling of the domain and whether the route is listed in the overview under **Domains**.
+**404 from GateControl**: no name matches. Check the spelling of the domain and whether the route is listed in the overview under **Domains**.
 
-**Port on the proxy taken**: a TCP port (such as 8883) is already used on the host. Pick another one with **adjust**.
+**Port taken in GateControl**: a TCP port (such as 8883) is already used (conflict). Pick another one with **adjust**.
 
 **“Domain proposal not applied”**: the stack has no domain yet, or you changed something that is not applied yet.

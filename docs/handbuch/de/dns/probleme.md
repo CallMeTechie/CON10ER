@@ -54,4 +54,4 @@ Registrierungsstellen wie die DENIC prüfen bei der Änderung der Nameserver ein
 
 ## NAT und Container {#nat}
 
-„NAT oder Container-Netz“ in Schritt 3 heißt: Die öffentliche IP liegt nicht auf einer Netzwerkkarte, die CON10ER sieht. Im Container ist das normal; dann muss der Port veröffentlicht sein. Hinter einem Router musst du Port 53 (UDP und TCP) weiterleiten. Ohne öffentliche IPv4 (DS-Lite, CGNAT) bleibt der Wildcard-Weg mit IPv6 oder später der Tunnel.
+„NAT oder Container-Netz“ in Schritt 3 heißt: Die öffentliche IP liegt nicht auf einer Netzwerkkarte, die CON10ER sieht. Im Container ist das normal; dann muss der Port veröffentlicht sein. Hinter einem Router musst du Port 53 (UDP und TCP) weiterleiten. Ohne öffentliche IPv4 (DS-Lite, CGNAT) bleibt der Wildcard-Weg; die Einträge zeigen ohnehin auf GateControl, der Host nutzt das Gateway im Modus Tunnel.
