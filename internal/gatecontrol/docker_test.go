@@ -129,3 +129,70 @@ func TestEngineLifecycle(t *testing.T) {
 		t.Fatal("volume left")
 	}
 }
+
+// TestEngineGatewayImage starts the real container gateway (local build,
+// when present) with gateway.env from the fake GateControl: the container
+// must keep running with a read-only root file system and read its
+// gateway.env (owner 1000, 0600).
+func TestEngineGatewayImage(t *testing.T) {
+	const image = "gatecontrol-gateway-container:local"
+	if _, err := os.Stat("/var/run/docker.sock"); err != nil {
+		t.Skip("no Docker")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	c, err := client.New(client.WithHost("unix:///var/run/docker.sock"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = c.Close() }()
+	if _, err := c.ImageInspect(ctx, image); err != nil {
+		t.Skip("gateway image not built locally")
+	}
+	suffix := time.Now().Format("150405")
+	eng := gatecontrol.Engine{C: c, Container: "c10test-gwimg-" + suffix, Volume: "c10test-gwimgv-" + suffix}
+	if os.Getenv("C10_KEEP") == "" {
+		t.Cleanup(func() { _ = eng.Remove(context.Background(), true) })
+	}
+	f := gctest.New("gc_t")
+	defer f.Close()
+	gc := &gatecontrol.Client{BaseURL: f.URL, Token: "gc_t", InstallationID: "inst"}
+	if err := gc.Register(ctx, "t", "dev"); err != nil {
+		t.Fatal(err)
+	}
+	_, p, err := gc.CreateGateway(ctx, gatecontrol.GatewayInput{ExternalRef: "env-1", Name: "t", Transport: gatecontrol.ModeDirect,
+		Endpoint: &gatecontrol.Endpoint{Host: "198.51.100.44", Port: 18444}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	envFile, err := gc.Pair(ctx, p.Code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, err := eng.Apply(ctx, gatecontrol.Spec{Image: image, Mode: gatecontrol.ModeDirect, DirectPort: 18444, Version: "test",
+		EnvGeneration: "g1", Env: []string{"NODE_ENV=test"}}, envFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(5 * time.Second)
+	st, err = eng.Inspect(ctx)
+	if err != nil || st.State != "running" {
+		logs, _ := c.ContainerLogs(ctx, eng.Container, client.ContainerLogsOptions{ShowStdout: true, ShowStderr: true})
+		var out strings.Builder
+		if logs != nil {
+			b, _ := io.ReadAll(logs)
+			out.Write(b)
+			_ = logs.Close()
+		}
+		t.Fatalf("gateway not running: %+v %v\n%s", st, err, out.String())
+	}
+	logs, err := c.ContainerLogs(ctx, eng.Container, client.ContainerLogsOptions{ShowStdout: true, ShowStderr: true})
+	if err == nil {
+		b, _ := io.ReadAll(logs)
+		_ = logs.Close()
+		if strings.Contains(string(b), "EACCES") || strings.Contains(string(b), "EROFS") {
+			t.Fatalf("permission problem in the gateway:\n%s", b)
+		}
+		t.Logf("gateway log:\n%s", b)
+	}
+}

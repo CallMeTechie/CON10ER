@@ -69,12 +69,15 @@ type Spec struct {
 	EnvGeneration string
 	// Cmd replaces the command of the image (tests with a placeholder image).
 	Cmd []string
+	// Env adds environment variables (tests, e.g. NODE_ENV=test); never
+	// the content of gateway.env.
+	Env []string
 }
 
 // hash identifies everything fixed at creation of the container.
 func (s Spec) hash() string {
 	parts := []string{s.Image, s.Mode, strconv.Itoa(s.DirectPort), s.Version, s.EnvGeneration, strings.Join(s.ExtraHosts, ","),
-		strings.Join(s.Cmd, "\x00")}
+		strings.Join(s.Cmd, "\x00"), strings.Join(s.Env, "\x00")}
 	sum := sha256.Sum256([]byte(strings.Join(parts, "\n")))
 	return hex.EncodeToString(sum[:8])
 }
@@ -183,7 +186,7 @@ func (e Engine) EnsureLocalNetwork(ctx context.Context) error {
 // no host network; mode direct publishes only its mTLS port.
 func containerConfig(sp Spec, hash, volume string) (*container.Config, *container.HostConfig) {
 	labels := map[string]string{LabelRole: RoleGateway, LabelSpec: hash, LabelMode: sp.Mode, LabelVersion: sp.Version}
-	cfg := &container.Config{Image: sp.Image, Labels: labels, Cmd: sp.Cmd,
+	cfg := &container.Config{Image: sp.Image, Labels: labels, Cmd: sp.Cmd, Env: sp.Env,
 		Healthcheck: &container.HealthConfig{Test: []string{"CMD", "wget", "-q", "-O", "/dev/null",
 			"http://127.0.0.1:" + strconv.Itoa(APIPort) + "/api/status"}, Interval: 30 * time.Second, Timeout: 5 * time.Second,
 			StartPeriod: 30 * time.Second, Retries: 3}}
@@ -194,8 +197,9 @@ func containerConfig(sp Spec, hash, volume string) (*container.Config, *containe
 		LogConfig:      container.LogConfig{Type: "json-file", Config: map[string]string{"max-size": "20m", "max-file": "3"}},
 		SecurityOpt:    []string{"no-new-privileges:true"},
 		ReadonlyRootfs: true,
-		Tmpfs:          map[string]string{"/tmp": "rw,noexec,nosuid,size=16m"},
-		CapDrop:        []string{"ALL"},
+		// /run holds the WireGuard configuration of mode tunnel.
+		Tmpfs:   map[string]string{"/tmp": "rw,noexec,nosuid,size=16m", "/run": "rw,noexec,nosuid,size=4m"},
+		CapDrop: []string{"ALL"},
 	}
 	switch sp.Mode {
 	case ModeTunnel:

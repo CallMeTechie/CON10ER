@@ -5,6 +5,8 @@
 package gctest
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -343,7 +345,11 @@ func (f *Fake) pair(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().UTC()
 	g.LastSeen, g.Version = &now, "1.60.0"
 	g.Capabilities = []string{"profile-container", "docker-dns", "transport-" + g.Transport, "path-routes"}
-	env := fmt.Sprintf("GC_SERVER_URL=%s\nGC_GATEWAY_TOKEN=gc_gw_fake%d\nGC_PROFILE=container\nGC_TRANSPORT=%s\n", f.URL, g.ID, g.Transport)
+	// Tokens in the formats of the gateway: gc_gw_<64 hex> and <64 hex>.
+	api := sha256.Sum256([]byte(fmt.Sprintf("api-%d", g.ID)))
+	gw := sha256.Sum256([]byte(fmt.Sprintf("gw-%d", g.ID)))
+	env := fmt.Sprintf("GC_SERVER_URL=%s\nGC_API_TOKEN=gc_gw_%s\nGC_GATEWAY_TOKEN=%s\nGC_PROFILE=container\nGC_TRANSPORT=%s\n", f.URL,
+		hex.EncodeToString(api[:]), hex.EncodeToString(gw[:]), g.Transport)
 	if g.Transport == gatecontrol.ModeDirect && g.Endpoint != nil {
 		env += "GC_DIRECT_PORT=" + strconv.Itoa(g.Endpoint.Port) + "\n"
 	}
