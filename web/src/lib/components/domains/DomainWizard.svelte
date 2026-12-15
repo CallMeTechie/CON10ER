@@ -153,6 +153,17 @@
 		void propose(false);
 	}
 
+	function setStrip(s: StackDomainService, on: boolean) {
+		edits = {
+			...edits,
+			[s.service]: {
+				...(edits[s.service] ?? { service: s.service, mode: s.mode }),
+				stripPrefix: on
+			}
+		};
+		void propose(false);
+	}
+
 	async function apply() {
 		if (!proposal) return;
 		applying = true;
@@ -436,6 +447,17 @@
 										{s.mode === 'internal' ? '–' : bareAddress(s)}
 									</span>
 									<span class="block text-[11px] text-ink-muted">{shortReason(s)}</span>
+									{#if s.mode === 'path'}
+										<label class="mt-1 flex items-center gap-1.5 text-[11px] text-ink-muted">
+											<input
+												type="checkbox"
+												class="accent-brand-blue"
+												checked={!!s.stripPrefix}
+												onchange={(e) => setStrip(s, e.currentTarget.checked)}
+											/>
+											{m.gc_strip_prefix()}
+										</label>
+									{/if}
 								</td>
 							</tr>
 						{/each}

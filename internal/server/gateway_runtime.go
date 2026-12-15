@@ -214,7 +214,7 @@ func (h *handlers) loadProxySettings(ctx context.Context) (proxySettings, error)
 func toRoute(r store.ProxyRoute) routes.Route {
 	out := routes.Route{ID: r.ID, Kind: r.Kind, Hostname: r.Hostname, PathPrefix: r.PathPrefix, EntryPort: r.EntryPort,
 		TargetKind: r.TargetKind, Project: r.TargetProject, Service: r.TargetService, Port: r.TargetPort, TLS: r.TLSMode,
-		RouteLogin: r.RouteLogin, Enabled: r.Enabled}
+		RouteLogin: r.RouteLogin, StripPrefix: r.StripPrefix, Enabled: r.Enabled}
 	_ = json.Unmarshal([]byte(r.Options), &out.Options)
 	return out
 }

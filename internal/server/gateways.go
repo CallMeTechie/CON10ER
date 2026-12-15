@@ -197,7 +197,11 @@ func (h *handlers) gatewayDetail(ctx context.Context, env store.Environment) (ap
 		cancel()
 	}
 	out.Steps = gatewaySteps(*g, rt)
-	out.Checks = gatewayChecks(*g, rt, conn.URL, connected && conn.Info != nil && conn.Info.HasCapability(gatecontrol.CapV02))
+	gcURL := conn.URL
+	if conn.Info != nil && conn.Info.ServerURL != "" {
+		gcURL = conn.Info.ServerURL
+	}
+	out.Checks = gatewayChecks(*g, rt, gcURL, connected && conn.Info != nil && conn.Info.HasCapability(gatecontrol.CapV02))
 	if !rt.checkedAt.IsZero() {
 		out.CheckedAt = ptr(rt.checkedAt)
 	}
@@ -282,6 +286,15 @@ func check(id, state, detail string, values ...string) api.GatewayCheck {
 	return c
 }
 
+// schemeName names the protocol of a URL as the gateway speaks it to
+// GateControl (HTTPS for https://, HTTP for http:// in tests on loopback).
+func schemeName(u string) string {
+	if strings.HasPrefix(strings.ToLower(u), "http://") {
+		return "HTTP"
+	}
+	return "HTTPS"
+}
+
 // gatewayChecks is the connection test of a gateway: the heartbeat and the
 // networks as GateControl reports them, and from contract V0.2 on the
 // test of the other direction (POST check: management call, probe through
@@ -293,11 +306,11 @@ func gatewayChecks(g store.GatewayHost, rt gatewayRuntime, gcURL string, v02 boo
 	case rep == nil || !rep.Paired:
 		out = append(out, check("gateway_to_gc", "unknown", "noch nicht gekoppelt"))
 	case rep.Alive:
-		d := "HTTPS an " + gcURL
+		d := schemeName(gcURL) + " an " + gcURL
 		if rep.LastSeen != nil {
 			d += ", Herzschlag vor " + strconv.Itoa(int(time.Since(*rep.LastSeen).Seconds())) + " s"
 		}
-		out = append(out, check("gateway_to_gc", "ok", d))
+		out = append(out, check("gateway_to_gc", "ok", d, gcURL))
 	default:
 		out = append(out, check("gateway_to_gc", "failed", "kein Herzschlag"))
 	}

@@ -20,7 +20,7 @@ questions: How do I create a single domain? | How do I make a service without HT
 
 The DNS record of the domain points to the public IP of **GateControl**, not to the one of the host. If the host has no gateway yet, the route stays stored and becomes public once you set one up (see [Gateway per host](hb:gatecontrol/gateway)).
 
-A **path route** (`shop.example.de/api`) needs a route without path for the same hostname on the same host. GateControl picks the longest matching path.
+A **path route** (`shop.example.de/api`) needs a route without path for the same hostname on the same host. GateControl picks the longest matching path. Normally the service receives the path as it is (`/api/customers`). If it expects requests without the prefix, switch on **Remove the prefix before forwarding**: then `/api/customers` arrives as `/customers`.
 
 ## Services without HTTP (TCP) {#tcp}
 

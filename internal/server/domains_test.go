@@ -149,6 +149,18 @@ func TestDomainsAPI(t *testing.T) {
 		svcOf(t, p, "api").ProposedMode != "subdomain" {
 		t.Fatalf("path: %d %+v", code, svcOf(t, p, "api"))
 	}
+	if sp := svcOf(t, p, "api").StripPrefix; sp == nil || *sp {
+		t.Fatalf("strip prefix default: %v", sp)
+	}
+	body["services"] = []map[string]any{{"service": "api", "mode": "path", "stripPrefix": true}}
+	if code := admin.do("POST", "/stacks/st-shop/domains/proposal", body, &p); code != 200 || !deref(svcOf(t, p, "api").StripPrefix) {
+		t.Fatalf("strip prefix: %d %+v", code, svcOf(t, p, "api"))
+	}
+	body["services"] = []map[string]any{{"service": "api", "mode": "subdomain", "stripPrefix": true}}
+	var sub api.StackDomainProposal
+	if code := admin.do("POST", "/stacks/st-shop/domains/proposal", body, &sub); code != 200 || svcOf(t, sub, "api").StripPrefix != nil {
+		t.Fatalf("strip prefix without path: %d %+v", code, svcOf(t, sub, "api"))
+	}
 	body["services"] = []map[string]any{{"service": "nope", "mode": "main"}}
 	if code := admin.do("POST", "/stacks/st-shop/domains/proposal", body, nil); code != 400 {
 		t.Fatalf("unknown service: %d", code)

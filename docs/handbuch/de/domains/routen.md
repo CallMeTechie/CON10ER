@@ -20,7 +20,7 @@ questions: Wie lege ich eine einzelne Domain an? | Wie mache ich einen Dienst oh
 
 Der DNS-Eintrag der Domain zeigt auf die öffentliche IP von **GateControl**, nicht auf die des Hosts. Hat der Host noch kein Gateway, bleibt die Route gespeichert und wird erst öffentlich, wenn du eines einrichtest (siehe [Gateway pro Host](hb:gatecontrol/gateway)).
 
-Eine **Pfad-Route** (`shop.example.de/api`) braucht eine Route ohne Pfad für denselben Hostnamen auf demselben Host. GateControl wählt den längsten passenden Pfad.
+Eine **Pfad-Route** (`shop.example.de/api`) braucht eine Route ohne Pfad für denselben Hostnamen auf demselben Host. GateControl wählt den längsten passenden Pfad. Normalerweise bekommt der Dienst den Pfad unverändert (`/api/kunden`). Erwartet er die Anfragen ohne Präfix, schalte **Präfix vor der Weiterleitung entfernen** ein: Dann kommt `/api/kunden` als `/kunden` an.
 
 ## Dienste ohne HTTP (TCP) {#tcp}
 

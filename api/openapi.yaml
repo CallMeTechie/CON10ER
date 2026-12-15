@@ -12961,6 +12961,9 @@ components:
         pathPrefix:
           type: string
           description: Path route (e.g. /api); needs a route without path for the same hostname on the same host
+        stripPrefix:
+          type: boolean
+          description: "Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false"
         entryPort:
           type: integer
           description: Public port of a TCP route on GateControl (unique over all hosts; 22, 80, 443 and 51820 are taken)
@@ -13002,8 +13005,8 @@ components:
           description: manual (default) or stack (created from the domains of a stack)
     ProxyRoute:
       type: object
-      required: [id, environmentId, environmentName, kind, hostname, pathPrefix, target, tls, enabled, ipAllow, routeLogin, source,
-        certificate, sync, createdAt, updatedAt]
+      required: [id, environmentId, environmentName, kind, hostname, pathPrefix, stripPrefix, target, tls, enabled, ipAllow, routeLogin,
+        source, certificate, sync, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -13018,6 +13021,9 @@ components:
           type: string
         pathPrefix:
           type: string
+        stripPrefix:
+          type: boolean
+          description: "Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false"
         entryPort:
           type: integer
         target:
@@ -13729,6 +13735,9 @@ components:
         path:
           type: string
           description: Path prefix of path routes, e.g. /api
+        stripPrefix:
+          type: boolean
+          description: "Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false"
         entryPort:
           type: integer
           minimum: 1
@@ -13771,6 +13780,9 @@ components:
           type: string
         path:
           type: string
+        stripPrefix:
+          type: boolean
+          description: "Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false"
         entryPort:
           type: integer
         tls:

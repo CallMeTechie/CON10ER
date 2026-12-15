@@ -230,6 +230,10 @@
        "service": {
         "type": "string"
        },
+       "stripPrefix": {
+        "description": "Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false",
+        "type": "boolean"
+       },
        "tls": {
         "description": "TCP routes: GateControl terminates TLS with a certificate for the hostname (needs con10er-v0.2); false forwards TCP as it is",
         "type": "boolean"
@@ -2203,6 +2207,10 @@
     "source": {
      "description": "manual (default) or stack (created from the domains of a stack)",
      "type": "string"
+    },
+    "stripPrefix": {
+     "description": "Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false",
+     "type": "boolean"
     },
     "target": {
      "properties": {
@@ -7026,6 +7034,10 @@
        "service": {
         "type": "string"
        },
+       "stripPrefix": {
+        "description": "Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false",
+        "type": "boolean"
+       },
        "tls": {
         "description": "TCP routes: GateControl terminates TLS with a certificate for the hostname (needs con10er-v0.2); false forwards TCP as it is",
         "type": "boolean"
@@ -8712,6 +8724,10 @@
        },
        "service": {
         "type": "string"
+       },
+       "stripPrefix": {
+        "description": "Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false",
+        "type": "boolean"
        },
        "tls": {
         "description": "TCP routes: GateControl terminates TLS with a certificate for the hostname (needs con10er-v0.2); false forwards TCP as it is",
@@ -10784,6 +10800,10 @@
     "source": {
      "description": "manual (default) or stack (created from the domains of a stack)",
      "type": "string"
+    },
+    "stripPrefix": {
+     "description": "Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false",
+     "type": "boolean"
     },
     "target": {
      "properties": {

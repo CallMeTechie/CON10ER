@@ -46,7 +46,7 @@
 	const managed = $derived(
 		routes.filter((r) => r.sync.status === 'applied' || r.sync.status === 'unchanged').length
 	);
-	const gcHost = $derived(conn?.url ? new URL(conn.url).host : '');
+	const gcHost = $derived(conn?.url ?? '');
 
 	useBreadcrumbs(() => [{ label: m.px_title(), href: '/domains' }, { label: m.gc_tab() }]);
 

@@ -254,6 +254,7 @@ export function choicesOf(services: StackDomainService[]): StackDomainChoice[] {
 					port: s.port,
 					label: s.label,
 					path: s.path,
+					...(s.mode === 'path' ? { stripPrefix: !!s.stripPrefix } : {}),
 					entryPort: s.entryPort,
 					tls: s.tls,
 					routeLogin: s.routeLogin,

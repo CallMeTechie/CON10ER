@@ -28,9 +28,19 @@ func TestProxyStore(t *testing.T) {
 		if err := db.CreateProxyRoute(ctx, dup); !errors.Is(err, ErrConflict) {
 			t.Fatalf("duplicate on another host: %v", err)
 		}
-		dup.PathPrefix = "/api"
+		dup.PathPrefix, dup.StripPrefix = "/api", true
 		if err := db.CreateProxyRoute(ctx, dup); err != nil {
 			t.Fatal(err)
+		}
+		if got, err := db.GetProxyRoute(ctx, "r2"); err != nil || !got.StripPrefix || got.PathPrefix != "/api" {
+			t.Fatalf("strip prefix: %+v %v", got, err)
+		}
+		dup.StripPrefix, dup.UpdatedAt = false, now.Add(time.Second)
+		if err := db.UpdateProxyRoute(ctx, dup); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := db.GetProxyRoute(ctx, "r2"); err != nil || got.StripPrefix {
+			t.Fatalf("strip prefix after update: %+v %v", got, err)
 		}
 		// TCP entry ports too; the same hostname as an HTTP route is fine.
 		tcp := ProxyRoute{ID: "t1", EnvironmentID: "e1", Kind: "tcp", Hostname: "shop.example.de", EntryPort: 2222, TargetKind: "service",

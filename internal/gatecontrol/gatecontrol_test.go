@@ -25,6 +25,7 @@ func TestBuildMapping(t *testing.T) {
 	main.Options.IPAllow = []string{"198.51.100.7", "10.1.2.3/8"}
 	main.Options.HSTS = bp(false)
 	api := svc("r2", "shop.example.de", "/api", "api", 3000)
+	api.StripPrefix = true
 	off := svc("r3", "shop.example.de", "/old", "old", 80)
 	off.Enabled = false
 	plain := svc("r4", "plain.example.de", "", "web", 80)
@@ -48,7 +49,7 @@ func TestBuildMapping(t *testing.T) {
 	}
 	got, _ := json.Marshal(res.Specs[0])
 	want := `{"external_ref":"r1","domain":"shop.example.de","type":"http","gateway_id":17,"enabled":true,` +
-		`"http":{"target":{"host":"shop-web-1","port":8080},"paths":[{"prefix":"/api","target":{"host":"shop-api-1","port":3000},"strip_prefix":false}],` +
+		`"http":{"target":{"host":"shop-web-1","port":8080},"paths":[{"prefix":"/api","target":{"host":"shop-api-1","port":3000},"strip_prefix":true}],` +
 		`"backend_https":false,"https_redirect":true,"hsts":false,"max_body_mb":512,"route_login":true,"ip_allow":["198.51.100.7/32","10.0.0.0/8"]},"l4":null}`
 	if string(got) != want {
 		t.Fatalf("http spec\n got %s\nwant %s", got, want)

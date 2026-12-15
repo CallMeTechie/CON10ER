@@ -8642,6 +8642,8 @@ export interface components {
 			hostname: string;
 			/** @description Path route (e.g. /api); needs a route without path for the same hostname on the same host */
 			pathPrefix?: string;
+			/** @description Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false */
+			stripPrefix?: boolean;
 			/** @description Public port of a TCP route on GateControl (unique over all hosts; 22, 80, 443 and 51820 are taken) */
 			entryPort?: number;
 			target: components['schemas']['ProxyRouteTarget'];
@@ -8676,6 +8678,8 @@ export interface components {
 			kind: 'http' | 'tcp';
 			hostname: string;
 			pathPrefix: string;
+			/** @description Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false */
+			stripPrefix: boolean;
 			entryPort?: number;
 			target: components['schemas']['ProxyRouteTarget'];
 			/** @enum {string} */
@@ -9068,6 +9072,8 @@ export interface components {
 			label?: string;
 			/** @description Path prefix of path routes, e.g. /api */
 			path?: string;
+			/** @description Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false */
+			stripPrefix?: boolean;
 			/** @description Public port on GateControl for TCP routes (unique over all hosts) */
 			entryPort?: number;
 			/** @description TCP routes: GateControl terminates TLS with a certificate for the hostname (needs con10er-v0.2); false forwards TCP as it is */
@@ -9093,6 +9099,8 @@ export interface components {
 			port?: number;
 			label?: string;
 			path?: string;
+			/** @description Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false */
+			stripPrefix?: boolean;
 			entryPort?: number;
 			tls: boolean;
 			backendHttps: boolean;

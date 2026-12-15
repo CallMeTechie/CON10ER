@@ -501,6 +501,16 @@
 														value={s.path ?? ''}
 														onchange={(e) => setDetail(s, { path: e.currentTarget.value })}
 													/>
+													<label class="flex items-center gap-1 text-[11px] text-ink-muted">
+														<input
+															type="checkbox"
+															class="accent-brand-blue"
+															checked={!!s.stripPrefix}
+															onchange={(e) =>
+																setDetail(s, { stripPrefix: e.currentTarget.checked })}
+														/>
+														{m.gc_strip_prefix_short()}
+													</label>
 												{:else}
 													<input
 														class="mini w-24"
@@ -521,8 +531,11 @@
 												{/if}
 											</span>
 										{/if}
-										{#if s.mode !== 'internal' && (s.routeLogin || s.ipAllow.length)}
+										{#if s.mode !== 'internal' && (s.routeLogin || s.ipAllow.length || (s.mode === 'path' && s.stripPrefix))}
 											<span class="flex flex-wrap gap-1">
+												{#if s.mode === 'path' && s.stripPrefix}<span class="opt">
+														{m.gc_strip_prefix_chip()}
+													</span>{/if}
 												{#if s.routeLogin}<span class="opt">{m.gcb_route_login()}</span>{/if}
 												{#each s.ipAllow as ip (ip)}
 													<span class="opt">IP: {ip}</span>

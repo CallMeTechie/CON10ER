@@ -3,7 +3,8 @@
 -- to a service of a project or to the CON10ER web interface. CON10ER owns
 -- them and applies them as managed routes in GateControl over the gateway
 -- of their host (00034). options is JSON (overrides of the defaults, IP
--- allow list); route_login switches on the route login of GateControl.
+-- allow list); route_login switches on the route login of GateControl;
+-- strip_prefix removes the path of a path route before forwarding.
 -- HTTP hostnames (with path) and TCP entry ports are unique over all
 -- hosts: GateControl is the one public entrance.
 -- sync_* hold the result of the last sync with GateControl (applied,
@@ -23,6 +24,7 @@ CREATE TABLE proxy_routes (
     tls_mode       TEXT NOT NULL DEFAULT 'auto',
     options        TEXT NOT NULL DEFAULT '{}',
     route_login    BOOLEAN NOT NULL DEFAULT 0,
+    strip_prefix   BOOLEAN NOT NULL DEFAULT 0,
     enabled        BOOLEAN NOT NULL DEFAULT 1,
     source         TEXT NOT NULL DEFAULT 'manual',
     note           TEXT NOT NULL DEFAULT '',

@@ -5160,7 +5160,7 @@
 	"gc_check_title": "Verbindungstest",
 	"gc_check_summary": "{ok} von {total} ok",
 	"gc_check_gw_gc": "Gateway → GateControl",
-	"gc_check_gw_gc_detail": "HTTPS an {host}, Konfiguration geladen, Herzschlag alle 30 s",
+	"gc_check_gw_gc_detail": "{scheme} an {url}, Konfiguration geladen, Herzschlag alle 30 s",
 	"gc_check_not_paired": "noch nicht gekoppelt",
 	"gc_check_gc_gw": "GateControl → Gateway",
 	"gc_check_gc_gw_direct": "mTLS auf {endpoint}, mit Client-Zertifikat",
@@ -5364,5 +5364,9 @@
 	"gc_perm_group": "Domains & GateControl",
 	"gc_wz_h4_q_ms": "Warum {ms} ms?",
 	"gc_rd_method_password": "Passwort",
-	"gc_rd_method_email": "E-Mail-Code"
+	"gc_rd_method_email": "E-Mail-Code",
+	"gc_strip_prefix": "Präfix vor der Weiterleitung entfernen",
+	"gc_strip_prefix_short": "Präfix entfernen",
+	"gc_strip_prefix_chip": "Präfix wird entfernt",
+	"gc_strip_prefix_hint": "Der Dienst bekommt {path}/x als /x. Ohne Haken bleibt der Pfad, wie er ist."
 }

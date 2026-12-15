@@ -5160,7 +5160,7 @@
 	"gc_check_title": "Connection test",
 	"gc_check_summary": "{ok} of {total} ok",
 	"gc_check_gw_gc": "Gateway → GateControl",
-	"gc_check_gw_gc_detail": "HTTPS to {host}, configuration loaded, heartbeat every 30 s",
+	"gc_check_gw_gc_detail": "{scheme} to {url}, configuration loaded, heartbeat every 30 s",
 	"gc_check_not_paired": "not paired yet",
 	"gc_check_gc_gw": "GateControl → Gateway",
 	"gc_check_gc_gw_direct": "mTLS on {endpoint}, with client certificate",
@@ -5364,5 +5364,9 @@
 	"gc_perm_group": "Domains & GateControl",
 	"gc_wz_h4_q_ms": "Why {ms} ms?",
 	"gc_rd_method_password": "password",
-	"gc_rd_method_email": "e-mail code"
+	"gc_rd_method_email": "e-mail code",
+	"gc_strip_prefix": "Remove the prefix before forwarding",
+	"gc_strip_prefix_short": "strip prefix",
+	"gc_strip_prefix_chip": "prefix stripped",
+	"gc_strip_prefix_hint": "The service receives {path}/x as /x. Without it the path stays as it is."
 }

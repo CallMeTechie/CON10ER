@@ -124,7 +124,7 @@ func Build(items []Item, def routes.Defaults, v02 bool) BuildResult {
 				res.Ref[pr.ID] = r.ID
 				continue
 			}
-			h.Paths = append(h.Paths, PathSpec{Prefix: pr.PathPrefix, Target: it.Target})
+			h.Paths = append(h.Paths, PathSpec{Prefix: pr.PathPrefix, Target: it.Target, StripPrefix: pr.StripPrefix})
 			res.Ref[pr.ID] = r.ID
 		}
 		sort.Slice(h.Paths, func(i, j int) bool { return h.Paths[i].Prefix < h.Paths[j].Prefix })

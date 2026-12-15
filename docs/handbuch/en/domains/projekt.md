@@ -95,7 +95,7 @@ Because two names are below `shop.example.de`, CON10ER proposes a **wildcard rec
 ## Path or subdomain? {#pfad-oder-subdomain}
 
 - A **subdomain** (`api.shop.example.de`) is almost always the better choice: the application gets requests exactly as it expects them, cookies and redirects work without changes.
-- A **path** (`shop.example.de/api`) saves a DNS name. GateControl forwards the path unchanged, so the application has to answer under `/api` (many APIs do). Applications that assume they live at `/` need a setting such as “base URL”.
+- A **path** (`shop.example.de/api`) saves a DNS name. By default GateControl forwards the path unchanged, so the application has to answer under `/api` (many APIs do). If it does not, tick **strip prefix** for the service; then `/api/x` arrives as `/x`. Applications that assume they live at `/` need a setting such as “base URL”.
 
 ## Why databases stay internal {#datenbanken}
 

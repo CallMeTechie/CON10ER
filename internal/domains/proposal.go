@@ -72,6 +72,8 @@ type Choice struct {
 	Label string
 	// Path is the path prefix of path routes (/api).
 	Path string
+	// StripPrefix removes Path before forwarding (path routes only).
+	StripPrefix bool
 	// EntryPort is the public port of TCP routes on GateControl.
 	EntryPort int
 	// TLS of a TCP route: GateControl terminates TLS with a certificate

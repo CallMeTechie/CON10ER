@@ -265,6 +265,12 @@ func effectiveChoices(proposal []domains.Choice, saved, input []savedChoice) ([]
 			} else if c.Path == "" && mode == domains.ModePath {
 				c.Path = "/" + labelFor(c.Service)
 			}
+			if in.StripPrefix != nil {
+				c.StripPrefix = *in.StripPrefix
+			}
+			if mode != domains.ModePath {
+				c.StripPrefix = false
+			}
 			if in.EntryPort != nil {
 				c.EntryPort = *in.EntryPort
 			} else if c.EntryPort == 0 && mode == domains.ModeTCP {
@@ -321,6 +327,9 @@ func toSavedChoices(cs []domains.Choice) []savedChoice {
 		if c.Mode != domains.ModeInternal {
 			sc.Port, sc.Label, sc.Path, sc.EntryPort = ptr(c.Port), nonEmpty(c.Label), nonEmpty(c.Path), ptrIf(c.EntryPort)
 			sc.Tls, sc.RouteLogin, sc.IpAllow = ptr(c.TLS), ptr(c.RouteLogin), ptr(append([]string{}, c.IPAllow...))
+			if c.Mode == domains.ModePath {
+				sc.StripPrefix = ptr(c.StripPrefix)
+			}
 		}
 		out = append(out, sc)
 	}
@@ -374,7 +383,7 @@ func planRoutes(dc *domainContext, domain string, cs []domains.Choice) []planned
 			TargetProject: dc.stack.Name, TargetService: c.Service, TargetPort: c.Port, TLSMode: routes.TLSAuto, Enabled: true, Source: "stack",
 			EnvironmentID: dc.env.ID, RouteLogin: c.RouteLogin && kind == routes.KindHTTP}
 		if c.Mode == domains.ModePath {
-			r.PathPrefix = c.Path
+			r.PathPrefix, r.StripPrefix = c.Path, c.StripPrefix
 		}
 		if kind == routes.KindTCP {
 			r.EntryPort, r.TLSMode = c.EntryPort, routes.TLSNone
@@ -605,6 +614,9 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 			ProposedMode: api.StackDomainServiceProposedMode(dc.proposal[i].Mode), Reason: toAPIReason(c.Reason),
 			HostPorts: []string{}, HttpPorts: append([]int{}, c.HTTPPorts...), RouteLogin: c.RouteLogin,
 			IpAllow: append([]string{}, c.IPAllow...), Tls: c.TLS, BackendHttps: c.BackendHTTPS}
+		if c.Mode == domains.ModePath {
+			s.StripPrefix = ptr(c.StripPrefix)
+		}
 		if c.Alternative != "" {
 			s.Alternative = (*api.StackDomainServiceAlternative)(ptr(string(c.Alternative)))
 		}
@@ -878,7 +890,7 @@ func (h *handlers) applyDomainRoutes(ctx context.Context, dc *domainContext, in 
 			Service: ptr(r.TargetService), Port: ptr(r.TargetPort)}
 		input := api.ProxyRouteInput{EnvironmentId: dc.env.ID, Kind: api.ProxyRouteInputKind(r.Kind), Hostname: r.Hostname,
 			PathPrefix: nonEmpty(r.PathPrefix), EntryPort: ptrIf(r.EntryPort), Target: target, Tls: (*api.ProxyRouteInputTls)(ptr(r.TLSMode)),
-			Enabled: ptr(true), Source: ptr("stack"), RouteLogin: ptr(r.RouteLogin),
+			Enabled: ptr(true), Source: ptr("stack"), RouteLogin: ptr(r.RouteLogin), StripPrefix: ptr(r.StripPrefix),
 			Note: ptr("Domain " + in.domain + " von Stack " + dc.stack.Name)}
 		if r.Kind == routes.KindHTTP {
 			input.IpAllow, input.BackendHttps = ptr(append([]string{}, p.choice.IPAllow...)), ptr(p.choice.BackendHTTPS)

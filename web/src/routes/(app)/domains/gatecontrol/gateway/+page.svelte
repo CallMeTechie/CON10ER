@@ -521,7 +521,7 @@
 						{#if !detail}
 							<Spinner label={m.common_loading()} />
 						{:else}
-							<GatewayChecks {detail} {gcHost} extended={!!conn.extended} />
+							<GatewayChecks {detail} gcUrl={conn.url ?? ''} extended={!!conn.extended} />
 							<div class="grid gap-3 sm:grid-cols-3">
 								<div
 									class="flex flex-col gap-1 rounded-[10px] border border-line-soft bg-brand-light px-3 py-2.5"

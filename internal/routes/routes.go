@@ -59,7 +59,10 @@ type Route struct {
 	// RouteLogin switches on the route login of GateControl (route_auth);
 	// the login method is set in GateControl.
 	RouteLogin bool
-	Enabled    bool
+	// StripPrefix removes PathPrefix before forwarding (HTTP routes with a
+	// path only).
+	StripPrefix bool
+	Enabled     bool
 }
 
 // Options override the defaults for one route.
@@ -134,13 +137,16 @@ func (r Route) Validate() error {
 		if r.PathPrefix != "" && !ValidPath(r.PathPrefix) {
 			errs = append(errs, "Pfad muss mit / beginnen, z. B. /api")
 		}
+		if r.StripPrefix && r.PathPrefix == "" {
+			errs = append(errs, "Den Präfix entfernen geht nur bei Routen mit Pfad")
+		}
 	case KindTCP:
 		if r.EntryPort < 1 || r.EntryPort > 65535 {
 			errs = append(errs, "TCP-Routen brauchen einen Eingangsport (1–65535)")
 		} else if slices.Contains(ReservedPorts, r.EntryPort) {
 			errs = append(errs, fmt.Sprintf("Port %d gehört GateControl (gesperrt: 22, 80, 443, 51820)", r.EntryPort))
 		}
-		if r.PathPrefix != "" {
+		if r.PathPrefix != "" || r.StripPrefix {
 			errs = append(errs, "TCP-Routen haben keinen Pfad")
 		}
 		if r.TargetKind == TargetUI {

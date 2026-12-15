@@ -63,7 +63,7 @@ func toAPIProtection(raw string) *api.ProxyRouteProtection {
 func (h *handlers) toAPIRoute(r store.ProxyRoute, env store.Environment, certs []store.ProxyCertificate, refs map[string]api.GatewayRef) api.ProxyRoute {
 	pr := toRoute(r)
 	out := api.ProxyRoute{Id: r.ID, EnvironmentId: r.EnvironmentID, EnvironmentName: env.Name, Kind: api.ProxyRouteKind(r.Kind),
-		Hostname: r.Hostname, PathPrefix: r.PathPrefix, Tls: api.ProxyRouteTls(r.TLSMode), Enabled: r.Enabled,
+		Hostname: r.Hostname, PathPrefix: r.PathPrefix, StripPrefix: r.StripPrefix, Tls: api.ProxyRouteTls(r.TLSMode), Enabled: r.Enabled,
 		IpAllow: pr.Options.IPAllow, RouteLogin: r.RouteLogin, Source: r.Source, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 		Target:        api.ProxyRouteTarget{Kind: api.ProxyRouteTargetKind(r.TargetKind)},
 		RedirectHttps: pr.Options.RedirectHTTPS, Hsts: pr.Options.HSTS, MaxUploadMb: pr.Options.MaxUploadMB, Waf: pr.Options.WAF,
@@ -166,6 +166,12 @@ func (h *handlers) routeFromInput(ctx context.Context, in api.ProxyRouteInput, e
 	if in.RouteLogin != nil {
 		r.RouteLogin = *in.RouteLogin
 	}
+	if in.StripPrefix != nil {
+		r.StripPrefix = *in.StripPrefix
+	}
+	if r.PathPrefix == "" || r.Kind != routes.KindHTTP {
+		r.StripPrefix = false
+	}
 	if in.Note != nil {
 		r.Note = truncate(strings.TrimSpace(*in.Note), 500)
 	}
@@ -228,7 +234,7 @@ func (h *handlers) routeResponse(ctx context.Context, r store.ProxyRoute, env st
 func routeAuditDetails(r store.ProxyRoute) map[string]any {
 	return map[string]any{"kind": r.Kind, "hostname": r.Hostname, "pathPrefix": r.PathPrefix, "entryPort": r.EntryPort,
 		"target": r.TargetKind, "project": r.TargetProject, "service": r.TargetService, "port": r.TargetPort, "tls": r.TLSMode,
-		"options": json.RawMessage(r.Options), "routeLogin": r.RouteLogin, "enabled": r.Enabled}
+		"options": json.RawMessage(r.Options), "routeLogin": r.RouteLogin, "stripPrefix": r.StripPrefix, "enabled": r.Enabled}
 }
 
 func (h *handlers) CreateProxyRoute(ctx context.Context, req api.CreateProxyRouteRequestObject) (api.CreateProxyRouteResponseObject, error) {

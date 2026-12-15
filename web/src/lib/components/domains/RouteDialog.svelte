@@ -38,6 +38,7 @@
 	let routeLogin = $state(false);
 	let backendHttps = $state(false);
 	let enabled = $state(true);
+	let stripPrefix = $state(false);
 	let waf = $state(false);
 	let settings = $state<ProxySettings | undefined>();
 	let gcUiUrl = $state<string | undefined>();
@@ -64,6 +65,7 @@
 		routeLogin = r?.routeLogin ?? false;
 		backendHttps = r?.backendHttps ?? false;
 		enabled = r?.enabled ?? true;
+		stripPrefix = r?.stripPrefix ?? false;
 		waf = r?.waf ?? false;
 		error = '';
 		// WAF and TLS for TCP depend on the license and the contract version of GateControl.
@@ -164,7 +166,10 @@
 				.filter(Boolean)
 		};
 		if (kind === 'http') {
-			if (path.trim()) body.pathPrefix = path.trim();
+			if (path.trim()) {
+				body.pathPrefix = path.trim();
+				body.stripPrefix = stripPrefix;
+			}
 			if (backendHttps) body.backendHttps = true;
 			body.routeLogin = routeLogin;
 			if (wafUsable) body.waf = waf;
@@ -299,6 +304,17 @@
 					</label>
 				{/if}
 			</div>
+			{#if kind === 'http' && path.trim()}
+				<label class="flex items-start gap-2 text-sm">
+					<input type="checkbox" class="mt-1" bind:checked={stripPrefix} />
+					<span>
+						{m.gc_strip_prefix()}
+						<span class="block text-xs text-ink-muted">
+							{m.gc_strip_prefix_hint({ path: path.trim() })}
+						</span>
+					</span>
+				</label>
+			{/if}
 			<fieldset class="flex flex-col gap-2">
 				<legend class="mb-1.5 text-xs font-semibold text-ink-muted">{m.px_route_target()}</legend>
 				<div class="flex flex-wrap gap-4 text-sm">

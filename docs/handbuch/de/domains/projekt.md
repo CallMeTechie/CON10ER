@@ -95,7 +95,7 @@ Weil zwei Namen unter `shop.example.de` liegen, schlägt CON10ER einen **Wildcar
 ## Pfad oder Subdomain? {#pfad-oder-subdomain}
 
 - **Subdomain** (`api.shop.example.de`) ist fast immer die bessere Wahl: Die Anwendung bekommt Anfragen genau so, wie sie sie erwartet, Cookies und Weiterleitungen funktionieren ohne Anpassung.
-- **Pfad** (`shop.example.de/api`) spart einen DNS-Namen. GateControl leitet den Pfad unverändert weiter; die Anwendung muss also unter `/api` antworten (viele APIs tun das). Anwendungen, die von sich glauben, unter `/` zu liegen, brauchen dafür eine Einstellung wie „Base URL“.
+- **Pfad** (`shop.example.de/api`) spart einen DNS-Namen. GateControl leitet den Pfad standardmäßig unverändert weiter; die Anwendung muss also unter `/api` antworten (viele APIs tun das). Tut sie das nicht, setz bei dem Dienst den Haken **Präfix entfernen**; dann kommt `/api/x` als `/x` an. Anwendungen, die von sich glauben, unter `/` zu liegen, brauchen dafür eine Einstellung wie „Base URL“.
 
 ## Warum Datenbanken intern bleiben {#datenbanken}
 

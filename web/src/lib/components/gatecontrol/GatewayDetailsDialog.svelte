@@ -114,7 +114,7 @@
 					{/if}
 				</dd>
 			</dl>
-			<GatewayChecks {detail} {gcHost} {extended} />
+			<GatewayChecks {detail} gcUrl={gcHost} {extended} />
 			{#if detail.firewall.length}
 				<div class="flex flex-col gap-1.5">
 					<b class="text-[13px]">{m.gc_fw_title({ port: g.endpointPort ?? 8443 })}</b>

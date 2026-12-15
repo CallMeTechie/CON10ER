@@ -76,6 +76,24 @@ func TestProxyAPI(t *testing.T) {
 			t.Errorf("%s: %d", name, code)
 		}
 	}
+	// Path routes may strip their prefix; without a path it is dropped.
+	path := map[string]any{"environmentId": "env-far", "kind": "http", "hostname": "shop.example.de", "pathPrefix": "/api",
+		"stripPrefix": true, "target": map[string]any{"kind": "service", "project": "shop", "service": "api", "port": 3000}}
+	var pr api.ProxyRoute
+	if code := admin.do("POST", "/proxy/routes", path, &pr); code != 201 || !pr.StripPrefix || pr.PathPrefix != "/api" {
+		t.Fatalf("path route: %d %+v", code, pr)
+	}
+	delete(path, "stripPrefix")
+	if code := admin.do("PUT", "/proxy/routes/"+pr.Id, path, &pr); code != 200 || !pr.StripPrefix {
+		t.Fatalf("strip prefix kept on update: %d %+v", code, pr)
+	}
+	path["stripPrefix"] = false
+	if code := admin.do("PUT", "/proxy/routes/"+pr.Id, path, &pr); code != 200 || pr.StripPrefix {
+		t.Fatalf("strip prefix off: %d %+v", code, pr)
+	}
+	if code := admin.do("DELETE", "/proxy/routes/"+pr.Id, nil, nil); code != 204 {
+		t.Fatalf("delete path route: %d", code)
+	}
 	tcp := map[string]any{"environmentId": "env-far", "kind": "tcp", "hostname": "git.example.de", "entryPort": 2222,
 		"target": map[string]any{"kind": "service", "project": "git", "service": "ssh", "port": 22}}
 	var tr api.ProxyRoute
@@ -384,6 +402,21 @@ func TestGatewayChecksV01(t *testing.T) {
 	for _, c := range gatewayChecks(g, gatewayRuntime{}, "https://gc", false) {
 		if (c.Id == "gc_to_gateway" || c.Id == "probe" || c.Id == "port_outside") && (c.State != "unknown" || !strings.Contains(deref(c.Detail), "V0.2")) {
 			t.Fatalf("%s: %+v", c.Id, c)
+		}
+	}
+}
+
+// The heartbeat check names the URL of GateControl with its real scheme.
+func TestGatewayChecksServerURL(t *testing.T) {
+	g := store.GatewayHost{Mode: "tunnel"}
+	for _, tc := range []struct{ url, want string }{
+		{"https://gc.example.de", "HTTPS an https://gc.example.de"},
+		{"http://127.0.0.1:13000", "HTTP an http://127.0.0.1:13000"},
+	} {
+		rt := gatewayRuntime{report: &gatecontrol.Gateway{Paired: true, Alive: true}}
+		c := gatewayChecks(g, rt, tc.url, true)[0]
+		if c.Id != "gateway_to_gc" || deref(c.Detail) != tc.want || c.Values == nil || (*c.Values)[0] != tc.url {
+			t.Fatalf("%s: %+v", tc.url, c)
 		}
 	}
 }

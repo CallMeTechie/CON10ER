@@ -8018,6 +8018,9 @@ type ProxyRoute struct {
 	// StackId Stack the route belongs to (source stack)
 	StackId *string `json:"stackId,omitempty"`
 
+	// StripPrefix Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false
+	StripPrefix bool `json:"stripPrefix"`
+
 	// Sync Result of the last sync of the route with GateControl
 	Sync      ProxyRouteSync   `json:"sync"`
 	Target    ProxyRouteTarget `json:"target"`
@@ -8077,8 +8080,11 @@ type ProxyRouteInput struct {
 	RouteLogin *bool `json:"routeLogin,omitempty"`
 
 	// Source manual (default) or stack (created from the domains of a stack)
-	Source *string          `json:"source,omitempty"`
-	Target ProxyRouteTarget `json:"target"`
+	Source *string `json:"source,omitempty"`
+
+	// StripPrefix Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false
+	StripPrefix *bool            `json:"stripPrefix,omitempty"`
+	Target      ProxyRouteTarget `json:"target"`
 
 	// Tls auto: GateControl gets a certificate for the hostname; for TCP routes auto means TLS by GateControl (terminate, needs con10er-v0.2), none forwards TCP as it is (default for TCP)
 	Tls *ProxyRouteInputTls `json:"tls,omitempty"`
@@ -8856,6 +8862,9 @@ type StackDomainChoice struct {
 	RouteLogin *bool  `json:"routeLogin,omitempty"`
 	Service    string `json:"service"`
 
+	// StripPrefix Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false
+	StripPrefix *bool `json:"stripPrefix,omitempty"`
+
 	// Tls TCP routes: GateControl terminates TLS with a certificate for the hostname (needs con10er-v0.2); false forwards TCP as it is
 	Tls *bool `json:"tls,omitempty"`
 }
@@ -9057,6 +9066,9 @@ type StackDomainService struct {
 	RouteId      *string                        `json:"routeId,omitempty"`
 	RouteLogin   bool                           `json:"routeLogin"`
 	Service      string                         `json:"service"`
+
+	// StripPrefix Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false
+	StripPrefix *bool `json:"stripPrefix,omitempty"`
 
 	// Sync Result of the last sync of the route with GateControl
 	Sync *ProxyRouteSync `json:"sync,omitempty"`

@@ -5,7 +5,7 @@
 	import type { DotTone } from '#lib/proxy.ts';
 
 	/** The connection test of a gateway (GatewayDetail.checks), step 4 of the wizard. */
-	let { detail, gcHost, extended }: { detail: GatewayDetail; gcHost: string; extended: boolean } =
+	let { detail, gcUrl, extended }: { detail: GatewayDetail; gcUrl: string; extended: boolean } =
 		$props();
 	const uid = $props.id();
 
@@ -29,15 +29,19 @@
 				return m.gc_check_port({ port });
 		}
 	}
+	// The URL the gateway talks to (GateControl's server URL) with its real scheme.
+	function gwToGc(url: string | undefined): string {
+		const u = url || gcUrl;
+		const scheme = u.toLowerCase().startsWith('http://') ? 'HTTP' : 'HTTPS';
+		return m.gc_check_gw_gc_detail({ scheme, url: u });
+	}
 	function sub(c: GatewayCheck): string {
 		if (c.state === 'failed') return c.detail ?? '';
 		if (c.state === 'unknown' && c.id !== 'networks' && c.id !== 'gateway_to_gc')
 			return extended ? m.gc_check_not_tested() : m.gc_check_needs_v02();
 		switch (c.id) {
 			case 'gateway_to_gc':
-				return c.state === 'unknown'
-					? m.gc_check_not_paired()
-					: m.gc_check_gw_gc_detail({ host: gcHost });
+				return c.state === 'unknown' ? m.gc_check_not_paired() : gwToGc(c.values?.[0]);
 			case 'gc_to_gateway':
 				if (g.mode === 'direct')
 					return m.gc_check_gc_gw_direct({ endpoint: `${g.endpointHost ?? ''}:${port}` });

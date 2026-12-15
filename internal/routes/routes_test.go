@@ -24,6 +24,7 @@ func TestValidate(t *testing.T) {
 			r.Options.IPAllow = []string{"10.0.0.0/8", "192.0.2.7"}
 			r.Options.HSTS, r.Options.MaxUploadMB = bp(false), ip(10)
 			r.RouteLogin = true
+			r.StripPrefix = true
 			return r
 		}(),
 	}
@@ -41,12 +42,15 @@ func TestValidate(t *testing.T) {
 			Port: 22, TLS: TLSNone, Options: Options{WAF: bp(true)}},
 		"tcp login": {ID: "x", Kind: KindTCP, Hostname: "a.example.de", EntryPort: 2222, TargetKind: TargetService, Project: "p", Service: "s",
 			Port: 22, TLS: TLSNone, RouteLogin: true},
-		"old tls mode": func() Route { r := httpRoute("x", "a.example.de"); r.TLS = "dns01"; return r }(),
-		"bad ip":       func() Route { r := httpRoute("x", "a.example.de"); r.Options.IPAllow = []string{"nope"}; return r }(),
-		"dotdot path":  func() Route { r := httpRoute("x", "a.example.de"); r.PathPrefix = "/a/../b"; return r }(),
-		"root path":    func() Route { r := httpRoute("x", "a.example.de"); r.PathPrefix = "/"; return r }(),
-		"ui on tcp":    {ID: "x", Kind: KindTCP, Hostname: "a.example.de", EntryPort: 2222, TargetKind: TargetUI, TLS: TLSNone},
-		"no target":    {ID: "x", Kind: KindHTTP, Hostname: "a.example.de", TargetKind: TargetService, TLS: TLSAuto},
+		"old tls mode":       func() Route { r := httpRoute("x", "a.example.de"); r.TLS = "dns01"; return r }(),
+		"bad ip":             func() Route { r := httpRoute("x", "a.example.de"); r.Options.IPAllow = []string{"nope"}; return r }(),
+		"dotdot path":        func() Route { r := httpRoute("x", "a.example.de"); r.PathPrefix = "/a/../b"; return r }(),
+		"root path":          func() Route { r := httpRoute("x", "a.example.de"); r.PathPrefix = "/"; return r }(),
+		"ui on tcp":          {ID: "x", Kind: KindTCP, Hostname: "a.example.de", EntryPort: 2222, TargetKind: TargetUI, TLS: TLSNone},
+		"no target":          {ID: "x", Kind: KindHTTP, Hostname: "a.example.de", TargetKind: TargetService, TLS: TLSAuto},
+		"strip without path": func() Route { r := httpRoute("x", "a.example.de"); r.StripPrefix = true; return r }(),
+		"strip on tcp": {ID: "x", Kind: KindTCP, Hostname: "a.example.de", EntryPort: 2222, TargetKind: TargetService, Project: "p", Service: "s",
+			Port: 22, TLS: TLSNone, StripPrefix: true},
 	}
 	for name, r := range bad {
 		if err := r.Validate(); err == nil {
