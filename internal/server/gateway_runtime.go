@@ -117,6 +117,10 @@ type gatewayRuntime struct {
 	container string   // state of the container
 	networks  []string // networks the gateway should join
 	report    *gatecontrol.Gateway
+	// check is the last test by GateControl (V0.2), checkErr its error.
+	check     *gatecontrol.CheckResult
+	checkErr  string
+	checkedAt time.Time
 }
 
 type gcState struct {
@@ -451,6 +455,10 @@ type hostTargets struct {
 	found      map[string]bool
 	networks   []string
 	extraHosts []string
+	// allow are targets outside the project networks the gateway may
+	// reach (GC_ALLOW_TARGETS, contract §10.5): the web interface of
+	// CON10ER when it is not reached through a shared network.
+	allow []string
 }
 
 func (h *handlers) resolveHostTargets(ctx context.Context, env store.Environment, rows []store.ProxyRoute) (hostTargets, error) {
@@ -507,6 +515,9 @@ func (h *handlers) resolveHostTargets(ctx context.Context, env store.Environment
 			}
 		}
 		out.extraHosts = append(out.extraHosts, hosts...)
+		if ok && len(nws) == 0 {
+			out.allow = append(out.allow, net.JoinHostPort(t.Host, strconv.Itoa(t.Port)))
+		}
 	}
 	slices.Sort(out.networks)
 	return out, nil
@@ -547,6 +558,7 @@ func (h *handlers) applyGateway(ctx context.Context, envID string) error {
 	}
 	needPair := g.GCGatewayID == 0 || len(g.EnvSecret) == 0
 	var report *gatecontrol.Gateway
+	var patchPairing *gatecontrol.Pairing
 	if g.GCGatewayID != 0 {
 		list, err := cl.Gateways(ctx)
 		if err != nil {
@@ -557,19 +569,31 @@ func (h *handlers) applyGateway(ctx context.Context, envID string) error {
 		case i < 0:
 			needPair = true // deleted in GateControl: created again
 		case list[i].Transport != g.Mode || g.Mode == gatecontrol.ModeDirect && !sameEndpoint(list[i].Endpoint, in.Endpoint):
-			if _, err := cl.UpdateGateway(ctx, g.GCGatewayID, gatecontrol.GatewayInput{Transport: g.Mode, Endpoint: in.Endpoint, Name: env.Name}); err != nil {
+			gw, p, err := cl.UpdateGateway(ctx, g.GCGatewayID, gatecontrol.GatewayInput{Transport: g.Mode, Endpoint: in.Endpoint, Name: env.Name})
+			if err != nil {
 				return h.gatewayFailed(ctx, env, g, errMessage(err))
 			}
-			needPair = true // new transport: a new gateway.env
+			// New transport: a new gateway.env, with the code of the PATCH
+			// (contract §8.4) or a new one from POST gateways.
+			needPair, patchPairing = true, p
+			if gw.ID != 0 {
+				report = &gw
+			}
 		default:
 			report = &list[i]
 		}
 	}
 	if needPair {
 		_ = h.opts.Store.SetGatewayState(ctx, envID, "pairing", "")
-		gw, pairing, err := cl.CreateGateway(ctx, in)
-		if err != nil {
-			return h.gatewayFailed(ctx, env, g, errMessage(err))
+		var gw gatecontrol.Gateway
+		var pairing gatecontrol.Pairing
+		if patchPairing != nil && report != nil {
+			gw, pairing = *report, *patchPairing
+		} else {
+			var err error
+			if gw, pairing, err = cl.CreateGateway(ctx, in); err != nil {
+				return h.gatewayFailed(ctx, env, g, errMessage(err))
+			}
 		}
 		envFile, err := cl.Pair(ctx, pairing.Code)
 		if err != nil {
@@ -608,7 +632,8 @@ func (h *handlers) applyGateway(ctx context.Context, envID string) error {
 	if err := eng.EnsureImage(ctx, image, h.pullAuthFor(ctx, envID, image)); err != nil {
 		return h.gatewayFailed(ctx, env, g, cleanDockerMessage(err))
 	}
-	gen := sha256.Sum256(g.EnvSecret)
+	envFile = withAllowTargets(envFile, ht.allow)
+	gen := sha256.Sum256(append(append([]byte{}, g.EnvSecret...), []byte(strings.Join(ht.allow, ","))...))
 	sp := gatecontrol.Spec{Image: image, Mode: g.Mode, DirectPort: g.EndpointPort, Networks: ht.networks, ExtraHosts: ht.extraHosts,
 		Version: version.Version, EnvGeneration: hex.EncodeToString(gen[:8]), Cmd: h.opts.Gateway.Cmd}
 	st, err := eng.Apply(ctx, sp, envFile)
@@ -633,6 +658,25 @@ func (h *handlers) applyGateway(ctx context.Context, envID string) error {
 		}
 	}
 	return h.gatewayState(ctx, env, g, state, "")
+}
+
+// withAllowTargets sets GC_ALLOW_TARGETS in a gateway.env (at most 4
+// host:port entries; none removes the line). GateControl does not send it;
+// CON10ER adds it for the web interface (contract §10.5).
+func withAllowTargets(env []byte, allow []string) []byte {
+	var lines []string
+	for _, l := range strings.Split(strings.TrimRight(string(env), "\n"), "\n") {
+		if !strings.HasPrefix(strings.TrimSpace(l), "GC_ALLOW_TARGETS=") {
+			lines = append(lines, l)
+		}
+	}
+	if len(allow) > 4 {
+		allow = allow[:4]
+	}
+	if len(allow) > 0 {
+		lines = append(lines, "GC_ALLOW_TARGETS="+strings.Join(allow, ","))
+	}
+	return []byte(strings.Join(lines, "\n") + "\n")
 }
 
 func sameEndpoint(a, b *gatecontrol.Endpoint) bool {
@@ -729,7 +773,7 @@ func (h *handlers) syncRoutes(ctx context.Context, force bool) error {
 	for _, r := range rows {
 		items = append(items, gatecontrol.Item{Route: toRoute(r), GatewayID: gwID[r.EnvironmentID], Target: targets[r.ID]})
 	}
-	built := gatecontrol.Build(items, settings.Defaults)
+	built := gatecontrol.Build(items, settings.Defaults, conn.Info != nil && conn.Info.HasCapability(gatecontrol.CapV02))
 	h.gc.mu.Lock()
 	h.gc.problems, h.gc.reachable = built.Problems, found
 	h.gc.mu.Unlock()
@@ -925,7 +969,7 @@ func (h *handlers) syncCertificates(ctx context.Context) error {
 	rows, _ := h.opts.Store.ListProxyRoutes(ctx, "")
 	envOf := map[string]string{}
 	for _, r := range rows {
-		if r.Kind == routes.KindHTTP {
+		if r.TLSMode != routes.TLSNone {
 			envOf[r.Hostname] = r.EnvironmentID
 		}
 	}

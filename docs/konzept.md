@@ -942,16 +942,16 @@ Ziel: Einem Projekt (Stack) eine Domain zuweisen; CON10ER verteilt sie richtig a
 richtet die Weiterleitung ein. Der öffentliche Eingang ist **GateControl** (eigenes Produkt, optional): CON10ER legt
 die Routen über die GateControl-API an; auf jedem CON10ER-Host läuft ein schlankes **GateControl-Container-Gateway**,
 das die Dienste im Projektnetz per Docker-DNS erreicht – ohne Host-Ports. Fremdprodukte wie Traefik oder ein
-Cloudflare Tunnel werden nicht mitgeliefert (Entscheidung Dezember 2026; der zuvor gebaute Traefik-/Tunnel-Weg wird vor
-dem Release ersetzt). Ein eigener eingebauter Proxy in CON10ER folgt in einer späteren Version.
+Cloudflare Tunnel werden nicht mitgeliefert (Entscheidung Dezember 2026; der zuvor gebaute Traefik-/Tunnel-Weg ist vor
+dem Release ersetzt, Vertrag: `docs/gatecontrol-vertrag.md`). Ein eigener eingebauter Proxy in CON10ER folgt in einer späteren Version.
 
 | # | Meilenstein | Inhalt |
 |---|---|---|
 | **M25** | GateControl-Anbindung | Eine GateControl-Verbindung pro CON10ER-Installation (Integrations-Token, automatische Kopplung); ein GateControl-Server kann mehrere CON10ER-Installationen bedienen, Routen tragen Eigentum `managed_by` + Installations-Kennung; deklarativer Routen-Abgleich; Ziel, Domain, Ports und Ein/Aus gehören CON10ER, Schutz (Login, WAF, Geo, Rate-Limit) gehört GateControl; Konflikte mit manuellen Routen werden angezeigt |
-| **M26** | Domains pro Projekt | Domain am Stack; Vorschlag pro Dienst (Hauptdomain, Subdomain, **Pfad**, nur intern, TCP-Port) anhand von Image, Ports und Compose-Angaben; Übernehmen als neue Revision ohne Host-Ports; Basic Auth über den Route-Login von GateControl |
-| **M27** | Zertifikate | Durch GateControl (Let’s Encrypt, HTTP-01 pro Hostname); Status und Ablauf in CON10ER sichtbar |
+| **M26** | Domains pro Projekt | Domain am Stack; Vorschlag pro Dienst (Hauptdomain, Subdomain, **Pfad**, nur intern, TCP-Port) anhand von Image, Ports und Compose-Angaben; Übernehmen als neue Revision ohne Host-Ports; Schutz über den Routen-Login von GateControl (Schalter, Methode in GateControl) |
+| **M27** | Zertifikate | Durch GateControl (Let’s Encrypt, HTTP-01 pro Hostname, auch für TCP-Routen mit „TLS durch GateControl“); kein Wildcard, kein DNS-01; Status und Ablauf in CON10ER sichtbar |
 | **M28** | DNS | Wildcard beim eigenen DNS-Anbieter (Prüfung, DynDNS) oder CON10ER als autoritativer DNS-Server für eine delegierte Zone; Einträge zeigen auf die öffentliche IP von GateControl |
-| **M29** | Container-Gateway | Schlanke Variante des GateControl Home Gateway aus derselben Codebasis (`GC_PROFILE=container`): kein Host-Netz, kein Docker-Socket, Ziele = Netz + Dienstname + Port, nur in angehängten Netzen; Verbindung pro Host wählbar: **Tunnel** (WireGuard, Heimnetz ohne feste IP), **Direkt** (mTLS, VPS mit fester IP) oder **Lokal** (GateControl auf demselben Host); Version von CON10ER festgelegt |
+| **M29** | Container-Gateway | Schlanke Variante des GateControl Home Gateway aus derselben Codebasis (`GC_PROFILE=container`): kein Host-Netz, kein Docker-Socket, Ziele = `<dienst>.<netz>` + Port, nur in angehängten Netzen (Ausnahme: die CON10ER-Oberfläche über `GC_ALLOW_TARGETS`); Verbindung pro Host wählbar: **Tunnel** (WireGuard, Heimnetz ohne feste IP), **Direkt** (mTLS, VPS mit fester IP) oder **Lokal** (GateControl auf demselben Host); Version von CON10ER festgelegt; Docker und Podman, Gateways für Swarm und Kubernetes folgen |
 
 Lizenz: Für die Anbindung braucht GateControl eine Edition mit API-Tokens, HTTP- und TCP-Routen; ohne GateControl
 bleibt der Betrieb hinter einem eigenen Reverse-Proxy möglich (siehe Handbuch). Änderungen an GateControl und am

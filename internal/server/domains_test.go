@@ -196,7 +196,7 @@ func TestDomainsAPI(t *testing.T) {
 		if r.Source != "stack" || deref(r.Target.Project) != "shop-prod" {
 			t.Errorf("route %+v", r)
 		}
-		if r.Kind == "tcp" && (deref(r.EntryPort) != 8883 || deref(r.Target.Port) != 8883 || r.Tls != "none") {
+		if r.Kind == "tcp" && (deref(r.EntryPort) != 8883 || deref(r.Target.Port) != 1883 || r.Tls != "auto") {
 			t.Errorf("tcp route %+v", r)
 		}
 		if r.Hostname == "admin.shop.example.de" && !r.RouteLogin {

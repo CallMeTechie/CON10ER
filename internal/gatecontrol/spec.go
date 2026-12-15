@@ -47,7 +47,10 @@ func (b BuildResult) Hash() string {
 //   - Disabled routes are sent with enabled false (GateControl keeps their
 //     protection settings); routes of hosts without gateway are left out.
 //   - TLS none turns the HTTPS redirect and HSTS off.
-func Build(items []Item, def routes.Defaults) BuildResult {
+//   - From contract V0.2 on (v02): http.waf from the route or the default,
+//     l4.tls terminate for TCP routes with TLS auto (TLS by GateControl).
+//     Without V0.2 a TCP route with TLS auto cannot work and is left out.
+func Build(items []Item, def routes.Defaults, v02 bool) BuildResult {
 	res := BuildResult{Ref: map[string]string{}, Problems: map[string]string{}}
 	byHost := map[string][]Item{}
 	var hosts []string
@@ -58,8 +61,18 @@ func Build(items []Item, def routes.Defaults) BuildResult {
 			continue
 		}
 		if r.Kind == routes.KindTCP {
+			l4 := &L4Spec{Protocol: "tcp", ListenPort: r.EntryPort, Target: it.Target}
+			switch {
+			case r.TLS == routes.TLSAuto && !v02:
+				res.Problems[r.ID] = "TLS durch GateControl für TCP braucht GateControl mit con10er-v0.2"
+				continue
+			case r.TLS == routes.TLSAuto:
+				l4.TLS = "terminate"
+			case v02:
+				l4.TLS = "none"
+			}
 			res.Specs = append(res.Specs, RouteSpec{ExternalRef: r.ID, Domain: r.Hostname, Type: "l4", GatewayID: it.GatewayID,
-				Enabled: r.Enabled, L4: &L4Spec{Protocol: "tcp", ListenPort: r.EntryPort, Target: it.Target}})
+				Enabled: r.Enabled, L4: l4})
 			res.Ref[r.ID] = r.ID
 			continue
 		}
@@ -88,6 +101,10 @@ func Build(items []Item, def routes.Defaults) BuildResult {
 		h := &HTTPSpec{Target: main.Target, Paths: []PathSpec{}, BackendHTTPS: r.Options.BackendHTTPS,
 			HTTPSRedirect: tls && routes.BoolOr(r.Options.RedirectHTTPS, def.RedirectHTTPS),
 			HSTS:          tls && routes.BoolOr(r.Options.HSTS, def.HSTS), MaxBodyMB: maxBody, RouteLogin: r.RouteLogin, IPAllow: []string{}}
+		if v02 {
+			waf := routes.BoolOr(r.Options.WAF, def.WAF)
+			h.WAF = &waf
+		}
 		for _, c := range r.Options.IPAllow {
 			if p, err := routes.ParseCIDR(strings.TrimSpace(c)); err == nil && !slices.Contains(h.IPAllow, p.String()) {
 				h.IPAllow = append(h.IPAllow, p.String())

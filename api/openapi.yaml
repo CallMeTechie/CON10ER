@@ -5844,7 +5844,7 @@ paths:
     post:
       operationId: revealDNSTsigKey
       tags: [dns]
-      summary: Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited
+      summary: Show the TSIG key of the zone for the second name server (needs `dns:manage`); audited
       parameters:
         - $ref: "#/components/parameters/DnsZoneId"
       requestBody:
@@ -6176,6 +6176,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/GatewaySuggestion"
+  /environments/{envId}/gateway/check:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+    post:
+      operationId: checkGateway
+      tags: [proxy]
+      summary: Let GateControl test the way to the gateway of a host now (needs `proxy:read`)
+      description: |
+        Fills the checks gc_to_gateway, probe and port_outside of the connection test (POST gateways/:id/check of
+        GateControl, contract V0.2). Without the capability con10er-v0.2 they stay unknown. Changes nothing.
+      responses:
+        "200":
+          description: Gateway with the result of the test
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GatewayDetail"
   /proxy/certificates/{name}/retry:
     parameters:
       - name: name
@@ -12871,6 +12888,9 @@ components:
           minimum: 0
           maximum: 1048576
           description: 0 means no limit (max_body_mb)
+        waf:
+          type: boolean
+          description: WAF of GateControl for public HTTP routes (needs the license value waf and contract V0.2)
     ProxySettings:
       type: object
       required: [defaults, certificates, renewDays]
@@ -12898,6 +12918,12 @@ components:
         problems:
           type: integer
           description: Certificates with an error
+        wafLicensed:
+          type: boolean
+          description: The license of GateControl includes the WAF (missing without connection)
+        wafSupported:
+          type: boolean
+          description: GateControl takes the WAF switch from CON10ER (capability con10er-v0.2; missing without connection)
     ProxySettingsInput:
       type: object
       required: [defaults]
@@ -12944,7 +12970,7 @@ components:
           type: string
           enum: [auto, none]
           default: auto
-          description: "auto: GateControl gets a certificate per hostname (HTTP-01); TCP routes are always none"
+          description: "auto: GateControl gets a certificate for the hostname; for TCP routes auto means TLS by GateControl (terminate, needs con10er-v0.2), none forwards TCP as it is (default for TCP)"
         redirectHttps:
           type: boolean
           description: Overrides the default
@@ -12963,6 +12989,9 @@ components:
         routeLogin:
           type: boolean
           description: Route login of GateControl (route_auth) on; the login method is set in GateControl
+        waf:
+          type: boolean
+          description: Overrides the WAF default (HTTP routes)
         enabled:
           type: boolean
           default: true
@@ -13009,6 +13038,8 @@ components:
         backendHttps:
           type: boolean
         routeLogin:
+          type: boolean
+        waf:
           type: boolean
         enabled:
           type: boolean
@@ -13157,8 +13188,8 @@ components:
       enum: [cloudflare, hetzner, inwx, ionos, strato, desec, other]
     DnsZone:
       type: object
-      required: [id, name, mode, state, hasToken, tokenOk, wildcardNames, acmeDns01, dyndns, ttl, serial, nameservers, secondaryIps,
-        transferTsig, notify, tsigKeyName, updateKeyName, lastChecks, createdBy, createdAt, updatedAt]
+      required: [id, name, mode, state, hasToken, tokenOk, wildcardNames, dyndns, ttl, serial, nameservers, secondaryIps,
+        transferTsig, notify, tsigKeyName, lastChecks, createdBy, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -13193,9 +13224,6 @@ components:
           description: Address the records point to; empty = the detected public address
         targetIpv6:
           type: string
-        acmeDns01:
-          type: boolean
-          description: Certificates via DNS-01 over the provider API (wildcards)
         dyndns:
           type: boolean
           description: Update the wildcard records via the API when the public address changes
@@ -13232,9 +13260,6 @@ components:
         tsigKeyName:
           type: string
           description: Name of the TSIG key for transfers
-        updateKeyName:
-          type: string
-          description: Name of the TSIG key for RFC 2136 updates of _acme-challenge TXT records
         lastTransfer:
           $ref: "#/components/schemas/DnsTransferInfo"
         lastChecks:
@@ -13306,8 +13331,6 @@ components:
           type: string
         targetIpv6:
           type: string
-        acmeDns01:
-          type: boolean
         dyndns:
           type: boolean
         secondaryName:
@@ -13347,8 +13370,6 @@ components:
           type: string
         targetIpv6:
           type: string
-        acmeDns01:
-          type: boolean
         dyndns:
           type: boolean
         secondaryName:
@@ -13399,7 +13420,7 @@ components:
           type: integer
         source:
           type: string
-          enum: [system, project, manual, acme]
+          enum: [system, project, manual]
         project:
           type: string
           description: "source project: the stack"
@@ -13586,7 +13607,7 @@ components:
       properties:
         purpose:
           type: string
-          enum: [transfer, update]
+          enum: [transfer]
     DnsTsigKey:
       type: object
       required: [name, algorithm, secret, purpose]
@@ -13600,7 +13621,7 @@ components:
           description: Base64 secret
         purpose:
           type: string
-          enum: [transfer, update]
+          enum: [transfer]
     DomainHostAddresses:
       type: object
       description: Public addresses DNS records must point to (those of GateControl)
@@ -13715,7 +13736,7 @@ components:
           description: Public port on GateControl for TCP routes (unique over all hosts)
         tls:
           type: boolean
-          description: Always false; GateControl forwards TCP routes without TLS (the service speaks TLS itself)
+          description: "TCP routes: GateControl terminates TLS with a certificate for the hostname (needs con10er-v0.2); false forwards TCP as it is"
         routeLogin:
           type: boolean
           description: Route login of GateControl on (the login method is set in GateControl)
@@ -14202,6 +14223,24 @@ components:
           type: string
         lastSync:
           $ref: "#/components/schemas/GateControlSyncState"
+        extended:
+          type: boolean
+          description: GateControl speaks contract V0.2 (capability con10er-v0.2); without it token, requests per minute, gateway check, WAF and TLS for TCP are unknown
+        token:
+          type: object
+          description: The integration token (V0.2)
+          required: [scope]
+          properties:
+            createdAt:
+              type: string
+              format: date-time
+            createdBy:
+              type: string
+            scope:
+              type: string
+            lastUsedAt:
+              type: string
+              format: date-time
     GateControlConnectInput:
       type: object
       required: [url, token]
@@ -14350,6 +14389,9 @@ components:
         routes:
           type: integer
           description: Routes of this host
+        requestsPerMinute:
+          type: number
+          description: Mean of the last 5 minutes over the routes of the gateway (V0.2; missing = unknown)
         networks:
           type: array
           description: Networks the gateway is attached to (as reported by GateControl)
@@ -14388,6 +14430,8 @@ components:
           description: "unknown: GateControl does not report it (yet)"
         detail:
           type: string
+        latencyMs:
+          type: integer
         values:
           type: array
           items:
@@ -14414,6 +14458,10 @@ components:
         gatecontrolUiUrl:
           type: string
           description: The gateway in GateControl
+        checkedAt:
+          type: string
+          format: date-time
+          description: Time of the last test by GateControl (POST check)
     GatewayInput:
       type: object
       required: [mode]

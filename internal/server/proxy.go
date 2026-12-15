@@ -27,7 +27,7 @@ var errRouteNotFound = errStatus(http.StatusNotFound, "not_found", "Route nicht 
 
 // routeCertificate finds the certificate of a route in the cache.
 func routeCertificate(r store.ProxyRoute, certs []store.ProxyCertificate, now time.Time) api.ProxyRouteCertificate {
-	if r.TLSMode == routes.TLSNone || r.Kind == routes.KindTCP {
+	if r.TLSMode == routes.TLSNone {
 		return api.ProxyRouteCertificate{Status: "none"}
 	}
 	for _, c := range certs {
@@ -66,7 +66,7 @@ func (h *handlers) toAPIRoute(r store.ProxyRoute, env store.Environment, certs [
 		Hostname: r.Hostname, PathPrefix: r.PathPrefix, Tls: api.ProxyRouteTls(r.TLSMode), Enabled: r.Enabled,
 		IpAllow: pr.Options.IPAllow, RouteLogin: r.RouteLogin, Source: r.Source, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 		Target:        api.ProxyRouteTarget{Kind: api.ProxyRouteTargetKind(r.TargetKind)},
-		RedirectHttps: pr.Options.RedirectHTTPS, Hsts: pr.Options.HSTS, MaxUploadMb: pr.Options.MaxUploadMB,
+		RedirectHttps: pr.Options.RedirectHTTPS, Hsts: pr.Options.HSTS, MaxUploadMb: pr.Options.MaxUploadMB, Waf: pr.Options.WAF,
 		Certificate: routeCertificate(r, certs, time.Now()), Sync: toAPIRouteSync(r.Sync), Protection: toAPIProtection(r.Sync.Protection)}
 	if out.IpAllow == nil {
 		out.IpAllow = []string{}
@@ -177,7 +177,8 @@ func (h *handlers) routeFromInput(ctx context.Context, in api.ProxyRouteInput, e
 			return badRequest("Quelle muss manual oder stack sein")
 		}
 	}
-	opts := routes.Options{RedirectHTTPS: in.RedirectHttps, HSTS: in.Hsts, MaxUploadMB: in.MaxUploadMb, BackendHTTPS: deref(in.BackendHttps)}
+	opts := routes.Options{RedirectHTTPS: in.RedirectHttps, HSTS: in.Hsts, MaxUploadMB: in.MaxUploadMb, BackendHTTPS: deref(in.BackendHttps),
+		WAF: in.Waf}
 	for _, c := range deref(in.IpAllow) {
 		if c = strings.TrimSpace(c); c != "" {
 			opts.IPAllow = append(opts.IPAllow, c)
@@ -350,7 +351,7 @@ func (h *handlers) certificateHosts(ctx context.Context, perm string) (map[strin
 	}
 	out := map[string]store.Environment{}
 	for _, r := range rows {
-		if e, ok := byID[r.EnvironmentID]; ok && r.Kind == routes.KindHTTP {
+		if e, ok := byID[r.EnvironmentID]; ok && r.TLSMode != routes.TLSNone {
 			out[r.Hostname] = e
 		}
 	}
@@ -416,8 +417,9 @@ func itoa(n int) string { return strconv.Itoa(n) }
 
 func (h *handlers) proxySettingsResponse(ctx context.Context, s proxySettings) (api.ProxySettings, error) {
 	out := api.ProxySettings{Defaults: api.ProxyDefaults{RedirectHttps: s.Defaults.RedirectHTTPS, Hsts: s.Defaults.HSTS,
-		MaxUploadMb: s.Defaults.MaxUploadMB}, RenewDays: proxyRenewDays}
+		MaxUploadMb: s.Defaults.MaxUploadMB, Waf: ptr(s.Defaults.WAF)}, RenewDays: proxyRenewDays}
 	if c, ok, _ := h.loadGCConnection(ctx); ok && c.Info != nil {
+		out.WafLicensed, out.WafSupported = ptr(c.Info.License.WAF), ptr(c.Info.HasCapability(gatecontrol.CapV02))
 		out.Acme = &struct {
 			Email   string `json:"email"`
 			Staging bool   `json:"staging"`
@@ -472,7 +474,15 @@ func (h *handlers) UpdateProxySettings(ctx context.Context, req api.UpdateProxyS
 	if d.MaxUploadMb < 0 || d.MaxUploadMb > 1<<20 {
 		return nil, badRequest("Max. Upload muss zwischen 0 (unbegrenzt) und 1048576 MB liegen")
 	}
-	s := proxySettings{Defaults: routes.Defaults{RedirectHTTPS: d.RedirectHttps, HSTS: d.Hsts, MaxUploadMB: d.MaxUploadMb}}
+	cur, err := h.loadProxySettings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	waf := cur.Defaults.WAF
+	if d.Waf != nil {
+		waf = *d.Waf
+	}
+	s := proxySettings{Defaults: routes.Defaults{RedirectHTTPS: d.RedirectHttps, HSTS: d.Hsts, MaxUploadMB: d.MaxUploadMb, WAF: waf}}
 	raw, _ := json.Marshal(s)
 	if err := h.opts.Store.SetSetting(ctx, settingProxy, string(raw)); err != nil {
 		return nil, err

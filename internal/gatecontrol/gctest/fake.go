@@ -41,6 +41,11 @@ type Fake struct {
 	ManualPorts   map[int]bool
 	// Offline makes every gateway report alive false.
 	Offline bool
+	// V01 hides the additions of contract V0.2 (capability, token info,
+	// requests per minute, check, waf, l4 tls).
+	V01 bool
+	// RequestsPerMinute is reported for every gateway (V0.2).
+	RequestsPerMinute float64
 
 	gateways map[int]*gatecontrol.Gateway
 	codes    map[string]int
@@ -68,8 +73,11 @@ func New(token string) *Fake {
 		PublicIPv6: "2001:db8:5::5", WireGuardPort: 51820,
 		License: gatecontrol.License{Plan: "pro", APITokens: true, HTTPRoutes: gatecontrol.Usage{Used: 0, Limit: 100},
 			L4Routes: gatecontrol.Usage{Limit: 20}, GatewayPeers: gatecontrol.Usage{Limit: 10}, GatewayTCPRouting: true, RouteAuth: true, WAF: true},
-		Capabilities: []string{"transport-tunnel", "transport-direct", "transport-local", "path-routes"},
+		Capabilities: []string{"transport-tunnel", "transport-direct", "transport-local", "path-routes", gatecontrol.CapV02},
 		ACME:         gatecontrol.ACME{Email: "admin@example.de"}}
+	created := time.Date(2026, 12, 12, 9, 30, 0, 0, time.UTC)
+	f.InfoValue.Token = &gatecontrol.TokenInfo{CreatedAt: &created, CreatedBy: "admin", Scope: "integration"}
+	f.RequestsPerMinute = 12.5
 	f.Server = httptest.NewServer(http.HandlerFunc(f.serve))
 	f.InfoValue.ServerURL, f.InfoValue.UIURL = f.URL, f.URL
 	return f
@@ -144,6 +152,16 @@ func (f *Fake) serve(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		info.License.GatewayPeers.Used = len(f.gateways)
+		if f.V01 {
+			info.Token = nil
+			caps := []string{}
+			for _, c := range info.Capabilities {
+				if c != gatecontrol.CapV02 {
+					caps = append(caps, c)
+				}
+			}
+			info.Capabilities = caps
+		}
 		b, _ := json.Marshal(info)
 		var m map[string]any
 		_ = json.Unmarshal(b, &m)
@@ -164,6 +182,29 @@ func (f *Fake) serve(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "gateways": list})
 	case path == "/gateways" && r.Method == http.MethodPost:
 		f.createGateway(w, r)
+	case strings.HasPrefix(path, "/gateways/") && strings.HasSuffix(path, "/check") && r.Method == http.MethodPost && !f.V01:
+		id, _ := strconv.Atoi(strings.TrimSuffix(strings.TrimPrefix(path, "/gateways/"), "/check"))
+		g, ok := f.gateways[id]
+		if !ok {
+			fail(w, http.StatusNotFound, "not_found", "Gateway nicht gefunden", "")
+			return
+		}
+		alive := g.Paired && !f.Offline
+		res := map[string]any{"ok": alive,
+			"gc_to_gateway":  map[string]any{"ok": alive, "latency_ms": 23, "error": nil},
+			"probe":          map[string]any{"ok": alive, "status": 200, "error": nil},
+			"port_reachable": nil}
+		if g.Transport == gatecontrol.ModeDirect {
+			res["port_reachable"] = map[string]any{"ok": alive, "error": nil}
+		}
+		if !alive {
+			res["error"] = map[string]any{"code": "gateway_offline", "message": "Gateway nicht erreichbar"}
+			res["gc_to_gateway"] = map[string]any{"ok": false, "latency_ms": 0, "error": "timeout"}
+			res["probe"] = map[string]any{"ok": false, "status": 0, "error": "timeout"}
+			writeJSON(w, http.StatusServiceUnavailable, res)
+			return
+		}
+		writeJSON(w, http.StatusOK, res)
 	case strings.HasPrefix(path, "/gateways/"):
 		id, err := strconv.Atoi(strings.TrimPrefix(path, "/gateways/"))
 		g, ok := f.gateways[id]
@@ -175,6 +216,7 @@ func (f *Fake) serve(w http.ResponseWriter, r *http.Request) {
 		case http.MethodPatch:
 			var in gatecontrol.GatewayInput
 			_ = json.NewDecoder(r.Body).Decode(&in)
+			var pairing *gatecontrol.Pairing
 			if in.Transport != "" {
 				if !gatecontrol.ValidMode(in.Transport) {
 					fail(w, http.StatusBadRequest, "invalid", "transport ungültig", "transport")
@@ -182,6 +224,9 @@ func (f *Fake) serve(w http.ResponseWriter, r *http.Request) {
 				}
 				if in.Transport != g.Transport {
 					g.Paired = false
+					code := fmt.Sprintf("PAIR-%d-%d", g.ID, len(f.codes)+1)
+					f.codes[code] = g.ID
+					pairing = &gatecontrol.Pairing{Code: code, ExpiresAt: time.Now().Add(10 * time.Minute).UTC()}
 				}
 				g.Transport = in.Transport
 			}
@@ -198,7 +243,11 @@ func (f *Fake) serve(w http.ResponseWriter, r *http.Request) {
 			if in.Name != "" {
 				g.Name = in.Name
 			}
-			writeJSON(w, http.StatusOK, map[string]any{"ok": true, "gateway": f.view(g)})
+			out := map[string]any{"ok": true, "gateway": f.view(g)}
+			if pairing != nil {
+				out["pairing"] = pairing
+			}
+			writeJSON(w, http.StatusOK, out)
 		case http.MethodDelete:
 			delete(f.gateways, id)
 			for ref, s := range f.routes {
@@ -230,7 +279,7 @@ func (f *Fake) serve(w http.ResponseWriter, r *http.Request) {
 		list := []gatecontrol.Certificate{}
 		for _, ref := range f.refs() {
 			s := f.routes[ref]
-			if s.spec.Type != "http" {
+			if s.spec.Type != "http" && (s.spec.L4 == nil || s.spec.L4.TLS != "terminate") {
 				continue
 			}
 			list = append(list, f.cert(s.spec.Domain))
@@ -279,6 +328,10 @@ func (f *Fake) view(g *gatecontrol.Gateway) gatecontrol.Gateway {
 	v := *g
 	v.Alive = g.Paired && !f.Offline
 	v.RouteCount = 0
+	if !f.V01 {
+		rpm := f.RequestsPerMinute
+		v.RequestsPerMinute = &rpm
+	}
 	for _, s := range f.routes {
 		if s.spec.GatewayID == g.ID {
 			v.RouteCount++
@@ -322,7 +375,7 @@ func (f *Fake) createGateway(w http.ResponseWriter, r *http.Request) {
 	if in.Transport == gatecontrol.ModeDirect {
 		g.Endpoint = in.Endpoint
 	}
-	code := fmt.Sprintf("pair-%d-%d", g.ID, len(f.codes)+1)
+	code := fmt.Sprintf("PAIR-%d-%d", g.ID, len(f.codes)+1)
 	f.codes[code] = g.ID
 	writeJSON(w, status, map[string]any{"ok": true, "gateway": f.view(g),
 		"pairing": gatecontrol.Pairing{Code: code, ExpiresAt: time.Now().Add(10 * time.Minute).UTC()}})
@@ -334,10 +387,15 @@ func (f *Fake) pair(w http.ResponseWriter, r *http.Request) {
 		Profile string `json:"profile"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&b)
+	b.Code = strings.ToUpper(strings.TrimSpace(b.Code))
 	id, ok := f.codes[b.Code]
 	g, gok := f.gateways[id]
-	if !ok || !gok || b.Profile != "container" {
-		fail(w, http.StatusBadRequest, "invalid", "Kopplungscode ungültig", "code")
+	if !ok || !gok {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid_or_expired"})
+		return
+	}
+	if b.Profile != "container" {
+		writeJSON(w, http.StatusConflict, map[string]any{"ok": false, "error": "profile_mismatch"})
 		return
 	}
 	delete(f.codes, b.Code)
@@ -356,8 +414,7 @@ func (f *Fake) pair(w http.ResponseWriter, r *http.Request) {
 	if g.Transport == gatecontrol.ModeTunnel {
 		env += "WG_PRIVATE_KEY=fake\nWG_ADDRESS=10.8.0." + strconv.Itoa(g.ID%250) + "/32\n"
 	}
-	w.Header().Set("Content-Type", "text/plain")
-	_, _ = w.Write([]byte(env))
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "envContent": env})
 }
 
 var fqdnRE = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$`)
@@ -398,6 +455,9 @@ func (f *Fake) putRoutes(w http.ResponseWriter, r *http.Request) {
 		if s.Type == "http" {
 			domains[s.Domain] = s.ExternalRef
 		}
+		if f.V01 && (s.HTTP != nil && s.HTTP.WAF != nil || s.L4 != nil && s.L4.TLS != "") {
+			bad("invalid", "Feld unbekannt (Vertrag V0.1)", "waf/tls")
+		}
 		if res.Error == nil {
 			keep[s.ExternalRef] = true
 			old, ok := f.routes[s.ExternalRef]
@@ -416,6 +476,9 @@ func (f *Fake) putRoutes(w http.ResponseWriter, r *http.Request) {
 			}
 			res.ID = f.routes[s.ExternalRef].id
 			res.TLS = f.tls(s)
+			if s.HTTP != nil && s.HTTP.WAF != nil && *s.HTTP.WAF && !f.InfoValue.License.WAF {
+				res.Error = &gatecontrol.Error{Code: "license_limit", Message: "WAF ist in dieser Edition nicht enthalten", Field: "waf"}
+			}
 			res.UIURL = f.URL + "/routes/" + strconv.Itoa(res.ID)
 		}
 		results = append(results, res)
@@ -429,7 +492,7 @@ func (f *Fake) putRoutes(w http.ResponseWriter, r *http.Request) {
 }
 
 func (f *Fake) tls(s gatecontrol.RouteSpec) *gatecontrol.TLSState {
-	if s.Type != "http" {
+	if s.Type != "http" && (s.L4 == nil || s.L4.TLS != "terminate") {
 		return &gatecontrol.TLSState{Status: "none"}
 	}
 	c := f.cert(s.Domain)

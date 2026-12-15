@@ -90,6 +90,9 @@ func (h *handlers) toAPIGateway(env store.Environment, g *store.GatewayHost, rou
 			out.Networks = r.Networks
 		}
 		out.LocalAddress, out.TunnelIp = r.LocalAddress, r.TunnelIP
+		if r.RequestsPerMinute != nil {
+			out.RequestsPerMinute = ptr(float32(*r.RequestsPerMinute))
+		}
 	}
 	return out
 }
@@ -168,12 +171,18 @@ func (h *handlers) gatewayDetail(ctx context.Context, env store.Environment) (ap
 				if list[i].Networks != nil {
 					out.Gateway.Networks = list[i].Networks
 				}
+				if r := list[i].RequestsPerMinute; r != nil {
+					out.Gateway.RequestsPerMinute = ptr(float32(*r))
+				}
 			}
 		}
 		cancel()
 	}
 	out.Steps = gatewaySteps(*g, rt)
-	out.Checks = gatewayChecks(*g, rt, conn.URL)
+	out.Checks = gatewayChecks(*g, rt, conn.URL, connected && conn.Info != nil && conn.Info.HasCapability(gatecontrol.CapV02))
+	if !rt.checkedAt.IsZero() {
+		out.CheckedAt = ptr(rt.checkedAt)
+	}
 	if g.Mode == gatecontrol.ModeDirect {
 		port := strconv.Itoa(g.EndpointPort)
 		for _, ip := range []string{gcV4, gcV6} {
@@ -255,9 +264,11 @@ func check(id, state, detail string, values ...string) api.GatewayCheck {
 	return c
 }
 
-// gatewayChecks is the connection test of a gateway, as far as GateControl
-// reports it (contract V0 has no probe of its own for CON10ER).
-func gatewayChecks(g store.GatewayHost, rt gatewayRuntime, gcURL string) []api.GatewayCheck {
+// gatewayChecks is the connection test of a gateway: the heartbeat and the
+// networks as GateControl reports them, and from contract V0.2 on the
+// test of the other direction (POST check: management call, probe through
+// the HTTP proxy, port of mode direct). Without V0.2 those stay unknown.
+func gatewayChecks(g store.GatewayHost, rt gatewayRuntime, gcURL string, v02 bool) []api.GatewayCheck {
 	rep := rt.report
 	var out []api.GatewayCheck
 	switch {
@@ -272,8 +283,32 @@ func gatewayChecks(g store.GatewayHost, rt gatewayRuntime, gcURL string) []api.G
 	default:
 		out = append(out, check("gateway_to_gc", "failed", "kein Herzschlag"))
 	}
-	// GateControl → gateway: GateControl reports it only indirectly.
-	out = append(out, check("gc_to_gateway", "unknown", "GateControl meldet die Gegenrichtung nicht eigens (Vertrag V0)"))
+	c := rt.check
+	result := func(id string, ok bool, errText *string, detail string) api.GatewayCheck {
+		if ok {
+			return check(id, "ok", detail)
+		}
+		d := deref(errText)
+		if d == "" {
+			d = rt.checkErr
+		}
+		return check(id, "failed", d)
+	}
+	notTested := func(id string) api.GatewayCheck {
+		if !v02 {
+			return check(id, "unknown", "GateControl prüft das erst ab Vertrag V0.2 (con10er-v0.2)")
+		}
+		return check(id, "unknown", "noch nicht geprüft: Verbindungstest starten")
+	}
+	if c != nil && v02 {
+		x := result("gc_to_gateway", c.GCToGateway.OK, c.GCToGateway.Error, "über "+g.Mode)
+		if c.GCToGateway.OK {
+			x.LatencyMs = ptr(c.GCToGateway.LatencyMS)
+		}
+		out = append(out, x)
+	} else {
+		out = append(out, notTested("gc_to_gateway"))
+	}
 	switch {
 	case rep == nil || len(rep.Networks) == 0:
 		out = append(out, check("networks", "unknown", "", rt.networks...))
@@ -290,13 +325,64 @@ func gatewayChecks(g store.GatewayHost, rt gatewayRuntime, gcURL string) []api.G
 			out = append(out, check("networks", "ok", "", rt.networks...))
 		}
 	}
-	out = append(out, check("probe", "unknown", "Eine Probe-Route über GateControl gibt es im Vertrag V0 nicht"))
-	if g.Mode == gatecontrol.ModeDirect {
-		out = append(out, check("port_outside", "unknown", "Von außen prüfen lässt sich der Port nur von einer fremden IP"))
+	if c != nil && v02 {
+		x := result("probe", c.Probe.OK, c.Probe.Error, "")
+		if c.Probe.Status != 0 {
+			x.Values = &[]string{strconv.Itoa(c.Probe.Status)}
+		}
+		out = append(out, x)
 	} else {
+		out = append(out, notTested("probe"))
+	}
+	switch {
+	case g.Mode != gatecontrol.ModeDirect:
 		out = append(out, check("port_outside", "skipped", ""))
+	case c != nil && v02 && c.PortReachable != nil:
+		out = append(out, result("port_outside", c.PortReachable.OK, c.PortReachable.Error, "TLS-Handshake von GateControl aus"))
+	default:
+		out = append(out, notTested("port_outside"))
 	}
 	return out
+}
+
+// CheckGateway lets GateControl test the way to the gateway of a host.
+func (h *handlers) CheckGateway(ctx context.Context, req api.CheckGatewayRequestObject) (api.CheckGatewayResponseObject, error) {
+	env, err := h.proxyEnv(ctx, auth.PermProxyRead, req.EnvId)
+	if err != nil {
+		return nil, err
+	}
+	g, err := h.opts.Store.GetGatewayHost(ctx, env.ID)
+	if err != nil {
+		if isStoreNotFound(err) {
+			return nil, errStatus(http.StatusNotFound, "not_found", "Der Host hat kein Gateway")
+		}
+		return nil, err
+	}
+	cl, conn, err := h.gcClient(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if conn.Info != nil && conn.Info.HasCapability(gatecontrol.CapV02) && g.GCGatewayID != 0 {
+		res, err := cl.CheckGateway(ctx, g.GCGatewayID)
+		rt := h.gc.runtime(env.ID)
+		h.gc.mu.Lock()
+		rt.check, rt.checkErr, rt.checkedAt = &res, "", time.Now().UTC()
+		if err != nil {
+			rt.checkErr = errMessage(err)
+			if !gatecontrol.IsCode(err, gatecontrol.CodeGatewayOffline) {
+				rt.check = nil
+			}
+		}
+		h.gc.mu.Unlock()
+		if err != nil && !gatecontrol.IsCode(err, gatecontrol.CodeGatewayOffline) {
+			return nil, gcHTTPError(err)
+		}
+	}
+	out, err := h.gatewayDetail(ctx, env)
+	if err != nil {
+		return nil, err
+	}
+	return api.CheckGateway200JSONResponse(out), nil
 }
 
 func (h *handlers) GetGateway(ctx context.Context, req api.GetGatewayRequestObject) (api.GetGatewayResponseObject, error) {

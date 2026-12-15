@@ -69,6 +69,15 @@ func (h *handlers) gcConnectionResponse(ctx context.Context) (api.GateControlCon
 		if i.Capabilities != nil {
 			out.Capabilities = i.Capabilities
 		}
+		out.Extended = ptr(i.HasCapability(gatecontrol.CapV02))
+		if t := i.Token; t != nil && *out.Extended {
+			out.Token = &struct {
+				CreatedAt  *time.Time `json:"createdAt,omitempty"`
+				CreatedBy  *string    `json:"createdBy,omitempty"`
+				LastUsedAt *time.Time `json:"lastUsedAt,omitempty"`
+				Scope      string     `json:"scope"`
+			}{CreatedAt: t.CreatedAt, CreatedBy: nonEmpty(t.CreatedBy), LastUsedAt: t.LastUsedAt, Scope: t.Scope}
+		}
 	}
 	if s := c.LastSync; s != nil {
 		at := s.At

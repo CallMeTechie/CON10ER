@@ -195,8 +195,6 @@
 		switch (r.source) {
 			case 'project':
 				return m.dns_source_project({ project: r.project ?? '' });
-			case 'acme':
-				return m.dns_source_acme();
 			default:
 				return m.dns_source_manual();
 		}
@@ -375,18 +373,6 @@
 		</div>
 
 		<div class="flex flex-col gap-3">
-			<div class="flex items-start gap-3">
-				<Toggle
-					checked={zone.acmeDns01}
-					label={m.dns_toggle_dns01()}
-					disabled={!canManage || busy || !hasApi(zone.provider)}
-					onchange={(v) => patch({ acmeDns01: v })}
-				/>
-				<div class="text-[13px]">
-					<b>{m.dns_toggle_dns01()}</b>
-					<p class="text-ink-muted">{m.dns_toggle_dns01_hint({ zone: zone.name })}</p>
-				</div>
-			</div>
 			<div class="flex items-start gap-3">
 				<Toggle
 					checked={zone.dyndns}

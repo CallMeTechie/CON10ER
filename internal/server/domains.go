@@ -270,8 +270,11 @@ func effectiveChoices(proposal []domains.Choice, saved, input []savedChoice) ([]
 			} else if c.EntryPort == 0 && mode == domains.ModeTCP {
 				c.EntryPort = c.Port
 			}
-			// GateControl forwards TCP routes as they are (no TLS).
-			c.TLS = false
+			if in.Tls != nil {
+				c.TLS = *in.Tls
+			} else if mode == domains.ModeTCP && base.Mode != domains.ModeTCP {
+				c.TLS = false
+			}
 			if in.RouteLogin != nil {
 				c.RouteLogin = *in.RouteLogin
 			}
@@ -317,7 +320,7 @@ func toSavedChoices(cs []domains.Choice) []savedChoice {
 		sc := savedChoice{Service: c.Service, Mode: api.StackDomainChoiceMode(c.Mode)}
 		if c.Mode != domains.ModeInternal {
 			sc.Port, sc.Label, sc.Path, sc.EntryPort = ptr(c.Port), nonEmpty(c.Label), nonEmpty(c.Path), ptrIf(c.EntryPort)
-			sc.Tls, sc.RouteLogin, sc.IpAllow = ptr(false), ptr(c.RouteLogin), ptr(append([]string{}, c.IPAllow...))
+			sc.Tls, sc.RouteLogin, sc.IpAllow = ptr(c.TLS), ptr(c.RouteLogin), ptr(append([]string{}, c.IPAllow...))
 		}
 		out = append(out, sc)
 	}
@@ -340,7 +343,7 @@ type certPlan struct {
 
 func certPlanFor(cs []domains.Choice) certPlan {
 	for _, c := range cs {
-		if c.Mode != domains.ModeInternal && c.Mode != domains.ModeTCP {
+		if c.Mode != domains.ModeInternal && (c.Mode != domains.ModeTCP || c.TLS) {
 			return certPlan{mode: "single", challenge: "http01"}
 		}
 	}
@@ -375,6 +378,9 @@ func planRoutes(dc *domainContext, domain string, cs []domains.Choice) []planned
 		}
 		if kind == routes.KindTCP {
 			r.EntryPort, r.TLSMode = c.EntryPort, routes.TLSNone
+			if c.TLS {
+				r.TLSMode = routes.TLSAuto
+			}
 		}
 		pr := plannedRoute{choice: c, route: r}
 		for _, old := range dc.routes {
@@ -598,7 +604,7 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 		s := api.StackDomainService{Service: c.Service, Image: c.Image, Kind: c.Kind, Mode: api.StackDomainServiceMode(c.Mode),
 			ProposedMode: api.StackDomainServiceProposedMode(dc.proposal[i].Mode), Reason: toAPIReason(c.Reason),
 			HostPorts: []string{}, HttpPorts: append([]int{}, c.HTTPPorts...), RouteLogin: c.RouteLogin,
-			IpAllow: append([]string{}, c.IPAllow...), Tls: false, BackendHttps: c.BackendHTTPS}
+			IpAllow: append([]string{}, c.IPAllow...), Tls: c.TLS, BackendHttps: c.BackendHTTPS}
 		if c.Alternative != "" {
 			s.Alternative = (*api.StackDomainServiceAlternative)(ptr(string(c.Alternative)))
 		}
@@ -667,7 +673,7 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 		if p.route.Kind == routes.KindTCP {
 			entries[p.route.EntryPort] = true
 		}
-		if p.route.TLSMode == routes.TLSNone || p.route.Kind == routes.KindTCP {
+		if p.route.TLSMode == routes.TLSNone {
 			continue
 		}
 		name := p.route.Hostname

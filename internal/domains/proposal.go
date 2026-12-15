@@ -74,8 +74,8 @@ type Choice struct {
 	Path string
 	// EntryPort is the public port of TCP routes on GateControl.
 	EntryPort int
-	// TLS of a TCP route: always false, GateControl forwards TCP as it is
-	// (kept for stored decisions).
+	// TLS of a TCP route: GateControl terminates TLS with a certificate
+	// (contract V0.2); false forwards TCP as it is.
 	TLS bool
 	// BackendHTTPS: the service speaks HTTPS itself.
 	BackendHTTPS bool
@@ -340,15 +340,18 @@ func Propose(services []Service, opts Options) []Choice {
 			}
 			c.Port = port
 		case isKnown && k.kind == KindMQTT:
-			// GateControl forwards TCP as it is (no TLS termination for TCP
-			// routes): MQTT over TLS when the service speaks it, else plain.
-			c.Kind, c.Mode, c.Label = KindMQTT, ModeTCP, "mqtt"
-			if slices.Contains(ports, 8883) {
-				c.Port, c.EntryPort = 8883, 8883
-				c.Reason = reason("mqtt_passthrough", "MQTT über TLS (8883), kein HTTP. TCP-Route in GateControl, TLS spricht der Dienst")
+			// GateControl takes TLS on 8883 with a certificate and forwards
+			// plain TCP to 1883; a broker that only speaks TLS on 8883 is
+			// passed through.
+			c.Kind, c.Mode, c.Label, c.TLS = KindMQTT, ModeTCP, "mqtt", true
+			c.Port, c.EntryPort = 1883, 8883
+			if !slices.Contains(ports, 1883) && slices.Contains(ports, 8883) {
+				c.Port, c.TLS = 8883, false
+			}
+			if c.TLS {
+				c.Reason = reason("mqtt_tls", "MQTT, kein HTTP. GateControl nimmt TLS auf 8883 an (Zertifikat) und leitet TCP an 1883 weiter")
 			} else {
-				c.Port, c.EntryPort = 1883, 1883
-				c.Reason = reason("mqtt_plain", "MQTT ohne TLS (1883), kein HTTP. TCP-Route in GateControl, unverschlüsselt")
+				c.Reason = reason("mqtt_passthrough", "MQTT über TLS (8883), kein HTTP. TCP-Route in GateControl, TLS spricht der Dienst")
 			}
 		case isKnown && k.kind == KindGame:
 			c.Kind, c.Mode, c.Label, c.Port, c.EntryPort = KindGame, ModeTCP, s.Name, k.port, k.port

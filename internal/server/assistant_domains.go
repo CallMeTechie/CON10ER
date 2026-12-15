@@ -268,7 +268,7 @@ func domainsTools() []toolDef {
 				}
 				var names []string
 				for _, r := range planRoutes(dc, in.domain, cs) {
-					if r.route.TLSMode == routes.TLSNone || r.route.Kind == routes.KindTCP {
+					if r.route.TLSMode == routes.TLSNone {
 						continue
 					}
 					if !slices.Contains(names, r.route.Hostname) {
@@ -449,7 +449,7 @@ func (h *handlers) waitDomainCertificates(ctx context.Context, stackID string, w
 		state := map[string]string{}
 		done, failed := true, ""
 		for _, r := range rows {
-			if r.Source != "stack" || r.TargetProject != s.Name || r.TLSMode == routes.TLSNone || r.Kind == routes.KindTCP {
+			if r.Source != "stack" || r.TargetProject != s.Name || r.TLSMode == routes.TLSNone {
 				continue
 			}
 			c := routeCertificate(r, certs, time.Now())

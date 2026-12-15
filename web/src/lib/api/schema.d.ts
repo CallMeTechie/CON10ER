@@ -4603,7 +4603,7 @@ export interface paths {
 		};
 		get?: never;
 		put?: never;
-		/** Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited */
+		/** Show the TSIG key of the zone for the second name server (needs `dns:manage`); audited */
 		post: operations['revealDNSTsigKey'];
 		delete?: never;
 		options?: never;
@@ -4862,6 +4862,29 @@ export interface paths {
 		get: operations['suggestGatewayMode'];
 		put?: never;
 		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/gateway/check': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Let GateControl test the way to the gateway of a host now (needs `proxy:read`)
+		 * @description Fills the checks gc_to_gateway, probe and port_outside of the connection test (POST gateways/:id/check of
+		 *     GateControl, contract V0.2). Without the capability con10er-v0.2 they stay unknown. Changes nothing.
+		 */
+		post: operations['checkGateway'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -8577,6 +8600,8 @@ export interface components {
 			hsts: boolean;
 			/** @description 0 means no limit (max_body_mb) */
 			maxUploadMb: number;
+			/** @description WAF of GateControl for public HTTP routes (needs the license value waf and contract V0.2) */
+			waf?: boolean;
 		};
 		ProxySettings: {
 			defaults: components['schemas']['ProxyDefaults'];
@@ -8593,6 +8618,10 @@ export interface components {
 			nextRenewal?: string;
 			/** @description Certificates with an error */
 			problems?: number;
+			/** @description The license of GateControl includes the WAF (missing without connection) */
+			wafLicensed?: boolean;
+			/** @description GateControl takes the WAF switch from CON10ER (capability con10er-v0.2; missing without connection) */
+			wafSupported?: boolean;
 		};
 		ProxySettingsInput: {
 			defaults: components['schemas']['ProxyDefaults'];
@@ -8617,7 +8646,7 @@ export interface components {
 			entryPort?: number;
 			target: components['schemas']['ProxyRouteTarget'];
 			/**
-			 * @description auto: GateControl gets a certificate per hostname (HTTP-01); TCP routes are always none
+			 * @description auto: GateControl gets a certificate for the hostname; for TCP routes auto means TLS by GateControl (terminate, needs con10er-v0.2), none forwards TCP as it is (default for TCP)
 			 * @default auto
 			 * @enum {string}
 			 */
@@ -8631,6 +8660,8 @@ export interface components {
 			backendHttps?: boolean;
 			/** @description Route login of GateControl (route_auth) on; the login method is set in GateControl */
 			routeLogin?: boolean;
+			/** @description Overrides the WAF default (HTTP routes) */
+			waf?: boolean;
 			/** @default true */
 			enabled: boolean;
 			note?: string;
@@ -8655,6 +8686,7 @@ export interface components {
 			ipAllow: string[];
 			backendHttps?: boolean;
 			routeLogin: boolean;
+			waf?: boolean;
 			enabled: boolean;
 			source: string;
 			note?: string;
@@ -8766,8 +8798,6 @@ export interface components {
 			/** @description Address the records point to; empty = the detected public address */
 			targetIpv4?: string;
 			targetIpv6?: string;
-			/** @description Certificates via DNS-01 over the provider API (wildcards) */
-			acmeDns01: boolean;
 			/** @description Update the wildcard records via the API when the public address changes */
 			dyndns: boolean;
 			dyndnsState?: components['schemas']['DnsDynState'];
@@ -8788,8 +8818,6 @@ export interface components {
 			notify: boolean;
 			/** @description Name of the TSIG key for transfers */
 			tsigKeyName: string;
-			/** @description Name of the TSIG key for RFC 2136 updates of _acme-challenge TXT records */
-			updateKeyName: string;
 			lastTransfer?: components['schemas']['DnsTransferInfo'];
 			/** @description Last result per check kind */
 			lastChecks: {
@@ -8828,7 +8856,6 @@ export interface components {
 			wildcardNames?: string[];
 			targetIpv4?: string;
 			targetIpv6?: string;
-			acmeDns01?: boolean;
 			dyndns?: boolean;
 			secondaryName?: string;
 			secondaryIps?: string[];
@@ -8847,7 +8874,6 @@ export interface components {
 			wildcardNames?: string[];
 			targetIpv4?: string;
 			targetIpv6?: string;
-			acmeDns01?: boolean;
 			dyndns?: boolean;
 			secondaryName?: string;
 			secondaryIps?: string[];
@@ -8872,7 +8898,7 @@ export interface components {
 			value: string;
 			ttl: number;
 			/** @enum {string} */
-			source: 'system' | 'project' | 'manual' | 'acme';
+			source: 'system' | 'project' | 'manual';
 			/** @description source project: the stack */
 			project?: string;
 			note?: string;
@@ -8967,7 +8993,7 @@ export interface components {
 		};
 		DnsTsigKeyRequest: {
 			/** @enum {string} */
-			purpose: 'transfer' | 'update';
+			purpose: 'transfer';
 		};
 		DnsTsigKey: {
 			name: string;
@@ -8975,7 +9001,7 @@ export interface components {
 			/** @description Base64 secret */
 			secret: string;
 			/** @enum {string} */
-			purpose: 'transfer' | 'update';
+			purpose: 'transfer';
 		};
 		/** @description Public addresses DNS records must point to (those of GateControl) */
 		DomainHostAddresses: {
@@ -9044,7 +9070,7 @@ export interface components {
 			path?: string;
 			/** @description Public port on GateControl for TCP routes (unique over all hosts) */
 			entryPort?: number;
-			/** @description Always false; GateControl forwards TCP routes without TLS (the service speaks TLS itself) */
+			/** @description TCP routes: GateControl terminates TLS with a certificate for the hostname (needs con10er-v0.2); false forwards TCP as it is */
 			tls?: boolean;
 			/** @description Route login of GateControl on (the login method is set in GateControl) */
 			routeLogin?: boolean;
@@ -9316,6 +9342,17 @@ export interface components {
 			gatewayImage?: string;
 			gatewayVersion?: string;
 			lastSync?: components['schemas']['GateControlSyncState'];
+			/** @description GateControl speaks contract V0.2 (capability con10er-v0.2); without it token, requests per minute, gateway check, WAF and TLS for TCP are unknown */
+			extended?: boolean;
+			/** @description The integration token (V0.2) */
+			token?: {
+				/** Format: date-time */
+				createdAt?: string;
+				createdBy?: string;
+				scope: string;
+				/** Format: date-time */
+				lastUsedAt?: string;
+			};
 		};
 		GateControlConnectInput: {
 			/** @description URL of the GateControl server, e.g. https://gc.example.de */
@@ -9407,6 +9444,8 @@ export interface components {
 			container?: string;
 			/** @description Routes of this host */
 			routes: number;
+			/** @description Mean of the last 5 minutes over the routes of the gateway (V0.2; missing = unknown) */
+			requestsPerMinute?: number;
 			/** @description Networks the gateway is attached to (as reported by GateControl) */
 			networks: string[];
 			localAddress?: string;
@@ -9433,6 +9472,7 @@ export interface components {
 			 */
 			state: 'ok' | 'failed' | 'unknown' | 'skipped';
 			detail?: string;
+			latencyMs?: number;
 			values?: string[];
 		};
 		GatewayDetail: {
@@ -9443,6 +9483,11 @@ export interface components {
 			firewall: string[];
 			/** @description The gateway in GateControl */
 			gatecontrolUiUrl?: string;
+			/**
+			 * Format: date-time
+			 * @description Time of the last test by GateControl (POST check)
+			 */
+			checkedAt?: string;
 		};
 		GatewayInput: {
 			/** @enum {string} */
@@ -17579,6 +17624,28 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['GatewaySuggestion'];
+				};
+			};
+		};
+	};
+	checkGateway: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Gateway with the result of the test */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GatewayDetail'];
 				};
 			};
 		};

@@ -231,7 +231,7 @@
         "type": "string"
        },
        "tls": {
-        "description": "Always false; GateControl forwards TCP routes without TLS (the service speaks TLS itself)",
+        "description": "TCP routes: GateControl terminates TLS with a certificate for the hostname (needs con10er-v0.2); false forwards TCP as it is",
         "type": "boolean"
        }
       },
@@ -575,6 +575,25 @@
   "params": [
    {
     "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "checkGateway",
+  "method": "POST",
+  "path": "/environments/{envId}/gateway/check",
+  "summary": "Let GateControl test the way to the gateway of a host now (needs `proxy:read`)",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
     "in": "path",
     "required": true,
     "schema": {
@@ -1365,9 +1384,6 @@
   ],
   "body": {
    "properties": {
-    "acmeDns01": {
-     "type": "boolean"
-    },
     "dyndns": {
      "type": "boolean"
     },
@@ -2217,12 +2233,16 @@
     },
     "tls": {
      "default": "auto",
-     "description": "auto: GateControl gets a certificate per hostname (HTTP-01); TCP routes are always none",
+     "description": "auto: GateControl gets a certificate for the hostname; for TCP routes auto means TLS by GateControl (terminate, needs con10er-v0.2), none forwards TCP as it is (default for TCP)",
      "enum": [
       "auto",
       "none"
      ],
      "type": "string"
+    },
+    "waf": {
+     "description": "Overrides the WAF default (HTTP routes)",
+     "type": "boolean"
     }
    },
    "required": [
@@ -7007,7 +7027,7 @@
         "type": "string"
        },
        "tls": {
-        "description": "Always false; GateControl forwards TCP routes without TLS (the service speaks TLS itself)",
+        "description": "TCP routes: GateControl terminates TLS with a certificate for the hostname (needs con10er-v0.2); false forwards TCP as it is",
         "type": "boolean"
        }
       },
@@ -8148,7 +8168,7 @@
   "id": "revealDNSTsigKey",
   "method": "POST",
   "path": "/dns/zones/{zoneId}/tsig-key",
-  "summary": "Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited",
+  "summary": "Show the TSIG key of the zone for the second name server (needs `dns:manage`); audited",
   "tags": [
    "dns"
   ],
@@ -8166,8 +8186,7 @@
    "properties": {
     "purpose": {
      "enum": [
-      "transfer",
-      "update"
+      "transfer"
      ],
      "type": "string"
     }
@@ -8695,7 +8714,7 @@
         "type": "string"
        },
        "tls": {
-        "description": "Always false; GateControl forwards TCP routes without TLS (the service speaks TLS itself)",
+        "description": "TCP routes: GateControl terminates TLS with a certificate for the hostname (needs con10er-v0.2); false forwards TCP as it is",
         "type": "boolean"
        }
       },
@@ -10065,9 +10084,6 @@
   ],
   "body": {
    "properties": {
-    "acmeDns01": {
-     "type": "boolean"
-    },
     "clearToken": {
      "description": "Remove the stored token",
      "type": "boolean"
@@ -10798,12 +10814,16 @@
     },
     "tls": {
      "default": "auto",
-     "description": "auto: GateControl gets a certificate per hostname (HTTP-01); TCP routes are always none",
+     "description": "auto: GateControl gets a certificate for the hostname; for TCP routes auto means TLS by GateControl (terminate, needs con10er-v0.2), none forwards TCP as it is (default for TCP)",
      "enum": [
       "auto",
       "none"
      ],
      "type": "string"
+    },
+    "waf": {
+     "description": "Overrides the WAF default (HTTP routes)",
+     "type": "boolean"
     }
    },
    "required": [
@@ -10839,6 +10859,10 @@
       },
       "redirectHttps": {
        "description": "GateControl redirects HTTP to HTTPS (https_redirect)",
+       "type": "boolean"
+      },
+      "waf": {
+       "description": "WAF of GateControl for public HTTP routes (needs the license value waf and contract V0.2)",
        "type": "boolean"
       }
      },

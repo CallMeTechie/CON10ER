@@ -12,7 +12,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/miekg/dns"
 
 	"github.com/callmetechie/con10er/internal/dnscheck"
@@ -123,7 +122,7 @@ func (h *handlers) startDNS() {
 		chk = dnscheck.New()
 	}
 	st := &dnsState{check: chk, kick: make(chan struct{}, 1), cache: map[string]cachedCheck{}, notified: map[string]bool{}}
-	st.srv = dnsserver.New(dnsserver.Options{Addr: o.listen(), Log: h.log, Update: h.dnsUpdate, OnTransfer: h.dnsTransferEvent})
+	st.srv = dnsserver.New(dnsserver.Options{Addr: o.listen(), Log: h.log, OnTransfer: h.dnsTransferEvent})
 	h.dns = st
 	if h.opts.Store == nil {
 		return
@@ -174,18 +173,14 @@ func (h *handlers) kickDNS() {
 	}
 }
 
-func tsigName(purpose, zone string) string {
-	if purpose == "update" {
-		return "con10er-acme." + dnsserver.Fqdn(zone)
-	}
+// tsigName is the name of the transfer key of a zone (purpose "transfer",
+// the only TSIG key; RFC 2136 updates are not supported).
+func tsigName(_, zone string) string {
 	return "con10er-axfr." + dnsserver.Fqdn(zone)
 }
 
 func (h *handlers) openDNSSecret(z store.DNSZone, purpose string) string {
 	sealed := z.TSIGSecret
-	if purpose == "update" {
-		sealed = z.UpdateSecret
-	}
 	if len(sealed) == 0 || h.opts.Secrets == nil {
 		return ""
 	}
@@ -405,9 +400,6 @@ func (h *handlers) zoneData(ctx context.Context, z store.DNSZone, stored []store
 	if z.TransferTSIG && len(z.TSIGSecret) > 0 {
 		out.TransferKey = tsigName("transfer", z.Name)
 	}
-	if len(z.UpdateSecret) > 0 {
-		out.UpdateKey = tsigName("update", z.Name)
-	}
 	rv4, rv6 := h.recordTargets(ctx, z)
 	for _, r := range RecordsForZone(z.Name, rv4, rv6, routes) {
 		out.Records = append(out.Records, r.Record)
@@ -418,9 +410,6 @@ func (h *handlers) zoneData(ctx context.Context, z store.DNSZone, stored []store
 			continue
 		}
 		rec := dnsserver.Record{Name: r.Name, Type: r.Type, TTL: u32(int64(r.TTL)), Value: r.Value}
-		if r.Type == "TXT" && r.Source == store.DNSSourceACME {
-			rec.TTL = 60
-		}
 		out.Records = append(out.Records, rec)
 		recs = append(recs, ZoneRecord{Record: rec, Source: r.Source, ID: r.ID, Note: r.Note, ExpiresAt: r.ExpiresAt})
 	}
@@ -482,7 +471,7 @@ func (h *handlers) syncDNS(ctx context.Context) {
 			data.Serial = u32(serial)
 		}
 		served = append(served, data)
-		for _, p := range []string{"transfer", "update"} {
+		for _, p := range []string{"transfer"} {
 			if s := h.openDNSSecret(z, p); s != "" {
 				keys = append(keys, dnsserver.Key{Name: tsigName(p, z.Name), Algorithm: dnsAlgo, Secret: s})
 			}
@@ -534,52 +523,6 @@ func (h *handlers) zoneByName(ctx context.Context, name string) (store.DNSZone, 
 		}
 	}
 	return store.DNSZone{}, false
-}
-
-// dnsUpdate stores accepted RFC 2136 changes (only _acme-challenge TXT).
-func (h *handlers) dnsUpdate(ctx context.Context, zone string, ops []dnsserver.UpdateOp) error {
-	ctx = withActor(ctx, actor{Type: "system", Name: "dns-update"})
-	z, ok := h.zoneByName(ctx, zone)
-	if !ok {
-		return fmt.Errorf("zone %s unknown", zone)
-	}
-	recs, err := h.opts.Store.ListDNSRecords(ctx, z.ID)
-	if err != nil {
-		return err
-	}
-	n := 0
-	for _, r := range recs {
-		if r.Source == store.DNSSourceACME {
-			n++
-		}
-	}
-	now := time.Now()
-	for _, op := range ops {
-		rel := dnsserver.Relative(op.Name, z.Name)
-		if op.Delete {
-			if _, err := h.opts.Store.DeleteDNSRecordsWhere(ctx, z.ID, rel, "TXT", store.DNSSourceACME, op.Value); err != nil {
-				return err
-			}
-			continue
-		}
-		if n >= dnsserver.MaxACMERecords {
-			return fmt.Errorf("too many DNS-01 records in %s", z.Name)
-		}
-		exp := now.Add(24 * time.Hour)
-		if err := h.opts.Store.CreateDNSRecord(ctx, store.DNSRecord{ID: uuid.NewString(), ZoneID: z.ID, Name: rel, Type: "TXT", Value: op.Value,
-			TTL: 60, Source: store.DNSSourceACME, Note: "DNS-01", ExpiresAt: &exp, CreatedBy: "dns-update", CreatedAt: now}); err != nil {
-			return err
-		}
-		n++
-	}
-	names := []string{}
-	for _, op := range ops {
-		names = appendUnique(names, op.Name)
-	}
-	h.audit(ctx, auditEntry{Action: "dns.update", ResourceType: "dns_zone", ResourceID: z.ID, ResourceName: z.Name, Outcome: outcomeSuccess,
-		Details: map[string]any{"names": names, "changes": len(ops)}})
-	h.syncDNS(ctx)
-	return nil
 }
 
 type transferInfo struct {

@@ -23,6 +23,11 @@ import (
 // APILevel is the level of the integration API this CON10ER speaks.
 const APILevel = 1
 
+// CapV02 marks the additions of contract V0.2 (§10): token info, requests
+// per minute, gateway check, WAF and TLS for L4 routes, allowed targets.
+// Without it CON10ER shows those values as unknown.
+const CapV02 = "con10er-v0.2"
+
 // basePath is the path of the integration API on the GateControl server.
 const basePath = "/api/v1/integrations/con10er"
 
@@ -42,7 +47,8 @@ const (
 
 // Error is an error answer of GateControl or a transport failure (Status 0).
 type Error struct {
-	Status  int    `json:"-"`
+	Status  int `json:"-"`
+	body    []byte
 	Code    string `json:"code"`
 	Message string `json:"message"`
 	Field   string `json:"field,omitempty"`
@@ -92,6 +98,14 @@ type ACME struct {
 	Staging bool   `json:"staging"`
 }
 
+// TokenInfo describes the calling integration token (V0.2).
+type TokenInfo struct {
+	CreatedAt  *time.Time `json:"created_at"`
+	CreatedBy  string     `json:"created_by"`
+	Scope      string     `json:"scope"`
+	LastUsedAt *time.Time `json:"last_used_at"`
+}
+
 // Info is the answer of GET info.
 type Info struct {
 	GateControlVersion string   `json:"gatecontrol_version"`
@@ -106,6 +120,8 @@ type Info struct {
 	Capabilities       []string `json:"capabilities"`
 	ACME               ACME     `json:"acme"`
 	UIURL              string   `json:"ui_url"`
+	// Token is set from V0.2 on.
+	Token *TokenInfo `json:"token,omitempty"`
 }
 
 // CheckLevel refuses a GateControl whose integration API this CON10ER
@@ -156,6 +172,8 @@ type Gateway struct {
 	TunnelIP     *string    `json:"tunnel_ip,omitempty"`
 	RouteCount   int        `json:"route_count"`
 	ConfigHash   string     `json:"config_hash"`
+	// RequestsPerMinute is the mean of the last 5 minutes (V0.2; nil: no log).
+	RequestsPerMinute *float64 `json:"requests_per_minute,omitempty"`
 }
 
 // Pairing is the one-time code of a new gateway.
@@ -196,6 +214,8 @@ type HTTPSpec struct {
 	MaxBodyMB     int        `json:"max_body_mb"`
 	RouteLogin    bool       `json:"route_login"`
 	IPAllow       []string   `json:"ip_allow"`
+	// WAF is sent from V0.2 on (nil: not sent).
+	WAF *bool `json:"waf,omitempty"`
 }
 
 // L4Spec are the fields of a TCP route.
@@ -203,6 +223,8 @@ type L4Spec struct {
 	Protocol   string `json:"protocol"`
 	ListenPort int    `json:"listen_port"`
 	Target     Target `json:"target"`
+	// TLS is none or terminate (V0.2; "" is not sent).
+	TLS string `json:"tls,omitempty"`
 }
 
 // RouteSpec is one managed route in GateControl.
@@ -363,20 +385,7 @@ func (c *Client) do(ctx context.Context, method, path string, body, out any, ins
 	if err != nil {
 		return &Error{Status: res.StatusCode, Code: "unreachable", Message: "Antwort abgebrochen: " + shortErr(err)}
 	}
-	var env struct {
-		OK    *bool  `json:"ok"`
-		Error *Error `json:"error"`
-	}
-	_ = json.Unmarshal(data, &env)
-	if res.StatusCode >= 300 || env.OK != nil && !*env.OK {
-		e := &Error{Status: res.StatusCode}
-		if env.Error != nil {
-			e.Code, e.Message, e.Field = env.Error.Code, env.Error.Message, env.Error.Field
-		}
-		if e.Code == "" {
-			e.Code = "http_" + strconv.Itoa(res.StatusCode)
-			e.Message = strings.TrimSpace(string(data[:min(len(data), 200)]))
-		}
+	if e := parseError(res.StatusCode, data); e != nil {
 		return e
 	}
 	if out == nil {
@@ -386,6 +395,39 @@ func (c *Client) do(ctx context.Context, method, path string, body, out any, ins
 		return &Error{Status: res.StatusCode, Code: "bad_response", Message: "Antwort nicht lesbar: " + shortErr(err)}
 	}
 	return nil
+}
+
+// parseError reads an error answer: {"ok":false,"error":{code,message,field}}
+// (integration API) or {"ok":false,"error":"<text>","code":"…","field":"…"}
+// (other APIs of GateControl, e.g. pairing). nil when the answer is no error.
+func parseError(status int, data []byte) *Error {
+	var env struct {
+		OK    *bool           `json:"ok"`
+		Error json.RawMessage `json:"error"`
+		Code  string          `json:"code"`
+		Field string          `json:"field"`
+	}
+	_ = json.Unmarshal(data, &env)
+	if status < 300 && (env.OK == nil || *env.OK) {
+		return nil
+	}
+	e := &Error{Status: status, body: data}
+	var obj Error
+	var text string
+	switch {
+	case json.Unmarshal(env.Error, &obj) == nil && obj.Code != "":
+		e.Code, e.Message, e.Field = obj.Code, obj.Message, obj.Field
+	case json.Unmarshal(env.Error, &text) == nil && text != "":
+		e.Code, e.Message, e.Field = env.Code, text, env.Field
+		if e.Code == "" {
+			e.Code = text
+		}
+	}
+	if e.Code == "" {
+		e.Code = "http_" + strconv.Itoa(status)
+		e.Message = strings.TrimSpace(string(data[:min(len(data), 200)]))
+	}
+	return e
 }
 
 func shortErr(err error) string {
@@ -429,28 +471,62 @@ func (c *Client) CreateGateway(ctx context.Context, in GatewayInput) (Gateway, P
 	return out.Gateway, out.Pairing, err
 }
 
-// UpdateGateway changes transport, endpoint or name of a gateway.
-func (c *Client) UpdateGateway(ctx context.Context, id int, in GatewayInput) (Gateway, error) {
+// UpdateGateway changes transport, endpoint or name of a gateway. A
+// changed transport comes with a new pairing code (contract §8.4).
+func (c *Client) UpdateGateway(ctx context.Context, id int, in GatewayInput) (Gateway, *Pairing, error) {
 	var out struct {
 		Gateway *Gateway `json:"gateway"`
+		Pairing *Pairing `json:"pairing"`
 	}
 	raw := map[string]json.RawMessage{}
-	err := c.do(ctx, http.MethodPatch, basePath+"/gateways/"+strconv.Itoa(id), in, &raw, true)
-	if err != nil {
-		return Gateway{}, err
+	if err := c.do(ctx, http.MethodPatch, basePath+"/gateways/"+strconv.Itoa(id), in, &raw, true); err != nil {
+		return Gateway{}, nil, err
 	}
-	// The contract answers with the gateway; accept it bare or wrapped.
+	b, _ := json.Marshal(raw)
+	_ = json.Unmarshal(b, &out)
 	var g Gateway
-	if b, ok := raw["gateway"]; ok {
-		_ = json.Unmarshal(b, &out.Gateway)
-		if out.Gateway != nil {
-			g = *out.Gateway
-		}
+	if out.Gateway != nil {
+		g = *out.Gateway
 	} else {
-		b, _ := json.Marshal(raw)
 		_ = json.Unmarshal(b, &g)
 	}
-	return g, nil
+	if out.Pairing != nil && out.Pairing.Code == "" {
+		out.Pairing = nil
+	}
+	return g, out.Pairing, nil
+}
+
+// CheckResult is the answer of POST gateways/:id/check (V0.2).
+type CheckResult struct {
+	OK          bool `json:"ok"`
+	GCToGateway struct {
+		OK        bool    `json:"ok"`
+		LatencyMS int     `json:"latency_ms"`
+		Error     *string `json:"error"`
+	} `json:"gc_to_gateway"`
+	PortReachable *struct {
+		OK    bool    `json:"ok"`
+		Error *string `json:"error"`
+	} `json:"port_reachable"`
+	Probe struct {
+		OK     bool    `json:"ok"`
+		Status int     `json:"status"`
+		Error  *string `json:"error"`
+	} `json:"probe"`
+}
+
+// CheckGateway lets GateControl test the way to a gateway (management
+// call, port of mode direct, probe through the HTTP proxy). An offline
+// gateway answers 503 gateway_offline with the result; it is returned
+// together with the error.
+func (c *Client) CheckGateway(ctx context.Context, id int) (CheckResult, error) {
+	var out CheckResult
+	err := c.do(ctx, http.MethodPost, basePath+"/gateways/"+strconv.Itoa(id)+"/check", map[string]any{}, &out, true)
+	var e *Error
+	if errors.As(err, &e) && e.Code == CodeGatewayOffline && len(e.body) > 0 {
+		_ = json.Unmarshal(e.body, &out)
+	}
+	return out, err
 }
 
 // DeleteGateway removes a gateway and all managed routes through it.
@@ -478,19 +554,20 @@ func (c *Client) Pair(ctx context.Context, code string) ([]byte, error) {
 	}
 	trimmed := bytes.TrimSpace(data)
 	if len(trimmed) > 0 && trimmed[0] == '{' {
-		var env struct {
-			OK    *bool  `json:"ok"`
-			Error *Error `json:"error"`
-			Env   string `json:"env"`
+		// {"ok":true,"envContent":"…"}; errors {"ok":false,"error":"invalid_or_expired"}.
+		if e := parseError(res.StatusCode, trimmed); e != nil {
+			e.Message = "Kopplung abgelehnt: " + e.Message
+			return nil, e
 		}
-		if err := json.Unmarshal(trimmed, &env); err == nil {
-			if res.StatusCode >= 300 || env.OK != nil && !*env.OK {
-				e := &Error{Status: res.StatusCode, Code: "pair_failed", Message: "Kopplung abgelehnt"}
-				if env.Error != nil {
-					e.Code, e.Message = env.Error.Code, env.Error.Message
-				}
-				return nil, e
-			}
+		var env struct {
+			EnvContent string `json:"envContent"`
+			Env        string `json:"env"`
+		}
+		if err := json.Unmarshal(trimmed, &env); err != nil {
+			return nil, &Error{Status: res.StatusCode, Code: "bad_response", Message: "Kopplung: Antwort nicht lesbar"}
+		}
+		data = []byte(env.EnvContent)
+		if env.EnvContent == "" {
 			data = []byte(env.Env)
 		}
 	} else if res.StatusCode >= 300 {

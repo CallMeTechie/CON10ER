@@ -42,7 +42,7 @@ func TestBuildMapping(t *testing.T) {
 		{Route: orphan, GatewayID: 17, Target: gatecontrol.Target{Host: "x", Port: 80}},
 		{Route: nogw, Target: gatecontrol.Target{Host: "y", Port: 80}},
 	}
-	res := gatecontrol.Build(items, routes.Defaults{RedirectHTTPS: true, HSTS: true, MaxUploadMB: 512})
+	res := gatecontrol.Build(items, routes.Defaults{RedirectHTTPS: true, HSTS: true, MaxUploadMB: 512}, false)
 	if len(res.Specs) != 3 {
 		t.Fatalf("specs = %+v", res.Specs)
 	}
@@ -67,7 +67,7 @@ func TestBuildMapping(t *testing.T) {
 	if !strings.Contains(res.Problems["r6"], "ohne Pfad") || !strings.Contains(res.Problems["r7"], "kein Gateway") {
 		t.Fatalf("problems %v", res.Problems)
 	}
-	if res.Hash() != gatecontrol.Build(items, routes.Defaults{RedirectHTTPS: true, HSTS: true, MaxUploadMB: 512}).Hash() {
+	if res.Hash() != gatecontrol.Build(items, routes.Defaults{RedirectHTTPS: true, HSTS: true, MaxUploadMB: 512}, false).Hash() {
 		t.Fatal("hash not stable")
 	}
 }
@@ -161,7 +161,7 @@ func TestClientSync(t *testing.T) {
 		{Route: svc("r1", "shop.example.de", "", "web", 80), GatewayID: g.ID, Target: gatecontrol.Target{Host: "shop-web-1", Port: 80}},
 		{Route: svc("r2", "status.example.de", "", "uptime", 3001), GatewayID: g.ID, Target: gatecontrol.Target{Host: "mon-uptime-1", Port: 3001}},
 	}
-	b := gatecontrol.Build(items, routes.DefaultDefaults())
+	b := gatecontrol.Build(items, routes.DefaultDefaults(), true)
 	res, err := c.PutRoutes(ctx, b.Specs)
 	if err != nil || len(res.Results) != 2 {
 		t.Fatalf("put %+v %v", res, err)
@@ -199,3 +199,77 @@ func TestClientSync(t *testing.T) {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// Contract V0.2: WAF from the defaults, TLS by GateControl for TCP; without
+// V0.2 the fields are not sent and a TCP route with TLS is left out.
+func TestBuildV02(t *testing.T) {
+	web := svc("r1", "shop.example.de", "", "web", 80)
+	mqtt := routes.Route{ID: "r2", Kind: routes.KindTCP, Hostname: "mqtt.example.de", EntryPort: 8883, TargetKind: routes.TargetService,
+		Project: "shop", Service: "mqtt", Port: 1883, TLS: routes.TLSAuto, Enabled: true}
+	ssh := routes.Route{ID: "r3", Kind: routes.KindTCP, Hostname: "git.example.de", EntryPort: 2222, TargetKind: routes.TargetService,
+		Project: "git", Service: "ssh", Port: 22, TLS: routes.TLSNone, Enabled: true}
+	items := []gatecontrol.Item{{Route: web, GatewayID: 1, Target: gatecontrol.Target{Host: "web.shop_default", Port: 80}},
+		{Route: mqtt, GatewayID: 1, Target: gatecontrol.Target{Host: "mqtt.shop_default", Port: 1883}},
+		{Route: ssh, GatewayID: 1, Target: gatecontrol.Target{Host: "ssh.git_default", Port: 22}}}
+	def := routes.Defaults{WAF: true}
+	b := gatecontrol.Build(items, def, true)
+	if len(b.Specs) != 3 || b.Specs[0].HTTP.WAF == nil || !*b.Specs[0].HTTP.WAF || b.Specs[1].L4.TLS != "terminate" || b.Specs[2].L4.TLS != "none" {
+		t.Fatalf("v0.2 specs %+v %+v %+v", b.Specs[0].HTTP, b.Specs[1].L4, b.Specs[2].L4)
+	}
+	old := gatecontrol.Build(items, def, false)
+	if len(old.Specs) != 2 || old.Specs[0].HTTP.WAF != nil || old.Specs[1].L4.TLS != "" || !strings.Contains(old.Problems["r2"], "con10er-v0.2") {
+		t.Fatalf("v0.1 specs %+v %v", old.Specs, old.Problems)
+	}
+	raw, _ := json.Marshal(old.Specs[1])
+	if strings.Contains(string(raw), "tls") || strings.Contains(string(raw), "waf") {
+		t.Fatalf("v0.1 sends new fields: %s", raw)
+	}
+}
+
+// The additions of V0.2 against the fake: token info, requests per minute,
+// check of a gateway (online and offline), pairing on PATCH, pairing errors.
+func TestClientV02(t *testing.T) {
+	ctx := context.Background()
+	f := gctest.New("gc_test")
+	defer f.Close()
+	c := &gatecontrol.Client{BaseURL: f.URL, Token: "gc_test", InstallationID: "inst-1"}
+	if err := c.Register(ctx, "x", "0.3.0"); err != nil {
+		t.Fatal(err)
+	}
+	info, err := c.Info(ctx)
+	if err != nil || !info.HasCapability(gatecontrol.CapV02) || info.Token == nil || info.Token.CreatedAt == nil {
+		t.Fatalf("info %+v %v", info, err)
+	}
+	g, p, err := c.CreateGateway(ctx, gatecontrol.GatewayInput{ExternalRef: "e1", Name: "x", Transport: gatecontrol.ModeDirect,
+		Endpoint: &gatecontrol.Endpoint{Host: "198.51.100.44", Port: 8443}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Pair(ctx, "nope"); !gatecontrol.IsCode(err, "invalid_or_expired") {
+		t.Fatalf("bad code: %v", err)
+	}
+	if _, err := c.Pair(ctx, strings.ToLower(p.Code)); err != nil {
+		t.Fatal(err)
+	}
+	list, _ := c.Gateways(ctx)
+	if len(list) != 1 || list[0].RequestsPerMinute == nil || *list[0].RequestsPerMinute != 12.5 {
+		t.Fatalf("gateways %+v", list)
+	}
+	chk, err := c.CheckGateway(ctx, g.ID)
+	if err != nil || !chk.OK || !chk.GCToGateway.OK || chk.PortReachable == nil || !chk.PortReachable.OK || chk.Probe.Status != 200 {
+		t.Fatalf("check %+v %v", chk, err)
+	}
+	f.Lock(func(f *gctest.Fake) { f.Offline = true })
+	chk, err = c.CheckGateway(ctx, g.ID)
+	if !gatecontrol.IsCode(err, gatecontrol.CodeGatewayOffline) || chk.GCToGateway.OK || chk.GCToGateway.Error == nil {
+		t.Fatalf("offline check %+v %v", chk, err)
+	}
+	_, pairing, err := c.UpdateGateway(ctx, g.ID, gatecontrol.GatewayInput{Transport: gatecontrol.ModeTunnel})
+	if err != nil || pairing == nil || pairing.Code == "" {
+		t.Fatalf("patch %+v %v", pairing, err)
+	}
+	f.Lock(func(f *gctest.Fake) { f.V01 = true })
+	if info, _ := c.Info(ctx); info.HasCapability(gatecontrol.CapV02) || info.Token != nil {
+		t.Fatalf("v0.1 info %+v", info)
+	}
+}

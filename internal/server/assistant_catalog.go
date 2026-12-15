@@ -398,6 +398,9 @@ func apiToolCatalog() []toolDef {
 				"Gateway mit configured false.")),
 		readTool("gateway_get", "getGateway", auth.PermProxyRead, "Gateway eines Hosts",
 			withDesc("Gateway eines Hosts mit den Schritten der Kopplung, dem Verbindungstest und den Firewall-Regeln (Modus direct).")),
+		readTool("gateway_check", "checkGateway", auth.PermProxyRead, "Verbindungstest eines Gateways",
+			withDesc("Lässt GateControl den Weg zum Gateway eines Hosts prüfen (Verwaltung, Probe über den HTTP-Proxy, bei Modus direct "+
+				"der mTLS-Port) und liefert das Gateway mit dem Ergebnis. Ändert nichts; braucht GateControl mit con10er-v0.2.")),
 		readTool("gateway_suggest", "suggestGatewayMode", auth.PermProxyRead, "Modus-Vorschlag für ein Gateway",
 			withDesc("Schlägt den Modus vor: local, wenn GateControl dieselbe öffentliche IP hat; tunnel ohne öffentliche IPv4 "+
 				"(Heimnetz, DS-Lite, CGNAT); sonst direct (mTLS auf einem Port, Standard 8443).")),

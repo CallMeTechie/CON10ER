@@ -78,7 +78,7 @@ func TestProposeShop(t *testing.T) {
 		"web":     {ModeMain, 8443, "", "main_public_port"},
 		"api":     {ModeSubdomain, 8080, "api", "api"},
 		"adminer": {ModeSubdomain, 8080, "admin", "admin_tool"},
-		"mqtt":    {ModeTCP, 8883, "mqtt", "mqtt_passthrough"},
+		"mqtt":    {ModeTCP, 1883, "mqtt", "mqtt_tls"},
 		"db":      {ModeInternal, 5432, "", "database"},
 		"redis":   {ModeInternal, 6379, "", "cache"},
 		"worker":  {ModeInternal, 0, "", "worker"},
@@ -105,7 +105,7 @@ func TestProposeShop(t *testing.T) {
 		t.Errorf("redis reason %q", r)
 	}
 	mq := choiceOf(t, cs, "mqtt")
-	if mq.EntryPort != 8883 || mq.TLS {
+	if mq.EntryPort != 8883 || !mq.TLS {
 		t.Errorf("mqtt: %+v", mq)
 	}
 	if err := Check("shop.example.de", cs); err != nil {

@@ -249,21 +249,16 @@ func TestDNSAuthoritativeZone(t *testing.T) {
 		t.Fatalf("last transfer: %+v", got.LastTransfer)
 	}
 
-	// RFC 2136 with the update key stores a DNS-01 record.
-	var ukey api.DnsTsigKey
-	admin.do("POST", "/dns/zones/"+z.Id+"/tsig-key", api.DnsTsigKeyRequest{Purpose: "update"}, &ukey)
+	// RFC 2136 updates are not supported; there is no update key.
+	if code := admin.do("POST", "/dns/zones/"+z.Id+"/tsig-key", map[string]any{"purpose": "update"}, nil); code == 200 {
+		t.Fatalf("update key: %d", code)
+	}
 	m := new(dns.Msg)
 	m.SetUpdate("apps.example.de.")
 	rr, _ := dns.NewRR(`_acme-challenge.git.apps.example.de. 60 IN TXT "kX9q2"`)
 	m.Insert([]dns.RR{rr})
-	m.SetTsig(ukey.Name+".", ukey.Algorithm+".", 300, time.Now().Unix())
-	uc := &dns.Client{Net: "tcp", Timeout: 2 * time.Second,
-		TsigProvider: dnsserver.KeyProvider(dnsserver.Key{Name: ukey.Name, Algorithm: ukey.Algorithm, Secret: ukey.Secret})}
-	if r, _, err := uc.Exchange(m, tcpAddr); err != nil || r.Rcode != dns.RcodeSuccess {
-		t.Fatalf("update: %v %v", r, err)
-	}
-	if r := q("_acme-challenge.git.apps.example.de.", dns.TypeTXT); len(r.Answer) != 1 {
-		t.Fatalf("acme txt: %v", r)
+	if r, _, _ := (&dns.Client{Net: "tcp", Timeout: 2 * time.Second}).Exchange(m, tcpAddr); r != nil && r.Rcode == dns.RcodeSuccess {
+		t.Fatal("update accepted")
 	}
 
 	// Live check of the delegation with fake resolvers.
@@ -301,7 +296,7 @@ func TestDNSAuthoritativeZone(t *testing.T) {
 			t.Fatal("secret in the audit log")
 		}
 	}
-	for _, a := range []string{"dns.zone.create", "dns.record.create", "dns.tsig.reveal", "dns.update", "dns.zone.delete"} {
+	for _, a := range []string{"dns.zone.create", "dns.record.create", "dns.tsig.reveal", "dns.zone.delete"} {
 		if !actions[a] {
 			t.Errorf("audit %s missing", a)
 		}

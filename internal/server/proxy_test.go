@@ -68,7 +68,7 @@ func TestProxyAPI(t *testing.T) {
 	for name, bad := range map[string]map[string]any{
 		"old tls":  {"environmentId": "env-far", "kind": "http", "hostname": "a.example.de", "tls": "dns01", "target": map[string]any{"kind": "service", "project": "shop", "service": "web", "port": 80}},
 		"tcp 443":  {"environmentId": "env-far", "kind": "tcp", "hostname": "a.example.de", "entryPort": 443, "target": map[string]any{"kind": "service", "project": "shop", "service": "web", "port": 80}},
-		"tcp tls":  {"environmentId": "env-far", "kind": "tcp", "hostname": "a.example.de", "entryPort": 2222, "tls": "auto", "target": map[string]any{"kind": "service", "project": "git", "service": "ssh", "port": 22}},
+		"tcp waf":  {"environmentId": "env-far", "kind": "tcp", "hostname": "a.example.de", "entryPort": 2222, "waf": true, "target": map[string]any{"kind": "service", "project": "git", "service": "ssh", "port": 22}},
 		"ui far":   {"environmentId": "env-far", "kind": "http", "hostname": "con10er.example.de", "target": map[string]any{"kind": "ui"}},
 		"login l4": {"environmentId": "env-far", "kind": "tcp", "hostname": "a.example.de", "entryPort": 2222, "routeLogin": true, "target": map[string]any{"kind": "service", "project": "git", "service": "ssh", "port": 22}},
 	} {
@@ -164,6 +164,9 @@ func TestGateControlAPI(t *testing.T) {
 		c.License == nil || c.License.Plan != "pro" || deref(c.ApiLevel) != 1 || deref(c.Url) != f.URL {
 		t.Fatalf("connection: %+v", c)
 	}
+	if !deref(c.Extended) || c.Token == nil || c.Token.CreatedAt == nil || c.Token.Scope != "integration" {
+		t.Fatalf("token info: %+v %+v", c.Extended, c.Token)
+	}
 	if f.Bound != c.InstallationId {
 		t.Fatalf("bound %q, installation %q", f.Bound, c.InstallationId)
 	}
@@ -206,6 +209,32 @@ func TestGateControlAPI(t *testing.T) {
 		t.Fatalf("detail %+v", gd.Steps)
 	}
 
+	// The test of the other direction (V0.2) fills the open checks.
+	if code := admin.do("POST", "/environments/env-far/gateway/check", nil, &gd); code != 200 || gd.CheckedAt == nil {
+		t.Fatalf("check: %d %+v", code, gd.Checks)
+	}
+	for _, c := range gd.Checks {
+		if c.Id == "gc_to_gateway" && (c.State != "ok" || deref(c.LatencyMs) != 23) || c.Id == "probe" && c.State != "ok" {
+			t.Fatalf("check %s: %+v", c.Id, c)
+		}
+	}
+	var gws []api.Gateway
+	if code := viewer.do("GET", "/gatecontrol/gateways", nil, &gws); code != 200 {
+		t.Fatal(code)
+	}
+	for _, x := range gws {
+		if x.EnvironmentId == "env-far" && (x.RequestsPerMinute == nil || *x.RequestsPerMinute != 12.5) {
+			t.Fatalf("requests per minute %+v", x.RequestsPerMinute)
+		}
+	}
+	// WAF as default for all routes; GateControl applies the routes without it (no license).
+	f.Lock(func(f *gctest.Fake) { f.InfoValue.License.WAF = false })
+	var ps api.ProxySettings
+	if code := admin.do("PUT", "/proxy/settings", map[string]any{"defaults": map[string]any{"redirectHttps": true, "hsts": true,
+		"maxUploadMb": 0, "waf": true}}, &ps); code != 200 || !deref(ps.Defaults.Waf) || !deref(ps.WafSupported) {
+		t.Fatalf("waf default: %d %+v", code, ps)
+	}
+
 	// Routes: one HTTP with path, one TCP, one conflicting with a manual route in GateControl.
 	f.Lock(func(f *gctest.Fake) { f.ManualDomains["status.example.de"] = true })
 	mk := func(body map[string]any) api.ProxyRoute {
@@ -221,6 +250,8 @@ func TestGateControlAPI(t *testing.T) {
 		"target": map[string]any{"kind": "service", "project": "shop", "service": "api", "port": 3000}})
 	mk(map[string]any{"environmentId": "env-far", "kind": "tcp", "hostname": "git.example.de", "entryPort": 2222,
 		"target": map[string]any{"kind": "service", "project": "gitea", "service": "server", "port": 22}})
+	mqtt := mk(map[string]any{"environmentId": "env-far", "kind": "tcp", "hostname": "mqtt.example.de", "entryPort": 8883, "tls": "auto",
+		"target": map[string]any{"kind": "service", "project": "shop", "service": "mqtt", "port": 1883}})
 	conflict := mk(map[string]any{"environmentId": "env-far", "kind": "http", "hostname": "status.example.de",
 		"target": map[string]any{"kind": "service", "project": "monitoring", "service": "uptime", "port": 3001}})
 	e.h.gc.wg.Wait()
@@ -229,7 +260,16 @@ func TestGateControlAPI(t *testing.T) {
 	}
 	specs := f.Routes()
 	sp, ok := specs[main.Id]
-	if !ok || len(specs) != 2 || sp.GatewayID != g.GCGatewayID || !sp.HTTP.RouteLogin || sp.HTTP.Target.Host != "web.shop_default" ||
+	if m := specs[mqtt.Id]; m.L4 == nil || m.L4.TLS != "terminate" {
+		t.Fatalf("mqtt spec %+v", m.L4)
+	}
+	if sp.HTTP == nil || sp.HTTP.WAF == nil || !*sp.HTTP.WAF {
+		t.Fatalf("waf not sent: %+v", sp.HTTP)
+	}
+	if got, _ := e.db.GetProxyRoute(ctx, main.Id); got.Sync.Code != "license_limit" {
+		t.Fatalf("waf license hint: %+v", got.Sync)
+	}
+	if !ok || len(specs) != 3 || sp.GatewayID != g.GCGatewayID || !sp.HTTP.RouteLogin || sp.HTTP.Target.Host != "web.shop_default" ||
 		len(sp.HTTP.Paths) != 1 || sp.HTTP.Paths[0].Prefix != "/api" || sp.HTTP.Paths[0].Target.Host != "api.shop_default" {
 		t.Fatalf("specs %+v", specs)
 	}
@@ -273,8 +313,8 @@ func TestGateControlAPI(t *testing.T) {
 		t.Fatal(err)
 	}
 	var certs []api.ProxyCertificate
-	if code := viewer.do("GET", "/proxy/certificates", nil, &certs); code != 200 || len(certs) != 1 || certs[0].Status != "expiring" ||
-		deref(certs[0].EnvironmentName) != "srv-far" {
+	if code := viewer.do("GET", "/proxy/certificates", nil, &certs); code != 200 || len(certs) != 2 || certs[1].Name != "shop.example.de" ||
+		certs[1].Status != "expiring" || deref(certs[1].EnvironmentName) != "srv-far" || certs[0].Name != "mqtt.example.de" {
 		t.Fatalf("certs: %d %+v", code, certs)
 	}
 	if code := viewer.do("POST", "/proxy/certificates/shop.example.de/retry", nil, nil); code != 403 {
@@ -324,5 +364,26 @@ func TestGateControlAPI(t *testing.T) {
 	events, _ = e.db.ListAudit(ctx, store.AuditFilter{ActionPrefix: "gateway."})
 	if len(events) < 3 {
 		t.Fatalf("gateway audit events %d", len(events))
+	}
+}
+
+func TestWithAllowTargets(t *testing.T) {
+	env := []byte("GC_SERVER_URL=https://gc\nGC_ALLOW_TARGETS=old:1\n")
+	got := string(withAllowTargets(env, []string{"host.docker.internal:8080"}))
+	if got != "GC_SERVER_URL=https://gc\nGC_ALLOW_TARGETS=host.docker.internal:8080\n" {
+		t.Fatalf("allow: %q", got)
+	}
+	if got := string(withAllowTargets(env, nil)); got != "GC_SERVER_URL=https://gc\n" {
+		t.Fatalf("none: %q", got)
+	}
+}
+
+// Against a GateControl without contract V0.2 the new checks stay unknown.
+func TestGatewayChecksV01(t *testing.T) {
+	g := store.GatewayHost{Mode: "direct"}
+	for _, c := range gatewayChecks(g, gatewayRuntime{}, "https://gc", false) {
+		if (c.Id == "gc_to_gateway" || c.Id == "probe" || c.Id == "port_outside") && (c.State != "unknown" || !strings.Contains(deref(c.Detail), "V0.2")) {
+			t.Fatalf("%s: %+v", c.Id, c)
+		}
 	}
 }

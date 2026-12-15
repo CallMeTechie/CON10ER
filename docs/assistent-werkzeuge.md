@@ -334,6 +334,7 @@ also genau die der API.
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
+| `checkGateway` | `POST /environments/{envId}/gateway/check` | `gateway_check` | lesen (automatisch) | – | Verbindungstest eines Gateways |
 | `suggestGatewayMode` | `GET /environments/{envId}/gateway/suggestion` | `gateway_suggest` | lesen (automatisch) | – | Modus-Vorschlag für ein Gateway |
 | `removeGateway` | `DELETE /environments/{envId}/gateway` | `gateway_remove` | Freigabe (kritisch) | hoch | Gateway entfernen |
 | `getGateway` | `GET /environments/{envId}/gateway` | `gateway_get` | lesen (automatisch) | – | Gateway eines Hosts |
@@ -523,4 +524,4 @@ also genau die der API.
 
 ## Summe
 
-342 Operationen: 230 mit Werkzeug, 112 ausgeschlossen. 246 Werkzeuge.
+343 Operationen: 231 mit Werkzeug, 112 ausgeschlossen. 247 Werkzeuge.

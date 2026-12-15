@@ -14,7 +14,7 @@ func TestDNSZonesAndRecords(t *testing.T) {
 		now := time.Now().UTC().Truncate(time.Microsecond)
 		z := DNSZone{ID: "z1", Name: "apps.example.de", Mode: DNSModeAuthoritative, State: DNSStateSetup, WildcardNames: []string{"*"},
 			TargetIPv4: "203.0.113.10", TTL: 300, SecondaryIPs: []string{"198.51.100.20"}, TransferTSIG: true, Notify: true,
-			TSIGSecret: []byte{1, 2}, UpdateSecret: []byte{3}, CreatedBy: "admin", CreatedAt: now, UpdatedAt: now}
+			TSIGSecret: []byte{1, 2}, CreatedBy: "admin", CreatedAt: now, UpdatedAt: now}
 		if err := db.CreateDNSZone(ctx, z); err != nil {
 			t.Fatal(err)
 		}
@@ -51,8 +51,8 @@ func TestDNSZonesAndRecords(t *testing.T) {
 		exp := now.Add(-time.Minute)
 		for _, r := range []DNSRecord{
 			{ID: "r1", ZoneID: "z1", Name: "grafana", Type: "A", Value: "203.0.113.20", Source: DNSSourceManual, CreatedBy: "a", CreatedAt: now},
-			{ID: "r2", ZoneID: "z1", Name: "_acme-challenge.git", Type: "TXT", Value: "abc", Source: DNSSourceACME, CreatedBy: "a", CreatedAt: now, ExpiresAt: &exp},
-			{ID: "r3", ZoneID: "z1", Name: "_acme-challenge.git", Type: "TXT", Value: "def", Source: DNSSourceACME, CreatedBy: "a", CreatedAt: now},
+			{ID: "r2", ZoneID: "z1", Name: "_acme-challenge.git", Type: "TXT", Value: "abc", Source: "temp", CreatedBy: "a", CreatedAt: now, ExpiresAt: &exp},
+			{ID: "r3", ZoneID: "z1", Name: "_acme-challenge.git", Type: "TXT", Value: "def", Source: "temp", CreatedBy: "a", CreatedAt: now},
 		} {
 			if err := db.CreateDNSRecord(ctx, r); err != nil {
 				t.Fatal(err)
@@ -61,7 +61,7 @@ func TestDNSZonesAndRecords(t *testing.T) {
 		if n, err := db.DeleteExpiredDNSRecords(ctx, now); err != nil || n != 1 {
 			t.Fatalf("expired: %d %v", n, err)
 		}
-		if n, err := db.DeleteDNSRecordsWhere(ctx, "z1", "_acme-challenge.git", "TXT", DNSSourceACME, ""); err != nil || n != 1 {
+		if n, err := db.DeleteDNSRecordsWhere(ctx, "z1", "_acme-challenge.git", "TXT", "temp", ""); err != nil || n != 1 {
 			t.Fatalf("where: %d %v", n, err)
 		}
 		recs, err := db.ListDNSRecords(ctx, "z1")

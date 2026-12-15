@@ -16,6 +16,8 @@ func TestValidate(t *testing.T) {
 		{ID: "b", Kind: KindTCP, Hostname: "mqtt.example.de", EntryPort: 8883, TargetKind: TargetService, Project: "shop",
 			Service: "mqtt", Port: 8883, TLS: TLSNone, Enabled: true},
 		{ID: "c", Kind: KindHTTP, Hostname: "con10er.example.de", TargetKind: TargetUI, TLS: TLSAuto},
+		{ID: "e", Kind: KindTCP, Hostname: "mqtt.example.de", EntryPort: 8883, TargetKind: TargetService, Project: "shop",
+			Service: "mqtt", Port: 1883, TLS: TLSAuto, Enabled: true},
 		func() Route {
 			r := httpRoute("d", "api.shop.example.de")
 			r.PathPrefix = "/v1"
@@ -35,7 +37,8 @@ func TestValidate(t *testing.T) {
 		"single label":     httpRoute("x", "localhost"),
 		"tcp without port": {ID: "x", Kind: KindTCP, Hostname: "a.example.de", TargetKind: TargetService, Project: "p", Service: "s", Port: 1, TLS: TLSNone},
 		"tcp reserved":     {ID: "x", Kind: KindTCP, Hostname: "a.example.de", EntryPort: 443, TargetKind: TargetService, Project: "p", Service: "s", Port: 1, TLS: TLSNone},
-		"tcp tls":          {ID: "x", Kind: KindTCP, Hostname: "a.example.de", EntryPort: 2222, TargetKind: TargetService, Project: "p", Service: "s", Port: 22, TLS: TLSAuto},
+		"tcp waf": {ID: "x", Kind: KindTCP, Hostname: "a.example.de", EntryPort: 2222, TargetKind: TargetService, Project: "p", Service: "s",
+			Port: 22, TLS: TLSNone, Options: Options{WAF: bp(true)}},
 		"tcp login": {ID: "x", Kind: KindTCP, Hostname: "a.example.de", EntryPort: 2222, TargetKind: TargetService, Project: "p", Service: "s",
 			Port: 22, TLS: TLSNone, RouteLogin: true},
 		"old tls mode": func() Route { r := httpRoute("x", "a.example.de"); r.TLS = "dns01"; return r }(),

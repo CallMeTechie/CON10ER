@@ -41,24 +41,15 @@ func testZone() Zone {
 		},
 		TransferFrom: []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")},
 		TransferKey:  axfrKey,
-		UpdateKey:    updateKey,
 	}
 }
 
-type updates struct {
-	mu  sync.Mutex
-	ops []UpdateOp
-}
+type updates struct{}
 
 func start(t *testing.T) (*Server, string, *updates) {
 	t.Helper()
 	u := &updates{}
-	s := New(Options{Addr: "127.0.0.1:0", Update: func(_ context.Context, _ string, ops []UpdateOp) error {
-		u.mu.Lock()
-		defer u.mu.Unlock()
-		u.ops = append(u.ops, ops...)
-		return nil
-	}})
+	s := New(Options{Addr: "127.0.0.1:0"})
 	probs := s.SetZones([]Zone{testZone()}, []Key{
 		{Name: axfrKey, Algorithm: dns.HmacSHA256, Secret: axfrSecret},
 		{Name: updateKey, Algorithm: dns.HmacSHA256, Secret: updateSecret},
@@ -303,56 +294,17 @@ func txtRR(s string) dns.RR {
 	return rr
 }
 
-func TestUpdateLimits(t *testing.T) {
-	s, _, u := start(t)
+// RFC 2136 updates are not supported (no DNS-01 for routes): refused as
+// not implemented, signed or not.
+func TestUpdatesRefused(t *testing.T) {
+	s, _, _ := start(t)
 	tcp := tcpAddr(s)
 	upd := Key{Name: updateKey, Algorithm: dns.HmacSHA256, Secret: updateSecret}
-	axfr := Key{Name: axfrKey, Algorithm: dns.HmacSHA256, Secret: axfrSecret}
 	acme := func(m *dns.Msg) { m.Insert([]dns.RR{txtRR(`_acme-challenge.git.apps.example.de. 60 IN TXT "kX9q"`)}) }
-
-	if r := sendUpdate(t, tcp, nil, acme); r.Rcode != dns.RcodeRefused {
-		t.Errorf("unsigned update: %s", dns.RcodeToString[r.Rcode])
-	}
-	if r := sendUpdate(t, tcp, &axfr, acme); r.Rcode != dns.RcodeRefused {
-		t.Errorf("update with the transfer key: %s", dns.RcodeToString[r.Rcode])
-	}
-	for name, build := range map[string]func(*dns.Msg){
-		"A record":       func(m *dns.Msg) { m.Insert([]dns.RR{txtRR(`_acme-challenge.apps.example.de. 60 IN A 1.2.3.4`)}) },
-		"other TXT name": func(m *dns.Msg) { m.Insert([]dns.RR{txtRR(`www.apps.example.de. 60 IN TXT "x"`)}) },
-		"delete name":    func(m *dns.Msg) { m.RemoveName([]dns.RR{txtRR(`grafana.apps.example.de. 60 IN A 1.2.3.4`)}) },
-		"prerequisite": func(m *dns.Msg) {
-			m.NameUsed([]dns.RR{txtRR(`grafana.apps.example.de. 60 IN A 1.2.3.4`)})
-			acme(m)
-		},
-		"mixed": func(m *dns.Msg) {
-			acme(m)
-			m.Insert([]dns.RR{txtRR(`evil.apps.example.de. 60 IN TXT "x"`)})
-		},
-	} {
-		if r := sendUpdate(t, tcp, &upd, build); r.Rcode != dns.RcodeRefused {
-			t.Errorf("%s: %s", name, dns.RcodeToString[r.Rcode])
+	for _, k := range []*Key{nil, &upd} {
+		if r := sendUpdate(t, tcp, k, acme); r == nil || r.Rcode == dns.RcodeSuccess {
+			t.Errorf("update accepted: %v", r)
 		}
-	}
-	u.mu.Lock()
-	if len(u.ops) != 0 {
-		t.Fatalf("refused updates were applied: %+v", u.ops)
-	}
-	u.mu.Unlock()
-
-	r := sendUpdate(t, tcp, &upd, acme)
-	if r.Rcode != dns.RcodeSuccess {
-		t.Fatalf("acme update: %s", dns.RcodeToString[r.Rcode])
-	}
-	r = sendUpdate(t, tcp, &upd, func(m *dns.Msg) {
-		m.Remove([]dns.RR{txtRR(`_acme-challenge.git.apps.example.de. 60 IN TXT "kX9q"`)})
-	})
-	if r.Rcode != dns.RcodeSuccess {
-		t.Fatalf("acme delete: %s", dns.RcodeToString[r.Rcode])
-	}
-	u.mu.Lock()
-	defer u.mu.Unlock()
-	if len(u.ops) != 2 || u.ops[0].Value != "kX9q" || u.ops[0].Delete || !u.ops[1].Delete || u.ops[1].Value != "kX9q" {
-		t.Errorf("ops: %+v", u.ops)
 	}
 }
 

@@ -7,7 +7,7 @@ keywords: [reverse proxy, caddy, nginx, traefik, websocket, x-forwarded-for, htt
 updated: 0.2.0
 ---
 
-For access from outside, a **reverse proxy** belongs in front of CON10ER. It takes care of the certificate and HTTPS.
+For access from outside, a **reverse proxy** belongs in front of CON10ER. It takes care of the certificate and HTTPS. CON10ER does not ship one: Caddy, nginx or Traefik are examples of your own. For the domains of your projects there is [GateControl](hb:domains/proxy).
 
 ## What the proxy must do {#anforderungen}
 

@@ -906,7 +906,6 @@ func (e DnsProvider) Valid() bool {
 
 // Defines values for DnsRecordSource.
 const (
-	DnsRecordSourceAcme    DnsRecordSource = "acme"
 	DnsRecordSourceManual  DnsRecordSource = "manual"
 	DnsRecordSourceProject DnsRecordSource = "project"
 	DnsRecordSourceSystem  DnsRecordSource = "system"
@@ -915,8 +914,6 @@ const (
 // Valid indicates whether the value is a known member of the DnsRecordSource enum.
 func (e DnsRecordSource) Valid() bool {
 	switch e {
-	case DnsRecordSourceAcme:
-		return true
 	case DnsRecordSourceManual:
 		return true
 	case DnsRecordSourceProject:
@@ -961,15 +958,12 @@ func (e DnsRecordInputType) Valid() bool {
 // Defines values for DnsTsigKeyPurpose.
 const (
 	DnsTsigKeyPurposeTransfer DnsTsigKeyPurpose = "transfer"
-	DnsTsigKeyPurposeUpdate   DnsTsigKeyPurpose = "update"
 )
 
 // Valid indicates whether the value is a known member of the DnsTsigKeyPurpose enum.
 func (e DnsTsigKeyPurpose) Valid() bool {
 	switch e {
 	case DnsTsigKeyPurposeTransfer:
-		return true
-	case DnsTsigKeyPurposeUpdate:
 		return true
 	default:
 		return false
@@ -979,15 +973,12 @@ func (e DnsTsigKeyPurpose) Valid() bool {
 // Defines values for DnsTsigKeyRequestPurpose.
 const (
 	DnsTsigKeyRequestPurposeTransfer DnsTsigKeyRequestPurpose = "transfer"
-	DnsTsigKeyRequestPurposeUpdate   DnsTsigKeyRequestPurpose = "update"
 )
 
 // Valid indicates whether the value is a known member of the DnsTsigKeyRequestPurpose enum.
 func (e DnsTsigKeyRequestPurpose) Valid() bool {
 	switch e {
 	case DnsTsigKeyRequestPurposeTransfer:
-		return true
-	case DnsTsigKeyRequestPurposeUpdate:
 		return true
 	default:
 		return false
@@ -5758,8 +5749,6 @@ type DnsTsigKeyRequestPurpose string
 
 // DnsZone defines model for DnsZone.
 type DnsZone struct {
-	// AcmeDns01 Certificates via DNS-01 over the provider API (wildcards)
-	AcmeDns01 bool      `json:"acmeDns01"`
 	CreatedAt time.Time `json:"createdAt"`
 	CreatedBy string    `json:"createdBy"`
 
@@ -5811,12 +5800,9 @@ type DnsZone struct {
 	TransferTsig bool `json:"transferTsig"`
 
 	// TsigKeyName Name of the TSIG key for transfers
-	TsigKeyName string `json:"tsigKeyName"`
-	Ttl         int    `json:"ttl"`
-
-	// UpdateKeyName Name of the TSIG key for RFC 2136 updates of _acme-challenge TXT records
-	UpdateKeyName string    `json:"updateKeyName"`
-	UpdatedAt     time.Time `json:"updatedAt"`
+	TsigKeyName string    `json:"tsigKeyName"`
+	Ttl         int       `json:"ttl"`
+	UpdatedAt   time.Time `json:"updatedAt"`
 
 	// WildcardNames Names relative to the zone that point to this server (usually "*")
 	WildcardNames []string `json:"wildcardNames"`
@@ -5844,8 +5830,7 @@ type DnsZoneCheckKind string
 
 // DnsZoneInput defines model for DnsZoneInput.
 type DnsZoneInput struct {
-	AcmeDns01 *bool `json:"acmeDns01,omitempty"`
-	Dyndns    *bool `json:"dyndns,omitempty"`
+	Dyndns *bool `json:"dyndns,omitempty"`
 
 	// Mode provider = wildcard record at the own DNS provider; authoritative = CON10ER is the DNS server of a delegated zone
 	Mode          DnsZoneMode  `json:"mode"`
@@ -5868,8 +5853,6 @@ type DnsZoneMode string
 
 // DnsZonePatch defines model for DnsZonePatch.
 type DnsZonePatch struct {
-	AcmeDns01 *bool `json:"acmeDns01,omitempty"`
-
 	// ClearToken Remove the stored token
 	ClearToken *bool `json:"clearToken,omitempty"`
 	Dyndns     *bool `json:"dyndns,omitempty"`
@@ -6282,13 +6265,16 @@ type GateControlConnection struct {
 	Capabilities []string `json:"capabilities"`
 
 	// CheckedAt Time of the cached GET info
-	CheckedAt          *time.Time `json:"checkedAt,omitempty"`
-	Connected          bool       `json:"connected"`
-	ConnectedAt        *time.Time `json:"connectedAt,omitempty"`
-	ConnectedBy        *string    `json:"connectedBy,omitempty"`
-	Error              *string    `json:"error,omitempty"`
-	ErrorCode          *string    `json:"errorCode,omitempty"`
-	GatecontrolVersion *string    `json:"gatecontrolVersion,omitempty"`
+	CheckedAt   *time.Time `json:"checkedAt,omitempty"`
+	Connected   bool       `json:"connected"`
+	ConnectedAt *time.Time `json:"connectedAt,omitempty"`
+	ConnectedBy *string    `json:"connectedBy,omitempty"`
+	Error       *string    `json:"error,omitempty"`
+	ErrorCode   *string    `json:"errorCode,omitempty"`
+
+	// Extended GateControl speaks contract V0.2 (capability con10er-v0.2); without it token, requests per minute, gateway check, WAF and TLS for TCP are unknown
+	Extended           *bool   `json:"extended,omitempty"`
+	GatecontrolVersion *string `json:"gatecontrolVersion,omitempty"`
 
 	// GatewayImage Gateway image CON10ER rolls out (pinned, CON10ER_GATEWAY_IMAGE overrides it)
 	GatewayImage   *string `json:"gatewayImage,omitempty"`
@@ -6307,10 +6293,18 @@ type GateControlConnection struct {
 	PublicIpv6 *string `json:"publicIpv6,omitempty"`
 
 	// Status error: connected, but the last request to GateControl failed
-	Status   GateControlConnectionStatus `json:"status"`
-	TokenSet *bool                       `json:"tokenSet,omitempty"`
-	UiUrl    *string                     `json:"uiUrl,omitempty"`
-	Url      *string                     `json:"url,omitempty"`
+	Status GateControlConnectionStatus `json:"status"`
+
+	// Token The integration token (V0.2)
+	Token *struct {
+		CreatedAt  *time.Time `json:"createdAt,omitempty"`
+		CreatedBy  *string    `json:"createdBy,omitempty"`
+		LastUsedAt *time.Time `json:"lastUsedAt,omitempty"`
+		Scope      string     `json:"scope"`
+	} `json:"token,omitempty"`
+	TokenSet *bool   `json:"tokenSet,omitempty"`
+	UiUrl    *string `json:"uiUrl,omitempty"`
+	Url      *string `json:"url,omitempty"`
 }
 
 // GateControlConnectionStatus error: connected, but the last request to GateControl failed
@@ -6419,6 +6413,9 @@ type Gateway struct {
 	// Networks Networks the gateway is attached to (as reported by GateControl)
 	Networks []string `json:"networks"`
 
+	// RequestsPerMinute Mean of the last 5 minutes over the routes of the gateway (V0.2; missing = unknown)
+	RequestsPerMinute *float32 `json:"requestsPerMinute,omitempty"`
+
 	// Routes Routes of this host
 	Routes  int          `json:"routes"`
 	Runtime string       `json:"runtime"`
@@ -6447,8 +6444,9 @@ type GatewayState string
 
 // GatewayCheck defines model for GatewayCheck.
 type GatewayCheck struct {
-	Detail *string        `json:"detail,omitempty"`
-	Id     GatewayCheckId `json:"id"`
+	Detail    *string        `json:"detail,omitempty"`
+	Id        GatewayCheckId `json:"id"`
+	LatencyMs *int           `json:"latencyMs,omitempty"`
 
 	// State unknown: GateControl does not report it (yet)
 	State  GatewayCheckState `json:"state"`
@@ -6463,7 +6461,9 @@ type GatewayCheckState string
 
 // GatewayDetail defines model for GatewayDetail.
 type GatewayDetail struct {
-	Checks []GatewayCheck `json:"checks"`
+	// CheckedAt Time of the last test by GateControl (POST check)
+	CheckedAt *time.Time     `json:"checkedAt,omitempty"`
+	Checks    []GatewayCheck `json:"checks"`
 
 	// Firewall Firewall rules (ufw) that allow the mTLS port only for GateControl (mode direct)
 	Firewall []string `json:"firewall"`
@@ -7975,6 +7975,9 @@ type ProxyDefaults struct {
 
 	// RedirectHttps GateControl redirects HTTP to HTTPS (https_redirect)
 	RedirectHttps bool `json:"redirectHttps"`
+
+	// Waf WAF of GateControl for public HTTP routes (needs the license value waf and contract V0.2)
+	Waf *bool `json:"waf,omitempty"`
 }
 
 // ProxyRoute defines model for ProxyRoute.
@@ -8020,6 +8023,7 @@ type ProxyRoute struct {
 	Target    ProxyRouteTarget `json:"target"`
 	Tls       ProxyRouteTls    `json:"tls"`
 	UpdatedAt time.Time        `json:"updatedAt"`
+	Waf       *bool            `json:"waf,omitempty"`
 }
 
 // ProxyRouteKind defines model for ProxyRoute.Kind.
@@ -8076,14 +8080,17 @@ type ProxyRouteInput struct {
 	Source *string          `json:"source,omitempty"`
 	Target ProxyRouteTarget `json:"target"`
 
-	// Tls auto: GateControl gets a certificate per hostname (HTTP-01); TCP routes are always none
+	// Tls auto: GateControl gets a certificate for the hostname; for TCP routes auto means TLS by GateControl (terminate, needs con10er-v0.2), none forwards TCP as it is (default for TCP)
 	Tls *ProxyRouteInputTls `json:"tls,omitempty"`
+
+	// Waf Overrides the WAF default (HTTP routes)
+	Waf *bool `json:"waf,omitempty"`
 }
 
 // ProxyRouteInputKind defines model for ProxyRouteInput.Kind.
 type ProxyRouteInputKind string
 
-// ProxyRouteInputTls auto: GateControl gets a certificate per hostname (HTTP-01); TCP routes are always none
+// ProxyRouteInputTls auto: GateControl gets a certificate for the hostname; for TCP routes auto means TLS by GateControl (terminate, needs con10er-v0.2), none forwards TCP as it is (default for TCP)
 type ProxyRouteInputTls string
 
 // ProxyRouteProtection Protection GateControl applies to the route (owned by GateControl, read only)
@@ -8145,6 +8152,12 @@ type ProxySettings struct {
 
 	// RenewDays Certificates count as expiring this many days before they run out
 	RenewDays int `json:"renewDays"`
+
+	// WafLicensed The license of GateControl includes the WAF (missing without connection)
+	WafLicensed *bool `json:"wafLicensed,omitempty"`
+
+	// WafSupported GateControl takes the WAF switch from CON10ER (capability con10er-v0.2; missing without connection)
+	WafSupported *bool `json:"wafSupported,omitempty"`
 }
 
 // ProxySettingsInput defines model for ProxySettingsInput.
@@ -8843,7 +8856,7 @@ type StackDomainChoice struct {
 	RouteLogin *bool  `json:"routeLogin,omitempty"`
 	Service    string `json:"service"`
 
-	// Tls Always false; GateControl forwards TCP routes without TLS (the service speaks TLS itself)
+	// Tls TCP routes: GateControl terminates TLS with a certificate for the hostname (needs con10er-v0.2); false forwards TCP as it is
 	Tls *bool `json:"tls,omitempty"`
 }
 
@@ -11316,7 +11329,7 @@ type ServerInterface interface {
 	// CheckDNSZoneToken Check the stored API token of the provider and its access to the zone (needs `dns:manage`)
 	// (POST /dns/zones/{zoneId}/token-check)
 	CheckDNSZoneToken(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
-	// RevealDNSTsigKey Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited
+	// RevealDNSTsigKey Show the TSIG key of the zone for the second name server (needs `dns:manage`); audited
 	// (POST /dns/zones/{zoneId}/tsig-key)
 	RevealDNSTsigKey(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
 	// ApplyDNSWildcard Set the wildcard A/AAAA records at the provider via its API ("Per API eintragen", needs `dns:manage`)
@@ -11394,6 +11407,9 @@ type ServerInterface interface {
 	// SetupGateway Set up the gateway of a host or change its mode (needs `proxy:manage` for the host and a GateControl connection), audited
 	// (PUT /environments/{envId}/gateway)
 	SetupGateway(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// CheckGateway Let GateControl test the way to the gateway of a host now (needs `proxy:read`)
+	// (POST /environments/{envId}/gateway/check)
+	CheckGateway(w http.ResponseWriter, r *http.Request, envId EnvId)
 	// SuggestGatewayMode Proposed connection mode of a host from its public address and the one of GateControl (needs `proxy:read`)
 	// (GET /environments/{envId}/gateway/suggestion)
 	SuggestGatewayMode(w http.ResponseWriter, r *http.Request, envId EnvId)
@@ -12659,7 +12675,7 @@ func (_ Unimplemented) CheckDNSZoneToken(w http.ResponseWriter, r *http.Request,
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// RevealDNSTsigKey Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited
+// RevealDNSTsigKey Show the TSIG key of the zone for the second name server (needs `dns:manage`); audited
 // (POST /dns/zones/{zoneId}/tsig-key)
 func (_ Unimplemented) RevealDNSTsigKey(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -12812,6 +12828,12 @@ func (_ Unimplemented) GetGateway(w http.ResponseWriter, r *http.Request, envId 
 // SetupGateway Set up the gateway of a host or change its mode (needs `proxy:manage` for the host and a GateControl connection), audited
 // (PUT /environments/{envId}/gateway)
 func (_ Unimplemented) SetupGateway(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckGateway Let GateControl test the way to the gateway of a host now (needs `proxy:read`)
+// (POST /environments/{envId}/gateway/check)
+func (_ Unimplemented) CheckGateway(w http.ResponseWriter, r *http.Request, envId EnvId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -17493,6 +17515,32 @@ func (siw *ServerInterfaceWrapper) SetupGateway(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetupGateway(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckGateway operation middleware
+func (siw *ServerInterfaceWrapper) CheckGateway(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckGateway(w, r, envId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -24674,6 +24722,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/environments/{envId}/gateway/suggestion", wrapper.SuggestGatewayMode)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/gateway/check", wrapper.CheckGateway)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/proxy/certificates/{name}/retry", wrapper.RetryProxyCertificate)
 	})
 
@@ -27476,6 +27527,28 @@ type SetupGatewayResponseObject interface {
 type SetupGateway200JSONResponse GatewayDetail
 
 func (response SetupGateway200JSONResponse) VisitSetupGatewayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckGatewayRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type CheckGatewayResponseObject interface {
+	VisitCheckGatewayResponse(w http.ResponseWriter) error
+}
+
+type CheckGateway200JSONResponse GatewayDetail
+
+func (response CheckGateway200JSONResponse) VisitCheckGatewayResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -32421,7 +32494,7 @@ type StrictServerInterface interface {
 	// CheckDNSZoneToken Check the stored API token of the provider and its access to the zone (needs `dns:manage`)
 	// (POST /dns/zones/{zoneId}/token-check)
 	CheckDNSZoneToken(ctx context.Context, request CheckDNSZoneTokenRequestObject) (CheckDNSZoneTokenResponseObject, error)
-	// RevealDNSTsigKey Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited
+	// RevealDNSTsigKey Show the TSIG key of the zone for the second name server (needs `dns:manage`); audited
 	// (POST /dns/zones/{zoneId}/tsig-key)
 	RevealDNSTsigKey(ctx context.Context, request RevealDNSTsigKeyRequestObject) (RevealDNSTsigKeyResponseObject, error)
 	// ApplyDNSWildcard Set the wildcard A/AAAA records at the provider via its API ("Per API eintragen", needs `dns:manage`)
@@ -32499,6 +32572,9 @@ type StrictServerInterface interface {
 	// SetupGateway Set up the gateway of a host or change its mode (needs `proxy:manage` for the host and a GateControl connection), audited
 	// (PUT /environments/{envId}/gateway)
 	SetupGateway(ctx context.Context, request SetupGatewayRequestObject) (SetupGatewayResponseObject, error)
+	// CheckGateway Let GateControl test the way to the gateway of a host now (needs `proxy:read`)
+	// (POST /environments/{envId}/gateway/check)
+	CheckGateway(ctx context.Context, request CheckGatewayRequestObject) (CheckGatewayResponseObject, error)
 	// SuggestGatewayMode Proposed connection mode of a host from its public address and the one of GateControl (needs `proxy:read`)
 	// (GET /environments/{envId}/gateway/suggestion)
 	SuggestGatewayMode(ctx context.Context, request SuggestGatewayModeRequestObject) (SuggestGatewayModeResponseObject, error)
@@ -36873,6 +36949,32 @@ func (sh *strictHandler) SetupGateway(w http.ResponseWriter, r *http.Request, en
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetupGatewayResponseObject); ok {
 		if err := validResponse.VisitSetupGatewayResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckGateway operation middleware
+func (sh *strictHandler) CheckGateway(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request CheckGatewayRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckGateway(ctx, request.(CheckGatewayRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckGateway")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckGatewayResponseObject); ok {
+		if err := validResponse.VisitCheckGatewayResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

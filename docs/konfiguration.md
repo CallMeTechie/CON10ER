@@ -241,6 +241,11 @@ das Token wird verschlüsselt in der Datenbank gespeichert.
 Ausgehend spricht CON10ER HTTPS mit dem GateControl-Server. Die Gateways sprechen HTTPS mit GateControl; im Modus
 Direkt veröffentlichen sie einen mTLS-Port (Standard 8443) auf dem Host.
 
+Erreicht das Gateway die Oberfläche von CON10ER nicht über ein gemeinsames Docker-Netz (etwa über
+`host.docker.internal`), trägt CON10ER die Adresse als `GC_ALLOW_TARGETS` in die `gateway.env` ein, damit der
+Host-Guard des Gateways sie zulässt. Routen-Standards (HTTPS-Umleitung, HSTS, Upload-Grenze, WAF) stellst du unter
+Domains › GateControl ein; die WAF braucht in GateControl den Lizenzwert `waf` und GateControl mit `con10er-v0.2`.
+
 Ausgehend nutzt CON10ER DNS (UDP/TCP 53) zu `1.1.1.1`, `8.8.8.8`, `9.9.9.9`, `208.67.222.222`, `216.239.32.10` und den
 Nameservern der übergeordneten Zonen sowie HTTPS zu `api.cloudflare.com`, `api.hetzner.cloud`, `api.domrobot.com`,
 `api.hosting.ionos.com` und `desec.io`, wenn eine Zone den jeweiligen Anbieter nutzt.

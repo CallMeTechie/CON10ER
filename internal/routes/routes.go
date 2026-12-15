@@ -28,9 +28,10 @@ const (
 	TargetUI      = "ui"
 )
 
-// TLS modes of a route. GateControl obtains one certificate per hostname
-// (HTTP-01); none serves the hostname without TLS. TCP routes are plain
-// TCP forwards (TLS, if any, is spoken by the service itself).
+// TLS modes of a route. GateControl obtains one certificate per hostname;
+// none serves the hostname without TLS. For TCP routes auto means "TLS by
+// GateControl" (it terminates TLS with a certificate for the hostname and
+// forwards plain TCP); none forwards the connection as it is.
 const (
 	TLSAuto = "auto"
 	TLSNone = "none"
@@ -69,6 +70,9 @@ type Options struct {
 	IPAllow       []string `json:"ipAllow,omitempty"`
 	// BackendHTTPS talks HTTPS to the target (certificate not checked).
 	BackendHTTPS bool `json:"backendHttps,omitempty"`
+	// WAF switches the web application firewall of GateControl on or off
+	// for this route (nil: the default).
+	WAF *bool `json:"waf,omitempty"`
 }
 
 // Defaults apply to every route unless it overrides them.
@@ -77,6 +81,8 @@ type Defaults struct {
 	HSTS          bool `json:"hsts"`
 	// MaxUploadMB limits request bodies (0: no limit).
 	MaxUploadMB int `json:"maxUploadMb"`
+	// WAF of GateControl for public HTTP routes (needs the license value waf).
+	WAF bool `json:"waf"`
 }
 
 // DefaultDefaults are the defaults of a new installation.
@@ -140,11 +146,9 @@ func (r Route) Validate() error {
 		if r.TargetKind == TargetUI {
 			errs = append(errs, "Die CON10ER-Oberfläche ist nur über HTTP erreichbar")
 		}
-		if r.TLS != TLSNone {
-			errs = append(errs, "TCP-Routen leitet GateControl ohne TLS weiter (tls: none); TLS spricht der Dienst selbst")
-		}
-		if r.Options.MaxUploadMB != nil || r.RouteLogin || r.Options.HSTS != nil || r.Options.RedirectHTTPS != nil || r.Options.BackendHTTPS {
-			errs = append(errs, "Routen-Login, HSTS, Umleitung und Upload-Grenze gibt es nur bei HTTP-Routen")
+		if r.Options.MaxUploadMB != nil || r.RouteLogin || r.Options.HSTS != nil || r.Options.RedirectHTTPS != nil || r.Options.BackendHTTPS ||
+			r.Options.WAF != nil {
+			errs = append(errs, "Routen-Login, WAF, HSTS, Umleitung und Upload-Grenze gibt es nur bei HTTP-Routen")
 		}
 	default:
 		errs = append(errs, "Art muss http oder tcp sein")
