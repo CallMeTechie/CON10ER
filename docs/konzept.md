@@ -938,16 +938,24 @@ Einrichtung und Unterschiede für Betreiber: [Laufzeiten](laufzeiten.md).
 
 ### 12.2 Version 0.3.0: Domains & Zertifikate
 
-Ziel: Einem Projekt (Stack) eine Domain zuweisen; CON10ER verteilt sie richtig auf die Dienste des Projekts und holt
-die Zertifikate. Erster Einsatz: ein VPS mit fester IP; der Heimserver hinter NAT folgt über Tunnel.
+Ziel: Einem Projekt (Stack) eine Domain zuweisen; CON10ER verteilt sie richtig auf die Dienste des Projekts und
+richtet die Weiterleitung ein. Der öffentliche Eingang ist **GateControl** (eigenes Produkt, optional): CON10ER legt
+die Routen über die GateControl-API an; auf jedem CON10ER-Host läuft ein schlankes **GateControl-Container-Gateway**,
+das die Dienste im Projektnetz per Docker-DNS erreicht – ohne Host-Ports. Fremdprodukte wie Traefik oder ein
+Cloudflare Tunnel werden nicht mitgeliefert (Entscheidung Dezember 2026; der zuvor gebaute Traefik-/Tunnel-Weg wird vor
+dem Release ersetzt). Ein eigener eingebauter Proxy in CON10ER folgt in einer späteren Version.
 
 | # | Meilenstein | Inhalt |
 |---|---|---|
-| **M25** | Eingebauter Proxy | Verwalteter Reverse-Proxy pro Host (Ports 80/443), Weiterleitung per Domain und Pfad an Container im Projektnetz ohne Host-Ports, auch für die CON10ER-Oberfläche; HTTP→HTTPS, optional Basic Auth und IP-Freigaben, Zugriffslogs |
-| **M26** | Domains pro Projekt | Domain am Stack; Vorschlag pro Dienst (öffentlich als Haupt-/Subdomain oder Pfad, nur intern, eigener Port für Nicht-HTTP) anhand von Image, Ports und Compose-Angaben; Bestätigen, Ändern, Nachziehen bei geänderten Diensten |
-| **M27** | Zertifikate | Let’s Encrypt per HTTP-01 oder DNS-01 (Wildcard) über API-Tokens gängiger DNS-Anbieter; Erneuerung, Status, Warnungen |
-| **M28** | DNS | Zwei Wege, frei wählbar: (a) Wildcard-Eintrag beim eigenen DNS-Anbieter, mit Prüfung und optionalem DynDNS per API; (b) CON10ER als autoritativer DNS-Server für eine delegierte Zone (empfohlen: Subdomain wie `apps.example.de` per NS-Eintrag), mit automatischen Einträgen pro Projekt, Zonentransfer an einen zweiten Nameserver und Hinweisen zu Port 53 und Redundanz |
-| **M29** | Tunnel | Erreichbarkeit ohne öffentliche IPv4 (DS-Lite/CGNAT), z. B. über Cloudflare Tunnel |
+| **M25** | GateControl-Anbindung | Eine GateControl-Verbindung pro CON10ER-Installation (Integrations-Token, automatische Kopplung); ein GateControl-Server kann mehrere CON10ER-Installationen bedienen, Routen tragen Eigentum `managed_by` + Installations-Kennung; deklarativer Routen-Abgleich; Ziel, Domain, Ports und Ein/Aus gehören CON10ER, Schutz (Login, WAF, Geo, Rate-Limit) gehört GateControl; Konflikte mit manuellen Routen werden angezeigt |
+| **M26** | Domains pro Projekt | Domain am Stack; Vorschlag pro Dienst (Hauptdomain, Subdomain, **Pfad**, nur intern, TCP-Port) anhand von Image, Ports und Compose-Angaben; Übernehmen als neue Revision ohne Host-Ports; Basic Auth über den Route-Login von GateControl |
+| **M27** | Zertifikate | Durch GateControl (Let’s Encrypt, HTTP-01 pro Hostname); Status und Ablauf in CON10ER sichtbar |
+| **M28** | DNS | Wildcard beim eigenen DNS-Anbieter (Prüfung, DynDNS) oder CON10ER als autoritativer DNS-Server für eine delegierte Zone; Einträge zeigen auf die öffentliche IP von GateControl |
+| **M29** | Container-Gateway | Schlanke Variante des GateControl Home Gateway aus derselben Codebasis (`GC_PROFILE=container`): kein Host-Netz, kein Docker-Socket, Ziele = Netz + Dienstname + Port, nur in angehängten Netzen; Verbindung pro Host wählbar: **Tunnel** (WireGuard, Heimnetz ohne feste IP), **Direkt** (mTLS, VPS mit fester IP) oder **Lokal** (GateControl auf demselben Host); Version von CON10ER festgelegt |
+
+Lizenz: Für die Anbindung braucht GateControl eine Edition mit API-Tokens, HTTP- und TCP-Routen; ohne GateControl
+bleibt der Betrieb hinter einem eigenen Reverse-Proxy möglich (siehe Handbuch). Änderungen an GateControl und am
+Gateway werden in deren Repositories umgesetzt (Plan: Schnittstellenvertrag, Spike, dann parallel).
 
 Für jeden Meilenstein gilt:
 - **Assistent:** Jede Funktion ist als Werkzeug verfügbar, im eingebauten Chat ebenso wie extern über MCP und die REST-API, mit Plänen, Freigaben und „DU“-Schritten für alles, was nur ein Mensch beim Registrar oder DNS-Anbieter erledigen kann.
