@@ -2,19 +2,36 @@ package server
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/gatecontrol"
+	"github.com/callmetechie/con10er/internal/gatecontrol/gctest"
 	"github.com/callmetechie/con10er/internal/store"
 )
 
-// TestProxyAPI covers routes, settings, DNS providers and permissions. The
-// routes live on an environment without a Docker connection, so no proxy
-// container is started on the test machine.
+const fakeGCToken = "gc_integration_test"
+
+// connectFakeGC starts a fake GateControl and connects CON10ER to it.
+func connectFakeGC(t *testing.T, admin *cl) *gctest.Fake {
+	t.Helper()
+	f := gctest.New(fakeGCToken)
+	t.Cleanup(f.Close)
+	var c api.GateControlConnection
+	if code := admin.do("POST", "/gatecontrol/connect", map[string]any{"url": f.URL, "token": fakeGCToken}, &c); code != 200 || !c.Connected {
+		t.Fatalf("connect: %d %+v", code, c)
+	}
+	return f
+}
+
+// TestProxyAPI covers routes, defaults and permissions without GateControl:
+// the routes are only stored. The routes live on an environment without a
+// Docker connection, so no gateway container is started.
 func TestProxyAPI(t *testing.T) {
-	e := newEnvWith(t, func(o *Options) { o.Proxy.Interval = -1 })
+	e := newEnvWith(t, func(o *Options) { o.Gateway.Interval = -1 })
 	ctx := context.Background()
 	if err := e.db.CreateEnvironment(ctx, store.Environment{ID: "env-far", Name: "srv-far", Kind: store.EnvironmentAgent,
 		CreatedAt: time.Now()}); err != nil {
@@ -25,81 +42,287 @@ func TestProxyAPI(t *testing.T) {
 
 	route := map[string]any{"environmentId": "env-far", "kind": "http", "hostname": "Shop.Example.de",
 		"target":  map[string]any{"kind": "service", "project": "shop", "service": "web", "port": 8080},
-		"ipAllow": []string{"10.0.0.0/8"}, "basicAuth": []map[string]any{{"username": "chef", "password": "geheim-123"}}}
+		"ipAllow": []string{"10.0.0.0/8"}, "routeLogin": true}
 	var r api.ProxyRoute
 	if code := admin.do("POST", "/proxy/routes", route, &r); code != 201 {
 		t.Fatalf("create: %d", code)
 	}
-	if r.Hostname != "shop.example.de" || len(r.BasicAuthUsers) != 1 || r.BasicAuthUsers[0] != "chef" || r.Certificate.Status != "pending" {
+	if r.Hostname != "shop.example.de" || !r.RouteLogin || r.Certificate.Status != "pending" || r.Gateway == nil || r.Gateway.Configured ||
+		!strings.Contains(deref(r.Problem), "kein Gateway") {
 		t.Fatalf("route %+v", r)
-	}
-	stored, _ := e.db.GetProxyRoute(ctx, r.Id)
-	if len(stored.BasicAuth) == 0 || string(stored.BasicAuth) == "chef" {
-		t.Fatal("basic auth not sealed")
 	}
 	if code := admin.do("POST", "/proxy/routes", route, nil); code != 409 {
 		t.Fatalf("duplicate: %d", code)
 	}
-	bad := map[string]any{"environmentId": "env-far", "kind": "http", "hostname": "a.example.de", "certDomain": "*.example.de", "tls": "http01",
-		"target": map[string]any{"kind": "service", "project": "shop", "service": "web", "port": 80}}
-	if code := admin.do("POST", "/proxy/routes", bad, nil); code != 400 {
-		t.Fatalf("wildcard with http01: %d", code)
+	// The hostname is unique over all hosts.
+	other := map[string]any{"environmentId": "env-local", "kind": "http", "hostname": "shop.example.de",
+		"target": map[string]any{"kind": "service", "project": "x", "service": "y", "port": 80}}
+	if code := admin.do("POST", "/proxy/routes", other, nil); code != 409 {
+		t.Fatalf("same hostname on another host: %d", code)
 	}
-	ui := map[string]any{"environmentId": "env-far", "kind": "http", "hostname": "con10er.example.de", "target": map[string]any{"kind": "ui"}}
-	if code := admin.do("POST", "/proxy/routes", ui, nil); code != 400 {
-		t.Fatalf("ui on a remote host: %d", code)
+	// A path of the hostname on another host is refused.
+	other["pathPrefix"] = "/api"
+	if code := admin.do("POST", "/proxy/routes", other, nil); code != 409 {
+		t.Fatalf("path on another host: %d", code)
 	}
-	// Update without basicAuth keeps the users.
-	route["hostname"], route["basicAuth"] = "www.example.de", nil
-	delete(route, "basicAuth")
-	if code := admin.do("PUT", "/proxy/routes/"+r.Id, route, &r); code != 200 || len(r.BasicAuthUsers) != 1 || r.Hostname != "www.example.de" {
+	for name, bad := range map[string]map[string]any{
+		"old tls":  {"environmentId": "env-far", "kind": "http", "hostname": "a.example.de", "tls": "dns01", "target": map[string]any{"kind": "service", "project": "shop", "service": "web", "port": 80}},
+		"tcp 443":  {"environmentId": "env-far", "kind": "tcp", "hostname": "a.example.de", "entryPort": 443, "target": map[string]any{"kind": "service", "project": "shop", "service": "web", "port": 80}},
+		"tcp tls":  {"environmentId": "env-far", "kind": "tcp", "hostname": "a.example.de", "entryPort": 2222, "tls": "auto", "target": map[string]any{"kind": "service", "project": "git", "service": "ssh", "port": 22}},
+		"ui far":   {"environmentId": "env-far", "kind": "http", "hostname": "con10er.example.de", "target": map[string]any{"kind": "ui"}},
+		"login l4": {"environmentId": "env-far", "kind": "tcp", "hostname": "a.example.de", "entryPort": 2222, "routeLogin": true, "target": map[string]any{"kind": "service", "project": "git", "service": "ssh", "port": 22}},
+	} {
+		if code := admin.do("POST", "/proxy/routes", bad, nil); code != 400 {
+			t.Errorf("%s: %d", name, code)
+		}
+	}
+	tcp := map[string]any{"environmentId": "env-far", "kind": "tcp", "hostname": "git.example.de", "entryPort": 2222,
+		"target": map[string]any{"kind": "service", "project": "git", "service": "ssh", "port": 22}}
+	var tr api.ProxyRoute
+	if code := admin.do("POST", "/proxy/routes", tcp, &tr); code != 201 || tr.Tls != "none" || tr.Certificate.Status != "none" {
+		t.Fatalf("tcp: %d %+v", code, tr)
+	}
+	tcp["environmentId"], tcp["hostname"] = "env-local", "other.example.de"
+	if code := admin.do("POST", "/proxy/routes", tcp, nil); code != 409 {
+		t.Fatalf("tcp port twice: %d", code)
+	}
+	route["hostname"], route["routeLogin"] = "www.example.de", false
+	if code := admin.do("PUT", "/proxy/routes/"+r.Id, route, &r); code != 200 || r.RouteLogin || r.Hostname != "www.example.de" {
 		t.Fatalf("update: %+v", r)
 	}
 	var list []api.ProxyRoute
-	if code := viewer.do("GET", "/proxy/routes", nil, &list); code != 200 || len(list) != 1 {
+	if code := viewer.do("GET", "/proxy/routes", nil, &list); code != 200 || len(list) != 2 {
 		t.Fatalf("viewer list: %d %d", code, len(list))
 	}
 	if code := viewer.do("DELETE", "/proxy/routes/"+r.Id, nil, nil); code != 403 {
 		t.Fatalf("viewer delete: %d", code)
 	}
-	var hosts []api.ProxyHost
-	if code := viewer.do("GET", "/proxy/hosts", nil, &hosts); code != 200 || len(hosts) != 2 {
-		t.Fatalf("hosts: %d %d", code, len(hosts))
+	// Without GateControl the sync marks the routes as not synced.
+	if err := e.h.syncRoutes(ctx, false); err == nil {
+		t.Fatal("sync without connection")
 	}
-	for _, h := range hosts {
-		if h.EnvironmentId == "env-far" && (!h.Configured || h.RoutesHttp != 1) {
-			t.Fatalf("host %+v", h)
-		}
+	if got, _ := e.db.GetProxyRoute(ctx, r.Id); got.Sync.Status != "skipped" || got.Sync.Code != "not_connected" {
+		t.Fatalf("sync state %+v", got.Sync)
+	}
+	var c api.GateControlConnection
+	if code := viewer.do("GET", "/gatecontrol", nil, &c); code != 200 || c.Connected || c.InstallationId == "" || deref(c.GatewayImage) == "" {
+		t.Fatalf("connection: %d %+v", code, c)
 	}
 
-	settings := map[string]any{"acme": map[string]any{"email": "admin@example.de", "defaultChallenge": "dns01", "staging": true},
-		"defaults": map[string]any{"redirectHttps": true, "hsts": false, "securityHeaders": true, "maxUploadMb": 0, "accessLogDays": 7}}
+	settings := map[string]any{"defaults": map[string]any{"redirectHttps": true, "hsts": false, "maxUploadMb": 100}}
 	var s api.ProxySettings
-	if code := admin.do("PUT", "/proxy/settings", settings, &s); code != 200 || !s.Acme.Staging || s.Defaults.Hsts || s.Defaults.AccessLogDays != 7 {
+	if code := admin.do("PUT", "/proxy/settings", settings, &s); code != 200 || s.Defaults.Hsts || s.Defaults.MaxUploadMb != 100 || s.Acme != nil {
 		t.Fatalf("settings: %d %+v", code, s)
 	}
 	if code := viewer.do("PUT", "/proxy/settings", settings, nil); code != 403 {
 		t.Fatalf("viewer settings: %d", code)
 	}
-	prov := map[string]any{"zone": "example.de", "provider": "hetzner", "credentials": map[string]string{"HETZNER_API_KEY": "geheim"}}
-	var p api.AcmeDnsProvider
-	if code := admin.do("POST", "/proxy/dns-providers", prov, &p); code != 200 || len(p.Variables) != 1 {
-		t.Fatalf("dns provider: %d %+v", code, p)
-	}
-	// With a DNS provider and DNS-01 as default, the route resolves to it.
-	providers, err := e.h.dnsProviders(ctx)
-	if err != nil || len(providers) != 1 || providers[0].Env["HETZNER_API_KEY"] != "geheim" {
-		t.Fatalf("providers %+v %v", providers, err)
-	}
-	prov["credentials"] = map[string]string{"HETZNER_API_KEY": ""}
-	if code := admin.do("POST", "/proxy/dns-providers", prov, nil); code != 400 {
-		t.Fatalf("missing token: %d", code)
-	}
 	if code := admin.do("DELETE", "/proxy/routes/"+r.Id, nil, nil); code != 204 {
 		t.Fatalf("delete: %d", code)
 	}
+	e.h.gc.wg.Wait()
 	events, _ := e.db.ListAudit(ctx, store.AuditFilter{ActionPrefix: "proxy."})
 	if len(events) < 5 {
 		t.Fatalf("audit events %d", len(events))
+	}
+}
+
+// TestGateControlAPI connects to a fake GateControl, sets up gateways on a
+// host without Docker connection (state error, no container) and syncs the
+// routes: mapping, conflict, an idempotent second run, certificates,
+// access log and disconnect.
+func TestGateControlAPI(t *testing.T) {
+	e := newEnvWith(t, func(o *Options) { o.Gateway.Interval = -1 })
+	ctx := context.Background()
+	if err := e.db.CreateEnvironment(ctx, store.Environment{ID: "env-far", Name: "srv-far", Kind: store.EnvironmentAgent,
+		CreatedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	admin := e.admin()
+	viewer := e.userWithRole(admin, "viewer-gc", auth.RoleViewer)
+	if code := viewer.do("POST", "/gatecontrol/connect", map[string]any{"url": "https://gc.example.de", "token": "x"}, nil); code != 403 {
+		t.Fatalf("viewer connect: %d", code)
+	}
+	if code := admin.do("POST", "/gatecontrol/connect", map[string]any{"url": "http://gc.example.de", "token": "x"}, nil); code != 400 {
+		t.Fatalf("http url: %d", code)
+	}
+	f := gctest.New(fakeGCToken)
+	defer f.Close()
+	var tr api.GateControlTestResult
+	if code := admin.do("POST", "/gatecontrol/test", map[string]any{"url": f.URL, "token": "wrong"}, &tr); code != 200 || tr.Ok ||
+		deref(tr.ErrorCode) != gatecontrol.CodeUnauthorized {
+		t.Fatalf("test wrong token: %d %+v", code, tr)
+	}
+	if code := admin.do("POST", "/gatecontrol/test", map[string]any{"url": f.URL, "token": fakeGCToken}, &tr); code != 200 || !tr.Ok ||
+		deref(tr.Bound) || deref(tr.PublicIpv4) != "203.0.113.5" {
+		t.Fatalf("test: %d %+v", code, tr)
+	}
+	f.Close()
+	f = connectFakeGC(t, admin)
+	var c api.GateControlConnection
+	if code := viewer.do("GET", "/gatecontrol", nil, &c); code != 200 || !c.Connected || deref(c.PublicIpv4) != "203.0.113.5" ||
+		c.License == nil || c.License.Plan != "pro" || deref(c.ApiLevel) != 1 || deref(c.Url) != f.URL {
+		t.Fatalf("connection: %+v", c)
+	}
+	if f.Bound != c.InstallationId {
+		t.Fatalf("bound %q, installation %q", f.Bound, c.InstallationId)
+	}
+	stored, _, _ := e.db.LookupSetting(ctx, settingGCConnection)
+	if strings.Contains(stored, fakeGCToken) {
+		t.Fatal("token stored in plain text")
+	}
+	// A second server needs a disconnect first.
+	if code := admin.do("POST", "/gatecontrol/connect", map[string]any{"url": "https://gc2.example.de", "token": "x"}, nil); code != 409 {
+		t.Fatalf("second server: %d", code)
+	}
+
+	// Mode proposal: agent host without known public IPv4 → tunnel.
+	var sug api.GatewaySuggestion
+	if code := viewer.do("GET", "/environments/env-far/gateway/suggestion", nil, &sug); code != 200 || sug.Mode != "tunnel" ||
+		sug.Reason != "no_public_ipv4" || deref(sug.GatecontrolIpv4) != "203.0.113.5" {
+		t.Fatalf("suggestion: %d %+v", code, sug)
+	}
+	if code := viewer.do("PUT", "/environments/env-far/gateway", map[string]any{"mode": "tunnel"}, nil); code != 403 {
+		t.Fatalf("viewer setup: %d", code)
+	}
+	if code := admin.do("PUT", "/environments/env-far/gateway", map[string]any{"mode": "direct"}, nil); code != 400 {
+		t.Fatalf("direct without address: %d", code)
+	}
+	var gd api.GatewayDetail
+	if code := admin.do("PUT", "/environments/env-far/gateway", map[string]any{"mode": "tunnel"}, &gd); code != 200 || !gd.Gateway.Configured {
+		t.Fatalf("setup: %d %+v", code, gd)
+	}
+	e.h.gc.wg.Wait()
+	// Created and paired in GateControl; the container cannot start (host not connected).
+	g, err := e.db.GetGatewayHost(ctx, "env-far")
+	if err != nil || g.GCGatewayID == 0 || len(g.EnvSecret) == 0 || g.State != "error" || !strings.Contains(g.Message, "nicht verbunden") {
+		t.Fatalf("gateway %+v %v", g, err)
+	}
+	if plain, err := e.h.opts.Secrets.Open(g.EnvSecret, gatewayEnvAAD+"env-far"); err != nil || !strings.Contains(string(plain), "GC_TRANSPORT=tunnel") {
+		t.Fatalf("gateway.env %q %v", plain, err)
+	}
+	if code := admin.do("GET", "/environments/env-far/gateway", nil, &gd); code != 200 || len(gd.Steps) != 6 || gd.Steps[0].State != "done" ||
+		gd.Steps[1].State != "done" || gd.Steps[2].State != "failed" || len(gd.Checks) != 5 {
+		t.Fatalf("detail %+v", gd.Steps)
+	}
+
+	// Routes: one HTTP with path, one TCP, one conflicting with a manual route in GateControl.
+	f.Lock(func(f *gctest.Fake) { f.ManualDomains["status.example.de"] = true })
+	mk := func(body map[string]any) api.ProxyRoute {
+		var r api.ProxyRoute
+		if code := admin.do("POST", "/proxy/routes", body, &r); code != 201 {
+			t.Fatalf("route %v: %d", body["hostname"], code)
+		}
+		return r
+	}
+	main := mk(map[string]any{"environmentId": "env-far", "kind": "http", "hostname": "shop.example.de", "routeLogin": true,
+		"target": map[string]any{"kind": "service", "project": "shop", "service": "web", "port": 8080}})
+	api1 := mk(map[string]any{"environmentId": "env-far", "kind": "http", "hostname": "shop.example.de", "pathPrefix": "/api",
+		"target": map[string]any{"kind": "service", "project": "shop", "service": "api", "port": 3000}})
+	mk(map[string]any{"environmentId": "env-far", "kind": "tcp", "hostname": "git.example.de", "entryPort": 2222,
+		"target": map[string]any{"kind": "service", "project": "gitea", "service": "server", "port": 22}})
+	conflict := mk(map[string]any{"environmentId": "env-far", "kind": "http", "hostname": "status.example.de",
+		"target": map[string]any{"kind": "service", "project": "monitoring", "service": "uptime", "port": 3001}})
+	e.h.gc.wg.Wait()
+	if err := e.h.syncRoutes(ctx, false); err != nil {
+		t.Fatal(err)
+	}
+	specs := f.Routes()
+	sp, ok := specs[main.Id]
+	if !ok || len(specs) != 2 || sp.GatewayID != g.GCGatewayID || !sp.HTTP.RouteLogin || sp.HTTP.Target.Host != "web.shop_default" ||
+		len(sp.HTTP.Paths) != 1 || sp.HTTP.Paths[0].Prefix != "/api" || sp.HTTP.Paths[0].Target.Host != "api.shop_default" {
+		t.Fatalf("specs %+v", specs)
+	}
+	var conflicts []api.GateControlConflict
+	if code := viewer.do("GET", "/gatecontrol/conflicts", nil, &conflicts); code != 200 || len(conflicts) != 1 ||
+		conflicts[0].Code != gatecontrol.CodeConflictDomain || deref(conflicts[0].RouteId) != conflict.Id {
+		t.Fatalf("conflicts: %d %+v", code, conflicts)
+	}
+	got, _ := e.db.GetProxyRoute(ctx, api1.Id)
+	if got.Sync.Status != gatecontrol.StatusApplied && got.Sync.Status != gatecontrol.StatusUnchanged || got.Sync.GCRouteID == 0 {
+		t.Fatalf("path route sync %+v", got.Sync)
+	}
+	puts := f.CallCount("PUT /api/v1/integrations/con10er/routes")
+	// Second run without changes: nothing is sent (the conflict is sent again).
+	if err := e.h.syncRoutes(ctx, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.h.syncRoutes(ctx, true); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := e.db.GetProxyRoute(ctx, main.Id); got.Sync.Status != gatecontrol.StatusUnchanged || got.Sync.Protection == "{}" {
+		t.Fatalf("second run %+v", got.Sync)
+	}
+	if f.CallCount("PUT /api/v1/integrations/con10er/routes") != puts+2 {
+		t.Fatalf("puts %d → %d", puts, f.CallCount("PUT /api/v1/integrations/con10er/routes"))
+	}
+	var rl []api.ProxyRoute
+	if code := viewer.do("GET", "/proxy/routes", nil, &rl); code != 200 {
+		t.Fatal(code)
+	}
+	for _, r := range rl {
+		if r.Id == main.Id && (r.Protection == nil || deref(r.Protection.RouteAuth) != "password" || r.Sync.UiUrl == nil) {
+			t.Fatalf("protection %+v %+v", r.Protection, r.Sync)
+		}
+	}
+
+	// Certificates come from GateControl; retry asks it again.
+	na := time.Now().Add(10 * 24 * time.Hour).UTC()
+	f.SetCertificate(gatecontrol.Certificate{Domain: "shop.example.de", Status: "valid", Issuer: "Let's Encrypt", NotAfter: &na})
+	if err := e.h.syncCertificates(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var certs []api.ProxyCertificate
+	if code := viewer.do("GET", "/proxy/certificates", nil, &certs); code != 200 || len(certs) != 1 || certs[0].Status != "expiring" ||
+		deref(certs[0].EnvironmentName) != "srv-far" {
+		t.Fatalf("certs: %d %+v", code, certs)
+	}
+	if code := viewer.do("POST", "/proxy/certificates/shop.example.de/retry", nil, nil); code != 403 {
+		t.Fatalf("viewer retry: %d", code)
+	}
+	if code := admin.do("POST", "/proxy/certificates/shop.example.de/retry", nil, nil); code != 202 || len(f.Retried()) != 1 {
+		t.Fatalf("retry: %d %v", code, f.Retried())
+	}
+
+	// Access log of the routes of this installation.
+	f.Lock(func(f *gctest.Fake) {
+		f.Access = []gatecontrol.AccessEntry{
+			{TS: time.Now().UTC(), Domain: "shop.example.de", Path: "/api/x", Status: 200, Method: "GET", DurationMS: 12, GatewayID: g.GCGatewayID},
+			{TS: time.Now().UTC().Add(-time.Second), Domain: "shop.example.de", Path: "/", Status: 401, Method: "GET", GatewayID: g.GCGatewayID},
+		}
+	})
+	var al api.ProxyAccessLog
+	if code := viewer.do("GET", "/gatecontrol/access-log", nil, &al); code != 200 || len(al.Entries) != 2 ||
+		deref(al.Entries[0].Target) != "api:3000" || deref(al.Entries[1].Note) != "auth" || deref(al.RequestsPerMinute) != 2 {
+		t.Fatalf("access log: %d %+v", code, al)
+	}
+
+	// Sync now, then remove the gateway: GateControl drops it with its routes.
+	var sr api.GateControlSyncResult
+	if code := admin.do("POST", "/gatecontrol/sync", nil, &sr); code != 202 || sr.Gateways != 1 {
+		t.Fatalf("sync: %d %+v", code, sr)
+	}
+	e.h.gc.wg.Wait()
+	if code := admin.do("DELETE", "/environments/env-far/gateway", nil, nil); code != 204 {
+		t.Fatalf("remove gateway: %d", code)
+	}
+	e.h.gc.wg.Wait()
+	if len(f.Gateways()) != 0 {
+		t.Fatalf("gateways left in GateControl: %v", f.Gateways())
+	}
+	if code := admin.do("DELETE", "/gatecontrol", nil, &c); code != 200 || c.Connected {
+		t.Fatalf("disconnect: %d %+v", code, c)
+	}
+	e.h.gc.wg.Wait()
+	if len(f.Routes()) != 0 {
+		t.Fatalf("routes left in GateControl: %v", f.Routes())
+	}
+	events, _ := e.db.ListAudit(ctx, store.AuditFilter{ActionPrefix: "gatecontrol."})
+	if len(events) < 3 {
+		t.Fatalf("audit events %d", len(events))
+	}
+	events, _ = e.db.ListAudit(ctx, store.AuditFilter{ActionPrefix: "gateway."})
+	if len(events) < 3 {
+		t.Fatalf("gateway audit events %d", len(events))
 	}
 }

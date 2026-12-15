@@ -21,7 +21,7 @@
 		routeName,
 		routeWarning,
 		targetText,
-		type ProxyHost,
+		type Gateway,
 		type ProxyRoute
 	} from '#lib/proxy.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -29,7 +29,7 @@
 
 	const uid = $props.id();
 	let routes = $state<ProxyRoute[] | undefined>();
-	let hosts = $state<ProxyHost[]>([]);
+	let hosts = $state<Gateway[]>([]);
 	// DNS zones (M28) for the zone card and filter; undefined without dns:read.
 	let dnsZones = $state<DnsZone[] | undefined>();
 	let failure = $state('');
@@ -51,7 +51,7 @@
 		try {
 			[routes, hosts, dnsZones] = await Promise.all([
 				call(api.GET('/proxy/routes', { params: { query: { dns: true } } })),
-				call(api.GET('/proxy/hosts')),
+				call(api.GET('/gatecontrol/gateways')),
 				session.can('dns:read')
 					? call(api.GET('/dns/zones')).catch(() => undefined)
 					: Promise.resolve(undefined)
@@ -63,7 +63,6 @@
 	}
 	const refresh = usePolling(load, 20_000);
 
-	const hostOf = (id: string) => hosts.find((h) => h.environmentId === id);
 	// Order of the overview: the CON10ER interface first, then by creation, so the hostnames of
 	// one project stay together in the order of its services (main domain first).
 	const all = $derived(
@@ -112,7 +111,6 @@
 			(r, i, a) =>
 				r.certificate.status !== 'none' &&
 				r.certificate.status !== 'pending' &&
-				r.certificate.status !== 'edge' &&
 				a.findIndex((x) => x.certificate.name === r.certificate.name) === i
 		)
 	);
@@ -121,7 +119,7 @@
 	const soonest = $derived(
 		Math.min(...expiring.map((r) => daysLeft(r.certificate.notAfter)), Number.MAX_SAFE_INTEGER)
 	);
-	const proxies = $derived(hosts.filter((h) => h.configured && h.enabled));
+	const proxies = $derived(hosts.filter((h) => h.configured));
 	const proxyProblems = $derived(proxies.filter((h) => h.state !== 'running'));
 
 	function openNew() {
@@ -280,7 +278,7 @@
 						{@const cv = certView(r)}
 						{@const dv = dnsView(r.dns)}
 						{@const warn = routeWarning(r)}
-						{@const hint = routeHint(r, hostOf(r.environmentId))}
+						{@const hint = routeHint(r)}
 						<tr class={warn ? 'bg-[#fffaf0]' : ''}>
 							<th scope="row" class="font-normal">
 								{#if canManage}

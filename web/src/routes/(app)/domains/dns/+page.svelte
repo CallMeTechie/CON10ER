@@ -1,9 +1,7 @@
 <script lang="ts">
 	import { Plus } from '@lucide/svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
-	import AcmeCard from '#lib/components/domains/AcmeCard.svelte';
 	import CertificatesCard from '#lib/components/domains/CertificatesCard.svelte';
-	import ExtraDnsProviders from '#lib/components/domains/ExtraDnsProviders.svelte';
 	import DomainsNav from '#lib/components/domains/DomainsNav.svelte';
 	import DnsWayHint from '#lib/components/dns/DnsWayHint.svelte';
 	import DnsZonesColumn from '#lib/components/dns/DnsZonesColumn.svelte';
@@ -12,15 +10,14 @@
 	import { canAnywhere } from '#lib/git.ts';
 	import { m } from '#lib/i18n.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
-	import type { AcmeDnsProvider, ProxyCertificate, ProxySettings } from '#lib/proxy.ts';
+	import type { ProxyCertificate, ProxySettings } from '#lib/proxy.ts';
 	import { session } from '#lib/session.svelte.ts';
 
 	// "DNS & Zertifikate": the zones of the DNS module (M28) in the main column, below them
-	// the certificates of the proxies; the ACME account (M27) and the hint which way fits in
-	// the side column.
+	// the certificates GateControl holds; its ACME account (M27, read only) and the hint which
+	// way fits in the side column.
 	let settings = $state<ProxySettings | undefined>();
 	let certs = $state<ProxyCertificate[]>([]);
-	let extra = $state<AcmeDnsProvider[]>([]);
 	const proxyRead = $derived(canAnywhere('proxy:read'));
 
 	useBreadcrumbs(() => [{ label: m.px_title(), href: '/domains' }, { label: m.px_tab_dns() }]);
@@ -28,13 +25,12 @@
 	async function load() {
 		if (!proxyRead) return;
 		try {
-			[settings, certs, extra] = await Promise.all([
+			[settings, certs] = await Promise.all([
 				call(api.GET('/proxy/settings')),
-				call(api.GET('/proxy/certificates')),
-				call(api.GET('/proxy/dns-providers'))
+				call(api.GET('/proxy/certificates'))
 			]);
 		} catch {
-			// The zones work without the proxy part.
+			// The zones work without the certificate part.
 		}
 	}
 	const refresh = usePolling(load, 30_000);
@@ -62,10 +58,17 @@
 				<p class="card p-5 text-sm text-ink-muted">{m.dns_forbidden()}</p>
 			{/if}
 			{#if certs.length}<CertificatesCard {certs} onchange={refresh} />{/if}
-			{#if extra.length}<ExtraDnsProviders providers={extra} onchange={refresh} />{/if}
 		</div>
 		<aside class="flex flex-col gap-4" aria-label={m.dns_aside_label()}>
-			{#if settings}<AcmeCard bind:settings />{/if}
+			{#if settings}
+				<section class="card flex flex-col gap-2 rounded-xl p-5">
+					<h2 class="font-display text-base font-bold">{m.gcb_certs_title()}</h2>
+					<p class="text-sm text-ink-muted">{m.gcb_certs_text()}</p>
+					{#if settings.acme}
+						<p class="text-sm">{m.gcb_certs_account({ email: settings.acme.email || '–' })}</p>
+					{/if}
+				</section>
+			{/if}
 			<DnsWayHint />
 		</aside>
 	</div>

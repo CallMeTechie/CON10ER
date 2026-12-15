@@ -5324,5 +5324,20 @@
 	"par3_dns_badge_provider": "Wildcard beim Anbieter",
 	"par3_px_unreachable": "Der Host ist gerade nicht verbunden, der Stand des Proxys ist unbekannt.",
 	"par3_du_hint_provider": "Bei {provider}: Eintrag hinzufügen · CON10ER prüft laufend und macht weiter, sobald die Einträge sichtbar sind",
-	"par3_side_token_provider": "Lieber {provider}-Token hinterlegen"
+	"par3_side_token_provider": "Lieber {provider}-Token hinterlegen",
+	"gcb_route_login": "Routen-Login (GateControl)",
+	"gcb_certs_title": "Zertifikate",
+	"gcb_certs_text": "GateControl holt die Zertifikate bei Let’s Encrypt, per HTTP-01 pro Hostname. CON10ER zeigt Status und Ablauf.",
+	"gcb_certs_account": "ACME-Konto: {email}",
+	"gcb_wz_no_gc": "CON10ER ist nicht mit GateControl verbunden: Die Routen werden nur gespeichert, die Dienste bleiben intern erreichbar.",
+	"gcb_wz_route_login": "Routen-Login (GateControl) für {service}: die Anmeldemethode stellst du in GateControl ein.",
+	"gcb_cert_by_gc": "durch GateControl · HTTP-01",
+	"gcb_subtitle": "Der öffentliche Eingang ist GateControl. Pro Host verbindet ein Gateway die Projektnetze.",
+	"gcb_connection": "Verbindung zu GateControl",
+	"gcb_connected": "Verbunden mit {url}",
+	"gcb_not_connected": "Nicht verbunden. Ohne GateControl sind deine Dienste nur intern erreichbar.",
+	"gcb_gateways": "Gateway pro Host",
+	"gcb_col_mode": "Modus",
+	"gcb_col_state": "Status",
+	"gcb_col_routes": "Routen"
 }

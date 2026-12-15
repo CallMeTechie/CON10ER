@@ -2,7 +2,7 @@
 	import Modal from '#lib/components/Modal.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { m } from '#lib/i18n.ts';
-	import type { ProxyHost, ProxyRoute, ProxyRouteInput } from '#lib/proxy.ts';
+	import type { Gateway, ProxyRoute, ProxyRouteInput } from '#lib/proxy.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 
@@ -15,7 +15,7 @@
 		open?: boolean;
 		/** Route to edit; undefined creates a new one. */
 		route?: ProxyRoute;
-		hosts: ProxyHost[];
+		hosts: Gateway[];
 		onsaved: () => void;
 	} = $props();
 
@@ -31,12 +31,9 @@
 	let project = $state('');
 	let service = $state('');
 	let port = $state('');
-	let tls = $state<'auto' | 'http01' | 'dns01' | 'none'>('auto');
-	let certDomain = $state('');
+	let tls = $state<'auto' | 'none'>('auto');
 	let ipAllow = $state('');
-	let authUser = $state('');
-	let authPassword = $state('');
-	let removeAuth = $state(false);
+	let routeLogin = $state(false);
 	let backendHttps = $state(false);
 	let enabled = $state(true);
 	let projects = $state<string[]>([]);
@@ -57,10 +54,8 @@
 		service = r?.target.service ?? '';
 		port = r?.target.port ? String(r.target.port) : '';
 		tls = r?.tls ?? 'auto';
-		certDomain = r?.certDomain ?? '';
 		ipAllow = r?.ipAllow.join(', ') ?? '';
-		authUser = authPassword = '';
-		removeAuth = false;
+		routeLogin = r?.routeLogin ?? false;
 		backendHttps = r?.backendHttps ?? false;
 		enabled = r?.enabled ?? true;
 		error = '';
@@ -95,7 +90,7 @@
 							service: service.trim(),
 							port: Number(port)
 						},
-			tls,
+			tls: kind === 'tcp' ? 'none' : tls,
 			enabled,
 			ipAllow: ipAllow
 				.split(/[\s,]+/)
@@ -105,13 +100,11 @@
 		if (kind === 'http') {
 			if (path.trim()) body.pathPrefix = path.trim();
 			if (backendHttps) body.backendHttps = true;
+			body.routeLogin = routeLogin;
 		} else {
 			body.entryPort = Number(entryPort);
 		}
-		if (certDomain.trim()) body.certDomain = certDomain.trim();
 		if (route?.source) body.source = route.source;
-		if (authUser.trim()) body.basicAuth = [{ username: authUser.trim(), password: authPassword }];
-		else if (removeAuth || !route) body.basicAuth = route ? [] : undefined;
 		try {
 			if (route) {
 				await call(
@@ -219,28 +212,15 @@
 					</div>
 				{/if}
 			</fieldset>
-			<div class="grid gap-3 sm:grid-cols-2">
+			{#if kind === 'http'}
 				<label class="flex flex-col gap-1.5">
 					<span class="text-xs font-semibold text-ink-muted">{m.px_route_tls()}</span>
 					<select class="input" bind:value={tls}>
 						<option value="auto">{m.px_route_tls_auto()}</option>
-						<option value="http01">{m.px_route_tls_http01()}</option>
-						<option value="dns01">{m.px_route_tls_dns01()}</option>
 						<option value="none">{m.px_route_tls_none()}</option>
 					</select>
 				</label>
-				<label class="flex flex-col gap-1.5">
-					<span class="text-xs font-semibold text-ink-muted">{m.px_route_cert_domain()}</span>
-					<input
-						class="input font-mono text-[13px]"
-						bind:value={certDomain}
-						placeholder="*.example.de"
-						autocomplete="off"
-						disabled={tls === 'none' || tls === 'http01'}
-					/>
-					<span class="text-xs text-ink-muted">{m.px_route_cert_domain_hint()}</span>
-				</label>
-			</div>
+			{/if}
 			<label class="flex flex-col gap-1.5">
 				<span class="text-xs font-semibold text-ink-muted">{m.px_route_ip_allow()}</span>
 				<input
@@ -252,36 +232,9 @@
 				<span class="text-xs text-ink-muted">{m.px_route_ip_allow_hint()}</span>
 			</label>
 			{#if kind === 'http'}
-				<fieldset class="flex flex-col gap-2">
-					<legend class="mb-1.5 text-xs font-semibold text-ink-muted">
-						{m.px_route_basic_auth()}
-					</legend>
-					{#if route?.basicAuthUsers.length}
-						<p class="text-xs text-ink-muted">
-							{m.px_route_basic_keep({ users: route.basicAuthUsers.join(', ') })}
-						</p>
-						<label class="flex items-center gap-2 text-sm">
-							<input type="checkbox" bind:checked={removeAuth} />{m.px_route_basic_remove()}
-						</label>
-					{/if}
-					<div class="grid gap-3 sm:grid-cols-2">
-						<input
-							class="input"
-							bind:value={authUser}
-							aria-label={m.px_route_basic_user()}
-							placeholder={m.px_route_basic_user()}
-							autocomplete="off"
-						/>
-						<input
-							class="input"
-							type="password"
-							bind:value={authPassword}
-							aria-label={m.px_route_basic_password()}
-							placeholder={m.px_route_basic_password()}
-							autocomplete="new-password"
-						/>
-					</div>
-				</fieldset>
+				<label class="flex items-center gap-2 text-sm">
+					<input type="checkbox" bind:checked={routeLogin} />{m.gcb_route_login()}
+				</label>
 				<label class="flex items-center gap-2 text-sm">
 					<input type="checkbox" bind:checked={backendHttps} />{m.px_route_backend_https()}
 				</label>

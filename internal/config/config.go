@@ -196,37 +196,18 @@ type Server struct {
 	// (CON10ER_UPDATE_CHECK, default true).
 	UpdateCheck bool
 
-	// ProxyImage overrides the image of the built-in proxy (CON10ER_PROXY_IMAGE,
-	// default Traefik pinned by digest).
-	ProxyImage string
-	// ProxyACMEDirectory replaces the Let's Encrypt directory of the proxies
-	// (CON10ER_PROXY_ACME_DIRECTORY; tests or a private ACME server).
-	ProxyACMEDirectory string
-	// ProxyACMECAFile is a PEM file the proxies trust for that directory
-	// (CON10ER_PROXY_ACME_CA_FILE).
-	ProxyACMECAFile string
-	// ProxyUIUpstream is host:port where the proxies reach this server's web
-	// interface (CON10ER_PROXY_UI_UPSTREAM; empty: detect).
+	// GatewayImage overrides the image of the GateControl gateway on the
+	// hosts (CON10ER_GATEWAY_IMAGE, default pinned by CON10ER).
+	GatewayImage string
+	// ProxyUIUpstream is host:port where the gateways reach this server's
+	// web interface (CON10ER_PROXY_UI_UPSTREAM; empty: detect).
 	ProxyUIUpstream string
-	// ProxyDNSResolvers are used for the DNS-01 propagation check
-	// (CON10ER_PROXY_DNS_RESOLVERS, comma separated host:port).
-	ProxyDNSResolvers []string
-	// ProxyDNSPropagationCheck waits until DNS-01 records are visible
-	// (CON10ER_PROXY_DNS_PROPAGATION_CHECK, default true).
-	ProxyDNSPropagationCheck bool
 	// DNSDisabled switches the built-in DNS server off (CON10ER_DNS=off,
 	// default auto: it listens while an authoritative zone exists).
 	DNSDisabled bool
 	// DNSListen is the address of the DNS server (CON10ER_DNS_LISTEN,
 	// default :53, UDP and TCP).
 	DNSListen string
-	// DNSACMENameserver is where the proxy sends RFC 2136 updates for
-	// DNS-01 (CON10ER_DNS_ACME_NAMESERVER, host:port; default the zone's
-	// public IP on port 53).
-	DNSACMENameserver string
-	// TunnelImage overrides the cloudflared image of the tunnel
-	// (CON10ER_TUNNEL_IMAGE, default pinned by digest).
-	TunnelImage string
 	// UpdateInsecureSkipVerify and UpdateAPIURL exist for the end-to-end
 	// test of the self-update; they only take effect in test builds
 	// (build tag con10er_insecure_update).
@@ -370,15 +351,8 @@ func loadServer(getenv func(string) string) (Server, error) {
 	c.TLSACMEEmail = get("CON10ER_TLS_ACME_EMAIL", "")
 	c.TLSACMEDirectory = get("CON10ER_TLS_ACME_DIRECTORY", "production")
 	c.TLSACMECAFile = get("CON10ER_TLS_ACME_CA_FILE", "")
-	c.ProxyImage = get("CON10ER_PROXY_IMAGE", "")
-	c.ProxyACMEDirectory = get("CON10ER_PROXY_ACME_DIRECTORY", "")
-	c.ProxyACMECAFile = get("CON10ER_PROXY_ACME_CA_FILE", "")
+	c.GatewayImage = get("CON10ER_GATEWAY_IMAGE", "")
 	c.ProxyUIUpstream = get("CON10ER_PROXY_UI_UPSTREAM", "")
-	c.TunnelImage = get("CON10ER_TUNNEL_IMAGE", "")
-	c.ProxyDNSResolvers = splitList(get("CON10ER_PROXY_DNS_RESOLVERS", ""))
-	if c.ProxyDNSPropagationCheck, err = strconv.ParseBool(get("CON10ER_PROXY_DNS_PROPAGATION_CHECK", "true")); err != nil {
-		errs = append(errs, fmt.Errorf("CON10ER_PROXY_DNS_PROPAGATION_CHECK: %w", err))
-	}
 	switch dnsMode := strings.ToLower(get("CON10ER_DNS", "auto")); dnsMode {
 	case "auto", "on", "true":
 	case "off", "false":
@@ -387,7 +361,6 @@ func loadServer(getenv func(string) string) (Server, error) {
 		errs = append(errs, fmt.Errorf("CON10ER_DNS: must be auto or off, got %q", dnsMode))
 	}
 	c.DNSListen = get("CON10ER_DNS_LISTEN", ":53")
-	c.DNSACMENameserver = get("CON10ER_DNS_ACME_NAMESERVER", "")
 	if _, _, err := net.SplitHostPort(c.DNSListen); err != nil {
 		errs = append(errs, fmt.Errorf("CON10ER_DNS_LISTEN: must be host:port such as :53, got %q", c.DNSListen))
 	}

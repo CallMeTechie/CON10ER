@@ -127,7 +127,7 @@ tags:
   - name: identity
     description: External identity providers (OIDC, LDAP/AD), group mappings and sign-in policy
   - name: proxy
-    description: Built-in reverse proxy per host, routes (domains) and certificates
+    description: Routes (domains), certificates and the GateControl connection with one gateway per host (GateControl is optional)
   - name: dns
     description: DNS zones (wildcard at the provider or the built-in DNS server), records and live checks
   - name: domains
@@ -5492,103 +5492,11 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/KubernetesManifestResult"
-  /proxy/hosts:
-    get:
-      operationId: listProxyHosts
-      tags: [proxy]
-      summary: Managed proxy of every Docker, Podman and Swarm host (needs `proxy:read` for the host)
-      description: State, ports, version, routes, requests per minute (from the access log of the last minute) and certificates per host. Hosts without a proxy appear with state off.
-      responses:
-        "200":
-          description: Proxies
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ProxyHost"
-  /environments/{envId}/proxy:
-    parameters:
-      - $ref: "#/components/parameters/EnvId"
-    put:
-      operationId: configureProxy
-      tags: [proxy]
-      summary: Switch the proxy of a host on or off and set its ports (needs `proxy:manage`); applied in the background, audited
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ProxyHostInput"
-      responses:
-        "200":
-          description: Saved; state is pending until the proxy runs
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ProxyHost"
-    delete:
-      operationId: removeProxy
-      tags: [proxy]
-      summary: Remove the proxy container of a host (needs `proxy:manage`); routes stay, audited
-      parameters:
-        - name: removeData
-          in: query
-          description: Also delete the volume with the certificates
-          schema:
-            type: boolean
-      responses:
-        "204":
-          description: Removed
-  /proxy/reload:
-    post:
-      operationId: reloadProxies
-      tags: [proxy]
-      summary: Write the configuration of all proxies (or one host) again and restart them if needed (needs `proxy:manage`)
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ProxyReloadRequest"
-      responses:
-        "202":
-          description: Started
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ProxyReloadResult"
-  /environments/{envId}/proxy/access-log:
-    parameters:
-      - $ref: "#/components/parameters/EnvId"
-    get:
-      operationId: getProxyAccessLog
-      tags: [proxy]
-      summary: Newest requests of a proxy, newest first (needs `proxy:read`)
-      parameters:
-        - name: limit
-          in: query
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 500
-            default: 50
-        - name: project
-          in: query
-          description: Only requests of routes to this project
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Access log
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ProxyAccessLog"
   /proxy/settings:
     get:
       operationId: getProxySettings
       tags: [proxy]
-      summary: Defaults of all routes and the ACME settings (needs `proxy:read`)
+      summary: Defaults of all routes and the certificate settings of GateControl (read only) (needs `proxy:read`)
       responses:
         "200":
           description: Settings
@@ -5599,7 +5507,7 @@ paths:
     put:
       operationId: updateProxySettings
       tags: [proxy]
-      summary: Change defaults and ACME settings (needs `proxy:manage` globally); all proxies are reloaded, audited
+      summary: Change the defaults of all routes (needs `proxy:manage` globally); synced to GateControl, audited
       requestBody:
         required: true
         content:
@@ -5617,7 +5525,7 @@ paths:
     get:
       operationId: listProxyRoutes
       tags: [proxy]
-      summary: Routes (hostnames) of all hosts with target and certificate state (needs `proxy:read` for the host)
+      summary: Routes (hostnames) of all hosts with target, GateControl sync and certificate state (needs `proxy:read` for the host)
       parameters:
         - name: environmentId
           in: query
@@ -5644,7 +5552,7 @@ paths:
     post:
       operationId: createProxyRoute
       tags: [proxy]
-      summary: Create a route (needs `proxy:manage` for the host); the proxy is reloaded, audited
+      summary: Create a route (needs `proxy:manage` for the host); synced to GateControl right away, audited
       requestBody:
         required: true
         content:
@@ -5679,7 +5587,7 @@ paths:
     put:
       operationId: updateProxyRoute
       tags: [proxy]
-      summary: Change a route (needs `proxy:manage` for the old and the new host); basicAuth omitted keeps the users, audited
+      summary: Change a route (needs `proxy:manage` for the old and the new host); synced to GateControl right away, audited
       requestBody:
         required: true
         content:
@@ -5704,7 +5612,7 @@ paths:
     get:
       operationId: listProxyCertificates
       tags: [proxy]
-      summary: Certificates of the proxies with expiry and errors (needs `proxy:read` for the host)
+      summary: Certificates GateControl holds for the routes (cache of GET certificates, needs `proxy:read` for a host of the hostname)
       responses:
         "200":
           description: Certificates
@@ -5714,67 +5622,6 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ProxyCertificate"
-  /environments/{envId}/proxy/certificates/{name}/renew:
-    parameters:
-      - $ref: "#/components/parameters/EnvId"
-      - name: name
-        in: path
-        required: true
-        description: Main name of the certificate, e.g. shop.example.de or *.example.de
-        schema:
-          type: string
-    post:
-      operationId: renewProxyCertificate
-      tags: [proxy]
-      summary: Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited
-      responses:
-        "202":
-          description: Started
-  /proxy/dns-providers:
-    get:
-      operationId: listAcmeDNSProviders
-      tags: [proxy]
-      summary: DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)
-      responses:
-        "200":
-          description: Providers
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/AcmeDnsProvider"
-    post:
-      operationId: putAcmeDNSProvider
-      tags: [proxy]
-      summary: Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/AcmeDnsProviderInput"
-      responses:
-        "200":
-          description: Saved
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AcmeDnsProvider"
-  /proxy/dns-providers/{providerId}:
-    parameters:
-      - name: providerId
-        in: path
-        required: true
-        schema:
-          type: string
-    delete:
-      operationId: deleteAcmeDNSProvider
-      tags: [proxy]
-      summary: Remove a DNS provider (needs `proxy:manage` globally), audited
-      responses:
-        "204":
-          description: Deleted
   /dns/server:
     get:
       operationId: getDNSServer
@@ -6013,87 +5860,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DnsTsigKey"
-  /proxy/tunnels:
-    get:
-      operationId: listProxyTunnels
-      tags: [proxy]
-      summary: Tunnels of the hosts that can run the proxy (needs `proxy:read`), with connections and routed hostnames
-      responses:
-        "200":
-          description: One entry per host the caller may see
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ProxyTunnel"
-  /environments/{envId}/proxy/tunnel:
-    parameters:
-      - $ref: "#/components/parameters/EnvId"
-    get:
-      operationId: getProxyTunnel
-      tags: [proxy]
-      summary: Tunnel of a host with live state (needs `proxy:read`)
-      responses:
-        "200":
-          description: Tunnel (configured false without one)
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ProxyTunnel"
-    put:
-      operationId: configureProxyTunnel
-      tags: [proxy]
-      summary: >-
-        Set up the Cloudflare Tunnel of a host (needs `proxy:manage`): with a tunnel token from the Cloudflare dashboard, or
-        with an API token with which CON10ER creates the tunnel and the DNS records itself. Tokens are stored encrypted and
-        never returned; applied in the background, audited
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ProxyTunnelInput"
-      responses:
-        "200":
-          description: Saved; state is pending until cloudflared runs
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ProxyTunnel"
-    delete:
-      operationId: removeProxyTunnel
-      tags: [proxy]
-      summary: Remove the tunnel of a host and its tokens (needs `proxy:manage`), audited
-      parameters:
-        - name: cleanup
-          in: query
-          description: API mode only – also delete the DNS records CON10ER created and the tunnel at Cloudflare
-          schema:
-            type: boolean
-      responses:
-        "204":
-          description: Removed
-  /environments/{envId}/proxy/tunnel/enabled:
-    parameters:
-      - $ref: "#/components/parameters/EnvId"
-    put:
-      operationId: setProxyTunnelEnabled
-      tags: [proxy]
-      summary: Switch a configured tunnel on or off (needs `proxy:manage`); off stops cloudflared and keeps the tokens, audited
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ProxyTunnelEnabledInput"
-      responses:
-        "200":
-          description: Saved
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ProxyTunnel"
   /stacks/{stackId}/domains:
     parameters:
       - $ref: "#/components/parameters/StackId"
@@ -6163,26 +5929,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/StackDomainProposal"
-  /environments/{envId}/proxy/addresses:
-    parameters:
-      - $ref: "#/components/parameters/EnvId"
-    put:
-      operationId: setProxyHostAddresses
-      tags: [domains]
-      summary: Set the public IPv4 and IPv6 address of a proxy host, which DNS records must point to (needs `proxy:manage`), audited
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/DomainHostAddresses"
-      responses:
-        "200":
-          description: Saved
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/DomainHostAddresses"
   /stacks/{stackId}/domains/dns-records:
     parameters:
       - $ref: "#/components/parameters/StackId"
@@ -6209,6 +5955,243 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/DomainDnsRecord"
+  /gatecontrol:
+    get:
+      operationId: getGateControl
+      tags: [proxy]
+      summary: Connection to GateControl with version, public addresses, license and the last sync (needs `proxy:read`)
+      description: |
+        GateControl is optional. Without a connection routes are only stored and the services of the projects
+        stay internal. `refresh` asks GateControl again (GET info) instead of the cached answer.
+      parameters:
+        - name: refresh
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Connection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GateControlConnection"
+    delete:
+      operationId: disconnectGateControl
+      tags: [proxy]
+      summary: Disconnect from GateControl (needs `proxy:manage` globally), audited
+      description: |
+        With `cleanup` (default true) CON10ER first removes its managed routes and gateways in GateControl and the
+        gateway containers on the hosts. The routes stay stored in CON10ER; the token is deleted, the installation ID
+        stays for a later connection.
+      parameters:
+        - name: cleanup
+          in: query
+          schema:
+            type: boolean
+            default: true
+      responses:
+        "200":
+          description: Disconnected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GateControlConnection"
+  /gatecontrol/connect:
+    post:
+      operationId: connectGateControl
+      tags: [proxy]
+      summary: Connect to GateControl with an integration token (needs `proxy:manage` globally), audited
+      description: |
+        Tests the server (GET info, API level), registers this installation with the token (POST register binds the
+        token to the installation ID) and stores URL and token (encrypted). Replaces an existing connection to the
+        same server; another server needs a disconnect first. The token is never returned.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GateControlConnectInput"
+      responses:
+        "200":
+          description: Connected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GateControlConnection"
+  /gatecontrol/test:
+    post:
+      operationId: testGateControl
+      tags: [proxy]
+      summary: Test a GateControl server and token without saving, or the stored connection (needs `proxy:manage` globally)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GateControlTestInput"
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GateControlTestResult"
+  /gatecontrol/sync:
+    post:
+      operationId: syncGateControl
+      tags: [proxy]
+      summary: Apply the gateways (all or one host) and sync all routes with GateControl now (needs `proxy:manage`), audited
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GateControlSyncRequest"
+      responses:
+        "202":
+          description: Started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GateControlSyncResult"
+  /gatecontrol/conflicts:
+    get:
+      operationId: listGateControlConflicts
+      tags: [proxy]
+      summary: Routes GateControl did not take over at the last sync (hostname or TCP port taken) or refused (needs `proxy:read` for the host)
+      responses:
+        "200":
+          description: Conflicts and errors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GateControlConflict"
+  /gatecontrol/access-log:
+    get:
+      operationId: getGateControlAccessLog
+      tags: [proxy]
+      summary: Newest requests of the routes of this installation from GateControl, newest first (needs `proxy:read` for the host)
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 50
+        - name: environmentId
+          in: query
+          description: Only requests of routes on this host
+          schema:
+            type: string
+        - name: project
+          in: query
+          description: Only requests of routes to this project
+          schema:
+            type: string
+        - name: since
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        "200":
+          description: Access log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProxyAccessLog"
+  /gatecontrol/gateways:
+    get:
+      operationId: listGateways
+      tags: [proxy]
+      summary: Gateway of every host with mode, state, version, heartbeat and routes (needs `proxy:read` for the host)
+      description: Hosts without a gateway appear with configured false; Swarm and Kubernetes hosts with supported false.
+      responses:
+        "200":
+          description: Gateways
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Gateway"
+  /environments/{envId}/gateway:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+    get:
+      operationId: getGateway
+      tags: [proxy]
+      summary: Gateway of a host with the pairing steps and the connection test (needs `proxy:read`)
+      responses:
+        "200":
+          description: Gateway
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GatewayDetail"
+    put:
+      operationId: setupGateway
+      tags: [proxy]
+      summary: Set up the gateway of a host or change its mode (needs `proxy:manage` for the host and a GateControl connection), audited
+      description: |
+        Creates the gateway in GateControl, redeems the pairing code (profile container), stores gateway.env encrypted,
+        writes it into the volume of the container con10er-gateway, starts it with the least rights of its mode,
+        connects the project networks and syncs the routes. Runs in the background; GET shows the steps. A changed
+        mode recreates the container; the routes stay.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GatewayInput"
+      responses:
+        "200":
+          description: Saved; state is pending until the gateway is paired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GatewayDetail"
+    delete:
+      operationId: removeGateway
+      tags: [proxy]
+      summary: Remove the gateway of a host (needs `proxy:manage`), audited
+      description: |
+        Deletes the gateway in GateControl (with the managed routes through it) and the container with its volume.
+        The routes stay stored in CON10ER; the services of the host are only reachable internally afterwards.
+      responses:
+        "204":
+          description: Removed
+  /environments/{envId}/gateway/suggestion:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+    get:
+      operationId: suggestGatewayMode
+      tags: [proxy]
+      summary: Proposed connection mode of a host from its public address and the one of GateControl (needs `proxy:read`)
+      responses:
+        "200":
+          description: Proposal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GatewaySuggestion"
+  /proxy/certificates/{name}/retry:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        description: Hostname of the certificate
+        schema:
+          type: string
+    post:
+      operationId: retryProxyCertificate
+      tags: [proxy]
+      summary: Ask GateControl to try a certificate again now (needs `proxy:manage` for the host of the hostname), audited
+      description: Mind the rate limits of Let's Encrypt (5 identical certificates per week).
+      responses:
+        "202":
+          description: Started
 components:
   securitySchemes:
     sessionCookie:
@@ -12826,116 +12809,6 @@ components:
         rollout:
           type: string
           description: "After apply with wait: ok, timeout with the last state, or an error message"
-    ProxyHost:
-      type: object
-      required: [environmentId, environmentName, runtime, configured, enabled, state, httpPort, httpsPort, tcpPorts, routesHttp,
-        routesTcp, certificates, swarm, servesUi]
-      properties:
-        addresses:
-          $ref: "#/components/schemas/DomainHostAddresses"
-        environmentId:
-          type: string
-        environmentName:
-          type: string
-        runtime:
-          type: string
-        configured:
-          type: boolean
-          description: A proxy was set up for this host (enabled or not)
-        enabled:
-          type: boolean
-        state:
-          type: string
-          enum: [off, pending, running, stopped, error, unreachable]
-        message:
-          type: string
-          description: Error or hint of the last apply
-        httpPort:
-          type: integer
-        httpsPort:
-          type: integer
-        tcpPorts:
-          type: array
-          items:
-            type: integer
-        version:
-          type: string
-          description: CON10ER version that set up the running proxy
-        proxyVersion:
-          type: string
-          description: Traefik version of the image
-        image:
-          type: string
-        routesHttp:
-          type: integer
-        routesTcp:
-          type: integer
-        requestsPerMinute:
-          type: integer
-          description: Requests in the last minute (missing when the proxy does not run)
-        certificates:
-          $ref: "#/components/schemas/ProxyCertificateCounts"
-        swarm:
-          type: boolean
-          description: The proxy runs as a Swarm service on the manager CON10ER is connected to
-        servesUi:
-          type: boolean
-          description: A route of this host leads to the CON10ER web interface
-        uiHostname:
-          type: string
-        serverTlsActive:
-          type: boolean
-          description: HTTPS in the server (M18) is on while this host serves the web interface through the proxy
-        appliedAt:
-          type: string
-          format: date-time
-    ProxyCertificateCounts:
-      type: object
-      required: [total, valid, expiring, failed, pending]
-      properties:
-        total:
-          type: integer
-        valid:
-          type: integer
-        expiring:
-          type: integer
-        failed:
-          type: integer
-        pending:
-          type: integer
-        wildcards:
-          type: array
-          items:
-            type: string
-    ProxyHostInput:
-      type: object
-      required: [enabled]
-      properties:
-        enabled:
-          type: boolean
-        httpPort:
-          type: integer
-          minimum: 1
-          maximum: 65535
-          default: 80
-        httpsPort:
-          type: integer
-          minimum: 1
-          maximum: 65535
-          default: 443
-    ProxyReloadRequest:
-      type: object
-      properties:
-        environmentId:
-          type: string
-          description: Only this host; all hosts when missing
-    ProxyReloadResult:
-      type: object
-      required: [hosts]
-      properties:
-        hosts:
-          type: integer
-          description: Number of proxies being reloaded
     ProxyAccessLog:
       type: object
       required: [entries]
@@ -12946,6 +12819,10 @@ components:
             $ref: "#/components/schemas/ProxyAccessEntry"
         requestsPerMinute:
           type: integer
+          description: Requests of the last minute in the returned entries
+        error:
+          type: string
+          description: Why GateControl could not be asked (entries are empty then)
     ProxyAccessEntry:
       type: object
       required: [time, status, host, method, path, durationMs]
@@ -12961,83 +12838,72 @@ components:
           type: string
         path:
           type: string
-        scheme:
-          type: string
         routeId:
           type: string
         project:
           type: string
+        environmentId:
+          type: string
+          description: Host of the route (its gateway)
+        environmentName:
+          type: string
         target:
           type: string
-          description: Service and port of the route (e.g. web:8443), "→ https" for redirects
+          description: Service and port of the route (e.g. web:8443) or CON10ER
         note:
           type: string
-          description: Reason for refusals, e.g. ip_denied or redirect
+          description: "Reason for refusals: auth (route login of GateControl), ip_denied, offline (gateway not reachable)"
         durationMs:
           type: integer
         clientIp:
           type: string
     ProxyDefaults:
       type: object
-      required: [redirectHttps, hsts, securityHeaders, maxUploadMb, accessLogDays]
+      required: [redirectHttps, hsts, maxUploadMb]
       properties:
         redirectHttps:
           type: boolean
+          description: GateControl redirects HTTP to HTTPS (https_redirect)
         hsts:
-          type: boolean
-        securityHeaders:
           type: boolean
         maxUploadMb:
           type: integer
           minimum: 0
-          description: 0 means no limit
-        accessLogDays:
-          type: integer
-          minimum: 1
-          maximum: 365
-    ProxyAcmeSettings:
-      type: object
-      required: [email, defaultChallenge, staging]
-      properties:
-        email:
-          type: string
-        defaultChallenge:
-          type: string
-          enum: [http01, dns01]
-        staging:
-          type: boolean
+          maximum: 1048576
+          description: 0 means no limit (max_body_mb)
     ProxySettings:
       type: object
-      required: [defaults, acme, account, renewDays, certificates]
+      required: [defaults, certificates, renewDays]
       properties:
         defaults:
           $ref: "#/components/schemas/ProxyDefaults"
         acme:
-          $ref: "#/components/schemas/ProxyAcmeSettings"
-        directoryUrl:
-          type: string
-          description: ACME directory in use (set by the server configuration when it differs from Let's Encrypt)
-        account:
-          type: string
-          enum: [none, registered]
-        accountRegisteredAt:
-          type: string
-          format: date-time
+          type: object
+          description: Certificate settings of GateControl (Let's Encrypt, HTTP-01 per hostname); changed in GateControl
+          required: [email, staging]
+          properties:
+            email:
+              type: string
+            staging:
+              type: boolean
         renewDays:
           type: integer
-          description: Certificates are renewed this many days before they expire
+          description: Certificates count as expiring this many days before they run out
         certificates:
           type: integer
+          description: Valid certificates in the cache
         nextRenewal:
           type: string
           format: date-time
+        problems:
+          type: integer
+          description: Certificates with an error
     ProxySettingsInput:
       type: object
+      required: [defaults]
       properties:
         defaults:
           $ref: "#/components/schemas/ProxyDefaults"
-        acme:
-          $ref: "#/components/schemas/ProxyAcmeSettings"
     ProxyRouteTarget:
       type: object
       required: [kind]
@@ -13054,22 +12920,13 @@ components:
           type: integer
           minimum: 1
           maximum: 65535
-    ProxyBasicAuthUser:
-      type: object
-      required: [username, password]
-      properties:
-        username:
-          type: string
-        password:
-          type: string
-          format: password
-          writeOnly: true
     ProxyRouteInput:
       type: object
       required: [environmentId, kind, hostname, target]
       properties:
         environmentId:
           type: string
+          description: Host of the target; GateControl reaches it through the gateway of this host
         kind:
           type: string
           enum: [http, tcp]
@@ -13077,24 +12934,21 @@ components:
           type: string
         pathPrefix:
           type: string
+          description: Path route (e.g. /api); needs a route without path for the same hostname on the same host
         entryPort:
           type: integer
-          description: Host port of a TCP route
+          description: Public port of a TCP route on GateControl (unique over all hosts; 22, 80, 443 and 51820 are taken)
         target:
           $ref: "#/components/schemas/ProxyRouteTarget"
         tls:
           type: string
-          enum: [auto, http01, dns01, none]
+          enum: [auto, none]
           default: auto
-        certDomain:
-          type: string
-          description: Certificate for another name, e.g. a wildcard *.shop.example.de (needs DNS-01)
+          description: "auto: GateControl gets a certificate per hostname (HTTP-01); TCP routes are always none"
         redirectHttps:
           type: boolean
           description: Overrides the default
         hsts:
-          type: boolean
-        securityHeaders:
           type: boolean
         maxUploadMb:
           type: integer
@@ -13106,11 +12960,9 @@ components:
           description: IP addresses or networks (CIDR) that may connect; empty allows all
         backendHttps:
           type: boolean
-        basicAuth:
-          type: array
-          description: Users for Basic Auth; omitted keeps the users on update, an empty list removes Basic Auth
-          items:
-            $ref: "#/components/schemas/ProxyBasicAuthUser"
+        routeLogin:
+          type: boolean
+          description: Route login of GateControl (route_auth) on; the login method is set in GateControl
         enabled:
           type: boolean
           default: true
@@ -13121,8 +12973,8 @@ components:
           description: manual (default) or stack (created from the domains of a stack)
     ProxyRoute:
       type: object
-      required: [id, environmentId, environmentName, kind, hostname, pathPrefix, target, tls, enabled, ipAllow, basicAuthUsers, source,
-        certificate, createdAt, updatedAt]
+      required: [id, environmentId, environmentName, kind, hostname, pathPrefix, target, tls, enabled, ipAllow, routeLogin, source,
+        certificate, sync, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -13143,14 +12995,10 @@ components:
           $ref: "#/components/schemas/ProxyRouteTarget"
         tls:
           type: string
-          enum: [auto, http01, dns01, none]
-        certDomain:
-          type: string
+          enum: [auto, none]
         redirectHttps:
           type: boolean
         hsts:
-          type: boolean
-        securityHeaders:
           type: boolean
         maxUploadMb:
           type: integer
@@ -13160,10 +13008,8 @@ components:
             type: string
         backendHttps:
           type: boolean
-        basicAuthUsers:
-          type: array
-          items:
-            type: string
+        routeLogin:
+          type: boolean
         enabled:
           type: boolean
         source:
@@ -13172,10 +13018,16 @@ components:
           type: string
         problem:
           type: string
-          description: Why the route cannot work as asked (e.g. no DNS provider for DNS-01)
+          description: Why the route cannot work as asked (e.g. the host has no gateway, a path route without a route without path)
         reachable:
           type: boolean
-          description: The target was found on the host at the last apply
+          description: The target container was found on the host at the last sync
+        gateway:
+          $ref: "#/components/schemas/GatewayRef"
+        sync:
+          $ref: "#/components/schemas/ProxyRouteSync"
+        protection:
+          $ref: "#/components/schemas/ProxyRouteProtection"
         certificate:
           $ref: "#/components/schemas/ProxyRouteCertificate"
         dns:
@@ -13197,14 +13049,13 @@ components:
       properties:
         status:
           type: string
-          enum: [none, pending, valid, expiring, failed, edge]
-          description: edge – the host has a tunnel and TLS for visitors terminates at the tunnel provider (no certificate on the host)
+          enum: [none, pending, valid, expiring, failed, paused]
+          description: "From the certificate cache of GateControl; none: TLS none or a TCP route"
         name:
           type: string
-          description: Main name of the certificate (the hostname or a wildcard)
-        challenge:
+          description: Hostname of the certificate
+        issuer:
           type: string
-          enum: [http01, dns01]
         notAfter:
           type: string
           format: date-time
@@ -13212,73 +13063,32 @@ components:
           type: string
     ProxyCertificate:
       type: object
-      required: [environmentId, environmentName, name, sans, status]
+      required: [name, status]
       properties:
-        environmentId:
-          type: string
-        environmentName:
-          type: string
         name:
           type: string
-        sans:
-          type: array
-          items:
-            type: string
-        challenge:
+          description: Hostname (one certificate per hostname)
+        environmentId:
           type: string
-          enum: [http01, dns01]
+          description: Host of the route of the hostname
+        environmentName:
+          type: string
         issuer:
           type: string
-        notBefore:
-          type: string
-          format: date-time
         notAfter:
           type: string
           format: date-time
         status:
           type: string
-          enum: [pending, valid, expiring, failed]
+          enum: [pending, valid, expiring, failed, paused]
         error:
           type: string
-        errorAt:
-          type: string
-          format: date-time
-    AcmeDnsProvider:
-      type: object
-      required: [id, zone, provider, variables, createdAt, updatedAt]
-      properties:
-        id:
-          type: string
-        zone:
-          type: string
-        provider:
-          type: string
-        variables:
-          type: array
-          description: Names of the stored variables (values are never returned)
-          items:
-            type: string
-        createdAt:
+        lastAttempt:
           type: string
           format: date-time
         updatedAt:
           type: string
           format: date-time
-    AcmeDnsProviderInput:
-      type: object
-      required: [zone, provider, credentials]
-      properties:
-        zone:
-          type: string
-          description: Zone such as example.de; covers its subdomains
-        provider:
-          type: string
-          enum: [cloudflare, hetzner, inwx, ionos, desec, rfc2136]
-        credentials:
-          type: object
-          description: lego variables, e.g. CF_DNS_API_TOKEN or RFC2136_NAMESERVER, RFC2136_TSIG_KEY, RFC2136_TSIG_SECRET
-          additionalProperties:
-            type: string
     DnsServerStatus:
       type: object
       required: [enabled, listen, running, addresses, localAddresses, natSuspected, zones]
@@ -13791,151 +13601,16 @@ components:
         purpose:
           type: string
           enum: [transfer, update]
-    ProxyTunnel:
-      type: object
-      required: [environmentId, environmentName, configured, enabled, state, origin, connections, hostnames, configKnown]
-      properties:
-        environmentId:
-          type: string
-        environmentName:
-          type: string
-        configured:
-          type: boolean
-        enabled:
-          type: boolean
-        mode:
-          type: string
-          enum: [token, api]
-          description: token – tunnel token from the Cloudflare dashboard; api – created by CON10ER with an API token
-        state:
-          type: string
-          enum: [off, pending, connecting, connected, error, stopped, unreachable]
-          description: connecting – cloudflared runs but has no connection to Cloudflare yet
-        message:
-          type: string
-        tunnelId:
-          type: string
-        tunnelName:
-          type: string
-        accountId:
-          type: string
-        origin:
-          type: string
-          description: Service URL the public hostnames must point to (the proxy's tunnel entry point)
-        cnameTarget:
-          type: string
-          description: <tunnel ID>.cfargotunnel.com, the CNAME target of the hostnames
-        connections:
-          type: array
-          items:
-            $ref: "#/components/schemas/ProxyTunnelConnection"
-        locations:
-          type: array
-          description: Cloudflare data centres of the connections (e.g. fra06)
-          items:
-            type: string
-        hostnames:
-          type: array
-          items:
-            $ref: "#/components/schemas/ProxyTunnelHostname"
-        configKnown:
-          type: boolean
-          description: Whether cloudflared received a configuration from Cloudflare (public hostnames)
-        dnsRecords:
-          type: integer
-          description: DNS records CON10ER created (API mode)
-        proxyState:
-          type: string
-          description: State of the proxy the tunnel forwards to
-        image:
-          type: string
-        restarts:
-          type: integer
-        lastError:
-          type: string
-        appliedAt:
-          type: string
-          format: date-time
-        createdBy:
-          type: string
-    ProxyTunnelConnection:
-      type: object
-      required: [index, location]
-      properties:
-        index:
-          type: integer
-        location:
-          type: string
-        ip:
-          type: string
-        protocol:
-          type: string
-        since:
-          type: string
-          format: date-time
-    ProxyTunnelHostname:
-      type: object
-      required: [hostname, status]
-      properties:
-        hostname:
-          type: string
-        status:
-          type: string
-          enum: [routed, missing, elsewhere, tcp, extra, unknown]
-          description: >-
-            routed – reaches the proxy through the tunnel; missing – no public hostname in the tunnel; elsewhere – the
-            public hostname points to another service; tcp – TCP routes do not pass the tunnel; extra – public hostname
-            without route; unknown – no configuration received yet
-        routeId:
-          type: string
-        project:
-          type: string
-        service:
-          type: string
-          description: Service of the public hostname in the tunnel
-        problem:
-          type: string
-    ProxyTunnelInput:
-      type: object
-      required: [mode]
-      properties:
-        mode:
-          type: string
-          enum: [token, api]
-        token:
-          type: string
-          description: Tunnel token, or the command from the dashboard that contains it (token mode; empty keeps the stored one)
-        apiToken:
-          type: string
-          description: Cloudflare API token with Cloudflare Tunnel Edit and DNS Edit (api mode; empty keeps the stored one)
-        accountId:
-          type: string
-          description: Cloudflare account ID (api mode; needed when the token sees several accounts)
-        tunnelName:
-          type: string
-          description: Name of the tunnel at Cloudflare (api mode; default con10er-<host>)
-        enabled:
-          type: boolean
-          default: true
-    ProxyTunnelEnabledInput:
-      type: object
-      required: [enabled]
-      properties:
-        enabled:
-          type: boolean
     DomainHostAddresses:
       type: object
+      description: Public addresses DNS records must point to (those of GateControl)
       properties:
         ipv4:
           type: string
-          description: Public IPv4 address of the host ("" for none)
+          description: Public IPv4 address ("" for none)
         ipv6:
           type: string
-          description: Public IPv6 address of the host ("" for none)
-        guessed:
-          type: boolean
-          readOnly: true
-          description: Not set yet; derived from the public URL or the Docker address of the host
+          description: Public IPv6 address ("" for none)
     DomainReason:
       type: object
       required: [code, text]
@@ -13959,7 +13634,7 @@ components:
         status:
           type: string
           enum: [ok, partial, mismatch, missing, unknown]
-          description: "`ok` points to the proxy host, `partial` only for IPv4 or IPv6, `mismatch` points elsewhere, `missing` no record, `unknown` no target address or the lookup failed"
+          description: "`ok` points to GateControl, `partial` only for IPv4 or IPv6, `mismatch` points elsewhere, `missing` no record, `unknown` GateControl's address is not known or the lookup failed"
         ipv4:
           type: array
           items:
@@ -13973,10 +13648,10 @@ components:
           description: Answered by a wildcard record
         zone:
           type: string
-          description: Zone with a DNS provider in CON10ER (for DNS-01), if any
+          description: Zone of the DNS module the name lies in, if any
         expected:
           type: string
-          description: Address the name should point to (public IPv4, else IPv6 of the proxy host)
+          description: Address the name should point to (public IPv4, else IPv6 of GateControl)
         provider:
           type: string
         error:
@@ -13988,12 +13663,12 @@ components:
           type: string
           enum: [provider, authoritative]
           description: The hostname lies in a zone of the DNS module (wildcard at the provider, or CON10ER as DNS server)
-        tunnel:
+        challenge:
           type: boolean
-          description: Served through the tunnel of its host; the name must be a CNAME to the tunnel at Cloudflare
+          description: CON10ER's DNS server answers _gatecontrol-challenge.<hostname> for GateControl's domain check (no matching A record)
         warning:
           type: string
-          description: Why the name cannot work as set up, e.g. a tunnel hostname in a zone that is not at Cloudflare
+          description: Why the name cannot work as set up
     DomainDnsRecord:
       type: object
       required: [name, type, value, status, found]
@@ -14026,7 +13701,7 @@ components:
           type: integer
           minimum: 1
           maximum: 65535
-          description: Port in the container the proxy forwards to
+          description: Port in the container the gateway forwards to
         label:
           type: string
           description: Subdomain label (api for api.shop.example.de) of subdomain and TCP routes
@@ -14037,20 +13712,20 @@ components:
           type: integer
           minimum: 1
           maximum: 65535
-          description: Port the proxy listens on for TCP routes
+          description: Public port on GateControl for TCP routes (unique over all hosts)
         tls:
           type: boolean
-          description: TCP routes; the proxy terminates TLS with a certificate
-        basicAuth:
+          description: Always false; GateControl forwards TCP routes without TLS (the service speaks TLS itself)
+        routeLogin:
           type: boolean
-          description: Protect with Basic Auth (user admin, password generated and shown once)
+          description: Route login of GateControl on (the login method is set in GateControl)
         ipAllow:
           type: array
           items:
             type: string
     StackDomainService:
       type: object
-      required: [service, image, kind, mode, proposedMode, reason, hostPorts, httpPorts, basicAuth, ipAllow, tls, backendHttps]
+      required: [service, image, kind, mode, proposedMode, reason, hostPorts, httpPorts, routeLogin, ipAllow, tls, backendHttps]
       properties:
         service:
           type: string
@@ -14081,12 +13756,8 @@ components:
           type: boolean
         backendHttps:
           type: boolean
-        basicAuth:
+        routeLogin:
           type: boolean
-        basicAuthUsers:
-          type: array
-          items:
-            type: string
         ipAllow:
           type: array
           items:
@@ -14119,6 +13790,8 @@ components:
           $ref: "#/components/schemas/DomainDnsStatus"
         certificate:
           $ref: "#/components/schemas/ProxyRouteCertificate"
+        sync:
+          $ref: "#/components/schemas/ProxyRouteSync"
     StackDomainPreview:
       type: object
       required: [removedPorts, keptPorts, routes, removedRoutes, certificates, composeChanged, recreated, lostPorts]
@@ -14141,7 +13814,7 @@ components:
             type: string
         certificates:
           type: array
-          description: Certificates the proxy will obtain
+          description: Hostnames GateControl will get certificates for
           items:
             type: string
         composeChanged:
@@ -14154,7 +13827,7 @@ components:
           description: compose.yaml after the change
         network:
           type: string
-          description: Network the proxy joins to reach the services
+          description: Network the gateway joins to reach the services
         recreated:
           type: array
           description: Services that are created again by the deploy
@@ -14171,7 +13844,7 @@ components:
     StackDomainProposal:
       type: object
       required: [stackId, stackName, environmentId, environmentName, domain, configured, stale, newServices, removedServices,
-        addresses, certificate, services, dnsRecords, preview, backup, supported]
+        addresses, certificate, services, dnsRecords, preview, backup, supported, gatecontrolConnected]
       properties:
         stackId:
           type: string
@@ -14204,21 +13877,21 @@ components:
             type: string
         supported:
           type: boolean
-          description: The host can run the proxy (Docker or Podman; Swarm stacks are not Compose stacks)
+          description: Domains per project work on this host (Compose stacks on Docker or Podman)
         unsupportedReason:
           type: string
-        proxyState:
+        gatecontrolConnected:
+          type: boolean
+          description: CON10ER is connected to GateControl; without it routes are only stored and the services stay internal
+        gatecontrolUrl:
           type: string
-          description: State of the proxy on the host (off, pending, running, …)
-        proxyHttpPort:
-          type: integer
-        proxyHttpsPort:
-          type: integer
+        gateway:
+          $ref: "#/components/schemas/GatewayRef"
         addresses:
           $ref: "#/components/schemas/DomainHostAddresses"
         zone:
           type: string
-          description: Zone of the domain with a DNS provider in CON10ER (DNS-01, wildcards)
+          description: Zone of the DNS module the domain lies in
         zoneProvider:
           type: string
         dnsZoneId:
@@ -14239,12 +13912,11 @@ components:
           properties:
             mode:
               type: string
-              enum: [wildcard, single, none]
-            name:
-              type: string
+              enum: [single, none]
+              description: "single: GateControl gets one certificate per hostname (HTTP-01)"
             challenge:
               type: string
-              enum: [http01, dns01]
+              enum: [http01]
         services:
           type: array
           items:
@@ -14259,6 +13931,11 @@ components:
         checkedAt:
           type: string
           format: date-time
+        conflicts:
+          type: array
+          description: Planned hostnames or TCP ports GateControl reported as taken (manual route or another installation)
+          items:
+            $ref: "#/components/schemas/GateControlConflict"
         preview:
           $ref: "#/components/schemas/StackDomainPreview"
         backup:
@@ -14295,8 +13972,6 @@ components:
           description: Services whose host ports stay published
           items:
             type: string
-        addresses:
-          $ref: "#/components/schemas/DomainHostAddresses"
         backup:
           type: boolean
           description: Back up the stack (volumes and files) before the change
@@ -14312,7 +13987,7 @@ components:
           description: Check DNS again (proposal only)
     StackDomainApplyResult:
       type: object
-      required: [domain, routes, credentials, composeChanged]
+      required: [domain, routes, composeChanged]
       properties:
         domain:
           type: string
@@ -14326,11 +14001,6 @@ components:
           $ref: "#/components/schemas/StackOperation"
         approval:
           $ref: "#/components/schemas/ApprovalRequest"
-        credentials:
-          type: array
-          description: Generated Basic Auth logins, shown only now
-          items:
-            $ref: "#/components/schemas/StackDomainCredential"
     StackDomainPort:
       type: object
       required: [service, port]
@@ -14360,15 +14030,439 @@ components:
         existing:
           type: boolean
           description: The route exists already and is updated
-    StackDomainCredential:
+    GatewayRef:
       type: object
-      required: [service, hostname, username, password]
+      description: The gateway of the host of a route or stack
+      required: [environmentId, configured, state]
       properties:
-        service:
+        environmentId:
+          type: string
+        environmentName:
+          type: string
+        configured:
+          type: boolean
+        mode:
+          type: string
+          enum: [tunnel, direct, local]
+        state:
+          type: string
+          enum: [none, pending, pairing, running, offline, error, unsupported]
+    ProxyRouteSync:
+      type: object
+      description: Result of the last sync of the route with GateControl
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [pending, applied, unchanged, conflict, error, skipped]
+          description: "skipped: not sent (no GateControl connection, no gateway, or a problem of the route)"
+        code:
+          type: string
+          description: Error code of GateControl, e.g. conflict_domain, conflict_port, license_limit, invalid
+        message:
+          type: string
+        uiUrl:
+          type: string
+          description: The route in GateControl (protection is set there)
+        syncedAt:
+          type: string
+          format: date-time
+    ProxyRouteProtection:
+      type: object
+      description: Protection GateControl applies to the route (owned by GateControl, read only)
+      required: [waf, ipFilter, rateLimit, botBlocker]
+      properties:
+        routeAuth:
+          type: string
+          description: Login method of the route login (password, email, totp) when on
+        waf:
+          type: boolean
+        ipFilter:
+          type: boolean
+        rateLimit:
+          type: boolean
+        botBlocker:
+          type: boolean
+    GateControlUsage:
+      type: object
+      required: [used, limit]
+      properties:
+        used:
+          type: integer
+        limit:
+          type: integer
+          description: -1 means unlimited
+    GateControlLicense:
+      type: object
+      required: [plan, apiTokens, httpRoutes, l4Routes, gatewayPeers, gatewayTcpRouting, routeAuth, waf]
+      properties:
+        plan:
+          type: string
+        apiTokens:
+          type: boolean
+        httpRoutes:
+          $ref: "#/components/schemas/GateControlUsage"
+        l4Routes:
+          $ref: "#/components/schemas/GateControlUsage"
+        gatewayPeers:
+          $ref: "#/components/schemas/GateControlUsage"
+          description: Container gateways count as gateway peers
+        gatewayTcpRouting:
+          type: boolean
+          description: Needed for TCP routes
+        routeAuth:
+          type: boolean
+          description: Needed for the route login
+        waf:
+          type: boolean
+    GateControlSyncState:
+      type: object
+      required: [routes, changed, conflicts, errors]
+      properties:
+        at:
+          type: string
+          format: date-time
+        routes:
+          type: integer
+          description: Managed routes sent at the last sync
+        changed:
+          type: integer
+          description: Routes GateControl applied (created or changed)
+        conflicts:
+          type: integer
+        errors:
+          type: integer
+        error:
+          type: string
+          description: Why the last sync failed as a whole
+    GateControlConnection:
+      type: object
+      required: [connected, status, installationId, capabilities]
+      properties:
+        connected:
+          type: boolean
+        status:
+          type: string
+          enum: [disconnected, connected, error]
+          description: "error: connected, but the last request to GateControl failed"
+        url:
+          type: string
+        installationId:
+          type: string
+          description: Stable ID of this CON10ER installation (managed_by in GateControl)
+        installationName:
+          type: string
+          description: Name registered in GateControl (host name of the public URL)
+        tokenSet:
+          type: boolean
+        connectedAt:
+          type: string
+          format: date-time
+        connectedBy:
+          type: string
+        checkedAt:
+          type: string
+          format: date-time
+          description: Time of the cached GET info
+        error:
+          type: string
+        errorCode:
+          type: string
+        gatecontrolVersion:
+          type: string
+        apiLevel:
+          type: integer
+        apiLevelMin:
+          type: integer
+        publicIpv4:
+          type: string
+          description: Target of all DNS records of the routes
+        publicIpv6:
+          type: string
+        uiUrl:
+          type: string
+        license:
+          $ref: "#/components/schemas/GateControlLicense"
+        acme:
+          type: object
+          required: [email, staging]
+          properties:
+            email:
+              type: string
+            staging:
+              type: boolean
+        capabilities:
+          type: array
+          items:
+            type: string
+        gatewayImage:
+          type: string
+          description: Gateway image CON10ER rolls out (pinned, CON10ER_GATEWAY_IMAGE overrides it)
+        gatewayVersion:
+          type: string
+        lastSync:
+          $ref: "#/components/schemas/GateControlSyncState"
+    GateControlConnectInput:
+      type: object
+      required: [url, token]
+      properties:
+        url:
+          type: string
+          description: URL of the GateControl server, e.g. https://gc.example.de
+        token:
+          type: string
+          format: password
+          writeOnly: true
+          description: Integration token (gc_…, scope integration) created in GateControl
+        name:
+          type: string
+          description: Name of this installation in GateControl (default the host name of the public URL)
+    GateControlTestInput:
+      type: object
+      description: Server and token to test; without both the stored connection is tested
+      properties:
+        url:
+          type: string
+        token:
+          type: string
+          format: password
+          writeOnly: true
+    GateControlTestResult:
+      type: object
+      required: [ok, latencyMs]
+      properties:
+        ok:
+          type: boolean
+        latencyMs:
+          type: integer
+        error:
+          type: string
+        errorCode:
+          type: string
+        gatecontrolVersion:
+          type: string
+        apiLevel:
+          type: integer
+        publicIpv4:
+          type: string
+        publicIpv6:
+          type: string
+        bound:
+          type: boolean
+          description: The token is bound to an installation (this one when installationMatches)
+        installationMatches:
+          type: boolean
+        license:
+          $ref: "#/components/schemas/GateControlLicense"
+    GateControlSyncRequest:
+      type: object
+      properties:
+        environmentId:
+          type: string
+          description: Only the gateway of this host (routes are always synced as a whole)
+    GateControlSyncResult:
+      type: object
+      required: [gateways]
+      properties:
+        gateways:
+          type: integer
+          description: Gateways being applied
+    GateControlConflict:
+      type: object
+      required: [hostname, kind, status, code, message]
+      properties:
+        routeId:
           type: string
         hostname:
           type: string
-        username:
+        kind:
           type: string
-        password:
+          enum: [http, tcp]
+        entryPort:
+          type: integer
+        environmentId:
           type: string
+        environmentName:
+          type: string
+        status:
+          type: string
+          enum: [conflict, error]
+        code:
+          type: string
+          description: conflict_domain, conflict_port, license_limit, invalid, …
+        message:
+          type: string
+        uiUrl:
+          type: string
+          description: Where to look in GateControl
+    Gateway:
+      type: object
+      required: [environmentId, environmentName, runtime, supported, configured, state, routes, networks]
+      properties:
+        environmentId:
+          type: string
+        environmentName:
+          type: string
+        runtime:
+          type: string
+        kind:
+          type: string
+          description: How CON10ER reaches the host (local, socket, tcp, agent)
+        supported:
+          type: boolean
+          description: A gateway can run on this host (Docker or Podman; Swarm and Kubernetes follow)
+        unsupportedReason:
+          type: string
+        configured:
+          type: boolean
+        mode:
+          type: string
+          enum: [tunnel, direct, local]
+        endpointHost:
+          type: string
+          description: Mode direct; address GateControl connects to
+        endpointPort:
+          type: integer
+          description: Mode direct; mTLS port published on the host
+        state:
+          type: string
+          enum: [none, pending, pairing, running, offline, error, unsupported]
+        message:
+          type: string
+        gcGatewayId:
+          type: integer
+        version:
+          type: string
+          description: Version the gateway reports to GateControl
+        targetVersion:
+          type: string
+          description: Version of the image CON10ER rolls out
+        updating:
+          type: boolean
+          description: The reported version differs from the target version
+        lastSeen:
+          type: string
+          format: date-time
+          description: Last heartbeat in GateControl
+        container:
+          type: string
+          description: State of the container con10er-gateway on the host (missing, running, exited, …)
+        routes:
+          type: integer
+          description: Routes of this host
+        networks:
+          type: array
+          description: Networks the gateway is attached to (as reported by GateControl)
+          items:
+            type: string
+        localAddress:
+          type: string
+        tunnelIp:
+          type: string
+        appliedAt:
+          type: string
+          format: date-time
+    GatewayStep:
+      type: object
+      required: [id, state]
+      properties:
+        id:
+          type: string
+          enum: [created, code, container, port, certificate, networks]
+          description: "Pairing steps: created in GateControl, pairing code redeemed, container started, port published (direct), certificate issued (direct), project networks connected"
+        state:
+          type: string
+          enum: [done, running, pending, failed, skipped]
+        detail:
+          type: string
+    GatewayCheck:
+      type: object
+      required: [id, state]
+      properties:
+        id:
+          type: string
+          enum: [gateway_to_gc, gc_to_gateway, networks, probe, port_outside]
+        state:
+          type: string
+          enum: [ok, failed, unknown, skipped]
+          description: "unknown: GateControl does not report it (yet)"
+        detail:
+          type: string
+        values:
+          type: array
+          items:
+            type: string
+    GatewayDetail:
+      type: object
+      required: [gateway, steps, checks, firewall]
+      properties:
+        gateway:
+          $ref: "#/components/schemas/Gateway"
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/GatewayStep"
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/GatewayCheck"
+        firewall:
+          type: array
+          description: Firewall rules (ufw) that allow the mTLS port only for GateControl (mode direct)
+          items:
+            type: string
+        gatecontrolUiUrl:
+          type: string
+          description: The gateway in GateControl
+    GatewayInput:
+      type: object
+      required: [mode]
+      properties:
+        mode:
+          type: string
+          enum: [tunnel, direct, local]
+        endpointHost:
+          type: string
+          description: Mode direct; public address of the host (default the detected public IPv4)
+        endpointPort:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          default: 8443
+          description: Mode direct; mTLS port published on the host
+    GatewaySuggestion:
+      type: object
+      required: [environmentId, environmentName, runtime, supported, mode, reason, localPossible, defaultPort]
+      properties:
+        environmentId:
+          type: string
+        environmentName:
+          type: string
+        runtime:
+          type: string
+        supported:
+          type: boolean
+        unsupportedReason:
+          type: string
+        hostIpv4:
+          type: string
+          description: Public IPv4 of the host as CON10ER detects it ("" none or unknown)
+        hostIpv6:
+          type: string
+        gatecontrolIpv4:
+          type: string
+        gatecontrolIpv6:
+          type: string
+        mode:
+          type: string
+          enum: [tunnel, direct, local]
+        reason:
+          type: string
+          enum: [same_host, no_public_ipv4, public_ipv4]
+        localPossible:
+          type: boolean
+          description: GateControl runs on the same machine (same public address)
+        defaultPort:
+          type: integer
+        gateway:
+          $ref: "#/components/schemas/Gateway"

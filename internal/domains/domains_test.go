@@ -78,7 +78,7 @@ func TestProposeShop(t *testing.T) {
 		"web":     {ModeMain, 8443, "", "main_public_port"},
 		"api":     {ModeSubdomain, 8080, "api", "api"},
 		"adminer": {ModeSubdomain, 8080, "admin", "admin_tool"},
-		"mqtt":    {ModeTCP, 1883, "mqtt", "mqtt_tls"},
+		"mqtt":    {ModeTCP, 8883, "mqtt", "mqtt_passthrough"},
 		"db":      {ModeInternal, 5432, "", "database"},
 		"redis":   {ModeInternal, 6379, "", "cache"},
 		"worker":  {ModeInternal, 0, "", "worker"},
@@ -94,7 +94,7 @@ func TestProposeShop(t *testing.T) {
 		t.Errorf("web: %+v", web)
 	}
 	ad := choiceOf(t, cs, "adminer")
-	if !ad.BasicAuth || len(ad.IPAllow) != 1 || ad.IPAllow[0] != "198.51.100.7/32" {
+	if !ad.RouteLogin || len(ad.IPAllow) != 1 || ad.IPAllow[0] != "198.51.100.7/32" {
 		t.Errorf("adminer protection: %+v", ad)
 	}
 	api := choiceOf(t, cs, "api")
@@ -105,7 +105,7 @@ func TestProposeShop(t *testing.T) {
 		t.Errorf("redis reason %q", r)
 	}
 	mq := choiceOf(t, cs, "mqtt")
-	if mq.EntryPort != 8883 || !mq.TLS {
+	if mq.EntryPort != 8883 || mq.TLS {
 		t.Errorf("mqtt: %+v", mq)
 	}
 	if err := Check("shop.example.de", cs); err != nil {
@@ -208,7 +208,7 @@ func TestProposeOthers(t *testing.T) {
 				}
 			}
 			for _, c := range cs {
-				if c.BasicAuth && len(c.IPAllow) != 0 {
+				if c.RouteLogin && len(c.IPAllow) != 0 {
 					t.Errorf("%s: private client address must not become an allow list: %v", c.Service, c.IPAllow)
 				}
 				if c.Reason.Text == "" || c.Reason.Code == "" {
@@ -253,8 +253,17 @@ func TestCheck(t *testing.T) {
 			t.Errorf("case %d: no error", i)
 		}
 	}
-	ok := append(base, Choice{Service: "c", Mode: ModeTCP, Port: 1883, Label: "m1", EntryPort: 8883, TLS: true},
-		Choice{Service: "d", Mode: ModeTCP, Port: 1883, Label: "m2", EntryPort: 8883, TLS: true},
+	shared := append(base, Choice{Service: "c", Mode: ModeTCP, Port: 1883, Label: "m1", EntryPort: 8883},
+		Choice{Service: "d", Mode: ModeTCP, Port: 1883, Label: "m2", EntryPort: 8884})
+	shared[len(shared)-1].EntryPort = 8883
+	if err := Check("d.de", shared); err == nil {
+		t.Error("shared TCP entry port accepted")
+	}
+	if err := Check("d.de", append(base, Choice{Service: "c", Mode: ModeTCP, Port: 22, Label: "git", EntryPort: 22})); err == nil {
+		t.Error("reserved TCP entry port accepted")
+	}
+	ok := append(base, Choice{Service: "c", Mode: ModeTCP, Port: 1883, Label: "m1", EntryPort: 8883},
+		Choice{Service: "d", Mode: ModeTCP, Port: 1883, Label: "m2", EntryPort: 1883},
 		Choice{Service: "e", Mode: ModePath, Port: 8080, Path: "/api"})
 	if err := Check("d.de", ok); err != nil {
 		t.Fatal(err)

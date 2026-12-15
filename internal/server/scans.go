@@ -405,10 +405,10 @@ func (h *handlers) afterDeploy(ctx context.Context, s store.Stack, err error, lo
 	}
 	h.notify(ctx, s.EnvironmentID, message{event: eventStackDeploySucceeded, severity: sevInfo,
 		title: "Stack " + s.Name + " deployt", body: "Der Stack " + s.Name + " wurde erfolgreich deployt.", link: "/stacks/" + s.ID})
-	// Routes of the stack: the proxy follows recreated containers and networks.
+	// Routes of the stack: the gateway follows recreated containers and networks.
 	if routes, err := h.opts.Store.ListProxyRoutes(ctx, s.EnvironmentID); err == nil &&
 		slices.ContainsFunc(routes, func(r store.ProxyRoute) bool { return r.TargetProject == s.Name && r.Enabled }) {
-		h.kickProxy(s.EnvironmentID)
+		h.kickRoutes(s.EnvironmentID)
 	}
 	e, gerr := h.opts.Store.GetEnvironment(ctx, s.EnvironmentID)
 	if gerr != nil || !e.ScanAfterDeploy || h.runner == nil || h.opts.JobsDisabled {

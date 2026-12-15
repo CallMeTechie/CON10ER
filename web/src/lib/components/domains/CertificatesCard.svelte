@@ -11,13 +11,13 @@
 	let { certs, onchange }: { certs: ProxyCertificate[]; onchange: () => void } = $props();
 
 	const uid = $props.id();
-	const canRenew = (envId: string) => session.canEnv('proxy:manage', envId);
+	const canRenew = (envId: string | undefined) => !!envId && session.canEnv('proxy:manage', envId);
 
 	async function renew(c: ProxyCertificate) {
 		try {
 			await call(
-				api.POST('/environments/{envId}/proxy/certificates/{name}/renew', {
-					params: { path: { envId: c.environmentId, name: c.name } }
+				api.POST('/proxy/certificates/{name}/retry', {
+					params: { path: { name: c.name } }
 				})
 			);
 			toasts.success(m.px_cert_renew_started({ name: c.name }));
@@ -64,14 +64,12 @@
 			</tr>
 		</thead>
 		<tbody>
-			{#each certs as c (c.environmentId + c.name)}
+			{#each certs as c (c.name)}
 				{@const v = view(c)}
 				<tr>
 					<td>
 						<span class="font-mono text-[13px] break-all">{c.name}</span>
-						{#if c.challenge}<span class="ml-1 text-xs text-ink-muted">
-								{c.challenge === 'dns01' ? 'DNS-01' : 'HTTP-01'}
-							</span>{/if}
+						<span class="ml-1 text-xs text-ink-muted">HTTP-01</span>
 					</td>
 					<td><DotLabel tone={v.tone} label={v.label} detail={v.detail} /></td>
 					<td class="text-[13px]">{c.environmentName}</td>

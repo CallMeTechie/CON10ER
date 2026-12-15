@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { ChevronDown, Pencil } from '@lucide/svelte';
-	import Modal from '#lib/components/Modal.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
-	import CopyButton from '#lib/components/CopyButton.svelte';
 	import DotLabel from '#lib/components/domains/DotLabel.svelte';
 	import ModeSelect from '#lib/components/domains/ModeSelect.svelte';
 	import {
@@ -23,7 +21,6 @@
 		reasonText,
 		shortHost,
 		type DomainMode,
-		type StackDomainApplyResult,
 		type StackDomainChoice,
 		type StackDomainProposal,
 		type StackDomainService
@@ -57,11 +54,6 @@
 	let edits = $state<Record<string, StackDomainChoice>>({});
 	let proposing = $state(false);
 	let applying = $state(false);
-	let credentials = $state<StackDomainApplyResult['credentials']>([]);
-	let credOpen = $state(false);
-	let editIp = $state(false);
-	let ipv4 = $state('');
-	let ipv6 = $state('');
 
 	async function load(refresh = false) {
 		try {
@@ -174,10 +166,6 @@
 				})
 			);
 			edits = {};
-			if (res.credentials.length) {
-				credentials = res.credentials;
-				credOpen = true;
-			}
 			if (res.operation) onstarted(res.operation);
 			toasts.success(m.dom_applied({ domain: res.domain }));
 			await load();
@@ -185,29 +173,6 @@
 			toasts.error(m.dom_apply_failed(), errorMessage(err));
 		} finally {
 			applying = false;
-		}
-	}
-
-	function startIpEdit() {
-		ipv4 = proposal?.addresses.ipv4 ?? '';
-		ipv6 = proposal?.addresses.ipv6 ?? '';
-		editIp = true;
-	}
-
-	async function saveIp() {
-		if (!proposal) return;
-		try {
-			await call(
-				api.PUT('/environments/{envId}/proxy/addresses', {
-					params: { path: { envId: proposal.environmentId } },
-					body: { ipv4: ipv4.trim(), ipv6: ipv6.trim() }
-				})
-			);
-			editIp = false;
-			await load(true);
-			if (dirty) await propose(true);
-		} catch (err) {
-			toasts.error(m.dom_ip_failed(), errorMessage(err));
 		}
 	}
 
@@ -228,10 +193,7 @@
 	);
 	const missingRecords = $derived(proposal?.dnsRecords.filter((r) => r.status !== 'ok') ?? []);
 	const proxyPorts = $derived(
-		[
-			`${proposal?.proxyHttpPort ?? 80}/${proposal?.proxyHttpsPort ?? 443}`,
-			...tcpPublic.map((s) => String(s.entryPort ?? ''))
-		].join('/')
+		['80/443', ...tcpPublic.map((s) => String(s.entryPort ?? ''))].join('/')
 	);
 	let editing = $state<Record<string, boolean>>({});
 	function list(names: string[]): string {
@@ -355,66 +317,20 @@
 					</span>
 					<span class="text-ink-muted">{m.dom_cert()}</span>
 					<span>
-						{#if proposal.certificate.mode === 'wildcard'}
-							{m.dom_cert_wildcard_pre()}
-							<span class="font-mono text-xs">{proposal.certificate.name}</span>
-							{m.dom_cert_via({ how: 'DNS-01' })}
-						{:else if proposal.certificate.mode === 'single'}
-							{m.dom_cert_single({
-								how: proposal.certificate.challenge === 'dns01' ? 'DNS-01' : 'HTTP-01'
-							})}
+						{#if proposal.certificate.mode === 'single'}
+							{m.dom_cert_single({ how: 'HTTP-01' })}
 						{:else}
 							<span class="text-ink-muted">{m.dom_cert_none()}</span>
 						{/if}
 					</span>
 					<span class="text-ink-muted">{m.dom_target_ip()}</span>
 					<span class="flex flex-wrap items-center gap-1.5">
-						{#if editIp}
-							<input
-								class="h-8 w-36 rounded-md border border-line-strong px-2 font-mono text-xs"
-								aria-label="IPv4"
-								placeholder="203.0.113.10"
-								bind:value={ipv4}
-							/>
-							<input
-								class="h-8 w-44 rounded-md border border-line-strong px-2 font-mono text-xs"
-								aria-label="IPv6"
-								placeholder="2001:db8::10"
-								bind:value={ipv6}
-							/>
-							<button type="button" class="btn btn-primary btn-sm" onclick={saveIp}>
-								{m.common_save()}
-							</button>
-							<button type="button" class="btn btn-ghost btn-sm" onclick={() => (editIp = false)}>
-								{m.common_cancel()}
-							</button>
+						{#if proposal.addresses.ipv4 || proposal.addresses.ipv6}
+							<span class="font-mono text-xs">
+								{[proposal.addresses.ipv4, proposal.addresses.ipv6].filter(Boolean).join(' · ')}
+							</span>
 						{:else}
-							{#if proposal.addresses.ipv4 || proposal.addresses.ipv6}
-								<span class="font-mono text-xs">
-									{[proposal.addresses.ipv4, proposal.addresses.ipv6].filter(Boolean).join(' · ')}
-								</span>
-								{#if proposal.addresses.guessed}
-									<span class="text-xs text-ink-muted">({m.dom_ip_guessed()})</span>
-								{/if}
-							{:else}
-								<span class="text-ink-muted">{m.dom_ip_unset()}</span>
-							{/if}
-							{#if canManage}
-								<button
-									type="button"
-									class="text-xs font-semibold text-brand-blue hover:underline {(proposal.addresses
-										.ipv4 ||
-										proposal.addresses.ipv6) &&
-									!proposal.addresses.guessed
-										? 'opacity-0 group-focus-within/ip:opacity-100 group-hover/ip:opacity-100 focus-visible:opacity-100'
-										: ''}"
-									onclick={startIpEdit}
-								>
-									{proposal.addresses.ipv4 || proposal.addresses.ipv6
-										? m.dom_ip_change()
-										: m.dom_ip_set()}
-								</button>
-							{/if}
+							<span class="text-ink-muted">{m.dom_ip_unset()}</span>
 						{/if}
 					</span>
 				</div>
@@ -589,9 +505,9 @@
 												{/if}
 											</span>
 										{/if}
-										{#if s.mode !== 'internal' && (s.basicAuth || s.ipAllow.length)}
+										{#if s.mode !== 'internal' && (s.routeLogin || s.ipAllow.length)}
 											<span class="flex flex-wrap gap-1">
-												{#if s.basicAuth}<span class="opt">{m.dom_opt_basic_auth()}</span>{/if}
+												{#if s.routeLogin}<span class="opt">{m.gcb_route_login()}</span>{/if}
 												{#each s.ipAllow as ip (ip)}
 													<span class="opt">IP: {ip}</span>
 												{/each}
@@ -743,30 +659,6 @@
 		{/if}
 	</div>
 {/if}
-
-<Modal bind:open={credOpen} size="md" title={m.dom_cred_title()} description={m.dom_cred_desc()}>
-	<ul class="flex flex-col gap-3">
-		{#each credentials as c (c.hostname)}
-			<li class="rounded-lg border border-line p-3 text-sm">
-				<div class="font-mono text-xs text-ink-muted">{c.hostname}</div>
-				<div class="mt-1 flex items-center gap-2">
-					<span class="text-ink-muted">{m.dom_cred_user()}</span>
-					<span class="font-mono">{c.username}</span>
-				</div>
-				<div class="mt-1 flex items-center gap-2">
-					<span class="text-ink-muted">{m.dom_cred_password()}</span>
-					<span class="font-mono">{c.password}</span>
-					<CopyButton text={c.password} label={m.dom_cred_copy()} />
-				</div>
-			</li>
-		{/each}
-	</ul>
-	{#snippet footer()}
-		<button type="button" class="btn btn-primary" onclick={() => (credOpen = false)}>
-			{m.dom_cred_done()}
-		</button>
-	{/snippet}
-</Modal>
 
 <style>
 	.t thead th {

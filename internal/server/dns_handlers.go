@@ -338,7 +338,6 @@ func (h *handlers) CreateDNSZone(ctx context.Context, req api.CreateDNSZoneReque
 	h.audit(ctx, auditEntry{Action: "dns.zone.create", ResourceType: "dns_zone", ResourceID: z.ID, ResourceName: z.Name,
 		Outcome: outcomeSuccess, Details: zoneDetails(z)})
 	h.kickDNS()
-	h.kickProxies(ctx) // DNS-01 providers of the proxies follow the zones
 	return api.CreateDNSZone201JSONResponse(h.toAPIDnsZone(z)), nil
 }
 
@@ -370,7 +369,6 @@ func (h *handlers) UpdateDNSZone(ctx context.Context, req api.UpdateDNSZoneReque
 	h.audit(ctx, auditEntry{Action: "dns.zone.update", ResourceType: "dns_zone", ResourceID: z.ID, ResourceName: z.Name,
 		Outcome: outcomeSuccess, Details: d})
 	h.kickDNS()
-	h.kickProxies(ctx) // DNS-01 providers of the proxies follow the zones
 	return api.UpdateDNSZone200JSONResponse(h.toAPIDnsZone(z)), nil
 }
 
@@ -385,7 +383,6 @@ func (h *handlers) DeleteDNSZone(ctx context.Context, req api.DeleteDNSZoneReque
 	h.audit(ctx, auditEntry{Action: "dns.zone.delete", ResourceType: "dns_zone", ResourceID: z.ID, ResourceName: z.Name,
 		Outcome: outcomeSuccess, Details: zoneDetails(z)})
 	h.kickDNS()
-	h.kickProxies(ctx) // DNS-01 providers of the proxies follow the zones
 	return api.DeleteDNSZone204Response{}, nil
 }
 
@@ -436,9 +433,9 @@ func (h *handlers) ApplyDNSWildcard(ctx context.Context, req api.ApplyDNSWildcar
 	if !dnsprovider.HasAPI(z.Provider) {
 		return nil, badRequest("Für diesen Anbieter gibt es keine API-Anbindung, trage die Einträge selbst ein")
 	}
-	v4, v6 := h.serverIPs(ctx, z)
+	v4, v6 := h.recordTargets(ctx, z)
 	if v4 == "" && v6 == "" {
-		return nil, badRequest("Keine Ziel-IP bekannt: trage targetIpv4 oder targetIpv6 ein")
+		return nil, badRequest("Keine Ziel-IP bekannt: verbinde GateControl oder trage targetIpv4 oder targetIpv6 ein")
 	}
 	cctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()

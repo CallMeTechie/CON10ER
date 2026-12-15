@@ -3,101 +3,11 @@ package store
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"time"
 )
 
-// ProxyHost is the managed proxy of one environment (M25).
-type ProxyHost struct {
-	EnvironmentID string
-	Enabled       bool
-	HTTPPort      int
-	HTTPSPort     int
-	// State is pending, running, error or stopped.
-	State      string
-	Message    string
-	ConfigHash string
-	AppliedAt  *time.Time
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
-}
-
-const proxyHostColumns = `environment_id, enabled, http_port, https_port, state, message, config_hash, applied_at, created_at, updated_at`
-
-func scanProxyHost(row interface{ Scan(...any) error }) (ProxyHost, error) {
-	var (
-		h                ProxyHost
-		applied          sql.NullInt64
-		created, updated int64
-	)
-	err := row.Scan(&h.EnvironmentID, &h.Enabled, &h.HTTPPort, &h.HTTPSPort, &h.State, &h.Message, &h.ConfigHash, &applied, &created, &updated)
-	if errors.Is(err, sql.ErrNoRows) {
-		return h, ErrNotFound
-	}
-	if err != nil {
-		return h, err
-	}
-	h.AppliedAt, h.CreatedAt, h.UpdatedAt = fromNullMicros(applied), fromMicros(created), fromMicros(updated)
-	return h, nil
-}
-
-// ListProxyHosts returns the proxies of all environments.
-func (d *DB) ListProxyHosts(ctx context.Context) ([]ProxyHost, error) {
-	rows, err := d.QueryContext(ctx, `SELECT `+proxyHostColumns+` FROM proxy_hosts ORDER BY environment_id`)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	var out []ProxyHost
-	for rows.Next() {
-		h, err := scanProxyHost(rows)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, h)
-	}
-	return out, rows.Err()
-}
-
-// GetProxyHost returns the proxy of an environment.
-func (d *DB) GetProxyHost(ctx context.Context, envID string) (ProxyHost, error) {
-	return scanProxyHost(d.QueryRowContext(ctx, d.q(`SELECT `+proxyHostColumns+` FROM proxy_hosts WHERE environment_id = ?`), envID))
-}
-
-// PutProxyHost creates or replaces the wish for a proxy (enabled, ports);
-// the state is reset to pending.
-func (d *DB) PutProxyHost(ctx context.Context, h ProxyHost) error {
-	now := micros(time.Now())
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO proxy_hosts (environment_id, enabled, http_port, https_port, state, message, created_at, updated_at)
-		VALUES (?, ?, ?, ?, 'pending', '', ?, ?)
-		ON CONFLICT (environment_id) DO UPDATE SET enabled = excluded.enabled, http_port = excluded.http_port,
-			https_port = excluded.https_port, state = 'pending', message = '', updated_at = excluded.updated_at`),
-		h.EnvironmentID, h.Enabled, h.HTTPPort, h.HTTPSPort, now, now)
-	return err
-}
-
-// SetProxyHostState records the result of applying a proxy.
-func (d *DB) SetProxyHostState(ctx context.Context, envID, state, message, hash string) error {
-	now := micros(time.Now())
-	res, err := d.ExecContext(ctx, d.q(`UPDATE proxy_hosts SET state = ?, message = ?, config_hash = ?, applied_at = ? WHERE environment_id = ?`),
-		state, message, hash, now, envID)
-	if err != nil {
-		return err
-	}
-	return expectOne(res)
-}
-
-// DeleteProxyHost removes the proxy record of an environment.
-func (d *DB) DeleteProxyHost(ctx context.Context, envID string) error {
-	res, err := d.ExecContext(ctx, d.q(`DELETE FROM proxy_hosts WHERE environment_id = ?`), envID)
-	if err != nil {
-		return err
-	}
-	return expectOne(res)
-}
-
-// ProxyRoute is a route of a proxy.
+// ProxyRoute is a route (M25/M26), applied as a managed route in GateControl.
 type ProxyRoute struct {
 	ID            string
 	EnvironmentID string
@@ -110,44 +20,64 @@ type ProxyRoute struct {
 	TargetService string
 	TargetPort    int
 	TLSMode       string
-	CertDomain    string
-	// Options is JSON (proxy.RouteOptions).
+	// Options is JSON (routes.Options).
 	Options string
-	// BasicAuth is the sealed htpasswd content (nil: none).
-	BasicAuth []byte
-	Enabled   bool
-	Source    string
-	Note      string
-	CreatedBy string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	// RouteLogin switches on the route login of GateControl.
+	RouteLogin bool
+	Enabled    bool
+	Source     string
+	Note       string
+	CreatedBy  string
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	// Sync is the result of the last sync with GateControl (not written
+	// by Create and Update).
+	Sync RouteSync
+}
+
+// RouteSync is the result of the last sync of a route with GateControl.
+type RouteSync struct {
+	// Status is pending, applied, unchanged, conflict, error or skipped.
+	Status  string
+	Code    string
+	Message string
+	// GCRouteID and UIURL point to the route in GateControl.
+	GCRouteID int
+	UIURL     string
+	// Protection is JSON of what GateControl protects the route with.
+	Protection string
+	SyncedAt   *time.Time
 }
 
 const proxyRouteColumns = `id, environment_id, kind, hostname, path_prefix, entry_port, target_kind, target_project, target_service,
-	target_port, tls_mode, cert_domain, options, basic_auth, enabled, source, note, created_by, created_at, updated_at`
+	target_port, tls_mode, options, route_login, enabled, source, note, created_by, created_at, updated_at`
+
+const proxyRouteSyncColumns = `sync_status, sync_code, sync_message, gc_route_id, gc_ui_url, protection, synced_at`
 
 func scanProxyRoute(row interface{ Scan(...any) error }) (ProxyRoute, error) {
 	var (
 		r                ProxyRoute
 		created, updated int64
+		synced           sql.NullInt64
 	)
 	err := row.Scan(&r.ID, &r.EnvironmentID, &r.Kind, &r.Hostname, &r.PathPrefix, &r.EntryPort, &r.TargetKind, &r.TargetProject,
-		&r.TargetService, &r.TargetPort, &r.TLSMode, &r.CertDomain, &r.Options, &r.BasicAuth, &r.Enabled, &r.Source, &r.Note,
-		&r.CreatedBy, &created, &updated)
+		&r.TargetService, &r.TargetPort, &r.TLSMode, &r.Options, &r.RouteLogin, &r.Enabled, &r.Source, &r.Note,
+		&r.CreatedBy, &created, &updated, &r.Sync.Status, &r.Sync.Code, &r.Sync.Message, &r.Sync.GCRouteID, &r.Sync.UIURL,
+		&r.Sync.Protection, &synced)
 	if errors.Is(err, sql.ErrNoRows) {
 		return r, ErrNotFound
 	}
 	if err != nil {
 		return r, err
 	}
-	r.CreatedAt, r.UpdatedAt = fromMicros(created), fromMicros(updated)
+	r.CreatedAt, r.UpdatedAt, r.Sync.SyncedAt = fromMicros(created), fromMicros(updated), fromNullMicros(synced)
 	return r, nil
 }
 
 // ListProxyRoutes returns the routes of an environment ("" for all),
 // ordered by hostname.
 func (d *DB) ListProxyRoutes(ctx context.Context, envID string) ([]ProxyRoute, error) {
-	q := `SELECT ` + proxyRouteColumns + ` FROM proxy_routes`
+	q := `SELECT ` + proxyRouteColumns + `, ` + proxyRouteSyncColumns + ` FROM proxy_routes`
 	var args []any
 	if envID != "" {
 		q += ` WHERE environment_id = ?`
@@ -171,19 +101,19 @@ func (d *DB) ListProxyRoutes(ctx context.Context, envID string) ([]ProxyRoute, e
 
 // GetProxyRoute returns one route.
 func (d *DB) GetProxyRoute(ctx context.Context, id string) (ProxyRoute, error) {
-	return scanProxyRoute(d.QueryRowContext(ctx, d.q(`SELECT `+proxyRouteColumns+` FROM proxy_routes WHERE id = ?`), id))
+	return scanProxyRoute(d.QueryRowContext(ctx, d.q(`SELECT `+proxyRouteColumns+`, `+proxyRouteSyncColumns+` FROM proxy_routes WHERE id = ?`), id))
 }
 
-// CreateProxyRoute inserts a route; ErrConflict when the hostname, path and
-// port are taken on the host.
+// CreateProxyRoute inserts a route; ErrConflict when the hostname and path
+// (HTTP) or the entry port (TCP) are taken on any host.
 func (d *DB) CreateProxyRoute(ctx context.Context, r ProxyRoute) error {
 	if r.Options == "" {
 		r.Options = "{}"
 	}
 	_, err := d.ExecContext(ctx, d.q(`INSERT INTO proxy_routes (`+proxyRouteColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 		r.ID, r.EnvironmentID, r.Kind, r.Hostname, r.PathPrefix, r.EntryPort, r.TargetKind, r.TargetProject, r.TargetService,
-		r.TargetPort, r.TLSMode, r.CertDomain, r.Options, r.BasicAuth, r.Enabled, r.Source, r.Note, r.CreatedBy,
+		r.TargetPort, r.TLSMode, r.Options, r.RouteLogin, r.Enabled, r.Source, r.Note, r.CreatedBy,
 		micros(r.CreatedAt), micros(r.UpdatedAt))
 	if isUniqueViolation(err) {
 		return ErrConflict
@@ -191,19 +121,34 @@ func (d *DB) CreateProxyRoute(ctx context.Context, r ProxyRoute) error {
 	return err
 }
 
-// UpdateProxyRoute writes all fields of a route except ID, creator and creation time.
+// UpdateProxyRoute writes all fields of a route except ID, creator,
+// creation time and the sync result; the sync status becomes pending.
 func (d *DB) UpdateProxyRoute(ctx context.Context, r ProxyRoute) error {
 	if r.Options == "" {
 		r.Options = "{}"
 	}
 	res, err := d.ExecContext(ctx, d.q(`UPDATE proxy_routes SET environment_id = ?, kind = ?, hostname = ?, path_prefix = ?, entry_port = ?,
-		target_kind = ?, target_project = ?, target_service = ?, target_port = ?, tls_mode = ?, cert_domain = ?, options = ?,
-		basic_auth = ?, enabled = ?, source = ?, note = ?, updated_at = ? WHERE id = ?`),
+		target_kind = ?, target_project = ?, target_service = ?, target_port = ?, tls_mode = ?, options = ?,
+		route_login = ?, enabled = ?, source = ?, note = ?, updated_at = ?, sync_status = 'pending' WHERE id = ?`),
 		r.EnvironmentID, r.Kind, r.Hostname, r.PathPrefix, r.EntryPort, r.TargetKind, r.TargetProject, r.TargetService, r.TargetPort,
-		r.TLSMode, r.CertDomain, r.Options, r.BasicAuth, r.Enabled, r.Source, r.Note, micros(r.UpdatedAt), r.ID)
+		r.TLSMode, r.Options, r.RouteLogin, r.Enabled, r.Source, r.Note, micros(r.UpdatedAt), r.ID)
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
+	if err != nil {
+		return err
+	}
+	return expectOne(res)
+}
+
+// SetProxyRouteSync stores the result of a sync with GateControl.
+func (d *DB) SetProxyRouteSync(ctx context.Context, id string, s RouteSync) error {
+	if s.Protection == "" {
+		s.Protection = "{}"
+	}
+	res, err := d.ExecContext(ctx, d.q(`UPDATE proxy_routes SET sync_status = ?, sync_code = ?, sync_message = ?, gc_route_id = ?,
+		gc_ui_url = ?, protection = ?, synced_at = ? WHERE id = ?`),
+		s.Status, s.Code, s.Message, s.GCRouteID, s.UIURL, s.Protection, nullMicros(s.SyncedAt), id)
 	if err != nil {
 		return err
 	}
@@ -219,33 +164,26 @@ func (d *DB) DeleteProxyRoute(ctx context.Context, id string) error {
 	return expectOne(res)
 }
 
-// ProxyCertificate is the last known state of a certificate on a host.
+// ProxyCertificate is the last known state of a certificate in GateControl.
 type ProxyCertificate struct {
-	EnvironmentID string
-	Name          string
-	Resolver      string
-	SANs          []string
-	Issuer        string
-	NotBefore     *time.Time
-	NotAfter      *time.Time
-	LastError     string
-	ErrorAt       *time.Time
+	// Name is the hostname.
+	Name string
+	// Status is pending, valid, error or paused (as GateControl reports it).
+	Status      string
+	Issuer      string
+	NotAfter    *time.Time
+	LastError   string
+	LastAttempt *time.Time
 	// Notified remembers which warning was sent (e.g. "expiring:2027-01-05",
-	// "failed:<hash>") so that it is sent once.
+	// "failed:<time>") so that it is sent once.
 	Notified  string
 	UpdatedAt time.Time
 }
 
-// ListProxyCertificates returns the certificates of an environment ("" for all).
-func (d *DB) ListProxyCertificates(ctx context.Context, envID string) ([]ProxyCertificate, error) {
-	q := `SELECT environment_id, name, resolver, sans, issuer, not_before, not_after, last_error, error_at, notified, updated_at
-		FROM proxy_certificates`
-	var args []any
-	if envID != "" {
-		q += ` WHERE environment_id = ?`
-		args = append(args, envID)
-	}
-	rows, err := d.QueryContext(ctx, d.q(q+` ORDER BY name`), args...)
+// ListProxyCertificates returns the cached certificates ordered by name.
+func (d *DB) ListProxyCertificates(ctx context.Context) ([]ProxyCertificate, error) {
+	rows, err := d.QueryContext(ctx, `SELECT name, status, issuer, not_after, last_error, last_attempt, notified, updated_at
+		FROM proxy_certificates ORDER BY name`)
 	if err != nil {
 		return nil, err
 	}
@@ -253,17 +191,14 @@ func (d *DB) ListProxyCertificates(ctx context.Context, envID string) ([]ProxyCe
 	var out []ProxyCertificate
 	for rows.Next() {
 		var (
-			c             ProxyCertificate
-			sans          string
-			nb, na, errAt sql.NullInt64
-			updated       int64
+			c           ProxyCertificate
+			na, attempt sql.NullInt64
+			updated     int64
 		)
-		if err := rows.Scan(&c.EnvironmentID, &c.Name, &c.Resolver, &sans, &c.Issuer, &nb, &na, &c.LastError, &errAt, &c.Notified,
-			&updated); err != nil {
+		if err := rows.Scan(&c.Name, &c.Status, &c.Issuer, &na, &c.LastError, &attempt, &c.Notified, &updated); err != nil {
 			return nil, err
 		}
-		_ = json.Unmarshal([]byte(sans), &c.SANs)
-		c.NotBefore, c.NotAfter, c.ErrorAt, c.UpdatedAt = fromNullMicros(nb), fromNullMicros(na), fromNullMicros(errAt), fromMicros(updated)
+		c.NotAfter, c.LastAttempt, c.UpdatedAt = fromNullMicros(na), fromNullMicros(attempt), fromMicros(updated)
 		out = append(out, c)
 	}
 	return out, rows.Err()
@@ -271,79 +206,20 @@ func (d *DB) ListProxyCertificates(ctx context.Context, envID string) ([]ProxyCe
 
 // PutProxyCertificate creates or replaces the state of a certificate.
 func (d *DB) PutProxyCertificate(ctx context.Context, c ProxyCertificate) error {
-	if c.SANs == nil {
-		c.SANs = []string{}
-	}
-	sans, _ := json.Marshal(c.SANs)
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO proxy_certificates (environment_id, name, resolver, sans, issuer, not_before, not_after,
-			last_error, error_at, notified, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT (environment_id, name) DO UPDATE SET resolver = excluded.resolver, sans = excluded.sans, issuer = excluded.issuer,
-			not_before = excluded.not_before, not_after = excluded.not_after, last_error = excluded.last_error,
-			error_at = excluded.error_at, notified = excluded.notified, updated_at = excluded.updated_at`),
-		c.EnvironmentID, c.Name, c.Resolver, string(sans), c.Issuer, nullMicros(c.NotBefore), nullMicros(c.NotAfter), c.LastError,
-		nullMicros(c.ErrorAt), c.Notified, micros(time.Now()))
+	_, err := d.ExecContext(ctx, d.q(`INSERT INTO proxy_certificates (name, status, issuer, not_after, last_error, last_attempt, notified,
+			updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (name) DO UPDATE SET status = excluded.status, issuer = excluded.issuer, not_after = excluded.not_after,
+			last_error = excluded.last_error, last_attempt = excluded.last_attempt, notified = excluded.notified,
+			updated_at = excluded.updated_at`),
+		c.Name, c.Status, c.Issuer, nullMicros(c.NotAfter), c.LastError, nullMicros(c.LastAttempt), c.Notified, micros(time.Now()))
 	return err
 }
 
 // DeleteProxyCertificate forgets the state of a certificate.
-func (d *DB) DeleteProxyCertificate(ctx context.Context, envID, name string) error {
-	_, err := d.ExecContext(ctx, d.q(`DELETE FROM proxy_certificates WHERE environment_id = ? AND name = ?`), envID, name)
+func (d *DB) DeleteProxyCertificate(ctx context.Context, name string) error {
+	_, err := d.ExecContext(ctx, d.q(`DELETE FROM proxy_certificates WHERE name = ?`), name)
 	return err
-}
-
-// ACMEDNSProvider is a DNS provider for DNS-01 challenges.
-type ACMEDNSProvider struct {
-	ID       string
-	Zone     string
-	Provider string
-	// Credentials are sealed (JSON map of lego variables).
-	Credentials []byte
-	CreatedBy   string
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
-}
-
-// ListACMEDNSProviders returns the DNS providers ordered by zone.
-func (d *DB) ListACMEDNSProviders(ctx context.Context) ([]ACMEDNSProvider, error) {
-	rows, err := d.QueryContext(ctx, `SELECT id, zone, provider, credentials, created_by, created_at, updated_at
-		FROM acme_dns_providers ORDER BY zone`)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	var out []ACMEDNSProvider
-	for rows.Next() {
-		var (
-			p                ACMEDNSProvider
-			created, updated int64
-		)
-		if err := rows.Scan(&p.ID, &p.Zone, &p.Provider, &p.Credentials, &p.CreatedBy, &created, &updated); err != nil {
-			return nil, err
-		}
-		p.CreatedAt, p.UpdatedAt = fromMicros(created), fromMicros(updated)
-		out = append(out, p)
-	}
-	return out, rows.Err()
-}
-
-// PutACMEDNSProvider creates or replaces the provider of a zone.
-func (d *DB) PutACMEDNSProvider(ctx context.Context, p ACMEDNSProvider) error {
-	now := micros(time.Now())
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO acme_dns_providers (id, zone, provider, credentials, created_by, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT (zone) DO UPDATE SET provider = excluded.provider, credentials = excluded.credentials, updated_at = excluded.updated_at`),
-		p.ID, p.Zone, p.Provider, p.Credentials, p.CreatedBy, now, now)
-	return err
-}
-
-// DeleteACMEDNSProvider removes a DNS provider.
-func (d *DB) DeleteACMEDNSProvider(ctx context.Context, id string) error {
-	res, err := d.ExecContext(ctx, d.q(`DELETE FROM acme_dns_providers WHERE id = ?`), id)
-	if err != nil {
-		return err
-	}
-	return expectOne(res)
 }
 
 // expectOne turns "no row changed" into ErrNotFound.

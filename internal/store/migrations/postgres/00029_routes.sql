@@ -1,25 +1,14 @@
 -- +goose Up
--- Built-in reverse proxy (M25). One managed Traefik per host; CON10ER writes
--- its routing into a volume. proxy_hosts holds the wish (enabled, ports) and
--- the last result of applying it; the global defaults live in the settings
--- table under proxy.settings.
-CREATE TABLE proxy_hosts (
-    environment_id TEXT PRIMARY KEY REFERENCES environments(id) ON DELETE CASCADE,
-    enabled        BOOLEAN NOT NULL DEFAULT TRUE,
-    http_port      BIGINT NOT NULL DEFAULT 80,
-    https_port     BIGINT NOT NULL DEFAULT 443,
-    state          TEXT NOT NULL DEFAULT 'pending',
-    message        TEXT NOT NULL DEFAULT '',
-    config_hash    TEXT NOT NULL DEFAULT '',
-    applied_at     BIGINT,
-    created_at     BIGINT NOT NULL,
-    updated_at     BIGINT NOT NULL
-);
-
--- Routes: a hostname (and optional path) or a TCP port on a host, forwarded
--- to a service of a project or to the CON10ER web interface. options is
--- JSON (overrides of the defaults, IP allow list); basic_auth holds the
--- htpasswd lines, encrypted with the server key.
+-- Routes (M25/M26): a hostname (and optional path) or a TCP port, forwarded
+-- to a service of a project or to the CON10ER web interface. CON10ER owns
+-- them and applies them as managed routes in GateControl over the gateway
+-- of their host (00034). options is JSON (overrides of the defaults, IP
+-- allow list); route_login switches on the route login of GateControl.
+-- HTTP hostnames (with path) and TCP entry ports are unique over all
+-- hosts: GateControl is the one public entrance.
+-- sync_* hold the result of the last sync with GateControl (applied,
+-- unchanged, conflict, error, pending, skipped) and protection the
+-- protection GateControl reports (read only, JSON).
 CREATE TABLE proxy_routes (
     id             TEXT PRIMARY KEY,
     environment_id TEXT NOT NULL REFERENCES environments(id) ON DELETE CASCADE,
@@ -32,17 +21,24 @@ CREATE TABLE proxy_routes (
     target_service TEXT NOT NULL DEFAULT '',
     target_port    BIGINT NOT NULL DEFAULT 0,
     tls_mode       TEXT NOT NULL DEFAULT 'auto',
-    cert_domain    TEXT NOT NULL DEFAULT '',
     options        TEXT NOT NULL DEFAULT '{}',
-    basic_auth     BYTEA,
+    route_login    BOOLEAN NOT NULL DEFAULT FALSE,
     enabled        BOOLEAN NOT NULL DEFAULT TRUE,
     source         TEXT NOT NULL DEFAULT 'manual',
     note           TEXT NOT NULL DEFAULT '',
+    sync_status    TEXT NOT NULL DEFAULT 'pending',
+    sync_code      TEXT NOT NULL DEFAULT '',
+    sync_message   TEXT NOT NULL DEFAULT '',
+    gc_route_id    BIGINT NOT NULL DEFAULT 0,
+    gc_ui_url      TEXT NOT NULL DEFAULT '',
+    protection     TEXT NOT NULL DEFAULT '{}',
+    synced_at      BIGINT,
     created_by     TEXT NOT NULL DEFAULT '',
     created_at     BIGINT NOT NULL,
     updated_at     BIGINT NOT NULL
 );
-CREATE UNIQUE INDEX proxy_routes_unique ON proxy_routes (environment_id, kind, hostname, path_prefix, entry_port);
+CREATE UNIQUE INDEX proxy_routes_http ON proxy_routes (hostname, path_prefix) WHERE kind = 'http';
+CREATE UNIQUE INDEX proxy_routes_tcp ON proxy_routes (entry_port) WHERE kind = 'tcp';
 CREATE INDEX proxy_routes_project ON proxy_routes (environment_id, target_project);
 
 -- Existing built-in roles get the new permissions (new installations get
@@ -58,4 +54,3 @@ INSERT INTO role_permissions (role, permission)
 DELETE FROM role_permissions WHERE permission IN ('proxy:read', 'proxy:manage');
 DELETE FROM settings WHERE key LIKE 'proxy.%';
 DROP TABLE proxy_routes;
-DROP TABLE proxy_hosts;

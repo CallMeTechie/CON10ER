@@ -5324,5 +5324,20 @@
 	"par3_dns_badge_provider": "Wildcard at the provider",
 	"par3_px_unreachable": "The host is not connected right now, the state of its proxy is unknown.",
 	"par3_du_hint_provider": "At {provider}: add the record · CON10ER keeps checking and continues once the records are visible",
-	"par3_side_token_provider": "Rather store a {provider} token"
+	"par3_side_token_provider": "Rather store a {provider} token",
+	"gcb_route_login": "Route login (GateControl)",
+	"gcb_certs_title": "Certificates",
+	"gcb_certs_text": "GateControl obtains the certificates from Let’s Encrypt, via HTTP-01 per hostname. CON10ER shows state and expiry.",
+	"gcb_certs_account": "ACME account: {email}",
+	"gcb_wz_no_gc": "CON10ER is not connected to GateControl: the routes are only stored, the services stay reachable internally.",
+	"gcb_wz_route_login": "Route login (GateControl) for {service}: you choose the login method in GateControl.",
+	"gcb_cert_by_gc": "by GateControl · HTTP-01",
+	"gcb_subtitle": "GateControl is the public entrance. On every host a gateway connects the project networks.",
+	"gcb_connection": "Connection to GateControl",
+	"gcb_connected": "Connected to {url}",
+	"gcb_not_connected": "Not connected. Without GateControl your services are only reachable internally.",
+	"gcb_gateways": "Gateway per host",
+	"gcb_col_mode": "Mode",
+	"gcb_col_state": "State",
+	"gcb_col_routes": "Routes"
 }

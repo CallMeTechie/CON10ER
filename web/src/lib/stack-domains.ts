@@ -188,7 +188,6 @@ export function dnsDetail(d: DomainDnsStatus | undefined, expected?: string): st
 	if (d.status === 'missing') return m.dom_dns_missing_detail();
 	if (d.status === 'unknown') return d.error ? m.dom_dns_failed() : m.dom_dns_no_target();
 	const parts: string[] = [];
-	if (d.tunnel) parts.push(m.dom_dns_tunnel());
 	if (d.wildcard) parts.push(m.dom_dns_wildcard());
 	// The provider is already named at the hostname that does not come from the wildcard.
 	else if (d.provider) parts.push(providerName(d.provider));
@@ -262,7 +261,7 @@ export function choicesOf(services: StackDomainService[]): StackDomainChoice[] {
 					path: s.path,
 					entryPort: s.entryPort,
 					tls: s.tls,
-					basicAuth: s.basicAuth,
+					routeLogin: s.routeLogin,
 					ipAllow: s.ipAllow
 				}
 			: {})

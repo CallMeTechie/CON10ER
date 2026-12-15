@@ -10,7 +10,6 @@ import (
 
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
-	"github.com/callmetechie/con10er/internal/cftunnel"
 	"github.com/callmetechie/con10er/internal/dnscheck"
 	"github.com/callmetechie/con10er/internal/dnsprovider"
 	"github.com/callmetechie/con10er/internal/dnsserver"
@@ -22,7 +21,7 @@ import (
 // hostnames in zones served by CON10ER count as set when CON10ER's own
 // records answer them; all other names are asked at the public resolvers of
 // the live checks. Zones with a provider token can get missing records set
-// by CON10ER ("Jetzt setzen"); tunnel hostnames (M29) are CNAMEs.
+// by CON10ER ("Jetzt setzen"). All records point to GateControl.
 
 // dnsModuleResolver implements domains.Resolver with the DNS module.
 type dnsModuleResolver struct{ h *handlers }
@@ -56,7 +55,7 @@ func (r dnsModuleResolver) Lookup(ctx context.Context, host string) (domains.Ans
 	}
 	servers := r.servers()
 	if len(servers) == 0 {
-		return domains.NetResolver{Servers: r.h.opts.Proxy.DNSResolvers}.Lookup(ctx, host)
+		return domains.NetResolver{}.Lookup(ctx, host)
 	}
 	var lastErr error
 	for _, s := range servers {
@@ -148,7 +147,6 @@ func (h *handlers) ownZoneAnswer(ctx context.Context, host string) (domains.Answ
 			case "AAAA":
 				a.IPv6 = append(a.IPv6, r.Value)
 			case "CNAME":
-				// A tunnel target: the name exists, without an address of its own.
 				a.CNAME = strings.TrimSuffix(r.Value, ".")
 			}
 		}
@@ -163,76 +161,32 @@ func (h *handlers) ownZoneAnswer(ctx context.Context, host string) (domains.Answ
 	return a, true
 }
 
-// tunnelTargets returns the CNAME target (<id>.cfargotunnel.com) of every
-// host with a tunnel that is switched on and whose ID is known.
-func (h *handlers) tunnelTargets(ctx context.Context) map[string]string {
-	out := map[string]string{}
-	if h.opts.Store == nil {
-		return out
+// enrichDNSStatus adds what the DNS module knows about host: its zone,
+// whether CON10ER serves it and answers _gatecontrol-challenge for it.
+func (h *handlers) enrichDNSStatus(ctx context.Context, st *api.DomainDnsStatus) {
+	z, ok := h.dnsZoneFor(ctx, st.Hostname)
+	if !ok {
+		return
 	}
-	list, err := h.opts.Store.ListProxyTunnels(ctx)
-	if err != nil {
-		return out
-	}
-	for _, t := range list {
-		if !t.Enabled {
-			continue
-		}
-		id := t.TunnelID
-		if id == "" && len(t.Token) > 0 {
-			if raw, err := h.tunnelSecret(t, t.Token, "token"); err == nil {
-				if tok, err := cftunnel.ParseToken(raw); err == nil {
-					id = tok.TunnelID
+	st.Zone = ptr(z.Name)
+	if z.Mode == store.DNSModeAuthoritative {
+		st.ZoneMode = ptr(api.DomainDnsStatusZoneModeAuthoritative)
+		st.Provider = ptr("con10er")
+		if stored, err := h.opts.Store.ListDNSRecords(ctx, z.ID); err == nil {
+			_, recs := h.zoneData(ctx, z, stored, h.routeHosts(ctx))
+			want := challengePrefix + "." + dnsserver.Relative(st.Hostname, z.Name)
+			if st.Hostname == z.Name {
+				want = challengePrefix
+			}
+			for _, r := range recs {
+				if r.Type == "TXT" && r.Name == want {
+					st.Challenge = ptr(true)
 				}
 			}
 		}
-		if id != "" {
-			out[t.EnvironmentID] = cftunnel.RouteTarget(id)
-		}
-	}
-	return out
-}
-
-// tunnelSynced reports whether the tunnel of envID keeps a DNS record for
-// host at Cloudflare (API mode).
-func (h *handlers) tunnelSynced(ctx context.Context, envID, host string) bool {
-	t, err := h.opts.Store.GetProxyTunnel(ctx, envID)
-	if err != nil {
-		return false
-	}
-	return slices.ContainsFunc(t.DNSRecords, func(r store.TunnelDNSRecord) bool { return strings.EqualFold(r.Hostname, host) })
-}
-
-// enrichDNSStatus adds what the DNS module and the tunnel know about host
-// (an HTTP name of a proxy on envID): its zone, whether CON10ER serves it,
-// and tunnel names that cannot work.
-func (h *handlers) enrichDNSStatus(ctx context.Context, st *api.DomainDnsStatus, envID string, tunnel string) {
-	z, ok := h.dnsZoneFor(ctx, st.Hostname)
-	if ok {
-		st.Zone = ptr(z.Name)
-		if z.Mode == store.DNSModeAuthoritative {
-			st.ZoneMode = ptr(api.DomainDnsStatusZoneModeAuthoritative)
-			st.Provider = ptr("con10er")
-		} else {
-			st.ZoneMode = ptr(api.DomainDnsStatusZoneModeProvider)
-			st.Provider = ptr(z.Provider)
-		}
-	}
-	if tunnel == "" {
-		return
-	}
-	st.Tunnel = ptr(true)
-	st.Expected = ptr(tunnel)
-	atCloudflare := h.tunnelSynced(ctx, envID, st.Hostname) || ok && z.Mode == store.DNSModeProvider && z.Provider == dnsprovider.Cloudflare
-	switch {
-	case ok && !atCloudflare:
-		// A CNAME to cfargotunnel.com only works in a zone at Cloudflare
-		// (proxied record); elsewhere visitors get no answer.
-		st.Status = api.DomainDnsStatusStatusUnknown
-		st.Warning = ptr("Tunnel-Hostnamen brauchen die Zone bei Cloudflare: " + z.Name + " liegt nicht dort, der CNAME auf den Tunnel funktioniert so nicht.")
-	case st.Status == api.DomainDnsStatusStatusMismatch || st.Status == api.DomainDnsStatusStatusPartial:
-		// Cloudflare answers proxied names with its own addresses.
-		st.Status = api.DomainDnsStatusStatusOk
+	} else {
+		st.ZoneMode = ptr(api.DomainDnsStatusZoneModeProvider)
+		st.Provider = ptr(z.Provider)
 	}
 }
 
@@ -254,13 +208,6 @@ func (h *handlers) SetStackDomainDNSRecords(ctx context.Context, req api.SetStac
 	dc, err := h.loadDomainContext(ctx, s, env)
 	if err != nil {
 		return nil, err
-	}
-	if in.addrs != nil {
-		t, err := validAddresses(*in.addrs)
-		if err != nil {
-			return nil, err
-		}
-		dc.targets, dc.guessed = t, false
 	}
 	recs, err := h.setDomainRecords(ctx, dc, in)
 	if err != nil {
@@ -345,26 +292,4 @@ func (h *handlers) detectedTargets(ctx context.Context, env store.Environment) d
 		t.IPv6 = v6.String()
 	}
 	return t
-}
-
-// hostAddresses returns the public addresses per proxy host: stored ones
-// (PUT /environments/{envId}/proxy/addresses) win over detected ones.
-func (h *handlers) hostAddresses(ctx context.Context) map[string]domains.Targets {
-	out := map[string]domains.Targets{}
-	if list, err := h.opts.Store.ListProxyHostAddresses(ctx); err == nil {
-		for _, a := range list {
-			out[a.EnvironmentID] = domains.Targets{IPv4: a.IPv4, IPv6: a.IPv6}
-		}
-	}
-	return out
-}
-
-// proxyHostAddresses are the public addresses of a proxy host for its card:
-// stored ones, else what CON10ER derives (marked guessed).
-func (h *handlers) proxyHostAddresses(ctx context.Context, env store.Environment) *api.DomainHostAddresses {
-	if a, err := h.opts.Store.GetProxyHostAddresses(ctx, env.ID); err == nil {
-		return &api.DomainHostAddresses{Ipv4: ptr(a.IPv4), Ipv6: ptr(a.IPv6)}
-	}
-	t := h.guessAddresses(ctx, env)
-	return &api.DomainHostAddresses{Ipv4: ptr(t.IPv4), Ipv6: ptr(t.IPv6), Guessed: ptr(true)}
 }
