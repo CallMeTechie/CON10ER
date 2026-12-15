@@ -41,6 +41,9 @@ type Fake struct {
 	ManualPorts   map[int]bool
 	// Offline makes every gateway report alive false.
 	Offline bool
+	// OfflineRefs makes the gateways of these external refs report alive
+	// false.
+	OfflineRefs map[string]bool
 	// V01 hides the additions of contract V0.2 (capability, token info,
 	// requests per minute, check, waf, l4 tls).
 	V01 bool
@@ -66,7 +69,7 @@ type stored struct {
 
 // New starts a fake GateControl accepting token.
 func New(token string) *Fake {
-	f := &Fake{Token: token, ManualDomains: map[string]bool{}, ManualPorts: map[int]bool{}, gateways: map[int]*gatecontrol.Gateway{},
+	f := &Fake{Token: token, ManualDomains: map[string]bool{}, ManualPorts: map[int]bool{}, OfflineRefs: map[string]bool{}, gateways: map[int]*gatecontrol.Gateway{},
 		codes: map[string]int{}, routes: map[string]stored{}, nextID: 100, certs: map[string]gatecontrol.Certificate{},
 		Calls: map[string]int{}}
 	f.InfoValue = gatecontrol.Info{GateControlVersion: "1.352.0", APILevel: 1, APILevelMin: 1, PublicIPv4: "203.0.113.5",
@@ -326,7 +329,7 @@ func (f *Fake) refs() []string {
 
 func (f *Fake) view(g *gatecontrol.Gateway) gatecontrol.Gateway {
 	v := *g
-	v.Alive = g.Paired && !f.Offline
+	v.Alive = g.Paired && !f.Offline && !f.OfflineRefs[g.ExternalRef]
 	v.RouteCount = 0
 	if !f.V01 {
 		rpm := f.RequestsPerMinute
@@ -547,6 +550,20 @@ func (f *Fake) CallCount(key string) int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.Calls[key]
+}
+
+// UpdateGateway changes the gateway of an external ref (version, last
+// heartbeat, networks, …); false when there is none.
+func (f *Fake) UpdateGateway(ref string, fn func(g *gatecontrol.Gateway)) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, g := range f.gateways {
+		if g.ExternalRef == ref {
+			fn(g)
+			return true
+		}
+	}
+	return false
 }
 
 // Lock runs fn with the fake locked (to change its fields in tests).

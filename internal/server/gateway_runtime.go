@@ -692,7 +692,7 @@ func (h *handlers) gatewayState(ctx context.Context, env store.Environment, g st
 	}
 	if state == "offline" && g.State == "running" {
 		h.notify(ctx, env.ID, message{event: eventGatewayOffline, severity: sevWarning, title: "Gateway auf " + env.Name + " offline",
-			body: "GateControl hört das Gateway nicht mehr; die Routen dieses Hosts sind nicht erreichbar.", link: "/domains/proxy"})
+			body: "GateControl hört das Gateway nicht mehr; die Routen dieses Hosts sind nicht erreichbar.", link: "/domains/gatecontrol"})
 	}
 	return nil
 }
@@ -704,7 +704,7 @@ func (h *handlers) gatewayFailed(ctx context.Context, env store.Environment, g s
 	}
 	if g.State != "error" || g.Message != msg {
 		h.notify(ctx, env.ID, message{event: eventGatewayFailed, severity: sevError,
-			title: "Gateway auf " + env.Name + " fehlgeschlagen", body: msg, link: "/domains/proxy"})
+			title: "Gateway auf " + env.Name + " fehlgeschlagen", body: msg, link: "/domains/gatecontrol"})
 	}
 	return errors.New(msg)
 }
@@ -832,7 +832,7 @@ func (h *handlers) syncRoutes(ctx context.Context, force bool) error {
 			}
 			h.notify(ctx, r.EnvironmentID, message{event: eventRouteConflict, severity: sevWarning,
 				title: "GateControl hat " + routeName(r) + " nicht übernommen", body: s.Message + " (" + s.Code + ", Host " + name + ")",
-				link: "/domains/proxy"})
+				link: "/domains/gatecontrol"})
 		}
 		if err := h.opts.Store.SetProxyRouteSync(ctx, r.ID, s); err != nil && !isStoreNotFound(err) {
 			return err

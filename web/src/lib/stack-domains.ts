@@ -4,7 +4,7 @@
  */
 import type { components } from './api/schema';
 import { m } from '#lib/i18n.ts';
-import { daysLeft, shortDate, type DotTone } from '#lib/proxy.ts';
+import { daysLeft, type DotTone } from '#lib/proxy.ts';
 
 export type StackDomainProposal = components['schemas']['StackDomainProposal'];
 export type StackDomainService = components['schemas']['StackDomainService'];
@@ -217,12 +217,7 @@ export function certCell(
 	if (!c) return applied ? null : { tone: 'info', label: m.dom_cert_after_apply() };
 	switch (c.status) {
 		case 'valid':
-			return {
-				tone: 'ok',
-				label: c.name?.startsWith('*.')
-					? m.dom_cert_valid_wildcard()
-					: m.dom_cert_valid_until({ date: shortDate(c.notAfter) })
-			};
+			return { tone: 'ok', label: m.gc_sd_cert_valid() };
 		case 'expiring':
 			return { tone: 'warn', label: m.px_cert_expiring({ days: daysLeft(c.notAfter) }) };
 		case 'failed':

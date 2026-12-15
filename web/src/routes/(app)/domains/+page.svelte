@@ -6,6 +6,7 @@
 	import DomainsNav from '#lib/components/domains/DomainsNav.svelte';
 	import DotLabel from '#lib/components/domains/DotLabel.svelte';
 	import KindChip from '#lib/components/domains/KindChip.svelte';
+	import ModeChip from '#lib/components/gatecontrol/ModeChip.svelte';
 	import RouteDialog from '#lib/components/domains/RouteDialog.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
@@ -17,10 +18,13 @@
 		baseDomain,
 		certView,
 		daysLeft,
+		noCertText,
+		routeConflict,
 		routeHint,
 		routeName,
 		routeWarning,
 		targetText,
+		type GateControlConnection,
 		type Gateway,
 		type ProxyRoute
 	} from '#lib/proxy.ts';
@@ -30,6 +34,7 @@
 	const uid = $props.id();
 	let routes = $state<ProxyRoute[] | undefined>();
 	let hosts = $state<Gateway[]>([]);
+	let conn = $state<GateControlConnection | undefined>();
 	// DNS zones (M28) for the zone card and filter; undefined without dns:read.
 	let dnsZones = $state<DnsZone[] | undefined>();
 	let failure = $state('');
@@ -49,9 +54,10 @@
 
 	async function load() {
 		try {
-			[routes, hosts, dnsZones] = await Promise.all([
+			[routes, hosts, conn, dnsZones] = await Promise.all([
 				call(api.GET('/proxy/routes', { params: { query: { dns: true } } })),
 				call(api.GET('/gatecontrol/gateways')),
+				call(api.GET('/gatecontrol')),
 				session.can('dns:read')
 					? call(api.GET('/dns/zones')).catch(() => undefined)
 					: Promise.resolve(undefined)
@@ -63,11 +69,12 @@
 	}
 	const refresh = usePolling(load, 20_000);
 
-	// Order of the overview: the CON10ER interface first, then by creation, so the hostnames of
-	// one project stay together in the order of its services (main domain first).
+	// Order of the overview: conflicts with GateControl first, then the CON10ER interface, then by
+	// creation, so the hostnames of one project stay together in the order of its services.
 	const all = $derived(
 		[...(routes ?? [])].sort(
 			(a, b) =>
+				Number(routeConflict(b)) - Number(routeConflict(a)) ||
 				Number(b.target.kind === 'ui') - Number(a.target.kind === 'ui') ||
 				a.createdAt.localeCompare(b.createdAt) ||
 				a.hostname.split('.').length - b.hostname.split('.').length
@@ -119,8 +126,15 @@
 	const soonest = $derived(
 		Math.min(...expiring.map((r) => daysLeft(r.certificate.notAfter)), Number.MAX_SAFE_INTEGER)
 	);
-	const proxies = $derived(hosts.filter((h) => h.configured));
-	const proxyProblems = $derived(proxies.filter((h) => h.state !== 'running'));
+	const gateways = $derived(hosts.filter((h) => h.configured));
+	const offline = $derived(gateways.filter((h) => h.state === 'offline' || h.state === 'error'));
+	const conflicts = $derived(all.filter(routeConflict));
+	const lastSeen = $derived(new Map(hosts.map((h) => [h.environmentId, h.lastSeen])));
+	const subtitle = $derived(
+		conn?.connected
+			? m.gc_ov_subtitle({ ip: conn.publicIpv4 || conn.publicIpv6 || '–' })
+			: m.gc_ov_subtitle_none()
+	);
 
 	function openNew() {
 		editing = undefined;
@@ -136,16 +150,16 @@
 <svelte:head><title>{m.px_title()} · CON10ER</title></svelte:head>
 
 <div class="flex flex-col gap-[18px]">
-	<PageHeader title={m.px_title()} subtitle={m.px_overview_subtitle()}>
+	<PageHeader title={m.px_title()} {subtitle}>
 		{#snippet actions()}
 			<a
 				href={session.can('dns:manage') ? '/domains/dns/new' : '/domains/dns'}
-				class="btn btn-secondary h-[42px] text-[15px]"
+				class="btn btn-secondary h-10 px-3.5 text-sm"
 			>
 				{m.px_add_zone()}
 			</a>
 			{#if canManage}
-				<button type="button" class="btn btn-primary h-[42px] text-[15px]" onclick={openNew}>
+				<button type="button" class="btn btn-primary h-10 text-sm" onclick={openNew}>
 					{m.px_add_domain()}
 				</button>
 			{/if}
@@ -186,29 +200,38 @@
 					<span class="text-xs font-semibold text-danger-ink">
 						{m.px_stat_certs_failed({ count: failed.length })}
 					</span>
+				{:else if certs.length}
+					<span class="text-xs font-semibold text-success-ink">{m.gc_stat_certs_ok()}</span>
 				{:else}
-					<span class="text-xs font-semibold text-ink-muted">
-						{certs.length ? m.px_stat_certs_ok() : m.px_stat_certs_none()}
-					</span>
+					<span class="text-xs font-semibold text-ink-muted">{m.px_stat_certs_none()}</span>
 				{/if}
 			</div>
 			<div class="card flex flex-col gap-1 rounded-xl px-4 py-3.5">
-				<span class="label-caps">{m.px_stat_proxies()}</span>
+				<span class="label-caps">{m.gc_stat_gateways()}</span>
 				<span class="font-display text-[22px] leading-tight font-bold">
-					{proxies.length === 1
+					{gateways.length === 1
 						? m.px_stat_proxies_host_one()
-						: m.px_stat_proxies_hosts({ count: proxies.length })}
+						: m.px_stat_proxies_hosts({ count: gateways.length })}
 				</span>
-				{#if !proxies.length}
+				{#if !conn?.connected}
+					<span class="text-xs font-semibold text-ink-muted">{m.gc_stat_no_gc()}</span>
+				{:else if !gateways.length}
 					<span class="text-xs font-semibold text-ink-muted">{m.px_stat_proxies_none()}</span>
-				{:else if proxyProblems.length}
-					<span class="text-xs font-semibold text-danger-ink">
-						{m.px_stat_proxies_problems({ count: proxyProblems.length })}
+				{:else if offline.length || conflicts.length}
+					<span class="text-xs font-semibold text-[#92400e]">
+						{[
+							offline.length ? m.gc_stat_offline({ count: offline.length }) : '',
+							conflicts.length === 1
+								? m.gc_origin_conflicts_one()
+								: conflicts.length
+									? m.gc_origin_conflicts({ count: conflicts.length })
+									: ''
+						]
+							.filter(Boolean)
+							.join(' · ')}
 					</span>
 				{:else}
-					<span class="text-xs font-semibold text-success-ink">
-						{m.px_stat_proxies_all_running()}
-					</span>
+					<span class="text-xs font-semibold text-success-ink">{m.gc_stat_all_connected()}</span>
 				{/if}
 			</div>
 		</div>
@@ -269,8 +292,8 @@
 						<th scope="col" class="w-[24%]">{m.px_col_target()}</th>
 						<th scope="col" class="w-[13%]">{m.px_col_dns()}</th>
 						<th scope="col" class="w-[14%]">{m.px_col_cert()}</th>
-						<th scope="col" class="w-[11%]">{m.px_col_host()}</th>
-						<th scope="col" class="w-[16%]">{m.px_col_hint()}</th>
+						<th scope="col" class="w-[11%]">{m.gc_col_gateway()}</th>
+						<th scope="col" class="w-[16%]">{m.gc_col_origin()}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -278,7 +301,8 @@
 						{@const cv = certView(r)}
 						{@const dv = dnsView(r.dns)}
 						{@const warn = routeWarning(r)}
-						{@const hint = routeHint(r)}
+						{@const hint = routeHint(r, lastSeen.get(r.environmentId))}
+						{@const conflict = routeConflict(r)}
 						<tr class={warn ? 'bg-[#fffaf0]' : ''}>
 							<th scope="row" class="font-normal">
 								{#if canManage}
@@ -320,21 +344,33 @@
 								{/if}
 							</td>
 							<td>
-								{#if cv}
+								{#if cv && !conflict}
 									<DotLabel tone={cv.tone} label={cv.label} detail={cv.detail} />
 								{:else}
-									<span class="text-xs text-ink-muted">
-										{r.kind === 'tcp' ? m.px_cert_none_tcp() : m.px_cert_none()}
+									<span class="text-xs text-ink-muted">{noCertText(r)}</span>
+								{/if}
+							</td>
+							<td>
+								{#if conflict || !r.gateway?.configured}
+									<span class="text-[13px]">–</span>
+								{:else}
+									<span class="flex flex-col items-start gap-[3px] text-[13px]">
+										<span>{r.environmentName}</span>
+										<ModeChip mode={r.gateway.mode} />
 									</span>
 								{/if}
 							</td>
-							<td><span class="text-[13px]">{r.environmentName}</span></td>
 							<td>
 								<span
 									class="line-clamp-3 text-xs leading-normal break-words text-ink-muted"
-									title={hint}
+									title={hint.text}
 								>
-									{hint}
+									{#if hint.lead}<b class="text-[#92400e]">{hint.lead}</b>{/if}
+									{#if hint.managed}<span
+											class="rounded bg-select px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-brand-blue"
+										>
+											{m.gc_managed_chip()}
+										</span>{/if}{hint.managed && hint.text ? ' · ' : ''}{hint.text}
 								</span>
 							</td>
 						</tr>

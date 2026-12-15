@@ -6,6 +6,7 @@
 	import DotLabel from '#lib/components/domains/DotLabel.svelte';
 	import ModeSelect from '#lib/components/domains/ModeSelect.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
+	import { modeLabel } from '#lib/gatecontrol.ts';
 	import { m } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
@@ -200,6 +201,7 @@
 	const internal = $derived(services.filter((s) => s.mode === 'internal'));
 	const routeLogin = $derived(services.filter((s) => s.mode !== 'internal' && s.routeLogin));
 	const pv = $derived(proposal?.preview);
+	const gcHost = $derived(proposal?.gatecontrolUrl?.replace(/^https?:\/\//, '') ?? '');
 	const certText = $derived.by(() => {
 		const c = proposal?.certificate;
 		if (!c || c.mode === 'none') return m.dom_wz_cert_none();
@@ -274,7 +276,7 @@
 					<span class="sel">
 						<select disabled>
 							<option>
-								{hostName}{proposal?.gateway?.mode ? ` · ${proposal.gateway.mode}` : ''}
+								{hostName}{proposal?.gateway?.mode ? ` · ${modeLabel(proposal.gateway.mode)}` : ''}
 							</option>
 						</select>
 						<ChevronDown class="size-3.5 text-ink-muted" aria-hidden="true" />
@@ -312,7 +314,9 @@
 					<div
 						class="flex items-center justify-between gap-3 border-b border-line bg-brand-light px-3 py-2.5 text-xs font-semibold"
 					>
-						<span id="{uid}-rec">{m.dom_wz_records()}</span>
+						<span id="{uid}-rec">
+							{m.dom_wz_records()}{gcHost ? ` · ${m.gc_wz_dns_target({ host: gcHost })}` : ''}
+						</span>
 						<span class="text-ink-muted">
 							{proposal?.dnsVia
 								? m.dom_wz_checked_via({ via: addrList(proposal.dnsVia.split(', ')), ago })
@@ -504,6 +508,7 @@
 								? m.par3_wz_dns_set({
 										type: r.type,
 										name: r.name,
+										ip: r.value,
 										provider: providerName(proposal?.zoneProvider)
 									})
 								: m.dom_wz_dns_todo({ type: r.type, name: r.name })}
@@ -512,8 +517,32 @@
 				{/each}
 				{#if pv.certificates.length}
 					<li class="flex gap-3">
-						<b class="plus">+</b><span>{m.dom_wz_certs({ names: addrList(pv.certificates) })}</span>
+						<b class="plus">+</b><span>
+							{pv.certificates.length === 1
+								? m.gc_wz_cert_one({ name: pv.certificates[0] ?? '' })
+								: m.gc_wz_certs({ count: pv.certificates.length })}
+						</span>
 					</li>
+				{/if}
+				{#if proposal.gatecontrolConnected}
+					{#if proposal.conflicts?.length}
+						<li class="flex gap-3 text-[#92400e]">
+							<b class="minus">!</b>
+							<span>
+								{m.gc_wz_conflicts({
+									names: addrList(
+										proposal.conflicts.map((c) =>
+											c.kind === 'tcp' && c.entryPort ? String(c.entryPort) : c.hostname
+										)
+									)
+								})}
+							</span>
+						</li>
+					{:else}
+						<li class="flex gap-3">
+							<b class="check">✓</b><span>{m.gc_wz_no_conflicts()}</span>
+						</li>
+					{/if}
 				{/if}
 				{#if pv.removedPorts.length}
 					<li class="flex gap-3">
@@ -681,5 +710,9 @@
 	.tilde {
 		color: var(--color-warning-ink);
 		font-family: var(--font-mono);
+	}
+	.check {
+		color: var(--color-success-ink);
+		font-size: 12px;
 	}
 </style>

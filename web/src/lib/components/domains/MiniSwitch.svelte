@@ -9,7 +9,7 @@
 	}: {
 		checked: boolean;
 		title: string;
-		hint: string;
+		hint?: string;
 		disabled?: boolean;
 		onchange: (on: boolean) => void;
 	} = $props();
@@ -22,7 +22,7 @@
 		role="switch"
 		aria-checked={checked}
 		aria-labelledby="{id}-t"
-		aria-describedby="{id}-h"
+		aria-describedby={hint ? `${id}-h` : undefined}
 		{disabled}
 		class="relative mt-0.5 inline-block h-[22px] w-10 flex-none rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-60 {checked
 			? 'bg-brand-blue'
@@ -37,6 +37,6 @@
 	</button>
 	<span class="flex flex-col gap-0.5">
 		<b id="{id}-t">{title}</b>
-		<span id="{id}-h" class="text-ink-muted">{hint}</span>
+		{#if hint}<span id="{id}-h" class="text-ink-muted">{hint}</span>{/if}
 	</span>
 </div>

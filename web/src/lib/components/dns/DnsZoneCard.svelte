@@ -4,6 +4,7 @@
 	import Toggle from '#lib/components/Toggle.svelte';
 	import DnsCodeBlock from './DnsCodeBlock.svelte';
 	import DnsWayCards from './DnsWayCards.svelte';
+	import GcBadge from '#lib/components/gatecontrol/GcBadge.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import {
 		PROVIDERS,
@@ -18,6 +19,7 @@
 		type DnsZone,
 		type DnsZoneCheck
 	} from '#lib/dns.ts';
+	import { gatecontrolInfo } from '#lib/gatecontrol.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { formatRelative, m } from '#lib/i18n.ts';
@@ -207,7 +209,16 @@
 
 	const udp = $derived(prereq?.items.find((i) => i.id === 'udp'));
 	const tcp = $derived(prereq?.items.find((i) => i.id === 'tcp'));
-	const target = $derived([zone.targetIpv4, zone.targetIpv6].filter(Boolean).join(' / '));
+	// Records point to GateControl: its public addresses unless the zone sets its own.
+	let gcTarget = $state('');
+	$effect(() => {
+		void gatecontrolInfo().then((c) => {
+			if (c?.connected) gcTarget = [c.publicIpv4, c.publicIpv6].filter(Boolean).join(' / ');
+		});
+	});
+	const target = $derived(
+		[zone.targetIpv4, zone.targetIpv6].filter(Boolean).join(' / ') || gcTarget
+	);
 </script>
 
 <section class="card flex flex-col gap-4 p-5" aria-labelledby="zone-{zone.id}">
@@ -370,6 +381,13 @@
 					{/if}
 				</tbody>
 			</table>
+		</div>
+
+		<div
+			class="flex items-start gap-3 rounded-[10px] border border-line-soft bg-brand-light px-3 py-2.5 text-[13px] leading-normal"
+		>
+			<span class="mt-px flex-none"><GcBadge label="GateControl" /></span>
+			<span>{m.gc_dns_cert_note()}</span>
 		</div>
 
 		<div class="flex flex-col gap-3">

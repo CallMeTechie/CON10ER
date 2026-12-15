@@ -10,6 +10,7 @@
 		type StackDetail,
 		type StackOperation
 	} from '#lib/api/client.ts';
+	import { modeLabel as gatewayModeLabel } from '#lib/gatecontrol.ts';
 	import { m } from '#lib/i18n.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import {
@@ -192,8 +193,14 @@
 		proposal?.dnsRecords.find((r) => r.name.startsWith('*.') && r.status === 'ok')
 	);
 	const missingRecords = $derived(proposal?.dnsRecords.filter((r) => r.status !== 'ok') ?? []);
-	const proxyPorts = $derived(
-		['80/443', ...tcpPublic.map((s) => String(s.entryPort ?? ''))].join('/')
+	const gcPorts = $derived(['443', ...tcpPublic.map((s) => String(s.entryPort ?? ''))].join('/'));
+	const gcHost = $derived(
+		proposal?.gatecontrolUrl ? proposal.gatecontrolUrl.replace(/^https?:\/\//, '') : ''
+	);
+	const gatewayText = $derived(
+		proposal?.gateway?.configured
+			? `${hostName} · ${gatewayModeLabel(proposal.gateway.mode)}`
+			: `${hostName} · ${m.gc_sd_no_gateway()}`
 	);
 	let editing = $state<Record<string, boolean>>({});
 	function list(names: string[]): string {
@@ -248,12 +255,12 @@
 			<p class="card p-4 text-sm text-danger-ink" role="alert">{proposal.error}</p>
 		{/if}
 
-		<div class="grid gap-4 xl:grid-cols-[minmax(0,1.14fr)_minmax(0,1fr)]">
+		<div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
 			<section
 				class="card flex flex-col gap-3 rounded-xl px-[18px] py-4"
 				aria-labelledby="{uid}-dom"
 			>
-				<div class="grid grid-cols-[minmax(0,1fr)_190px] gap-3">
+				<div class="grid grid-cols-[minmax(0,1fr)_200px] gap-3">
 					<label class="flex flex-col gap-1.5">
 						<span id="{uid}-dom" class="text-xs font-semibold text-ink-muted">
 							{m.dom_project_domain()}
@@ -272,7 +279,7 @@
 						<span class="text-xs font-semibold text-ink-muted">{m.dom_proxy_host()}</span>
 						<span class="host-select">
 							<select disabled aria-describedby="{uid}-hosthint">
-								<option>{hostName}</option>
+								<option>{gatewayText}</option>
 							</select>
 							<ChevronDown class="size-3 text-ink-muted" aria-hidden="true" />
 						</span>
@@ -326,6 +333,7 @@
 					<span class="text-ink-muted">{m.dom_target_ip()}</span>
 					<span class="flex flex-wrap items-center gap-1.5">
 						{#if proposal.addresses.ipv4 || proposal.addresses.ipv6}
+							GateControl
 							<span class="font-mono text-xs">
 								{[proposal.addresses.ipv4, proposal.addresses.ipv6].filter(Boolean).join(' · ')}
 							</span>
@@ -356,9 +364,17 @@
 						<path d="M0 6h20" stroke="#64748B" stroke-width="2" />
 						<path d="M18 1l7 5-7 5z" fill="#64748B" />
 					</svg>
+					<div class="node node-gc">
+						<b>GateControl</b>
+						<span>{gcHost || m.gc_sd_not_connected()} · {gcPorts}</span>
+					</div>
+					<svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true" class="flex-none">
+						<path d="M0 6h20" stroke="#64748B" stroke-width="2" />
+						<path d="M18 1l7 5-7 5z" fill="#64748B" />
+					</svg>
 					<div class="node node-proxy">
 						<b>{m.dom_flow_proxy()}</b>
-						<span>{hostName} · {proxyPorts}</span>
+						<span>{gatewayText}</span>
 					</div>
 					<svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true" class="flex-none">
 						<path d="M0 6h20" stroke="#64748B" stroke-width="2" />
@@ -367,14 +383,14 @@
 					<div class="flex min-w-0 flex-1 flex-col gap-1.5">
 						{#if httpPublic.length}
 							<div class="node node-svc">
-								<b>{httpPublic.map((s) => s.service).join(' · ')}</b>
-								<span>{m.dom_flow_by_host()}</span>
+								<b>HTTP</b>
+								<span>{httpPublic.map((s) => s.service).join(', ')}</span>
 							</div>
 						{/if}
 						{#each tcpPublic as s (s.service)}
 							<div class="node node-svc">
-								<b>{s.service}</b>
-								<span>TCP {s.entryPort}</span>
+								<b>TCP {s.entryPort}</b>
+								<span>{s.service}</span>
 							</div>
 						{/each}
 						{#if !httpPublic.length && !tcpPublic.length}
@@ -582,11 +598,13 @@
 								<span>
 									{httpRoutes.length === 1
 										? m.dom_pv_http_one({
-												names: routeName(httpRoutes[0]?.hostname ?? '', httpRoutes[0]?.path)
+												names: routeName(httpRoutes[0]?.hostname ?? '', httpRoutes[0]?.path),
+												host: hostName
 											})
 										: m.dom_pv_http({
 												count: httpRoutes.length,
-												names: httpRoutes.map((r) => routeName(r.hostname, r.path)).join(', ')
+												names: httpRoutes.map((r) => routeName(r.hostname, r.path)).join(', '),
+												host: hostName
 											})}
 								</span>
 							</li>
@@ -600,11 +618,15 @@
 								</span>
 							</li>
 						{/each}
-						{#each pv.certificates as c (c)}
+						{#if pv.certificates.length}
 							<li class="flex gap-2">
-								<b class="plus">+</b><span>{m.dom_pv_cert({ name: c })}</span>
+								<b class="plus">+</b><span>
+									{pv.certificates.length === 1
+										? m.dom_pv_cert({ name: pv.certificates[0] ?? '' })
+										: m.gc_sd_certs({ names: list(pv.certificates) })}
+								</span>
 							</li>
-						{/each}
+						{/if}
 					</ul>
 				</div>
 				<p class="rounded-lg bg-page p-2.5 text-xs leading-normal text-ink-muted">
@@ -614,7 +636,7 @@
 						{m.dom_pv_no_revision()}
 					{/if}
 					{#if pv.network}
-						{m.dom_pv_network_pre()}
+						{m.dom_pv_network_pre({ host: hostName })}
 						<span class="font-mono text-xs">{pv.network}</span>
 						{m.dom_pv_network_post()}
 					{/if}
@@ -736,9 +758,25 @@
 		font-size: 11px;
 		color: var(--color-ink-muted);
 	}
+	.node:not(.node-svc) {
+		flex: none;
+	}
+	.node:not(.node-svc) span {
+		white-space: nowrap;
+	}
 	.node-proxy {
 		background: var(--color-select);
 		border-color: var(--color-brand-blue);
+	}
+	.node-gc {
+		background: var(--color-brand-anthracite);
+		border-color: var(--color-brand-anthracite);
+	}
+	.node-gc b {
+		color: #fff;
+	}
+	.node-gc span {
+		color: var(--color-nav-ink);
 	}
 	.node-svc {
 		background: #fff;
