@@ -189,6 +189,10 @@ func sqliteDSN(dsn string) string {
 	q.Add("_pragma", "journal_mode(WAL)")
 	q.Add("_pragma", "busy_timeout(5000)")
 	q.Add("_pragma", "synchronous(NORMAL)")
+	// Write transactions take the lock at BEGIN: a deferred transaction
+	// that upgrades later fails at once (SQLITE_BUSY) while another writer
+	// holds the lock, without waiting for busy_timeout.
+	q.Add("_txlock", "immediate")
 	sep := "?"
 	if strings.Contains(dsn, "?") {
 		sep = "&"

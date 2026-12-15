@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { Check, ChevronDown, Info } from '@lucide/svelte';
-	import CopyButton from '#lib/components/CopyButton.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import DotLabel from '#lib/components/domains/DotLabel.svelte';
 	import ModeSelect from '#lib/components/domains/ModeSelect.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
+	import { modeLabel } from '#lib/gatecontrol.ts';
 	import { m } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
@@ -48,8 +48,6 @@
 	let loading = $state(false);
 	let applying = $state(false);
 	let backup = $state(true);
-	let ipv4 = $state('');
-	let ipv6 = $state('');
 	let result = $state<StackDomainApplyResult | undefined>();
 	let now = $state(Date.now());
 
@@ -69,8 +67,6 @@
 		try {
 			const p = await call(api.GET('/stacks/{stackId}/domains', { params: { path: { stackId } } }));
 			proposal = p;
-			ipv4 = p.addresses.ipv4 ?? '';
-			ipv6 = p.addresses.ipv6 ?? '';
 			if (!domain && p.domain) domain = p.domain;
 			backup = p.backup.available;
 			if (domain) await propose(true);
@@ -90,12 +86,10 @@
 		if (!d) return;
 		loading = true;
 		try {
-			const addresses =
-				ipv4.trim() || ipv6.trim() ? { ipv4: ipv4.trim(), ipv6: ipv6.trim() } : undefined;
 			proposal = await call(
 				api.POST('/stacks/{stackId}/domains/proposal', {
 					params: { path: { stackId } },
-					body: { domain: d, services: Object.values(edits), refresh, addresses }
+					body: { domain: d, services: Object.values(edits), refresh }
 				})
 			);
 			failure = '';
@@ -118,12 +112,10 @@
 		if (!d || setting) return;
 		setting = true;
 		try {
-			const addresses =
-				ipv4.trim() || ipv6.trim() ? { ipv4: ipv4.trim(), ipv6: ipv6.trim() } : undefined;
 			await call(
 				api.POST('/stacks/{stackId}/domains/dns-records', {
 					params: { path: { stackId } },
-					body: { domain: d, services: Object.values(edits), addresses }
+					body: { domain: d, services: Object.values(edits) }
 				})
 			);
 			toasts.success(m.dom_wz_set_done());
@@ -161,18 +153,27 @@
 		void propose(false);
 	}
 
+	function setStrip(s: StackDomainService, on: boolean) {
+		edits = {
+			...edits,
+			[s.service]: {
+				...(edits[s.service] ?? { service: s.service, mode: s.mode }),
+				stripPrefix: on
+			}
+		};
+		void propose(false);
+	}
+
 	async function apply() {
 		if (!proposal) return;
 		applying = true;
 		try {
-			const addresses =
-				ipv4.trim() || ipv6.trim() ? { ipv4: ipv4.trim(), ipv6: ipv6.trim() } : undefined;
 			// Records CON10ER can set with the zone's token are set first, as the summary says.
 			if (canSetDns && missing.length) {
 				await call(
 					api.POST('/stacks/{stackId}/domains/dns-records', {
 						params: { path: { stackId } },
-						body: { domain: proposal.domain, services: Object.values(edits), addresses }
+						body: { domain: proposal.domain, services: Object.values(edits) }
 					})
 				);
 			}
@@ -182,19 +183,14 @@
 					body: {
 						domain: proposal.domain,
 						services: Object.values(edits),
-						backup: backup && proposal.backup.available,
-						addresses
+						backup: backup && proposal.backup.available
 					}
 				})
 			);
 			toasts.success(m.dom_applied({ domain: res.domain }));
 			onapplied?.(res);
-			if (res.credentials.length) {
-				result = res;
-			} else {
-				open = false;
-				void goto(`/stacks/${encodeURIComponent(stackId)}?tab=domains`);
-			}
+			open = false;
+			void goto(`/stacks/${encodeURIComponent(stackId)}?tab=domains`);
 		} catch (err) {
 			failure = errorMessage(err);
 		} finally {
@@ -214,13 +210,13 @@
 	const httpPublic = $derived(services.filter((s) => s.mode !== 'internal' && s.mode !== 'tcp'));
 	const tcpPublic = $derived(services.filter((s) => s.mode === 'tcp'));
 	const internal = $derived(services.filter((s) => s.mode === 'internal'));
-	const basicAuth = $derived(services.filter((s) => s.mode !== 'internal' && s.basicAuth));
+	const routeLogin = $derived(services.filter((s) => s.mode !== 'internal' && s.routeLogin));
 	const pv = $derived(proposal?.preview);
+	const gcHost = $derived(proposal?.gatecontrolUrl?.replace(/^https?:\/\//, '') ?? '');
 	const certText = $derived.by(() => {
 		const c = proposal?.certificate;
 		if (!c || c.mode === 'none') return m.dom_wz_cert_none();
-		if (c.mode === 'wildcard') return m.dom_wz_cert_wildcard({ name: c.name ?? '' });
-		return m.dom_wz_cert_single({ how: c.challenge === 'dns01' ? 'DNS-01' : 'HTTP-01' });
+		return m.dom_wz_cert_single({ how: 'HTTP-01' });
 	});
 	const subtitle = $derived(
 		result
@@ -272,22 +268,6 @@
 
 	{#if !proposal && !failure}
 		<Spinner label={m.common_loading()} />
-	{:else if result}
-		<div class="flex flex-col gap-3">
-			<p class="text-sm">{m.dom_cred_desc()}</p>
-			{#each result.credentials as c (c.hostname)}
-				<div class="rounded-lg border border-line p-3 text-sm">
-					<div class="font-mono text-xs text-ink-muted">{c.hostname}</div>
-					<div class="mt-1 flex flex-wrap items-center gap-2">
-						<span class="text-ink-muted">{m.dom_cred_user()}</span>
-						<span class="font-mono">{c.username}</span>
-						<span class="text-ink-muted">{m.dom_cred_password()}</span>
-						<span class="font-mono">{c.password}</span>
-						<CopyButton text={c.password} label={m.dom_cred_copy()} />
-					</div>
-				</div>
-			{/each}
-		</div>
 	{:else if step === 1}
 		<div class="flex flex-col gap-3.5">
 			<div class="grid grid-cols-[minmax(0,1fr)_270px] gap-3">
@@ -307,7 +287,7 @@
 					<span class="sel">
 						<select disabled>
 							<option>
-								{hostName}{proposal?.addresses.ipv4 ? ` · ${proposal.addresses.ipv4}` : ''}
+								{hostName}{proposal?.gateway?.mode ? ` · ${modeLabel(proposal.gateway.mode)}` : ''}
 							</option>
 						</select>
 						<ChevronDown class="size-3.5 text-ink-muted" aria-hidden="true" />
@@ -322,7 +302,7 @@
 						<span class="rounded-md bg-select px-2 py-0.5 text-brand-blue">
 							{proposal.dnsZoneMode === 'authoritative'
 								? m.dom_wz_zone_own()
-								: proposal.dnsZoneMode === 'provider' || proposal.certificate.mode === 'wildcard'
+								: proposal.dnsZoneMode === 'provider'
 									? m.dom_wz_zone_wildcard({ provider: providerName(proposal.zoneProvider) })
 									: providerName(proposal.zoneProvider)}
 						</span>
@@ -335,35 +315,19 @@
 					{/if}
 				</div>
 			{/if}
-			{#if (!proposal?.addresses.ipv4 && !proposal?.addresses.ipv6) || proposal?.addresses.guessed}
-				<div class="grid grid-cols-2 gap-3 rounded-lg border border-line bg-brand-light p-3">
-					<p class="col-span-2 text-xs text-ink-muted">{m.dom_wz_ip_hint()}</p>
-					<label class="flex flex-col gap-1 text-xs font-semibold">
-						{m.dom_wz_ipv4()}
-						<input
-							class="h-9 rounded-md border border-line-strong px-2 font-mono text-[13px] font-normal"
-							bind:value={ipv4}
-							oninput={() => schedule()}
-							placeholder="203.0.113.10"
-						/>
-					</label>
-					<label class="flex flex-col gap-1 text-xs font-semibold">
-						{m.dom_wz_ipv6()}
-						<input
-							class="h-9 rounded-md border border-line-strong px-2 font-mono text-[13px] font-normal"
-							bind:value={ipv6}
-							oninput={() => schedule()}
-							placeholder="2001:db8::10"
-						/>
-					</label>
-				</div>
+			{#if proposal && !proposal.gatecontrolConnected}
+				<p class="rounded-lg border border-line bg-brand-light p-3 text-xs text-ink-muted">
+					{m.gcb_wz_no_gc()}
+				</p>
 			{/if}
 			{#if records.length}
 				<div class="overflow-hidden rounded-[10px] border border-line">
 					<div
 						class="flex items-center justify-between gap-3 border-b border-line bg-brand-light px-3 py-2.5 text-xs font-semibold"
 					>
-						<span id="{uid}-rec">{m.dom_wz_records()}</span>
+						<span id="{uid}-rec">
+							{m.dom_wz_records()}{gcHost ? ` · ${m.gc_wz_dns_target({ host: gcHost })}` : ''}
+						</span>
 						<span class="text-ink-muted">
 							{proposal?.dnsVia
 								? m.dom_wz_checked_via({ via: addrList(proposal.dnsVia.split(', ')), ago })
@@ -483,17 +447,26 @@
 										{s.mode === 'internal' ? '–' : bareAddress(s)}
 									</span>
 									<span class="block text-[11px] text-ink-muted">{shortReason(s)}</span>
+									{#if s.mode === 'path'}
+										<label class="mt-1 flex items-center gap-1.5 text-[11px] text-ink-muted">
+											<input
+												type="checkbox"
+												class="accent-brand-blue"
+												checked={!!s.stripPrefix}
+												onchange={(e) => setStrip(s, e.currentTarget.checked)}
+											/>
+											{m.gc_strip_prefix()}
+										</label>
+									{/if}
 								</td>
 							</tr>
 						{/each}
 					</tbody>
 				</table>
 			</div>
-			{#each basicAuth as s (s.service)}
+			{#each routeLogin as s (s.service)}
 				<p class="rounded-lg bg-page px-3 py-2.5 text-[13px] text-ink-muted">
-					{m.dom_wz_basic_pre({ service: s.service })}
-					<span class="mx-1 font-mono text-ink">admin</span>
-					{m.dom_wz_basic_post()}
+					{m.gcb_wz_route_login({ service: s.service })}
 				</p>
 			{/each}
 			{#if failure}<p class="text-sm text-danger-ink" role="alert">{failure}</p>{/if}
@@ -523,16 +496,10 @@
 				<div class="kpi">
 					<span>{m.dom_cert()}</span>
 					<b>
-						{proposal.certificate.mode === 'wildcard'
-							? m.dom_wz_kpi_wildcard()
-							: proposal.certificate.mode === 'single'
-								? m.dom_wz_kpi_single()
-								: m.dom_wz_kpi_none()}
+						{proposal.certificate.mode === 'single' ? m.dom_wz_kpi_single() : m.dom_wz_kpi_none()}
 					</b>
 					<small class="truncate">
-						{proposal.certificate.mode === 'none'
-							? '–'
-							: `${proposal.certificate.name ?? ''} · ${proposal.certificate.challenge === 'dns01' ? 'DNS-01' : 'HTTP-01'}`}
+						{proposal.certificate.mode === 'none' ? '–' : m.gcb_cert_by_gc()}
 					</small>
 				</div>
 			</div>
@@ -563,6 +530,7 @@
 								? m.par3_wz_dns_set({
 										type: r.type,
 										name: r.name,
+										ip: r.value,
 										provider: providerName(proposal?.zoneProvider)
 									})
 								: m.dom_wz_dns_todo({ type: r.type, name: r.name })}
@@ -571,8 +539,32 @@
 				{/each}
 				{#if pv.certificates.length}
 					<li class="flex gap-3">
-						<b class="plus">+</b><span>{m.dom_wz_certs({ names: addrList(pv.certificates) })}</span>
+						<b class="plus">+</b><span>
+							{pv.certificates.length === 1
+								? m.gc_wz_cert_one({ name: pv.certificates[0] ?? '' })
+								: m.gc_wz_certs({ count: pv.certificates.length })}
+						</span>
 					</li>
+				{/if}
+				{#if proposal.gatecontrolConnected}
+					{#if proposal.conflicts?.length}
+						<li class="flex gap-3 text-[#92400e]">
+							<b class="minus">!</b>
+							<span>
+								{m.gc_wz_conflicts({
+									names: addrList(
+										proposal.conflicts.map((c) =>
+											c.kind === 'tcp' && c.entryPort ? String(c.entryPort) : c.hostname
+										)
+									)
+								})}
+							</span>
+						</li>
+					{:else}
+						<li class="flex gap-3">
+							<b class="check">✓</b><span>{m.gc_wz_no_conflicts()}</span>
+						</li>
+					{/if}
 				{/if}
 				{#if pv.removedPorts.length}
 					<li class="flex gap-3">
@@ -740,5 +732,9 @@
 	.tilde {
 		color: var(--color-warning-ink);
 		font-family: var(--font-mono);
+	}
+	.check {
+		color: var(--color-success-ink);
+		font-size: 12px;
 	}
 </style>

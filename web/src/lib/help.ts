@@ -72,7 +72,15 @@ export const helpTargets = {
 	'dns.wildcard.provider': { ref: 'dns/wildcard#einrichten' },
 	'dns.wildcard.token': { ref: 'dns/wildcard#token' },
 	'dns.wildcard.check': { ref: 'dns/wildcard#pruefen' },
-	'dns.dyndns': { ref: 'dns/dyndns' }
+	'dns.dyndns': { ref: 'dns/dyndns' },
+	// GateControl and the gateway per host
+	'gc.connect': { ref: 'gatecontrol/anbinden#verbinden' },
+	'gc.host': { ref: 'gatecontrol/gateway#einrichten' },
+	'gc.mode': { ref: 'gatecontrol/gateway#modus' },
+	'gc.pairing': { ref: 'gatecontrol/gateway#kopplung' },
+	'gc.firewall': { ref: 'gatecontrol/gateway#firewall' },
+	'gc.test': { ref: 'gatecontrol/gateway#test' },
+	'gc.done': { ref: 'gatecontrol/gateway#danach' }
 } as const satisfies Record<string, { ref: string }>;
 
 export type HelpId = keyof typeof helpTargets;
@@ -109,6 +117,9 @@ export const pageHelp: { path: string; ref: string }[] = [
 	{ path: '/kubernetes/services', ref: 'kubernetes/workloads#services' },
 	{ path: '/kubernetes/config', ref: 'kubernetes/workloads#configmaps' },
 	{ path: '/kubernetes/nodes', ref: 'kubernetes/workloads#nodes' },
+	{ path: '/domains', ref: 'domains/routen' },
+	{ path: '/domains/gatecontrol', ref: 'gatecontrol/anbinden' },
+	{ path: '/domains/gatecontrol/gateway', ref: 'gatecontrol/gateway' },
 	{ path: '/domains/dns', ref: 'dns/weg-waehlen' },
 	{ path: '/domains/dns/new', ref: 'dns/dns-server' }
 ];

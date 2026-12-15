@@ -1,8 +1,7 @@
 // Package dnsserver is the authoritative DNS server of CON10ER (M28): it
 // answers for delegated zones (e.g. apps.example.de) over UDP and TCP, hands
 // out zone transfers to configured secondaries (IP allow list and TSIG),
-// sends NOTIFY on changes and accepts RFC 2136 updates limited to
-// _acme-challenge TXT records for DNS-01.
+// and sends NOTIFY on changes. Dynamic updates (RFC 2136) are not accepted.
 //
 // It is never a resolver: questions outside its zones are refused,
 // recursion is not offered, ANY gets the minimal RFC 8482 answer and UDP
@@ -47,9 +46,6 @@ type Zone struct {
 	// TransferKey is the TSIG key a transfer must be signed with ("" = the IP
 	// list alone decides).
 	TransferKey string
-	// UpdateKey is the TSIG key that may change _acme-challenge TXT records
-	// via RFC 2136 ("" = no updates).
-	UpdateKey string
 	// Notify are the addresses (ip or ip:port) told about new serials.
 	Notify []string
 }

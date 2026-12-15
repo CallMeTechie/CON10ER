@@ -48,7 +48,7 @@ func parentOf(zone string) string {
 func (h *handlers) toAPIDnsZone(z store.DNSZone) api.DnsZone {
 	out := api.DnsZone{Id: z.ID, Name: z.Name, Mode: api.DnsZoneMode(z.Mode), State: api.DnsZoneState(z.State), HasToken: len(z.Token) > 0,
 		TokenOk: z.TokenOK, TokenInfo: nonEmpty(z.TokenInfo), TokenCheckedAt: z.TokenCheckedAt, WildcardNames: z.WildcardNames,
-		TargetIpv4: nonEmpty(z.TargetIPv4), TargetIpv6: nonEmpty(z.TargetIPv6), AcmeDns01: z.ACMEDNS01, Dyndns: z.DynDNS, Ttl: z.TTL,
+		TargetIpv4: nonEmpty(z.TargetIPv4), TargetIpv6: nonEmpty(z.TargetIPv6), Dyndns: z.DynDNS, Ttl: z.TTL,
 		Serial: z.Serial, Nameservers: []string{}, SecondaryName: nonEmpty(z.SecondaryName), SecondaryIps: z.SecondaryIPs,
 		TransferTsig: z.TransferTSIG, Notify: z.Notify, LastChecks: map[string]api.DnsZoneCheck{}, CreatedBy: z.CreatedBy,
 		CreatedAt: z.CreatedAt, UpdatedAt: z.UpdatedAt}
@@ -65,7 +65,6 @@ func (h *handlers) toAPIDnsZone(z store.DNSZone) api.DnsZone {
 		out.Nameservers = nameservers(z)
 		out.ParentZone = nonEmpty(parentOf(z.Name))
 		out.TsigKeyName = strings.TrimSuffix(tsigName("transfer", z.Name), ".")
-		out.UpdateKeyName = strings.TrimSuffix(tsigName("update", z.Name), ".")
 	}
 	if z.DynDNSState != "" {
 		var s dynState
@@ -191,10 +190,10 @@ func validTarget(v string, v6 bool) (string, error) {
 
 // zoneInput is the common part of create and patch.
 type zoneInput struct {
-	mode, provider, token               *string
-	wildcards, secondaryIPs             *[]string
-	v4, v6, secondaryName               *string
-	acme, dyndns, transferTSIG, notifyB *bool
+	mode, provider, token         *string
+	wildcards, secondaryIPs       *[]string
+	v4, v6, secondaryName         *string
+	dyndns, transferTSIG, notifyB *bool
 }
 
 func (h *handlers) applyZoneInput(z *store.DNSZone, in zoneInput) error {
@@ -260,9 +259,6 @@ func (h *handlers) applyZoneInput(z *store.DNSZone, in zoneInput) error {
 		}
 		z.SecondaryIPs = ips
 	}
-	if in.acme != nil {
-		z.ACMEDNS01 = *in.acme
-	}
 	if in.dyndns != nil {
 		z.DynDNS = *in.dyndns
 	}
@@ -279,9 +275,6 @@ func (h *handlers) applyZoneInput(z *store.DNSZone, in zoneInput) error {
 		if len(z.TSIGSecret) == 0 {
 			z.TSIGSecret = h.sealDNSSecret(z.ID, "transfer")
 		}
-		if len(z.UpdateSecret) == 0 {
-			z.UpdateSecret = h.sealDNSSecret(z.ID, "update")
-		}
 	}
 	return nil
 }
@@ -296,7 +289,7 @@ func strPtr[T ~string](p *T) *string {
 
 func zoneDetails(z store.DNSZone) map[string]any {
 	return map[string]any{"mode": z.Mode, "state": z.State, "provider": z.Provider, "wildcardNames": z.WildcardNames,
-		"targetIpv4": z.TargetIPv4, "targetIpv6": z.TargetIPv6, "acmeDns01": z.ACMEDNS01, "dyndns": z.DynDNS,
+		"targetIpv4": z.TargetIPv4, "targetIpv6": z.TargetIPv6, "dyndns": z.DynDNS,
 		"secondaryName": z.SecondaryName, "secondaryIps": z.SecondaryIPs, "transferTsig": z.TransferTSIG, "notify": z.Notify,
 		"hasToken": len(z.Token) > 0}
 }
@@ -315,8 +308,7 @@ func (h *handlers) CreateDNSZone(ctx context.Context, req api.CreateDNSZoneReque
 		TransferTSIG: true, Notify: true, CreatedBy: actorName(ctx), CreatedAt: now, UpdatedAt: now}
 	mode := string(b.Mode)
 	if err := h.applyZoneInput(&z, zoneInput{mode: &mode, provider: strPtr(b.Provider), token: b.Token, wildcards: b.WildcardNames,
-		secondaryIPs: b.SecondaryIps, v4: b.TargetIpv4, v6: b.TargetIpv6, secondaryName: b.SecondaryName, acme: b.AcmeDns01,
-		dyndns: b.Dyndns, transferTSIG: b.TransferTsig, notifyB: b.Notify}); err != nil {
+		secondaryIPs: b.SecondaryIps, v4: b.TargetIpv4, v6: b.TargetIpv6, secondaryName: b.SecondaryName, dyndns: b.Dyndns, transferTSIG: b.TransferTsig, notifyB: b.Notify}); err != nil {
 		return nil, err
 	}
 	if z.Mode == store.DNSModeAuthoritative && z.TargetIPv4 == "" && z.TargetIPv6 == "" {
@@ -338,7 +330,6 @@ func (h *handlers) CreateDNSZone(ctx context.Context, req api.CreateDNSZoneReque
 	h.audit(ctx, auditEntry{Action: "dns.zone.create", ResourceType: "dns_zone", ResourceID: z.ID, ResourceName: z.Name,
 		Outcome: outcomeSuccess, Details: zoneDetails(z)})
 	h.kickDNS()
-	h.kickProxies(ctx) // DNS-01 providers of the proxies follow the zones
 	return api.CreateDNSZone201JSONResponse(h.toAPIDnsZone(z)), nil
 }
 
@@ -353,8 +344,7 @@ func (h *handlers) UpdateDNSZone(ctx context.Context, req api.UpdateDNSZoneReque
 		z.Token, z.TokenOK, z.TokenInfo, z.TokenCheckedAt = nil, false, "", nil
 	}
 	if err := h.applyZoneInput(&z, zoneInput{mode: strPtr(b.Mode), provider: strPtr(b.Provider), token: b.Token, wildcards: b.WildcardNames,
-		secondaryIPs: b.SecondaryIps, v4: b.TargetIpv4, v6: b.TargetIpv6, secondaryName: b.SecondaryName, acme: b.AcmeDns01,
-		dyndns: b.Dyndns, transferTSIG: b.TransferTsig, notifyB: b.Notify}); err != nil {
+		secondaryIPs: b.SecondaryIps, v4: b.TargetIpv4, v6: b.TargetIpv6, secondaryName: b.SecondaryName, dyndns: b.Dyndns, transferTSIG: b.TransferTsig, notifyB: b.Notify}); err != nil {
 		return nil, err
 	}
 	if b.State != nil {
@@ -370,7 +360,6 @@ func (h *handlers) UpdateDNSZone(ctx context.Context, req api.UpdateDNSZoneReque
 	h.audit(ctx, auditEntry{Action: "dns.zone.update", ResourceType: "dns_zone", ResourceID: z.ID, ResourceName: z.Name,
 		Outcome: outcomeSuccess, Details: d})
 	h.kickDNS()
-	h.kickProxies(ctx) // DNS-01 providers of the proxies follow the zones
 	return api.UpdateDNSZone200JSONResponse(h.toAPIDnsZone(z)), nil
 }
 
@@ -385,7 +374,6 @@ func (h *handlers) DeleteDNSZone(ctx context.Context, req api.DeleteDNSZoneReque
 	h.audit(ctx, auditEntry{Action: "dns.zone.delete", ResourceType: "dns_zone", ResourceID: z.ID, ResourceName: z.Name,
 		Outcome: outcomeSuccess, Details: zoneDetails(z)})
 	h.kickDNS()
-	h.kickProxies(ctx) // DNS-01 providers of the proxies follow the zones
 	return api.DeleteDNSZone204Response{}, nil
 }
 
@@ -436,9 +424,9 @@ func (h *handlers) ApplyDNSWildcard(ctx context.Context, req api.ApplyDNSWildcar
 	if !dnsprovider.HasAPI(z.Provider) {
 		return nil, badRequest("Für diesen Anbieter gibt es keine API-Anbindung, trage die Einträge selbst ein")
 	}
-	v4, v6 := h.serverIPs(ctx, z)
+	v4, v6 := h.recordTargets(ctx, z)
 	if v4 == "" && v6 == "" {
-		return nil, badRequest("Keine Ziel-IP bekannt: trage targetIpv4 oder targetIpv6 ein")
+		return nil, badRequest("Keine Ziel-IP bekannt: verbinde GateControl oder trage targetIpv4 oder targetIpv6 ein")
 	}
 	cctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()

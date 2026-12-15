@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"net"
 	"net/netip"
 	"os"
 	"slices"
@@ -13,7 +12,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/miekg/dns"
 
 	"github.com/callmetechie/con10er/internal/dnscheck"
@@ -45,18 +43,14 @@ type DNSOptions struct {
 	// DynDNSInterval how often the public address is compared (default 5m).
 	SyncInterval   time.Duration
 	DynDNSInterval time.Duration
-	// ACMENameserver is the address (host:port) the proxy's ACME client
-	// sends RFC 2136 updates to (CON10ER_DNS_ACME_NAMESERVER); empty = the
-	// zone's public address on port 53.
-	ACMENameserver string
 	// DelegationCache is how long an automatic delegation check (human
 	// steps of plans) is reused (default 25s).
 	DelegationCache time.Duration
 	// ProbePort is the port the checks expect the DNS server on at the
 	// public address (default 53; tests).
 	ProbePort int
-	// RouteHosts returns the host names of the proxy routes (M25/M26) so
-	// that authoritative zones answer for them; nil means proxyRouteHosts.
+	// RouteHosts returns the host names of the routes (M25/M26) so that
+	// authoritative zones answer for them; nil means gatewayRouteHosts.
 	RouteHosts func(ctx context.Context) ([]RouteHost, error)
 }
 
@@ -65,12 +59,13 @@ type RouteHost struct {
 	Hostname string
 	// Project is the stack the name belongs to (shown as the record's source).
 	Project string
-	// IPv4 and IPv6 are the addresses of the host the project runs on;
-	// both empty means the zone's server addresses.
+	// IPv4 and IPv6 are the public addresses of GateControl; both empty
+	// means the zone's server addresses.
 	IPv4, IPv6 string
-	// CNAME is the tunnel target (<id>.cfargotunnel.com) of a host with a
-	// tunnel (M29); it replaces the addresses.
-	CNAME string
+	// Verify is the value of the TXT record _gatecontrol-challenge.<name>
+	// (gc-verify=<installation>) that the zone answers when it has no A or
+	// AAAA record of the name pointing to IPv4/IPv6 ("" for none).
+	Verify string
 }
 
 const (
@@ -127,7 +122,7 @@ func (h *handlers) startDNS() {
 		chk = dnscheck.New()
 	}
 	st := &dnsState{check: chk, kick: make(chan struct{}, 1), cache: map[string]cachedCheck{}, notified: map[string]bool{}}
-	st.srv = dnsserver.New(dnsserver.Options{Addr: o.listen(), Log: h.log, Update: h.dnsUpdate, OnTransfer: h.dnsTransferEvent})
+	st.srv = dnsserver.New(dnsserver.Options{Addr: o.listen(), Log: h.log, OnTransfer: h.dnsTransferEvent})
 	h.dns = st
 	if h.opts.Store == nil {
 		return
@@ -178,18 +173,14 @@ func (h *handlers) kickDNS() {
 	}
 }
 
-func tsigName(purpose, zone string) string {
-	if purpose == "update" {
-		return "con10er-acme." + dnsserver.Fqdn(zone)
-	}
+// tsigName is the name of the transfer key of a zone (purpose "transfer",
+// the only TSIG key; RFC 2136 updates are not supported).
+func tsigName(_, zone string) string {
 	return "con10er-axfr." + dnsserver.Fqdn(zone)
 }
 
 func (h *handlers) openDNSSecret(z store.DNSZone, purpose string) string {
 	sealed := z.TSIGSecret
-	if purpose == "update" {
-		sealed = z.UpdateSecret
-	}
 	if len(sealed) == 0 || h.opts.Secrets == nil {
 		return ""
 	}
@@ -275,6 +266,16 @@ func (h *handlers) serverIPs(ctx context.Context, z store.DNSZone) (v4, v6 strin
 	return v4, v6
 }
 
+// recordTargets are the addresses the wildcard and project records of a
+// zone point to: those of GateControl (the public entrance), else (no
+// GateControl connection) the server addresses of the zone.
+func (h *handlers) recordTargets(ctx context.Context, z store.DNSZone) (v4, v6 string) {
+	if a, b, ok := h.gcTargets(ctx); ok {
+		return a, b
+	}
+	return h.serverIPs(ctx, z)
+}
+
 // ZoneRecord is a record of an authoritative zone with its origin
 // (system, project, manual or acme).
 type ZoneRecord struct {
@@ -294,8 +295,8 @@ func nameservers(z store.DNSZone) []string {
 }
 
 // RecordsForZone turns the host names of projects into records of zone:
-// every name inside the zone gets A/AAAA records with the project host's
-// addresses, or the zone's server addresses.
+// every name inside the zone gets A/AAAA records with the addresses of
+// GateControl, or the zone's server addresses.
 func RecordsForZone(zone, v4, v6 string, hosts []RouteHost) []ZoneRecord {
 	var out []ZoneRecord
 	seen := map[string]bool{}
@@ -306,11 +307,6 @@ func RecordsForZone(zone, v4, v6 string, hosts []RouteHost) []ZoneRecord {
 		}
 		seen[name] = true
 		rel := dnsserver.Relative(name, zone)
-		if rh.CNAME != "" {
-			out = append(out, ZoneRecord{Record: dnsserver.Record{Name: rel, Type: "CNAME", Value: dnsserver.Fqdn(rh.CNAME)}, Source: "project",
-				Project: rh.Project})
-			continue
-		}
 		a, aaaa := v4, v6
 		if rh.IPv4 != "" || rh.IPv6 != "" {
 			// A host of its own: only its addresses, never the server's.
@@ -322,6 +318,39 @@ func RecordsForZone(zone, v4, v6 string, hosts []RouteHost) []ZoneRecord {
 		if aaaa != "" {
 			out = append(out, ZoneRecord{Record: dnsserver.Record{Name: rel, Type: "AAAA", Value: aaaa}, Source: "project", Project: rh.Project})
 		}
+	}
+	return out
+}
+
+// ChallengeRecords returns the TXT records _gatecontrol-challenge.<name>
+// for the managed routes of zone that have no A or AAAA record pointing to
+// GateControl among existing: GateControl accepts the TXT value
+// (gc-verify=<installation>) as proof of the domain instead.
+func ChallengeRecords(zone string, hosts []RouteHost, existing []dnsserver.Record) []ZoneRecord {
+	var out []ZoneRecord
+	seen := map[string]bool{}
+	for _, rh := range hosts {
+		name := dnsserver.Fqdn(rh.Hostname)
+		if rh.Verify == "" || !dnsserver.InZone(name, zone) || seen[name] {
+			continue
+		}
+		seen[name] = true
+		rel := dnsserver.Relative(name, zone)
+		match := false
+		for _, r := range existing {
+			if r.Name == rel && (r.Type == "A" && rh.IPv4 != "" && r.Value == rh.IPv4 || r.Type == "AAAA" && rh.IPv6 != "" && r.Value == rh.IPv6) {
+				match = true
+			}
+		}
+		if match {
+			continue
+		}
+		tname := challengePrefix
+		if rel != "@" {
+			tname += "." + rel
+		}
+		out = append(out, ZoneRecord{Record: dnsserver.Record{Name: tname, Type: "TXT", Value: rh.Verify}, Source: "project", Project: rh.Project,
+			Note: "GateControl-Domainprüfung"})
 	}
 	return out
 }
@@ -371,10 +400,8 @@ func (h *handlers) zoneData(ctx context.Context, z store.DNSZone, stored []store
 	if z.TransferTSIG && len(z.TSIGSecret) > 0 {
 		out.TransferKey = tsigName("transfer", z.Name)
 	}
-	if len(z.UpdateSecret) > 0 {
-		out.UpdateKey = tsigName("update", z.Name)
-	}
-	for _, r := range RecordsForZone(z.Name, v4, v6, routes) {
+	rv4, rv6 := h.recordTargets(ctx, z)
+	for _, r := range RecordsForZone(z.Name, rv4, rv6, routes) {
 		out.Records = append(out.Records, r.Record)
 		recs = append(recs, r)
 	}
@@ -383,11 +410,12 @@ func (h *handlers) zoneData(ctx context.Context, z store.DNSZone, stored []store
 			continue
 		}
 		rec := dnsserver.Record{Name: r.Name, Type: r.Type, TTL: u32(int64(r.TTL)), Value: r.Value}
-		if r.Type == "TXT" && r.Source == store.DNSSourceACME {
-			rec.TTL = 60
-		}
 		out.Records = append(out.Records, rec)
 		recs = append(recs, ZoneRecord{Record: rec, Source: r.Source, ID: r.ID, Note: r.Note, ExpiresAt: r.ExpiresAt})
+	}
+	for _, r := range ChallengeRecords(z.Name, routes, out.Records) {
+		out.Records = append(out.Records, r.Record)
+		recs = append(recs, r)
 	}
 	return out, recs
 }
@@ -443,7 +471,7 @@ func (h *handlers) syncDNS(ctx context.Context) {
 			data.Serial = u32(serial)
 		}
 		served = append(served, data)
-		for _, p := range []string{"transfer", "update"} {
+		for _, p := range []string{"transfer"} {
 			if s := h.openDNSSecret(z, p); s != "" {
 				keys = append(keys, dnsserver.Key{Name: tsigName(p, z.Name), Algorithm: dnsAlgo, Secret: s})
 			}
@@ -497,52 +525,6 @@ func (h *handlers) zoneByName(ctx context.Context, name string) (store.DNSZone, 
 	return store.DNSZone{}, false
 }
 
-// dnsUpdate stores accepted RFC 2136 changes (only _acme-challenge TXT).
-func (h *handlers) dnsUpdate(ctx context.Context, zone string, ops []dnsserver.UpdateOp) error {
-	ctx = withActor(ctx, actor{Type: "system", Name: "dns-update"})
-	z, ok := h.zoneByName(ctx, zone)
-	if !ok {
-		return fmt.Errorf("zone %s unknown", zone)
-	}
-	recs, err := h.opts.Store.ListDNSRecords(ctx, z.ID)
-	if err != nil {
-		return err
-	}
-	n := 0
-	for _, r := range recs {
-		if r.Source == store.DNSSourceACME {
-			n++
-		}
-	}
-	now := time.Now()
-	for _, op := range ops {
-		rel := dnsserver.Relative(op.Name, z.Name)
-		if op.Delete {
-			if _, err := h.opts.Store.DeleteDNSRecordsWhere(ctx, z.ID, rel, "TXT", store.DNSSourceACME, op.Value); err != nil {
-				return err
-			}
-			continue
-		}
-		if n >= dnsserver.MaxACMERecords {
-			return fmt.Errorf("too many DNS-01 records in %s", z.Name)
-		}
-		exp := now.Add(24 * time.Hour)
-		if err := h.opts.Store.CreateDNSRecord(ctx, store.DNSRecord{ID: uuid.NewString(), ZoneID: z.ID, Name: rel, Type: "TXT", Value: op.Value,
-			TTL: 60, Source: store.DNSSourceACME, Note: "DNS-01", ExpiresAt: &exp, CreatedBy: "dns-update", CreatedAt: now}); err != nil {
-			return err
-		}
-		n++
-	}
-	names := []string{}
-	for _, op := range ops {
-		names = appendUnique(names, op.Name)
-	}
-	h.audit(ctx, auditEntry{Action: "dns.update", ResourceType: "dns_zone", ResourceID: z.ID, ResourceName: z.Name, Outcome: outcomeSuccess,
-		Details: map[string]any{"names": names, "changes": len(ops)}})
-	h.syncDNS(ctx)
-	return nil
-}
-
 type transferInfo struct {
 	Client  string    `json:"client"`
 	Serial  int64     `json:"serial"`
@@ -575,7 +557,10 @@ type dynState struct {
 }
 
 // dynDNS keeps the wildcard records of provider zones with DynDNS at the
-// current public address.
+// current public address of GateControl (which may change when GateControl
+// itself has a dynamic IP; hosts behind a gateway need no DynDNS). Without
+// a GateControl connection it follows the public address of this server
+// (e.g. behind an own reverse proxy).
 func (h *handlers) dynDNS(ctx context.Context) {
 	zones, err := h.opts.Store.ListDNSZones(ctx)
 	if err != nil {
@@ -591,6 +576,13 @@ func (h *handlers) dynDNS(ctx context.Context) {
 		return
 	}
 	v4, v6 := h.publicIPs(ctx, true)
+	if _, ok, _ := h.loadGCConnection(ctx); ok {
+		v4, v6 = netip.Addr{}, netip.Addr{}
+		if info, err := h.refreshGCInfo(ctx); err == nil {
+			v4, _ = netip.ParseAddr(info.PublicIPv4)
+			v6, _ = netip.ParseAddr(info.PublicIPv6)
+		}
+	}
 	for _, z := range due {
 		h.dynDNSZone(ctx, z, v4, v6)
 	}
@@ -712,105 +704,4 @@ func u32(v int64) uint32 {
 		return math.MaxUint32
 	}
 	return uint32(v)
-}
-
-// ACMEDNSProvider is a DNS-01 provider for the certificates of the proxy
-// (M27): CON10ER's own zones via RFC 2136, and zones with a wildcard at a
-// provider whose API token may set the TXT records. It mirrors
-// proxy.DNSProvider; wireDNSProxy registers dnsACMEProviders with
-// registerACMEDNSSource.
-type ACMEDNSProvider struct {
-	ID       string
-	Zone     string
-	Provider string
-	// Env are the lego variables of the provider.
-	Env map[string]string
-	// OwnServer marks the built-in DNS server as the target: a proxy on
-	// this server's own host may reach it directly (localDNSProviders).
-	OwnServer bool
-}
-
-// legoProviderEnv maps the API token of a zone with a wildcard at the
-// provider to the variables of the matching lego provider. Hetzner tokens
-// are tokens of the Hetzner Cloud API (as in internal/dnsprovider).
-func legoProviderEnv(kind, token string) (string, map[string]string, bool) {
-	switch kind {
-	case dnsprovider.Cloudflare:
-		return "cloudflare", map[string]string{"CF_DNS_API_TOKEN": token}, true
-	case dnsprovider.Hetzner:
-		return "hetzner", map[string]string{"HETZNER_API_TOKEN": token}, true
-	case dnsprovider.IONOS:
-		return "ionos", map[string]string{"IONOS_API_KEY": token}, true
-	case dnsprovider.DeSEC:
-		return "desec", map[string]string{"DESEC_TOKEN": token}, true
-	case dnsprovider.INWX:
-		user, pass, ok := strings.Cut(token, ":")
-		if !ok || user == "" || pass == "" {
-			return "", nil, false
-		}
-		return "inwx", map[string]string{"INWX_USERNAME": user, "INWX_PASSWORD": pass}, true
-	}
-	return "", nil, false
-}
-
-// dnsACMEProviders returns one RFC 2136 provider per authoritative zone
-// and one API provider per zone with a wildcard at the provider that has
-// "Zertifikate per DNS-01 über die API" switched on and a token.
-//
-// The name server address of RFC 2136 must be reachable from the proxy
-// container: by default the zone's public IPv4 on port 53 (the published
-// port of the DNS server); DNSOptions.ACMENameserver
-// (CON10ER_DNS_ACME_NAMESERVER) replaces it. Without that setting, the
-// proxy on this server's own host talks to the DNS server directly
-// (localDNSProviders).
-func (h *handlers) dnsACMEProviders(ctx context.Context) ([]ACMEDNSProvider, error) {
-	if h.opts.Store == nil {
-		return nil, nil
-	}
-	zones, err := h.opts.Store.ListDNSZones(ctx)
-	if err != nil {
-		return nil, err
-	}
-	var out []ACMEDNSProvider
-	for _, z := range zones {
-		if z.Mode == store.DNSModeProvider {
-			if !z.ACMEDNS01 || len(z.Token) == 0 {
-				continue
-			}
-			token, err := h.openDNSToken(z)
-			if err != nil || token == "" {
-				continue
-			}
-			if kind, env, ok := legoProviderEnv(z.Provider, token); ok {
-				out = append(out, ACMEDNSProvider{ID: "dns-" + z.ID, Zone: z.Name, Provider: kind, Env: env})
-			}
-			continue
-		}
-		if z.Mode != store.DNSModeAuthoritative || h.opts.DNS.Disabled {
-			continue
-		}
-		secret := h.openDNSSecret(z, "update")
-		if secret == "" {
-			continue
-		}
-		ns := h.opts.DNS.ACMENameserver
-		if ns == "" {
-			v4, v6 := h.serverIPs(ctx, z)
-			switch {
-			case v4 != "":
-				ns = net.JoinHostPort(v4, "53")
-			case v6 != "":
-				ns = net.JoinHostPort(v6, "53")
-			default:
-				continue
-			}
-		}
-		out = append(out, ACMEDNSProvider{ID: "dns-" + z.ID, Zone: z.Name, Provider: "rfc2136", Env: map[string]string{
-			"RFC2136_NAMESERVER":     ns,
-			"RFC2136_TSIG_KEY":       tsigName("update", z.Name),
-			"RFC2136_TSIG_SECRET":    secret,
-			"RFC2136_TSIG_ALGORITHM": dnsAlgo,
-		}, OwnServer: h.opts.DNS.ACMENameserver == ""})
-	}
-	return out, nil
 }

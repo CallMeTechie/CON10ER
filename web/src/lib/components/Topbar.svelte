@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Menu as MenuIcon, Search } from '@lucide/svelte';
 	import CommandPalette from './CommandPalette.svelte';
+	import LanguageSwitch from './LanguageSwitch.svelte';
 	import NotificationBell from './NotificationBell.svelte';
 	import UserMenu from './UserMenu.svelte';
 	import AssistantIcon from './icons/AssistantIcon.svelte';
@@ -92,6 +93,7 @@
 			{m.shell_assistant()}
 		</a>
 	{/if}
+	<div class="hidden sm:block"><LanguageSwitch variant="topbar" /></div>
 	<NotificationBell />
 	<!-- From md up the user block sits at the bottom of the sidebar (language included). -->
 	<div class="md:hidden"><UserMenu /></div>

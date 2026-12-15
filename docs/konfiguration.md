@@ -227,7 +227,24 @@ oder auf einem hohen Port lauschen und diesen auf 53 abbilden.
 |---|---|---|
 | `CON10ER_DNS` | `auto` | `off` schaltet den DNS-Server ab (Zonen beim Anbieter funktionieren weiter). |
 | `CON10ER_DNS_LISTEN` | `:53` | Adresse des DNS-Servers (UDP und TCP), z. B. `:5353` hinter einer Portabbildung. |
-| `CON10ER_DNS_ACME_NAMESERVER` | – | `host:port`, über den der Proxy RFC-2136-Updates für DNS-01 schickt, für alle Hosts. Standard: Der Proxy auf diesem Server erreicht den DNS-Server direkt (Container-Name im gemeinsamen Netzwerk oder `host.docker.internal` mit Port aus `CON10ER_DNS_LISTEN`, nicht bei `127.0.0.1`); Proxys auf anderen Hosts nutzen die öffentliche IP der Zone, Port 53. |
+
+## GateControl (M25, M29)
+
+Die Verbindung zu GateControl (URL, Integrations-Token) stellst du in der Oberfläche unter Domains › GateControl ein;
+das Token wird verschlüsselt in der Datenbank gespeichert.
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `CON10ER_GATEWAY_IMAGE` | gepinnt | Image des Gateways `con10er-gateway` auf den Hosts (Standard: die von CON10ER festgelegte Version von `ghcr.io/callmetechie/gatecontrol-gateway-container`). |
+| `CON10ER_PROXY_UI_UPSTREAM` | – | `host:port`, unter dem das Gateway die Oberfläche von CON10ER erreicht (Route auf die CON10ER-Oberfläche). Standard: selbst ermittelt (eigener Container im gemeinsamen Netzwerk oder `host.docker.internal`). |
+
+Ausgehend spricht CON10ER HTTPS mit dem GateControl-Server. Die Gateways sprechen HTTPS mit GateControl; im Modus
+Direkt veröffentlichen sie einen mTLS-Port (Standard 8443) auf dem Host.
+
+Erreicht das Gateway die Oberfläche von CON10ER nicht über ein gemeinsames Docker-Netz (etwa über
+`host.docker.internal`), trägt CON10ER die Adresse als `GC_ALLOW_TARGETS` in die `gateway.env` ein, damit der
+Host-Guard des Gateways sie zulässt. Routen-Standards (HTTPS-Umleitung, HSTS, Upload-Grenze, WAF) stellst du unter
+Domains › GateControl ein; die WAF braucht in GateControl den Lizenzwert `waf` und GateControl mit `con10er-v0.2`.
 
 Ausgehend nutzt CON10ER DNS (UDP/TCP 53) zu `1.1.1.1`, `8.8.8.8`, `9.9.9.9`, `208.67.222.222`, `216.239.32.10` und den
 Nameservern der übergeordneten Zonen sowie HTTPS zu `api.cloudflare.com`, `api.hetzner.cloud`, `api.domrobot.com`,

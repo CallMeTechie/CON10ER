@@ -4319,82 +4319,6 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/proxy/hosts': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		/**
-		 * Managed proxy of every Docker, Podman and Swarm host (needs `proxy:read` for the host)
-		 * @description State, ports, version, routes, requests per minute (from the access log of the last minute) and certificates per host. Hosts without a proxy appear with state off.
-		 */
-		get: operations['listProxyHosts'];
-		put?: never;
-		post?: never;
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/environments/{envId}/proxy': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				envId: components['parameters']['EnvId'];
-			};
-			cookie?: never;
-		};
-		get?: never;
-		/** Switch the proxy of a host on or off and set its ports (needs `proxy:manage`); applied in the background, audited */
-		put: operations['configureProxy'];
-		post?: never;
-		/** Remove the proxy container of a host (needs `proxy:manage`); routes stay, audited */
-		delete: operations['removeProxy'];
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/proxy/reload': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		get?: never;
-		put?: never;
-		/** Write the configuration of all proxies (or one host) again and restart them if needed (needs `proxy:manage`) */
-		post: operations['reloadProxies'];
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/environments/{envId}/proxy/access-log': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				envId: components['parameters']['EnvId'];
-			};
-			cookie?: never;
-		};
-		/** Newest requests of a proxy, newest first (needs `proxy:read`) */
-		get: operations['getProxyAccessLog'];
-		put?: never;
-		post?: never;
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
 	'/proxy/settings': {
 		parameters: {
 			query?: never;
@@ -4402,9 +4326,9 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
-		/** Defaults of all routes and the ACME settings (needs `proxy:read`) */
+		/** Defaults of all routes and the certificate settings of GateControl (read only) (needs `proxy:read`) */
 		get: operations['getProxySettings'];
-		/** Change defaults and ACME settings (needs `proxy:manage` globally); all proxies are reloaded, audited */
+		/** Change the defaults of all routes (needs `proxy:manage` globally); synced to GateControl, audited */
 		put: operations['updateProxySettings'];
 		post?: never;
 		delete?: never;
@@ -4420,10 +4344,10 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
-		/** Routes (hostnames) of all hosts with target and certificate state (needs `proxy:read` for the host) */
+		/** Routes (hostnames) of all hosts with target, GateControl sync and certificate state (needs `proxy:read` for the host) */
 		get: operations['listProxyRoutes'];
 		put?: never;
-		/** Create a route (needs `proxy:manage` for the host); the proxy is reloaded, audited */
+		/** Create a route (needs `proxy:manage` for the host); synced to GateControl right away, audited */
 		post: operations['createProxyRoute'];
 		delete?: never;
 		options?: never;
@@ -4442,7 +4366,7 @@ export interface paths {
 		};
 		/** One route (needs `proxy:read`) */
 		get: operations['getProxyRoute'];
-		/** Change a route (needs `proxy:manage` for the old and the new host); basicAuth omitted keeps the users, audited */
+		/** Change a route (needs `proxy:manage` for the old and the new host); synced to GateControl right away, audited */
 		put: operations['updateProxyRoute'];
 		post?: never;
 		/** Delete a route (needs `proxy:manage`), audited */
@@ -4459,69 +4383,11 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
-		/** Certificates of the proxies with expiry and errors (needs `proxy:read` for the host) */
+		/** Certificates GateControl holds for the routes (cache of GET certificates, needs `proxy:read` for a host of the hostname) */
 		get: operations['listProxyCertificates'];
 		put?: never;
 		post?: never;
 		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/environments/{envId}/proxy/certificates/{name}/renew': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				envId: components['parameters']['EnvId'];
-				/** @description Main name of the certificate, e.g. shop.example.de or *.example.de */
-				name: string;
-			};
-			cookie?: never;
-		};
-		get?: never;
-		put?: never;
-		/** Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited */
-		post: operations['renewProxyCertificate'];
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/proxy/dns-providers': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		/** DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`) */
-		get: operations['listAcmeDNSProviders'];
-		put?: never;
-		/** Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited */
-		post: operations['putAcmeDNSProvider'];
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/proxy/dns-providers/{providerId}': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				providerId: string;
-			};
-			cookie?: never;
-		};
-		get?: never;
-		put?: never;
-		post?: never;
-		/** Remove a DNS provider (needs `proxy:manage` globally), audited */
-		delete: operations['deleteAcmeDNSProvider'];
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -4737,65 +4603,8 @@ export interface paths {
 		};
 		get?: never;
 		put?: never;
-		/** Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited */
+		/** Show the TSIG key of the zone for the second name server (needs `dns:manage`); audited */
 		post: operations['revealDNSTsigKey'];
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/proxy/tunnels': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		/** Tunnels of the hosts that can run the proxy (needs `proxy:read`), with connections and routed hostnames */
-		get: operations['listProxyTunnels'];
-		put?: never;
-		post?: never;
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/environments/{envId}/proxy/tunnel': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				envId: components['parameters']['EnvId'];
-			};
-			cookie?: never;
-		};
-		/** Tunnel of a host with live state (needs `proxy:read`) */
-		get: operations['getProxyTunnel'];
-		/** Set up the Cloudflare Tunnel of a host (needs `proxy:manage`): with a tunnel token from the Cloudflare dashboard, or with an API token with which CON10ER creates the tunnel and the DNS records itself. Tokens are stored encrypted and never returned; applied in the background, audited */
-		put: operations['configureProxyTunnel'];
-		post?: never;
-		/** Remove the tunnel of a host and its tokens (needs `proxy:manage`), audited */
-		delete: operations['removeProxyTunnel'];
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/environments/{envId}/proxy/tunnel/enabled': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				envId: components['parameters']['EnvId'];
-			};
-			cookie?: never;
-		};
-		get?: never;
-		/** Switch a configured tunnel on or off (needs `proxy:manage`); off stops cloudflared and keeps the tokens, audited */
-		put: operations['setProxyTunnelEnabled'];
-		post?: never;
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -4848,25 +4657,6 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/environments/{envId}/proxy/addresses': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				envId: components['parameters']['EnvId'];
-			};
-			cookie?: never;
-		};
-		get?: never;
-		/** Set the public IPv4 and IPv6 address of a proxy host, which DNS records must point to (needs `proxy:manage`), audited */
-		put: operations['setProxyHostAddresses'];
-		post?: never;
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
 	'/stacks/{stackId}/domains/dns-records': {
 		parameters: {
 			query?: never;
@@ -4885,6 +4675,239 @@ export interface paths {
 		 *     new state.
 		 */
 		post: operations['setStackDomainDNSRecords'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/gatecontrol': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Connection to GateControl with version, public addresses, license and the last sync (needs `proxy:read`)
+		 * @description GateControl is optional. Without a connection routes are only stored and the services of the projects
+		 *     stay internal. `refresh` asks GateControl again (GET info) instead of the cached answer.
+		 */
+		get: operations['getGateControl'];
+		put?: never;
+		post?: never;
+		/**
+		 * Disconnect from GateControl (needs `proxy:manage` globally), audited
+		 * @description With `cleanup` (default true) CON10ER first removes its managed routes and gateways in GateControl and the
+		 *     gateway containers on the hosts. The routes stay stored in CON10ER; the token is deleted, the installation ID
+		 *     stays for a later connection.
+		 */
+		delete: operations['disconnectGateControl'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/gatecontrol/connect': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Connect to GateControl with an integration token (needs `proxy:manage` globally), audited
+		 * @description Tests the server (GET info, API level), registers this installation with the token (POST register binds the
+		 *     token to the installation ID) and stores URL and token (encrypted). Replaces an existing connection to the
+		 *     same server; another server needs a disconnect first. The token is never returned.
+		 */
+		post: operations['connectGateControl'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/gatecontrol/test': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Test a GateControl server and token without saving, or the stored connection (needs `proxy:manage` globally) */
+		post: operations['testGateControl'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/gatecontrol/sync': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Apply the gateways (all or one host) and sync all routes with GateControl now (needs `proxy:manage`), audited */
+		post: operations['syncGateControl'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/gatecontrol/conflicts': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Routes GateControl did not take over at the last sync (hostname or TCP port taken) or refused (needs `proxy:read` for the host) */
+		get: operations['listGateControlConflicts'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/gatecontrol/access-log': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Newest requests of the routes of this installation from GateControl, newest first (needs `proxy:read` for the host) */
+		get: operations['getGateControlAccessLog'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/gatecontrol/gateways': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Gateway of every host with mode, state, version, heartbeat and routes (needs `proxy:read` for the host)
+		 * @description Hosts without a gateway appear with configured false; Swarm and Kubernetes hosts with supported false.
+		 */
+		get: operations['listGateways'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/gateway': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		/** Gateway of a host with the pairing steps and the connection test (needs `proxy:read`) */
+		get: operations['getGateway'];
+		/**
+		 * Set up the gateway of a host or change its mode (needs `proxy:manage` for the host and a GateControl connection), audited
+		 * @description Creates the gateway in GateControl, redeems the pairing code (profile container), stores gateway.env encrypted,
+		 *     writes it into the volume of the container con10er-gateway, starts it with the least rights of its mode,
+		 *     connects the project networks and syncs the routes. Runs in the background; GET shows the steps. A changed
+		 *     mode recreates the container; the routes stay.
+		 */
+		put: operations['setupGateway'];
+		post?: never;
+		/**
+		 * Remove the gateway of a host (needs `proxy:manage`), audited
+		 * @description Deletes the gateway in GateControl (with the managed routes through it) and the container with its volume.
+		 *     The routes stay stored in CON10ER; the services of the host are only reachable internally afterwards.
+		 */
+		delete: operations['removeGateway'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/gateway/suggestion': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		/** Proposed connection mode of a host from its public address and the one of GateControl (needs `proxy:read`) */
+		get: operations['suggestGatewayMode'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/environments/{envId}/gateway/check': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Let GateControl test the way to the gateway of a host now (needs `proxy:read`)
+		 * @description Fills the checks gc_to_gateway, probe and port_outside of the connection test (POST gateways/:id/check of
+		 *     GateControl, contract V0.2). Without the capability con10er-v0.2 they stay unknown. Changes nothing.
+		 */
+		post: operations['checkGateway'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/proxy/certificates/{name}/retry': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Hostname of the certificate */
+				name: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Ask GateControl to try a certificate again now (needs `proxy:manage` for the host of the hostname), audited
+		 * @description Mind the rate limits of Let's Encrypt (5 identical certificates per week).
+		 */
+		post: operations['retryProxyCertificate'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -8545,67 +8568,12 @@ export interface components {
 			/** @description After apply with wait: ok, timeout with the last state, or an error message */
 			rollout?: string;
 		};
-		ProxyHost: {
-			addresses?: components['schemas']['DomainHostAddresses'];
-			environmentId: string;
-			environmentName: string;
-			runtime: string;
-			/** @description A proxy was set up for this host (enabled or not) */
-			configured: boolean;
-			enabled: boolean;
-			/** @enum {string} */
-			state: 'off' | 'pending' | 'running' | 'stopped' | 'error' | 'unreachable';
-			/** @description Error or hint of the last apply */
-			message?: string;
-			httpPort: number;
-			httpsPort: number;
-			tcpPorts: number[];
-			/** @description CON10ER version that set up the running proxy */
-			version?: string;
-			/** @description Traefik version of the image */
-			proxyVersion?: string;
-			image?: string;
-			routesHttp: number;
-			routesTcp: number;
-			/** @description Requests in the last minute (missing when the proxy does not run) */
-			requestsPerMinute?: number;
-			certificates: components['schemas']['ProxyCertificateCounts'];
-			/** @description The proxy runs as a Swarm service on the manager CON10ER is connected to */
-			swarm: boolean;
-			/** @description A route of this host leads to the CON10ER web interface */
-			servesUi: boolean;
-			uiHostname?: string;
-			/** @description HTTPS in the server (M18) is on while this host serves the web interface through the proxy */
-			serverTlsActive?: boolean;
-			/** Format: date-time */
-			appliedAt?: string;
-		};
-		ProxyCertificateCounts: {
-			total: number;
-			valid: number;
-			expiring: number;
-			failed: number;
-			pending: number;
-			wildcards?: string[];
-		};
-		ProxyHostInput: {
-			enabled: boolean;
-			/** @default 80 */
-			httpPort: number;
-			/** @default 443 */
-			httpsPort: number;
-		};
-		ProxyReloadRequest: {
-			/** @description Only this host; all hosts when missing */
-			environmentId?: string;
-		};
-		ProxyReloadResult: {
-			/** @description Number of proxies being reloaded */
-			hosts: number;
-		};
 		ProxyAccessLog: {
 			entries: components['schemas']['ProxyAccessEntry'][];
+			/** @description Requests of the last minute in the returned entries */
 			requestsPerMinute?: number;
+			/** @description Why GateControl could not be asked (entries are empty then) */
+			error?: string;
 		};
 		ProxyAccessEntry: {
 			/** Format: date-time */
@@ -8614,48 +8582,49 @@ export interface components {
 			host: string;
 			method: string;
 			path: string;
-			scheme?: string;
 			routeId?: string;
 			project?: string;
-			/** @description Service and port of the route (e.g. web:8443), "→ https" for redirects */
+			/** @description Host of the route (its gateway) */
+			environmentId?: string;
+			environmentName?: string;
+			/** @description Service and port of the route (e.g. web:8443) or CON10ER */
 			target?: string;
-			/** @description Reason for refusals, e.g. ip_denied or redirect */
+			/** @description Reason for refusals: auth (route login of GateControl), ip_denied, offline (gateway not reachable) */
 			note?: string;
 			durationMs: number;
 			clientIp?: string;
 		};
 		ProxyDefaults: {
+			/** @description GateControl redirects HTTP to HTTPS (https_redirect) */
 			redirectHttps: boolean;
 			hsts: boolean;
-			securityHeaders: boolean;
-			/** @description 0 means no limit */
+			/** @description 0 means no limit (max_body_mb) */
 			maxUploadMb: number;
-			accessLogDays: number;
-		};
-		ProxyAcmeSettings: {
-			email: string;
-			/** @enum {string} */
-			defaultChallenge: 'http01' | 'dns01';
-			staging: boolean;
+			/** @description WAF of GateControl for public HTTP routes (needs the license value waf and contract V0.2) */
+			waf?: boolean;
 		};
 		ProxySettings: {
 			defaults: components['schemas']['ProxyDefaults'];
-			acme: components['schemas']['ProxyAcmeSettings'];
-			/** @description ACME directory in use (set by the server configuration when it differs from Let's Encrypt) */
-			directoryUrl?: string;
-			/** @enum {string} */
-			account: 'none' | 'registered';
-			/** Format: date-time */
-			accountRegisteredAt?: string;
-			/** @description Certificates are renewed this many days before they expire */
+			/** @description Certificate settings of GateControl (Let's Encrypt, HTTP-01 per hostname); changed in GateControl */
+			acme?: {
+				email: string;
+				staging: boolean;
+			};
+			/** @description Certificates count as expiring this many days before they run out */
 			renewDays: number;
+			/** @description Valid certificates in the cache */
 			certificates: number;
 			/** Format: date-time */
 			nextRenewal?: string;
+			/** @description Certificates with an error */
+			problems?: number;
+			/** @description The license of GateControl includes the WAF (missing without connection) */
+			wafLicensed?: boolean;
+			/** @description GateControl takes the WAF switch from CON10ER (capability con10er-v0.2; missing without connection) */
+			wafSupported?: boolean;
 		};
 		ProxySettingsInput: {
-			defaults?: components['schemas']['ProxyDefaults'];
-			acme?: components['schemas']['ProxyAcmeSettings'];
+			defaults: components['schemas']['ProxyDefaults'];
 		};
 		ProxyRouteTarget: {
 			/** @enum {string} */
@@ -8665,37 +8634,36 @@ export interface components {
 			service?: string;
 			port?: number;
 		};
-		ProxyBasicAuthUser: {
-			username: string;
-			/** Format: password */
-			password: string;
-		};
 		ProxyRouteInput: {
+			/** @description Host of the target; GateControl reaches it through the gateway of this host */
 			environmentId: string;
 			/** @enum {string} */
 			kind: 'http' | 'tcp';
 			hostname: string;
+			/** @description Path route (e.g. /api); needs a route without path for the same hostname on the same host */
 			pathPrefix?: string;
-			/** @description Host port of a TCP route */
+			/** @description Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false */
+			stripPrefix?: boolean;
+			/** @description Public port of a TCP route on GateControl (unique over all hosts; 22, 80, 443 and 51820 are taken) */
 			entryPort?: number;
 			target: components['schemas']['ProxyRouteTarget'];
 			/**
+			 * @description auto: GateControl gets a certificate for the hostname; for TCP routes auto means TLS by GateControl (terminate, needs con10er-v0.2), none forwards TCP as it is (default for TCP)
 			 * @default auto
 			 * @enum {string}
 			 */
-			tls: 'auto' | 'http01' | 'dns01' | 'none';
-			/** @description Certificate for another name, e.g. a wildcard *.shop.example.de (needs DNS-01) */
-			certDomain?: string;
+			tls: 'auto' | 'none';
 			/** @description Overrides the default */
 			redirectHttps?: boolean;
 			hsts?: boolean;
-			securityHeaders?: boolean;
 			maxUploadMb?: number;
 			/** @description IP addresses or networks (CIDR) that may connect; empty allows all */
 			ipAllow?: string[];
 			backendHttps?: boolean;
-			/** @description Users for Basic Auth; omitted keeps the users on update, an empty list removes Basic Auth */
-			basicAuth?: components['schemas']['ProxyBasicAuthUser'][];
+			/** @description Route login of GateControl (route_auth) on; the login method is set in GateControl */
+			routeLogin?: boolean;
+			/** @description Overrides the WAF default (HTTP routes) */
+			waf?: boolean;
 			/** @default true */
 			enabled: boolean;
 			note?: string;
@@ -8710,25 +8678,29 @@ export interface components {
 			kind: 'http' | 'tcp';
 			hostname: string;
 			pathPrefix: string;
+			/** @description Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false */
+			stripPrefix: boolean;
 			entryPort?: number;
 			target: components['schemas']['ProxyRouteTarget'];
 			/** @enum {string} */
-			tls: 'auto' | 'http01' | 'dns01' | 'none';
-			certDomain?: string;
+			tls: 'auto' | 'none';
 			redirectHttps?: boolean;
 			hsts?: boolean;
-			securityHeaders?: boolean;
 			maxUploadMb?: number;
 			ipAllow: string[];
 			backendHttps?: boolean;
-			basicAuthUsers: string[];
+			routeLogin: boolean;
+			waf?: boolean;
 			enabled: boolean;
 			source: string;
 			note?: string;
-			/** @description Why the route cannot work as asked (e.g. no DNS provider for DNS-01) */
+			/** @description Why the route cannot work as asked (e.g. the host has no gateway, a path route without a route without path) */
 			problem?: string;
-			/** @description The target was found on the host at the last apply */
+			/** @description The target container was found on the host at the last sync */
 			reachable?: boolean;
+			gateway?: components['schemas']['GatewayRef'];
+			sync: components['schemas']['ProxyRouteSync'];
+			protection?: components['schemas']['ProxyRouteProtection'];
 			certificate: components['schemas']['ProxyRouteCertificate'];
 			dns?: components['schemas']['DomainDnsStatus'];
 			/** @description Stack the route belongs to (source stack) */
@@ -8741,56 +8713,33 @@ export interface components {
 		};
 		ProxyRouteCertificate: {
 			/**
-			 * @description edge – the host has a tunnel and TLS for visitors terminates at the tunnel provider (no certificate on the host)
+			 * @description From the certificate cache of GateControl; none: TLS none or a TCP route
 			 * @enum {string}
 			 */
-			status: 'none' | 'pending' | 'valid' | 'expiring' | 'failed' | 'edge';
-			/** @description Main name of the certificate (the hostname or a wildcard) */
+			status: 'none' | 'pending' | 'valid' | 'expiring' | 'failed' | 'paused';
+			/** @description Hostname of the certificate */
 			name?: string;
-			/** @enum {string} */
-			challenge?: 'http01' | 'dns01';
+			issuer?: string;
 			/** Format: date-time */
 			notAfter?: string;
 			error?: string;
 		};
 		ProxyCertificate: {
-			environmentId: string;
-			environmentName: string;
+			/** @description Hostname (one certificate per hostname) */
 			name: string;
-			sans: string[];
-			/** @enum {string} */
-			challenge?: 'http01' | 'dns01';
+			/** @description Host of the route of the hostname */
+			environmentId?: string;
+			environmentName?: string;
 			issuer?: string;
-			/** Format: date-time */
-			notBefore?: string;
 			/** Format: date-time */
 			notAfter?: string;
 			/** @enum {string} */
-			status: 'pending' | 'valid' | 'expiring' | 'failed';
+			status: 'pending' | 'valid' | 'expiring' | 'failed' | 'paused';
 			error?: string;
 			/** Format: date-time */
-			errorAt?: string;
-		};
-		AcmeDnsProvider: {
-			id: string;
-			zone: string;
-			provider: string;
-			/** @description Names of the stored variables (values are never returned) */
-			variables: string[];
+			lastAttempt?: string;
 			/** Format: date-time */
-			createdAt: string;
-			/** Format: date-time */
-			updatedAt: string;
-		};
-		AcmeDnsProviderInput: {
-			/** @description Zone such as example.de; covers its subdomains */
-			zone: string;
-			/** @enum {string} */
-			provider: 'cloudflare' | 'hetzner' | 'inwx' | 'ionos' | 'desec' | 'rfc2136';
-			/** @description lego variables, e.g. CF_DNS_API_TOKEN or RFC2136_NAMESERVER, RFC2136_TSIG_KEY, RFC2136_TSIG_SECRET */
-			credentials: {
-				[key: string]: string;
-			};
+			updatedAt?: string;
 		};
 		DnsServerStatus: {
 			/** @description False when CON10ER_DNS=off */
@@ -8853,8 +8802,6 @@ export interface components {
 			/** @description Address the records point to; empty = the detected public address */
 			targetIpv4?: string;
 			targetIpv6?: string;
-			/** @description Certificates via DNS-01 over the provider API (wildcards) */
-			acmeDns01: boolean;
 			/** @description Update the wildcard records via the API when the public address changes */
 			dyndns: boolean;
 			dyndnsState?: components['schemas']['DnsDynState'];
@@ -8875,8 +8822,6 @@ export interface components {
 			notify: boolean;
 			/** @description Name of the TSIG key for transfers */
 			tsigKeyName: string;
-			/** @description Name of the TSIG key for RFC 2136 updates of _acme-challenge TXT records */
-			updateKeyName: string;
 			lastTransfer?: components['schemas']['DnsTransferInfo'];
 			/** @description Last result per check kind */
 			lastChecks: {
@@ -8915,7 +8860,6 @@ export interface components {
 			wildcardNames?: string[];
 			targetIpv4?: string;
 			targetIpv6?: string;
-			acmeDns01?: boolean;
 			dyndns?: boolean;
 			secondaryName?: string;
 			secondaryIps?: string[];
@@ -8934,7 +8878,6 @@ export interface components {
 			wildcardNames?: string[];
 			targetIpv4?: string;
 			targetIpv6?: string;
-			acmeDns01?: boolean;
 			dyndns?: boolean;
 			secondaryName?: string;
 			secondaryIps?: string[];
@@ -8959,7 +8902,7 @@ export interface components {
 			value: string;
 			ttl: number;
 			/** @enum {string} */
-			source: 'system' | 'project' | 'manual' | 'acme';
+			source: 'system' | 'project' | 'manual';
 			/** @description source project: the stack */
 			project?: string;
 			note?: string;
@@ -9054,7 +8997,7 @@ export interface components {
 		};
 		DnsTsigKeyRequest: {
 			/** @enum {string} */
-			purpose: 'transfer' | 'update';
+			purpose: 'transfer';
 		};
 		DnsTsigKey: {
 			name: string;
@@ -9062,93 +9005,14 @@ export interface components {
 			/** @description Base64 secret */
 			secret: string;
 			/** @enum {string} */
-			purpose: 'transfer' | 'update';
+			purpose: 'transfer';
 		};
-		ProxyTunnel: {
-			environmentId: string;
-			environmentName: string;
-			configured: boolean;
-			enabled: boolean;
-			/**
-			 * @description token – tunnel token from the Cloudflare dashboard; api – created by CON10ER with an API token
-			 * @enum {string}
-			 */
-			mode?: 'token' | 'api';
-			/**
-			 * @description connecting – cloudflared runs but has no connection to Cloudflare yet
-			 * @enum {string}
-			 */
-			state: 'off' | 'pending' | 'connecting' | 'connected' | 'error' | 'stopped' | 'unreachable';
-			message?: string;
-			tunnelId?: string;
-			tunnelName?: string;
-			accountId?: string;
-			/** @description Service URL the public hostnames must point to (the proxy's tunnel entry point) */
-			origin: string;
-			/** @description <tunnel ID>.cfargotunnel.com, the CNAME target of the hostnames */
-			cnameTarget?: string;
-			connections: components['schemas']['ProxyTunnelConnection'][];
-			/** @description Cloudflare data centres of the connections (e.g. fra06) */
-			locations?: string[];
-			hostnames: components['schemas']['ProxyTunnelHostname'][];
-			/** @description Whether cloudflared received a configuration from Cloudflare (public hostnames) */
-			configKnown: boolean;
-			/** @description DNS records CON10ER created (API mode) */
-			dnsRecords?: number;
-			/** @description State of the proxy the tunnel forwards to */
-			proxyState?: string;
-			image?: string;
-			restarts?: number;
-			lastError?: string;
-			/** Format: date-time */
-			appliedAt?: string;
-			createdBy?: string;
-		};
-		ProxyTunnelConnection: {
-			index: number;
-			location: string;
-			ip?: string;
-			protocol?: string;
-			/** Format: date-time */
-			since?: string;
-		};
-		ProxyTunnelHostname: {
-			hostname: string;
-			/**
-			 * @description routed – reaches the proxy through the tunnel; missing – no public hostname in the tunnel; elsewhere – the public hostname points to another service; tcp – TCP routes do not pass the tunnel; extra – public hostname without route; unknown – no configuration received yet
-			 * @enum {string}
-			 */
-			status: 'routed' | 'missing' | 'elsewhere' | 'tcp' | 'extra' | 'unknown';
-			routeId?: string;
-			project?: string;
-			/** @description Service of the public hostname in the tunnel */
-			service?: string;
-			problem?: string;
-		};
-		ProxyTunnelInput: {
-			/** @enum {string} */
-			mode: 'token' | 'api';
-			/** @description Tunnel token, or the command from the dashboard that contains it (token mode; empty keeps the stored one) */
-			token?: string;
-			/** @description Cloudflare API token with Cloudflare Tunnel Edit and DNS Edit (api mode; empty keeps the stored one) */
-			apiToken?: string;
-			/** @description Cloudflare account ID (api mode; needed when the token sees several accounts) */
-			accountId?: string;
-			/** @description Name of the tunnel at Cloudflare (api mode; default con10er-<host>) */
-			tunnelName?: string;
-			/** @default true */
-			enabled: boolean;
-		};
-		ProxyTunnelEnabledInput: {
-			enabled: boolean;
-		};
+		/** @description Public addresses DNS records must point to (those of GateControl) */
 		DomainHostAddresses: {
-			/** @description Public IPv4 address of the host ("" for none) */
+			/** @description Public IPv4 address ("" for none) */
 			ipv4?: string;
-			/** @description Public IPv6 address of the host ("" for none) */
+			/** @description Public IPv6 address ("" for none) */
 			ipv6?: string;
-			/** @description Not set yet; derived from the public URL or the Docker address of the host */
-			readonly guessed?: boolean;
 		};
 		DomainReason: {
 			/** @description Machine-readable reason (for translations), e.g. database, admin_tool, main_public_port */
@@ -9162,7 +9026,7 @@ export interface components {
 		DomainDnsStatus: {
 			hostname: string;
 			/**
-			 * @description `ok` points to the proxy host, `partial` only for IPv4 or IPv6, `mismatch` points elsewhere, `missing` no record, `unknown` no target address or the lookup failed
+			 * @description `ok` points to GateControl, `partial` only for IPv4 or IPv6, `mismatch` points elsewhere, `missing` no record, `unknown` GateControl's address is not known or the lookup failed
 			 * @enum {string}
 			 */
 			status: 'ok' | 'partial' | 'mismatch' | 'missing' | 'unknown';
@@ -9170,9 +9034,9 @@ export interface components {
 			ipv6: string[];
 			/** @description Answered by a wildcard record */
 			wildcard?: boolean;
-			/** @description Zone with a DNS provider in CON10ER (for DNS-01), if any */
+			/** @description Zone of the DNS module the name lies in, if any */
 			zone?: string;
-			/** @description Address the name should point to (public IPv4, else IPv6 of the proxy host) */
+			/** @description Address the name should point to (public IPv4, else IPv6 of GateControl) */
 			expected?: string;
 			provider?: string;
 			error?: string;
@@ -9183,9 +9047,9 @@ export interface components {
 			 * @enum {string}
 			 */
 			zoneMode?: 'provider' | 'authoritative';
-			/** @description Served through the tunnel of its host; the name must be a CNAME to the tunnel at Cloudflare */
-			tunnel?: boolean;
-			/** @description Why the name cannot work as set up, e.g. a tunnel hostname in a zone that is not at Cloudflare */
+			/** @description CON10ER's DNS server answers _gatecontrol-challenge.<hostname> for GateControl's domain check (no matching A record) */
+			challenge?: boolean;
+			/** @description Why the name cannot work as set up */
 			warning?: string;
 		};
 		DomainDnsRecord: {
@@ -9202,18 +9066,20 @@ export interface components {
 			service: string;
 			/** @enum {string} */
 			mode: 'main' | 'subdomain' | 'path' | 'internal' | 'tcp';
-			/** @description Port in the container the proxy forwards to */
+			/** @description Port in the container the gateway forwards to */
 			port?: number;
 			/** @description Subdomain label (api for api.shop.example.de) of subdomain and TCP routes */
 			label?: string;
 			/** @description Path prefix of path routes, e.g. /api */
 			path?: string;
-			/** @description Port the proxy listens on for TCP routes */
+			/** @description Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false */
+			stripPrefix?: boolean;
+			/** @description Public port on GateControl for TCP routes (unique over all hosts) */
 			entryPort?: number;
-			/** @description TCP routes; the proxy terminates TLS with a certificate */
+			/** @description TCP routes: GateControl terminates TLS with a certificate for the hostname (needs con10er-v0.2); false forwards TCP as it is */
 			tls?: boolean;
-			/** @description Protect with Basic Auth (user admin, password generated and shown once) */
-			basicAuth?: boolean;
+			/** @description Route login of GateControl on (the login method is set in GateControl) */
+			routeLogin?: boolean;
 			ipAllow?: string[];
 		};
 		StackDomainService: {
@@ -9233,11 +9099,12 @@ export interface components {
 			port?: number;
 			label?: string;
 			path?: string;
+			/** @description Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false */
+			stripPrefix?: boolean;
 			entryPort?: number;
 			tls: boolean;
 			backendHttps: boolean;
-			basicAuth: boolean;
-			basicAuthUsers?: string[];
+			routeLogin: boolean;
 			ipAllow: string[];
 			hostname?: string;
 			/** @description How the service is reached (https://…, host:port) or empty when internal */
@@ -9253,20 +9120,21 @@ export interface components {
 			routeId?: string;
 			dns?: components['schemas']['DomainDnsStatus'];
 			certificate?: components['schemas']['ProxyRouteCertificate'];
+			sync?: components['schemas']['ProxyRouteSync'];
 		};
 		StackDomainPreview: {
 			removedPorts: components['schemas']['StackDomainPort'][];
 			keptPorts: components['schemas']['StackDomainPort'][];
 			routes: components['schemas']['StackDomainRouteChange'][];
 			removedRoutes: string[];
-			/** @description Certificates the proxy will obtain */
+			/** @description Hostnames GateControl will get certificates for */
 			certificates: string[];
 			composeChanged: boolean;
 			/** @description Number of the new revision of compose.yaml */
 			revision?: number;
 			/** @description compose.yaml after the change */
 			compose?: string;
-			/** @description Network the proxy joins to reach the services */
+			/** @description Network the gateway joins to reach the services */
 			network?: string;
 			/** @description Services that are created again by the deploy */
 			recreated: string[];
@@ -9290,15 +9158,15 @@ export interface components {
 			stale: boolean;
 			newServices: string[];
 			removedServices: string[];
-			/** @description The host can run the proxy (Docker or Podman; Swarm stacks are not Compose stacks) */
+			/** @description Domains per project work on this host (Compose stacks on Docker or Podman) */
 			supported: boolean;
 			unsupportedReason?: string;
-			/** @description State of the proxy on the host (off, pending, running, …) */
-			proxyState?: string;
-			proxyHttpPort?: number;
-			proxyHttpsPort?: number;
+			/** @description CON10ER is connected to GateControl; without it routes are only stored and the services stay internal */
+			gatecontrolConnected: boolean;
+			gatecontrolUrl?: string;
+			gateway?: components['schemas']['GatewayRef'];
 			addresses: components['schemas']['DomainHostAddresses'];
-			/** @description Zone of the domain with a DNS provider in CON10ER (DNS-01, wildcards) */
+			/** @description Zone of the DNS module the domain lies in */
 			zone?: string;
 			zoneProvider?: string;
 			/** @description Zone of the DNS module the domain lies in */
@@ -9310,11 +9178,13 @@ export interface components {
 			/** @description The zone has a provider API token; missing records can be set by CON10ER (setStackDomainDNSRecords) */
 			dnsCanSet?: boolean;
 			certificate: {
+				/**
+				 * @description single: GateControl gets one certificate per hostname (HTTP-01)
+				 * @enum {string}
+				 */
+				mode: 'single' | 'none';
 				/** @enum {string} */
-				mode: 'wildcard' | 'single' | 'none';
-				name?: string;
-				/** @enum {string} */
-				challenge?: 'http01' | 'dns01';
+				challenge?: 'http01';
 			};
 			services: components['schemas']['StackDomainService'][];
 			dnsRecords: components['schemas']['DomainDnsRecord'][];
@@ -9322,6 +9192,8 @@ export interface components {
 			dnsVia?: string;
 			/** Format: date-time */
 			checkedAt?: string;
+			/** @description Planned hostnames or TCP ports GateControl reported as taken (manual route or another installation) */
+			conflicts?: components['schemas']['GateControlConflict'][];
 			preview: components['schemas']['StackDomainPreview'];
 			backup: {
 				available: boolean;
@@ -9339,7 +9211,6 @@ export interface components {
 			services?: components['schemas']['StackDomainChoice'][];
 			/** @description Services whose host ports stay published */
 			keepHostPorts?: string[];
-			addresses?: components['schemas']['DomainHostAddresses'];
 			/** @description Back up the stack (volumes and files) before the change */
 			backup?: boolean;
 			/** @description Deploy the new revision right away (default true) */
@@ -9358,8 +9229,6 @@ export interface components {
 			composeChanged: boolean;
 			operation?: components['schemas']['StackOperation'];
 			approval?: components['schemas']['ApprovalRequest'];
-			/** @description Generated Basic Auth logins, shown only now */
-			credentials: components['schemas']['StackDomainCredential'][];
 		};
 		StackDomainPort: {
 			service: string;
@@ -9377,11 +9246,287 @@ export interface components {
 			/** @description The route exists already and is updated */
 			existing: boolean;
 		};
-		StackDomainCredential: {
-			service: string;
+		/** @description The gateway of the host of a route or stack */
+		GatewayRef: {
+			environmentId: string;
+			environmentName?: string;
+			configured: boolean;
+			/** @enum {string} */
+			mode?: 'tunnel' | 'direct' | 'local';
+			/** @enum {string} */
+			state: 'none' | 'pending' | 'pairing' | 'running' | 'offline' | 'error' | 'unsupported';
+		};
+		/** @description Result of the last sync of the route with GateControl */
+		ProxyRouteSync: {
+			/**
+			 * @description skipped: not sent (no GateControl connection, no gateway, or a problem of the route)
+			 * @enum {string}
+			 */
+			status: 'pending' | 'applied' | 'unchanged' | 'conflict' | 'error' | 'skipped';
+			/** @description Error code of GateControl, e.g. conflict_domain, conflict_port, license_limit, invalid */
+			code?: string;
+			message?: string;
+			/** @description The route in GateControl (protection is set there) */
+			uiUrl?: string;
+			/** Format: date-time */
+			syncedAt?: string;
+		};
+		/** @description Protection GateControl applies to the route (owned by GateControl, read only) */
+		ProxyRouteProtection: {
+			/** @description Login method of the route login (password, email, totp) when on */
+			routeAuth?: string;
+			waf: boolean;
+			ipFilter: boolean;
+			rateLimit: boolean;
+			botBlocker: boolean;
+		};
+		GateControlUsage: {
+			used: number;
+			/** @description -1 means unlimited */
+			limit: number;
+		};
+		GateControlLicense: {
+			plan: string;
+			apiTokens: boolean;
+			httpRoutes: components['schemas']['GateControlUsage'];
+			l4Routes: components['schemas']['GateControlUsage'];
+			/** @description Container gateways count as gateway peers */
+			gatewayPeers: components['schemas']['GateControlUsage'];
+			/** @description Needed for TCP routes */
+			gatewayTcpRouting: boolean;
+			/** @description Needed for the route login */
+			routeAuth: boolean;
+			waf: boolean;
+		};
+		GateControlSyncState: {
+			/** Format: date-time */
+			at?: string;
+			/** @description Managed routes sent at the last sync */
+			routes: number;
+			/** @description Routes GateControl applied (created or changed) */
+			changed: number;
+			conflicts: number;
+			errors: number;
+			/** @description Why the last sync failed as a whole */
+			error?: string;
+		};
+		GateControlConnection: {
+			connected: boolean;
+			/**
+			 * @description error: connected, but the last request to GateControl failed
+			 * @enum {string}
+			 */
+			status: 'disconnected' | 'connected' | 'error';
+			url?: string;
+			/** @description Stable ID of this CON10ER installation (managed_by in GateControl) */
+			installationId: string;
+			/** @description Name registered in GateControl (host name of the public URL) */
+			installationName?: string;
+			tokenSet?: boolean;
+			/** Format: date-time */
+			connectedAt?: string;
+			connectedBy?: string;
+			/**
+			 * Format: date-time
+			 * @description Time of the cached GET info
+			 */
+			checkedAt?: string;
+			error?: string;
+			errorCode?: string;
+			gatecontrolVersion?: string;
+			apiLevel?: number;
+			apiLevelMin?: number;
+			/** @description Target of all DNS records of the routes */
+			publicIpv4?: string;
+			publicIpv6?: string;
+			uiUrl?: string;
+			license?: components['schemas']['GateControlLicense'];
+			acme?: {
+				email: string;
+				staging: boolean;
+			};
+			capabilities: string[];
+			/** @description Gateway image CON10ER rolls out (pinned, CON10ER_GATEWAY_IMAGE overrides it) */
+			gatewayImage?: string;
+			gatewayVersion?: string;
+			lastSync?: components['schemas']['GateControlSyncState'];
+			/** @description GateControl speaks contract V0.2 (capability con10er-v0.2); without it token, requests per minute, gateway check, WAF and TLS for TCP are unknown */
+			extended?: boolean;
+			/** @description The integration token (V0.2) */
+			token?: {
+				/** Format: date-time */
+				createdAt?: string;
+				createdBy?: string;
+				scope: string;
+				/** Format: date-time */
+				lastUsedAt?: string;
+			};
+		};
+		GateControlConnectInput: {
+			/** @description URL of the GateControl server, e.g. https://gc.example.de */
+			url: string;
+			/**
+			 * Format: password
+			 * @description Integration token (gc_…, scope integration) created in GateControl
+			 */
+			token: string;
+			/** @description Name of this installation in GateControl (default the host name of the public URL) */
+			name?: string;
+		};
+		/** @description Server and token to test; without both the stored connection is tested */
+		GateControlTestInput: {
+			url?: string;
+			/** Format: password */
+			token?: string;
+		};
+		GateControlTestResult: {
+			ok: boolean;
+			latencyMs: number;
+			error?: string;
+			errorCode?: string;
+			gatecontrolVersion?: string;
+			apiLevel?: number;
+			publicIpv4?: string;
+			publicIpv6?: string;
+			/** @description The token is bound to an installation (this one when installationMatches) */
+			bound?: boolean;
+			installationMatches?: boolean;
+			license?: components['schemas']['GateControlLicense'];
+		};
+		GateControlSyncRequest: {
+			/** @description Only the gateway of this host (routes are always synced as a whole) */
+			environmentId?: string;
+		};
+		GateControlSyncResult: {
+			/** @description Gateways being applied */
+			gateways: number;
+		};
+		GateControlConflict: {
+			routeId?: string;
 			hostname: string;
-			username: string;
-			password: string;
+			/** @enum {string} */
+			kind: 'http' | 'tcp';
+			entryPort?: number;
+			environmentId?: string;
+			environmentName?: string;
+			/** @enum {string} */
+			status: 'conflict' | 'error';
+			/** @description conflict_domain, conflict_port, license_limit, invalid, … */
+			code: string;
+			message: string;
+			/** @description Where to look in GateControl */
+			uiUrl?: string;
+		};
+		Gateway: {
+			environmentId: string;
+			environmentName: string;
+			runtime: string;
+			/** @description How CON10ER reaches the host (local, socket, tcp, agent) */
+			kind?: string;
+			/** @description A gateway can run on this host (Docker or Podman; Swarm and Kubernetes follow) */
+			supported: boolean;
+			unsupportedReason?: string;
+			configured: boolean;
+			/** @enum {string} */
+			mode?: 'tunnel' | 'direct' | 'local';
+			/** @description Mode direct; address GateControl connects to */
+			endpointHost?: string;
+			/** @description Mode direct; mTLS port published on the host */
+			endpointPort?: number;
+			/** @enum {string} */
+			state: 'none' | 'pending' | 'pairing' | 'running' | 'offline' | 'error' | 'unsupported';
+			message?: string;
+			gcGatewayId?: number;
+			/** @description Version the gateway reports to GateControl */
+			version?: string;
+			/** @description Version of the image CON10ER rolls out */
+			targetVersion?: string;
+			/** @description The reported version differs from the target version */
+			updating?: boolean;
+			/**
+			 * Format: date-time
+			 * @description Last heartbeat in GateControl
+			 */
+			lastSeen?: string;
+			/** @description State of the container con10er-gateway on the host (missing, running, exited, …) */
+			container?: string;
+			/** @description Routes of this host */
+			routes: number;
+			/** @description Mean of the last 5 minutes over the routes of the gateway (V0.2; missing = unknown) */
+			requestsPerMinute?: number;
+			/** @description Networks the gateway is attached to (as reported by GateControl) */
+			networks: string[];
+			localAddress?: string;
+			tunnelIp?: string;
+			/** Format: date-time */
+			appliedAt?: string;
+		};
+		GatewayStep: {
+			/**
+			 * @description Pairing steps: created in GateControl, pairing code redeemed, container started, port published (direct), certificate issued (direct), project networks connected
+			 * @enum {string}
+			 */
+			id: 'created' | 'code' | 'container' | 'port' | 'certificate' | 'networks';
+			/** @enum {string} */
+			state: 'done' | 'running' | 'pending' | 'failed' | 'skipped';
+			detail?: string;
+		};
+		GatewayCheck: {
+			/** @enum {string} */
+			id: 'gateway_to_gc' | 'gc_to_gateway' | 'networks' | 'probe' | 'port_outside';
+			/**
+			 * @description unknown: GateControl does not report it (yet)
+			 * @enum {string}
+			 */
+			state: 'ok' | 'failed' | 'unknown' | 'skipped';
+			detail?: string;
+			latencyMs?: number;
+			values?: string[];
+		};
+		GatewayDetail: {
+			gateway: components['schemas']['Gateway'];
+			steps: components['schemas']['GatewayStep'][];
+			checks: components['schemas']['GatewayCheck'][];
+			/** @description Firewall rules (ufw) that allow the mTLS port only for GateControl (mode direct) */
+			firewall: string[];
+			/** @description The gateway in GateControl */
+			gatecontrolUiUrl?: string;
+			/**
+			 * Format: date-time
+			 * @description Time of the last test by GateControl (POST check)
+			 */
+			checkedAt?: string;
+		};
+		GatewayInput: {
+			/** @enum {string} */
+			mode: 'tunnel' | 'direct' | 'local';
+			/** @description Mode direct; public address of the host (default the detected public IPv4) */
+			endpointHost?: string;
+			/**
+			 * @description Mode direct; mTLS port published on the host
+			 * @default 8443
+			 */
+			endpointPort: number;
+		};
+		GatewaySuggestion: {
+			environmentId: string;
+			environmentName: string;
+			runtime: string;
+			supported: boolean;
+			unsupportedReason?: string;
+			/** @description Public IPv4 of the host as CON10ER detects it ("" none or unknown) */
+			hostIpv4?: string;
+			hostIpv6?: string;
+			gatecontrolIpv4?: string;
+			gatecontrolIpv6?: string;
+			/** @enum {string} */
+			mode: 'tunnel' | 'direct' | 'local';
+			/** @enum {string} */
+			reason: 'same_host' | 'no_public_ipv4' | 'public_ipv4';
+			/** @description GateControl runs on the same machine (same public address) */
+			localPossible: boolean;
+			defaultPort: number;
+			gateway?: components['schemas']['Gateway'];
 		};
 	};
 	responses: {
@@ -16571,125 +16716,6 @@ export interface operations {
 			};
 		};
 	};
-	listProxyHosts: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description Proxies */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['ProxyHost'][];
-				};
-			};
-		};
-	};
-	configureProxy: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				envId: components['parameters']['EnvId'];
-			};
-			cookie?: never;
-		};
-		requestBody: {
-			content: {
-				'application/json': components['schemas']['ProxyHostInput'];
-			};
-		};
-		responses: {
-			/** @description Saved; state is pending until the proxy runs */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['ProxyHost'];
-				};
-			};
-		};
-	};
-	removeProxy: {
-		parameters: {
-			query?: {
-				/** @description Also delete the volume with the certificates */
-				removeData?: boolean;
-			};
-			header?: never;
-			path: {
-				envId: components['parameters']['EnvId'];
-			};
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description Removed */
-			204: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content?: never;
-			};
-		};
-	};
-	reloadProxies: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		requestBody?: {
-			content: {
-				'application/json': components['schemas']['ProxyReloadRequest'];
-			};
-		};
-		responses: {
-			/** @description Started */
-			202: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['ProxyReloadResult'];
-				};
-			};
-		};
-	};
-	getProxyAccessLog: {
-		parameters: {
-			query?: {
-				limit?: number;
-				/** @description Only requests of routes to this project */
-				project?: string;
-			};
-			header?: never;
-			path: {
-				envId: components['parameters']['EnvId'];
-			};
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description Access log */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['ProxyAccessLog'];
-				};
-			};
-		};
-	};
 	getProxySettings: {
 		parameters: {
 			query?: never;
@@ -16868,92 +16894,6 @@ export interface operations {
 				content: {
 					'application/json': components['schemas']['ProxyCertificate'][];
 				};
-			};
-		};
-	};
-	renewProxyCertificate: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				envId: components['parameters']['EnvId'];
-				/** @description Main name of the certificate, e.g. shop.example.de or *.example.de */
-				name: string;
-			};
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description Started */
-			202: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content?: never;
-			};
-		};
-	};
-	listAcmeDNSProviders: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description Providers */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['AcmeDnsProvider'][];
-				};
-			};
-		};
-	};
-	putAcmeDNSProvider: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		requestBody: {
-			content: {
-				'application/json': components['schemas']['AcmeDnsProviderInput'];
-			};
-		};
-		responses: {
-			/** @description Saved */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['AcmeDnsProvider'];
-				};
-			};
-		};
-	};
-	deleteAcmeDNSProvider: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				providerId: string;
-			};
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description Deleted */
-			204: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content?: never;
 			};
 		};
 	};
@@ -17300,123 +17240,6 @@ export interface operations {
 			};
 		};
 	};
-	listProxyTunnels: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description One entry per host the caller may see */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['ProxyTunnel'][];
-				};
-			};
-		};
-	};
-	getProxyTunnel: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				envId: components['parameters']['EnvId'];
-			};
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description Tunnel (configured false without one) */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['ProxyTunnel'];
-				};
-			};
-		};
-	};
-	configureProxyTunnel: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				envId: components['parameters']['EnvId'];
-			};
-			cookie?: never;
-		};
-		requestBody: {
-			content: {
-				'application/json': components['schemas']['ProxyTunnelInput'];
-			};
-		};
-		responses: {
-			/** @description Saved; state is pending until cloudflared runs */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['ProxyTunnel'];
-				};
-			};
-		};
-	};
-	removeProxyTunnel: {
-		parameters: {
-			query?: {
-				/** @description API mode only – also delete the DNS records CON10ER created and the tunnel at Cloudflare */
-				cleanup?: boolean;
-			};
-			header?: never;
-			path: {
-				envId: components['parameters']['EnvId'];
-			};
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description Removed */
-			204: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content?: never;
-			};
-		};
-	};
-	setProxyTunnelEnabled: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				envId: components['parameters']['EnvId'];
-			};
-			cookie?: never;
-		};
-		requestBody: {
-			content: {
-				'application/json': components['schemas']['ProxyTunnelEnabledInput'];
-			};
-		};
-		responses: {
-			/** @description Saved */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['ProxyTunnel'];
-				};
-			};
-		};
-	};
 	getStackDomains: {
 		parameters: {
 			query?: {
@@ -17514,32 +17337,6 @@ export interface operations {
 			};
 		};
 	};
-	setProxyHostAddresses: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				envId: components['parameters']['EnvId'];
-			};
-			cookie?: never;
-		};
-		requestBody: {
-			content: {
-				'application/json': components['schemas']['DomainHostAddresses'];
-			};
-		};
-		responses: {
-			/** @description Saved */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['DomainHostAddresses'];
-				};
-			};
-		};
-	};
 	setStackDomainDNSRecords: {
 		parameters: {
 			query?: never;
@@ -17563,6 +17360,322 @@ export interface operations {
 				content: {
 					'application/json': components['schemas']['DomainDnsRecord'][];
 				};
+			};
+		};
+	};
+	getGateControl: {
+		parameters: {
+			query?: {
+				refresh?: boolean;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Connection */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GateControlConnection'];
+				};
+			};
+		};
+	};
+	disconnectGateControl: {
+		parameters: {
+			query?: {
+				cleanup?: boolean;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Disconnected */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GateControlConnection'];
+				};
+			};
+		};
+	};
+	connectGateControl: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['GateControlConnectInput'];
+			};
+		};
+		responses: {
+			/** @description Connected */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GateControlConnection'];
+				};
+			};
+		};
+	};
+	testGateControl: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['GateControlTestInput'];
+			};
+		};
+		responses: {
+			/** @description Result */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GateControlTestResult'];
+				};
+			};
+		};
+	};
+	syncGateControl: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': components['schemas']['GateControlSyncRequest'];
+			};
+		};
+		responses: {
+			/** @description Started */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GateControlSyncResult'];
+				};
+			};
+		};
+	};
+	listGateControlConflicts: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Conflicts and errors */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GateControlConflict'][];
+				};
+			};
+		};
+	};
+	getGateControlAccessLog: {
+		parameters: {
+			query?: {
+				limit?: number;
+				/** @description Only requests of routes on this host */
+				environmentId?: string;
+				/** @description Only requests of routes to this project */
+				project?: string;
+				since?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Access log */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyAccessLog'];
+				};
+			};
+		};
+	};
+	listGateways: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Gateways */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Gateway'][];
+				};
+			};
+		};
+	};
+	getGateway: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Gateway */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GatewayDetail'];
+				};
+			};
+		};
+	};
+	setupGateway: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['GatewayInput'];
+			};
+		};
+		responses: {
+			/** @description Saved; state is pending until the gateway is paired */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GatewayDetail'];
+				};
+			};
+		};
+	};
+	removeGateway: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	suggestGatewayMode: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Proposal */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GatewaySuggestion'];
+				};
+			};
+		};
+	};
+	checkGateway: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Gateway with the result of the test */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GatewayDetail'];
+				};
+			};
+		};
+	};
+	retryProxyCertificate: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Hostname of the certificate */
+				name: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Started */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};

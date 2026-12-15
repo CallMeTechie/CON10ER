@@ -86,10 +86,25 @@ func (h *handlers) audit(ctx context.Context, e auditEntry) {
 		}
 	}
 	// Use a context that survives a cancelled request: the action already happened.
-	wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	// AppendAudit tries again while SQLite is busy, within this time.
+	wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), storeWriteTimeout)
 	defer cancel()
 	if _, err := h.opts.Store.AppendAudit(wctx, ev); err != nil {
 		h.log.ErrorContext(ctx, "writing audit event failed", "error", err, "action", e.Action)
+	}
+}
+
+// storeWriteTimeout bounds writes that must not get lost (audit events, the
+// end of a terminal session), retries on a busy SQLite database included.
+const storeWriteTimeout = 15 * time.Second
+
+// endTerminalSession records the end of a terminal session. It survives a
+// cancelled ctx and logs a failure instead of dropping it.
+func (h *handlers) endTerminalSession(ctx context.Context, id string, at time.Time, code *int) {
+	wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), storeWriteTimeout)
+	defer cancel()
+	if err := h.opts.Store.EndTerminalSession(wctx, id, at, code); err != nil {
+		h.log.ErrorContext(ctx, "recording the end of a terminal session failed", "session", id, "error", err)
 	}
 }
 

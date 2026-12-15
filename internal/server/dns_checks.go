@@ -336,7 +336,7 @@ func (h *handlers) checkDelegation(ctx context.Context, z store.DNSZone) dnsChec
 
 func (h *handlers) checkWildcard(ctx context.Context, z store.DNSZone) dnsCheckResult {
 	res := dnsCheckResult{}
-	v4, v6 := h.serverIPs(ctx, z)
+	v4, v6 := h.recordTargets(ctx, z)
 	var exps []dnscheck.Expect
 	for _, n := range z.WildcardNames {
 		fq := strings.TrimSuffix(dnsserver.Absolute(n, z.Name), ".")

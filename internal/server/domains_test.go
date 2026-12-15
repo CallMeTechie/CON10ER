@@ -11,6 +11,7 @@ import (
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/domains"
+	"github.com/callmetechie/con10er/internal/gatecontrol/gctest"
 	"github.com/callmetechie/con10er/internal/store"
 )
 
@@ -71,7 +72,7 @@ func svcOf(t *testing.T, p api.StackDomainProposal, name string) api.StackDomain
 }
 
 func TestDomainsAPI(t *testing.T) {
-	e := newEnvWith(t, func(o *Options) { o.Proxy.Interval = -1 })
+	e := newEnvWith(t, func(o *Options) { o.Gateway.Interval = -1 })
 	ctx := context.Background()
 	if err := e.db.CreateEnvironment(ctx, store.Environment{ID: "env-far", Name: "srv-far", Kind: store.EnvironmentAgent,
 		CreatedAt: time.Now()}); err != nil {
@@ -88,12 +89,20 @@ func TestDomainsAPI(t *testing.T) {
 	e.h.registerDNSResolver(dns)
 	admin := e.admin()
 	viewer := e.userWithRole(admin, "viewer-dom", auth.RoleViewer)
+	// GateControl at 203.0.113.10: the target of the DNS records.
+	f := gctest.New(fakeGCToken)
+	defer f.Close()
+	f.Lock(func(f *gctest.Fake) { f.InfoValue.PublicIPv4, f.InfoValue.PublicIPv6 = "203.0.113.10", "" })
+	if code := admin.do("POST", "/gatecontrol/connect", map[string]any{"url": f.URL, "token": fakeGCToken}, nil); code != 200 {
+		t.Fatalf("connect: %d", code)
+	}
+	e.h.gc.wg.Wait()
 
 	var p api.StackDomainProposal
 	if code := admin.do("GET", "/stacks/st-shop/domains", nil, &p); code != 200 || p.Configured || len(p.Services) != 7 || !p.Supported {
 		t.Fatalf("get: %d %+v", code, p)
 	}
-	body := map[string]any{"domain": "Shop.Example.de", "addresses": map[string]any{"ipv4": "203.0.113.10"}}
+	body := map[string]any{"domain": "Shop.Example.de"}
 	if code := admin.do("POST", "/stacks/st-shop/domains/proposal", body, &p); code != 200 {
 		t.Fatalf("proposal: %d", code)
 	}
@@ -140,6 +149,18 @@ func TestDomainsAPI(t *testing.T) {
 		svcOf(t, p, "api").ProposedMode != "subdomain" {
 		t.Fatalf("path: %d %+v", code, svcOf(t, p, "api"))
 	}
+	if sp := svcOf(t, p, "api").StripPrefix; sp == nil || *sp {
+		t.Fatalf("strip prefix default: %v", sp)
+	}
+	body["services"] = []map[string]any{{"service": "api", "mode": "path", "stripPrefix": true}}
+	if code := admin.do("POST", "/stacks/st-shop/domains/proposal", body, &p); code != 200 || !deref(svcOf(t, p, "api").StripPrefix) {
+		t.Fatalf("strip prefix: %d %+v", code, svcOf(t, p, "api"))
+	}
+	body["services"] = []map[string]any{{"service": "api", "mode": "subdomain", "stripPrefix": true}}
+	var sub api.StackDomainProposal
+	if code := admin.do("POST", "/stacks/st-shop/domains/proposal", body, &sub); code != 200 || svcOf(t, sub, "api").StripPrefix != nil {
+		t.Fatalf("strip prefix without path: %d %+v", code, svcOf(t, sub, "api"))
+	}
 	body["services"] = []map[string]any{{"service": "nope", "mode": "main"}}
 	if code := admin.do("POST", "/stacks/st-shop/domains/proposal", body, nil); code != 400 {
 		t.Fatalf("unknown service: %d", code)
@@ -176,8 +197,7 @@ func TestDomainsAPI(t *testing.T) {
 	if code := admin.do("POST", "/stacks/st-shop/domains", body, &res); code != 202 {
 		t.Fatalf("apply: %d", code)
 	}
-	if len(res.Routes) != 4 || !res.ComposeChanged || res.Operation != nil || len(res.Credentials) != 1 ||
-		res.Credentials[0].Hostname != "admin.shop.example.de" || len(res.Credentials[0].Password) != 20 {
+	if len(res.Routes) != 4 || !res.ComposeChanged || res.Operation != nil {
 		t.Fatalf("result %+v", res)
 	}
 	st, _ := e.db.GetStack(ctx, "st-shop")
@@ -191,17 +211,17 @@ func TestDomainsAPI(t *testing.T) {
 		if r.Kind == "tcp" && (deref(r.EntryPort) != 8883 || deref(r.Target.Port) != 1883 || r.Tls != "auto") {
 			t.Errorf("tcp route %+v", r)
 		}
-	}
-	if a, err := e.db.GetProxyHostAddresses(ctx, "env-far"); err != nil || a.IPv4 != "203.0.113.10" {
-		t.Fatalf("addresses %+v %v", a, err)
+		if r.Hostname == "admin.shop.example.de" && !r.RouteLogin {
+			t.Errorf("admin route %+v", r)
+		}
 	}
 
 	if code := admin.do("GET", "/stacks/st-shop/domains", nil, &p); code != 200 || !p.Configured || p.Stale || p.Domain != "shop.example.de" ||
-		p.AppliedBy == nil || svcOf(t, p, "adminer").RouteId == nil || len(deref(svcOf(t, p, "adminer").BasicAuthUsers)) != 1 {
+		p.AppliedBy == nil || svcOf(t, p, "adminer").RouteId == nil || !svcOf(t, p, "adminer").RouteLogin {
 		t.Fatalf("after apply: %d %+v", code, p)
 	}
 	// Applying again changes nothing in compose.yaml and keeps the routes.
-	if code := admin.do("POST", "/stacks/st-shop/domains", body, &res); code != 202 || res.ComposeChanged || len(res.Credentials) != 0 {
+	if code := admin.do("POST", "/stacks/st-shop/domains", body, &res); code != 202 || res.ComposeChanged {
 		t.Fatalf("again: %d %+v", code, res)
 	}
 	if routes, _ := e.db.ListProxyRoutes(ctx, "env-far"); len(routes) != 4 {
@@ -231,7 +251,7 @@ func TestDomainsAPI(t *testing.T) {
 	if _, err := e.db.SaveStackDraft(ctx, "st-shop", domainsTestCompose, "", 3, "admin", time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	planBody := map[string]any{"domain": "nextshop.de", "apply": "plan", "addresses": map[string]any{"ipv4": "203.0.113.10"}}
+	planBody := map[string]any{"domain": "nextshop.de", "apply": "plan"}
 	res = api.StackDomainApplyResult{}
 	if code := admin.do("POST", "/stacks/st-shop/domains", planBody, &res); code != 202 || res.Approval == nil {
 		var ae api.Error
@@ -242,7 +262,7 @@ func TestDomainsAPI(t *testing.T) {
 	for _, s := range res.Approval.Steps {
 		tools = append(tools, s.Tool)
 	}
-	wantTools := []string{toolHumanStep, toolDomainsRoutes, toolDomainsCompose, toolDomainsCertificates, toolDomainsVerify}
+	wantTools := []string{toolHumanStep, "gateway_setup", toolDomainsRoutes, toolDomainsCompose, toolDomainsCertificates, toolDomainsVerify}
 	if !slices.Equal(tools, wantTools) {
 		t.Fatalf("plan steps %v", tools)
 	}
@@ -251,8 +271,9 @@ func TestDomainsAPI(t *testing.T) {
 		!strings.Contains(hs.Summary, "nextshop.de") {
 		t.Fatalf("human step %+v", hs)
 	}
-	if !strings.Contains(res.Approval.Steps[2].Summary, "Revision") {
-		t.Errorf("compose step: %s", res.Approval.Steps[2].Summary)
+	if !strings.Contains(res.Approval.Steps[3].Summary, "Revision") || !strings.Contains(res.Approval.Steps[2].Summary, "über Gateway srv-far") ||
+		!strings.Contains(res.Approval.Steps[4].Summary, "GateControl holt") {
+		t.Errorf("steps: %s | %s | %s", res.Approval.Steps[2].Summary, res.Approval.Steps[3].Summary, res.Approval.Steps[4].Summary)
 	}
 	// The step completes itself once the records resolve.
 	r, _ := e.db.GetApproval(ctx, res.Approval.Id)
@@ -283,16 +304,11 @@ func TestDomainsAPI(t *testing.T) {
 	if routes, _ := e.db.ListProxyRoutes(ctx, "env-far"); len(routes) != 0 {
 		t.Fatalf("routes left: %d", len(routes))
 	}
-	if code := admin.do("PUT", "/environments/env-far/proxy/addresses", map[string]any{"ipv4": "2001:db8::1"}, nil); code != 400 {
-		t.Fatalf("bad ipv4: %d", code)
-	}
-	var addr api.DomainHostAddresses
-	if code := admin.do("PUT", "/environments/env-far/proxy/addresses", map[string]any{"ipv4": "203.0.113.11", "ipv6": "2001:DB8::1"}, &addr); code != 200 ||
-		deref(addr.Ipv6) != "2001:db8::1" {
-		t.Fatalf("addresses: %d %+v", code, addr)
-	}
 	events, _ := e.db.ListAudit(ctx, store.AuditFilter{ActionPrefix: "stack.domain."})
 	if len(events) < 3 {
+		for _, ev := range events {
+			t.Log(ev.Action, ev.Outcome)
+		}
 		t.Fatalf("audit events %d", len(events))
 	}
 }

@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { ChevronDown, Pencil } from '@lucide/svelte';
-	import Modal from '#lib/components/Modal.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
-	import CopyButton from '#lib/components/CopyButton.svelte';
 	import DotLabel from '#lib/components/domains/DotLabel.svelte';
 	import ModeSelect from '#lib/components/domains/ModeSelect.svelte';
 	import {
@@ -12,6 +10,7 @@
 		type StackDetail,
 		type StackOperation
 	} from '#lib/api/client.ts';
+	import { modeLabel as gatewayModeLabel } from '#lib/gatecontrol.ts';
 	import { m } from '#lib/i18n.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import {
@@ -23,7 +22,6 @@
 		reasonText,
 		shortHost,
 		type DomainMode,
-		type StackDomainApplyResult,
 		type StackDomainChoice,
 		type StackDomainProposal,
 		type StackDomainService
@@ -57,11 +55,6 @@
 	let edits = $state<Record<string, StackDomainChoice>>({});
 	let proposing = $state(false);
 	let applying = $state(false);
-	let credentials = $state<StackDomainApplyResult['credentials']>([]);
-	let credOpen = $state(false);
-	let editIp = $state(false);
-	let ipv4 = $state('');
-	let ipv6 = $state('');
 
 	async function load(refresh = false) {
 		try {
@@ -174,10 +167,6 @@
 				})
 			);
 			edits = {};
-			if (res.credentials.length) {
-				credentials = res.credentials;
-				credOpen = true;
-			}
 			if (res.operation) onstarted(res.operation);
 			toasts.success(m.dom_applied({ domain: res.domain }));
 			await load();
@@ -185,29 +174,6 @@
 			toasts.error(m.dom_apply_failed(), errorMessage(err));
 		} finally {
 			applying = false;
-		}
-	}
-
-	function startIpEdit() {
-		ipv4 = proposal?.addresses.ipv4 ?? '';
-		ipv6 = proposal?.addresses.ipv6 ?? '';
-		editIp = true;
-	}
-
-	async function saveIp() {
-		if (!proposal) return;
-		try {
-			await call(
-				api.PUT('/environments/{envId}/proxy/addresses', {
-					params: { path: { envId: proposal.environmentId } },
-					body: { ipv4: ipv4.trim(), ipv6: ipv6.trim() }
-				})
-			);
-			editIp = false;
-			await load(true);
-			if (dirty) await propose(true);
-		} catch (err) {
-			toasts.error(m.dom_ip_failed(), errorMessage(err));
 		}
 	}
 
@@ -227,11 +193,14 @@
 		proposal?.dnsRecords.find((r) => r.name.startsWith('*.') && r.status === 'ok')
 	);
 	const missingRecords = $derived(proposal?.dnsRecords.filter((r) => r.status !== 'ok') ?? []);
-	const proxyPorts = $derived(
-		[
-			`${proposal?.proxyHttpPort ?? 80}/${proposal?.proxyHttpsPort ?? 443}`,
-			...tcpPublic.map((s) => String(s.entryPort ?? ''))
-		].join('/')
+	const gcPorts = $derived(['443', ...tcpPublic.map((s) => String(s.entryPort ?? ''))].join('/'));
+	const gcHost = $derived(
+		proposal?.gatecontrolUrl ? proposal.gatecontrolUrl.replace(/^https?:\/\//, '') : ''
+	);
+	const gatewayText = $derived(
+		proposal?.gateway?.configured
+			? `${hostName} · ${gatewayModeLabel(proposal.gateway.mode)}`
+			: `${hostName} · ${m.gc_sd_no_gateway()}`
 	);
 	let editing = $state<Record<string, boolean>>({});
 	function list(names: string[]): string {
@@ -286,12 +255,12 @@
 			<p class="card p-4 text-sm text-danger-ink" role="alert">{proposal.error}</p>
 		{/if}
 
-		<div class="grid gap-4 xl:grid-cols-[minmax(0,1.14fr)_minmax(0,1fr)]">
+		<div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
 			<section
 				class="card flex flex-col gap-3 rounded-xl px-[18px] py-4"
 				aria-labelledby="{uid}-dom"
 			>
-				<div class="grid grid-cols-[minmax(0,1fr)_190px] gap-3">
+				<div class="grid grid-cols-[minmax(0,1fr)_200px] gap-3">
 					<label class="flex flex-col gap-1.5">
 						<span id="{uid}-dom" class="text-xs font-semibold text-ink-muted">
 							{m.dom_project_domain()}
@@ -310,7 +279,7 @@
 						<span class="text-xs font-semibold text-ink-muted">{m.dom_proxy_host()}</span>
 						<span class="host-select">
 							<select disabled aria-describedby="{uid}-hosthint">
-								<option>{hostName}</option>
+								<option>{gatewayText}</option>
 							</select>
 							<ChevronDown class="size-3 text-ink-muted" aria-hidden="true" />
 						</span>
@@ -355,66 +324,21 @@
 					</span>
 					<span class="text-ink-muted">{m.dom_cert()}</span>
 					<span>
-						{#if proposal.certificate.mode === 'wildcard'}
-							{m.dom_cert_wildcard_pre()}
-							<span class="font-mono text-xs">{proposal.certificate.name}</span>
-							{m.dom_cert_via({ how: 'DNS-01' })}
-						{:else if proposal.certificate.mode === 'single'}
-							{m.dom_cert_single({
-								how: proposal.certificate.challenge === 'dns01' ? 'DNS-01' : 'HTTP-01'
-							})}
+						{#if proposal.certificate.mode === 'single'}
+							{m.dom_cert_single({ how: 'HTTP-01' })}
 						{:else}
 							<span class="text-ink-muted">{m.dom_cert_none()}</span>
 						{/if}
 					</span>
 					<span class="text-ink-muted">{m.dom_target_ip()}</span>
 					<span class="flex flex-wrap items-center gap-1.5">
-						{#if editIp}
-							<input
-								class="h-8 w-36 rounded-md border border-line-strong px-2 font-mono text-xs"
-								aria-label="IPv4"
-								placeholder="203.0.113.10"
-								bind:value={ipv4}
-							/>
-							<input
-								class="h-8 w-44 rounded-md border border-line-strong px-2 font-mono text-xs"
-								aria-label="IPv6"
-								placeholder="2001:db8::10"
-								bind:value={ipv6}
-							/>
-							<button type="button" class="btn btn-primary btn-sm" onclick={saveIp}>
-								{m.common_save()}
-							</button>
-							<button type="button" class="btn btn-ghost btn-sm" onclick={() => (editIp = false)}>
-								{m.common_cancel()}
-							</button>
+						{#if proposal.addresses.ipv4 || proposal.addresses.ipv6}
+							GateControl
+							<span class="font-mono text-xs">
+								{[proposal.addresses.ipv4, proposal.addresses.ipv6].filter(Boolean).join(' · ')}
+							</span>
 						{:else}
-							{#if proposal.addresses.ipv4 || proposal.addresses.ipv6}
-								<span class="font-mono text-xs">
-									{[proposal.addresses.ipv4, proposal.addresses.ipv6].filter(Boolean).join(' · ')}
-								</span>
-								{#if proposal.addresses.guessed}
-									<span class="text-xs text-ink-muted">({m.dom_ip_guessed()})</span>
-								{/if}
-							{:else}
-								<span class="text-ink-muted">{m.dom_ip_unset()}</span>
-							{/if}
-							{#if canManage}
-								<button
-									type="button"
-									class="text-xs font-semibold text-brand-blue hover:underline {(proposal.addresses
-										.ipv4 ||
-										proposal.addresses.ipv6) &&
-									!proposal.addresses.guessed
-										? 'opacity-0 group-focus-within/ip:opacity-100 group-hover/ip:opacity-100 focus-visible:opacity-100'
-										: ''}"
-									onclick={startIpEdit}
-								>
-									{proposal.addresses.ipv4 || proposal.addresses.ipv6
-										? m.dom_ip_change()
-										: m.dom_ip_set()}
-								</button>
-							{/if}
+							<span class="text-ink-muted">{m.dom_ip_unset()}</span>
 						{/if}
 					</span>
 				</div>
@@ -440,9 +364,17 @@
 						<path d="M0 6h20" stroke="#64748B" stroke-width="2" />
 						<path d="M18 1l7 5-7 5z" fill="#64748B" />
 					</svg>
+					<div class="node node-gc">
+						<b>GateControl</b>
+						<span>{gcHost || m.gc_sd_not_connected()} · {gcPorts}</span>
+					</div>
+					<svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true" class="flex-none">
+						<path d="M0 6h20" stroke="#64748B" stroke-width="2" />
+						<path d="M18 1l7 5-7 5z" fill="#64748B" />
+					</svg>
 					<div class="node node-proxy">
 						<b>{m.dom_flow_proxy()}</b>
-						<span>{hostName} · {proxyPorts}</span>
+						<span>{gatewayText}</span>
 					</div>
 					<svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true" class="flex-none">
 						<path d="M0 6h20" stroke="#64748B" stroke-width="2" />
@@ -451,14 +383,14 @@
 					<div class="flex min-w-0 flex-1 flex-col gap-1.5">
 						{#if httpPublic.length}
 							<div class="node node-svc">
-								<b>{httpPublic.map((s) => s.service).join(' · ')}</b>
-								<span>{m.dom_flow_by_host()}</span>
+								<b>HTTP</b>
+								<span>{httpPublic.map((s) => s.service).join(', ')}</span>
 							</div>
 						{/if}
 						{#each tcpPublic as s (s.service)}
 							<div class="node node-svc">
-								<b>{s.service}</b>
-								<span>TCP {s.entryPort}</span>
+								<b>TCP {s.entryPort}</b>
+								<span>{s.service}</span>
 							</div>
 						{/each}
 						{#if !httpPublic.length && !tcpPublic.length}
@@ -569,6 +501,16 @@
 														value={s.path ?? ''}
 														onchange={(e) => setDetail(s, { path: e.currentTarget.value })}
 													/>
+													<label class="flex items-center gap-1 text-[11px] text-ink-muted">
+														<input
+															type="checkbox"
+															class="accent-brand-blue"
+															checked={!!s.stripPrefix}
+															onchange={(e) =>
+																setDetail(s, { stripPrefix: e.currentTarget.checked })}
+														/>
+														{m.gc_strip_prefix_short()}
+													</label>
 												{:else}
 													<input
 														class="mini w-24"
@@ -589,9 +531,12 @@
 												{/if}
 											</span>
 										{/if}
-										{#if s.mode !== 'internal' && (s.basicAuth || s.ipAllow.length)}
+										{#if s.mode !== 'internal' && (s.routeLogin || s.ipAllow.length || (s.mode === 'path' && s.stripPrefix))}
 											<span class="flex flex-wrap gap-1">
-												{#if s.basicAuth}<span class="opt">{m.dom_opt_basic_auth()}</span>{/if}
+												{#if s.mode === 'path' && s.stripPrefix}<span class="opt">
+														{m.gc_strip_prefix_chip()}
+													</span>{/if}
+												{#if s.routeLogin}<span class="opt">{m.gcb_route_login()}</span>{/if}
 												{#each s.ipAllow as ip (ip)}
 													<span class="opt">IP: {ip}</span>
 												{/each}
@@ -666,11 +611,13 @@
 								<span>
 									{httpRoutes.length === 1
 										? m.dom_pv_http_one({
-												names: routeName(httpRoutes[0]?.hostname ?? '', httpRoutes[0]?.path)
+												names: routeName(httpRoutes[0]?.hostname ?? '', httpRoutes[0]?.path),
+												host: hostName
 											})
 										: m.dom_pv_http({
 												count: httpRoutes.length,
-												names: httpRoutes.map((r) => routeName(r.hostname, r.path)).join(', ')
+												names: httpRoutes.map((r) => routeName(r.hostname, r.path)).join(', '),
+												host: hostName
 											})}
 								</span>
 							</li>
@@ -684,11 +631,15 @@
 								</span>
 							</li>
 						{/each}
-						{#each pv.certificates as c (c)}
+						{#if pv.certificates.length}
 							<li class="flex gap-2">
-								<b class="plus">+</b><span>{m.dom_pv_cert({ name: c })}</span>
+								<b class="plus">+</b><span>
+									{pv.certificates.length === 1
+										? m.dom_pv_cert({ name: pv.certificates[0] ?? '' })
+										: m.gc_sd_certs({ names: list(pv.certificates) })}
+								</span>
 							</li>
-						{/each}
+						{/if}
 					</ul>
 				</div>
 				<p class="rounded-lg bg-page p-2.5 text-xs leading-normal text-ink-muted">
@@ -698,7 +649,7 @@
 						{m.dom_pv_no_revision()}
 					{/if}
 					{#if pv.network}
-						{m.dom_pv_network_pre()}
+						{m.dom_pv_network_pre({ host: hostName })}
 						<span class="font-mono text-xs">{pv.network}</span>
 						{m.dom_pv_network_post()}
 					{/if}
@@ -743,30 +694,6 @@
 		{/if}
 	</div>
 {/if}
-
-<Modal bind:open={credOpen} size="md" title={m.dom_cred_title()} description={m.dom_cred_desc()}>
-	<ul class="flex flex-col gap-3">
-		{#each credentials as c (c.hostname)}
-			<li class="rounded-lg border border-line p-3 text-sm">
-				<div class="font-mono text-xs text-ink-muted">{c.hostname}</div>
-				<div class="mt-1 flex items-center gap-2">
-					<span class="text-ink-muted">{m.dom_cred_user()}</span>
-					<span class="font-mono">{c.username}</span>
-				</div>
-				<div class="mt-1 flex items-center gap-2">
-					<span class="text-ink-muted">{m.dom_cred_password()}</span>
-					<span class="font-mono">{c.password}</span>
-					<CopyButton text={c.password} label={m.dom_cred_copy()} />
-				</div>
-			</li>
-		{/each}
-	</ul>
-	{#snippet footer()}
-		<button type="button" class="btn btn-primary" onclick={() => (credOpen = false)}>
-			{m.dom_cred_done()}
-		</button>
-	{/snippet}
-</Modal>
 
 <style>
 	.t thead th {
@@ -844,9 +771,25 @@
 		font-size: 11px;
 		color: var(--color-ink-muted);
 	}
+	.node:not(.node-svc) {
+		flex: none;
+	}
+	.node:not(.node-svc) span {
+		white-space: nowrap;
+	}
 	.node-proxy {
 		background: var(--color-select);
 		border-color: var(--color-brand-blue);
+	}
+	.node-gc {
+		background: var(--color-brand-anthracite);
+		border-color: var(--color-brand-anthracite);
+	}
+	.node-gc b {
+		color: #fff;
+	}
+	.node-gc span {
+		color: var(--color-nav-ink);
 	}
 	.node-svc {
 		background: #fff;

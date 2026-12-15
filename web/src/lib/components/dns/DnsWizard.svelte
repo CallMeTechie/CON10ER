@@ -1016,39 +1016,12 @@
 						<div class="flex flex-col gap-1.5 rounded-xl border border-line p-3.5">
 							<b class="text-sm">{m.dns_certs_title()}</b>
 							<p class="text-[13px] leading-[1.55] text-[#1f2937]">
-								<DnsRich
-									render={(v) => m.dns_certs_text({ wildcard: v.wildcard ?? '' })}
-									values={{ wildcard: `*.${zoneName}` }}
-									mono={['wildcard']}
-								/>
+								{m.gcb_certs_text()}
 							</p>
 							<span class="flex items-center gap-1.5 text-xs font-semibold text-brand-blue">
 								<span class="size-[7px] rounded-full bg-brand-blue" aria-hidden="true"
-								></span>{zone?.acmeDns01 ? m.dns_certs_dns01() : m.dns_certs_http01()}
+								></span>{m.gcb_cert_by_gc()}
 							</span>
-						</div>
-					</div>
-					<div class="flex flex-col gap-1.5">
-						<span class="text-xs font-semibold text-ink-muted">{m.dns_cert_mode()}</span>
-						<div
-							class="inline-flex self-start rounded-lg bg-[#f1f3f7] p-1"
-							role="radiogroup"
-							aria-label={m.dns_cert_mode()}
-						>
-							{#each [true, false] as dns01 (dns01)}
-								<button
-									type="button"
-									role="radio"
-									aria-checked={zone?.acmeDns01 === dns01}
-									class="rounded-md px-4 py-2 text-[13.5px] {zone?.acmeDns01 === dns01
-										? 'bg-white font-semibold shadow-sm'
-										: 'text-ink-muted'}"
-									onclick={async () =>
-										zone && (zone = await patchZone(zone.id, { acmeDns01: dns01 }))}
-								>
-									{dns01 ? m.dns_mode_dns01() : m.dns_mode_http01()}
-								</button>
-							{/each}
 						</div>
 					</div>
 					{#if final}

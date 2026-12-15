@@ -152,24 +152,6 @@
   ],
   "body": {
    "properties": {
-    "addresses": {
-     "properties": {
-      "guessed": {
-       "description": "Not set yet; derived from the public URL or the Docker address of the host",
-       "readOnly": true,
-       "type": "boolean"
-      },
-      "ipv4": {
-       "description": "Public IPv4 address of the host (\"\" for none)",
-       "type": "string"
-      },
-      "ipv6": {
-       "description": "Public IPv6 address of the host (\"\" for none)",
-       "type": "string"
-      }
-     },
-     "type": "object"
-    },
     "apply": {
      "description": "`now` applies directly, `plan` proposes an approval request (default now)",
      "enum": [
@@ -205,12 +187,8 @@
      "description": "Decision per service; omitted services get the proposal",
      "items": {
       "properties": {
-       "basicAuth": {
-        "description": "Protect with Basic Auth (user admin, password generated and shown once)",
-        "type": "boolean"
-       },
        "entryPort": {
-        "description": "Port the proxy listens on for TCP routes",
+        "description": "Public port on GateControl for TCP routes (unique over all hosts)",
         "maximum": 65535,
         "minimum": 1,
         "type": "integer"
@@ -240,16 +218,24 @@
         "type": "string"
        },
        "port": {
-        "description": "Port in the container the proxy forwards to",
+        "description": "Port in the container the gateway forwards to",
         "maximum": 65535,
         "minimum": 1,
         "type": "integer"
        },
+       "routeLogin": {
+        "description": "Route login of GateControl on (the login method is set in GateControl)",
+        "type": "boolean"
+       },
        "service": {
         "type": "string"
        },
+       "stripPrefix": {
+        "description": "Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false",
+        "type": "boolean"
+       },
        "tls": {
-        "description": "TCP routes; the proxy terminates TLS with a certificate",
+        "description": "TCP routes: GateControl terminates TLS with a certificate for the hostname (needs con10er-v0.2); false forwards TCP as it is",
         "type": "boolean"
        }
       },
@@ -602,6 +588,25 @@
   ]
  },
  {
+  "id": "checkGateway",
+  "method": "POST",
+  "path": "/environments/{envId}/gateway/check",
+  "summary": "Let GateControl test the way to the gateway of a host now (needs `proxy:read`)",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "checkImageUpdates",
   "method": "POST",
   "path": "/environments/{envId}/image-updates/check",
@@ -777,104 +782,6 @@
   "bodyRequired": true
  },
  {
-  "id": "configureProxy",
-  "method": "PUT",
-  "path": "/environments/{envId}/proxy",
-  "summary": "Switch the proxy of a host on or off and set its ports (needs `proxy:manage`); applied in the background, audited",
-  "tags": [
-   "proxy"
-  ],
-  "params": [
-   {
-    "name": "envId",
-    "in": "path",
-    "required": true,
-    "schema": {
-     "type": "string"
-    }
-   }
-  ],
-  "body": {
-   "properties": {
-    "enabled": {
-     "type": "boolean"
-    },
-    "httpPort": {
-     "default": 80,
-     "maximum": 65535,
-     "minimum": 1,
-     "type": "integer"
-    },
-    "httpsPort": {
-     "default": 443,
-     "maximum": 65535,
-     "minimum": 1,
-     "type": "integer"
-    }
-   },
-   "required": [
-    "enabled"
-   ],
-   "type": "object"
-  },
-  "bodyRequired": true
- },
- {
-  "id": "configureProxyTunnel",
-  "method": "PUT",
-  "path": "/environments/{envId}/proxy/tunnel",
-  "summary": "Set up the Cloudflare Tunnel of a host (needs `proxy:manage`): with a tunnel token from the Cloudflare dashboard, or with an API token with which CON10ER creates the tunnel and the DNS records itself. Tokens are stored encrypted and never returned; applied in the background, audited",
-  "tags": [
-   "proxy"
-  ],
-  "params": [
-   {
-    "name": "envId",
-    "in": "path",
-    "required": true,
-    "schema": {
-     "type": "string"
-    }
-   }
-  ],
-  "body": {
-   "properties": {
-    "accountId": {
-     "description": "Cloudflare account ID (api mode; needed when the token sees several accounts)",
-     "type": "string"
-    },
-    "apiToken": {
-     "description": "Cloudflare API token with Cloudflare Tunnel Edit and DNS Edit (api mode; empty keeps the stored one)",
-     "type": "string"
-    },
-    "enabled": {
-     "default": true,
-     "type": "boolean"
-    },
-    "mode": {
-     "enum": [
-      "token",
-      "api"
-     ],
-     "type": "string"
-    },
-    "token": {
-     "description": "Tunnel token, or the command from the dashboard that contains it (token mode; empty keeps the stored one)",
-     "type": "string"
-    },
-    "tunnelName": {
-     "description": "Name of the tunnel at Cloudflare (api mode; default con10er-\u003chost\u003e)",
-     "type": "string"
-    }
-   },
-   "required": [
-    "mode"
-   ],
-   "type": "object"
-  },
-  "bodyRequired": true
- },
- {
   "id": "confirmTotp",
   "method": "POST",
   "path": "/auth/mfa/totp/confirm",
@@ -890,6 +797,39 @@
    },
    "required": [
     "code"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "connectGateControl",
+  "method": "POST",
+  "path": "/gatecontrol/connect",
+  "summary": "Connect to GateControl with an integration token (needs `proxy:manage` globally), audited",
+  "tags": [
+   "proxy"
+  ],
+  "body": {
+   "properties": {
+    "name": {
+     "description": "Name of this installation in GateControl (default the host name of the public URL)",
+     "type": "string"
+    },
+    "token": {
+     "description": "Integration token (gc_…, scope integration) created in GateControl",
+     "format": "password",
+     "type": "string",
+     "writeOnly": true
+    },
+    "url": {
+     "description": "URL of the GateControl server, e.g. https://gc.example.de",
+     "type": "string"
+    }
+   },
+   "required": [
+    "url",
+    "token"
    ],
    "type": "object"
   },
@@ -1448,9 +1388,6 @@
   ],
   "body": {
    "properties": {
-    "acmeDns01": {
-     "type": "boolean"
-    },
     "dyndns": {
      "type": "boolean"
     },
@@ -2207,7 +2144,7 @@
   "id": "createProxyRoute",
   "method": "POST",
   "path": "/proxy/routes",
-  "summary": "Create a route (needs `proxy:manage` for the host); the proxy is reloaded, audited",
+  "summary": "Create a route (needs `proxy:manage` for the host); synced to GateControl right away, audited",
   "tags": [
    "proxy"
   ],
@@ -2216,40 +2153,16 @@
     "backendHttps": {
      "type": "boolean"
     },
-    "basicAuth": {
-     "description": "Users for Basic Auth; omitted keeps the users on update, an empty list removes Basic Auth",
-     "items": {
-      "properties": {
-       "password": {
-        "format": "password",
-        "type": "string",
-        "writeOnly": true
-       },
-       "username": {
-        "type": "string"
-       }
-      },
-      "required": [
-       "username",
-       "password"
-      ],
-      "type": "object"
-     },
-     "type": "array"
-    },
-    "certDomain": {
-     "description": "Certificate for another name, e.g. a wildcard *.shop.example.de (needs DNS-01)",
-     "type": "string"
-    },
     "enabled": {
      "default": true,
      "type": "boolean"
     },
     "entryPort": {
-     "description": "Host port of a TCP route",
+     "description": "Public port of a TCP route on GateControl (unique over all hosts; 22, 80, 443 and 51820 are taken)",
      "type": "integer"
     },
     "environmentId": {
+     "description": "Host of the target; GateControl reaches it through the gateway of this host",
      "type": "string"
     },
     "hostname": {
@@ -2280,18 +2193,24 @@
      "type": "string"
     },
     "pathPrefix": {
+     "description": "Path route (e.g. /api); needs a route without path for the same hostname on the same host",
      "type": "string"
     },
     "redirectHttps": {
      "description": "Overrides the default",
      "type": "boolean"
     },
-    "securityHeaders": {
+    "routeLogin": {
+     "description": "Route login of GateControl (route_auth) on; the login method is set in GateControl",
      "type": "boolean"
     },
     "source": {
      "description": "manual (default) or stack (created from the domains of a stack)",
      "type": "string"
+    },
+    "stripPrefix": {
+     "description": "Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false",
+     "type": "boolean"
     },
     "target": {
      "properties": {
@@ -2322,13 +2241,16 @@
     },
     "tls": {
      "default": "auto",
+     "description": "auto: GateControl gets a certificate for the hostname; for TCP routes auto means TLS by GateControl (terminate, needs con10er-v0.2), none forwards TCP as it is (default for TCP)",
      "enum": [
       "auto",
-      "http01",
-      "dns01",
       "none"
      ],
      "type": "string"
+    },
+    "waf": {
+     "description": "Overrides the WAF default (HTTP routes)",
+     "type": "boolean"
     }
    },
    "required": [
@@ -3091,25 +3013,6 @@
   "bodyRequired": true
  },
  {
-  "id": "deleteAcmeDNSProvider",
-  "method": "DELETE",
-  "path": "/proxy/dns-providers/{providerId}",
-  "summary": "Remove a DNS provider (needs `proxy:manage` globally), audited",
-  "tags": [
-   "proxy"
-  ],
-  "params": [
-   {
-    "name": "providerId",
-    "in": "path",
-    "required": true,
-    "schema": {
-     "type": "string"
-    }
-   }
-  ]
- },
- {
   "id": "deleteBackupPolicy",
   "method": "DELETE",
   "path": "/backup-policies/{policyId}",
@@ -3850,6 +3753,25 @@
   "bodyRequired": true
  },
  {
+  "id": "disconnectGateControl",
+  "method": "DELETE",
+  "path": "/gatecontrol",
+  "summary": "Disconnect from GateControl (needs `proxy:manage` globally), audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "cleanup",
+    "in": "query",
+    "schema": {
+     "default": true,
+     "type": "boolean"
+    }
+   }
+  ]
+ },
+ {
   "id": "generateBackupSSHKey",
   "method": "POST",
   "path": "/backup-repositories/ssh-key",
@@ -4209,6 +4131,88 @@
   "summary": "One Docker host",
   "tags": [
    "environments"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getGateControl",
+  "method": "GET",
+  "path": "/gatecontrol",
+  "summary": "Connection to GateControl with version, public addresses, license and the last sync (needs `proxy:read`)",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "refresh",
+    "in": "query",
+    "schema": {
+     "type": "boolean"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getGateControlAccessLog",
+  "method": "GET",
+  "path": "/gatecontrol/access-log",
+  "summary": "Newest requests of the routes of this installation from GateControl, newest first (needs `proxy:read` for the host)",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "limit",
+    "in": "query",
+    "schema": {
+     "default": 50,
+     "maximum": 1000,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   {
+    "name": "environmentId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Only requests of routes on this host"
+   },
+   {
+    "name": "project",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Only requests of routes to this project"
+   },
+   {
+    "name": "since",
+    "in": "query",
+    "schema": {
+     "format": "date-time",
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getGateway",
+  "method": "GET",
+  "path": "/environments/{envId}/gateway",
+  "summary": "Gateway of a host with the pairing steps and the connection test (needs `proxy:read`)",
+  "tags": [
+   "proxy"
   ],
   "params": [
    {
@@ -4600,43 +4604,6 @@
   ]
  },
  {
-  "id": "getProxyAccessLog",
-  "method": "GET",
-  "path": "/environments/{envId}/proxy/access-log",
-  "summary": "Newest requests of a proxy, newest first (needs `proxy:read`)",
-  "tags": [
-   "proxy"
-  ],
-  "params": [
-   {
-    "name": "envId",
-    "in": "path",
-    "required": true,
-    "schema": {
-     "type": "string"
-    }
-   },
-   {
-    "name": "limit",
-    "in": "query",
-    "schema": {
-     "default": 50,
-     "maximum": 500,
-     "minimum": 1,
-     "type": "integer"
-    }
-   },
-   {
-    "name": "project",
-    "in": "query",
-    "schema": {
-     "type": "string"
-    },
-    "description": "Only requests of routes to this project"
-   }
-  ]
- },
- {
   "id": "getProxyRoute",
   "method": "GET",
   "path": "/proxy/routes/{routeId}",
@@ -4659,28 +4626,9 @@
   "id": "getProxySettings",
   "method": "GET",
   "path": "/proxy/settings",
-  "summary": "Defaults of all routes and the ACME settings (needs `proxy:read`)",
+  "summary": "Defaults of all routes and the certificate settings of GateControl (read only) (needs `proxy:read`)",
   "tags": [
    "proxy"
-  ]
- },
- {
-  "id": "getProxyTunnel",
-  "method": "GET",
-  "path": "/environments/{envId}/proxy/tunnel",
-  "summary": "Tunnel of a host with live state (needs `proxy:read`)",
-  "tags": [
-   "proxy"
-  ],
-  "params": [
-   {
-    "name": "envId",
-    "in": "path",
-    "required": true,
-    "schema": {
-     "type": "string"
-    }
-   }
   ]
  },
  {
@@ -5320,15 +5268,6 @@
   "bodyRequired": true
  },
  {
-  "id": "listAcmeDNSProviders",
-  "method": "GET",
-  "path": "/proxy/dns-providers",
-  "summary": "DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)",
-  "tags": [
-   "proxy"
-  ]
- },
- {
   "id": "listAllTokens",
   "method": "GET",
   "path": "/api-tokens",
@@ -5713,6 +5652,24 @@
   "summary": "Docker hosts with their current status",
   "tags": [
    "environments"
+  ]
+ },
+ {
+  "id": "listGateControlConflicts",
+  "method": "GET",
+  "path": "/gatecontrol/conflicts",
+  "summary": "Routes GateControl did not take over at the last sync (hostname or TCP port taken) or refused (needs `proxy:read` for the host)",
+  "tags": [
+   "proxy"
+  ]
+ },
+ {
+  "id": "listGateways",
+  "method": "GET",
+  "path": "/gatecontrol/gateways",
+  "summary": "Gateway of every host with mode, state, version, heartbeat and routes (needs `proxy:read` for the host)",
+  "tags": [
+   "proxy"
   ]
  },
  {
@@ -6207,16 +6164,7 @@
   "id": "listProxyCertificates",
   "method": "GET",
   "path": "/proxy/certificates",
-  "summary": "Certificates of the proxies with expiry and errors (needs `proxy:read` for the host)",
-  "tags": [
-   "proxy"
-  ]
- },
- {
-  "id": "listProxyHosts",
-  "method": "GET",
-  "path": "/proxy/hosts",
-  "summary": "Managed proxy of every Docker, Podman and Swarm host (needs `proxy:read` for the host)",
+  "summary": "Certificates GateControl holds for the routes (cache of GET certificates, needs `proxy:read` for a host of the hostname)",
   "tags": [
    "proxy"
   ]
@@ -6225,7 +6173,7 @@
   "id": "listProxyRoutes",
   "method": "GET",
   "path": "/proxy/routes",
-  "summary": "Routes (hostnames) of all hosts with target and certificate state (needs `proxy:read` for the host)",
+  "summary": "Routes (hostnames) of all hosts with target, GateControl sync and certificate state (needs `proxy:read` for the host)",
   "tags": [
    "proxy"
   ],
@@ -6252,15 +6200,6 @@
     },
     "description": "Add the DNS state of every hostname (answers are kept for a minute)"
    }
-  ]
- },
- {
-  "id": "listProxyTunnels",
-  "method": "GET",
-  "path": "/proxy/tunnels",
-  "summary": "Tunnels of the hosts that can run the proxy (needs `proxy:read`), with connections and routed hostnames",
-  "tags": [
-   "proxy"
   ]
  },
  {
@@ -7017,24 +6956,6 @@
   ],
   "body": {
    "properties": {
-    "addresses": {
-     "properties": {
-      "guessed": {
-       "description": "Not set yet; derived from the public URL or the Docker address of the host",
-       "readOnly": true,
-       "type": "boolean"
-      },
-      "ipv4": {
-       "description": "Public IPv4 address of the host (\"\" for none)",
-       "type": "string"
-      },
-      "ipv6": {
-       "description": "Public IPv6 address of the host (\"\" for none)",
-       "type": "string"
-      }
-     },
-     "type": "object"
-    },
     "apply": {
      "description": "`now` applies directly, `plan` proposes an approval request (default now)",
      "enum": [
@@ -7070,12 +6991,8 @@
      "description": "Decision per service; omitted services get the proposal",
      "items": {
       "properties": {
-       "basicAuth": {
-        "description": "Protect with Basic Auth (user admin, password generated and shown once)",
-        "type": "boolean"
-       },
        "entryPort": {
-        "description": "Port the proxy listens on for TCP routes",
+        "description": "Public port on GateControl for TCP routes (unique over all hosts)",
         "maximum": 65535,
         "minimum": 1,
         "type": "integer"
@@ -7105,16 +7022,24 @@
         "type": "string"
        },
        "port": {
-        "description": "Port in the container the proxy forwards to",
+        "description": "Port in the container the gateway forwards to",
         "maximum": 65535,
         "minimum": 1,
         "type": "integer"
        },
+       "routeLogin": {
+        "description": "Route login of GateControl on (the login method is set in GateControl)",
+        "type": "boolean"
+       },
        "service": {
         "type": "string"
        },
+       "stripPrefix": {
+        "description": "Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false",
+        "type": "boolean"
+       },
        "tls": {
-        "description": "TCP routes; the proxy terminates TLS with a certificate",
+        "description": "TCP routes: GateControl terminates TLS with a certificate for the hostname (needs con10er-v0.2); false forwards TCP as it is",
         "type": "boolean"
        }
       },
@@ -7232,48 +7157,6 @@
    },
    "required": [
     "image"
-   ],
-   "type": "object"
-  },
-  "bodyRequired": true
- },
- {
-  "id": "putAcmeDNSProvider",
-  "method": "POST",
-  "path": "/proxy/dns-providers",
-  "summary": "Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited",
-  "tags": [
-   "proxy"
-  ],
-  "body": {
-   "properties": {
-    "credentials": {
-     "additionalProperties": {
-      "type": "string"
-     },
-     "description": "lego variables, e.g. CF_DNS_API_TOKEN or RFC2136_NAMESERVER, RFC2136_TSIG_KEY, RFC2136_TSIG_SECRET",
-     "type": "object"
-    },
-    "provider": {
-     "enum": [
-      "cloudflare",
-      "hetzner",
-      "inwx",
-      "ionos",
-      "desec",
-      "rfc2136"
-     ],
-     "type": "string"
-    },
-    "zone": {
-     "description": "Zone such as example.de; covers its subdomains",
-     "type": "string"
-    }
-   },
-   "required": [
-    "zone",
-    "provider",
-    "credentials"
    ],
    "type": "object"
   },
@@ -7608,24 +7491,6 @@
   }
  },
  {
-  "id": "reloadProxies",
-  "method": "POST",
-  "path": "/proxy/reload",
-  "summary": "Write the configuration of all proxies (or one host) again and restart them if needed (needs `proxy:manage`)",
-  "tags": [
-   "proxy"
-  ],
-  "body": {
-   "properties": {
-    "environmentId": {
-     "description": "Only this host; all hosts when missing",
-     "type": "string"
-    }
-   },
-   "type": "object"
-  }
- },
- {
   "id": "removeContainer",
   "method": "DELETE",
   "path": "/environments/{envId}/containers/{containerId}",
@@ -7668,6 +7533,25 @@
      "type": "boolean"
     },
     "description": "Also remove anonymous volumes of the container"
+   }
+  ]
+ },
+ {
+  "id": "removeGateway",
+  "method": "DELETE",
+  "path": "/environments/{envId}/gateway",
+  "summary": "Remove the gateway of a host (needs `proxy:manage`), audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
    }
   ]
  },
@@ -7757,60 +7641,6 @@
     "schema": {
      "type": "string"
     }
-   }
-  ]
- },
- {
-  "id": "removeProxy",
-  "method": "DELETE",
-  "path": "/environments/{envId}/proxy",
-  "summary": "Remove the proxy container of a host (needs `proxy:manage`); routes stay, audited",
-  "tags": [
-   "proxy"
-  ],
-  "params": [
-   {
-    "name": "envId",
-    "in": "path",
-    "required": true,
-    "schema": {
-     "type": "string"
-    }
-   },
-   {
-    "name": "removeData",
-    "in": "query",
-    "schema": {
-     "type": "boolean"
-    },
-    "description": "Also delete the volume with the certificates"
-   }
-  ]
- },
- {
-  "id": "removeProxyTunnel",
-  "method": "DELETE",
-  "path": "/environments/{envId}/proxy/tunnel",
-  "summary": "Remove the tunnel of a host and its tokens (needs `proxy:manage`), audited",
-  "tags": [
-   "proxy"
-  ],
-  "params": [
-   {
-    "name": "envId",
-    "in": "path",
-    "required": true,
-    "schema": {
-     "type": "string"
-    }
-   },
-   {
-    "name": "cleanup",
-    "in": "query",
-    "schema": {
-     "type": "boolean"
-    },
-    "description": "API mode only – also delete the DNS records CON10ER created and the tunnel at Cloudflare"
    }
   ]
  },
@@ -8099,34 +7929,6 @@
   "bodyRequired": true
  },
  {
-  "id": "renewProxyCertificate",
-  "method": "POST",
-  "path": "/environments/{envId}/proxy/certificates/{name}/renew",
-  "summary": "Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited",
-  "tags": [
-   "proxy"
-  ],
-  "params": [
-   {
-    "name": "envId",
-    "in": "path",
-    "required": true,
-    "schema": {
-     "type": "string"
-    }
-   },
-   {
-    "name": "name",
-    "in": "path",
-    "required": true,
-    "schema": {
-     "type": "string"
-    },
-    "description": "Main name of the certificate, e.g. shop.example.de or *.example.de"
-   }
-  ]
- },
- {
   "id": "renewServerTLS",
   "method": "POST",
   "path": "/system/tls/renew",
@@ -8355,10 +8157,30 @@
   "bodyRequired": true
  },
  {
+  "id": "retryProxyCertificate",
+  "method": "POST",
+  "path": "/proxy/certificates/{name}/retry",
+  "summary": "Ask GateControl to try a certificate again now (needs `proxy:manage` for the host of the hostname), audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "name",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "Hostname of the certificate"
+   }
+  ]
+ },
+ {
   "id": "revealDNSTsigKey",
   "method": "POST",
   "path": "/dns/zones/{zoneId}/tsig-key",
-  "summary": "Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited",
+  "summary": "Show the TSIG key of the zone for the second name server (needs `dns:manage`); audited",
   "tags": [
    "dns"
   ],
@@ -8376,8 +8198,7 @@
    "properties": {
     "purpose": {
      "enum": [
-      "transfer",
-      "update"
+      "transfer"
      ],
      "type": "string"
     }
@@ -8807,75 +8628,6 @@
   "bodyRequired": true
  },
  {
-  "id": "setProxyHostAddresses",
-  "method": "PUT",
-  "path": "/environments/{envId}/proxy/addresses",
-  "summary": "Set the public IPv4 and IPv6 address of a proxy host, which DNS records must point to (needs `proxy:manage`), audited",
-  "tags": [
-   "domains"
-  ],
-  "params": [
-   {
-    "name": "envId",
-    "in": "path",
-    "required": true,
-    "schema": {
-     "type": "string"
-    }
-   }
-  ],
-  "body": {
-   "properties": {
-    "guessed": {
-     "description": "Not set yet; derived from the public URL or the Docker address of the host",
-     "readOnly": true,
-     "type": "boolean"
-    },
-    "ipv4": {
-     "description": "Public IPv4 address of the host (\"\" for none)",
-     "type": "string"
-    },
-    "ipv6": {
-     "description": "Public IPv6 address of the host (\"\" for none)",
-     "type": "string"
-    }
-   },
-   "type": "object"
-  },
-  "bodyRequired": true
- },
- {
-  "id": "setProxyTunnelEnabled",
-  "method": "PUT",
-  "path": "/environments/{envId}/proxy/tunnel/enabled",
-  "summary": "Switch a configured tunnel on or off (needs `proxy:manage`); off stops cloudflared and keeps the tokens, audited",
-  "tags": [
-   "proxy"
-  ],
-  "params": [
-   {
-    "name": "envId",
-    "in": "path",
-    "required": true,
-    "schema": {
-     "type": "string"
-    }
-   }
-  ],
-  "body": {
-   "properties": {
-    "enabled": {
-     "type": "boolean"
-    }
-   },
-   "required": [
-    "enabled"
-   ],
-   "type": "object"
-  },
-  "bodyRequired": true
- },
- {
   "id": "setStackDomainDNSRecords",
   "method": "POST",
   "path": "/stacks/{stackId}/domains/dns-records",
@@ -8895,24 +8647,6 @@
   ],
   "body": {
    "properties": {
-    "addresses": {
-     "properties": {
-      "guessed": {
-       "description": "Not set yet; derived from the public URL or the Docker address of the host",
-       "readOnly": true,
-       "type": "boolean"
-      },
-      "ipv4": {
-       "description": "Public IPv4 address of the host (\"\" for none)",
-       "type": "string"
-      },
-      "ipv6": {
-       "description": "Public IPv6 address of the host (\"\" for none)",
-       "type": "string"
-      }
-     },
-     "type": "object"
-    },
     "apply": {
      "description": "`now` applies directly, `plan` proposes an approval request (default now)",
      "enum": [
@@ -8948,12 +8682,8 @@
      "description": "Decision per service; omitted services get the proposal",
      "items": {
       "properties": {
-       "basicAuth": {
-        "description": "Protect with Basic Auth (user admin, password generated and shown once)",
-        "type": "boolean"
-       },
        "entryPort": {
-        "description": "Port the proxy listens on for TCP routes",
+        "description": "Public port on GateControl for TCP routes (unique over all hosts)",
         "maximum": 65535,
         "minimum": 1,
         "type": "integer"
@@ -8983,16 +8713,24 @@
         "type": "string"
        },
        "port": {
-        "description": "Port in the container the proxy forwards to",
+        "description": "Port in the container the gateway forwards to",
         "maximum": 65535,
         "minimum": 1,
         "type": "integer"
        },
+       "routeLogin": {
+        "description": "Route login of GateControl on (the login method is set in GateControl)",
+        "type": "boolean"
+       },
        "service": {
         "type": "string"
        },
+       "stripPrefix": {
+        "description": "Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false",
+        "type": "boolean"
+       },
        "tls": {
-        "description": "TCP routes; the proxy terminates TLS with a certificate",
+        "description": "TCP routes: GateControl terminates TLS with a certificate for the hostname (needs con10er-v0.2); false forwards TCP as it is",
         "type": "boolean"
        }
       },
@@ -9079,6 +8817,53 @@
     "setupToken",
     "username",
     "password"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "setupGateway",
+  "method": "PUT",
+  "path": "/environments/{envId}/gateway",
+  "summary": "Set up the gateway of a host or change its mode (needs `proxy:manage` for the host and a GateControl connection), audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "endpointHost": {
+     "description": "Mode direct; public address of the host (default the detected public IPv4)",
+     "type": "string"
+    },
+    "endpointPort": {
+     "default": 8443,
+     "description": "Mode direct; mTLS port published on the host",
+     "maximum": 65535,
+     "minimum": 1,
+     "type": "integer"
+    },
+    "mode": {
+     "enum": [
+      "tunnel",
+      "direct",
+      "local"
+     ],
+     "type": "string"
+    }
+   },
+   "required": [
+    "mode"
    ],
    "type": "object"
   },
@@ -9287,6 +9072,25 @@
   "bodyRequired": true
  },
  {
+  "id": "suggestGatewayMode",
+  "method": "GET",
+  "path": "/environments/{envId}/gateway/suggestion",
+  "summary": "Proposed connection mode of a host from its public address and the one of GateControl (needs `proxy:read`)",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "swarmServiceAction",
   "method": "POST",
   "path": "/environments/{envId}/swarm/services/{serviceId}/actions",
@@ -9341,6 +9145,24 @@
    "type": "object"
   },
   "bodyRequired": true
+ },
+ {
+  "id": "syncGateControl",
+  "method": "POST",
+  "path": "/gatecontrol/sync",
+  "summary": "Apply the gateways (all or one host) and sync all routes with GateControl now (needs `proxy:manage`), audited",
+  "tags": [
+   "proxy"
+  ],
+  "body": {
+   "properties": {
+    "environmentId": {
+     "description": "Only the gateway of this host (routes are always synced as a whole)",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  }
  },
  {
   "id": "syncStackGit",
@@ -9578,6 +9400,29 @@
    "type": "object"
   },
   "bodyRequired": true
+ },
+ {
+  "id": "testGateControl",
+  "method": "POST",
+  "path": "/gatecontrol/test",
+  "summary": "Test a GateControl server and token without saving, or the stored connection (needs `proxy:manage` globally)",
+  "tags": [
+   "proxy"
+  ],
+  "body": {
+   "description": "Server and token to test; without both the stored connection is tested",
+   "properties": {
+    "token": {
+     "format": "password",
+     "type": "string",
+     "writeOnly": true
+    },
+    "url": {
+     "type": "string"
+    }
+   },
+   "type": "object"
+  }
  },
  {
   "id": "testIdentityProvider",
@@ -10255,9 +10100,6 @@
   ],
   "body": {
    "properties": {
-    "acmeDns01": {
-     "type": "boolean"
-    },
     "clearToken": {
      "description": "Remove the stored token",
      "type": "boolean"
@@ -10885,7 +10727,7 @@
   "id": "updateProxyRoute",
   "method": "PUT",
   "path": "/proxy/routes/{routeId}",
-  "summary": "Change a route (needs `proxy:manage` for the old and the new host); basicAuth omitted keeps the users, audited",
+  "summary": "Change a route (needs `proxy:manage` for the old and the new host); synced to GateControl right away, audited",
   "tags": [
    "proxy"
   ],
@@ -10904,40 +10746,16 @@
     "backendHttps": {
      "type": "boolean"
     },
-    "basicAuth": {
-     "description": "Users for Basic Auth; omitted keeps the users on update, an empty list removes Basic Auth",
-     "items": {
-      "properties": {
-       "password": {
-        "format": "password",
-        "type": "string",
-        "writeOnly": true
-       },
-       "username": {
-        "type": "string"
-       }
-      },
-      "required": [
-       "username",
-       "password"
-      ],
-      "type": "object"
-     },
-     "type": "array"
-    },
-    "certDomain": {
-     "description": "Certificate for another name, e.g. a wildcard *.shop.example.de (needs DNS-01)",
-     "type": "string"
-    },
     "enabled": {
      "default": true,
      "type": "boolean"
     },
     "entryPort": {
-     "description": "Host port of a TCP route",
+     "description": "Public port of a TCP route on GateControl (unique over all hosts; 22, 80, 443 and 51820 are taken)",
      "type": "integer"
     },
     "environmentId": {
+     "description": "Host of the target; GateControl reaches it through the gateway of this host",
      "type": "string"
     },
     "hostname": {
@@ -10968,18 +10786,24 @@
      "type": "string"
     },
     "pathPrefix": {
+     "description": "Path route (e.g. /api); needs a route without path for the same hostname on the same host",
      "type": "string"
     },
     "redirectHttps": {
      "description": "Overrides the default",
      "type": "boolean"
     },
-    "securityHeaders": {
+    "routeLogin": {
+     "description": "Route login of GateControl (route_auth) on; the login method is set in GateControl",
      "type": "boolean"
     },
     "source": {
      "description": "manual (default) or stack (created from the domains of a stack)",
      "type": "string"
+    },
+    "stripPrefix": {
+     "description": "Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false",
+     "type": "boolean"
     },
     "target": {
      "properties": {
@@ -11010,13 +10834,16 @@
     },
     "tls": {
      "default": "auto",
+     "description": "auto: GateControl gets a certificate for the hostname; for TCP routes auto means TLS by GateControl (terminate, needs con10er-v0.2), none forwards TCP as it is (default for TCP)",
      "enum": [
       "auto",
-      "http01",
-      "dns01",
       "none"
      ],
      "type": "string"
+    },
+    "waf": {
+     "description": "Overrides the WAF default (HTTP routes)",
+     "type": "boolean"
     }
    },
    "required": [
@@ -11033,67 +10860,43 @@
   "id": "updateProxySettings",
   "method": "PUT",
   "path": "/proxy/settings",
-  "summary": "Change defaults and ACME settings (needs `proxy:manage` globally); all proxies are reloaded, audited",
+  "summary": "Change the defaults of all routes (needs `proxy:manage` globally); synced to GateControl, audited",
   "tags": [
    "proxy"
   ],
   "body": {
    "properties": {
-    "acme": {
-     "properties": {
-      "defaultChallenge": {
-       "enum": [
-        "http01",
-        "dns01"
-       ],
-       "type": "string"
-      },
-      "email": {
-       "type": "string"
-      },
-      "staging": {
-       "type": "boolean"
-      }
-     },
-     "required": [
-      "email",
-      "defaultChallenge",
-      "staging"
-     ],
-     "type": "object"
-    },
     "defaults": {
      "properties": {
-      "accessLogDays": {
-       "maximum": 365,
-       "minimum": 1,
-       "type": "integer"
-      },
       "hsts": {
        "type": "boolean"
       },
       "maxUploadMb": {
-       "description": "0 means no limit",
+       "description": "0 means no limit (max_body_mb)",
+       "maximum": 1048576,
        "minimum": 0,
        "type": "integer"
       },
       "redirectHttps": {
+       "description": "GateControl redirects HTTP to HTTPS (https_redirect)",
        "type": "boolean"
       },
-      "securityHeaders": {
+      "waf": {
+       "description": "WAF of GateControl for public HTTP routes (needs the license value waf and contract V0.2)",
        "type": "boolean"
       }
      },
      "required": [
       "redirectHttps",
       "hsts",
-      "securityHeaders",
-      "maxUploadMb",
-      "accessLogDays"
+      "maxUploadMb"
      ],
      "type": "object"
     }
    },
+   "required": [
+    "defaults"
+   ],
    "type": "object"
   },
   "bodyRequired": true

@@ -371,36 +371,70 @@ func apiToolCatalog() []toolDef {
 		criticalTool("agents_update", "updateAgents", auth.PermSystemUpdate, "Agenten aktualisieren",
 			"Agenten aktualisieren (alle: {all})", withRisk(high)),
 
-		// Built-in proxy, routes and certificates (M25, M27).
-		readTool("proxy_status", "listProxyHosts", auth.PermProxyRead, "Proxy-Status der Hosts",
-			withDesc("Zustand, Ports, Version, Routen, Anfragen pro Minute und Zertifikate des Proxys auf jedem Host.")),
-		readTool("proxy_access_log", "getProxyAccessLog", auth.PermProxyRead, "Zugriffslog des Proxys"),
-		changeTool("proxy_configure", "configureProxy", auth.PermProxyManage, "Proxy einrichten",
-			"Proxy auf {env} {enabled} (HTTP {httpPort}, HTTPS {httpsPort})", withRisk(medium),
-			withDesc("Schaltet den Proxy eines Hosts ein oder aus und setzt seine Ports (Standard 80 und 443). Belegte Ports lassen den Start scheitern.")),
-		criticalTool("proxy_remove", "removeProxy", auth.PermProxyManage, "Proxy entfernen",
-			"Proxy auf {env} entfernen (Zertifikate löschen: {removeData})", withRisk(high)),
-		changeTool("proxy_reload", "reloadProxies", auth.PermProxyManage, "Proxys neu laden",
-			"Proxys neu laden ({environmentId})", withRisk(low)),
-		readTool("proxy_get_settings", "getProxySettings", auth.PermProxyRead, "Proxy-Standards und ACME"),
-		changeTool("proxy_update_settings", "updateProxySettings", auth.PermProxyManage, "Proxy-Standards und ACME ändern",
-			"Standards für alle Routen und Let’s-Encrypt-Einstellungen ändern", withRisk(medium)),
+		// GateControl, gateways, routes and certificates (M25, M27, M29).
+		readTool("gatecontrol_status", "getGateControl", auth.PermProxyRead, "GateControl-Verbindung",
+			withDesc("Verbindung zu GateControl: URL, Version und API-Level, öffentliche IPs (Ziel aller DNS-Einträge), Lizenz, "+
+				"ACME-Konto und der letzte Abgleich. GateControl ist optional; ohne Verbindung sind die Dienste nur intern erreichbar.")),
+		changeTool("gatecontrol_connect", "connectGateControl", auth.PermProxyManage, "Mit GateControl verbinden",
+			"CON10ER mit GateControl {url} verbinden", withRisk(medium), withSecrets("token"),
+			withDesc("Verbindet diese Installation mit GateControl (eine Verbindung pro Installation). Das Integrations-Token "+
+				"(Scope integration) legt ein Mensch in GateControl an und trägt es ein: human_step (kind secret) davor mit der "+
+				"Anleitung „In GateControl unter API-Tokens ein Token mit Scope integration anlegen und hier eintragen“ und token "+
+				"\"$step:N\". CON10ER prüft den Server und das API-Level, registriert die Installation und speichert das Token verschlüsselt.")),
+		criticalTool("gatecontrol_disconnect", "disconnectGateControl", auth.PermProxyManage, "Von GateControl trennen",
+			"Von GateControl trennen (aufräumen: {cleanup})", withRisk(high),
+			withDesc("Trennt die Verbindung; mit cleanup (Standard) entfernt CON10ER vorher seine Routen und Gateways in GateControl "+
+				"und die Gateway-Container. Die Routen bleiben in CON10ER gespeichert.")),
+		readTool("gatecontrol_test", "testGateControl", auth.PermProxyManage, "GateControl-Verbindung testen",
+			withDrop("url", "token"), withDesc("Prüft die gespeicherte Verbindung: Erreichbarkeit, Antwortzeit, API-Level, Lizenz.")),
+		changeTool("gatecontrol_sync", "syncGateControl", auth.PermProxyManage, "Jetzt abgleichen",
+			"Gateways und Routen jetzt mit GateControl abgleichen ({environmentId})", withRisk(low)),
+		readTool("gatecontrol_conflicts", "listGateControlConflicts", auth.PermProxyRead, "Konflikte in GateControl",
+			withDesc("Routen, die GateControl beim letzten Abgleich nicht übernommen hat (Hostname oder TCP-Port dort schon vergeben, "+
+				"Lizenzgrenze, ungültig), mit Link in GateControl.")),
+		readTool("proxy_access_log", "getGateControlAccessLog", auth.PermProxyRead, "Zugriffslog aus GateControl"),
+		readTool("gateway_status", "listGateways", auth.PermProxyRead, "Gateways der Hosts",
+			withDesc("Gateway jedes Hosts: Modus (tunnel, direct, local), Zustand, Version, letzter Herzschlag, Routen; Hosts ohne "+
+				"Gateway mit configured false.")),
+		readTool("gateway_get", "getGateway", auth.PermProxyRead, "Gateway eines Hosts",
+			withDesc("Gateway eines Hosts mit den Schritten der Kopplung, dem Verbindungstest und den Firewall-Regeln (Modus direct).")),
+		readTool("gateway_check", "checkGateway", auth.PermProxyRead, "Verbindungstest eines Gateways",
+			withDesc("Lässt GateControl den Weg zum Gateway eines Hosts prüfen (Verwaltung, Probe über den HTTP-Proxy, bei Modus direct "+
+				"der mTLS-Port) und liefert das Gateway mit dem Ergebnis. Ändert nichts; braucht GateControl mit con10er-v0.2.")),
+		readTool("gateway_suggest", "suggestGatewayMode", auth.PermProxyRead, "Modus-Vorschlag für ein Gateway",
+			withDesc("Schlägt den Modus vor: local, wenn GateControl dieselbe öffentliche IP hat; tunnel ohne öffentliche IPv4 "+
+				"(Heimnetz, DS-Lite, CGNAT); sonst direct (mTLS auf einem Port, Standard 8443).")),
+		changeTool("gateway_setup", "setupGateway", auth.PermProxyManage, "Gateway einrichten",
+			"Gateway auf {env} einrichten (Modus {mode})", withRisk(medium),
+			withDesc("Richtet das Gateway eines Hosts ein oder ändert seinen Modus: in GateControl anlegen, automatisch koppeln, "+
+				"Container con10er-gateway mit minimalen Rechten starten, Projektnetze verbinden, Routen abgleichen. Braucht eine "+
+				"GateControl-Verbindung. Modus direct veröffentlicht den mTLS-Port (Standard 8443); die Firewall-Regel nur für die IP "+
+				"von GateControl setzt ein Mensch (human_step).")),
+		criticalTool("gateway_remove", "removeGateway", auth.PermProxyManage, "Gateway entfernen",
+			"Gateway auf {env} entfernen", withRisk(high),
+			withDesc("Entfernt das Gateway in GateControl (mit seinen Routen dort) und den Container; die Dienste des Hosts sind danach "+
+				"nur intern erreichbar. Die Routen bleiben in CON10ER gespeichert.")),
+		readTool("proxy_get_settings", "getProxySettings", auth.PermProxyRead, "Standards für Routen"),
+		changeTool("proxy_update_settings", "updateProxySettings", auth.PermProxyManage, "Standards für Routen ändern",
+			"Standards für alle Routen ändern (HTTPS-Umleitung, HSTS, Upload-Grenze)", withRisk(medium)),
 		readTool("route_list", "listProxyRoutes", auth.PermProxyRead, "Routen (Domains)",
-			withDesc("Alle Hostnamen mit Ziel, Proxy-Host, Optionen und Zertifikatsstatus; filterbar nach Host und Projekt.")),
+			withDesc("Alle Hostnamen mit Ziel, Gateway, Abgleich mit GateControl (applied, conflict, …), Schutz in GateControl und "+
+				"Zertifikatsstatus; filterbar nach Host und Projekt.")),
 		readTool("route_get", "getProxyRoute", auth.PermProxyRead, "Route"),
 		changeTool("route_create", "createProxyRoute", auth.PermProxyManage, "Route anlegen",
-			"Route {hostname}{pathPrefix} auf {env} anlegen ({kind})", withRisk(medium), withDrop("basicAuth"),
-			withDesc("Leitet einen Hostnamen (optional mit Pfad) oder einen TCP-Port an einen Dienst eines Projekts oder an die CON10ER-Oberfläche. Die DNS-Einträge setzt ein Mensch beim Anbieter, falls CON10ER die Zone nicht selbst pflegt. Basic-Auth-Passwörter setzt ein Mensch in der Oberfläche.")),
+			"Route {hostname}{pathPrefix} auf {env} anlegen ({kind})", withRisk(medium),
+			withDesc("Leitet einen Hostnamen (optional mit Pfad) oder einen TCP-Port über GateControl und das Gateway des Hosts an "+
+				"einen Dienst eines Projekts oder an die CON10ER-Oberfläche. routeLogin schaltet den Routen-Login von GateControl ein. "+
+				"Die DNS-Einträge (Ziel: IP von GateControl) setzt ein Mensch beim Anbieter, falls CON10ER die Zone nicht selbst pflegt.")),
 		changeTool("route_update", "updateProxyRoute", auth.PermProxyManage, "Route ändern",
-			"Route {route} ändern", withRisk(medium), withDrop("basicAuth")),
+			"Route {route} ändern", withRisk(medium)),
 		changeTool("route_delete", "deleteProxyRoute", auth.PermProxyManage, "Route löschen",
 			"Route {route} löschen", withRisk(high)),
 		readTool("certificate_list", "listProxyCertificates", auth.PermProxyRead, "Zertifikate",
-			withDesc("Zertifikate der Proxys mit Ablaufdatum, Challenge und letztem Fehler.")),
-		changeTool("certificate_renew", "renewProxyCertificate", auth.PermProxyManage, "Zertifikat neu ausstellen",
-			"Zertifikat {name} auf {env} neu ausstellen (Proxy startet neu)", withRisk(medium),
-			withDesc("Verwirft das Zertifikat und lässt den Proxy ein neues holen. Vorsicht mit Rate Limits von Let’s Encrypt (5 gleiche Zertifikate pro Woche).")),
-		readTool("acme_dns_provider_list", "listAcmeDNSProviders", auth.PermProxyRead, "DNS-Anbieter für Zertifikate"),
+			withDesc("Zertifikate, die GateControl für die Hostnamen hält (HTTP-01 pro Hostname): Status, Ablauf, letzter Fehler.")),
+		changeTool("certificate_renew", "retryProxyCertificate", auth.PermProxyManage, "Zertifikat neu anfordern",
+			"GateControl das Zertifikat {name} neu anfordern lassen", withRisk(medium),
+			withDesc("Lässt GateControl das Zertifikat sofort erneut anfordern. Vorsicht mit Rate Limits von Let’s Encrypt (5 gleiche Zertifikate pro Woche).")),
 
 		// Domains per project (M26); domains_apply and its steps are in assistant_domains.go.
 		readTool("domains_get", "getStackDomains", auth.PermStackRead, "Domain eines Stacks",
@@ -410,28 +444,6 @@ func apiToolCatalog() []toolDef {
 				"intern, mit Begründung), welche DNS-Einträge nötig sind und was sich ändert (Host-Ports, Routen, Revision). Ändert nichts.")),
 		criticalTool("domains_remove", "removeStackDomains", auth.PermProxyManage, "Domain eines Stacks entfernen",
 			"Domain von Stack {stack} entfernen (Routen löschen)", withRisk(high)),
-		changeTool("proxy_set_addresses", "setProxyHostAddresses", auth.PermProxyManage, "Öffentliche Adressen eines Hosts",
-			"Öffentliche Adressen von {env} setzen (IPv4 {ipv4}, IPv6 {ipv6})", withRisk(low),
-			withDesc("Setzt die öffentliche IPv4 und IPv6 eines Proxy-Hosts, auf die DNS-Einträge zeigen müssen.")),
-		changeTool("acme_dns_provider_delete", "deleteAcmeDNSProvider", auth.PermProxyManage, "DNS-Anbieter entfernen",
-			"DNS-Anbieter {providerId} für DNS-01 entfernen", withRisk(medium)),
-
-		// Tunnel for hosts without a public IPv4 (M29).
-		readTool("tunnel_status", "listProxyTunnels", auth.PermProxyRead, "Tunnel-Status der Hosts",
-			withDesc("Cloudflare Tunnel jedes Hosts: Zustand, Verbindungen zu Cloudflare (Rechenzentren), Hostnamen durch den Tunnel "+
-				"(routed, missing, elsewhere, tcp) und das Ziel, auf das öffentliche Hostnamen im Cloudflare-Dashboard zeigen müssen.")),
-		readTool("tunnel_get", "getProxyTunnel", auth.PermProxyRead, "Tunnel eines Hosts"),
-		changeTool("tunnel_configure", "configureProxyTunnel", auth.PermProxyManage, "Tunnel einrichten",
-			"Cloudflare Tunnel auf {env} einrichten ({mode})", withRisk(medium), withSecrets("token", "apiToken"),
-			withDesc("Richtet den Cloudflare Tunnel eines Hosts ein (Host ohne öffentliche IPv4, DS-Lite, CGNAT). mode token: Tunnel-Token "+
-				"aus dem Cloudflare-Dashboard; mode api: CON10ER legt Tunnel und DNS-Einträge mit einem API-Token selbst an. Beide Tokens "+
-				"trägt ein Mensch ein: human_step (kind secret) davor und token bzw. apiToken \"$step:N\". Ohne Token bleibt das "+
-				"gespeicherte. Let’s Encrypt per HTTP-01 geht hinter dem Tunnel nicht; TLS endet bei Cloudflare.")),
-		changeTool("tunnel_set_enabled", "setProxyTunnelEnabled", auth.PermProxyManage, "Tunnel ein- oder ausschalten",
-			"Tunnel auf {env} einschalten: {enabled}", withRisk(medium),
-			withDesc("Aus stoppt cloudflared; die Hostnamen sind dann von außen nicht mehr erreichbar, die Tokens bleiben gespeichert.")),
-		criticalTool("tunnel_remove", "removeProxyTunnel", auth.PermProxyManage, "Tunnel entfernen",
-			"Tunnel auf {env} entfernen (bei Cloudflare aufräumen: {cleanup})", withRisk(high)),
 	}
 }
 
@@ -684,7 +696,6 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"createSwarmSecret":  "Secret-Werte erreichen nie ein Modell",
 	"removeSwarmSecret":  "Secrets verwaltet ein Mensch auf der Seite Configs & Secrets",
 	// Built-in proxy (M25, M27).
-	"putAcmeDNSProvider": "API-Tokens von DNS-Anbietern sind Secrets: ein Mensch trägt sie ein (DU-Schritt im Plan)",
 	// Kubernetes (M22).
 	"testKubernetesConnection":    "Test mit eingegebenen Zugangsdaten (Token, Kubeconfig) gehört ins Formular",
 	"listKubernetesNamespaces":    "Gehört zur Seite Host hinzufügen (mit eingegebenen Zugangsdaten)",

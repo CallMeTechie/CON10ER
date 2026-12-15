@@ -38,26 +38,6 @@ func TestStackDomainStore(t *testing.T) {
 			t.Fatalf("list %+v %v", list, err)
 		}
 
-		if err := db.PutProxyHostAddresses(ctx, ProxyHostAddresses{EnvironmentID: "e1", IPv4: "203.0.113.10"}); err != nil {
-			t.Fatal(err)
-		}
-		if err := db.PutProxyHostAddresses(ctx, ProxyHostAddresses{EnvironmentID: "e1", IPv4: "203.0.113.10", IPv6: "2001:db8::10"}); err != nil {
-			t.Fatal(err)
-		}
-		a, err := db.GetProxyHostAddresses(ctx, "e1")
-		if err != nil || a.IPv6 != "2001:db8::10" {
-			t.Fatalf("addresses %+v %v", a, err)
-		}
-		if all, err := db.ListProxyHostAddresses(ctx); err != nil || len(all) != 1 {
-			t.Fatalf("all %+v %v", all, err)
-		}
-		if err := db.PutProxyHostAddresses(ctx, ProxyHostAddresses{EnvironmentID: "e1"}); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := db.GetProxyHostAddresses(ctx, "e1"); !errors.Is(err, ErrNotFound) {
-			t.Fatalf("cleared: %v", err)
-		}
-
 		// Deleting the stack removes its domain.
 		if err := db.DeleteStack(ctx, "s1"); err != nil {
 			t.Fatal(err)

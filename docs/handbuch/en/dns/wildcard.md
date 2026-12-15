@@ -5,11 +5,11 @@ order: 30
 related: [dns/weg-waehlen, dns/dyndns, dns/probleme]
 open_in: /domains/dns/new?way=wildcard
 open_in_label: Set up DNS: wildcard
-keywords: [wildcard, asterisk, api token, cloudflare, hetzner, inwx, ionos, desec, strato, dns-01, a record, aaaa]
+keywords: [wildcard, asterisk, api token, cloudflare, hetzner, inwx, ionos, desec, strato, a record, aaaa, gatecontrol]
 updated: 0.3.0
 ---
 
-With the wildcard way your domain stays at your DNS provider. You point `*.example.de` to your server's IP once, and every project under `example.de` is reachable without further DNS work.
+With the wildcard way your domain stays at your DNS provider. You point `*.example.de` to GateControl's IP once, and every project under `example.de` is reachable without further DNS work.
 
 ## Setting it up {#einrichten}
 
@@ -17,12 +17,12 @@ With the wildcard way your domain stays at your DNS provider. You point `*.examp
 2. Enter your domain, e.g. `example.de`. CON10ER looks up its name servers and suggests the provider (“Detected via the name servers of example.de”).
 3. Choose the **DNS provider**. For Cloudflare, Hetzner, INWX, IONOS and deSEC, CON10ER can set records via the API; for Strato and others you enter them yourself.
 4. Store the **API token** (see below) and click **Check**.
-5. The step **Check the wildcard record** shows expected and actual values. Click **Set via API** or enter the records yourself: name `*`, type `A` with your server's IPv4 and, if available, type `AAAA` with its IPv6, TTL 300.
+5. The step **Check the wildcard record** shows expected and actual values. Click **Set via API** or enter the records yourself: name `*`, type `A` with GateControl's IPv4 and, if available, type `AAAA` with its IPv6, TTL 300.
 6. As soon as the records are visible, **Done** becomes active.
 
 ## API token {#token}
 
-CON10ER needs the token for three things: setting the wildcard via the API, certificates via DNS-01 (for wildcard certificates such as `*.example.de`) and DynDNS. It is stored encrypted and never shown again. Give the token as few rights as possible – only the one zone, only DNS.
+CON10ER needs the token for two things: setting the wildcard via the API and DynDNS. It is stored encrypted and never shown again. Give the token as few rights as possible – only the one zone, only DNS.
 
 ### Cloudflare {#cloudflare}
 
@@ -46,7 +46,7 @@ At deSEC create a token under **Token Management**, ideally limited to the domai
 
 ### Strato {#strato}
 
-Strato offers no API for DNS records. Enter the wildcard record yourself in the customer login under **Domain management**. CON10ER still checks live whether it arrives. DynDNS and DNS-01 via the API are not possible here.
+Strato offers no API for DNS records. Enter the wildcard record yourself in the customer login under **Domain management**. CON10ER still checks live whether it arrives. DynDNS via the API is not possible here.
 
 ### Other providers {#andere}
 
@@ -60,6 +60,6 @@ Every 15 seconds CON10ER asks `1.1.1.1`, `8.8.8.8` and your zone's name servers 
 
 **Set via API** sets the wildcard records (A and AAAA) using the token. CON10ER replaces existing values for the same name; other records of the zone stay untouched. Every change is in the audit log. The AI assistant can do this too – as a plan you approve.
 
-## Certificates via DNS-01 {#dns-01}
+## Certificates {#dns-01}
 
-For a wildcard certificate, Let’s Encrypt must see that the domain is yours: CON10ER briefly creates a TXT record `_acme-challenge` for that (DNS-01). With the wildcard way this needs an API token. Single names also get their certificate via HTTP-01 without a token.
+GateControl obtains the certificates via HTTP-01 per hostname. There is no wildcard certificate; the token only serves the DNS records.

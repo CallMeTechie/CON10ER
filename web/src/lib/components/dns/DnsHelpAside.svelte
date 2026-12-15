@@ -15,7 +15,8 @@
 		handbook,
 		question,
 		answer,
-		prompt
+		prompt,
+		handbookLabel
 	}: {
 		text: string;
 		bullets: string[];
@@ -23,6 +24,8 @@
 		question: string;
 		answer: string;
 		prompt: string;
+		/** Text of the handbook link (default "Im Handbuch: DNS-Server einrichten"). */
+		handbookLabel?: string;
 	} = $props();
 </script>
 
@@ -36,7 +39,7 @@
 			{#each bullets as b (b)}<li>{b}</li>{/each}
 		</ul>
 		<a href={handbookHref(handbook)} class="text-[13px] font-semibold text-brand-blue">
-			{m.dns_help_handbook()}
+			{handbookLabel ?? m.dns_help_handbook()}
 		</a>
 	</section>
 	<section

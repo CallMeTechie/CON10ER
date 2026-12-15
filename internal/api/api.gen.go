@@ -16,36 +16,6 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
-// Defines values for AcmeDnsProviderInputProvider.
-const (
-	AcmeDnsProviderInputProviderCloudflare AcmeDnsProviderInputProvider = "cloudflare"
-	AcmeDnsProviderInputProviderDesec      AcmeDnsProviderInputProvider = "desec"
-	AcmeDnsProviderInputProviderHetzner    AcmeDnsProviderInputProvider = "hetzner"
-	AcmeDnsProviderInputProviderInwx       AcmeDnsProviderInputProvider = "inwx"
-	AcmeDnsProviderInputProviderIonos      AcmeDnsProviderInputProvider = "ionos"
-	AcmeDnsProviderInputProviderRfc2136    AcmeDnsProviderInputProvider = "rfc2136"
-)
-
-// Valid indicates whether the value is a known member of the AcmeDnsProviderInputProvider enum.
-func (e AcmeDnsProviderInputProvider) Valid() bool {
-	switch e {
-	case AcmeDnsProviderInputProviderCloudflare:
-		return true
-	case AcmeDnsProviderInputProviderDesec:
-		return true
-	case AcmeDnsProviderInputProviderHetzner:
-		return true
-	case AcmeDnsProviderInputProviderInwx:
-		return true
-	case AcmeDnsProviderInputProviderIonos:
-		return true
-	case AcmeDnsProviderInputProviderRfc2136:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for ApprovalDecisionDecision.
 const (
 	ApprovalDecisionDecisionApprove ApprovalDecisionDecision = "approve"
@@ -936,7 +906,6 @@ func (e DnsProvider) Valid() bool {
 
 // Defines values for DnsRecordSource.
 const (
-	DnsRecordSourceAcme    DnsRecordSource = "acme"
 	DnsRecordSourceManual  DnsRecordSource = "manual"
 	DnsRecordSourceProject DnsRecordSource = "project"
 	DnsRecordSourceSystem  DnsRecordSource = "system"
@@ -945,8 +914,6 @@ const (
 // Valid indicates whether the value is a known member of the DnsRecordSource enum.
 func (e DnsRecordSource) Valid() bool {
 	switch e {
-	case DnsRecordSourceAcme:
-		return true
 	case DnsRecordSourceManual:
 		return true
 	case DnsRecordSourceProject:
@@ -991,15 +958,12 @@ func (e DnsRecordInputType) Valid() bool {
 // Defines values for DnsTsigKeyPurpose.
 const (
 	DnsTsigKeyPurposeTransfer DnsTsigKeyPurpose = "transfer"
-	DnsTsigKeyPurposeUpdate   DnsTsigKeyPurpose = "update"
 )
 
 // Valid indicates whether the value is a known member of the DnsTsigKeyPurpose enum.
 func (e DnsTsigKeyPurpose) Valid() bool {
 	switch e {
 	case DnsTsigKeyPurposeTransfer:
-		return true
-	case DnsTsigKeyPurposeUpdate:
 		return true
 	default:
 		return false
@@ -1009,15 +973,12 @@ func (e DnsTsigKeyPurpose) Valid() bool {
 // Defines values for DnsTsigKeyRequestPurpose.
 const (
 	DnsTsigKeyRequestPurposeTransfer DnsTsigKeyRequestPurpose = "transfer"
-	DnsTsigKeyRequestPurposeUpdate   DnsTsigKeyRequestPurpose = "update"
 )
 
 // Valid indicates whether the value is a known member of the DnsTsigKeyRequestPurpose enum.
 func (e DnsTsigKeyRequestPurpose) Valid() bool {
 	switch e {
 	case DnsTsigKeyRequestPurposeTransfer:
-		return true
-	case DnsTsigKeyRequestPurposeUpdate:
 		return true
 	default:
 		return false
@@ -1426,6 +1387,342 @@ func (e FileEntryType) Valid() bool {
 	case FileEntryTypeOther:
 		return true
 	case FileEntryTypeSymlink:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GateControlConflictKind.
+const (
+	GateControlConflictKindHttp GateControlConflictKind = "http"
+	GateControlConflictKindTcp  GateControlConflictKind = "tcp"
+)
+
+// Valid indicates whether the value is a known member of the GateControlConflictKind enum.
+func (e GateControlConflictKind) Valid() bool {
+	switch e {
+	case GateControlConflictKindHttp:
+		return true
+	case GateControlConflictKindTcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GateControlConflictStatus.
+const (
+	GateControlConflictStatusConflict GateControlConflictStatus = "conflict"
+	GateControlConflictStatusError    GateControlConflictStatus = "error"
+)
+
+// Valid indicates whether the value is a known member of the GateControlConflictStatus enum.
+func (e GateControlConflictStatus) Valid() bool {
+	switch e {
+	case GateControlConflictStatusConflict:
+		return true
+	case GateControlConflictStatusError:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GateControlConnectionStatus.
+const (
+	GateControlConnectionStatusConnected    GateControlConnectionStatus = "connected"
+	GateControlConnectionStatusDisconnected GateControlConnectionStatus = "disconnected"
+	GateControlConnectionStatusError        GateControlConnectionStatus = "error"
+)
+
+// Valid indicates whether the value is a known member of the GateControlConnectionStatus enum.
+func (e GateControlConnectionStatus) Valid() bool {
+	switch e {
+	case GateControlConnectionStatusConnected:
+		return true
+	case GateControlConnectionStatusDisconnected:
+		return true
+	case GateControlConnectionStatusError:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GatewayMode.
+const (
+	GatewayModeDirect GatewayMode = "direct"
+	GatewayModeLocal  GatewayMode = "local"
+	GatewayModeTunnel GatewayMode = "tunnel"
+)
+
+// Valid indicates whether the value is a known member of the GatewayMode enum.
+func (e GatewayMode) Valid() bool {
+	switch e {
+	case GatewayModeDirect:
+		return true
+	case GatewayModeLocal:
+		return true
+	case GatewayModeTunnel:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GatewayState.
+const (
+	GatewayStateError       GatewayState = "error"
+	GatewayStateNone        GatewayState = "none"
+	GatewayStateOffline     GatewayState = "offline"
+	GatewayStatePairing     GatewayState = "pairing"
+	GatewayStatePending     GatewayState = "pending"
+	GatewayStateRunning     GatewayState = "running"
+	GatewayStateUnsupported GatewayState = "unsupported"
+)
+
+// Valid indicates whether the value is a known member of the GatewayState enum.
+func (e GatewayState) Valid() bool {
+	switch e {
+	case GatewayStateError:
+		return true
+	case GatewayStateNone:
+		return true
+	case GatewayStateOffline:
+		return true
+	case GatewayStatePairing:
+		return true
+	case GatewayStatePending:
+		return true
+	case GatewayStateRunning:
+		return true
+	case GatewayStateUnsupported:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GatewayCheckId.
+const (
+	GatewayCheckIdGatewayToGc GatewayCheckId = "gateway_to_gc"
+	GatewayCheckIdGcToGateway GatewayCheckId = "gc_to_gateway"
+	GatewayCheckIdNetworks    GatewayCheckId = "networks"
+	GatewayCheckIdPortOutside GatewayCheckId = "port_outside"
+	GatewayCheckIdProbe       GatewayCheckId = "probe"
+)
+
+// Valid indicates whether the value is a known member of the GatewayCheckId enum.
+func (e GatewayCheckId) Valid() bool {
+	switch e {
+	case GatewayCheckIdGatewayToGc:
+		return true
+	case GatewayCheckIdGcToGateway:
+		return true
+	case GatewayCheckIdNetworks:
+		return true
+	case GatewayCheckIdPortOutside:
+		return true
+	case GatewayCheckIdProbe:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GatewayCheckState.
+const (
+	GatewayCheckStateFailed  GatewayCheckState = "failed"
+	GatewayCheckStateOk      GatewayCheckState = "ok"
+	GatewayCheckStateSkipped GatewayCheckState = "skipped"
+	GatewayCheckStateUnknown GatewayCheckState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the GatewayCheckState enum.
+func (e GatewayCheckState) Valid() bool {
+	switch e {
+	case GatewayCheckStateFailed:
+		return true
+	case GatewayCheckStateOk:
+		return true
+	case GatewayCheckStateSkipped:
+		return true
+	case GatewayCheckStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GatewayInputMode.
+const (
+	GatewayInputModeDirect GatewayInputMode = "direct"
+	GatewayInputModeLocal  GatewayInputMode = "local"
+	GatewayInputModeTunnel GatewayInputMode = "tunnel"
+)
+
+// Valid indicates whether the value is a known member of the GatewayInputMode enum.
+func (e GatewayInputMode) Valid() bool {
+	switch e {
+	case GatewayInputModeDirect:
+		return true
+	case GatewayInputModeLocal:
+		return true
+	case GatewayInputModeTunnel:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GatewayRefMode.
+const (
+	GatewayRefModeDirect GatewayRefMode = "direct"
+	GatewayRefModeLocal  GatewayRefMode = "local"
+	GatewayRefModeTunnel GatewayRefMode = "tunnel"
+)
+
+// Valid indicates whether the value is a known member of the GatewayRefMode enum.
+func (e GatewayRefMode) Valid() bool {
+	switch e {
+	case GatewayRefModeDirect:
+		return true
+	case GatewayRefModeLocal:
+		return true
+	case GatewayRefModeTunnel:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GatewayRefState.
+const (
+	GatewayRefStateError       GatewayRefState = "error"
+	GatewayRefStateNone        GatewayRefState = "none"
+	GatewayRefStateOffline     GatewayRefState = "offline"
+	GatewayRefStatePairing     GatewayRefState = "pairing"
+	GatewayRefStatePending     GatewayRefState = "pending"
+	GatewayRefStateRunning     GatewayRefState = "running"
+	GatewayRefStateUnsupported GatewayRefState = "unsupported"
+)
+
+// Valid indicates whether the value is a known member of the GatewayRefState enum.
+func (e GatewayRefState) Valid() bool {
+	switch e {
+	case GatewayRefStateError:
+		return true
+	case GatewayRefStateNone:
+		return true
+	case GatewayRefStateOffline:
+		return true
+	case GatewayRefStatePairing:
+		return true
+	case GatewayRefStatePending:
+		return true
+	case GatewayRefStateRunning:
+		return true
+	case GatewayRefStateUnsupported:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GatewayStepId.
+const (
+	GatewayStepIdCertificate GatewayStepId = "certificate"
+	GatewayStepIdCode        GatewayStepId = "code"
+	GatewayStepIdContainer   GatewayStepId = "container"
+	GatewayStepIdCreated     GatewayStepId = "created"
+	GatewayStepIdNetworks    GatewayStepId = "networks"
+	GatewayStepIdPort        GatewayStepId = "port"
+)
+
+// Valid indicates whether the value is a known member of the GatewayStepId enum.
+func (e GatewayStepId) Valid() bool {
+	switch e {
+	case GatewayStepIdCertificate:
+		return true
+	case GatewayStepIdCode:
+		return true
+	case GatewayStepIdContainer:
+		return true
+	case GatewayStepIdCreated:
+		return true
+	case GatewayStepIdNetworks:
+		return true
+	case GatewayStepIdPort:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GatewayStepState.
+const (
+	GatewayStepStateDone    GatewayStepState = "done"
+	GatewayStepStateFailed  GatewayStepState = "failed"
+	GatewayStepStatePending GatewayStepState = "pending"
+	GatewayStepStateRunning GatewayStepState = "running"
+	GatewayStepStateSkipped GatewayStepState = "skipped"
+)
+
+// Valid indicates whether the value is a known member of the GatewayStepState enum.
+func (e GatewayStepState) Valid() bool {
+	switch e {
+	case GatewayStepStateDone:
+		return true
+	case GatewayStepStateFailed:
+		return true
+	case GatewayStepStatePending:
+		return true
+	case GatewayStepStateRunning:
+		return true
+	case GatewayStepStateSkipped:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GatewaySuggestionMode.
+const (
+	GatewaySuggestionModeDirect GatewaySuggestionMode = "direct"
+	GatewaySuggestionModeLocal  GatewaySuggestionMode = "local"
+	GatewaySuggestionModeTunnel GatewaySuggestionMode = "tunnel"
+)
+
+// Valid indicates whether the value is a known member of the GatewaySuggestionMode enum.
+func (e GatewaySuggestionMode) Valid() bool {
+	switch e {
+	case GatewaySuggestionModeDirect:
+		return true
+	case GatewaySuggestionModeLocal:
+		return true
+	case GatewaySuggestionModeTunnel:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GatewaySuggestionReason.
+const (
+	GatewaySuggestionReasonNoPublicIpv4 GatewaySuggestionReason = "no_public_ipv4"
+	GatewaySuggestionReasonPublicIpv4   GatewaySuggestionReason = "public_ipv4"
+	GatewaySuggestionReasonSameHost     GatewaySuggestionReason = "same_host"
+)
+
+// Valid indicates whether the value is a known member of the GatewaySuggestionReason enum.
+func (e GatewaySuggestionReason) Valid() bool {
+	switch e {
+	case GatewaySuggestionReasonNoPublicIpv4:
+		return true
+	case GatewaySuggestionReasonPublicIpv4:
+		return true
+	case GatewaySuggestionReasonSameHost:
 		return true
 	default:
 		return false
@@ -2059,46 +2356,11 @@ func (e PlanStepHumanKind) Valid() bool {
 	}
 }
 
-// Defines values for ProxyAcmeSettingsDefaultChallenge.
-const (
-	ProxyAcmeSettingsDefaultChallengeDns01  ProxyAcmeSettingsDefaultChallenge = "dns01"
-	ProxyAcmeSettingsDefaultChallengeHttp01 ProxyAcmeSettingsDefaultChallenge = "http01"
-)
-
-// Valid indicates whether the value is a known member of the ProxyAcmeSettingsDefaultChallenge enum.
-func (e ProxyAcmeSettingsDefaultChallenge) Valid() bool {
-	switch e {
-	case ProxyAcmeSettingsDefaultChallengeDns01:
-		return true
-	case ProxyAcmeSettingsDefaultChallengeHttp01:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ProxyCertificateChallenge.
-const (
-	ProxyCertificateChallengeDns01  ProxyCertificateChallenge = "dns01"
-	ProxyCertificateChallengeHttp01 ProxyCertificateChallenge = "http01"
-)
-
-// Valid indicates whether the value is a known member of the ProxyCertificateChallenge enum.
-func (e ProxyCertificateChallenge) Valid() bool {
-	switch e {
-	case ProxyCertificateChallengeDns01:
-		return true
-	case ProxyCertificateChallengeHttp01:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for ProxyCertificateStatus.
 const (
 	ProxyCertificateStatusExpiring ProxyCertificateStatus = "expiring"
 	ProxyCertificateStatusFailed   ProxyCertificateStatus = "failed"
+	ProxyCertificateStatusPaused   ProxyCertificateStatus = "paused"
 	ProxyCertificateStatusPending  ProxyCertificateStatus = "pending"
 	ProxyCertificateStatusValid    ProxyCertificateStatus = "valid"
 )
@@ -2110,39 +2372,11 @@ func (e ProxyCertificateStatus) Valid() bool {
 		return true
 	case ProxyCertificateStatusFailed:
 		return true
+	case ProxyCertificateStatusPaused:
+		return true
 	case ProxyCertificateStatusPending:
 		return true
 	case ProxyCertificateStatusValid:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ProxyHostState.
-const (
-	ProxyHostStateError       ProxyHostState = "error"
-	ProxyHostStateOff         ProxyHostState = "off"
-	ProxyHostStatePending     ProxyHostState = "pending"
-	ProxyHostStateRunning     ProxyHostState = "running"
-	ProxyHostStateStopped     ProxyHostState = "stopped"
-	ProxyHostStateUnreachable ProxyHostState = "unreachable"
-)
-
-// Valid indicates whether the value is a known member of the ProxyHostState enum.
-func (e ProxyHostState) Valid() bool {
-	switch e {
-	case ProxyHostStateError:
-		return true
-	case ProxyHostStateOff:
-		return true
-	case ProxyHostStatePending:
-		return true
-	case ProxyHostStateRunning:
-		return true
-	case ProxyHostStateStopped:
-		return true
-	case ProxyHostStateUnreachable:
 		return true
 	default:
 		return false
@@ -2169,20 +2403,14 @@ func (e ProxyRouteKind) Valid() bool {
 
 // Defines values for ProxyRouteTls.
 const (
-	ProxyRouteTlsAuto   ProxyRouteTls = "auto"
-	ProxyRouteTlsDns01  ProxyRouteTls = "dns01"
-	ProxyRouteTlsHttp01 ProxyRouteTls = "http01"
-	ProxyRouteTlsNone   ProxyRouteTls = "none"
+	ProxyRouteTlsAuto ProxyRouteTls = "auto"
+	ProxyRouteTlsNone ProxyRouteTls = "none"
 )
 
 // Valid indicates whether the value is a known member of the ProxyRouteTls enum.
 func (e ProxyRouteTls) Valid() bool {
 	switch e {
 	case ProxyRouteTlsAuto:
-		return true
-	case ProxyRouteTlsDns01:
-		return true
-	case ProxyRouteTlsHttp01:
 		return true
 	case ProxyRouteTlsNone:
 		return true
@@ -2191,30 +2419,12 @@ func (e ProxyRouteTls) Valid() bool {
 	}
 }
 
-// Defines values for ProxyRouteCertificateChallenge.
-const (
-	ProxyRouteCertificateChallengeDns01  ProxyRouteCertificateChallenge = "dns01"
-	ProxyRouteCertificateChallengeHttp01 ProxyRouteCertificateChallenge = "http01"
-)
-
-// Valid indicates whether the value is a known member of the ProxyRouteCertificateChallenge enum.
-func (e ProxyRouteCertificateChallenge) Valid() bool {
-	switch e {
-	case ProxyRouteCertificateChallengeDns01:
-		return true
-	case ProxyRouteCertificateChallengeHttp01:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for ProxyRouteCertificateStatus.
 const (
-	ProxyRouteCertificateStatusEdge     ProxyRouteCertificateStatus = "edge"
 	ProxyRouteCertificateStatusExpiring ProxyRouteCertificateStatus = "expiring"
 	ProxyRouteCertificateStatusFailed   ProxyRouteCertificateStatus = "failed"
 	ProxyRouteCertificateStatusNone     ProxyRouteCertificateStatus = "none"
+	ProxyRouteCertificateStatusPaused   ProxyRouteCertificateStatus = "paused"
 	ProxyRouteCertificateStatusPending  ProxyRouteCertificateStatus = "pending"
 	ProxyRouteCertificateStatusValid    ProxyRouteCertificateStatus = "valid"
 )
@@ -2222,13 +2432,13 @@ const (
 // Valid indicates whether the value is a known member of the ProxyRouteCertificateStatus enum.
 func (e ProxyRouteCertificateStatus) Valid() bool {
 	switch e {
-	case ProxyRouteCertificateStatusEdge:
-		return true
 	case ProxyRouteCertificateStatusExpiring:
 		return true
 	case ProxyRouteCertificateStatusFailed:
 		return true
 	case ProxyRouteCertificateStatusNone:
+		return true
+	case ProxyRouteCertificateStatusPaused:
 		return true
 	case ProxyRouteCertificateStatusPending:
 		return true
@@ -2259,10 +2469,8 @@ func (e ProxyRouteInputKind) Valid() bool {
 
 // Defines values for ProxyRouteInputTls.
 const (
-	ProxyRouteInputTlsAuto   ProxyRouteInputTls = "auto"
-	ProxyRouteInputTlsDns01  ProxyRouteInputTls = "dns01"
-	ProxyRouteInputTlsHttp01 ProxyRouteInputTls = "http01"
-	ProxyRouteInputTlsNone   ProxyRouteInputTls = "none"
+	ProxyRouteInputTlsAuto ProxyRouteInputTls = "auto"
+	ProxyRouteInputTlsNone ProxyRouteInputTls = "none"
 )
 
 // Valid indicates whether the value is a known member of the ProxyRouteInputTls enum.
@@ -2270,11 +2478,37 @@ func (e ProxyRouteInputTls) Valid() bool {
 	switch e {
 	case ProxyRouteInputTlsAuto:
 		return true
-	case ProxyRouteInputTlsDns01:
-		return true
-	case ProxyRouteInputTlsHttp01:
-		return true
 	case ProxyRouteInputTlsNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyRouteSyncStatus.
+const (
+	ProxyRouteSyncStatusApplied   ProxyRouteSyncStatus = "applied"
+	ProxyRouteSyncStatusConflict  ProxyRouteSyncStatus = "conflict"
+	ProxyRouteSyncStatusError     ProxyRouteSyncStatus = "error"
+	ProxyRouteSyncStatusPending   ProxyRouteSyncStatus = "pending"
+	ProxyRouteSyncStatusSkipped   ProxyRouteSyncStatus = "skipped"
+	ProxyRouteSyncStatusUnchanged ProxyRouteSyncStatus = "unchanged"
+)
+
+// Valid indicates whether the value is a known member of the ProxyRouteSyncStatus enum.
+func (e ProxyRouteSyncStatus) Valid() bool {
+	switch e {
+	case ProxyRouteSyncStatusApplied:
+		return true
+	case ProxyRouteSyncStatusConflict:
+		return true
+	case ProxyRouteSyncStatusError:
+		return true
+	case ProxyRouteSyncStatusPending:
+		return true
+	case ProxyRouteSyncStatusSkipped:
+		return true
+	case ProxyRouteSyncStatusUnchanged:
 		return true
 	default:
 		return false
@@ -2293,123 +2527,6 @@ func (e ProxyRouteTargetKind) Valid() bool {
 	case ProxyRouteTargetKindService:
 		return true
 	case ProxyRouteTargetKindUi:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ProxySettingsAccount.
-const (
-	ProxySettingsAccountNone       ProxySettingsAccount = "none"
-	ProxySettingsAccountRegistered ProxySettingsAccount = "registered"
-)
-
-// Valid indicates whether the value is a known member of the ProxySettingsAccount enum.
-func (e ProxySettingsAccount) Valid() bool {
-	switch e {
-	case ProxySettingsAccountNone:
-		return true
-	case ProxySettingsAccountRegistered:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ProxyTunnelMode.
-const (
-	ProxyTunnelModeApi   ProxyTunnelMode = "api"
-	ProxyTunnelModeToken ProxyTunnelMode = "token"
-)
-
-// Valid indicates whether the value is a known member of the ProxyTunnelMode enum.
-func (e ProxyTunnelMode) Valid() bool {
-	switch e {
-	case ProxyTunnelModeApi:
-		return true
-	case ProxyTunnelModeToken:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ProxyTunnelState.
-const (
-	ProxyTunnelStateConnected   ProxyTunnelState = "connected"
-	ProxyTunnelStateConnecting  ProxyTunnelState = "connecting"
-	ProxyTunnelStateError       ProxyTunnelState = "error"
-	ProxyTunnelStateOff         ProxyTunnelState = "off"
-	ProxyTunnelStatePending     ProxyTunnelState = "pending"
-	ProxyTunnelStateStopped     ProxyTunnelState = "stopped"
-	ProxyTunnelStateUnreachable ProxyTunnelState = "unreachable"
-)
-
-// Valid indicates whether the value is a known member of the ProxyTunnelState enum.
-func (e ProxyTunnelState) Valid() bool {
-	switch e {
-	case ProxyTunnelStateConnected:
-		return true
-	case ProxyTunnelStateConnecting:
-		return true
-	case ProxyTunnelStateError:
-		return true
-	case ProxyTunnelStateOff:
-		return true
-	case ProxyTunnelStatePending:
-		return true
-	case ProxyTunnelStateStopped:
-		return true
-	case ProxyTunnelStateUnreachable:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ProxyTunnelHostnameStatus.
-const (
-	ProxyTunnelHostnameStatusElsewhere ProxyTunnelHostnameStatus = "elsewhere"
-	ProxyTunnelHostnameStatusExtra     ProxyTunnelHostnameStatus = "extra"
-	ProxyTunnelHostnameStatusMissing   ProxyTunnelHostnameStatus = "missing"
-	ProxyTunnelHostnameStatusRouted    ProxyTunnelHostnameStatus = "routed"
-	ProxyTunnelHostnameStatusTcp       ProxyTunnelHostnameStatus = "tcp"
-	ProxyTunnelHostnameStatusUnknown   ProxyTunnelHostnameStatus = "unknown"
-)
-
-// Valid indicates whether the value is a known member of the ProxyTunnelHostnameStatus enum.
-func (e ProxyTunnelHostnameStatus) Valid() bool {
-	switch e {
-	case ProxyTunnelHostnameStatusElsewhere:
-		return true
-	case ProxyTunnelHostnameStatusExtra:
-		return true
-	case ProxyTunnelHostnameStatusMissing:
-		return true
-	case ProxyTunnelHostnameStatusRouted:
-		return true
-	case ProxyTunnelHostnameStatusTcp:
-		return true
-	case ProxyTunnelHostnameStatusUnknown:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ProxyTunnelInputMode.
-const (
-	ProxyTunnelInputModeApi   ProxyTunnelInputMode = "api"
-	ProxyTunnelInputModeToken ProxyTunnelInputMode = "token"
-)
-
-// Valid indicates whether the value is a known member of the ProxyTunnelInputMode enum.
-func (e ProxyTunnelInputMode) Valid() bool {
-	switch e {
-	case ProxyTunnelInputModeApi:
-		return true
-	case ProxyTunnelInputModeToken:
 		return true
 	default:
 		return false
@@ -2862,15 +2979,12 @@ func (e StackDomainInputApply) Valid() bool {
 
 // Defines values for StackDomainProposalCertificateChallenge.
 const (
-	StackDomainProposalCertificateChallengeDns01  StackDomainProposalCertificateChallenge = "dns01"
 	StackDomainProposalCertificateChallengeHttp01 StackDomainProposalCertificateChallenge = "http01"
 )
 
 // Valid indicates whether the value is a known member of the StackDomainProposalCertificateChallenge enum.
 func (e StackDomainProposalCertificateChallenge) Valid() bool {
 	switch e {
-	case StackDomainProposalCertificateChallengeDns01:
-		return true
 	case StackDomainProposalCertificateChallengeHttp01:
 		return true
 	default:
@@ -2880,9 +2994,8 @@ func (e StackDomainProposalCertificateChallenge) Valid() bool {
 
 // Defines values for StackDomainProposalCertificateMode.
 const (
-	StackDomainProposalCertificateModeNone     StackDomainProposalCertificateMode = "none"
-	StackDomainProposalCertificateModeSingle   StackDomainProposalCertificateMode = "single"
-	StackDomainProposalCertificateModeWildcard StackDomainProposalCertificateMode = "wildcard"
+	StackDomainProposalCertificateModeNone   StackDomainProposalCertificateMode = "none"
+	StackDomainProposalCertificateModeSingle StackDomainProposalCertificateMode = "single"
 )
 
 // Valid indicates whether the value is a known member of the StackDomainProposalCertificateMode enum.
@@ -2891,8 +3004,6 @@ func (e StackDomainProposalCertificateMode) Valid() bool {
 	case StackDomainProposalCertificateModeNone:
 		return true
 	case StackDomainProposalCertificateModeSingle:
-		return true
-	case StackDomainProposalCertificateModeWildcard:
 		return true
 	default:
 		return false
@@ -4071,31 +4182,6 @@ func (e UpdateScheduleParamsLang) Valid() bool {
 		return false
 	}
 }
-
-// AcmeDnsProvider defines model for AcmeDnsProvider.
-type AcmeDnsProvider struct {
-	CreatedAt time.Time `json:"createdAt"`
-	Id        string    `json:"id"`
-	Provider  string    `json:"provider"`
-	UpdatedAt time.Time `json:"updatedAt"`
-
-	// Variables Names of the stored variables (values are never returned)
-	Variables []string `json:"variables"`
-	Zone      string   `json:"zone"`
-}
-
-// AcmeDnsProviderInput defines model for AcmeDnsProviderInput.
-type AcmeDnsProviderInput struct {
-	// Credentials lego variables, e.g. CF_DNS_API_TOKEN or RFC2136_NAMESERVER, RFC2136_TSIG_KEY, RFC2136_TSIG_SECRET
-	Credentials map[string]string            `json:"credentials"`
-	Provider    AcmeDnsProviderInputProvider `json:"provider"`
-
-	// Zone Zone such as example.de; covers its subdomains
-	Zone string `json:"zone"`
-}
-
-// AcmeDnsProviderInputProvider defines model for AcmeDnsProviderInput.Provider.
-type AcmeDnsProviderInputProvider string
 
 // ApiToken defines model for ApiToken.
 type ApiToken struct {
@@ -5663,8 +5749,6 @@ type DnsTsigKeyRequestPurpose string
 
 // DnsZone defines model for DnsZone.
 type DnsZone struct {
-	// AcmeDns01 Certificates via DNS-01 over the provider API (wildcards)
-	AcmeDns01 bool      `json:"acmeDns01"`
 	CreatedAt time.Time `json:"createdAt"`
 	CreatedBy string    `json:"createdBy"`
 
@@ -5716,12 +5800,9 @@ type DnsZone struct {
 	TransferTsig bool `json:"transferTsig"`
 
 	// TsigKeyName Name of the TSIG key for transfers
-	TsigKeyName string `json:"tsigKeyName"`
-	Ttl         int    `json:"ttl"`
-
-	// UpdateKeyName Name of the TSIG key for RFC 2136 updates of _acme-challenge TXT records
-	UpdateKeyName string    `json:"updateKeyName"`
-	UpdatedAt     time.Time `json:"updatedAt"`
+	TsigKeyName string    `json:"tsigKeyName"`
+	Ttl         int       `json:"ttl"`
+	UpdatedAt   time.Time `json:"updatedAt"`
 
 	// WildcardNames Names relative to the zone that point to this server (usually "*")
 	WildcardNames []string `json:"wildcardNames"`
@@ -5749,8 +5830,7 @@ type DnsZoneCheckKind string
 
 // DnsZoneInput defines model for DnsZoneInput.
 type DnsZoneInput struct {
-	AcmeDns01 *bool `json:"acmeDns01,omitempty"`
-	Dyndns    *bool `json:"dyndns,omitempty"`
+	Dyndns *bool `json:"dyndns,omitempty"`
 
 	// Mode provider = wildcard record at the own DNS provider; authoritative = CON10ER is the DNS server of a delegated zone
 	Mode          DnsZoneMode  `json:"mode"`
@@ -5773,8 +5853,6 @@ type DnsZoneMode string
 
 // DnsZonePatch defines model for DnsZonePatch.
 type DnsZonePatch struct {
-	AcmeDns01 *bool `json:"acmeDns01,omitempty"`
-
 	// ClearToken Remove the stored token
 	ClearToken *bool `json:"clearToken,omitempty"`
 	Dyndns     *bool `json:"dyndns,omitempty"`
@@ -5817,50 +5895,46 @@ type DomainDnsRecordType string
 
 // DomainDnsStatus defines model for DomainDnsStatus.
 type DomainDnsStatus struct {
+	// Challenge CON10ER's DNS server answers _gatecontrol-challenge.<hostname> for GateControl's domain check (no matching A record)
+	Challenge *bool      `json:"challenge,omitempty"`
 	CheckedAt *time.Time `json:"checkedAt,omitempty"`
 	Error     *string    `json:"error,omitempty"`
 
-	// Expected Address the name should point to (public IPv4, else IPv6 of the proxy host)
+	// Expected Address the name should point to (public IPv4, else IPv6 of GateControl)
 	Expected *string  `json:"expected,omitempty"`
 	Hostname string   `json:"hostname"`
 	Ipv4     []string `json:"ipv4"`
 	Ipv6     []string `json:"ipv6"`
 	Provider *string  `json:"provider,omitempty"`
 
-	// Status `ok` points to the proxy host, `partial` only for IPv4 or IPv6, `mismatch` points elsewhere, `missing` no record, `unknown` no target address or the lookup failed
+	// Status `ok` points to GateControl, `partial` only for IPv4 or IPv6, `mismatch` points elsewhere, `missing` no record, `unknown` GateControl's address is not known or the lookup failed
 	Status DomainDnsStatusStatus `json:"status"`
 
-	// Tunnel Served through the tunnel of its host; the name must be a CNAME to the tunnel at Cloudflare
-	Tunnel *bool `json:"tunnel,omitempty"`
-
-	// Warning Why the name cannot work as set up, e.g. a tunnel hostname in a zone that is not at Cloudflare
+	// Warning Why the name cannot work as set up
 	Warning *string `json:"warning,omitempty"`
 
 	// Wildcard Answered by a wildcard record
 	Wildcard *bool `json:"wildcard,omitempty"`
 
-	// Zone Zone with a DNS provider in CON10ER (for DNS-01), if any
+	// Zone Zone of the DNS module the name lies in, if any
 	Zone *string `json:"zone,omitempty"`
 
 	// ZoneMode The hostname lies in a zone of the DNS module (wildcard at the provider, or CON10ER as DNS server)
 	ZoneMode *DomainDnsStatusZoneMode `json:"zoneMode,omitempty"`
 }
 
-// DomainDnsStatusStatus `ok` points to the proxy host, `partial` only for IPv4 or IPv6, `mismatch` points elsewhere, `missing` no record, `unknown` no target address or the lookup failed
+// DomainDnsStatusStatus `ok` points to GateControl, `partial` only for IPv4 or IPv6, `mismatch` points elsewhere, `missing` no record, `unknown` GateControl's address is not known or the lookup failed
 type DomainDnsStatusStatus string
 
 // DomainDnsStatusZoneMode The hostname lies in a zone of the DNS module (wildcard at the provider, or CON10ER as DNS server)
 type DomainDnsStatusZoneMode string
 
-// DomainHostAddresses defines model for DomainHostAddresses.
+// DomainHostAddresses Public addresses DNS records must point to (those of GateControl)
 type DomainHostAddresses struct {
-	// Guessed Not set yet; derived from the public URL or the Docker address of the host
-	Guessed *bool `json:"guessed,omitempty"`
-
-	// Ipv4 Public IPv4 address of the host ("" for none)
+	// Ipv4 Public IPv4 address ("" for none)
 	Ipv4 *string `json:"ipv4,omitempty"`
 
-	// Ipv6 Public IPv6 address of the host ("" for none)
+	// Ipv6 Public IPv6 address ("" for none)
 	Ipv6 *string `json:"ipv6,omitempty"`
 }
 
@@ -6144,6 +6218,332 @@ type FileWriteRequest struct {
 	Mode *string `json:"mode,omitempty"`
 	Path string  `json:"path"`
 }
+
+// GateControlConflict defines model for GateControlConflict.
+type GateControlConflict struct {
+	// Code conflict_domain, conflict_port, license_limit, invalid, …
+	Code            string                    `json:"code"`
+	EntryPort       *int                      `json:"entryPort,omitempty"`
+	EnvironmentId   *string                   `json:"environmentId,omitempty"`
+	EnvironmentName *string                   `json:"environmentName,omitempty"`
+	Hostname        string                    `json:"hostname"`
+	Kind            GateControlConflictKind   `json:"kind"`
+	Message         string                    `json:"message"`
+	RouteId         *string                   `json:"routeId,omitempty"`
+	Status          GateControlConflictStatus `json:"status"`
+
+	// UiUrl Where to look in GateControl
+	UiUrl *string `json:"uiUrl,omitempty"`
+}
+
+// GateControlConflictKind defines model for GateControlConflict.Kind.
+type GateControlConflictKind string
+
+// GateControlConflictStatus defines model for GateControlConflict.Status.
+type GateControlConflictStatus string
+
+// GateControlConnectInput defines model for GateControlConnectInput.
+type GateControlConnectInput struct {
+	// Name Name of this installation in GateControl (default the host name of the public URL)
+	Name *string `json:"name,omitempty"`
+
+	// Token Integration token (gc_…, scope integration) created in GateControl
+	Token *string `json:"token,omitempty"`
+
+	// Url URL of the GateControl server, e.g. https://gc.example.de
+	Url string `json:"url"`
+}
+
+// GateControlConnection defines model for GateControlConnection.
+type GateControlConnection struct {
+	Acme *struct {
+		Email   string `json:"email"`
+		Staging bool   `json:"staging"`
+	} `json:"acme,omitempty"`
+	ApiLevel     *int     `json:"apiLevel,omitempty"`
+	ApiLevelMin  *int     `json:"apiLevelMin,omitempty"`
+	Capabilities []string `json:"capabilities"`
+
+	// CheckedAt Time of the cached GET info
+	CheckedAt   *time.Time `json:"checkedAt,omitempty"`
+	Connected   bool       `json:"connected"`
+	ConnectedAt *time.Time `json:"connectedAt,omitempty"`
+	ConnectedBy *string    `json:"connectedBy,omitempty"`
+	Error       *string    `json:"error,omitempty"`
+	ErrorCode   *string    `json:"errorCode,omitempty"`
+
+	// Extended GateControl speaks contract V0.2 (capability con10er-v0.2); without it token, requests per minute, gateway check, WAF and TLS for TCP are unknown
+	Extended           *bool   `json:"extended,omitempty"`
+	GatecontrolVersion *string `json:"gatecontrolVersion,omitempty"`
+
+	// GatewayImage Gateway image CON10ER rolls out (pinned, CON10ER_GATEWAY_IMAGE overrides it)
+	GatewayImage   *string `json:"gatewayImage,omitempty"`
+	GatewayVersion *string `json:"gatewayVersion,omitempty"`
+
+	// InstallationId Stable ID of this CON10ER installation (managed_by in GateControl)
+	InstallationId string `json:"installationId"`
+
+	// InstallationName Name registered in GateControl (host name of the public URL)
+	InstallationName *string               `json:"installationName,omitempty"`
+	LastSync         *GateControlSyncState `json:"lastSync,omitempty"`
+	License          *GateControlLicense   `json:"license,omitempty"`
+
+	// PublicIpv4 Target of all DNS records of the routes
+	PublicIpv4 *string `json:"publicIpv4,omitempty"`
+	PublicIpv6 *string `json:"publicIpv6,omitempty"`
+
+	// Status error: connected, but the last request to GateControl failed
+	Status GateControlConnectionStatus `json:"status"`
+
+	// Token The integration token (V0.2)
+	Token *struct {
+		CreatedAt  *time.Time `json:"createdAt,omitempty"`
+		CreatedBy  *string    `json:"createdBy,omitempty"`
+		LastUsedAt *time.Time `json:"lastUsedAt,omitempty"`
+		Scope      string     `json:"scope"`
+	} `json:"token,omitempty"`
+	TokenSet *bool   `json:"tokenSet,omitempty"`
+	UiUrl    *string `json:"uiUrl,omitempty"`
+	Url      *string `json:"url,omitempty"`
+}
+
+// GateControlConnectionStatus error: connected, but the last request to GateControl failed
+type GateControlConnectionStatus string
+
+// GateControlLicense defines model for GateControlLicense.
+type GateControlLicense struct {
+	ApiTokens    bool             `json:"apiTokens"`
+	GatewayPeers GateControlUsage `json:"gatewayPeers"`
+
+	// GatewayTcpRouting Needed for TCP routes
+	GatewayTcpRouting bool             `json:"gatewayTcpRouting"`
+	HttpRoutes        GateControlUsage `json:"httpRoutes"`
+	L4Routes          GateControlUsage `json:"l4Routes"`
+	Plan              string           `json:"plan"`
+
+	// RouteAuth Needed for the route login
+	RouteAuth bool `json:"routeAuth"`
+	Waf       bool `json:"waf"`
+}
+
+// GateControlSyncRequest defines model for GateControlSyncRequest.
+type GateControlSyncRequest struct {
+	// EnvironmentId Only the gateway of this host (routes are always synced as a whole)
+	EnvironmentId *string `json:"environmentId,omitempty"`
+}
+
+// GateControlSyncResult defines model for GateControlSyncResult.
+type GateControlSyncResult struct {
+	// Gateways Gateways being applied
+	Gateways int `json:"gateways"`
+}
+
+// GateControlSyncState defines model for GateControlSyncState.
+type GateControlSyncState struct {
+	At *time.Time `json:"at,omitempty"`
+
+	// Changed Routes GateControl applied (created or changed)
+	Changed   int `json:"changed"`
+	Conflicts int `json:"conflicts"`
+
+	// Error Why the last sync failed as a whole
+	Error  *string `json:"error,omitempty"`
+	Errors int     `json:"errors"`
+
+	// Routes Managed routes sent at the last sync
+	Routes int `json:"routes"`
+}
+
+// GateControlTestInput Server and token to test; without both the stored connection is tested
+type GateControlTestInput struct {
+	Token *string `json:"token,omitempty"`
+	Url   *string `json:"url,omitempty"`
+}
+
+// GateControlTestResult defines model for GateControlTestResult.
+type GateControlTestResult struct {
+	ApiLevel *int `json:"apiLevel,omitempty"`
+
+	// Bound The token is bound to an installation (this one when installationMatches)
+	Bound               *bool               `json:"bound,omitempty"`
+	Error               *string             `json:"error,omitempty"`
+	ErrorCode           *string             `json:"errorCode,omitempty"`
+	GatecontrolVersion  *string             `json:"gatecontrolVersion,omitempty"`
+	InstallationMatches *bool               `json:"installationMatches,omitempty"`
+	LatencyMs           int                 `json:"latencyMs"`
+	License             *GateControlLicense `json:"license,omitempty"`
+	Ok                  bool                `json:"ok"`
+	PublicIpv4          *string             `json:"publicIpv4,omitempty"`
+	PublicIpv6          *string             `json:"publicIpv6,omitempty"`
+}
+
+// GateControlUsage defines model for GateControlUsage.
+type GateControlUsage struct {
+	// Limit -1 means unlimited
+	Limit int `json:"limit"`
+	Used  int `json:"used"`
+}
+
+// Gateway defines model for Gateway.
+type Gateway struct {
+	AppliedAt  *time.Time `json:"appliedAt,omitempty"`
+	Configured bool       `json:"configured"`
+
+	// Container State of the container con10er-gateway on the host (missing, running, exited, …)
+	Container *string `json:"container,omitempty"`
+
+	// EndpointHost Mode direct; address GateControl connects to
+	EndpointHost *string `json:"endpointHost,omitempty"`
+
+	// EndpointPort Mode direct; mTLS port published on the host
+	EndpointPort    *int   `json:"endpointPort,omitempty"`
+	EnvironmentId   string `json:"environmentId"`
+	EnvironmentName string `json:"environmentName"`
+	GcGatewayId     *int   `json:"gcGatewayId,omitempty"`
+
+	// Kind How CON10ER reaches the host (local, socket, tcp, agent)
+	Kind *string `json:"kind,omitempty"`
+
+	// LastSeen Last heartbeat in GateControl
+	LastSeen     *time.Time   `json:"lastSeen,omitempty"`
+	LocalAddress *string      `json:"localAddress,omitempty"`
+	Message      *string      `json:"message,omitempty"`
+	Mode         *GatewayMode `json:"mode,omitempty"`
+
+	// Networks Networks the gateway is attached to (as reported by GateControl)
+	Networks []string `json:"networks"`
+
+	// RequestsPerMinute Mean of the last 5 minutes over the routes of the gateway (V0.2; missing = unknown)
+	RequestsPerMinute *float32 `json:"requestsPerMinute,omitempty"`
+
+	// Routes Routes of this host
+	Routes  int          `json:"routes"`
+	Runtime string       `json:"runtime"`
+	State   GatewayState `json:"state"`
+
+	// Supported A gateway can run on this host (Docker or Podman; Swarm and Kubernetes follow)
+	Supported bool `json:"supported"`
+
+	// TargetVersion Version of the image CON10ER rolls out
+	TargetVersion     *string `json:"targetVersion,omitempty"`
+	TunnelIp          *string `json:"tunnelIp,omitempty"`
+	UnsupportedReason *string `json:"unsupportedReason,omitempty"`
+
+	// Updating The reported version differs from the target version
+	Updating *bool `json:"updating,omitempty"`
+
+	// Version Version the gateway reports to GateControl
+	Version *string `json:"version,omitempty"`
+}
+
+// GatewayMode defines model for Gateway.Mode.
+type GatewayMode string
+
+// GatewayState defines model for Gateway.State.
+type GatewayState string
+
+// GatewayCheck defines model for GatewayCheck.
+type GatewayCheck struct {
+	Detail    *string        `json:"detail,omitempty"`
+	Id        GatewayCheckId `json:"id"`
+	LatencyMs *int           `json:"latencyMs,omitempty"`
+
+	// State unknown: GateControl does not report it (yet)
+	State  GatewayCheckState `json:"state"`
+	Values *[]string         `json:"values,omitempty"`
+}
+
+// GatewayCheckId defines model for GatewayCheck.Id.
+type GatewayCheckId string
+
+// GatewayCheckState unknown: GateControl does not report it (yet)
+type GatewayCheckState string
+
+// GatewayDetail defines model for GatewayDetail.
+type GatewayDetail struct {
+	// CheckedAt Time of the last test by GateControl (POST check)
+	CheckedAt *time.Time     `json:"checkedAt,omitempty"`
+	Checks    []GatewayCheck `json:"checks"`
+
+	// Firewall Firewall rules (ufw) that allow the mTLS port only for GateControl (mode direct)
+	Firewall []string `json:"firewall"`
+
+	// GatecontrolUiUrl The gateway in GateControl
+	GatecontrolUiUrl *string       `json:"gatecontrolUiUrl,omitempty"`
+	Gateway          Gateway       `json:"gateway"`
+	Steps            []GatewayStep `json:"steps"`
+}
+
+// GatewayInput defines model for GatewayInput.
+type GatewayInput struct {
+	// EndpointHost Mode direct; public address of the host (default the detected public IPv4)
+	EndpointHost *string `json:"endpointHost,omitempty"`
+
+	// EndpointPort Mode direct; mTLS port published on the host
+	EndpointPort *int             `json:"endpointPort,omitempty"`
+	Mode         GatewayInputMode `json:"mode"`
+}
+
+// GatewayInputMode defines model for GatewayInput.Mode.
+type GatewayInputMode string
+
+// GatewayRef The gateway of the host of a route or stack
+type GatewayRef struct {
+	Configured      bool            `json:"configured"`
+	EnvironmentId   string          `json:"environmentId"`
+	EnvironmentName *string         `json:"environmentName,omitempty"`
+	Mode            *GatewayRefMode `json:"mode,omitempty"`
+	State           GatewayRefState `json:"state"`
+}
+
+// GatewayRefMode defines model for GatewayRef.Mode.
+type GatewayRefMode string
+
+// GatewayRefState defines model for GatewayRef.State.
+type GatewayRefState string
+
+// GatewayStep defines model for GatewayStep.
+type GatewayStep struct {
+	Detail *string `json:"detail,omitempty"`
+
+	// Id Pairing steps: created in GateControl, pairing code redeemed, container started, port published (direct), certificate issued (direct), project networks connected
+	Id    GatewayStepId    `json:"id"`
+	State GatewayStepState `json:"state"`
+}
+
+// GatewayStepId Pairing steps: created in GateControl, pairing code redeemed, container started, port published (direct), certificate issued (direct), project networks connected
+type GatewayStepId string
+
+// GatewayStepState defines model for GatewayStep.State.
+type GatewayStepState string
+
+// GatewaySuggestion defines model for GatewaySuggestion.
+type GatewaySuggestion struct {
+	DefaultPort     int      `json:"defaultPort"`
+	EnvironmentId   string   `json:"environmentId"`
+	EnvironmentName string   `json:"environmentName"`
+	GatecontrolIpv4 *string  `json:"gatecontrolIpv4,omitempty"`
+	GatecontrolIpv6 *string  `json:"gatecontrolIpv6,omitempty"`
+	Gateway         *Gateway `json:"gateway,omitempty"`
+
+	// HostIpv4 Public IPv4 of the host as CON10ER detects it ("" none or unknown)
+	HostIpv4 *string `json:"hostIpv4,omitempty"`
+	HostIpv6 *string `json:"hostIpv6,omitempty"`
+
+	// LocalPossible GateControl runs on the same machine (same public address)
+	LocalPossible     bool                    `json:"localPossible"`
+	Mode              GatewaySuggestionMode   `json:"mode"`
+	Reason            GatewaySuggestionReason `json:"reason"`
+	Runtime           string                  `json:"runtime"`
+	Supported         bool                    `json:"supported"`
+	UnsupportedReason *string                 `json:"unsupportedReason,omitempty"`
+}
+
+// GatewaySuggestionMode defines model for GatewaySuggestion.Mode.
+type GatewaySuggestionMode string
+
+// GatewaySuggestionReason defines model for GatewaySuggestion.Reason.
+type GatewaySuggestionReason string
 
 // GitApplyRequest defines model for GitApplyRequest.
 type GitApplyRequest struct {
@@ -7517,156 +7917,72 @@ type PortMapping struct {
 type ProxyAccessEntry struct {
 	ClientIp   *string `json:"clientIp,omitempty"`
 	DurationMs int     `json:"durationMs"`
-	Host       string  `json:"host"`
-	Method     string  `json:"method"`
 
-	// Note Reason for refusals, e.g. ip_denied or redirect
+	// EnvironmentId Host of the route (its gateway)
+	EnvironmentId   *string `json:"environmentId,omitempty"`
+	EnvironmentName *string `json:"environmentName,omitempty"`
+	Host            string  `json:"host"`
+	Method          string  `json:"method"`
+
+	// Note Reason for refusals: auth (route login of GateControl), ip_denied, offline (gateway not reachable)
 	Note    *string `json:"note,omitempty"`
 	Path    string  `json:"path"`
 	Project *string `json:"project,omitempty"`
 	RouteId *string `json:"routeId,omitempty"`
-	Scheme  *string `json:"scheme,omitempty"`
 	Status  int     `json:"status"`
 
-	// Target Service and port of the route (e.g. web:8443), "→ https" for redirects
+	// Target Service and port of the route (e.g. web:8443) or CON10ER
 	Target *string   `json:"target,omitempty"`
 	Time   time.Time `json:"time"`
 }
 
 // ProxyAccessLog defines model for ProxyAccessLog.
 type ProxyAccessLog struct {
-	Entries           []ProxyAccessEntry `json:"entries"`
-	RequestsPerMinute *int               `json:"requestsPerMinute,omitempty"`
-}
+	Entries []ProxyAccessEntry `json:"entries"`
 
-// ProxyAcmeSettings defines model for ProxyAcmeSettings.
-type ProxyAcmeSettings struct {
-	DefaultChallenge ProxyAcmeSettingsDefaultChallenge `json:"defaultChallenge"`
-	Email            string                            `json:"email"`
-	Staging          bool                              `json:"staging"`
-}
+	// Error Why GateControl could not be asked (entries are empty then)
+	Error *string `json:"error,omitempty"`
 
-// ProxyAcmeSettingsDefaultChallenge defines model for ProxyAcmeSettings.DefaultChallenge.
-type ProxyAcmeSettingsDefaultChallenge string
-
-// ProxyBasicAuthUser defines model for ProxyBasicAuthUser.
-type ProxyBasicAuthUser struct {
-	Password *string `json:"password,omitempty"`
-	Username string  `json:"username"`
+	// RequestsPerMinute Requests of the last minute in the returned entries
+	RequestsPerMinute *int `json:"requestsPerMinute,omitempty"`
 }
 
 // ProxyCertificate defines model for ProxyCertificate.
 type ProxyCertificate struct {
-	Challenge       *ProxyCertificateChallenge `json:"challenge,omitempty"`
-	EnvironmentId   string                     `json:"environmentId"`
-	EnvironmentName string                     `json:"environmentName"`
-	Error           *string                    `json:"error,omitempty"`
-	ErrorAt         *time.Time                 `json:"errorAt,omitempty"`
-	Issuer          *string                    `json:"issuer,omitempty"`
-	Name            string                     `json:"name"`
-	NotAfter        *time.Time                 `json:"notAfter,omitempty"`
-	NotBefore       *time.Time                 `json:"notBefore,omitempty"`
-	Sans            []string                   `json:"sans"`
-	Status          ProxyCertificateStatus     `json:"status"`
-}
+	// EnvironmentId Host of the route of the hostname
+	EnvironmentId   *string    `json:"environmentId,omitempty"`
+	EnvironmentName *string    `json:"environmentName,omitempty"`
+	Error           *string    `json:"error,omitempty"`
+	Issuer          *string    `json:"issuer,omitempty"`
+	LastAttempt     *time.Time `json:"lastAttempt,omitempty"`
 
-// ProxyCertificateChallenge defines model for ProxyCertificate.Challenge.
-type ProxyCertificateChallenge string
+	// Name Hostname (one certificate per hostname)
+	Name      string                 `json:"name"`
+	NotAfter  *time.Time             `json:"notAfter,omitempty"`
+	Status    ProxyCertificateStatus `json:"status"`
+	UpdatedAt *time.Time             `json:"updatedAt,omitempty"`
+}
 
 // ProxyCertificateStatus defines model for ProxyCertificate.Status.
 type ProxyCertificateStatus string
 
-// ProxyCertificateCounts defines model for ProxyCertificateCounts.
-type ProxyCertificateCounts struct {
-	Expiring  int       `json:"expiring"`
-	Failed    int       `json:"failed"`
-	Pending   int       `json:"pending"`
-	Total     int       `json:"total"`
-	Valid     int       `json:"valid"`
-	Wildcards *[]string `json:"wildcards,omitempty"`
-}
-
 // ProxyDefaults defines model for ProxyDefaults.
 type ProxyDefaults struct {
-	AccessLogDays int  `json:"accessLogDays"`
-	Hsts          bool `json:"hsts"`
+	Hsts bool `json:"hsts"`
 
-	// MaxUploadMb 0 means no limit
-	MaxUploadMb     int  `json:"maxUploadMb"`
-	RedirectHttps   bool `json:"redirectHttps"`
-	SecurityHeaders bool `json:"securityHeaders"`
-}
+	// MaxUploadMb 0 means no limit (max_body_mb)
+	MaxUploadMb int `json:"maxUploadMb"`
 
-// ProxyHost defines model for ProxyHost.
-type ProxyHost struct {
-	Addresses    *DomainHostAddresses   `json:"addresses,omitempty"`
-	AppliedAt    *time.Time             `json:"appliedAt,omitempty"`
-	Certificates ProxyCertificateCounts `json:"certificates"`
+	// RedirectHttps GateControl redirects HTTP to HTTPS (https_redirect)
+	RedirectHttps bool `json:"redirectHttps"`
 
-	// Configured A proxy was set up for this host (enabled or not)
-	Configured      bool    `json:"configured"`
-	Enabled         bool    `json:"enabled"`
-	EnvironmentId   string  `json:"environmentId"`
-	EnvironmentName string  `json:"environmentName"`
-	HttpPort        int     `json:"httpPort"`
-	HttpsPort       int     `json:"httpsPort"`
-	Image           *string `json:"image,omitempty"`
-
-	// Message Error or hint of the last apply
-	Message *string `json:"message,omitempty"`
-
-	// ProxyVersion Traefik version of the image
-	ProxyVersion *string `json:"proxyVersion,omitempty"`
-
-	// RequestsPerMinute Requests in the last minute (missing when the proxy does not run)
-	RequestsPerMinute *int   `json:"requestsPerMinute,omitempty"`
-	RoutesHttp        int    `json:"routesHttp"`
-	RoutesTcp         int    `json:"routesTcp"`
-	Runtime           string `json:"runtime"`
-
-	// ServerTlsActive HTTPS in the server (M18) is on while this host serves the web interface through the proxy
-	ServerTlsActive *bool `json:"serverTlsActive,omitempty"`
-
-	// ServesUi A route of this host leads to the CON10ER web interface
-	ServesUi bool           `json:"servesUi"`
-	State    ProxyHostState `json:"state"`
-
-	// Swarm The proxy runs as a Swarm service on the manager CON10ER is connected to
-	Swarm      bool    `json:"swarm"`
-	TcpPorts   []int   `json:"tcpPorts"`
-	UiHostname *string `json:"uiHostname,omitempty"`
-
-	// Version CON10ER version that set up the running proxy
-	Version *string `json:"version,omitempty"`
-}
-
-// ProxyHostState defines model for ProxyHost.State.
-type ProxyHostState string
-
-// ProxyHostInput defines model for ProxyHostInput.
-type ProxyHostInput struct {
-	Enabled   bool `json:"enabled"`
-	HttpPort  *int `json:"httpPort,omitempty"`
-	HttpsPort *int `json:"httpsPort,omitempty"`
-}
-
-// ProxyReloadRequest defines model for ProxyReloadRequest.
-type ProxyReloadRequest struct {
-	// EnvironmentId Only this host; all hosts when missing
-	EnvironmentId *string `json:"environmentId,omitempty"`
-}
-
-// ProxyReloadResult defines model for ProxyReloadResult.
-type ProxyReloadResult struct {
-	// Hosts Number of proxies being reloaded
-	Hosts int `json:"hosts"`
+	// Waf WAF of GateControl for public HTTP routes (needs the license value waf and contract V0.2)
+	Waf *bool `json:"waf,omitempty"`
 }
 
 // ProxyRoute defines model for ProxyRoute.
 type ProxyRoute struct {
 	BackendHttps    *bool                 `json:"backendHttps,omitempty"`
-	BasicAuthUsers  []string              `json:"basicAuthUsers"`
-	CertDomain      *string               `json:"certDomain,omitempty"`
 	Certificate     ProxyRouteCertificate `json:"certificate"`
 	CreatedAt       time.Time             `json:"createdAt"`
 	CreatedBy       *string               `json:"createdBy,omitempty"`
@@ -7675,29 +7991,42 @@ type ProxyRoute struct {
 	EntryPort       *int                  `json:"entryPort,omitempty"`
 	EnvironmentId   string                `json:"environmentId"`
 	EnvironmentName string                `json:"environmentName"`
-	Hostname        string                `json:"hostname"`
-	Hsts            *bool                 `json:"hsts,omitempty"`
-	Id              string                `json:"id"`
-	IpAllow         []string              `json:"ipAllow"`
-	Kind            ProxyRouteKind        `json:"kind"`
-	MaxUploadMb     *int                  `json:"maxUploadMb,omitempty"`
-	Note            *string               `json:"note,omitempty"`
-	PathPrefix      string                `json:"pathPrefix"`
 
-	// Problem Why the route cannot work as asked (e.g. no DNS provider for DNS-01)
+	// Gateway The gateway of the host of a route or stack
+	Gateway     *GatewayRef    `json:"gateway,omitempty"`
+	Hostname    string         `json:"hostname"`
+	Hsts        *bool          `json:"hsts,omitempty"`
+	Id          string         `json:"id"`
+	IpAllow     []string       `json:"ipAllow"`
+	Kind        ProxyRouteKind `json:"kind"`
+	MaxUploadMb *int           `json:"maxUploadMb,omitempty"`
+	Note        *string        `json:"note,omitempty"`
+	PathPrefix  string         `json:"pathPrefix"`
+
+	// Problem Why the route cannot work as asked (e.g. the host has no gateway, a path route without a route without path)
 	Problem *string `json:"problem,omitempty"`
 
-	// Reachable The target was found on the host at the last apply
-	Reachable       *bool  `json:"reachable,omitempty"`
-	RedirectHttps   *bool  `json:"redirectHttps,omitempty"`
-	SecurityHeaders *bool  `json:"securityHeaders,omitempty"`
-	Source          string `json:"source"`
+	// Protection Protection GateControl applies to the route (owned by GateControl, read only)
+	Protection *ProxyRouteProtection `json:"protection,omitempty"`
+
+	// Reachable The target container was found on the host at the last sync
+	Reachable     *bool  `json:"reachable,omitempty"`
+	RedirectHttps *bool  `json:"redirectHttps,omitempty"`
+	RouteLogin    bool   `json:"routeLogin"`
+	Source        string `json:"source"`
 
 	// StackId Stack the route belongs to (source stack)
-	StackId   *string          `json:"stackId,omitempty"`
+	StackId *string `json:"stackId,omitempty"`
+
+	// StripPrefix Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false
+	StripPrefix bool `json:"stripPrefix"`
+
+	// Sync Result of the last sync of the route with GateControl
+	Sync      ProxyRouteSync   `json:"sync"`
 	Target    ProxyRouteTarget `json:"target"`
 	Tls       ProxyRouteTls    `json:"tls"`
 	UpdatedAt time.Time        `json:"updatedAt"`
+	Waf       *bool            `json:"waf,omitempty"`
 }
 
 // ProxyRouteKind defines model for ProxyRoute.Kind.
@@ -7708,36 +8037,29 @@ type ProxyRouteTls string
 
 // ProxyRouteCertificate defines model for ProxyRouteCertificate.
 type ProxyRouteCertificate struct {
-	Challenge *ProxyRouteCertificateChallenge `json:"challenge,omitempty"`
-	Error     *string                         `json:"error,omitempty"`
+	Error  *string `json:"error,omitempty"`
+	Issuer *string `json:"issuer,omitempty"`
 
-	// Name Main name of the certificate (the hostname or a wildcard)
+	// Name Hostname of the certificate
 	Name     *string    `json:"name,omitempty"`
 	NotAfter *time.Time `json:"notAfter,omitempty"`
 
-	// Status edge – the host has a tunnel and TLS for visitors terminates at the tunnel provider (no certificate on the host)
+	// Status From the certificate cache of GateControl; none: TLS none or a TCP route
 	Status ProxyRouteCertificateStatus `json:"status"`
 }
 
-// ProxyRouteCertificateChallenge defines model for ProxyRouteCertificate.Challenge.
-type ProxyRouteCertificateChallenge string
-
-// ProxyRouteCertificateStatus edge – the host has a tunnel and TLS for visitors terminates at the tunnel provider (no certificate on the host)
+// ProxyRouteCertificateStatus From the certificate cache of GateControl; none: TLS none or a TCP route
 type ProxyRouteCertificateStatus string
 
 // ProxyRouteInput defines model for ProxyRouteInput.
 type ProxyRouteInput struct {
 	BackendHttps *bool `json:"backendHttps,omitempty"`
+	Enabled      *bool `json:"enabled,omitempty"`
 
-	// BasicAuth Users for Basic Auth; omitted keeps the users on update, an empty list removes Basic Auth
-	BasicAuth *[]ProxyBasicAuthUser `json:"basicAuth,omitempty"`
+	// EntryPort Public port of a TCP route on GateControl (unique over all hosts; 22, 80, 443 and 51820 are taken)
+	EntryPort *int `json:"entryPort,omitempty"`
 
-	// CertDomain Certificate for another name, e.g. a wildcard *.shop.example.de (needs DNS-01)
-	CertDomain *string `json:"certDomain,omitempty"`
-	Enabled    *bool   `json:"enabled,omitempty"`
-
-	// EntryPort Host port of a TCP route
-	EntryPort     *int   `json:"entryPort,omitempty"`
+	// EnvironmentId Host of the target; GateControl reaches it through the gateway of this host
 	EnvironmentId string `json:"environmentId"`
 	Hostname      string `json:"hostname"`
 	Hsts          *bool  `json:"hsts,omitempty"`
@@ -7747,23 +8069,63 @@ type ProxyRouteInput struct {
 	Kind        ProxyRouteInputKind `json:"kind"`
 	MaxUploadMb *int                `json:"maxUploadMb,omitempty"`
 	Note        *string             `json:"note,omitempty"`
-	PathPrefix  *string             `json:"pathPrefix,omitempty"`
+
+	// PathPrefix Path route (e.g. /api); needs a route without path for the same hostname on the same host
+	PathPrefix *string `json:"pathPrefix,omitempty"`
 
 	// RedirectHttps Overrides the default
-	RedirectHttps   *bool `json:"redirectHttps,omitempty"`
-	SecurityHeaders *bool `json:"securityHeaders,omitempty"`
+	RedirectHttps *bool `json:"redirectHttps,omitempty"`
+
+	// RouteLogin Route login of GateControl (route_auth) on; the login method is set in GateControl
+	RouteLogin *bool `json:"routeLogin,omitempty"`
 
 	// Source manual (default) or stack (created from the domains of a stack)
-	Source *string             `json:"source,omitempty"`
-	Target ProxyRouteTarget    `json:"target"`
-	Tls    *ProxyRouteInputTls `json:"tls,omitempty"`
+	Source *string `json:"source,omitempty"`
+
+	// StripPrefix Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false
+	StripPrefix *bool            `json:"stripPrefix,omitempty"`
+	Target      ProxyRouteTarget `json:"target"`
+
+	// Tls auto: GateControl gets a certificate for the hostname; for TCP routes auto means TLS by GateControl (terminate, needs con10er-v0.2), none forwards TCP as it is (default for TCP)
+	Tls *ProxyRouteInputTls `json:"tls,omitempty"`
+
+	// Waf Overrides the WAF default (HTTP routes)
+	Waf *bool `json:"waf,omitempty"`
 }
 
 // ProxyRouteInputKind defines model for ProxyRouteInput.Kind.
 type ProxyRouteInputKind string
 
-// ProxyRouteInputTls defines model for ProxyRouteInput.Tls.
+// ProxyRouteInputTls auto: GateControl gets a certificate for the hostname; for TCP routes auto means TLS by GateControl (terminate, needs con10er-v0.2), none forwards TCP as it is (default for TCP)
 type ProxyRouteInputTls string
+
+// ProxyRouteProtection Protection GateControl applies to the route (owned by GateControl, read only)
+type ProxyRouteProtection struct {
+	BotBlocker bool `json:"botBlocker"`
+	IpFilter   bool `json:"ipFilter"`
+	RateLimit  bool `json:"rateLimit"`
+
+	// RouteAuth Login method of the route login (password, email, totp) when on
+	RouteAuth *string `json:"routeAuth,omitempty"`
+	Waf       bool    `json:"waf"`
+}
+
+// ProxyRouteSync Result of the last sync of the route with GateControl
+type ProxyRouteSync struct {
+	// Code Error code of GateControl, e.g. conflict_domain, conflict_port, license_limit, invalid
+	Code    *string `json:"code,omitempty"`
+	Message *string `json:"message,omitempty"`
+
+	// Status skipped: not sent (no GateControl connection, no gateway, or a problem of the route)
+	Status   ProxyRouteSyncStatus `json:"status"`
+	SyncedAt *time.Time           `json:"syncedAt,omitempty"`
+
+	// UiUrl The route in GateControl (protection is set there)
+	UiUrl *string `json:"uiUrl,omitempty"`
+}
+
+// ProxyRouteSyncStatus skipped: not sent (no GateControl connection, no gateway, or a problem of the route)
+type ProxyRouteSyncStatus string
 
 // ProxyRouteTarget defines model for ProxyRouteTarget.
 type ProxyRouteTarget struct {
@@ -7780,128 +8142,34 @@ type ProxyRouteTargetKind string
 
 // ProxySettings defines model for ProxySettings.
 type ProxySettings struct {
-	Account             ProxySettingsAccount `json:"account"`
-	AccountRegisteredAt *time.Time           `json:"accountRegisteredAt,omitempty"`
-	Acme                ProxyAcmeSettings    `json:"acme"`
-	Certificates        int                  `json:"certificates"`
-	Defaults            ProxyDefaults        `json:"defaults"`
+	// Acme Certificate settings of GateControl (Let's Encrypt, HTTP-01 per hostname); changed in GateControl
+	Acme *struct {
+		Email   string `json:"email"`
+		Staging bool   `json:"staging"`
+	} `json:"acme,omitempty"`
 
-	// DirectoryUrl ACME directory in use (set by the server configuration when it differs from Let's Encrypt)
-	DirectoryUrl *string    `json:"directoryUrl,omitempty"`
-	NextRenewal  *time.Time `json:"nextRenewal,omitempty"`
+	// Certificates Valid certificates in the cache
+	Certificates int           `json:"certificates"`
+	Defaults     ProxyDefaults `json:"defaults"`
+	NextRenewal  *time.Time    `json:"nextRenewal,omitempty"`
 
-	// RenewDays Certificates are renewed this many days before they expire
+	// Problems Certificates with an error
+	Problems *int `json:"problems,omitempty"`
+
+	// RenewDays Certificates count as expiring this many days before they run out
 	RenewDays int `json:"renewDays"`
-}
 
-// ProxySettingsAccount defines model for ProxySettings.Account.
-type ProxySettingsAccount string
+	// WafLicensed The license of GateControl includes the WAF (missing without connection)
+	WafLicensed *bool `json:"wafLicensed,omitempty"`
+
+	// WafSupported GateControl takes the WAF switch from CON10ER (capability con10er-v0.2; missing without connection)
+	WafSupported *bool `json:"wafSupported,omitempty"`
+}
 
 // ProxySettingsInput defines model for ProxySettingsInput.
 type ProxySettingsInput struct {
-	Acme     *ProxyAcmeSettings `json:"acme,omitempty"`
-	Defaults *ProxyDefaults     `json:"defaults,omitempty"`
+	Defaults ProxyDefaults `json:"defaults"`
 }
-
-// ProxyTunnel defines model for ProxyTunnel.
-type ProxyTunnel struct {
-	AccountId *string    `json:"accountId,omitempty"`
-	AppliedAt *time.Time `json:"appliedAt,omitempty"`
-
-	// CnameTarget <tunnel ID>.cfargotunnel.com, the CNAME target of the hostnames
-	CnameTarget *string `json:"cnameTarget,omitempty"`
-
-	// ConfigKnown Whether cloudflared received a configuration from Cloudflare (public hostnames)
-	ConfigKnown bool                    `json:"configKnown"`
-	Configured  bool                    `json:"configured"`
-	Connections []ProxyTunnelConnection `json:"connections"`
-	CreatedBy   *string                 `json:"createdBy,omitempty"`
-
-	// DnsRecords DNS records CON10ER created (API mode)
-	DnsRecords      *int                  `json:"dnsRecords,omitempty"`
-	Enabled         bool                  `json:"enabled"`
-	EnvironmentId   string                `json:"environmentId"`
-	EnvironmentName string                `json:"environmentName"`
-	Hostnames       []ProxyTunnelHostname `json:"hostnames"`
-	Image           *string               `json:"image,omitempty"`
-	LastError       *string               `json:"lastError,omitempty"`
-
-	// Locations Cloudflare data centres of the connections (e.g. fra06)
-	Locations *[]string `json:"locations,omitempty"`
-	Message   *string   `json:"message,omitempty"`
-
-	// Mode token – tunnel token from the Cloudflare dashboard; api – created by CON10ER with an API token
-	Mode *ProxyTunnelMode `json:"mode,omitempty"`
-
-	// Origin Service URL the public hostnames must point to (the proxy's tunnel entry point)
-	Origin string `json:"origin"`
-
-	// ProxyState State of the proxy the tunnel forwards to
-	ProxyState *string `json:"proxyState,omitempty"`
-	Restarts   *int    `json:"restarts,omitempty"`
-
-	// State connecting – cloudflared runs but has no connection to Cloudflare yet
-	State      ProxyTunnelState `json:"state"`
-	TunnelId   *string          `json:"tunnelId,omitempty"`
-	TunnelName *string          `json:"tunnelName,omitempty"`
-}
-
-// ProxyTunnelMode token – tunnel token from the Cloudflare dashboard; api – created by CON10ER with an API token
-type ProxyTunnelMode string
-
-// ProxyTunnelState connecting – cloudflared runs but has no connection to Cloudflare yet
-type ProxyTunnelState string
-
-// ProxyTunnelConnection defines model for ProxyTunnelConnection.
-type ProxyTunnelConnection struct {
-	Index    int        `json:"index"`
-	Ip       *string    `json:"ip,omitempty"`
-	Location string     `json:"location"`
-	Protocol *string    `json:"protocol,omitempty"`
-	Since    *time.Time `json:"since,omitempty"`
-}
-
-// ProxyTunnelEnabledInput defines model for ProxyTunnelEnabledInput.
-type ProxyTunnelEnabledInput struct {
-	Enabled bool `json:"enabled"`
-}
-
-// ProxyTunnelHostname defines model for ProxyTunnelHostname.
-type ProxyTunnelHostname struct {
-	Hostname string  `json:"hostname"`
-	Problem  *string `json:"problem,omitempty"`
-	Project  *string `json:"project,omitempty"`
-	RouteId  *string `json:"routeId,omitempty"`
-
-	// Service Service of the public hostname in the tunnel
-	Service *string `json:"service,omitempty"`
-
-	// Status routed – reaches the proxy through the tunnel; missing – no public hostname in the tunnel; elsewhere – the public hostname points to another service; tcp – TCP routes do not pass the tunnel; extra – public hostname without route; unknown – no configuration received yet
-	Status ProxyTunnelHostnameStatus `json:"status"`
-}
-
-// ProxyTunnelHostnameStatus routed – reaches the proxy through the tunnel; missing – no public hostname in the tunnel; elsewhere – the public hostname points to another service; tcp – TCP routes do not pass the tunnel; extra – public hostname without route; unknown – no configuration received yet
-type ProxyTunnelHostnameStatus string
-
-// ProxyTunnelInput defines model for ProxyTunnelInput.
-type ProxyTunnelInput struct {
-	// AccountId Cloudflare account ID (api mode; needed when the token sees several accounts)
-	AccountId *string `json:"accountId,omitempty"`
-
-	// ApiToken Cloudflare API token with Cloudflare Tunnel Edit and DNS Edit (api mode; empty keeps the stored one)
-	ApiToken *string              `json:"apiToken,omitempty"`
-	Enabled  *bool                `json:"enabled,omitempty"`
-	Mode     ProxyTunnelInputMode `json:"mode"`
-
-	// Token Tunnel token, or the command from the dashboard that contains it (token mode; empty keeps the stored one)
-	Token *string `json:"token,omitempty"`
-
-	// TunnelName Name of the tunnel at Cloudflare (api mode; default con10er-<host>)
-	TunnelName *string `json:"tunnelName,omitempty"`
-}
-
-// ProxyTunnelInputMode defines model for ProxyTunnelInput.Mode.
-type ProxyTunnelInputMode string
 
 // PruneRequest defines model for PruneRequest.
 type PruneRequest struct {
@@ -8569,20 +8837,14 @@ type StackDetail struct {
 type StackDomainApplyResult struct {
 	Approval       *ApprovalRequest `json:"approval,omitempty"`
 	ComposeChanged bool             `json:"composeChanged"`
-
-	// Credentials Generated Basic Auth logins, shown only now
-	Credentials []StackDomainCredential `json:"credentials"`
-	Domain      string                  `json:"domain"`
-	Operation   *StackOperation         `json:"operation,omitempty"`
-	Routes      []ProxyRoute            `json:"routes"`
+	Domain         string           `json:"domain"`
+	Operation      *StackOperation  `json:"operation,omitempty"`
+	Routes         []ProxyRoute     `json:"routes"`
 }
 
 // StackDomainChoice defines model for StackDomainChoice.
 type StackDomainChoice struct {
-	// BasicAuth Protect with Basic Auth (user admin, password generated and shown once)
-	BasicAuth *bool `json:"basicAuth,omitempty"`
-
-	// EntryPort Port the proxy listens on for TCP routes
+	// EntryPort Public port on GateControl for TCP routes (unique over all hosts)
 	EntryPort *int      `json:"entryPort,omitempty"`
 	IpAllow   *[]string `json:"ipAllow,omitempty"`
 
@@ -8593,29 +8855,25 @@ type StackDomainChoice struct {
 	// Path Path prefix of path routes, e.g. /api
 	Path *string `json:"path,omitempty"`
 
-	// Port Port in the container the proxy forwards to
-	Port    *int   `json:"port,omitempty"`
-	Service string `json:"service"`
+	// Port Port in the container the gateway forwards to
+	Port *int `json:"port,omitempty"`
 
-	// Tls TCP routes; the proxy terminates TLS with a certificate
+	// RouteLogin Route login of GateControl on (the login method is set in GateControl)
+	RouteLogin *bool  `json:"routeLogin,omitempty"`
+	Service    string `json:"service"`
+
+	// StripPrefix Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false
+	StripPrefix *bool `json:"stripPrefix,omitempty"`
+
+	// Tls TCP routes: GateControl terminates TLS with a certificate for the hostname (needs con10er-v0.2); false forwards TCP as it is
 	Tls *bool `json:"tls,omitempty"`
 }
 
 // StackDomainChoiceMode defines model for StackDomainChoice.Mode.
 type StackDomainChoiceMode string
 
-// StackDomainCredential defines model for StackDomainCredential.
-type StackDomainCredential struct {
-	Hostname string `json:"hostname"`
-	Password string `json:"password"`
-	Service  string `json:"service"`
-	Username string `json:"username"`
-}
-
 // StackDomainInput defines model for StackDomainInput.
 type StackDomainInput struct {
-	Addresses *DomainHostAddresses `json:"addresses,omitempty"`
-
 	// Apply `now` applies directly, `plan` proposes an approval request (default now)
 	Apply *StackDomainInputApply `json:"apply,omitempty"`
 
@@ -8650,7 +8908,7 @@ type StackDomainPort struct {
 
 // StackDomainPreview defines model for StackDomainPreview.
 type StackDomainPreview struct {
-	// Certificates Certificates the proxy will obtain
+	// Certificates Hostnames GateControl will get certificates for
 	Certificates []string `json:"certificates"`
 
 	// Compose compose.yaml after the change
@@ -8664,7 +8922,7 @@ type StackDomainPreview struct {
 	// LostPorts Ports that were reachable from outside and are no longer (no route instead)
 	LostPorts []string `json:"lostPorts"`
 
-	// Network Network the proxy joins to reach the services
+	// Network Network the gateway joins to reach the services
 	Network *string `json:"network,omitempty"`
 
 	// Recreated Services that are created again by the deploy
@@ -8679,6 +8937,7 @@ type StackDomainPreview struct {
 
 // StackDomainProposal defines model for StackDomainProposal.
 type StackDomainProposal struct {
+	// Addresses Public addresses DNS records must point to (those of GateControl)
 	Addresses DomainHostAddresses `json:"addresses"`
 	AppliedAt *time.Time          `json:"appliedAt,omitempty"`
 	AppliedBy *string             `json:"appliedBy,omitempty"`
@@ -8690,13 +8949,17 @@ type StackDomainProposal struct {
 	} `json:"backup"`
 	Certificate struct {
 		Challenge *StackDomainProposalCertificateChallenge `json:"challenge,omitempty"`
-		Mode      StackDomainProposalCertificateMode       `json:"mode"`
-		Name      *string                                  `json:"name,omitempty"`
+
+		// Mode single: GateControl gets one certificate per hostname (HTTP-01)
+		Mode StackDomainProposalCertificateMode `json:"mode"`
 	} `json:"certificate"`
 	CheckedAt *time.Time `json:"checkedAt,omitempty"`
 
 	// Configured The stack has a domain
 	Configured bool `json:"configured"`
+
+	// Conflicts Planned hostnames or TCP ports GateControl reported as taken (manual route or another installation)
+	Conflicts *[]GateControlConflict `json:"conflicts,omitempty"`
 
 	// DnsCanSet The zone has a provider API token; missing records can be set by CON10ER (setStackDomainDNSRecords)
 	DnsCanSet  *bool             `json:"dnsCanSet,omitempty"`
@@ -8716,14 +8979,16 @@ type StackDomainProposal struct {
 	EnvironmentName string                          `json:"environmentName"`
 
 	// Error Why no proposal could be made (e.g. compose.yaml not readable)
-	Error          *string            `json:"error,omitempty"`
-	NewServices    []string           `json:"newServices"`
-	Preview        StackDomainPreview `json:"preview"`
-	ProxyHttpPort  *int               `json:"proxyHttpPort,omitempty"`
-	ProxyHttpsPort *int               `json:"proxyHttpsPort,omitempty"`
+	Error *string `json:"error,omitempty"`
 
-	// ProxyState State of the proxy on the host (off, pending, running, …)
-	ProxyState      *string              `json:"proxyState,omitempty"`
+	// GatecontrolConnected CON10ER is connected to GateControl; without it routes are only stored and the services stay internal
+	GatecontrolConnected bool    `json:"gatecontrolConnected"`
+	GatecontrolUrl       *string `json:"gatecontrolUrl,omitempty"`
+
+	// Gateway The gateway of the host of a route or stack
+	Gateway         *GatewayRef          `json:"gateway,omitempty"`
+	NewServices     []string             `json:"newServices"`
+	Preview         StackDomainPreview   `json:"preview"`
 	RemovedServices []string             `json:"removedServices"`
 	Services        []StackDomainService `json:"services"`
 	StackId         string               `json:"stackId"`
@@ -8732,11 +8997,11 @@ type StackDomainProposal struct {
 	// Stale Services were added or removed since the domain was applied (propose again)
 	Stale bool `json:"stale"`
 
-	// Supported The host can run the proxy (Docker or Podman; Swarm stacks are not Compose stacks)
+	// Supported Domains per project work on this host (Compose stacks on Docker or Podman)
 	Supported         bool    `json:"supported"`
 	UnsupportedReason *string `json:"unsupportedReason,omitempty"`
 
-	// Zone Zone of the domain with a DNS provider in CON10ER (DNS-01, wildcards)
+	// Zone Zone of the DNS module the domain lies in
 	Zone         *string `json:"zone,omitempty"`
 	ZoneProvider *string `json:"zoneProvider,omitempty"`
 }
@@ -8744,7 +9009,7 @@ type StackDomainProposal struct {
 // StackDomainProposalCertificateChallenge defines model for StackDomainProposal.Certificate.Challenge.
 type StackDomainProposalCertificateChallenge string
 
-// StackDomainProposalCertificateMode defines model for StackDomainProposal.Certificate.Mode.
+// StackDomainProposalCertificateMode single: GateControl gets one certificate per hostname (HTTP-01)
 type StackDomainProposalCertificateMode string
 
 // StackDomainProposalDnsZoneMode defines model for StackDomainProposal.DnsZoneMode.
@@ -8769,14 +9034,12 @@ type StackDomainRouteChangeKind string
 // StackDomainService defines model for StackDomainService.
 type StackDomainService struct {
 	// Address How the service is reached (https://…, host:port) or empty when internal
-	Address        *string                        `json:"address,omitempty"`
-	Alternative    *StackDomainServiceAlternative `json:"alternative,omitempty"`
-	BackendHttps   bool                           `json:"backendHttps"`
-	BasicAuth      bool                           `json:"basicAuth"`
-	BasicAuthUsers *[]string                      `json:"basicAuthUsers,omitempty"`
-	Certificate    *ProxyRouteCertificate         `json:"certificate,omitempty"`
-	Dns            *DomainDnsStatus               `json:"dns,omitempty"`
-	EntryPort      *int                           `json:"entryPort,omitempty"`
+	Address      *string                        `json:"address,omitempty"`
+	Alternative  *StackDomainServiceAlternative `json:"alternative,omitempty"`
+	BackendHttps bool                           `json:"backendHttps"`
+	Certificate  *ProxyRouteCertificate         `json:"certificate,omitempty"`
+	Dns          *DomainDnsStatus               `json:"dns,omitempty"`
+	EntryPort    *int                           `json:"entryPort,omitempty"`
 
 	// HostPorts Host ports published in compose.yaml
 	HostPorts []string `json:"hostPorts"`
@@ -8801,9 +9064,16 @@ type StackDomainService struct {
 	ProposedMode StackDomainServiceProposedMode `json:"proposedMode"`
 	Reason       DomainReason                   `json:"reason"`
 	RouteId      *string                        `json:"routeId,omitempty"`
+	RouteLogin   bool                           `json:"routeLogin"`
 	Service      string                         `json:"service"`
-	Tls          bool                           `json:"tls"`
-	Udp          *bool                          `json:"udp,omitempty"`
+
+	// StripPrefix Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false
+	StripPrefix *bool `json:"stripPrefix,omitempty"`
+
+	// Sync Result of the last sync of the route with GateControl
+	Sync *ProxyRouteSync `json:"sync,omitempty"`
+	Tls  bool            `json:"tls"`
+	Udp  *bool           `json:"udp,omitempty"`
 }
 
 // StackDomainServiceAlternative defines model for StackDomainService.Alternative.
@@ -10108,26 +10378,6 @@ type GetKubernetesObjectYamlParams struct {
 // GetKubernetesObjectYamlParamsKind defines parameters for GetKubernetesObjectYaml.
 type GetKubernetesObjectYamlParamsKind string
 
-// RemoveProxyParams defines parameters for RemoveProxy.
-type RemoveProxyParams struct {
-	// RemoveData Also delete the volume with the certificates
-	RemoveData *bool `form:"removeData,omitempty" json:"removeData,omitempty"`
-}
-
-// GetProxyAccessLogParams defines parameters for GetProxyAccessLog.
-type GetProxyAccessLogParams struct {
-	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
-
-	// Project Only requests of routes to this project
-	Project *string `form:"project,omitempty" json:"project,omitempty"`
-}
-
-// RemoveProxyTunnelParams defines parameters for RemoveProxyTunnel.
-type RemoveProxyTunnelParams struct {
-	// Cleanup API mode only – also delete the DNS records CON10ER created and the tunnel at Cloudflare
-	Cleanup *bool `form:"cleanup,omitempty" json:"cleanup,omitempty"`
-}
-
 // UpdateSwarmNodeJSONBody defines body for UpdateSwarmNode for application/json ContentType.
 type UpdateSwarmNodeJSONBody struct {
 	Availability SwarmNodeAvailability `json:"availability"`
@@ -10170,6 +10420,28 @@ type ReadVolumeFileParams struct {
 type StatVolumeFileParams struct {
 	// Path Absolute path (for volumes relative to the volume root)
 	Path FilePath `form:"path" json:"path"`
+}
+
+// DisconnectGateControlParams defines parameters for DisconnectGateControl.
+type DisconnectGateControlParams struct {
+	Cleanup *bool `form:"cleanup,omitempty" json:"cleanup,omitempty"`
+}
+
+// GetGateControlParams defines parameters for GetGateControl.
+type GetGateControlParams struct {
+	Refresh *bool `form:"refresh,omitempty" json:"refresh,omitempty"`
+}
+
+// GetGateControlAccessLogParams defines parameters for GetGateControlAccessLog.
+type GetGateControlAccessLogParams struct {
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// EnvironmentId Only requests of routes on this host
+	EnvironmentId *string `form:"environmentId,omitempty" json:"environmentId,omitempty"`
+
+	// Project Only requests of routes to this project
+	Project *string    `form:"project,omitempty" json:"project,omitempty"`
+	Since   *time.Time `form:"since,omitempty" json:"since,omitempty"`
 }
 
 // DeleteGitCredentialParams defines parameters for DeleteGitCredential.
@@ -10509,6 +10781,9 @@ type CreateContainerDirectoryJSONRequestBody = FileMkdirRequest
 // RenameContainerFileJSONRequestBody defines body for RenameContainerFile for application/json ContentType.
 type RenameContainerFileJSONRequestBody = FileRenameRequest
 
+// SetupGatewayJSONRequestBody defines body for SetupGateway for application/json ContentType.
+type SetupGatewayJSONRequestBody = GatewayInput
+
 // CheckImageUpdatesJSONRequestBody defines body for CheckImageUpdates for application/json ContentType.
 type CheckImageUpdatesJSONRequestBody = ImageUpdateCheckRequest
 
@@ -10523,18 +10798,6 @@ type PreviewKubernetesManifestJSONRequestBody = KubernetesManifestRequest
 
 // ScaleKubernetesWorkloadJSONRequestBody defines body for ScaleKubernetesWorkload for application/json ContentType.
 type ScaleKubernetesWorkloadJSONRequestBody ScaleKubernetesWorkloadJSONBody
-
-// ConfigureProxyJSONRequestBody defines body for ConfigureProxy for application/json ContentType.
-type ConfigureProxyJSONRequestBody = ProxyHostInput
-
-// SetProxyHostAddressesJSONRequestBody defines body for SetProxyHostAddresses for application/json ContentType.
-type SetProxyHostAddressesJSONRequestBody = DomainHostAddresses
-
-// ConfigureProxyTunnelJSONRequestBody defines body for ConfigureProxyTunnel for application/json ContentType.
-type ConfigureProxyTunnelJSONRequestBody = ProxyTunnelInput
-
-// SetProxyTunnelEnabledJSONRequestBody defines body for SetProxyTunnelEnabled for application/json ContentType.
-type SetProxyTunnelEnabledJSONRequestBody = ProxyTunnelEnabledInput
 
 // PruneResourcesJSONRequestBody defines body for PruneResources for application/json ContentType.
 type PruneResourcesJSONRequestBody = PruneRequest
@@ -10574,6 +10837,15 @@ type CreateVolumeDirectoryJSONRequestBody = FileMkdirRequest
 
 // RenameVolumeFileJSONRequestBody defines body for RenameVolumeFile for application/json ContentType.
 type RenameVolumeFileJSONRequestBody = FileRenameRequest
+
+// ConnectGateControlJSONRequestBody defines body for ConnectGateControl for application/json ContentType.
+type ConnectGateControlJSONRequestBody = GateControlConnectInput
+
+// SyncGateControlJSONRequestBody defines body for SyncGateControl for application/json ContentType.
+type SyncGateControlJSONRequestBody = GateControlSyncRequest
+
+// TestGateControlJSONRequestBody defines body for TestGateControl for application/json ContentType.
+type TestGateControlJSONRequestBody = GateControlTestInput
 
 // CreateGitCredentialJSONRequestBody defines body for CreateGitCredential for application/json ContentType.
 type CreateGitCredentialJSONRequestBody = CreateGitCredentialRequest
@@ -10628,12 +10900,6 @@ type CreateNotificationRuleJSONRequestBody = NotificationRuleRequest
 
 // UpdateNotificationRuleJSONRequestBody defines body for UpdateNotificationRule for application/json ContentType.
 type UpdateNotificationRuleJSONRequestBody = NotificationRuleRequest
-
-// PutAcmeDNSProviderJSONRequestBody defines body for PutAcmeDNSProvider for application/json ContentType.
-type PutAcmeDNSProviderJSONRequestBody = AcmeDnsProviderInput
-
-// ReloadProxiesJSONRequestBody defines body for ReloadProxies for application/json ContentType.
-type ReloadProxiesJSONRequestBody = ProxyReloadRequest
 
 // CreateProxyRouteJSONRequestBody defines body for CreateProxyRoute for application/json ContentType.
 type CreateProxyRouteJSONRequestBody = ProxyRouteInput
@@ -11075,7 +11341,7 @@ type ServerInterface interface {
 	// CheckDNSZoneToken Check the stored API token of the provider and its access to the zone (needs `dns:manage`)
 	// (POST /dns/zones/{zoneId}/token-check)
 	CheckDNSZoneToken(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
-	// RevealDNSTsigKey Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited
+	// RevealDNSTsigKey Show the TSIG key of the zone for the second name server (needs `dns:manage`); audited
 	// (POST /dns/zones/{zoneId}/tsig-key)
 	RevealDNSTsigKey(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
 	// ApplyDNSWildcard Set the wildcard A/AAAA records at the provider via its API ("Per API eintragen", needs `dns:manage`)
@@ -11144,6 +11410,21 @@ type ServerInterface interface {
 	// CreateEnrollment Issue a one-time enrollment token (valid 15 minutes); replaces any earlier token
 	// (POST /environments/{envId}/enrollment)
 	CreateEnrollment(w http.ResponseWriter, r *http.Request, envId EnvId, params CreateEnrollmentParams)
+	// RemoveGateway Remove the gateway of a host (needs `proxy:manage`), audited
+	// (DELETE /environments/{envId}/gateway)
+	RemoveGateway(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// GetGateway Gateway of a host with the pairing steps and the connection test (needs `proxy:read`)
+	// (GET /environments/{envId}/gateway)
+	GetGateway(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// SetupGateway Set up the gateway of a host or change its mode (needs `proxy:manage` for the host and a GateControl connection), audited
+	// (PUT /environments/{envId}/gateway)
+	SetupGateway(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// CheckGateway Let GateControl test the way to the gateway of a host now (needs `proxy:read`)
+	// (POST /environments/{envId}/gateway/check)
+	CheckGateway(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// SuggestGatewayMode Proposed connection mode of a host from its public address and the one of GateControl (needs `proxy:read`)
+	// (GET /environments/{envId}/gateway/suggestion)
+	SuggestGatewayMode(w http.ResponseWriter, r *http.Request, envId EnvId)
 	// ListImageUpdates Results of the last image update checks (needs `image:read`)
 	// (GET /environments/{envId}/image-updates)
 	ListImageUpdates(w http.ResponseWriter, r *http.Request, envId EnvId, params ListImageUpdatesParams)
@@ -11204,33 +11485,6 @@ type ServerInterface interface {
 	// RemoveNetwork Remove a network
 	// (DELETE /environments/{envId}/networks/{networkId})
 	RemoveNetwork(w http.ResponseWriter, r *http.Request, envId EnvId, networkId string)
-	// RemoveProxy Remove the proxy container of a host (needs `proxy:manage`); routes stay, audited
-	// (DELETE /environments/{envId}/proxy)
-	RemoveProxy(w http.ResponseWriter, r *http.Request, envId EnvId, params RemoveProxyParams)
-	// ConfigureProxy Switch the proxy of a host on or off and set its ports (needs `proxy:manage`); applied in the background, audited
-	// (PUT /environments/{envId}/proxy)
-	ConfigureProxy(w http.ResponseWriter, r *http.Request, envId EnvId)
-	// GetProxyAccessLog Newest requests of a proxy, newest first (needs `proxy:read`)
-	// (GET /environments/{envId}/proxy/access-log)
-	GetProxyAccessLog(w http.ResponseWriter, r *http.Request, envId EnvId, params GetProxyAccessLogParams)
-	// SetProxyHostAddresses Set the public IPv4 and IPv6 address of a proxy host, which DNS records must point to (needs `proxy:manage`), audited
-	// (PUT /environments/{envId}/proxy/addresses)
-	SetProxyHostAddresses(w http.ResponseWriter, r *http.Request, envId EnvId)
-	// RenewProxyCertificate Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited
-	// (POST /environments/{envId}/proxy/certificates/{name}/renew)
-	RenewProxyCertificate(w http.ResponseWriter, r *http.Request, envId EnvId, name string)
-	// RemoveProxyTunnel Remove the tunnel of a host and its tokens (needs `proxy:manage`), audited
-	// (DELETE /environments/{envId}/proxy/tunnel)
-	RemoveProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId, params RemoveProxyTunnelParams)
-	// GetProxyTunnel Tunnel of a host with live state (needs `proxy:read`)
-	// (GET /environments/{envId}/proxy/tunnel)
-	GetProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId)
-	// ConfigureProxyTunnel Set up the Cloudflare Tunnel of a host (needs `proxy:manage`): with a tunnel token from the Cloudflare dashboard, or with an API token with which CON10ER creates the tunnel and the DNS records itself. Tokens are stored encrypted and never returned; applied in the background, audited
-	// (PUT /environments/{envId}/proxy/tunnel)
-	ConfigureProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId)
-	// SetProxyTunnelEnabled Switch a configured tunnel on or off (needs `proxy:manage`); off stops cloudflared and keeps the tokens, audited
-	// (PUT /environments/{envId}/proxy/tunnel/enabled)
-	SetProxyTunnelEnabled(w http.ResponseWriter, r *http.Request, envId EnvId)
 	// PruneResources Remove unused images, networks or volumes
 	// (POST /environments/{envId}/prune)
 	PruneResources(w http.ResponseWriter, r *http.Request, envId EnvId)
@@ -11339,6 +11593,30 @@ type ServerInterface interface {
 	// StatVolumeFile Describe a file system object in a volume (symlinks are not followed)
 	// (GET /environments/{envId}/volumes/{volumeName}/files/stat)
 	StatVolumeFile(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName, params StatVolumeFileParams)
+	// DisconnectGateControl Disconnect from GateControl (needs `proxy:manage` globally), audited
+	// (DELETE /gatecontrol)
+	DisconnectGateControl(w http.ResponseWriter, r *http.Request, params DisconnectGateControlParams)
+	// GetGateControl Connection to GateControl with version, public addresses, license and the last sync (needs `proxy:read`)
+	// (GET /gatecontrol)
+	GetGateControl(w http.ResponseWriter, r *http.Request, params GetGateControlParams)
+	// GetGateControlAccessLog Newest requests of the routes of this installation from GateControl, newest first (needs `proxy:read` for the host)
+	// (GET /gatecontrol/access-log)
+	GetGateControlAccessLog(w http.ResponseWriter, r *http.Request, params GetGateControlAccessLogParams)
+	// ListGateControlConflicts Routes GateControl did not take over at the last sync (hostname or TCP port taken) or refused (needs `proxy:read` for the host)
+	// (GET /gatecontrol/conflicts)
+	ListGateControlConflicts(w http.ResponseWriter, r *http.Request)
+	// ConnectGateControl Connect to GateControl with an integration token (needs `proxy:manage` globally), audited
+	// (POST /gatecontrol/connect)
+	ConnectGateControl(w http.ResponseWriter, r *http.Request)
+	// ListGateways Gateway of every host with mode, state, version, heartbeat and routes (needs `proxy:read` for the host)
+	// (GET /gatecontrol/gateways)
+	ListGateways(w http.ResponseWriter, r *http.Request)
+	// SyncGateControl Apply the gateways (all or one host) and sync all routes with GateControl now (needs `proxy:manage`), audited
+	// (POST /gatecontrol/sync)
+	SyncGateControl(w http.ResponseWriter, r *http.Request)
+	// TestGateControl Test a GateControl server and token without saving, or the stored connection (needs `proxy:manage` globally)
+	// (POST /gatecontrol/test)
+	TestGateControl(w http.ResponseWriter, r *http.Request)
 	// ListGitCredentials Git credentials (secrets are never returned)
 	// (GET /git-credentials)
 	ListGitCredentials(w http.ResponseWriter, r *http.Request)
@@ -11474,28 +11752,16 @@ type ServerInterface interface {
 	// ListPermissions Every permission the server knows, with description and scope
 	// (GET /permissions)
 	ListPermissions(w http.ResponseWriter, r *http.Request)
-	// ListProxyCertificates Certificates of the proxies with expiry and errors (needs `proxy:read` for the host)
+	// ListProxyCertificates Certificates GateControl holds for the routes (cache of GET certificates, needs `proxy:read` for a host of the hostname)
 	// (GET /proxy/certificates)
 	ListProxyCertificates(w http.ResponseWriter, r *http.Request)
-	// ListAcmeDNSProviders DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)
-	// (GET /proxy/dns-providers)
-	ListAcmeDNSProviders(w http.ResponseWriter, r *http.Request)
-	// PutAcmeDNSProvider Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited
-	// (POST /proxy/dns-providers)
-	PutAcmeDNSProvider(w http.ResponseWriter, r *http.Request)
-	// DeleteAcmeDNSProvider Remove a DNS provider (needs `proxy:manage` globally), audited
-	// (DELETE /proxy/dns-providers/{providerId})
-	DeleteAcmeDNSProvider(w http.ResponseWriter, r *http.Request, providerId string)
-	// ListProxyHosts Managed proxy of every Docker, Podman and Swarm host (needs `proxy:read` for the host)
-	// (GET /proxy/hosts)
-	ListProxyHosts(w http.ResponseWriter, r *http.Request)
-	// ReloadProxies Write the configuration of all proxies (or one host) again and restart them if needed (needs `proxy:manage`)
-	// (POST /proxy/reload)
-	ReloadProxies(w http.ResponseWriter, r *http.Request)
-	// ListProxyRoutes Routes (hostnames) of all hosts with target and certificate state (needs `proxy:read` for the host)
+	// RetryProxyCertificate Ask GateControl to try a certificate again now (needs `proxy:manage` for the host of the hostname), audited
+	// (POST /proxy/certificates/{name}/retry)
+	RetryProxyCertificate(w http.ResponseWriter, r *http.Request, name string)
+	// ListProxyRoutes Routes (hostnames) of all hosts with target, GateControl sync and certificate state (needs `proxy:read` for the host)
 	// (GET /proxy/routes)
 	ListProxyRoutes(w http.ResponseWriter, r *http.Request, params ListProxyRoutesParams)
-	// CreateProxyRoute Create a route (needs `proxy:manage` for the host); the proxy is reloaded, audited
+	// CreateProxyRoute Create a route (needs `proxy:manage` for the host); synced to GateControl right away, audited
 	// (POST /proxy/routes)
 	CreateProxyRoute(w http.ResponseWriter, r *http.Request)
 	// DeleteProxyRoute Delete a route (needs `proxy:manage`), audited
@@ -11504,18 +11770,15 @@ type ServerInterface interface {
 	// GetProxyRoute One route (needs `proxy:read`)
 	// (GET /proxy/routes/{routeId})
 	GetProxyRoute(w http.ResponseWriter, r *http.Request, routeId string)
-	// UpdateProxyRoute Change a route (needs `proxy:manage` for the old and the new host); basicAuth omitted keeps the users, audited
+	// UpdateProxyRoute Change a route (needs `proxy:manage` for the old and the new host); synced to GateControl right away, audited
 	// (PUT /proxy/routes/{routeId})
 	UpdateProxyRoute(w http.ResponseWriter, r *http.Request, routeId string)
-	// GetProxySettings Defaults of all routes and the ACME settings (needs `proxy:read`)
+	// GetProxySettings Defaults of all routes and the certificate settings of GateControl (read only) (needs `proxy:read`)
 	// (GET /proxy/settings)
 	GetProxySettings(w http.ResponseWriter, r *http.Request)
-	// UpdateProxySettings Change defaults and ACME settings (needs `proxy:manage` globally); all proxies are reloaded, audited
+	// UpdateProxySettings Change the defaults of all routes (needs `proxy:manage` globally); synced to GateControl, audited
 	// (PUT /proxy/settings)
 	UpdateProxySettings(w http.ResponseWriter, r *http.Request)
-	// ListProxyTunnels Tunnels of the hosts that can run the proxy (needs `proxy:read`), with connections and routed hostnames
-	// (GET /proxy/tunnels)
-	ListProxyTunnels(w http.ResponseWriter, r *http.Request)
 	// ListRegistryCredentials Registry credentials without secrets (needs `registry:manage`)
 	// (GET /registry-credentials)
 	ListRegistryCredentials(w http.ResponseWriter, r *http.Request)
@@ -12424,7 +12687,7 @@ func (_ Unimplemented) CheckDNSZoneToken(w http.ResponseWriter, r *http.Request,
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// RevealDNSTsigKey Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited
+// RevealDNSTsigKey Show the TSIG key of the zone for the second name server (needs `dns:manage`); audited
 // (POST /dns/zones/{zoneId}/tsig-key)
 func (_ Unimplemented) RevealDNSTsigKey(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -12562,6 +12825,36 @@ func (_ Unimplemented) CreateEnrollment(w http.ResponseWriter, r *http.Request, 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// RemoveGateway Remove the gateway of a host (needs `proxy:manage`), audited
+// (DELETE /environments/{envId}/gateway)
+func (_ Unimplemented) RemoveGateway(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetGateway Gateway of a host with the pairing steps and the connection test (needs `proxy:read`)
+// (GET /environments/{envId}/gateway)
+func (_ Unimplemented) GetGateway(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetupGateway Set up the gateway of a host or change its mode (needs `proxy:manage` for the host and a GateControl connection), audited
+// (PUT /environments/{envId}/gateway)
+func (_ Unimplemented) SetupGateway(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckGateway Let GateControl test the way to the gateway of a host now (needs `proxy:read`)
+// (POST /environments/{envId}/gateway/check)
+func (_ Unimplemented) CheckGateway(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SuggestGatewayMode Proposed connection mode of a host from its public address and the one of GateControl (needs `proxy:read`)
+// (GET /environments/{envId}/gateway/suggestion)
+func (_ Unimplemented) SuggestGatewayMode(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListImageUpdates Results of the last image update checks (needs `image:read`)
 // (GET /environments/{envId}/image-updates)
 func (_ Unimplemented) ListImageUpdates(w http.ResponseWriter, r *http.Request, envId EnvId, params ListImageUpdatesParams) {
@@ -12679,60 +12972,6 @@ func (_ Unimplemented) ListNetworks(w http.ResponseWriter, r *http.Request, envI
 // RemoveNetwork Remove a network
 // (DELETE /environments/{envId}/networks/{networkId})
 func (_ Unimplemented) RemoveNetwork(w http.ResponseWriter, r *http.Request, envId EnvId, networkId string) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// RemoveProxy Remove the proxy container of a host (needs `proxy:manage`); routes stay, audited
-// (DELETE /environments/{envId}/proxy)
-func (_ Unimplemented) RemoveProxy(w http.ResponseWriter, r *http.Request, envId EnvId, params RemoveProxyParams) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// ConfigureProxy Switch the proxy of a host on or off and set its ports (needs `proxy:manage`); applied in the background, audited
-// (PUT /environments/{envId}/proxy)
-func (_ Unimplemented) ConfigureProxy(w http.ResponseWriter, r *http.Request, envId EnvId) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// GetProxyAccessLog Newest requests of a proxy, newest first (needs `proxy:read`)
-// (GET /environments/{envId}/proxy/access-log)
-func (_ Unimplemented) GetProxyAccessLog(w http.ResponseWriter, r *http.Request, envId EnvId, params GetProxyAccessLogParams) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// SetProxyHostAddresses Set the public IPv4 and IPv6 address of a proxy host, which DNS records must point to (needs `proxy:manage`), audited
-// (PUT /environments/{envId}/proxy/addresses)
-func (_ Unimplemented) SetProxyHostAddresses(w http.ResponseWriter, r *http.Request, envId EnvId) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// RenewProxyCertificate Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited
-// (POST /environments/{envId}/proxy/certificates/{name}/renew)
-func (_ Unimplemented) RenewProxyCertificate(w http.ResponseWriter, r *http.Request, envId EnvId, name string) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// RemoveProxyTunnel Remove the tunnel of a host and its tokens (needs `proxy:manage`), audited
-// (DELETE /environments/{envId}/proxy/tunnel)
-func (_ Unimplemented) RemoveProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId, params RemoveProxyTunnelParams) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// GetProxyTunnel Tunnel of a host with live state (needs `proxy:read`)
-// (GET /environments/{envId}/proxy/tunnel)
-func (_ Unimplemented) GetProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// ConfigureProxyTunnel Set up the Cloudflare Tunnel of a host (needs `proxy:manage`): with a tunnel token from the Cloudflare dashboard, or with an API token with which CON10ER creates the tunnel and the DNS records itself. Tokens are stored encrypted and never returned; applied in the background, audited
-// (PUT /environments/{envId}/proxy/tunnel)
-func (_ Unimplemented) ConfigureProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// SetProxyTunnelEnabled Switch a configured tunnel on or off (needs `proxy:manage`); off stops cloudflared and keeps the tokens, audited
-// (PUT /environments/{envId}/proxy/tunnel/enabled)
-func (_ Unimplemented) SetProxyTunnelEnabled(w http.ResponseWriter, r *http.Request, envId EnvId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -12949,6 +13188,54 @@ func (_ Unimplemented) RenameVolumeFile(w http.ResponseWriter, r *http.Request, 
 // StatVolumeFile Describe a file system object in a volume (symlinks are not followed)
 // (GET /environments/{envId}/volumes/{volumeName}/files/stat)
 func (_ Unimplemented) StatVolumeFile(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName, params StatVolumeFileParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DisconnectGateControl Disconnect from GateControl (needs `proxy:manage` globally), audited
+// (DELETE /gatecontrol)
+func (_ Unimplemented) DisconnectGateControl(w http.ResponseWriter, r *http.Request, params DisconnectGateControlParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetGateControl Connection to GateControl with version, public addresses, license and the last sync (needs `proxy:read`)
+// (GET /gatecontrol)
+func (_ Unimplemented) GetGateControl(w http.ResponseWriter, r *http.Request, params GetGateControlParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetGateControlAccessLog Newest requests of the routes of this installation from GateControl, newest first (needs `proxy:read` for the host)
+// (GET /gatecontrol/access-log)
+func (_ Unimplemented) GetGateControlAccessLog(w http.ResponseWriter, r *http.Request, params GetGateControlAccessLogParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListGateControlConflicts Routes GateControl did not take over at the last sync (hostname or TCP port taken) or refused (needs `proxy:read` for the host)
+// (GET /gatecontrol/conflicts)
+func (_ Unimplemented) ListGateControlConflicts(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ConnectGateControl Connect to GateControl with an integration token (needs `proxy:manage` globally), audited
+// (POST /gatecontrol/connect)
+func (_ Unimplemented) ConnectGateControl(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListGateways Gateway of every host with mode, state, version, heartbeat and routes (needs `proxy:read` for the host)
+// (GET /gatecontrol/gateways)
+func (_ Unimplemented) ListGateways(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SyncGateControl Apply the gateways (all or one host) and sync all routes with GateControl now (needs `proxy:manage`), audited
+// (POST /gatecontrol/sync)
+func (_ Unimplemented) SyncGateControl(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// TestGateControl Test a GateControl server and token without saving, or the stored connection (needs `proxy:manage` globally)
+// (POST /gatecontrol/test)
+func (_ Unimplemented) TestGateControl(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -13222,49 +13509,25 @@ func (_ Unimplemented) ListPermissions(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// ListProxyCertificates Certificates of the proxies with expiry and errors (needs `proxy:read` for the host)
+// ListProxyCertificates Certificates GateControl holds for the routes (cache of GET certificates, needs `proxy:read` for a host of the hostname)
 // (GET /proxy/certificates)
 func (_ Unimplemented) ListProxyCertificates(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// ListAcmeDNSProviders DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)
-// (GET /proxy/dns-providers)
-func (_ Unimplemented) ListAcmeDNSProviders(w http.ResponseWriter, r *http.Request) {
+// RetryProxyCertificate Ask GateControl to try a certificate again now (needs `proxy:manage` for the host of the hostname), audited
+// (POST /proxy/certificates/{name}/retry)
+func (_ Unimplemented) RetryProxyCertificate(w http.ResponseWriter, r *http.Request, name string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// PutAcmeDNSProvider Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited
-// (POST /proxy/dns-providers)
-func (_ Unimplemented) PutAcmeDNSProvider(w http.ResponseWriter, r *http.Request) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// DeleteAcmeDNSProvider Remove a DNS provider (needs `proxy:manage` globally), audited
-// (DELETE /proxy/dns-providers/{providerId})
-func (_ Unimplemented) DeleteAcmeDNSProvider(w http.ResponseWriter, r *http.Request, providerId string) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// ListProxyHosts Managed proxy of every Docker, Podman and Swarm host (needs `proxy:read` for the host)
-// (GET /proxy/hosts)
-func (_ Unimplemented) ListProxyHosts(w http.ResponseWriter, r *http.Request) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// ReloadProxies Write the configuration of all proxies (or one host) again and restart them if needed (needs `proxy:manage`)
-// (POST /proxy/reload)
-func (_ Unimplemented) ReloadProxies(w http.ResponseWriter, r *http.Request) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// ListProxyRoutes Routes (hostnames) of all hosts with target and certificate state (needs `proxy:read` for the host)
+// ListProxyRoutes Routes (hostnames) of all hosts with target, GateControl sync and certificate state (needs `proxy:read` for the host)
 // (GET /proxy/routes)
 func (_ Unimplemented) ListProxyRoutes(w http.ResponseWriter, r *http.Request, params ListProxyRoutesParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// CreateProxyRoute Create a route (needs `proxy:manage` for the host); the proxy is reloaded, audited
+// CreateProxyRoute Create a route (needs `proxy:manage` for the host); synced to GateControl right away, audited
 // (POST /proxy/routes)
 func (_ Unimplemented) CreateProxyRoute(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -13282,27 +13545,21 @@ func (_ Unimplemented) GetProxyRoute(w http.ResponseWriter, r *http.Request, rou
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// UpdateProxyRoute Change a route (needs `proxy:manage` for the old and the new host); basicAuth omitted keeps the users, audited
+// UpdateProxyRoute Change a route (needs `proxy:manage` for the old and the new host); synced to GateControl right away, audited
 // (PUT /proxy/routes/{routeId})
 func (_ Unimplemented) UpdateProxyRoute(w http.ResponseWriter, r *http.Request, routeId string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// GetProxySettings Defaults of all routes and the ACME settings (needs `proxy:read`)
+// GetProxySettings Defaults of all routes and the certificate settings of GateControl (read only) (needs `proxy:read`)
 // (GET /proxy/settings)
 func (_ Unimplemented) GetProxySettings(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// UpdateProxySettings Change defaults and ACME settings (needs `proxy:manage` globally); all proxies are reloaded, audited
+// UpdateProxySettings Change the defaults of all routes (needs `proxy:manage` globally); synced to GateControl, audited
 // (PUT /proxy/settings)
 func (_ Unimplemented) UpdateProxySettings(w http.ResponseWriter, r *http.Request) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// ListProxyTunnels Tunnels of the hosts that can run the proxy (needs `proxy:read`), with connections and routed hostnames
-// (GET /proxy/tunnels)
-func (_ Unimplemented) ListProxyTunnels(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -17201,6 +17458,136 @@ func (siw *ServerInterfaceWrapper) CreateEnrollment(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// RemoveGateway operation middleware
+func (siw *ServerInterfaceWrapper) RemoveGateway(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveGateway(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetGateway operation middleware
+func (siw *ServerInterfaceWrapper) GetGateway(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetGateway(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetupGateway operation middleware
+func (siw *ServerInterfaceWrapper) SetupGateway(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetupGateway(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckGateway operation middleware
+func (siw *ServerInterfaceWrapper) CheckGateway(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckGateway(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SuggestGatewayMode operation middleware
+func (siw *ServerInterfaceWrapper) SuggestGatewayMode(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SuggestGatewayMode(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListImageUpdates operation middleware
 func (siw *ServerInterfaceWrapper) ListImageUpdates(w http.ResponseWriter, r *http.Request) {
 
@@ -17967,310 +18354,6 @@ func (siw *ServerInterfaceWrapper) RemoveNetwork(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RemoveNetwork(w, r, envId, networkId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// RemoveProxy operation middleware
-func (siw *ServerInterfaceWrapper) RemoveProxy(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "envId" -------------
-	var envId EnvId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
-		return
-	}
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params RemoveProxyParams
-
-	// ------------- Optional query parameter "removeData" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "removeData", r.URL.Query(), &params.RemoveData, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "removeData"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "removeData", Err: err})
-		}
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.RemoveProxy(w, r, envId, params)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ConfigureProxy operation middleware
-func (siw *ServerInterfaceWrapper) ConfigureProxy(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "envId" -------------
-	var envId EnvId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ConfigureProxy(w, r, envId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// GetProxyAccessLog operation middleware
-func (siw *ServerInterfaceWrapper) GetProxyAccessLog(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "envId" -------------
-	var envId EnvId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
-		return
-	}
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params GetProxyAccessLogParams
-
-	// ------------- Optional query parameter "limit" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "project" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "project", r.URL.Query(), &params.Project, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
-		}
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetProxyAccessLog(w, r, envId, params)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// SetProxyHostAddresses operation middleware
-func (siw *ServerInterfaceWrapper) SetProxyHostAddresses(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "envId" -------------
-	var envId EnvId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.SetProxyHostAddresses(w, r, envId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// RenewProxyCertificate operation middleware
-func (siw *ServerInterfaceWrapper) RenewProxyCertificate(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "envId" -------------
-	var envId EnvId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
-		return
-	}
-
-	// ------------- Path parameter "name" -------------
-	var name string
-
-	err = runtime.BindStyledParameterWithOptions("simple", "name", chi.URLParam(r, "name"), &name, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "name", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.RenewProxyCertificate(w, r, envId, name)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// RemoveProxyTunnel operation middleware
-func (siw *ServerInterfaceWrapper) RemoveProxyTunnel(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "envId" -------------
-	var envId EnvId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
-		return
-	}
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params RemoveProxyTunnelParams
-
-	// ------------- Optional query parameter "cleanup" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "cleanup", r.URL.Query(), &params.Cleanup, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cleanup"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cleanup", Err: err})
-		}
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.RemoveProxyTunnel(w, r, envId, params)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// GetProxyTunnel operation middleware
-func (siw *ServerInterfaceWrapper) GetProxyTunnel(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "envId" -------------
-	var envId EnvId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetProxyTunnel(w, r, envId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ConfigureProxyTunnel operation middleware
-func (siw *ServerInterfaceWrapper) ConfigureProxyTunnel(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "envId" -------------
-	var envId EnvId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ConfigureProxyTunnel(w, r, envId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// SetProxyTunnelEnabled operation middleware
-func (siw *ServerInterfaceWrapper) SetProxyTunnelEnabled(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "envId" -------------
-	var envId EnvId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.SetProxyTunnelEnabled(w, r, envId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -19513,6 +19596,214 @@ func (siw *ServerInterfaceWrapper) StatVolumeFile(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// DisconnectGateControl operation middleware
+func (siw *ServerInterfaceWrapper) DisconnectGateControl(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DisconnectGateControlParams
+
+	// ------------- Optional query parameter "cleanup" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cleanup", r.URL.Query(), &params.Cleanup, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cleanup"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cleanup", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DisconnectGateControl(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetGateControl operation middleware
+func (siw *ServerInterfaceWrapper) GetGateControl(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetGateControlParams
+
+	// ------------- Optional query parameter "refresh" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "refresh", r.URL.Query(), &params.Refresh, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "refresh"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "refresh", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetGateControl(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetGateControlAccessLog operation middleware
+func (siw *ServerInterfaceWrapper) GetGateControlAccessLog(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetGateControlAccessLogParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "environmentId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "environmentId", r.URL.Query(), &params.EnvironmentId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "environmentId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "environmentId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "project" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "project", r.URL.Query(), &params.Project, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "since" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "since", r.URL.Query(), &params.Since, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "since"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "since", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetGateControlAccessLog(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListGateControlConflicts operation middleware
+func (siw *ServerInterfaceWrapper) ListGateControlConflicts(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListGateControlConflicts(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConnectGateControl operation middleware
+func (siw *ServerInterfaceWrapper) ConnectGateControl(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConnectGateControl(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListGateways operation middleware
+func (siw *ServerInterfaceWrapper) ListGateways(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListGateways(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SyncGateControl operation middleware
+func (siw *ServerInterfaceWrapper) SyncGateControl(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SyncGateControl(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestGateControl operation middleware
+func (siw *ServerInterfaceWrapper) TestGateControl(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestGateControl(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListGitCredentials operation middleware
 func (siw *ServerInterfaceWrapper) ListGitCredentials(w http.ResponseWriter, r *http.Request) {
 
@@ -20647,79 +20938,23 @@ func (siw *ServerInterfaceWrapper) ListProxyCertificates(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
-// ListAcmeDNSProviders operation middleware
-func (siw *ServerInterfaceWrapper) ListAcmeDNSProviders(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListAcmeDNSProviders(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// PutAcmeDNSProvider operation middleware
-func (siw *ServerInterfaceWrapper) PutAcmeDNSProvider(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.PutAcmeDNSProvider(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// DeleteAcmeDNSProvider operation middleware
-func (siw *ServerInterfaceWrapper) DeleteAcmeDNSProvider(w http.ResponseWriter, r *http.Request) {
+// RetryProxyCertificate operation middleware
+func (siw *ServerInterfaceWrapper) RetryProxyCertificate(w http.ResponseWriter, r *http.Request) {
 
 	var err error
 	_ = err
 
-	// ------------- Path parameter "providerId" -------------
-	var providerId string
+	// ------------- Path parameter "name" -------------
+	var name string
 
-	err = runtime.BindStyledParameterWithOptions("simple", "providerId", chi.URLParam(r, "providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	err = runtime.BindStyledParameterWithOptions("simple", "name", chi.URLParam(r, "name"), &name, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
 	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "name", Err: err})
 		return
 	}
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.DeleteAcmeDNSProvider(w, r, providerId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ListProxyHosts operation middleware
-func (siw *ServerInterfaceWrapper) ListProxyHosts(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListProxyHosts(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ReloadProxies operation middleware
-func (siw *ServerInterfaceWrapper) ReloadProxies(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ReloadProxies(w, r)
+		siw.Handler.RetryProxyCertificate(w, r, name)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -20899,20 +21134,6 @@ func (siw *ServerInterfaceWrapper) UpdateProxySettings(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateProxySettings(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ListProxyTunnels operation middleware
-func (siw *ServerInterfaceWrapper) ListProxyTunnels(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListProxyTunnels(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -24393,21 +24614,6 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/environments/{envId}/kubernetes/manifest-applies", wrapper.ApplyKubernetesManifest)
 	})
 	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/proxy/hosts", wrapper.ListProxyHosts)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/environments/{envId}/proxy", wrapper.RemoveProxy)
-	})
-	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/environments/{envId}/proxy", wrapper.ConfigureProxy)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/proxy/reload", wrapper.ReloadProxies)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/environments/{envId}/proxy/access-log", wrapper.GetProxyAccessLog)
-	})
-	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/proxy/settings", wrapper.GetProxySettings)
 	})
 	r.Group(func(r chi.Router) {
@@ -24430,18 +24636,6 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/proxy/certificates", wrapper.ListProxyCertificates)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/environments/{envId}/proxy/certificates/{name}/renew", wrapper.RenewProxyCertificate)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/proxy/dns-providers", wrapper.ListAcmeDNSProviders)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/proxy/dns-providers", wrapper.PutAcmeDNSProvider)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/proxy/dns-providers/{providerId}", wrapper.DeleteAcmeDNSProvider)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/dns/server", wrapper.GetDNSServer)
@@ -24489,21 +24683,6 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/dns/zones/{zoneId}/tsig-key", wrapper.RevealDNSTsigKey)
 	})
 	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/proxy/tunnels", wrapper.ListProxyTunnels)
-	})
-	r.Group(func(r chi.Router) {
-		r.Delete(options.BaseURL+"/environments/{envId}/proxy/tunnel", wrapper.RemoveProxyTunnel)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/environments/{envId}/proxy/tunnel", wrapper.GetProxyTunnel)
-	})
-	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/environments/{envId}/proxy/tunnel", wrapper.ConfigureProxyTunnel)
-	})
-	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/environments/{envId}/proxy/tunnel/enabled", wrapper.SetProxyTunnelEnabled)
-	})
-	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/stacks/{stackId}/domains", wrapper.RemoveStackDomains)
 	})
 	r.Group(func(r chi.Router) {
@@ -24516,10 +24695,49 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/stacks/{stackId}/domains/proposal", wrapper.ProposeStackDomains)
 	})
 	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/environments/{envId}/proxy/addresses", wrapper.SetProxyHostAddresses)
+		r.Post(options.BaseURL+"/stacks/{stackId}/domains/dns-records", wrapper.SetStackDomainDNSRecords)
 	})
 	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/stacks/{stackId}/domains/dns-records", wrapper.SetStackDomainDNSRecords)
+		r.Delete(options.BaseURL+"/gatecontrol", wrapper.DisconnectGateControl)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/gatecontrol", wrapper.GetGateControl)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/gatecontrol/connect", wrapper.ConnectGateControl)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/gatecontrol/test", wrapper.TestGateControl)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/gatecontrol/sync", wrapper.SyncGateControl)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/gatecontrol/conflicts", wrapper.ListGateControlConflicts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/gatecontrol/access-log", wrapper.GetGateControlAccessLog)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/gatecontrol/gateways", wrapper.ListGateways)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/environments/{envId}/gateway", wrapper.RemoveGateway)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/gateway", wrapper.GetGateway)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/environments/{envId}/gateway", wrapper.SetupGateway)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/environments/{envId}/gateway/suggestion", wrapper.SuggestGatewayMode)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/gateway/check", wrapper.CheckGateway)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/proxy/certificates/{name}/retry", wrapper.RetryProxyCertificate)
 	})
 
 	return r
@@ -27271,6 +27489,111 @@ func (response CreateEnrollment201JSONResponse) VisitCreateEnrollmentResponse(w 
 	return err
 }
 
+type RemoveGatewayRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type RemoveGatewayResponseObject interface {
+	VisitRemoveGatewayResponse(w http.ResponseWriter) error
+}
+
+type RemoveGateway204Response struct {
+}
+
+func (response RemoveGateway204Response) VisitRemoveGatewayResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetGatewayRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type GetGatewayResponseObject interface {
+	VisitGetGatewayResponse(w http.ResponseWriter) error
+}
+
+type GetGateway200JSONResponse GatewayDetail
+
+func (response GetGateway200JSONResponse) VisitGetGatewayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetupGatewayRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *SetupGatewayJSONRequestBody
+}
+
+type SetupGatewayResponseObject interface {
+	VisitSetupGatewayResponse(w http.ResponseWriter) error
+}
+
+type SetupGateway200JSONResponse GatewayDetail
+
+func (response SetupGateway200JSONResponse) VisitSetupGatewayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckGatewayRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type CheckGatewayResponseObject interface {
+	VisitCheckGatewayResponse(w http.ResponseWriter) error
+}
+
+type CheckGateway200JSONResponse GatewayDetail
+
+func (response CheckGateway200JSONResponse) VisitCheckGatewayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SuggestGatewayModeRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type SuggestGatewayModeResponseObject interface {
+	VisitSuggestGatewayModeResponse(w http.ResponseWriter) error
+}
+
+type SuggestGatewayMode200JSONResponse GatewaySuggestion
+
+func (response SuggestGatewayMode200JSONResponse) VisitSuggestGatewayModeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListImageUpdatesRequestObject struct {
 	EnvId  EnvId `json:"envId"`
 	Params ListImageUpdatesParams
@@ -27718,194 +28041,6 @@ type RemoveNetwork204Response struct {
 func (response RemoveNetwork204Response) VisitRemoveNetworkResponse(w http.ResponseWriter) error {
 	w.WriteHeader(204)
 	return nil
-}
-
-type RemoveProxyRequestObject struct {
-	EnvId  EnvId `json:"envId"`
-	Params RemoveProxyParams
-}
-
-type RemoveProxyResponseObject interface {
-	VisitRemoveProxyResponse(w http.ResponseWriter) error
-}
-
-type RemoveProxy204Response struct {
-}
-
-func (response RemoveProxy204Response) VisitRemoveProxyResponse(w http.ResponseWriter) error {
-	w.WriteHeader(204)
-	return nil
-}
-
-type ConfigureProxyRequestObject struct {
-	EnvId EnvId `json:"envId"`
-	Body  *ConfigureProxyJSONRequestBody
-}
-
-type ConfigureProxyResponseObject interface {
-	VisitConfigureProxyResponse(w http.ResponseWriter) error
-}
-
-type ConfigureProxy200JSONResponse ProxyHost
-
-func (response ConfigureProxy200JSONResponse) VisitConfigureProxyResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type GetProxyAccessLogRequestObject struct {
-	EnvId  EnvId `json:"envId"`
-	Params GetProxyAccessLogParams
-}
-
-type GetProxyAccessLogResponseObject interface {
-	VisitGetProxyAccessLogResponse(w http.ResponseWriter) error
-}
-
-type GetProxyAccessLog200JSONResponse ProxyAccessLog
-
-func (response GetProxyAccessLog200JSONResponse) VisitGetProxyAccessLogResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type SetProxyHostAddressesRequestObject struct {
-	EnvId EnvId `json:"envId"`
-	Body  *SetProxyHostAddressesJSONRequestBody
-}
-
-type SetProxyHostAddressesResponseObject interface {
-	VisitSetProxyHostAddressesResponse(w http.ResponseWriter) error
-}
-
-type SetProxyHostAddresses200JSONResponse DomainHostAddresses
-
-func (response SetProxyHostAddresses200JSONResponse) VisitSetProxyHostAddressesResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type RenewProxyCertificateRequestObject struct {
-	EnvId EnvId  `json:"envId"`
-	Name  string `json:"name"`
-}
-
-type RenewProxyCertificateResponseObject interface {
-	VisitRenewProxyCertificateResponse(w http.ResponseWriter) error
-}
-
-type RenewProxyCertificate202Response struct {
-}
-
-func (response RenewProxyCertificate202Response) VisitRenewProxyCertificateResponse(w http.ResponseWriter) error {
-	w.WriteHeader(202)
-	return nil
-}
-
-type RemoveProxyTunnelRequestObject struct {
-	EnvId  EnvId `json:"envId"`
-	Params RemoveProxyTunnelParams
-}
-
-type RemoveProxyTunnelResponseObject interface {
-	VisitRemoveProxyTunnelResponse(w http.ResponseWriter) error
-}
-
-type RemoveProxyTunnel204Response struct {
-}
-
-func (response RemoveProxyTunnel204Response) VisitRemoveProxyTunnelResponse(w http.ResponseWriter) error {
-	w.WriteHeader(204)
-	return nil
-}
-
-type GetProxyTunnelRequestObject struct {
-	EnvId EnvId `json:"envId"`
-}
-
-type GetProxyTunnelResponseObject interface {
-	VisitGetProxyTunnelResponse(w http.ResponseWriter) error
-}
-
-type GetProxyTunnel200JSONResponse ProxyTunnel
-
-func (response GetProxyTunnel200JSONResponse) VisitGetProxyTunnelResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ConfigureProxyTunnelRequestObject struct {
-	EnvId EnvId `json:"envId"`
-	Body  *ConfigureProxyTunnelJSONRequestBody
-}
-
-type ConfigureProxyTunnelResponseObject interface {
-	VisitConfigureProxyTunnelResponse(w http.ResponseWriter) error
-}
-
-type ConfigureProxyTunnel200JSONResponse ProxyTunnel
-
-func (response ConfigureProxyTunnel200JSONResponse) VisitConfigureProxyTunnelResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type SetProxyTunnelEnabledRequestObject struct {
-	EnvId EnvId `json:"envId"`
-	Body  *SetProxyTunnelEnabledJSONRequestBody
-}
-
-type SetProxyTunnelEnabledResponseObject interface {
-	VisitSetProxyTunnelEnabledResponse(w http.ResponseWriter) error
-}
-
-type SetProxyTunnelEnabled200JSONResponse ProxyTunnel
-
-func (response SetProxyTunnelEnabled200JSONResponse) VisitSetProxyTunnelEnabledResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
 }
 
 type PruneResourcesRequestObject struct {
@@ -28687,6 +28822,180 @@ type StatVolumeFileResponseObject interface {
 type StatVolumeFile200JSONResponse FileEntry
 
 func (response StatVolumeFile200JSONResponse) VisitStatVolumeFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisconnectGateControlRequestObject struct {
+	Params DisconnectGateControlParams
+}
+
+type DisconnectGateControlResponseObject interface {
+	VisitDisconnectGateControlResponse(w http.ResponseWriter) error
+}
+
+type DisconnectGateControl200JSONResponse GateControlConnection
+
+func (response DisconnectGateControl200JSONResponse) VisitDisconnectGateControlResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetGateControlRequestObject struct {
+	Params GetGateControlParams
+}
+
+type GetGateControlResponseObject interface {
+	VisitGetGateControlResponse(w http.ResponseWriter) error
+}
+
+type GetGateControl200JSONResponse GateControlConnection
+
+func (response GetGateControl200JSONResponse) VisitGetGateControlResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetGateControlAccessLogRequestObject struct {
+	Params GetGateControlAccessLogParams
+}
+
+type GetGateControlAccessLogResponseObject interface {
+	VisitGetGateControlAccessLogResponse(w http.ResponseWriter) error
+}
+
+type GetGateControlAccessLog200JSONResponse ProxyAccessLog
+
+func (response GetGateControlAccessLog200JSONResponse) VisitGetGateControlAccessLogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListGateControlConflictsRequestObject struct {
+}
+
+type ListGateControlConflictsResponseObject interface {
+	VisitListGateControlConflictsResponse(w http.ResponseWriter) error
+}
+
+type ListGateControlConflicts200JSONResponse []GateControlConflict
+
+func (response ListGateControlConflicts200JSONResponse) VisitListGateControlConflictsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConnectGateControlRequestObject struct {
+	Body *ConnectGateControlJSONRequestBody
+}
+
+type ConnectGateControlResponseObject interface {
+	VisitConnectGateControlResponse(w http.ResponseWriter) error
+}
+
+type ConnectGateControl200JSONResponse GateControlConnection
+
+func (response ConnectGateControl200JSONResponse) VisitConnectGateControlResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListGatewaysRequestObject struct {
+}
+
+type ListGatewaysResponseObject interface {
+	VisitListGatewaysResponse(w http.ResponseWriter) error
+}
+
+type ListGateways200JSONResponse []Gateway
+
+func (response ListGateways200JSONResponse) VisitListGatewaysResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SyncGateControlRequestObject struct {
+	Body *SyncGateControlJSONRequestBody
+}
+
+type SyncGateControlResponseObject interface {
+	VisitSyncGateControlResponse(w http.ResponseWriter) error
+}
+
+type SyncGateControl202JSONResponse GateControlSyncResult
+
+func (response SyncGateControl202JSONResponse) VisitSyncGateControlResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestGateControlRequestObject struct {
+	Body *TestGateControlJSONRequestBody
+}
+
+type TestGateControlResponseObject interface {
+	VisitTestGateControlResponse(w http.ResponseWriter) error
+}
+
+type TestGateControl200JSONResponse GateControlTestResult
+
+func (response TestGateControl200JSONResponse) VisitTestGateControlResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -29706,106 +30015,20 @@ func (response ListProxyCertificates200JSONResponse) VisitListProxyCertificatesR
 	return err
 }
 
-type ListAcmeDNSProvidersRequestObject struct {
+type RetryProxyCertificateRequestObject struct {
+	Name string `json:"name"`
 }
 
-type ListAcmeDNSProvidersResponseObject interface {
-	VisitListAcmeDNSProvidersResponse(w http.ResponseWriter) error
+type RetryProxyCertificateResponseObject interface {
+	VisitRetryProxyCertificateResponse(w http.ResponseWriter) error
 }
 
-type ListAcmeDNSProviders200JSONResponse []AcmeDnsProvider
-
-func (response ListAcmeDNSProviders200JSONResponse) VisitListAcmeDNSProvidersResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
+type RetryProxyCertificate202Response struct {
 }
 
-type PutAcmeDNSProviderRequestObject struct {
-	Body *PutAcmeDNSProviderJSONRequestBody
-}
-
-type PutAcmeDNSProviderResponseObject interface {
-	VisitPutAcmeDNSProviderResponse(w http.ResponseWriter) error
-}
-
-type PutAcmeDNSProvider200JSONResponse AcmeDnsProvider
-
-func (response PutAcmeDNSProvider200JSONResponse) VisitPutAcmeDNSProviderResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type DeleteAcmeDNSProviderRequestObject struct {
-	ProviderId string `json:"providerId"`
-}
-
-type DeleteAcmeDNSProviderResponseObject interface {
-	VisitDeleteAcmeDNSProviderResponse(w http.ResponseWriter) error
-}
-
-type DeleteAcmeDNSProvider204Response struct {
-}
-
-func (response DeleteAcmeDNSProvider204Response) VisitDeleteAcmeDNSProviderResponse(w http.ResponseWriter) error {
-	w.WriteHeader(204)
-	return nil
-}
-
-type ListProxyHostsRequestObject struct {
-}
-
-type ListProxyHostsResponseObject interface {
-	VisitListProxyHostsResponse(w http.ResponseWriter) error
-}
-
-type ListProxyHosts200JSONResponse []ProxyHost
-
-func (response ListProxyHosts200JSONResponse) VisitListProxyHostsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ReloadProxiesRequestObject struct {
-	Body *ReloadProxiesJSONRequestBody
-}
-
-type ReloadProxiesResponseObject interface {
-	VisitReloadProxiesResponse(w http.ResponseWriter) error
-}
-
-type ReloadProxies202JSONResponse ProxyReloadResult
-
-func (response ReloadProxies202JSONResponse) VisitReloadProxiesResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
+func (response RetryProxyCertificate202Response) VisitRetryProxyCertificateResponse(w http.ResponseWriter) error {
 	w.WriteHeader(202)
-	_, err := buf.WriteTo(w)
-	return err
+	return nil
 }
 
 type ListProxyRoutesRequestObject struct {
@@ -29945,27 +30168,6 @@ type UpdateProxySettingsResponseObject interface {
 type UpdateProxySettings200JSONResponse ProxySettings
 
 func (response UpdateProxySettings200JSONResponse) VisitUpdateProxySettingsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ListProxyTunnelsRequestObject struct {
-}
-
-type ListProxyTunnelsResponseObject interface {
-	VisitListProxyTunnelsResponse(w http.ResponseWriter) error
-}
-
-type ListProxyTunnels200JSONResponse []ProxyTunnel
-
-func (response ListProxyTunnels200JSONResponse) VisitListProxyTunnelsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -32304,7 +32506,7 @@ type StrictServerInterface interface {
 	// CheckDNSZoneToken Check the stored API token of the provider and its access to the zone (needs `dns:manage`)
 	// (POST /dns/zones/{zoneId}/token-check)
 	CheckDNSZoneToken(ctx context.Context, request CheckDNSZoneTokenRequestObject) (CheckDNSZoneTokenResponseObject, error)
-	// RevealDNSTsigKey Show a TSIG key of the zone, for the second name server or an ACME client (needs `dns:manage`); audited
+	// RevealDNSTsigKey Show the TSIG key of the zone for the second name server (needs `dns:manage`); audited
 	// (POST /dns/zones/{zoneId}/tsig-key)
 	RevealDNSTsigKey(ctx context.Context, request RevealDNSTsigKeyRequestObject) (RevealDNSTsigKeyResponseObject, error)
 	// ApplyDNSWildcard Set the wildcard A/AAAA records at the provider via its API ("Per API eintragen", needs `dns:manage`)
@@ -32373,6 +32575,21 @@ type StrictServerInterface interface {
 	// CreateEnrollment Issue a one-time enrollment token (valid 15 minutes); replaces any earlier token
 	// (POST /environments/{envId}/enrollment)
 	CreateEnrollment(ctx context.Context, request CreateEnrollmentRequestObject) (CreateEnrollmentResponseObject, error)
+	// RemoveGateway Remove the gateway of a host (needs `proxy:manage`), audited
+	// (DELETE /environments/{envId}/gateway)
+	RemoveGateway(ctx context.Context, request RemoveGatewayRequestObject) (RemoveGatewayResponseObject, error)
+	// GetGateway Gateway of a host with the pairing steps and the connection test (needs `proxy:read`)
+	// (GET /environments/{envId}/gateway)
+	GetGateway(ctx context.Context, request GetGatewayRequestObject) (GetGatewayResponseObject, error)
+	// SetupGateway Set up the gateway of a host or change its mode (needs `proxy:manage` for the host and a GateControl connection), audited
+	// (PUT /environments/{envId}/gateway)
+	SetupGateway(ctx context.Context, request SetupGatewayRequestObject) (SetupGatewayResponseObject, error)
+	// CheckGateway Let GateControl test the way to the gateway of a host now (needs `proxy:read`)
+	// (POST /environments/{envId}/gateway/check)
+	CheckGateway(ctx context.Context, request CheckGatewayRequestObject) (CheckGatewayResponseObject, error)
+	// SuggestGatewayMode Proposed connection mode of a host from its public address and the one of GateControl (needs `proxy:read`)
+	// (GET /environments/{envId}/gateway/suggestion)
+	SuggestGatewayMode(ctx context.Context, request SuggestGatewayModeRequestObject) (SuggestGatewayModeResponseObject, error)
 	// ListImageUpdates Results of the last image update checks (needs `image:read`)
 	// (GET /environments/{envId}/image-updates)
 	ListImageUpdates(ctx context.Context, request ListImageUpdatesRequestObject) (ListImageUpdatesResponseObject, error)
@@ -32433,33 +32650,6 @@ type StrictServerInterface interface {
 	// RemoveNetwork Remove a network
 	// (DELETE /environments/{envId}/networks/{networkId})
 	RemoveNetwork(ctx context.Context, request RemoveNetworkRequestObject) (RemoveNetworkResponseObject, error)
-	// RemoveProxy Remove the proxy container of a host (needs `proxy:manage`); routes stay, audited
-	// (DELETE /environments/{envId}/proxy)
-	RemoveProxy(ctx context.Context, request RemoveProxyRequestObject) (RemoveProxyResponseObject, error)
-	// ConfigureProxy Switch the proxy of a host on or off and set its ports (needs `proxy:manage`); applied in the background, audited
-	// (PUT /environments/{envId}/proxy)
-	ConfigureProxy(ctx context.Context, request ConfigureProxyRequestObject) (ConfigureProxyResponseObject, error)
-	// GetProxyAccessLog Newest requests of a proxy, newest first (needs `proxy:read`)
-	// (GET /environments/{envId}/proxy/access-log)
-	GetProxyAccessLog(ctx context.Context, request GetProxyAccessLogRequestObject) (GetProxyAccessLogResponseObject, error)
-	// SetProxyHostAddresses Set the public IPv4 and IPv6 address of a proxy host, which DNS records must point to (needs `proxy:manage`), audited
-	// (PUT /environments/{envId}/proxy/addresses)
-	SetProxyHostAddresses(ctx context.Context, request SetProxyHostAddressesRequestObject) (SetProxyHostAddressesResponseObject, error)
-	// RenewProxyCertificate Issue a certificate again now (needs `proxy:manage`); the proxy drops it and requests a new one, audited
-	// (POST /environments/{envId}/proxy/certificates/{name}/renew)
-	RenewProxyCertificate(ctx context.Context, request RenewProxyCertificateRequestObject) (RenewProxyCertificateResponseObject, error)
-	// RemoveProxyTunnel Remove the tunnel of a host and its tokens (needs `proxy:manage`), audited
-	// (DELETE /environments/{envId}/proxy/tunnel)
-	RemoveProxyTunnel(ctx context.Context, request RemoveProxyTunnelRequestObject) (RemoveProxyTunnelResponseObject, error)
-	// GetProxyTunnel Tunnel of a host with live state (needs `proxy:read`)
-	// (GET /environments/{envId}/proxy/tunnel)
-	GetProxyTunnel(ctx context.Context, request GetProxyTunnelRequestObject) (GetProxyTunnelResponseObject, error)
-	// ConfigureProxyTunnel Set up the Cloudflare Tunnel of a host (needs `proxy:manage`): with a tunnel token from the Cloudflare dashboard, or with an API token with which CON10ER creates the tunnel and the DNS records itself. Tokens are stored encrypted and never returned; applied in the background, audited
-	// (PUT /environments/{envId}/proxy/tunnel)
-	ConfigureProxyTunnel(ctx context.Context, request ConfigureProxyTunnelRequestObject) (ConfigureProxyTunnelResponseObject, error)
-	// SetProxyTunnelEnabled Switch a configured tunnel on or off (needs `proxy:manage`); off stops cloudflared and keeps the tokens, audited
-	// (PUT /environments/{envId}/proxy/tunnel/enabled)
-	SetProxyTunnelEnabled(ctx context.Context, request SetProxyTunnelEnabledRequestObject) (SetProxyTunnelEnabledResponseObject, error)
 	// PruneResources Remove unused images, networks or volumes
 	// (POST /environments/{envId}/prune)
 	PruneResources(ctx context.Context, request PruneResourcesRequestObject) (PruneResourcesResponseObject, error)
@@ -32568,6 +32758,30 @@ type StrictServerInterface interface {
 	// StatVolumeFile Describe a file system object in a volume (symlinks are not followed)
 	// (GET /environments/{envId}/volumes/{volumeName}/files/stat)
 	StatVolumeFile(ctx context.Context, request StatVolumeFileRequestObject) (StatVolumeFileResponseObject, error)
+	// DisconnectGateControl Disconnect from GateControl (needs `proxy:manage` globally), audited
+	// (DELETE /gatecontrol)
+	DisconnectGateControl(ctx context.Context, request DisconnectGateControlRequestObject) (DisconnectGateControlResponseObject, error)
+	// GetGateControl Connection to GateControl with version, public addresses, license and the last sync (needs `proxy:read`)
+	// (GET /gatecontrol)
+	GetGateControl(ctx context.Context, request GetGateControlRequestObject) (GetGateControlResponseObject, error)
+	// GetGateControlAccessLog Newest requests of the routes of this installation from GateControl, newest first (needs `proxy:read` for the host)
+	// (GET /gatecontrol/access-log)
+	GetGateControlAccessLog(ctx context.Context, request GetGateControlAccessLogRequestObject) (GetGateControlAccessLogResponseObject, error)
+	// ListGateControlConflicts Routes GateControl did not take over at the last sync (hostname or TCP port taken) or refused (needs `proxy:read` for the host)
+	// (GET /gatecontrol/conflicts)
+	ListGateControlConflicts(ctx context.Context, request ListGateControlConflictsRequestObject) (ListGateControlConflictsResponseObject, error)
+	// ConnectGateControl Connect to GateControl with an integration token (needs `proxy:manage` globally), audited
+	// (POST /gatecontrol/connect)
+	ConnectGateControl(ctx context.Context, request ConnectGateControlRequestObject) (ConnectGateControlResponseObject, error)
+	// ListGateways Gateway of every host with mode, state, version, heartbeat and routes (needs `proxy:read` for the host)
+	// (GET /gatecontrol/gateways)
+	ListGateways(ctx context.Context, request ListGatewaysRequestObject) (ListGatewaysResponseObject, error)
+	// SyncGateControl Apply the gateways (all or one host) and sync all routes with GateControl now (needs `proxy:manage`), audited
+	// (POST /gatecontrol/sync)
+	SyncGateControl(ctx context.Context, request SyncGateControlRequestObject) (SyncGateControlResponseObject, error)
+	// TestGateControl Test a GateControl server and token without saving, or the stored connection (needs `proxy:manage` globally)
+	// (POST /gatecontrol/test)
+	TestGateControl(ctx context.Context, request TestGateControlRequestObject) (TestGateControlResponseObject, error)
 	// ListGitCredentials Git credentials (secrets are never returned)
 	// (GET /git-credentials)
 	ListGitCredentials(ctx context.Context, request ListGitCredentialsRequestObject) (ListGitCredentialsResponseObject, error)
@@ -32703,28 +32917,16 @@ type StrictServerInterface interface {
 	// ListPermissions Every permission the server knows, with description and scope
 	// (GET /permissions)
 	ListPermissions(ctx context.Context, request ListPermissionsRequestObject) (ListPermissionsResponseObject, error)
-	// ListProxyCertificates Certificates of the proxies with expiry and errors (needs `proxy:read` for the host)
+	// ListProxyCertificates Certificates GateControl holds for the routes (cache of GET certificates, needs `proxy:read` for a host of the hostname)
 	// (GET /proxy/certificates)
 	ListProxyCertificates(ctx context.Context, request ListProxyCertificatesRequestObject) (ListProxyCertificatesResponseObject, error)
-	// ListAcmeDNSProviders DNS providers for DNS-01 certificates, without credential values (needs `proxy:read`)
-	// (GET /proxy/dns-providers)
-	ListAcmeDNSProviders(ctx context.Context, request ListAcmeDNSProvidersRequestObject) (ListAcmeDNSProvidersResponseObject, error)
-	// PutAcmeDNSProvider Set the DNS provider of a zone, replacing an existing one (needs `proxy:manage` globally); credentials are encrypted, audited
-	// (POST /proxy/dns-providers)
-	PutAcmeDNSProvider(ctx context.Context, request PutAcmeDNSProviderRequestObject) (PutAcmeDNSProviderResponseObject, error)
-	// DeleteAcmeDNSProvider Remove a DNS provider (needs `proxy:manage` globally), audited
-	// (DELETE /proxy/dns-providers/{providerId})
-	DeleteAcmeDNSProvider(ctx context.Context, request DeleteAcmeDNSProviderRequestObject) (DeleteAcmeDNSProviderResponseObject, error)
-	// ListProxyHosts Managed proxy of every Docker, Podman and Swarm host (needs `proxy:read` for the host)
-	// (GET /proxy/hosts)
-	ListProxyHosts(ctx context.Context, request ListProxyHostsRequestObject) (ListProxyHostsResponseObject, error)
-	// ReloadProxies Write the configuration of all proxies (or one host) again and restart them if needed (needs `proxy:manage`)
-	// (POST /proxy/reload)
-	ReloadProxies(ctx context.Context, request ReloadProxiesRequestObject) (ReloadProxiesResponseObject, error)
-	// ListProxyRoutes Routes (hostnames) of all hosts with target and certificate state (needs `proxy:read` for the host)
+	// RetryProxyCertificate Ask GateControl to try a certificate again now (needs `proxy:manage` for the host of the hostname), audited
+	// (POST /proxy/certificates/{name}/retry)
+	RetryProxyCertificate(ctx context.Context, request RetryProxyCertificateRequestObject) (RetryProxyCertificateResponseObject, error)
+	// ListProxyRoutes Routes (hostnames) of all hosts with target, GateControl sync and certificate state (needs `proxy:read` for the host)
 	// (GET /proxy/routes)
 	ListProxyRoutes(ctx context.Context, request ListProxyRoutesRequestObject) (ListProxyRoutesResponseObject, error)
-	// CreateProxyRoute Create a route (needs `proxy:manage` for the host); the proxy is reloaded, audited
+	// CreateProxyRoute Create a route (needs `proxy:manage` for the host); synced to GateControl right away, audited
 	// (POST /proxy/routes)
 	CreateProxyRoute(ctx context.Context, request CreateProxyRouteRequestObject) (CreateProxyRouteResponseObject, error)
 	// DeleteProxyRoute Delete a route (needs `proxy:manage`), audited
@@ -32733,18 +32935,15 @@ type StrictServerInterface interface {
 	// GetProxyRoute One route (needs `proxy:read`)
 	// (GET /proxy/routes/{routeId})
 	GetProxyRoute(ctx context.Context, request GetProxyRouteRequestObject) (GetProxyRouteResponseObject, error)
-	// UpdateProxyRoute Change a route (needs `proxy:manage` for the old and the new host); basicAuth omitted keeps the users, audited
+	// UpdateProxyRoute Change a route (needs `proxy:manage` for the old and the new host); synced to GateControl right away, audited
 	// (PUT /proxy/routes/{routeId})
 	UpdateProxyRoute(ctx context.Context, request UpdateProxyRouteRequestObject) (UpdateProxyRouteResponseObject, error)
-	// GetProxySettings Defaults of all routes and the ACME settings (needs `proxy:read`)
+	// GetProxySettings Defaults of all routes and the certificate settings of GateControl (read only) (needs `proxy:read`)
 	// (GET /proxy/settings)
 	GetProxySettings(ctx context.Context, request GetProxySettingsRequestObject) (GetProxySettingsResponseObject, error)
-	// UpdateProxySettings Change defaults and ACME settings (needs `proxy:manage` globally); all proxies are reloaded, audited
+	// UpdateProxySettings Change the defaults of all routes (needs `proxy:manage` globally); synced to GateControl, audited
 	// (PUT /proxy/settings)
 	UpdateProxySettings(ctx context.Context, request UpdateProxySettingsRequestObject) (UpdateProxySettingsResponseObject, error)
-	// ListProxyTunnels Tunnels of the hosts that can run the proxy (needs `proxy:read`), with connections and routed hostnames
-	// (GET /proxy/tunnels)
-	ListProxyTunnels(ctx context.Context, request ListProxyTunnelsRequestObject) (ListProxyTunnelsResponseObject, error)
 	// ListRegistryCredentials Registry credentials without secrets (needs `registry:manage`)
 	// (GET /registry-credentials)
 	ListRegistryCredentials(ctx context.Context, request ListRegistryCredentialsRequestObject) (ListRegistryCredentialsResponseObject, error)
@@ -36684,6 +36883,143 @@ func (sh *strictHandler) CreateEnrollment(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// RemoveGateway operation middleware
+func (sh *strictHandler) RemoveGateway(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request RemoveGatewayRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveGateway(ctx, request.(RemoveGatewayRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveGateway")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveGatewayResponseObject); ok {
+		if err := validResponse.VisitRemoveGatewayResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetGateway operation middleware
+func (sh *strictHandler) GetGateway(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request GetGatewayRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetGateway(ctx, request.(GetGatewayRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetGateway")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetGatewayResponseObject); ok {
+		if err := validResponse.VisitGetGatewayResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetupGateway operation middleware
+func (sh *strictHandler) SetupGateway(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request SetupGatewayRequestObject
+
+	request.EnvId = envId
+
+	var body SetupGatewayJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetupGateway(ctx, request.(SetupGatewayRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetupGateway")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetupGatewayResponseObject); ok {
+		if err := validResponse.VisitSetupGatewayResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckGateway operation middleware
+func (sh *strictHandler) CheckGateway(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request CheckGatewayRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckGateway(ctx, request.(CheckGatewayRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckGateway")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckGatewayResponseObject); ok {
+		if err := validResponse.VisitCheckGatewayResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SuggestGatewayMode operation middleware
+func (sh *strictHandler) SuggestGatewayMode(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request SuggestGatewayModeRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SuggestGatewayMode(ctx, request.(SuggestGatewayModeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SuggestGatewayMode")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SuggestGatewayModeResponseObject); ok {
+		if err := validResponse.VisitSuggestGatewayModeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListImageUpdates operation middleware
 func (sh *strictHandler) ListImageUpdates(w http.ResponseWriter, r *http.Request, envId EnvId, params ListImageUpdatesParams) {
 	var request ListImageUpdatesRequestObject
@@ -37255,272 +37591,6 @@ func (sh *strictHandler) RemoveNetwork(w http.ResponseWriter, r *http.Request, e
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RemoveNetworkResponseObject); ok {
 		if err := validResponse.VisitRemoveNetworkResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// RemoveProxy operation middleware
-func (sh *strictHandler) RemoveProxy(w http.ResponseWriter, r *http.Request, envId EnvId, params RemoveProxyParams) {
-	var request RemoveProxyRequestObject
-
-	request.EnvId = envId
-	request.Params = params
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.RemoveProxy(ctx, request.(RemoveProxyRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "RemoveProxy")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(RemoveProxyResponseObject); ok {
-		if err := validResponse.VisitRemoveProxyResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// ConfigureProxy operation middleware
-func (sh *strictHandler) ConfigureProxy(w http.ResponseWriter, r *http.Request, envId EnvId) {
-	var request ConfigureProxyRequestObject
-
-	request.EnvId = envId
-
-	var body ConfigureProxyJSONRequestBody
-	if err := runtime.BindJSONBody(r, &body); err != nil {
-		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
-		return
-	}
-	request.Body = &body
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.ConfigureProxy(ctx, request.(ConfigureProxyRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "ConfigureProxy")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(ConfigureProxyResponseObject); ok {
-		if err := validResponse.VisitConfigureProxyResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// GetProxyAccessLog operation middleware
-func (sh *strictHandler) GetProxyAccessLog(w http.ResponseWriter, r *http.Request, envId EnvId, params GetProxyAccessLogParams) {
-	var request GetProxyAccessLogRequestObject
-
-	request.EnvId = envId
-	request.Params = params
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.GetProxyAccessLog(ctx, request.(GetProxyAccessLogRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "GetProxyAccessLog")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(GetProxyAccessLogResponseObject); ok {
-		if err := validResponse.VisitGetProxyAccessLogResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// SetProxyHostAddresses operation middleware
-func (sh *strictHandler) SetProxyHostAddresses(w http.ResponseWriter, r *http.Request, envId EnvId) {
-	var request SetProxyHostAddressesRequestObject
-
-	request.EnvId = envId
-
-	var body SetProxyHostAddressesJSONRequestBody
-	if err := runtime.BindJSONBody(r, &body); err != nil {
-		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
-		return
-	}
-	request.Body = &body
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.SetProxyHostAddresses(ctx, request.(SetProxyHostAddressesRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "SetProxyHostAddresses")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(SetProxyHostAddressesResponseObject); ok {
-		if err := validResponse.VisitSetProxyHostAddressesResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// RenewProxyCertificate operation middleware
-func (sh *strictHandler) RenewProxyCertificate(w http.ResponseWriter, r *http.Request, envId EnvId, name string) {
-	var request RenewProxyCertificateRequestObject
-
-	request.EnvId = envId
-	request.Name = name
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.RenewProxyCertificate(ctx, request.(RenewProxyCertificateRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "RenewProxyCertificate")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(RenewProxyCertificateResponseObject); ok {
-		if err := validResponse.VisitRenewProxyCertificateResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// RemoveProxyTunnel operation middleware
-func (sh *strictHandler) RemoveProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId, params RemoveProxyTunnelParams) {
-	var request RemoveProxyTunnelRequestObject
-
-	request.EnvId = envId
-	request.Params = params
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.RemoveProxyTunnel(ctx, request.(RemoveProxyTunnelRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "RemoveProxyTunnel")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(RemoveProxyTunnelResponseObject); ok {
-		if err := validResponse.VisitRemoveProxyTunnelResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// GetProxyTunnel operation middleware
-func (sh *strictHandler) GetProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId) {
-	var request GetProxyTunnelRequestObject
-
-	request.EnvId = envId
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.GetProxyTunnel(ctx, request.(GetProxyTunnelRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "GetProxyTunnel")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(GetProxyTunnelResponseObject); ok {
-		if err := validResponse.VisitGetProxyTunnelResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// ConfigureProxyTunnel operation middleware
-func (sh *strictHandler) ConfigureProxyTunnel(w http.ResponseWriter, r *http.Request, envId EnvId) {
-	var request ConfigureProxyTunnelRequestObject
-
-	request.EnvId = envId
-
-	var body ConfigureProxyTunnelJSONRequestBody
-	if err := runtime.BindJSONBody(r, &body); err != nil {
-		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
-		return
-	}
-	request.Body = &body
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.ConfigureProxyTunnel(ctx, request.(ConfigureProxyTunnelRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "ConfigureProxyTunnel")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(ConfigureProxyTunnelResponseObject); ok {
-		if err := validResponse.VisitConfigureProxyTunnelResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// SetProxyTunnelEnabled operation middleware
-func (sh *strictHandler) SetProxyTunnelEnabled(w http.ResponseWriter, r *http.Request, envId EnvId) {
-	var request SetProxyTunnelEnabledRequestObject
-
-	request.EnvId = envId
-
-	var body SetProxyTunnelEnabledJSONRequestBody
-	if err := runtime.BindJSONBody(r, &body); err != nil {
-		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
-		return
-	}
-	request.Body = &body
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.SetProxyTunnelEnabled(ctx, request.(SetProxyTunnelEnabledRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "SetProxyTunnelEnabled")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(SetProxyTunnelEnabledResponseObject); ok {
-		if err := validResponse.VisitSetProxyTunnelEnabledResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -38572,6 +38642,231 @@ func (sh *strictHandler) StatVolumeFile(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(StatVolumeFileResponseObject); ok {
 		if err := validResponse.VisitStatVolumeFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DisconnectGateControl operation middleware
+func (sh *strictHandler) DisconnectGateControl(w http.ResponseWriter, r *http.Request, params DisconnectGateControlParams) {
+	var request DisconnectGateControlRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DisconnectGateControl(ctx, request.(DisconnectGateControlRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DisconnectGateControl")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DisconnectGateControlResponseObject); ok {
+		if err := validResponse.VisitDisconnectGateControlResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetGateControl operation middleware
+func (sh *strictHandler) GetGateControl(w http.ResponseWriter, r *http.Request, params GetGateControlParams) {
+	var request GetGateControlRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetGateControl(ctx, request.(GetGateControlRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetGateControl")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetGateControlResponseObject); ok {
+		if err := validResponse.VisitGetGateControlResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetGateControlAccessLog operation middleware
+func (sh *strictHandler) GetGateControlAccessLog(w http.ResponseWriter, r *http.Request, params GetGateControlAccessLogParams) {
+	var request GetGateControlAccessLogRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetGateControlAccessLog(ctx, request.(GetGateControlAccessLogRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetGateControlAccessLog")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetGateControlAccessLogResponseObject); ok {
+		if err := validResponse.VisitGetGateControlAccessLogResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListGateControlConflicts operation middleware
+func (sh *strictHandler) ListGateControlConflicts(w http.ResponseWriter, r *http.Request) {
+	var request ListGateControlConflictsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListGateControlConflicts(ctx, request.(ListGateControlConflictsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListGateControlConflicts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListGateControlConflictsResponseObject); ok {
+		if err := validResponse.VisitListGateControlConflictsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConnectGateControl operation middleware
+func (sh *strictHandler) ConnectGateControl(w http.ResponseWriter, r *http.Request) {
+	var request ConnectGateControlRequestObject
+
+	var body ConnectGateControlJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ConnectGateControl(ctx, request.(ConnectGateControlRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConnectGateControl")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConnectGateControlResponseObject); ok {
+		if err := validResponse.VisitConnectGateControlResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListGateways operation middleware
+func (sh *strictHandler) ListGateways(w http.ResponseWriter, r *http.Request) {
+	var request ListGatewaysRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListGateways(ctx, request.(ListGatewaysRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListGateways")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListGatewaysResponseObject); ok {
+		if err := validResponse.VisitListGatewaysResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SyncGateControl operation middleware
+func (sh *strictHandler) SyncGateControl(w http.ResponseWriter, r *http.Request) {
+	var request SyncGateControlRequestObject
+
+	var body SyncGateControlJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SyncGateControl(ctx, request.(SyncGateControlRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SyncGateControl")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SyncGateControlResponseObject); ok {
+		if err := validResponse.VisitSyncGateControlResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestGateControl operation middleware
+func (sh *strictHandler) TestGateControl(w http.ResponseWriter, r *http.Request) {
+	var request TestGateControlRequestObject
+
+	var body TestGateControlJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestGateControl(ctx, request.(TestGateControlRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestGateControl")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestGateControlResponseObject); ok {
+		if err := validResponse.VisitTestGateControlResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -39869,138 +40164,25 @@ func (sh *strictHandler) ListProxyCertificates(w http.ResponseWriter, r *http.Re
 	}
 }
 
-// ListAcmeDNSProviders operation middleware
-func (sh *strictHandler) ListAcmeDNSProviders(w http.ResponseWriter, r *http.Request) {
-	var request ListAcmeDNSProvidersRequestObject
+// RetryProxyCertificate operation middleware
+func (sh *strictHandler) RetryProxyCertificate(w http.ResponseWriter, r *http.Request, name string) {
+	var request RetryProxyCertificateRequestObject
+
+	request.Name = name
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.ListAcmeDNSProviders(ctx, request.(ListAcmeDNSProvidersRequestObject))
+		return sh.ssi.RetryProxyCertificate(ctx, request.(RetryProxyCertificateRequestObject))
 	}
 	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "ListAcmeDNSProviders")
+		handler = middleware(handler, "RetryProxyCertificate")
 	}
 
 	response, err := handler(r.Context(), w, r, request)
 
 	if err != nil {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(ListAcmeDNSProvidersResponseObject); ok {
-		if err := validResponse.VisitListAcmeDNSProvidersResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// PutAcmeDNSProvider operation middleware
-func (sh *strictHandler) PutAcmeDNSProvider(w http.ResponseWriter, r *http.Request) {
-	var request PutAcmeDNSProviderRequestObject
-
-	var body PutAcmeDNSProviderJSONRequestBody
-	if err := runtime.BindJSONBody(r, &body); err != nil {
-		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
-		return
-	}
-	request.Body = &body
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.PutAcmeDNSProvider(ctx, request.(PutAcmeDNSProviderRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "PutAcmeDNSProvider")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(PutAcmeDNSProviderResponseObject); ok {
-		if err := validResponse.VisitPutAcmeDNSProviderResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// DeleteAcmeDNSProvider operation middleware
-func (sh *strictHandler) DeleteAcmeDNSProvider(w http.ResponseWriter, r *http.Request, providerId string) {
-	var request DeleteAcmeDNSProviderRequestObject
-
-	request.ProviderId = providerId
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.DeleteAcmeDNSProvider(ctx, request.(DeleteAcmeDNSProviderRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "DeleteAcmeDNSProvider")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(DeleteAcmeDNSProviderResponseObject); ok {
-		if err := validResponse.VisitDeleteAcmeDNSProviderResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// ListProxyHosts operation middleware
-func (sh *strictHandler) ListProxyHosts(w http.ResponseWriter, r *http.Request) {
-	var request ListProxyHostsRequestObject
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.ListProxyHosts(ctx, request.(ListProxyHostsRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "ListProxyHosts")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(ListProxyHostsResponseObject); ok {
-		if err := validResponse.VisitListProxyHostsResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// ReloadProxies operation middleware
-func (sh *strictHandler) ReloadProxies(w http.ResponseWriter, r *http.Request) {
-	var request ReloadProxiesRequestObject
-
-	var body ReloadProxiesJSONRequestBody
-	if err := runtime.BindJSONBody(r, &body); err != nil {
-		if !errors.Is(err, io.EOF) {
-			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
-			return
-		}
-	} else {
-		request.Body = &body
-	}
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.ReloadProxies(ctx, request.(ReloadProxiesRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "ReloadProxies")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(ReloadProxiesResponseObject); ok {
-		if err := validResponse.VisitReloadProxiesResponse(w); err != nil {
+	} else if validResponse, ok := response.(RetryProxyCertificateResponseObject); ok {
+		if err := validResponse.VisitRetryProxyCertificateResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -40198,30 +40380,6 @@ func (sh *strictHandler) UpdateProxySettings(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateProxySettingsResponseObject); ok {
 		if err := validResponse.VisitUpdateProxySettingsResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// ListProxyTunnels operation middleware
-func (sh *strictHandler) ListProxyTunnels(w http.ResponseWriter, r *http.Request) {
-	var request ListProxyTunnelsRequestObject
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.ListProxyTunnels(ctx, request.(ListProxyTunnelsRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "ListProxyTunnels")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(ListProxyTunnelsResponseObject); ok {
-		if err := validResponse.VisitListProxyTunnelsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -17,7 +17,6 @@ const (
 	DNSStateActive = "active"
 
 	DNSSourceManual = "manual"
-	DNSSourceACME   = "acme"
 )
 
 // DNSZone is a zone managed by CON10ER.
@@ -37,7 +36,6 @@ type DNSZone struct {
 	WildcardNames []string
 	TargetIPv4    string
 	TargetIPv6    string
-	ACMEDNS01     bool
 	DynDNS        bool
 	DynDNSState   string // JSON
 	TTL           int
@@ -47,10 +45,8 @@ type DNSZone struct {
 	SecondaryIPs  []string
 	TransferTSIG  bool
 	Notify        bool
-	// TSIGSecret and UpdateSecret are encrypted TSIG secrets: the first
-	// for transfers, the second for RFC 2136 updates (DNS-01).
+	// TSIGSecret is the encrypted TSIG secret for transfers.
 	TSIGSecret   []byte
-	UpdateSecret []byte
 	LastTransfer string // JSON
 	LastCheck    string // JSON
 	CreatedBy    string
@@ -60,8 +56,8 @@ type DNSZone struct {
 }
 
 const dnsZoneColumns = `id, name, mode, state, provider, token, token_ok, token_info, token_checked_at, wildcard_names,
-	target_ipv4, target_ipv6, acme_dns01, dyndns, dyndns_state, ttl, serial, content_hash, secondary_name, secondary_ips,
-	transfer_tsig, notify, tsig_secret, update_secret, last_transfer, last_check, created_by, created_at, updated_by, updated_at`
+	target_ipv4, target_ipv6, dyndns, dyndns_state, ttl, serial, content_hash, secondary_name, secondary_ips,
+	transfer_tsig, notify, tsig_secret, last_transfer, last_check, created_by, created_at, updated_by, updated_at`
 
 func scanDNSZone(row interface{ Scan(...any) error }) (DNSZone, error) {
 	var (
@@ -71,8 +67,8 @@ func scanDNSZone(row interface{ Scan(...any) error }) (DNSZone, error) {
 		created, updated, serial0 int64
 	)
 	err := row.Scan(&z.ID, &z.Name, &z.Mode, &z.State, &z.Provider, &z.Token, &z.TokenOK, &z.TokenInfo, &checked, &wildcards,
-		&z.TargetIPv4, &z.TargetIPv6, &z.ACMEDNS01, &z.DynDNS, &z.DynDNSState, &z.TTL, &serial0, &z.ContentHash, &z.SecondaryName,
-		&secondaries, &z.TransferTSIG, &z.Notify, &z.TSIGSecret, &z.UpdateSecret, &z.LastTransfer, &z.LastCheck, &z.CreatedBy,
+		&z.TargetIPv4, &z.TargetIPv6, &z.DynDNS, &z.DynDNSState, &z.TTL, &serial0, &z.ContentHash, &z.SecondaryName,
+		&secondaries, &z.TransferTSIG, &z.Notify, &z.TSIGSecret, &z.LastTransfer, &z.LastCheck, &z.CreatedBy,
 		&created, &z.UpdatedBy, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return z, ErrNotFound
@@ -121,10 +117,10 @@ func nullBytes(b []byte) any {
 // CreateDNSZone inserts a zone; ErrConflict if the name is taken.
 func (d *DB) CreateDNSZone(ctx context.Context, z DNSZone) error {
 	_, err := d.ExecContext(ctx, d.q(`INSERT INTO dns_zones (`+dnsZoneColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 		z.ID, z.Name, z.Mode, z.State, z.Provider, nullBytes(z.Token), z.TokenOK, z.TokenInfo, nullMicros(z.TokenCheckedAt),
-		jsonList(z.WildcardNames), z.TargetIPv4, z.TargetIPv6, z.ACMEDNS01, z.DynDNS, z.DynDNSState, z.TTL, z.Serial, z.ContentHash,
-		z.SecondaryName, jsonList(z.SecondaryIPs), z.TransferTSIG, z.Notify, nullBytes(z.TSIGSecret), nullBytes(z.UpdateSecret),
+		jsonList(z.WildcardNames), z.TargetIPv4, z.TargetIPv6, z.DynDNS, z.DynDNSState, z.TTL, z.Serial, z.ContentHash,
+		z.SecondaryName, jsonList(z.SecondaryIPs), z.TransferTSIG, z.Notify, nullBytes(z.TSIGSecret),
 		z.LastTransfer, z.LastCheck, z.CreatedBy, micros(z.CreatedAt), z.UpdatedBy, micros(z.UpdatedAt))
 	if isUniqueViolation(err) {
 		return ErrConflict
@@ -136,12 +132,12 @@ func (d *DB) CreateDNSZone(ctx context.Context, z DNSZone) error {
 // content hash, transfer or check state).
 func (d *DB) UpdateDNSZone(ctx context.Context, z DNSZone) error {
 	res, err := d.ExecContext(ctx, d.q(`UPDATE dns_zones SET mode = ?, state = ?, provider = ?, token = ?, token_ok = ?,
-		token_info = ?, token_checked_at = ?, wildcard_names = ?, target_ipv4 = ?, target_ipv6 = ?, acme_dns01 = ?, dyndns = ?,
-		ttl = ?, secondary_name = ?, secondary_ips = ?, transfer_tsig = ?, notify = ?, tsig_secret = ?, update_secret = ?,
+		token_info = ?, token_checked_at = ?, wildcard_names = ?, target_ipv4 = ?, target_ipv6 = ?, dyndns = ?,
+		ttl = ?, secondary_name = ?, secondary_ips = ?, transfer_tsig = ?, notify = ?, tsig_secret = ?,
 		updated_by = ?, updated_at = ? WHERE id = ?`),
 		z.Mode, z.State, z.Provider, nullBytes(z.Token), z.TokenOK, z.TokenInfo, nullMicros(z.TokenCheckedAt),
-		jsonList(z.WildcardNames), z.TargetIPv4, z.TargetIPv6, z.ACMEDNS01, z.DynDNS, z.TTL, z.SecondaryName,
-		jsonList(z.SecondaryIPs), z.TransferTSIG, z.Notify, nullBytes(z.TSIGSecret), nullBytes(z.UpdateSecret),
+		jsonList(z.WildcardNames), z.TargetIPv4, z.TargetIPv6, z.DynDNS, z.TTL, z.SecondaryName,
+		jsonList(z.SecondaryIPs), z.TransferTSIG, z.Notify, nullBytes(z.TSIGSecret),
 		z.UpdatedBy, micros(z.UpdatedAt), z.ID)
 	if err != nil {
 		return err

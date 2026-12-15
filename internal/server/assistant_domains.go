@@ -16,7 +16,8 @@ import (
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/domains"
-	"github.com/callmetechie/con10er/internal/proxy"
+	"github.com/callmetechie/con10er/internal/gatecontrol"
+	"github.com/callmetechie/con10er/internal/routes"
 	"github.com/callmetechie/con10er/internal/store"
 )
 
@@ -87,9 +88,11 @@ func domainArgsSchema(extra map[string]any) map[string]any {
 func domainsTools() []toolDef {
 	return []toolDef{
 		tool(toolDef{name: toolDomainsApply, title: "Domain zuweisen", category: catChange, perm: auth.PermProxyManage, risk: medium,
-			description: "Gibt einem Stack eine Domain: Routen im Proxy (Haupt-, Subdomain, Pfad, TCP), Host-Ports raus aus compose.yaml " +
-				"(neue Revision, Deploy), Zertifikate, Test von außen mit Rückrollen. Als Plan vorgeschlagen wird daraus eine Schrittfolge; " +
-				"fehlen DNS-Einträge, kommt ein Schritt für den Menschen davor, der sich selbst erledigt, sobald die Einträge sichtbar sind. " +
+			description: "Gibt einem Stack eine Domain: Routen in GateControl über das Gateway seines Hosts (Haupt-, Subdomain, Pfad, " +
+				"TCP), Host-Ports raus aus compose.yaml (neue Revision, Deploy), Zertifikate durch GateControl (HTTP-01 pro Hostname), " +
+				"Test von außen mit Rückrollen. Als Plan vorgeschlagen wird daraus eine Schrittfolge; hat der Host noch kein Gateway, kommt " +
+				"gateway_setup davor; fehlen DNS-Einträge (Ziel: die IP von GateControl), kommt ein Schritt für den Menschen davor, der " +
+				"sich selbst erledigt, sobald die Einträge sichtbar sind. Ohne GateControl-Verbindung werden die Routen nur gespeichert. " +
 				"Vorher domains_propose aufrufen und die Entscheidung pro Dienst übernehmen oder ändern.",
 			schema: domainArgsSchema(nil)},
 			func(ctx context.Context, h *handlers, a *domainApplyArgs) (toolPrep, error) {
@@ -153,8 +156,9 @@ func domainsTools() []toolDef {
 				}
 				return map[string]any{"records": recs}, nil
 			}),
-		tool(toolDef{name: toolDomainsRoutes, title: "Proxy-Routen einer Domain", category: catChange, perm: auth.PermProxyManage, risk: medium,
-			description: "Legt die Routen eines Stacks für seine Domain an oder ändert sie (Teil von domains_apply).",
+		tool(toolDef{name: toolDomainsRoutes, title: "Routen einer Domain in GateControl", category: catChange, perm: auth.PermProxyManage,
+			risk:        medium,
+			description: "Legt die Routen eines Stacks für seine Domain an oder ändert sie und gleicht sie mit GateControl ab (Teil von domains_apply).",
 			schema:      domainArgsSchema(nil)},
 			func(ctx context.Context, h *handlers, a *domainApplyArgs) (toolPrep, error) {
 				in, err := a.input(ctx)
@@ -166,7 +170,7 @@ func domainsTools() []toolDef {
 					return toolPrep{}, err
 				}
 				a.Services = ptr(toSavedChoices(cs))
-				return toolPrep{envID: dc.env.ID, stackID: dc.stack.ID, summary: "Proxy-Routen: " + routeSummary(in.domain, cs)}, nil
+				return toolPrep{envID: dc.env.ID, stackID: dc.stack.ID, summary: h.routesPlanText(ctx, dc, in.domain, cs)}, nil
 			},
 			func(ctx context.Context, h *handlers, a *domainApplyArgs) (any, error) {
 				in, err := a.input(ctx)
@@ -177,11 +181,6 @@ func domainsTools() []toolDef {
 				if err != nil {
 					return nil, err
 				}
-				if in.addrs != nil {
-					if _, err := h.saveAddresses(ctx, dc.env, *in.addrs); err != nil {
-						return nil, err
-					}
-				}
 				res, err := h.applyDomainRoutes(ctx, dc, in, cs)
 				if err != nil {
 					return nil, err
@@ -191,20 +190,25 @@ func domainsTools() []toolDef {
 					names = append(names, routeLabel(r))
 				}
 				out := map[string]any{"routes": names, "removed": len(res.removed)}
-				if len(res.credentials) > 0 {
-					// Passwords are not handed to the assistant: the person sets one in the route.
-					var hosts []string
-					for _, c := range res.credentials {
-						hosts = append(hosts, c.Hostname)
+				if err := h.syncRoutes(ctx, false); err != nil {
+					out["gatecontrol"] = "Abgleich mit GateControl: " + errMessage(err)
+				} else if rows, err := h.opts.Store.ListProxyRoutes(ctx, dc.env.ID); err == nil {
+					var conflicts []string
+					for _, r := range rows {
+						if r.Source == "stack" && r.TargetProject == dc.stack.Name && (r.Sync.Status == "conflict" || r.Sync.Status == "error") {
+							conflicts = append(conflicts, routeLabel(r)+": "+r.Sync.Message)
+						}
 					}
-					out["basicAuth"] = "Benutzer admin für " + strings.Join(hosts, ", ") +
-						" mit zufälligem Passwort angelegt; ein eigenes setzt du unter Domains › Übersicht in der Route"
+					if len(conflicts) > 0 {
+						return nil, errStatus(http.StatusConflict, "gatecontrol_conflict", "GateControl hat nicht alles übernommen – "+
+							strings.Join(conflicts, "; "))
+					}
 				}
 				return out, nil
 			}),
 		tool(toolDef{name: toolDomainsCompose, title: "Host-Ports aus compose.yaml entfernen", category: catChange, perm: auth.PermStackDeploy,
 			risk: medium,
-			description: "Entfernt die Host-Ports der Dienste, die jetzt über den Proxy laufen oder intern bleiben, in einer neuen Revision " +
+			description: "Entfernt die Host-Ports der Dienste, die jetzt über GateControl laufen oder intern bleiben, in einer neuen Revision " +
 				"von compose.yaml und deployt sie (Teil von domains_apply).",
 			schema: domainArgsSchema(nil)},
 			func(ctx context.Context, h *handlers, a *domainApplyArgs) (toolPrep, error) {
@@ -251,7 +255,7 @@ func domainsTools() []toolDef {
 				return h.runDomainsCompose(ctx, a)
 			}),
 		tool(toolDef{name: toolDomainsCertificates, title: "Zertifikate einer Domain", category: catChange, perm: auth.PermProxyManage, risk: low,
-			description: "Wartet, bis der Proxy die Zertifikate der Routen eines Stacks geholt hat (Teil von domains_apply).",
+			description: "Wartet, bis GateControl die Zertifikate der Routen eines Stacks geholt hat (HTTP-01 pro Hostname, Teil von domains_apply).",
 			schema:      domainArgsSchema(nil)},
 			func(ctx context.Context, h *handlers, a *domainApplyArgs) (toolPrep, error) {
 				in, err := a.input(ctx)
@@ -262,39 +266,30 @@ func domainsTools() []toolDef {
 				if err != nil {
 					return toolPrep{}, err
 				}
-				cp := h.certPlanFor(ctx, in.domain, cs)
 				var names []string
-				for _, r := range planRoutes(dc, in.domain, cs, cp) {
-					if r.route.TLSMode == proxy.TLSNone {
+				for _, r := range planRoutes(dc, in.domain, cs) {
+					if r.route.TLSMode == routes.TLSNone {
 						continue
 					}
-					n := r.route.Hostname
-					if r.route.CertDomain != "" {
-						n = r.route.CertDomain
+					if !slices.Contains(names, r.route.Hostname) {
+						names = append(names, r.route.Hostname)
 					}
-					if !slices.Contains(names, n) {
-						names = append(names, n)
-					}
-				}
-				how := "HTTP-01"
-				if cp.challenge == proxy.ChallengeDNS01 {
-					how = "DNS-01"
 				}
 				return toolPrep{envID: dc.env.ID, stackID: dc.stack.ID,
-					summary: fmt.Sprintf("Zertifikate für %s per %s holen", joinAnd(names), how)}, nil
+					summary: fmt.Sprintf("GateControl holt die Zertifikate für %s (HTTP-01)", joinAnd(names))}, nil
 			},
 			func(ctx context.Context, h *handlers, a *domainApplyArgs) (any, error) {
 				return h.waitDomainCertificates(ctx, a.StackID, 3*time.Minute)
 			}),
 		tool(toolDef{name: toolDomainsVerify, title: "Adressen einer Domain testen", category: catChange, perm: auth.PermStackDeploy, risk: low,
-			description: "Ruft alle Adressen eines Stacks über den Proxy auf; bei einem Fehler rollt er auf die Revision vor der Änderung zurück.",
+			description: "Ruft alle Adressen eines Stacks über GateControl auf; bei einem Fehler rollt er auf die Revision vor der Änderung zurück.",
 			schema:      domainArgsSchema(map[string]any{"rollbackRevision": intProp("Revision, auf die bei Fehler zurückgerollt wird", 0, 1<<30)})},
 			func(ctx context.Context, h *handlers, a *domainApplyArgs) (toolPrep, error) {
 				s, err := h.stackEnv(ctx, auth.PermStackDeploy, a.StackID)
 				if err != nil {
 					return toolPrep{}, err
 				}
-				sum := "Alle Adressen von außen testen"
+				sum := "Alle Adressen von außen über GateControl testen"
 				if a.RollbackRevision > 0 {
 					sum += fmt.Sprintf(", bei Fehler auf Revision %d zurück", a.RollbackRevision)
 				}
@@ -317,10 +312,16 @@ func keepOf(dc *domainContext, in domainInput, cs []domains.Choice) []string {
 }
 
 func routeLabel(r store.ProxyRoute) string {
-	if r.Kind == proxy.KindTCP {
-		return r.Hostname + ":" + strconv.Itoa(r.EntryPort)
+	return routeName(r)
+}
+
+// routesPlanText is the plan text of the routes of a domain, e.g.
+// "Routen in GateControl über Gateway srv-hetzner-01: shop.example.de → web".
+func (h *handlers) routesPlanText(ctx context.Context, dc *domainContext, domain string, cs []domains.Choice) string {
+	if _, ok, _ := h.loadGCConnection(ctx); !ok {
+		return "Routen speichern (keine GateControl-Verbindung, nur intern erreichbar): " + routeSummary(domain, cs)
 	}
-	return r.Hostname + r.PathPrefix
+	return "Routen in GateControl über Gateway " + dc.env.Name + ": " + routeSummary(domain, cs)
 }
 
 // routeSummary describes the public services: "nextshop.de → web, api.nextshop.de → api".
@@ -362,9 +363,6 @@ func domainResult(out api.StackDomainApplyResult) map[string]any {
 	res := map[string]any{"domain": out.Domain, "routes": routes, "composeChanged": out.ComposeChanged}
 	if out.Operation != nil {
 		res["operation"] = out.Operation.Id
-	}
-	if len(out.Credentials) > 0 {
-		res["basicAuth"] = "Benutzer admin mit zufälligem Passwort angelegt; ein eigenes setzt du in der Route"
 	}
 	return res
 }
@@ -419,7 +417,7 @@ func (h *handlers) runDomainsCompose(ctx context.Context, a *domainApplyArgs) (a
 		}
 	}
 	envID := dc.env.ID
-	d.after = func(context.Context) { h.kickProxy(envID) }
+	d.after = func(context.Context) { h.kickRoutes(envID) }
 	op, live, err := h.deploy(ctx, s, dc.env, d)
 	if err != nil {
 		return nil, err
@@ -439,19 +437,19 @@ func (h *handlers) waitDomainCertificates(ctx context.Context, stackID string, w
 	}
 	deadline := time.Now().Add(wait)
 	for {
-		_ = h.syncCertificates(ctx, s.EnvironmentID)
+		_ = h.syncCertificates(ctx)
 		rows, err := h.opts.Store.ListProxyRoutes(ctx, s.EnvironmentID)
 		if err != nil {
 			return nil, err
 		}
-		certs, err := h.opts.Store.ListProxyCertificates(ctx, s.EnvironmentID)
+		certs, err := h.opts.Store.ListProxyCertificates(ctx)
 		if err != nil {
 			return nil, err
 		}
 		state := map[string]string{}
 		done, failed := true, ""
 		for _, r := range rows {
-			if r.Source != "stack" || r.TargetProject != s.Name || r.TLSMode == proxy.TLSNone {
+			if r.Source != "stack" || r.TargetProject != s.Name || r.TLSMode == routes.TLSNone {
 				continue
 			}
 			c := routeCertificate(r, certs, time.Now())
@@ -479,22 +477,23 @@ func (h *handlers) waitDomainCertificates(ctx context.Context, stackID string, w
 }
 
 // verifyAttempts and verifyPause bound how long the test of the addresses
-// waits for the proxy.
+// waits for GateControl and the gateway.
 var (
 	verifyAttempts = 5
 	verifyPause    = 3 * time.Second
 )
 
-// verifyDomain calls every address of a stack through its proxy and rolls
-// back on failure.
+// verifyDomain calls every address of a stack through GateControl and
+// rolls back on failure.
 func (h *handlers) verifyDomain(ctx context.Context, a *domainApplyArgs) (any, error) {
 	s, env, err := h.domainStack(ctx, auth.PermStackDeploy, auth.PermProxyRead, a.StackID)
 	if err != nil {
 		return nil, err
 	}
-	// The proxy picks up new routes within seconds: apply now and try a few times.
-	if err := h.applyProxy(ctx, env.ID); err != nil && !isStoreNotFound(err) {
-		return nil, errStatus(http.StatusConflict, "proxy_failed", "Proxy: "+errMessage(err))
+	// GateControl and the gateway pick up new routes within seconds: sync
+	// now and try a few times.
+	if err := h.syncRoutes(ctx, false); err != nil {
+		return nil, errStatus(http.StatusConflict, "gatecontrol_failed", "GateControl: "+errMessage(err))
 	}
 	var results map[string]string
 	var failed []string
@@ -525,25 +524,19 @@ func (h *handlers) verifyDomain(ctx context.Context, a *domainApplyArgs) (any, e
 	return nil, errStatus(http.StatusConflict, "verify_failed", msg)
 }
 
-// probeDomainRoutes calls the routes of a stack at the proxy of its host:
-// HTTP(S) requests with the hostname, TCP connections to the entry port.
+// probeDomainRoutes calls the routes of a stack at GateControl: HTTP(S)
+// requests with the hostname to its public address, TCP connections to the
+// entry port.
 func (h *handlers) probeDomainRoutes(ctx context.Context, s store.Stack, env store.Environment) (map[string]string, []string) {
 	results := map[string]string{}
 	var failed []string
-	host, err := h.opts.Store.GetProxyHost(ctx, env.ID)
-	if err != nil {
-		return results, []string{"kein Proxy auf " + env.Name}
+	v4, v6, ok := h.gcTargets(ctx)
+	if !ok {
+		return results, []string{"keine Verbindung zu GateControl (oder seine öffentliche Adresse ist unbekannt)"}
 	}
-	addr := "127.0.0.1"
-	if env.Kind != store.EnvironmentLocal {
-		if a, err := h.opts.Store.GetProxyHostAddresses(ctx, env.ID); err == nil && (a.IPv4 != "" || a.IPv6 != "") {
-			addr = a.IPv4
-			if addr == "" {
-				addr = a.IPv6
-			}
-		} else if t := h.guessAddresses(ctx, env); t.IPv4 != "" {
-			addr = t.IPv4
-		}
+	addr := v4
+	if addr == "" {
+		addr = v6
 	}
 	rows, err := h.opts.Store.ListProxyRoutes(ctx, env.ID)
 	if err != nil {
@@ -555,7 +548,7 @@ func (h *handlers) probeDomainRoutes(ctx context.Context, s store.Stack, env sto
 			continue
 		}
 		label := routeLabel(r)
-		if r.Kind == proxy.KindTCP {
+		if r.Kind == routes.KindTCP {
 			c, err := dialer.DialContext(ctx, "tcp", net.JoinHostPort(addr, strconv.Itoa(r.EntryPort)))
 			if err != nil {
 				results[label] = "Fehler: " + err.Error()
@@ -566,9 +559,9 @@ func (h *handlers) probeDomainRoutes(ctx context.Context, s store.Stack, env sto
 			results[label] = "TCP ok"
 			continue
 		}
-		scheme, port := "https", host.HTTPSPort
-		if r.TLSMode == proxy.TLSNone {
-			scheme, port = "http", host.HTTPPort
+		scheme, port := "https", 443
+		if r.TLSMode == routes.TLSNone {
+			scheme, port = "http", 80
 		}
 		target := net.JoinHostPort(addr, strconv.Itoa(port))
 		tr := &http.Transport{
@@ -613,13 +606,6 @@ func (h *handlers) expandDomainsApply(ctx context.Context, raw json.RawMessage) 
 	if err != nil {
 		return nil, err
 	}
-	if in.addrs != nil {
-		t, err := validAddresses(*in.addrs)
-		if err != nil {
-			return nil, err
-		}
-		dc.targets, dc.guessed = t, false
-	}
 	in.choices = toSavedChoices(cs)
 	keep := keepOf(dc, in, cs)
 	in.keep, in.keepSet = keep, true
@@ -655,18 +641,29 @@ func (h *handlers) expandDomainsApply(ctx context.Context, raw json.RawMessage) 
 		}
 	}
 	public := slices.ContainsFunc(cs, func(c domains.Choice) bool { return c.Mode != domains.ModeInternal })
+	_, connected, _ := h.loadGCConnection(ctx)
+	if public && connected {
+		// The host needs a gateway first: set it up in the proposed mode.
+		if _, err := h.opts.Store.GetGatewayHost(ctx, dc.env.ID); isStoreNotFound(err) {
+			v4, v6 := h.hostPublicAddresses(ctx, dc.env)
+			gcV4, gcV6, _ := h.gcTargets(ctx)
+			sug := gatecontrol.SuggestMode(v4, v6, gcV4, gcV6)
+			r, _ := json.Marshal(map[string]any{"envId": dc.env.ID, "mode": sug.Mode})
+			out = append(out, stepInput{tool: "gateway_setup", args: r})
+		}
+	}
 	if public || len(dc.routes) > 0 {
 		out = append(out, step(toolDomainsRoutes, func(b *domainApplyArgs) { b.Backup = nil }))
 	}
 	if prop.Preview.ComposeChanged {
-		out = append(out, step(toolDomainsCompose, func(b *domainApplyArgs) { b.Addresses = nil }))
+		out = append(out, step(toolDomainsCompose, nil))
 	}
-	if len(prop.Preview.Certificates) > 0 {
-		out = append(out, step(toolDomainsCertificates, func(b *domainApplyArgs) { b.Addresses, b.Backup = nil, nil }))
+	if len(prop.Preview.Certificates) > 0 && connected {
+		out = append(out, step(toolDomainsCertificates, func(b *domainApplyArgs) { b.Backup = nil }))
 	}
-	if public {
+	if public && connected {
 		out = append(out, step(toolDomainsVerify, func(b *domainApplyArgs) {
-			b.Addresses, b.Backup = nil, nil
+			b.Backup = nil
 			if prop.Preview.ComposeChanged && dc.stack.ActiveRevision != nil {
 				b.RollbackRevision = *dc.stack.ActiveRevision
 			}

@@ -80,7 +80,7 @@ export interface NavItem {
 export type NavRuntime = 'docker' | 'swarm' | 'kubernetes';
 
 const dashboard: NavItem = { label: m.nav_dashboard, href: '/', icon: LayoutDashboard };
-/** Domains, proxy, certificates and DNS zones (M25-M28): in the Docker and Swarm sets, not in Kubernetes. */
+/** Domains, GateControl with the gateways, certificates and DNS zones (M25-M29): in the Docker and Swarm sets, not in Kubernetes. */
 const domains: NavItem = {
 	label: m.px_nav,
 	href: '/domains',

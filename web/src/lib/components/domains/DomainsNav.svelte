@@ -5,7 +5,7 @@
 	const items = [
 		{ href: '/domains', label: m.px_tab_overview },
 		{ href: '/domains/dns', label: m.px_tab_dns },
-		{ href: '/domains/proxy', label: m.px_tab_proxy }
+		{ href: '/domains/gatecontrol', label: m.gc_tab }
 	];
 </script>
 

@@ -4,7 +4,7 @@
  */
 import type { components } from './api/schema';
 import { m } from '#lib/i18n.ts';
-import { daysLeft, shortDate, type DotTone } from '#lib/proxy.ts';
+import { daysLeft, type DotTone } from '#lib/proxy.ts';
 
 export type StackDomainProposal = components['schemas']['StackDomainProposal'];
 export type StackDomainService = components['schemas']['StackDomainService'];
@@ -188,7 +188,6 @@ export function dnsDetail(d: DomainDnsStatus | undefined, expected?: string): st
 	if (d.status === 'missing') return m.dom_dns_missing_detail();
 	if (d.status === 'unknown') return d.error ? m.dom_dns_failed() : m.dom_dns_no_target();
 	const parts: string[] = [];
-	if (d.tunnel) parts.push(m.dom_dns_tunnel());
 	if (d.wildcard) parts.push(m.dom_dns_wildcard());
 	// The provider is already named at the hostname that does not come from the wildcard.
 	else if (d.provider) parts.push(providerName(d.provider));
@@ -218,12 +217,7 @@ export function certCell(
 	if (!c) return applied ? null : { tone: 'info', label: m.dom_cert_after_apply() };
 	switch (c.status) {
 		case 'valid':
-			return {
-				tone: 'ok',
-				label: c.name?.startsWith('*.')
-					? m.dom_cert_valid_wildcard()
-					: m.dom_cert_valid_until({ date: shortDate(c.notAfter) })
-			};
+			return { tone: 'ok', label: m.gc_sd_cert_valid() };
 		case 'expiring':
 			return { tone: 'warn', label: m.px_cert_expiring({ days: daysLeft(c.notAfter) }) };
 		case 'failed':
@@ -260,9 +254,10 @@ export function choicesOf(services: StackDomainService[]): StackDomainChoice[] {
 					port: s.port,
 					label: s.label,
 					path: s.path,
+					...(s.mode === 'path' ? { stripPrefix: !!s.stripPrefix } : {}),
 					entryPort: s.entryPort,
 					tls: s.tls,
-					basicAuth: s.basicAuth,
+					routeLogin: s.routeLogin,
 					ipAllow: s.ipAllow
 				}
 			: {})

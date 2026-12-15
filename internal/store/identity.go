@@ -417,3 +417,9 @@ func (d *DB) SetSetting(ctx context.Context, key, value string) error {
 		return err
 	})
 }
+
+// DeleteSetting removes a server setting (no error when it is not set).
+func (d *DB) DeleteSetting(ctx context.Context, key string) error {
+	_, err := d.ExecContext(ctx, d.q(`DELETE FROM settings WHERE key = ?`), key)
+	return err
+}

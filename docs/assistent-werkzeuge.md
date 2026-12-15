@@ -199,7 +199,6 @@ also genau die der API.
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
-| `setProxyHostAddresses` | `PUT /environments/{envId}/proxy/addresses` | `proxy_set_addresses` | Freigabe | niedrig | Öffentliche Adressen eines Hosts |
 | `setStackDomainDNSRecords` | `POST /stacks/{stackId}/domains/dns-records` | `domains_dns` | Freigabe | niedrig | DNS-Einträge einer Domain beim Anbieter setzen |
 | `proposeStackDomains` | `POST /stacks/{stackId}/domains/proposal` | `domains_propose` | lesen (automatisch) | – | Domain-Vorschlag für einen Stack |
 | `removeStackDomains` | `DELETE /stacks/{stackId}/domains` | `domains_remove` | Freigabe (kritisch) | hoch | Domain eines Stacks entfernen |
@@ -335,28 +334,28 @@ also genau die der API.
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
-| `getProxyAccessLog` | `GET /environments/{envId}/proxy/access-log` | `proxy_access_log` | lesen (automatisch) | – | Zugriffslog des Proxys |
-| `renewProxyCertificate` | `POST /environments/{envId}/proxy/certificates/{name}/renew` | `certificate_renew` | Freigabe | mittel | Zertifikat neu ausstellen |
-| `setProxyTunnelEnabled` | `PUT /environments/{envId}/proxy/tunnel/enabled` | `tunnel_set_enabled` | Freigabe | mittel | Tunnel ein- oder ausschalten |
-| `removeProxyTunnel` | `DELETE /environments/{envId}/proxy/tunnel` | `tunnel_remove` | Freigabe (kritisch) | hoch | Tunnel entfernen |
-| `getProxyTunnel` | `GET /environments/{envId}/proxy/tunnel` | `tunnel_get` | lesen (automatisch) | – | Tunnel eines Hosts |
-| `configureProxyTunnel` | `PUT /environments/{envId}/proxy/tunnel` | `tunnel_configure` | Freigabe | mittel | Tunnel einrichten |
-| `removeProxy` | `DELETE /environments/{envId}/proxy` | `proxy_remove` | Freigabe (kritisch) | hoch | Proxy entfernen |
-| `configureProxy` | `PUT /environments/{envId}/proxy` | `proxy_configure` | Freigabe | mittel | Proxy einrichten |
+| `checkGateway` | `POST /environments/{envId}/gateway/check` | `gateway_check` | lesen (automatisch) | – | Verbindungstest eines Gateways |
+| `suggestGatewayMode` | `GET /environments/{envId}/gateway/suggestion` | `gateway_suggest` | lesen (automatisch) | – | Modus-Vorschlag für ein Gateway |
+| `removeGateway` | `DELETE /environments/{envId}/gateway` | `gateway_remove` | Freigabe (kritisch) | hoch | Gateway entfernen |
+| `getGateway` | `GET /environments/{envId}/gateway` | `gateway_get` | lesen (automatisch) | – | Gateway eines Hosts |
+| `setupGateway` | `PUT /environments/{envId}/gateway` | `gateway_setup` | Freigabe | mittel | Gateway einrichten |
+| `getGateControlAccessLog` | `GET /gatecontrol/access-log` | `proxy_access_log` | lesen (automatisch) | – | Zugriffslog aus GateControl |
+| `listGateControlConflicts` | `GET /gatecontrol/conflicts` | `gatecontrol_conflicts` | lesen (automatisch) | – | Konflikte in GateControl |
+| `connectGateControl` | `POST /gatecontrol/connect` | `gatecontrol_connect` | Freigabe | mittel | Mit GateControl verbinden |
+| `listGateways` | `GET /gatecontrol/gateways` | `gateway_status` | lesen (automatisch) | – | Gateways der Hosts |
+| `syncGateControl` | `POST /gatecontrol/sync` | `gatecontrol_sync` | Freigabe | niedrig | Jetzt abgleichen |
+| `testGateControl` | `POST /gatecontrol/test` | `gatecontrol_test` | lesen (automatisch) | – | GateControl-Verbindung testen |
+| `disconnectGateControl` | `DELETE /gatecontrol` | `gatecontrol_disconnect` | Freigabe (kritisch) | hoch | Von GateControl trennen |
+| `getGateControl` | `GET /gatecontrol` | `gatecontrol_status` | lesen (automatisch) | – | GateControl-Verbindung |
+| `retryProxyCertificate` | `POST /proxy/certificates/{name}/retry` | `certificate_renew` | Freigabe | mittel | Zertifikat neu anfordern |
 | `listProxyCertificates` | `GET /proxy/certificates` | `certificate_list` | lesen (automatisch) | – | Zertifikate |
-| `deleteAcmeDNSProvider` | `DELETE /proxy/dns-providers/{providerId}` | `acme_dns_provider_delete` | Freigabe | mittel | DNS-Anbieter entfernen |
-| `listAcmeDNSProviders` | `GET /proxy/dns-providers` | `acme_dns_provider_list` | lesen (automatisch) | – | DNS-Anbieter für Zertifikate |
-| `putAcmeDNSProvider` | `POST /proxy/dns-providers` | – | ausgeschlossen | – | API-Tokens von DNS-Anbietern sind Secrets: ein Mensch trägt sie ein (DU-Schritt im Plan) |
-| `listProxyHosts` | `GET /proxy/hosts` | `proxy_status` | lesen (automatisch) | – | Proxy-Status der Hosts |
-| `reloadProxies` | `POST /proxy/reload` | `proxy_reload` | Freigabe | niedrig | Proxys neu laden |
 | `deleteProxyRoute` | `DELETE /proxy/routes/{routeId}` | `route_delete` | Freigabe | hoch | Route löschen |
 | `getProxyRoute` | `GET /proxy/routes/{routeId}` | `route_get` | lesen (automatisch) | – | Route |
 | `updateProxyRoute` | `PUT /proxy/routes/{routeId}` | `route_update` | Freigabe | mittel | Route ändern |
 | `listProxyRoutes` | `GET /proxy/routes` | `route_list` | lesen (automatisch) | – | Routen (Domains) |
 | `createProxyRoute` | `POST /proxy/routes` | `route_create` | Freigabe | mittel | Route anlegen |
-| `getProxySettings` | `GET /proxy/settings` | `proxy_get_settings` | lesen (automatisch) | – | Proxy-Standards und ACME |
-| `updateProxySettings` | `PUT /proxy/settings` | `proxy_update_settings` | Freigabe | mittel | Proxy-Standards und ACME ändern |
-| `listProxyTunnels` | `GET /proxy/tunnels` | `tunnel_status` | lesen (automatisch) | – | Tunnel-Status der Hosts |
+| `getProxySettings` | `GET /proxy/settings` | `proxy_get_settings` | lesen (automatisch) | – | Standards für Routen |
+| `updateProxySettings` | `PUT /proxy/settings` | `proxy_update_settings` | Freigabe | mittel | Standards für Routen ändern |
 
 ### resources
 
@@ -516,7 +515,7 @@ also genau die der API.
 - `assistant_backup` – Backup vor Änderungen
 - `domains_certificates` – Zertifikate einer Domain
 - `domains_compose` – Host-Ports aus compose.yaml entfernen
-- `domains_routes` – Proxy-Routen einer Domain
+- `domains_routes` – Routen einer Domain in GateControl
 - `domains_verify` – Adressen einer Domain testen
 - `human_step` – Schritt für einen Menschen
 - `k8s_get_pod_logs` – Pod-Logs
@@ -525,4 +524,4 @@ also genau die der API.
 
 ## Summe
 
-344 Operationen: 231 mit Werkzeug, 113 ausgeschlossen. 247 Werkzeuge.
+343 Operationen: 231 mit Werkzeug, 112 ausgeschlossen. 247 Werkzeuge.

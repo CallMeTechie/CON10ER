@@ -301,12 +301,10 @@ loop:
 	mu.Lock()
 	why := reason
 	mu.Unlock()
-	_ = agentConn.Close(websocket.StatusNormalClosure, "session ended")
-	_ = conn.Close(websocket.StatusNormalClosure, truncate(why, 120))
-	stop()
-	<-outDone
-	<-inDone
 
+	// Record the end before closing the connections: the close handshake
+	// with an agent that is not reading (still starting the helper container)
+	// takes up to 10 s, and the session has ended either way.
 	var code *int
 	if n, ok := strings.CutPrefix(why, "exit "); ok {
 		if c, err := strconv.Atoi(n); err == nil {
@@ -314,12 +312,17 @@ loop:
 		}
 	}
 	end := time.Now()
-	ectx, ecancel := context.WithTimeout(bg, 5*time.Second)
-	defer ecancel()
-	_ = h.opts.Store.EndTerminalSession(ectx, ts.ID, end, code)
+	rec.flush() // complete once the session shows as ended
+	h.endTerminalSession(bg, ts.ID, end, code)
 	h.audit(ctx, auditEntry{Action: "host.shell.end", ResourceType: "environment", ResourceID: e.ID, ResourceName: e.Name,
 		EnvironmentID: e.ID, Outcome: outcomeSuccess, Details: map[string]any{"terminalSession": ts.ID, "reason": why,
 			"durationSeconds": int(end.Sub(start).Seconds())}})
+
+	_ = agentConn.Close(websocket.StatusNormalClosure, "session ended")
+	_ = conn.Close(websocket.StatusNormalClosure, truncate(why, 120))
+	stop()
+	<-outDone
+	<-inDone
 }
 
 func (h *handlers) hostShellRecordingDir() string {

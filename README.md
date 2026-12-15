@@ -51,10 +51,10 @@ Entwicklung:
 
 Umgesetzte Meilensteine (neueste zuerst):
 
-- **Version 0.3 (M25–M29, Domains & Zertifikate)**: eingebauter Reverse-Proxy pro Host, Domains pro Projekt mit
-  Vorschlag pro Dienst (Hauptdomain, Subdomain, Pfad, TCP, intern), Let's-Encrypt-Zertifikate per HTTP-01 oder DNS-01,
-  DNS als Wildcard beim Anbieter oder mit eingebautem autoritativem DNS-Server (geführter Wizard mit Live-Prüfung),
-  Cloudflare Tunnel für Hosts ohne öffentliche IPv4; alles auch über Assistent, MCP und REST-API.
+- **Version 0.3 (M25–M29, Domains & Zertifikate)**: optional GateControl als öffentlicher Eingang mit einem
+  Container-Gateway pro Host (Tunnel, Direkt oder Lokal), Domains pro Projekt mit Vorschlag pro Dienst (Hauptdomain,
+  Subdomain, Pfad, TCP, intern), Zertifikate durch GateControl, DNS als Wildcard beim Anbieter oder mit eingebautem
+  autoritativem DNS-Server (geführter Wizard mit Live-Prüfung); alles auch über Assistent, MCP und REST-API.
 - **Version 0.2 (M12–M24)**: Sicherung der eigenen Datenbank, SFTP-Backup-Ziele und Bind-Mounts, Assistent mit
   schrittweiser Freigabe, Wartungsfenstern, Tageslimit und „DU“-Schritten, Host-Labels, Scan-Richtlinien und
   Registry-Zugangsdaten, grafischer Stack-Editor mit Rückschreiben nach Git, HTTPS im Server (eigenes Zertifikat oder

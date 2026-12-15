@@ -2,7 +2,6 @@ package dnsserver
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -22,22 +21,7 @@ const (
 	maxUDPSize = 1232
 	// maxTCPConns bounds simultaneous TCP connections.
 	maxTCPConns = 256
-	// maxUpdateRRs bounds the update section of one RFC 2136 message.
-	maxUpdateRRs = 10
-	// MaxACMERecords bounds the _acme-challenge TXT records per zone.
-	MaxACMERecords = 50
 )
-
-// UpdateOp is one change of an RFC 2136 update, limited to TXT records of
-// _acme-challenge names.
-type UpdateOp struct {
-	Name   string // FQDN
-	Delete bool
-	// Value is the TXT value to add or delete; "" with Delete removes all
-	// TXT records of Name.
-	Value string
-	TTL   uint32
-}
 
 // TransferEvent describes a zone transfer that was served or refused.
 type TransferEvent struct {
@@ -53,8 +37,6 @@ type Options struct {
 	// Addr is the listen address, e.g. ":53".
 	Addr string
 	Log  *slog.Logger
-	// Update stores accepted RFC 2136 changes; nil refuses updates.
-	Update func(ctx context.Context, zone string, ops []UpdateOp) error
 	// OnTransfer is told about transfers (optional).
 	OnTransfer func(TransferEvent)
 	// RateLimit is the number of UDP responses per second per client
@@ -216,7 +198,8 @@ func (s *Server) LocalAddr() string {
 	return s.addrs[0].String()
 }
 
-// acceptMsg is DefaultMsgAcceptFunc with RFC 2136 updates allowed (bounded).
+// acceptMsg is DefaultMsgAcceptFunc with tighter bounds; RFC 2136
+// updates are not supported.
 func acceptMsg(dh dns.Header) dns.MsgAcceptAction {
 	if dh.Bits&(1<<15) != 0 { // response
 		return dns.MsgIgnore
@@ -225,10 +208,6 @@ func acceptMsg(dh dns.Header) dns.MsgAcceptAction {
 	switch opcode {
 	case dns.OpcodeQuery, dns.OpcodeNotify:
 		if dh.Qdcount != 1 || dh.Ancount > 1 || dh.Nscount > 1 || dh.Arcount > 2 {
-			return dns.MsgReject
-		}
-	case dns.OpcodeUpdate:
-		if dh.Qdcount != 1 || dh.Ancount > 4 || dh.Nscount > maxUpdateRRs || dh.Arcount > 2 {
 			return dns.MsgReject
 		}
 	default:
@@ -268,8 +247,6 @@ func (s *Server) ServeDNS(w dns.ResponseWriter, r *dns.Msg) {
 	switch r.Opcode {
 	case dns.OpcodeQuery:
 		s.query(w, r, udp)
-	case dns.OpcodeUpdate:
-		s.update(w, r)
 	default:
 		s.reply(w, r, dns.RcodeNotImplemented)
 	}
@@ -560,91 +537,6 @@ func (s *Server) allowedTransfer(w dns.ResponseWriter, r *dns.Msg, z *zoneData, 
 		return "TSIG invalid"
 	}
 	return ""
-}
-
-// update applies an RFC 2136 update limited to _acme-challenge TXT records.
-func (s *Server) update(w dns.ResponseWriter, r *dns.Msg) {
-	q := r.Question[0]
-	z := s.data.Load().zones[Fqdn(q.Name)]
-	if z == nil || q.Qtype != dns.TypeSOA || q.Qclass != dns.ClassINET {
-		s.reply(w, r, dns.RcodeNotAuth)
-		return
-	}
-	if z.UpdateKey == "" || s.opts.Update == nil || !tsigOK(w, r, z.UpdateKey) {
-		s.log.Info("dns update refused", "zone", z.origin, "client", remoteAddr(w).String(), "reason", "TSIG")
-		s.reply(w, r, dns.RcodeRefused)
-		return
-	}
-	ops, err := parseUpdate(r, z)
-	if err != nil {
-		s.log.Info("dns update refused", "zone", z.origin, "client", remoteAddr(w).String(), "reason", err.Error())
-		s.signedReply(w, r, dns.RcodeRefused)
-		return
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if err := s.opts.Update(ctx, strings.TrimSuffix(z.origin, "."), ops); err != nil {
-		s.log.Warn("dns update failed", "zone", z.origin, "error", err)
-		s.signedReply(w, r, dns.RcodeServerFailure)
-		return
-	}
-	s.signedReply(w, r, dns.RcodeSuccess)
-}
-
-func (s *Server) signedReply(w dns.ResponseWriter, r *dns.Msg, rcode int) {
-	m := new(dns.Msg)
-	m.SetRcode(r, rcode)
-	if t := r.IsTsig(); t != nil {
-		m.SetTsig(t.Hdr.Name, t.Algorithm, 300, time.Now().Unix())
-	}
-	_ = w.WriteMsg(m)
-}
-
-// ErrUpdateNotAllowed is returned for updates outside the ACME scope.
-var ErrUpdateNotAllowed = errors.New("only TXT records of _acme-challenge names may be changed")
-
-// parseUpdate checks every change before anything is applied.
-func parseUpdate(r *dns.Msg, z *zoneData) ([]UpdateOp, error) {
-	if len(r.Answer) > 0 {
-		return nil, errors.New("prerequisites are not supported")
-	}
-	if len(r.Ns) == 0 {
-		return nil, errors.New("no changes")
-	}
-	var ops []UpdateOp
-	for _, rr := range r.Ns {
-		h := rr.Header()
-		name := Fqdn(h.Name)
-		if !InZone(name, z.origin) || !strings.HasPrefix(name, "_acme-challenge.") {
-			return nil, ErrUpdateNotAllowed
-		}
-		switch h.Class {
-		case dns.ClassINET:
-			txt, ok := rr.(*dns.TXT)
-			if !ok {
-				return nil, ErrUpdateNotAllowed
-			}
-			v := strings.Join(txt.Txt, "")
-			if len(v) == 0 || len(v) > 255 {
-				return nil, errors.New("TXT value must be 1 to 255 bytes")
-			}
-			ops = append(ops, UpdateOp{Name: name, Value: v, TTL: min(max(h.Ttl, 1), 3600)})
-		case dns.ClassANY:
-			if h.Rrtype != dns.TypeTXT && h.Rrtype != dns.TypeANY || h.Rdlength != 0 {
-				return nil, ErrUpdateNotAllowed
-			}
-			ops = append(ops, UpdateOp{Name: name, Delete: true})
-		case dns.ClassNONE:
-			txt, ok := rr.(*dns.TXT)
-			if !ok {
-				return nil, ErrUpdateNotAllowed
-			}
-			ops = append(ops, UpdateOp{Name: name, Delete: true, Value: strings.Join(txt.Txt, "")})
-		default:
-			return nil, ErrUpdateNotAllowed
-		}
-	}
-	return ops, nil
 }
 
 // Notify tells the secondaries of zone that its serial changed. It returns

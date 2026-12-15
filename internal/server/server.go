@@ -178,8 +178,9 @@ type Options struct {
 	// Updates configures the self-update (M19).
 	Updates UpdateOptions
 
-	// Proxy configures the built-in proxy and its certificates (M25, M27).
-	Proxy ProxyOptions
+	// Gateway configures the GateControl connection, the gateways on the
+	// hosts and the route sync (M25–M29).
+	Gateway GatewayOptions
 	// DNS configures the DNS zones and the built-in DNS server (M28).
 	DNS DNSOptions
 
@@ -237,8 +238,8 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.startJobSystem()
 	h.startHostLoadSampler()
 	h.startUpdates()
-	h.startProxyLoop()
-	h.wireDNSProxy()
+	h.startGatewayLoop()
+	h.wireDNSGateControl()
 	h.startDNS()
 	if o.Hub != nil {
 		o.Hub.SetEventHandler(h.agentEvent)
@@ -337,9 +338,9 @@ type handlers struct {
 
 	upd *updateState // self-update (M19)
 
-	proxy *proxyState // built-in proxy (M25, M27)
-	dns   *dnsState   // DNS zones and server (M28)
-	dom   domainState // domains per project (M26)
+	gc  *gcState    // GateControl, gateways and route sync (M25–M29)
+	dns *dnsState   // DNS zones and server (M28)
+	dom domainState // domains per project (M26)
 
 	kubeOnce sync.Once
 	kube     *kube.Registry // Kubernetes clients (M22), see kubeRegistry

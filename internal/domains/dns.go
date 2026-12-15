@@ -102,7 +102,7 @@ func (r NetResolver) Lookup(ctx context.Context, host string) (Answer, error) {
 	return a, nil
 }
 
-// Targets are the public addresses of a proxy host.
+// Targets are the public addresses DNS records must point to (GateControl).
 type Targets struct {
 	IPv4 string
 	IPv6 string
@@ -113,7 +113,7 @@ func (t Targets) Empty() bool { return t.IPv4 == "" && t.IPv6 == "" }
 
 // DNS states of a hostname.
 const (
-	DNSOK       = "ok"       // points to the proxy (all known families)
+	DNSOK       = "ok"       // points to GateControl (all known families)
 	DNSPartial  = "partial"  // one family points here, the other is missing
 	DNSMismatch = "mismatch" // points somewhere else
 	DNSMissing  = "missing"  // no record

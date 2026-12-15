@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { ExternalLink } from '@lucide/svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { m } from '#lib/i18n.ts';
-	import type { ProxyHost, ProxyRoute, ProxyRouteInput } from '#lib/proxy.ts';
+	import { ago } from '#lib/gatecontrol.ts';
+	import type { Gateway, ProxyRoute, ProxyRouteInput, ProxySettings } from '#lib/proxy.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 
@@ -15,7 +17,7 @@
 		open?: boolean;
 		/** Route to edit; undefined creates a new one. */
 		route?: ProxyRoute;
-		hosts: ProxyHost[];
+		hosts: Gateway[];
 		onsaved: () => void;
 	} = $props();
 
@@ -31,14 +33,16 @@
 	let project = $state('');
 	let service = $state('');
 	let port = $state('');
-	let tls = $state<'auto' | 'http01' | 'dns01' | 'none'>('auto');
-	let certDomain = $state('');
+	let tls = $state<'auto' | 'none'>('auto');
 	let ipAllow = $state('');
-	let authUser = $state('');
-	let authPassword = $state('');
-	let removeAuth = $state(false);
+	let routeLogin = $state(false);
 	let backendHttps = $state(false);
 	let enabled = $state(true);
+	let stripPrefix = $state(false);
+	let waf = $state(false);
+	let settings = $state<ProxySettings | undefined>();
+	let gcUiUrl = $state<string | undefined>();
+	let retrying = $state(false);
 	let projects = $state<string[]>([]);
 	let error = $state('');
 	let busy = $state(false);
@@ -57,14 +61,73 @@
 		service = r?.target.service ?? '';
 		port = r?.target.port ? String(r.target.port) : '';
 		tls = r?.tls ?? 'auto';
-		certDomain = r?.certDomain ?? '';
 		ipAllow = r?.ipAllow.join(', ') ?? '';
-		authUser = authPassword = '';
-		removeAuth = false;
+		routeLogin = r?.routeLogin ?? false;
 		backendHttps = r?.backendHttps ?? false;
 		enabled = r?.enabled ?? true;
+		stripPrefix = r?.stripPrefix ?? false;
+		waf = r?.waf ?? false;
 		error = '';
+		// WAF and TLS for TCP depend on the license and the contract version of GateControl.
+		Promise.all([
+			call(api.GET('/proxy/settings')),
+			call(api.GET('/gatecontrol')).catch(() => undefined)
+		])
+			.then(([s, c]) => {
+				settings = s;
+				gcUiUrl = c?.uiUrl;
+				if (!r) waf = !!s.defaults.waf && !!s.wafLicensed && !!s.wafSupported;
+			})
+			.catch(() => (settings = undefined));
 	});
+
+	const wafUsable = $derived(!!settings?.wafLicensed && !!settings?.wafSupported);
+	// TLS by GateControl for TCP routes needs contract V0.2 (the same capability as the WAF switch).
+	const tcpTlsUsable = $derived(!!settings?.wafSupported);
+	const protectionUrl = $derived(route?.sync.uiUrl ?? gcUiUrl);
+	const protectionActive = $derived.by(() => {
+		const p = route?.protection;
+		if (!p) return '';
+		return [
+			p.routeAuth ? m.gc_rd_prot_login({ method: methodLabel(p.routeAuth) }) : '',
+			p.waf ? 'WAF' : '',
+			p.ipFilter ? m.gc_rd_prot_ip() : '',
+			p.rateLimit ? m.gc_rd_prot_rate() : '',
+			p.botBlocker ? m.gc_rd_prot_bots() : ''
+		]
+			.filter(Boolean)
+			.join(', ');
+	});
+
+	function methodLabel(method: string): string {
+		switch (method) {
+			case 'password':
+				return m.gc_rd_method_password();
+			case 'email':
+				return m.gc_rd_method_email();
+			case 'totp':
+				return 'TOTP';
+			default:
+				return method;
+		}
+	}
+
+	async function retryCert() {
+		if (!route?.certificate.name) return;
+		retrying = true;
+		try {
+			await call(
+				api.POST('/proxy/certificates/{name}/retry', {
+					params: { path: { name: route.certificate.name } }
+				})
+			);
+			toasts.success(m.px_cert_renew_started({ name: route.certificate.name }));
+		} catch (err) {
+			toasts.error(errorMessage(err));
+		} finally {
+			retrying = false;
+		}
+	}
 
 	// Projects found on the chosen host, as suggestions.
 	$effect(() => {
@@ -95,7 +158,7 @@
 							service: service.trim(),
 							port: Number(port)
 						},
-			tls,
+			tls: kind === 'tcp' && !tcpTlsUsable ? 'none' : tls,
 			enabled,
 			ipAllow: ipAllow
 				.split(/[\s,]+/)
@@ -103,15 +166,17 @@
 				.filter(Boolean)
 		};
 		if (kind === 'http') {
-			if (path.trim()) body.pathPrefix = path.trim();
+			if (path.trim()) {
+				body.pathPrefix = path.trim();
+				body.stripPrefix = stripPrefix;
+			}
 			if (backendHttps) body.backendHttps = true;
+			body.routeLogin = routeLogin;
+			if (wafUsable) body.waf = waf;
 		} else {
 			body.entryPort = Number(entryPort);
 		}
-		if (certDomain.trim()) body.certDomain = certDomain.trim();
 		if (route?.source) body.source = route.source;
-		if (authUser.trim()) body.basicAuth = [{ username: authUser.trim(), password: authPassword }];
-		else if (removeAuth || !route) body.basicAuth = route ? [] : undefined;
 		try {
 			if (route) {
 				await call(
@@ -137,6 +202,58 @@
 		<p class="text-sm text-ink-muted">{m.px_route_no_hosts()}</p>
 	{:else}
 		<form id="{uid}-form" class="flex flex-col gap-4" onsubmit={save} novalidate>
+			{#if route}
+				{@const st = route.sync.status}
+				{#if st === 'conflict' || st === 'error'}
+					<div
+						class="flex flex-col gap-1 rounded-lg border border-[#f6ddb0] bg-[#fffaf0] px-3 py-2.5 text-[13px]"
+						role="status"
+					>
+						<b class="text-[#92400e]">
+							{st === 'conflict' ? m.gc_rd_conflict() : m.gc_rd_sync_error()}
+						</b>
+						<span>{route.sync.message ?? ''}</span>
+						{#if route.sync.uiUrl}
+							<a
+								href={route.sync.uiUrl}
+								target="_blank"
+								rel="noopener noreferrer"
+								class="font-semibold text-brand-blue"
+							>
+								{m.gc_conflict_view()}
+							</a>
+						{/if}
+					</div>
+				{:else}
+					<p class="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted" role="status">
+						<span
+							class="size-[7px] rounded-full {st === 'applied' || st === 'unchanged'
+								? 'bg-dot-ok'
+								: 'bg-dot-neutral'}"
+							aria-hidden="true"
+						></span>
+						{st === 'applied' || st === 'unchanged'
+							? m.gc_rd_synced({ ago: ago(route.sync.syncedAt) })
+							: m.gc_rd_not_synced()}
+						{#if route.sync.message && st !== 'applied' && st !== 'unchanged'}
+							· {route.sync.message}
+						{/if}
+					</p>
+				{/if}
+				{#if route.certificate.status === 'failed'}
+					<p class="flex flex-wrap items-center gap-2 text-xs text-danger-ink">
+						{m.px_cert_failed()}{route.certificate.error ? `: ${route.certificate.error}` : ''}
+						<button
+							type="button"
+							class="font-semibold text-brand-blue"
+							disabled={retrying}
+							onclick={retryCert}
+						>
+							{m.gc_rd_cert_retry()}
+						</button>
+					</p>
+				{/if}
+			{/if}
 			<div class="grid gap-3 sm:grid-cols-2">
 				<label class="flex flex-col gap-1.5">
 					<span class="text-xs font-semibold text-ink-muted">{m.px_route_host()}</span>
@@ -148,7 +265,11 @@
 				</label>
 				<label class="flex flex-col gap-1.5">
 					<span class="text-xs font-semibold text-ink-muted">{m.px_route_kind()}</span>
-					<select class="input" bind:value={kind}>
+					<select
+						class="input"
+						bind:value={kind}
+						onchange={() => (tls = kind === 'tcp' ? 'none' : 'auto')}
+					>
 						<option value="http">{m.px_route_kind_http()}</option>
 						<option value="tcp">{m.px_route_kind_tcp()}</option>
 					</select>
@@ -183,6 +304,17 @@
 					</label>
 				{/if}
 			</div>
+			{#if kind === 'http' && path.trim()}
+				<label class="flex items-start gap-2 text-sm">
+					<input type="checkbox" class="mt-1" bind:checked={stripPrefix} />
+					<span>
+						{m.gc_strip_prefix()}
+						<span class="block text-xs text-ink-muted">
+							{m.gc_strip_prefix_hint({ path: path.trim() })}
+						</span>
+					</span>
+				</label>
+			{/if}
 			<fieldset class="flex flex-col gap-2">
 				<legend class="mb-1.5 text-xs font-semibold text-ink-muted">{m.px_route_target()}</legend>
 				<div class="flex flex-wrap gap-4 text-sm">
@@ -219,28 +351,25 @@
 					</div>
 				{/if}
 			</fieldset>
-			<div class="grid gap-3 sm:grid-cols-2">
-				<label class="flex flex-col gap-1.5">
-					<span class="text-xs font-semibold text-ink-muted">{m.px_route_tls()}</span>
-					<select class="input" bind:value={tls}>
-						<option value="auto">{m.px_route_tls_auto()}</option>
-						<option value="http01">{m.px_route_tls_http01()}</option>
-						<option value="dns01">{m.px_route_tls_dns01()}</option>
+			<label class="flex flex-col gap-1.5">
+				<span class="text-xs font-semibold text-ink-muted">
+					{kind === 'tcp' ? m.gc_rd_tls_tcp() : m.px_route_tls()}
+				</span>
+				<select class="input" bind:value={tls} disabled={kind === 'tcp' && !tcpTlsUsable}>
+					{#if kind === 'tcp'}
+						<option value="none">{m.gc_rd_tls_tcp_none()}</option>
+						<option value="auto">{m.gc_rd_tls_tcp_auto()}</option>
+					{:else}
+						<option value="auto">{m.gc_rd_tls_auto()}</option>
 						<option value="none">{m.px_route_tls_none()}</option>
-					</select>
-				</label>
-				<label class="flex flex-col gap-1.5">
-					<span class="text-xs font-semibold text-ink-muted">{m.px_route_cert_domain()}</span>
-					<input
-						class="input font-mono text-[13px]"
-						bind:value={certDomain}
-						placeholder="*.example.de"
-						autocomplete="off"
-						disabled={tls === 'none' || tls === 'http01'}
-					/>
-					<span class="text-xs text-ink-muted">{m.px_route_cert_domain_hint()}</span>
-				</label>
-			</div>
+					{/if}
+				</select>
+				{#if kind === 'tcp'}
+					<span class="text-xs text-ink-muted">
+						{tcpTlsUsable ? m.gc_rd_tls_tcp_hint() : m.gc_rd_tls_tcp_old()}
+					</span>
+				{/if}
+			</label>
 			<label class="flex flex-col gap-1.5">
 				<span class="text-xs font-semibold text-ink-muted">{m.px_route_ip_allow()}</span>
 				<input
@@ -252,35 +381,36 @@
 				<span class="text-xs text-ink-muted">{m.px_route_ip_allow_hint()}</span>
 			</label>
 			{#if kind === 'http'}
-				<fieldset class="flex flex-col gap-2">
-					<legend class="mb-1.5 text-xs font-semibold text-ink-muted">
-						{m.px_route_basic_auth()}
-					</legend>
-					{#if route?.basicAuthUsers.length}
-						<p class="text-xs text-ink-muted">
-							{m.px_route_basic_keep({ users: route.basicAuthUsers.join(', ') })}
-						</p>
-						<label class="flex items-center gap-2 text-sm">
-							<input type="checkbox" bind:checked={removeAuth} />{m.px_route_basic_remove()}
-						</label>
+				<fieldset class="flex flex-col gap-2 rounded-lg border border-line-soft px-3 py-2.5">
+					<legend class="px-1 text-xs font-semibold text-ink-muted">{m.gc_rd_protection()}</legend>
+					<label class="flex items-center gap-2 text-sm">
+						<input type="checkbox" bind:checked={routeLogin} />{m.gcb_route_login()}
+					</label>
+					<label class="flex items-start gap-2 text-sm">
+						<input type="checkbox" class="mt-1" bind:checked={waf} disabled={!wafUsable} />
+						<span>
+							{m.gc_rd_waf()}
+							{#if !wafUsable}
+								<span class="block text-xs text-ink-muted">
+									{settings?.wafLicensed === false ? m.gc_def_waf_license() : m.gc_def_waf_old()}
+								</span>
+							{/if}
+						</span>
+					</label>
+					<span class="text-xs text-ink-muted">
+						{m.gc_rd_protection_hint()}
+						{#if protectionActive}{m.gc_rd_protection_active({ list: protectionActive })}{/if}
+					</span>
+					{#if protectionUrl}
+						<a
+							href={protectionUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="inline-flex items-center gap-1.5 self-start text-[13px] font-semibold text-brand-blue"
+						>
+							{m.gc_rd_protection_link()}<ExternalLink class="size-[13px]" aria-hidden="true" />
+						</a>
 					{/if}
-					<div class="grid gap-3 sm:grid-cols-2">
-						<input
-							class="input"
-							bind:value={authUser}
-							aria-label={m.px_route_basic_user()}
-							placeholder={m.px_route_basic_user()}
-							autocomplete="off"
-						/>
-						<input
-							class="input"
-							type="password"
-							bind:value={authPassword}
-							aria-label={m.px_route_basic_password()}
-							placeholder={m.px_route_basic_password()}
-							autocomplete="new-password"
-						/>
-					</div>
 				</fieldset>
 				<label class="flex items-center gap-2 text-sm">
 					<input type="checkbox" bind:checked={backendHttps} />{m.px_route_backend_https()}
@@ -289,7 +419,7 @@
 			<label class="flex items-center gap-2 text-sm">
 				<input type="checkbox" bind:checked={enabled} />{m.px_route_enabled()}
 			</label>
-			{#if !route}<p class="text-xs text-ink-muted">{m.px_route_proxy_auto()}</p>{/if}
+			{#if !route}<p class="text-xs text-ink-muted">{m.gc_rd_no_gateway_note()}</p>{/if}
 			{#if error}<p class="text-sm text-danger-ink" role="alert">{error}</p>{/if}
 		</form>
 	{/if}

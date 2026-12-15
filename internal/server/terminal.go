@@ -206,7 +206,7 @@ func (h *handlers) execTerminal(w http.ResponseWriter, r *http.Request) {
 	if res, err := c.ExecInspect(ictx, ex.ID, client.ExecInspectOptions{}); err == nil && !res.Running {
 		code = &res.ExitCode
 	}
-	_ = h.opts.Store.EndTerminalSession(ictx, ts.ID, time.Now(), code)
+	h.endTerminalSession(context.Background(), ts.ID, time.Now(), code)
 	reason := "session ended"
 	if code != nil {
 		reason = fmt.Sprintf("exit %d", *code)
@@ -286,6 +286,13 @@ func (r *recording) resize(cols, rows uint) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.event("r", fmt.Sprintf("%dx%d", cols, rows))
+}
+
+// flush writes what was recorded so far to the file.
+func (r *recording) flush() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	_ = r.w.Flush()
 }
 
 func (r *recording) close() {

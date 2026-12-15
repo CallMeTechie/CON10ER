@@ -2,14 +2,12 @@ package server
 
 import (
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-	"math/big"
 	"net"
 	"net/http"
 	"net/netip"
@@ -27,14 +25,16 @@ import (
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/domains"
 	"github.com/callmetechie/con10er/internal/jobs"
-	"github.com/callmetechie/con10er/internal/proxy"
+	"github.com/callmetechie/con10er/internal/routes"
+	"github.com/callmetechie/con10er/internal/runtimes"
 	"github.com/callmetechie/con10er/internal/store"
 )
 
 // Domains per project (M26): a stack gets a domain, CON10ER proposes per
-// service how it is reachable (internal/domains), creates the routes of the
-// built-in proxy (source "stack") and removes host ports that are no longer
-// needed in a new revision of compose.yaml.
+// service how it is reachable (internal/domains), creates the routes
+// (source "stack", served by GateControl over the gateway of the host) and
+// removes host ports that are no longer needed in a new revision of
+// compose.yaml.
 
 // domainState holds the DNS checker. The DNS module (M28) can replace the
 // resolver with registerDNSResolver before the first check.
@@ -57,7 +57,7 @@ func (h *handlers) dnsChecker() *domains.Checker {
 	h.dom.mu.Lock()
 	defer h.dom.mu.Unlock()
 	if h.dom.checker == nil {
-		r := domains.NetResolver{Servers: h.opts.Proxy.DNSResolvers}
+		r := domains.NetResolver{}
 		h.dom.resolver, h.dom.checker = r, domains.NewChecker(r)
 	}
 	return h.dom.checker
@@ -78,8 +78,8 @@ type domainContext struct {
 	routes   []store.ProxyRoute // routes of the stack (source stack, same project and host)
 	others   []store.ProxyRoute // all other routes of the host
 	certs    []store.ProxyCertificate
+	// targets are the public addresses of GateControl (DNS target).
 	targets  domains.Targets
-	guessed  bool
 	parseErr string
 }
 
@@ -208,22 +208,16 @@ func (h *handlers) loadDomainContext(ctx context.Context, s store.Stack, env sto
 		return nil, err
 	}
 	for _, r := range rows {
-		if r.Source == "stack" && r.TargetKind == proxy.TargetService && r.TargetProject == s.Name {
+		if r.Source == "stack" && r.TargetKind == routes.TargetService && r.TargetProject == s.Name {
 			dc.routes = append(dc.routes, r)
 		} else {
 			dc.others = append(dc.others, r)
 		}
 	}
-	if dc.certs, err = h.opts.Store.ListProxyCertificates(ctx, env.ID); err != nil {
+	if dc.certs, err = h.opts.Store.ListProxyCertificates(ctx); err != nil {
 		return nil, err
 	}
-	if a, err := h.opts.Store.GetProxyHostAddresses(ctx, env.ID); err == nil {
-		dc.targets = domains.Targets{IPv4: a.IPv4, IPv6: a.IPv6}
-	} else if isStoreNotFound(err) {
-		dc.targets, dc.guessed = h.guessAddresses(ctx, env), true
-	} else {
-		return nil, err
-	}
+	dc.targets.IPv4, dc.targets.IPv6, _ = h.gcTargets(ctx)
 	return dc, nil
 }
 
@@ -271,6 +265,12 @@ func effectiveChoices(proposal []domains.Choice, saved, input []savedChoice) ([]
 			} else if c.Path == "" && mode == domains.ModePath {
 				c.Path = "/" + labelFor(c.Service)
 			}
+			if in.StripPrefix != nil {
+				c.StripPrefix = *in.StripPrefix
+			}
+			if mode != domains.ModePath {
+				c.StripPrefix = false
+			}
 			if in.EntryPort != nil {
 				c.EntryPort = *in.EntryPort
 			} else if c.EntryPort == 0 && mode == domains.ModeTCP {
@@ -281,8 +281,8 @@ func effectiveChoices(proposal []domains.Choice, saved, input []savedChoice) ([]
 			} else if mode == domains.ModeTCP && base.Mode != domains.ModeTCP {
 				c.TLS = false
 			}
-			if in.BasicAuth != nil {
-				c.BasicAuth = *in.BasicAuth
+			if in.RouteLogin != nil {
+				c.RouteLogin = *in.RouteLogin
 			}
 			if in.IpAllow != nil {
 				c.IPAllow = nil
@@ -326,7 +326,10 @@ func toSavedChoices(cs []domains.Choice) []savedChoice {
 		sc := savedChoice{Service: c.Service, Mode: api.StackDomainChoiceMode(c.Mode)}
 		if c.Mode != domains.ModeInternal {
 			sc.Port, sc.Label, sc.Path, sc.EntryPort = ptr(c.Port), nonEmpty(c.Label), nonEmpty(c.Path), ptrIf(c.EntryPort)
-			sc.Tls, sc.BasicAuth, sc.IpAllow = ptr(c.TLS), ptr(c.BasicAuth), ptr(append([]string{}, c.IPAllow...))
+			sc.Tls, sc.RouteLogin, sc.IpAllow = ptr(c.TLS), ptr(c.RouteLogin), ptr(append([]string{}, c.IPAllow...))
+			if c.Mode == domains.ModePath {
+				sc.StripPrefix = ptr(c.StripPrefix)
+			}
 		}
 		out = append(out, sc)
 	}
@@ -340,43 +343,20 @@ func ptrIf(n int) *int {
 	return &n
 }
 
-// certPlan decides how the routes of the domain get certificates.
+// certPlan decides how the routes of the domain get certificates:
+// GateControl gets one per hostname (HTTP-01).
 type certPlan struct {
-	mode      string // wildcard, single, none
-	name      string
+	mode      string // single, none
 	challenge string
-	zone      string
-	provider  string
 }
 
-func (h *handlers) certPlanFor(ctx context.Context, domain string, cs []domains.Choice) certPlan {
-	public, below := 0, 0
+func certPlanFor(cs []domains.Choice) certPlan {
 	for _, c := range cs {
-		if c.Mode == domains.ModeInternal || c.Mode == domains.ModeTCP && !c.TLS {
-			continue
-		}
-		public++
-		if c.Mode == domains.ModeSubdomain || c.Mode == domains.ModeTCP {
-			below++
+		if c.Mode != domains.ModeInternal && (c.Mode != domains.ModeTCP || c.TLS) {
+			return certPlan{mode: "single", challenge: "http01"}
 		}
 	}
-	cp := certPlan{mode: "none"}
-	providers, _ := h.dnsProviders(ctx)
-	if p, ok := proxy.ZoneFor(providers, domain); ok {
-		cp.zone, cp.provider = p.Zone, p.Provider
-	}
-	if public == 0 {
-		return cp
-	}
-	settings, _ := h.loadProxySettings(ctx)
-	cp.mode, cp.name, cp.challenge = "single", domain, proxy.ChallengeHTTP01
-	if settings.ACME.DefaultChallenge == proxy.ChallengeDNS01 && cp.zone != "" {
-		cp.challenge = proxy.ChallengeDNS01
-	}
-	if cp.zone != "" && below >= 2 {
-		cp.mode, cp.name, cp.challenge = "wildcard", "*."+domain, proxy.ChallengeDNS01
-	}
-	return cp
+	return certPlan{mode: "none"}
 }
 
 // plannedRoute is a route the domain needs.
@@ -388,37 +368,34 @@ type plannedRoute struct {
 
 // planRoutes turns choices into routes, reusing the IDs of existing routes
 // of the same service and kind.
-func planRoutes(dc *domainContext, domain string, cs []domains.Choice, cp certPlan) []plannedRoute {
+func planRoutes(dc *domainContext, domain string, cs []domains.Choice) []plannedRoute {
 	var out []plannedRoute
 	used := map[string]bool{}
 	for _, c := range cs {
 		if c.Mode == domains.ModeInternal {
 			continue
 		}
-		kind := proxy.KindHTTP
+		kind := routes.KindHTTP
 		if c.Mode == domains.ModeTCP {
-			kind = proxy.KindTCP
+			kind = routes.KindTCP
 		}
-		r := store.ProxyRoute{Kind: kind, Hostname: domains.Hostname(domain, c), TargetKind: proxy.TargetService,
-			TargetProject: dc.stack.Name, TargetService: c.Service, TargetPort: c.Port, TLSMode: proxy.TLSAuto, Enabled: true, Source: "stack",
-			EnvironmentID: dc.env.ID}
+		r := store.ProxyRoute{Kind: kind, Hostname: domains.Hostname(domain, c), TargetKind: routes.TargetService,
+			TargetProject: dc.stack.Name, TargetService: c.Service, TargetPort: c.Port, TLSMode: routes.TLSAuto, Enabled: true, Source: "stack",
+			EnvironmentID: dc.env.ID, RouteLogin: c.RouteLogin && kind == routes.KindHTTP}
 		if c.Mode == domains.ModePath {
-			r.PathPrefix = c.Path
+			r.PathPrefix, r.StripPrefix = c.Path, c.StripPrefix
 		}
-		if kind == proxy.KindTCP {
-			r.EntryPort = c.EntryPort
-			if !c.TLS {
-				r.TLSMode = proxy.TLSNone
+		if kind == routes.KindTCP {
+			r.EntryPort, r.TLSMode = c.EntryPort, routes.TLSNone
+			if c.TLS {
+				r.TLSMode = routes.TLSAuto
 			}
-		}
-		if cp.mode == "wildcard" && r.TLSMode != proxy.TLSNone && r.Hostname != domain {
-			r.CertDomain = cp.name
 		}
 		pr := plannedRoute{choice: c, route: r}
 		for _, old := range dc.routes {
 			if !used[old.ID] && old.TargetService == c.Service && old.Kind == kind {
 				pr.existing, pr.route.ID, pr.route.CreatedAt, pr.route.CreatedBy = true, old.ID, old.CreatedAt, old.CreatedBy
-				pr.route.BasicAuth = old.BasicAuth
+				pr.route.Sync = old.Sync
 				used[old.ID] = true
 				break
 			}
@@ -473,7 +450,6 @@ type domainInput struct {
 	backup   bool
 	deploy   bool
 	plan     bool
-	addrs    *api.DomainHostAddresses
 	clientIP string
 }
 
@@ -483,8 +459,8 @@ func normDomain(d string) string {
 
 func toDomainInput(ctx context.Context, b api.StackDomainInput) (domainInput, error) {
 	in := domainInput{domain: normDomain(b.Domain), refresh: deref(b.Refresh), backup: deref(b.Backup), deploy: b.Deploy == nil || *b.Deploy,
-		plan: b.Apply != nil && *b.Apply == api.StackDomainInputApply("plan"), addrs: b.Addresses, clientIP: clientAddr(ctx)}
-	if in.domain != "" && (!proxy.ValidHostname(in.domain) || strings.HasPrefix(in.domain, "*.")) {
+		plan: b.Apply != nil && *b.Apply == api.StackDomainInputApply("plan"), clientIP: clientAddr(ctx)}
+	if in.domain != "" && (!routes.ValidHostname(in.domain) || strings.HasPrefix(in.domain, "*.")) {
 		return in, badRequest("Ungültige Domain: " + b.Domain)
 	}
 	if b.Services != nil {
@@ -496,30 +472,8 @@ func toDomainInput(ctx context.Context, b api.StackDomainInput) (domainInput, er
 	return in, nil
 }
 
-// validAddresses checks the public addresses of a host.
-func validAddresses(a api.DomainHostAddresses) (domains.Targets, error) {
-	t := domains.Targets{IPv4: strings.TrimSpace(deref(a.Ipv4)), IPv6: strings.TrimSpace(deref(a.Ipv6))}
-	if t.IPv4 != "" {
-		ip, err := netip.ParseAddr(t.IPv4)
-		if err != nil || !ip.Is4() {
-			return t, badRequest("IPv4-Adresse ungültig: " + t.IPv4)
-		}
-	}
-	if t.IPv6 != "" {
-		ip, err := netip.ParseAddr(t.IPv6)
-		if err != nil || !ip.Is6() || ip.Is4In6() {
-			return t, badRequest("IPv6-Adresse ungültig: " + t.IPv6)
-		}
-		t.IPv6 = ip.String()
-	}
-	return t, nil
-}
-
-// domainCheck is the DNS state of the hostnames of a proposal.
-// envID is the host whose proxy serves the name; tunnel is the CNAME target
-// when the name goes through the host's tunnel (M29), else "".
-func (h *handlers) dnsStatus(ctx context.Context, host string, t domains.Targets, fresh bool, providers []proxy.DNSProvider,
-	envID, tunnel string) api.DomainDnsStatus {
+// dnsStatus is the DNS state of a hostname: does it point to GateControl (t)?
+func (h *handlers) dnsStatus(ctx context.Context, host string, t domains.Targets, fresh bool) api.DomainDnsStatus {
 	st := h.dnsChecker().Check(ctx, host, t, fresh)
 	out := api.DomainDnsStatus{Hostname: host, Status: api.DomainDnsStatusStatus(st.Status), Ipv4: st.Found.IPv4, Ipv6: st.Found.IPv6,
 		CheckedAt: ptr(st.CheckedAt)}
@@ -537,16 +491,13 @@ func (h *handlers) dnsStatus(ctx context.Context, host string, t domains.Targets
 	} else if t.IPv6 != "" {
 		out.Expected = ptr(t.IPv6)
 	}
-	if p, ok := proxy.ZoneFor(providers, host); ok {
-		out.Zone, out.Provider = ptr(p.Zone), ptr(p.Provider)
-	}
 	if i := strings.IndexByte(host, '.'); i > 0 && st.Status != domains.DNSMissing && st.Status != domains.DNSUnknown {
 		w := h.dnsChecker().CheckWildcard(ctx, host[i+1:], t, fresh)
 		if w.Wildcard && slices.Equal(w.Found.IPv4, st.Found.IPv4) && slices.Equal(w.Found.IPv6, st.Found.IPv6) {
 			out.Wildcard = ptr(true)
 		}
 	}
-	h.enrichDNSStatus(ctx, &out, envID, tunnel)
+	h.enrichDNSStatus(ctx, &out)
 	return out
 }
 
@@ -554,28 +505,20 @@ func (h *handlers) dnsStatus(ctx context.Context, host string, t domains.Targets
 func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in domainInput) (api.StackDomainProposal, []domains.Choice, error) {
 	out := api.StackDomainProposal{StackId: dc.stack.ID, StackName: dc.stack.Name, EnvironmentId: dc.env.ID, EnvironmentName: dc.env.Name,
 		Domain: in.domain, Services: []api.StackDomainService{}, DnsRecords: []api.DomainDnsRecord{}, NewServices: []string{},
-		RemovedServices: []string{}, Supported: proxyCapable(dc.env) && !proxySwarm(dc.env),
+		RemovedServices: []string{}, Supported: domainsSupported(dc.env),
 		Addresses: api.DomainHostAddresses{Ipv4: nonEmpty(dc.targets.IPv4), Ipv6: nonEmpty(dc.targets.IPv6)},
 		Preview: api.StackDomainPreview{RemovedPorts: []api.StackDomainPort{}, KeptPorts: []api.StackDomainPort{},
 			Routes: []api.StackDomainRouteChange{}, RemovedRoutes: []string{}, Certificates: []string{}, Recreated: []string{},
 			LostPorts: []string{}}}
 	out.Backup.Volumes = []string{}
-	if dc.guessed {
-		out.Addresses.Guessed = ptr(true)
-	}
 	if !out.Supported {
-		out.UnsupportedReason = ptr("Domains pro Projekt gibt es für Compose-Stacks auf Docker und Podman. In Swarm und Kubernetes legst du Routen unter Domains › Proxy an.")
+		out.UnsupportedReason = ptr("Domains pro Projekt gibt es für Compose-Stacks auf Docker und Podman. In Swarm und Kubernetes legst du Routen unter Domains an.")
 	}
-	if ph, err := h.opts.Store.GetProxyHost(ctx, dc.env.ID); err == nil {
-		state := ph.State
-		if !ph.Enabled {
-			state = "stopped"
-		}
-		out.ProxyState = ptr(state)
-		out.ProxyHttpPort, out.ProxyHttpsPort = ptr(ph.HTTPPort), ptr(ph.HTTPSPort)
-	} else {
-		out.ProxyState = ptr("off")
+	if c, ok, _ := h.loadGCConnection(ctx); ok {
+		out.GatecontrolConnected, out.GatecontrolUrl = true, ptr(c.URL)
 	}
+	gw := gatewayRefFor(h.gatewayRefs(ctx), dc.env)
+	out.Gateway = &gw
 	if dc.saved != nil {
 		out.Configured = true
 		out.AppliedAt = dc.saved.AppliedAt
@@ -625,22 +568,19 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 			keep = defaultKeep(cs)
 		}
 	}
-	cp := h.certPlanFor(ctx, in.domain, cs)
+	cp := certPlanFor(cs)
 	out.Certificate.Mode = api.StackDomainProposalCertificateMode(cp.mode)
 	if cp.mode != "none" {
-		out.Certificate.Name = ptr(cp.name)
 		out.Certificate.Challenge = (*api.StackDomainProposalCertificateChallenge)(ptr(cp.challenge))
 	}
-	out.Zone, out.ZoneProvider = nonEmpty(cp.zone), nonEmpty(cp.provider)
 	if in.domain != "" {
 		h.dnsZoneInfo(ctx, &out, in.domain)
 	}
 
 	var planned []plannedRoute
 	if in.domain != "" {
-		planned = planRoutes(dc, in.domain, cs, cp)
+		planned = planRoutes(dc, in.domain, cs)
 	}
-	providers, _ := h.dnsProviders(ctx)
 	now := time.Now()
 	// DNS checks run in parallel.
 	dnsByHost := map[string]api.DomainDnsStatus{}
@@ -650,14 +590,13 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 			hosts = append(hosts, p.route.Hostname)
 		}
 	}
-	tunnel := h.tunnelTargets(ctx)[dc.env.ID]
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	for _, host := range hosts {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			st := h.dnsStatus(ctx, host, dc.targets, in.refresh, providers, dc.env.ID, tunnel)
+			st := h.dnsStatus(ctx, host, dc.targets, in.refresh)
 			mu.Lock()
 			dnsByHost[host] = st
 			mu.Unlock()
@@ -673,8 +612,11 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 		svc := dc.services[i]
 		s := api.StackDomainService{Service: c.Service, Image: c.Image, Kind: c.Kind, Mode: api.StackDomainServiceMode(c.Mode),
 			ProposedMode: api.StackDomainServiceProposedMode(dc.proposal[i].Mode), Reason: toAPIReason(c.Reason),
-			HostPorts: []string{}, HttpPorts: append([]int{}, c.HTTPPorts...), BasicAuth: c.BasicAuth,
+			HostPorts: []string{}, HttpPorts: append([]int{}, c.HTTPPorts...), RouteLogin: c.RouteLogin,
 			IpAllow: append([]string{}, c.IPAllow...), Tls: c.TLS, BackendHttps: c.BackendHTTPS}
+		if c.Mode == domains.ModePath {
+			s.StripPrefix = ptr(c.StripPrefix)
+		}
 		if c.Alternative != "" {
 			s.Alternative = (*api.StackDomainServiceAlternative)(ptr(string(c.Alternative)))
 		}
@@ -706,13 +648,8 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 				s.RouteId = ptr(p.route.ID)
 				cert := routeCertificate(p.route, dc.certs, now)
 				s.Certificate = &cert
-				pr := h.toProxyRoute(p.route)
-				users := []string{}
-				for _, l := range pr.BasicAuth {
-					u, _, _ := strings.Cut(l, ":")
-					users = append(users, u)
-				}
-				s.BasicAuthUsers = &users
+				sync := toAPIRouteSync(p.route.Sync)
+				s.Sync = &sync
 			}
 		}
 		out.Services = append(out.Services, s)
@@ -745,31 +682,25 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 		pv.Routes = append(pv.Routes, api.StackDomainRouteChange{Kind: api.StackDomainRouteChangeKind(p.route.Kind),
 			Hostname: p.route.Hostname, Path: nonEmpty(p.route.PathPrefix), EntryPort: ptrIf(p.route.EntryPort), Service: p.choice.Service,
 			Port: p.route.TargetPort, Existing: p.existing})
-		if p.route.Kind == proxy.KindTCP {
+		if p.route.Kind == routes.KindTCP {
 			entries[p.route.EntryPort] = true
 		}
-		if p.route.TLSMode == proxy.TLSNone {
+		if p.route.TLSMode == routes.TLSNone {
 			continue
 		}
 		name := p.route.Hostname
-		if p.route.CertDomain != "" {
-			name = p.route.CertDomain
-		}
 		if st := routeCertificate(p.route, dc.certs, now); st.Status != "valid" && st.Status != "expiring" && !slices.Contains(pv.Certificates, name) {
 			pv.Certificates = append(pv.Certificates, name)
 		}
 	}
 	for _, r := range removedRoutes(dc, planned) {
 		name := r.Hostname + r.PathPrefix
-		if r.Kind == proxy.KindTCP {
+		if r.Kind == routes.KindTCP {
 			name = r.Hostname + ":" + strconv.Itoa(r.EntryPort)
 		}
 		pv.RemovedRoutes = append(pv.RemovedRoutes, name)
 	}
 	httpPort, httpsPort := 80, 443
-	if ph, err := h.opts.Store.GetProxyHost(ctx, dc.env.ID); err == nil {
-		httpPort, httpsPort = ph.HTTPPort, ph.HTTPSPort
-	}
 	for i, c := range cs {
 		svc := dc.services[i]
 		for _, p := range removed[c.Service] {
@@ -808,6 +739,17 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 		pv.Network = ptr(projectNetwork(dc.stack.Name, dc.services, cs))
 	}
 
+	// Conflicts GateControl reported for routes of the stack.
+	for _, p := range planned {
+		if p.existing && (p.route.Sync.Status == "conflict" || p.route.Sync.Status == "error") {
+			c := toAPIConflict(p.route, dc.env.Name)
+			if out.Conflicts == nil {
+				out.Conflicts = &[]api.GateControlConflict{}
+			}
+			*out.Conflicts = append(*out.Conflicts, c)
+		}
+	}
+
 	// Backup before the change.
 	if repo, ok := h.domainBackupRepo(ctx, dc.env.ID); ok {
 		out.Backup.Available, out.Backup.RepositoryId, out.Backup.RepositoryName = true, ptr(repo.ID), ptr(repo.Name)
@@ -818,7 +760,7 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 	return out, cs, nil
 }
 
-// projectNetwork names the network the proxy joins: the project's default
+// projectNetwork names the network the gateway joins: the project's default
 // network, or the first network of the main service.
 func projectNetwork(project string, svcs []domains.Service, cs []domains.Choice) string {
 	for i, c := range cs {
@@ -909,13 +851,6 @@ func (h *handlers) ProposeStackDomains(ctx context.Context, req api.ProposeStack
 	if err != nil {
 		return nil, err
 	}
-	if in.addrs != nil {
-		t, err := validAddresses(*in.addrs)
-		if err != nil {
-			return nil, err
-		}
-		dc.targets, dc.guessed = t, false
-	}
 	out, cs, err := h.buildProposal(ctx, dc, in)
 	if err != nil {
 		return nil, err
@@ -928,23 +863,10 @@ func (h *handlers) ProposeStackDomains(ctx context.Context, req api.ProposeStack
 	return api.ProposeStackDomains200JSONResponse(out), nil
 }
 
-// generatePassword returns a random password of n characters without
-// characters that are easily confused.
-func generatePassword(n int) string {
-	const chars = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-	b := make([]byte, n)
-	for i := range b {
-		k, _ := rand.Int(rand.Reader, big.NewInt(int64(len(chars))))
-		b[i] = chars[k.Int64()]
-	}
-	return string(b)
-}
-
 // domainApplied is what applying the routes produced.
 type domainApplied struct {
-	routes      []store.ProxyRoute
-	credentials []api.StackDomainCredential
-	removed     []store.ProxyRoute
+	routes  []store.ProxyRoute
+	removed []store.ProxyRoute
 }
 
 // applyDomainRoutes validates and writes the routes of a domain and stores
@@ -954,8 +876,7 @@ func (h *handlers) applyDomainRoutes(ctx context.Context, dc *domainContext, in 
 	if err := domains.Check(in.domain, cs); err != nil {
 		return res, badRequest(err.Error())
 	}
-	cp := h.certPlanFor(ctx, in.domain, cs)
-	planned := planRoutes(dc, in.domain, cs, cp)
+	planned := planRoutes(dc, in.domain, cs)
 	now := time.Now().UTC()
 	by := actorName(ctx)
 	rows := make([]store.ProxyRoute, 0, len(planned))
@@ -965,20 +886,16 @@ func (h *handlers) applyDomainRoutes(ctx context.Context, dc *domainContext, in 
 			r.ID, r.CreatedAt, r.CreatedBy = uuid.NewString(), now, by
 		}
 		r.UpdatedAt = now
-		target := api.ProxyRouteTarget{Kind: api.ProxyRouteTargetKind(proxy.TargetService), Project: ptr(r.TargetProject),
+		target := api.ProxyRouteTarget{Kind: api.ProxyRouteTargetKind(routes.TargetService), Project: ptr(r.TargetProject),
 			Service: ptr(r.TargetService), Port: ptr(r.TargetPort)}
 		input := api.ProxyRouteInput{EnvironmentId: dc.env.ID, Kind: api.ProxyRouteInputKind(r.Kind), Hostname: r.Hostname,
 			PathPrefix: nonEmpty(r.PathPrefix), EntryPort: ptrIf(r.EntryPort), Target: target, Tls: (*api.ProxyRouteInputTls)(ptr(r.TLSMode)),
-			CertDomain: nonEmpty(r.CertDomain), Enabled: ptr(true), Source: ptr("stack"), IpAllow: ptr(append([]string{}, p.choice.IPAllow...)),
-			BackendHttps: ptr(p.choice.BackendHTTPS), Note: ptr("Domain " + in.domain + " von Stack " + dc.stack.Name)}
-		switch {
-		case !p.choice.BasicAuth:
-			input.BasicAuth = &[]api.ProxyBasicAuthUser{}
-		case len(r.BasicAuth) == 0:
-			pw := generatePassword(20)
-			input.BasicAuth = &[]api.ProxyBasicAuthUser{{Username: "admin", Password: ptr(pw)}}
-			res.credentials = append(res.credentials, api.StackDomainCredential{Service: p.choice.Service, Hostname: r.Hostname,
-				Username: "admin", Password: pw})
+			Enabled: ptr(true), Source: ptr("stack"), RouteLogin: ptr(r.RouteLogin), StripPrefix: ptr(r.StripPrefix),
+			Note: ptr("Domain " + in.domain + " von Stack " + dc.stack.Name)}
+		if r.Kind == routes.KindHTTP {
+			input.IpAllow, input.BackendHttps = ptr(append([]string{}, p.choice.IPAllow...)), ptr(p.choice.BackendHTTPS)
+		} else if len(p.choice.IPAllow) > 0 {
+			input.IpAllow = ptr(append([]string{}, p.choice.IPAllow...))
 		}
 		if err := h.routeFromInput(ctx, input, dc.env, &r); err != nil {
 			var he *httpError
@@ -990,7 +907,7 @@ func (h *handlers) applyDomainRoutes(ctx context.Context, dc *domainContext, in 
 		// A hostname (and path or port) taken by a route that is not the stack's.
 		for _, o := range dc.others {
 			if o.Kind == r.Kind && o.Hostname == r.Hostname && o.PathPrefix == r.PathPrefix && o.EntryPort == r.EntryPort {
-				return res, errStatus(http.StatusConflict, "conflict", fmt.Sprintf("%s: Für %s gibt es auf dem Host schon eine andere Route",
+				return res, errStatus(http.StatusConflict, "conflict", fmt.Sprintf("%s: Für %s gibt es schon eine andere Route",
 					p.choice.Service, r.Hostname+r.PathPrefix))
 			}
 		}
@@ -1035,7 +952,7 @@ func (h *handlers) applyDomainRoutes(ctx context.Context, dc *domainContext, in 
 		return res, err
 	}
 	res.routes = rows
-	h.ensureProxyHost(ctx, dc.env.ID)
+	h.kickRoutes(dc.env.ID)
 	return res, nil
 }
 
@@ -1048,9 +965,9 @@ func (h *handlers) prepareDomainApply(ctx context.Context, stackID string, in do
 	if _, err := requireEnv(ctx, auth.PermStackDeploy, s.EnvironmentID); err != nil {
 		return nil, nil, err
 	}
-	if !proxyCapable(env) || proxySwarm(env) {
+	if !domainsSupported(env) {
 		return nil, nil, errStatus(http.StatusConflict, "unsupported",
-			"Domains pro Projekt gibt es für Compose-Stacks auf Docker und Podman; in Swarm legst du Routen unter Domains › Proxy an")
+			"Domains pro Projekt gibt es für Compose-Stacks auf Docker und Podman; in Swarm legst du Routen unter Domains an")
 	}
 	if in.domain == "" {
 		return nil, nil, badRequest("Domain fehlt")
@@ -1077,32 +994,13 @@ func (h *handlers) prepareDomainApply(ctx context.Context, stackID string, in do
 	return dc, cs, nil
 }
 
-func (h *handlers) saveAddresses(ctx context.Context, env store.Environment, a api.DomainHostAddresses) (domains.Targets, error) {
-	t, err := validAddresses(a)
-	if err != nil {
-		return t, err
-	}
-	if err := h.opts.Store.PutProxyHostAddresses(ctx, store.ProxyHostAddresses{EnvironmentID: env.ID, IPv4: t.IPv4, IPv6: t.IPv6}); err != nil {
-		return t, err
-	}
-	h.audit(ctx, auditEntry{Action: "proxy.addresses.set", ResourceType: "environment", ResourceID: env.ID, ResourceName: env.Name,
-		EnvironmentID: env.ID, Outcome: outcomeSuccess, Details: map[string]any{"ipv4": t.IPv4, "ipv6": t.IPv6}})
-	h.kickDNS() // records of authoritative zones follow the addresses
-	return t, nil
-}
-
 // applyDomainNow applies a decision directly: routes, the new revision of
 // compose.yaml and its deploy (in the background, as a stack operation).
 func (h *handlers) applyDomainNow(ctx context.Context, stackID string, in domainInput) (api.StackDomainApplyResult, *liveOp, error) {
-	out := api.StackDomainApplyResult{Domain: in.domain, Routes: []api.ProxyRoute{}, Credentials: []api.StackDomainCredential{}}
+	out := api.StackDomainApplyResult{Domain: in.domain, Routes: []api.ProxyRoute{}}
 	dc, cs, err := h.prepareDomainApply(ctx, stackID, in)
 	if err != nil {
 		return out, nil, err
-	}
-	if in.addrs != nil {
-		if dc.targets, err = h.saveAddresses(ctx, dc.env, *in.addrs); err != nil {
-			return out, nil, err
-		}
 	}
 	var repo store.BackupRepository
 	if in.backup {
@@ -1129,9 +1027,8 @@ func (h *handlers) applyDomainNow(ctx context.Context, stackID string, in domain
 	if err != nil {
 		return out, nil, err
 	}
-	out.Credentials = applied.credentials
 	for _, r := range applied.routes {
-		ar, err := h.routeResponse(ctx, r, dc.env.Name)
+		ar, err := h.routeResponse(ctx, r, dc.env)
 		if err != nil {
 			return out, nil, err
 		}
@@ -1183,7 +1080,7 @@ func (h *handlers) applyDomainNow(ctx context.Context, stackID string, in domain
 		}
 	}
 	envID := dc.env.ID
-	d.after = func(context.Context) { h.kickProxy(envID) }
+	d.after = func(context.Context) { h.kickRoutes(envID) }
 	op, live, err := h.deploy(ctx, s, dc.env, d)
 	if err != nil {
 		return out, nil, err
@@ -1248,7 +1145,7 @@ func (h *handlers) ApplyStackDomains(ctx context.Context, req api.ApplyStackDoma
 		if err != nil {
 			return nil, err
 		}
-		return api.ApplyStackDomains202JSONResponse{Domain: in.domain, Routes: []api.ProxyRoute{}, Credentials: []api.StackDomainCredential{},
+		return api.ApplyStackDomains202JSONResponse{Domain: in.domain, Routes: []api.ProxyRoute{},
 			Approval: &a}, nil
 	}
 	out, _, err := h.applyDomainNow(ctx, req.StackId, in)
@@ -1309,23 +1206,8 @@ func (h *handlers) RemoveStackDomains(ctx context.Context, req api.RemoveStackDo
 	}
 	h.audit(ctx, auditEntry{Action: "stack.domain.remove", ResourceType: "stack", ResourceID: s.ID, ResourceName: s.Name,
 		EnvironmentID: env.ID, Outcome: outcomeSuccess, Details: map[string]any{"domain": sd.Domain, "routes": n}})
-	if _, err := h.opts.Store.GetProxyHost(ctx, env.ID); err == nil {
-		h.kickProxy(env.ID)
-	}
-	h.kickDNS()
+	h.kickRoutes(env.ID)
 	return api.RemoveStackDomains204Response{}, nil
-}
-
-func (h *handlers) SetProxyHostAddresses(ctx context.Context, req api.SetProxyHostAddressesRequestObject) (api.SetProxyHostAddressesResponseObject, error) {
-	env, err := h.proxyEnv(ctx, auth.PermProxyManage, req.EnvId)
-	if err != nil {
-		return nil, err
-	}
-	t, err := h.saveAddresses(ctx, env, *req.Body)
-	if err != nil {
-		return nil, err
-	}
-	return api.SetProxyHostAddresses200JSONResponse{Ipv4: ptr(t.IPv4), Ipv6: ptr(t.IPv6)}, nil
 }
 
 // routeStacks maps "environment/project" to the stack ID for routes of stacks.
@@ -1348,39 +1230,19 @@ func (h *handlers) routeStacks(ctx context.Context) map[string]string {
 }
 
 // routesDNS adds the DNS state to routes (in parallel, answers are cached).
-func (h *handlers) routesDNS(ctx context.Context, routes []api.ProxyRoute) {
-	addrs := map[string]domains.Targets{}
-	if list, err := h.opts.Store.ListProxyHostAddresses(ctx); err == nil {
-		for _, a := range list {
-			addrs[a.EnvironmentID] = domains.Targets{IPv4: a.IPv4, IPv6: a.IPv6}
-		}
-	}
-	for _, r := range routes {
-		if _, ok := addrs[r.EnvironmentId]; !ok {
-			if env, err := h.opts.Store.GetEnvironment(ctx, r.EnvironmentId); err == nil {
-				addrs[r.EnvironmentId] = h.guessAddresses(ctx, env)
-			}
-		}
-	}
-	providers, _ := h.dnsProviders(ctx)
-	tunnels := h.tunnelTargets(ctx)
-	httpHost := map[string]bool{}
-	for _, r := range routes {
-		if r.Kind == api.ProxyRouteKindHttp {
-			httpHost[r.EnvironmentId+"/"+r.Hostname] = true
-		}
-	}
-	type key struct{ host, env string }
-	results := map[key]api.DomainDnsStatus{}
+func (h *handlers) routesDNS(ctx context.Context, rs []api.ProxyRoute) {
+	var t domains.Targets
+	t.IPv4, t.IPv6, _ = h.gcTargets(ctx)
+	results := map[string]api.DomainDnsStatus{}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, 16)
-	for _, r := range routes {
-		k := key{r.Hostname, r.EnvironmentId}
+	for _, r := range rs {
+		host := r.Hostname
 		mu.Lock()
-		_, seen := results[k]
+		_, seen := results[host]
 		if !seen {
-			results[k] = api.DomainDnsStatus{}
+			results[host] = api.DomainDnsStatus{}
 		}
 		mu.Unlock()
 		if seen {
@@ -1391,24 +1253,27 @@ func (h *handlers) routesDNS(ctx context.Context, routes []api.ProxyRoute) {
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			tunnel := ""
-			if httpHost[k.env+"/"+k.host] {
-				tunnel = tunnels[k.env]
-			}
-			st := h.dnsStatus(ctx, k.host, addrs[k.env], false, providers, k.env, tunnel)
+			st := h.dnsStatus(ctx, host, t, false)
 			mu.Lock()
-			results[k] = st
+			results[host] = st
 			mu.Unlock()
 		}()
 	}
 	wg.Wait()
-	for i := range routes {
-		st := results[key{routes[i].Hostname, routes[i].EnvironmentId}]
-		routes[i].Dns = &st
+	for i := range rs {
+		st := results[rs[i].Hostname]
+		rs[i].Dns = &st
 	}
 }
 
 func jobSpecBackup(a assistantBackupArgs, by string) jobs.Spec {
 	return jobs.Spec{Type: jobAssistantBackup, EnvironmentID: a.EnvironmentID, Target: a, LockKey: backupLockPrefix + a.RepositoryID,
 		CreatedBy: by, ActorType: "system"}
+}
+
+// domainsSupported reports whether domains per project work on a host
+// (Compose stacks on Docker or Podman).
+func domainsSupported(env store.Environment) bool {
+	ok, _ := gatewaySupported(env)
+	return ok && env.Runtime != string(runtimes.Kubernetes)
 }

@@ -2,7 +2,7 @@
 // its services (M26): which service answers on the main domain, which get a
 // subdomain or a path, which stay internal and which need a TCP port. It
 // also edits the Compose file (host ports that are no longer needed) and
-// checks whether a hostname points to the proxy (DNS).
+// checks whether a hostname points to GateControl (DNS).
 package domains
 
 import (
@@ -65,20 +65,23 @@ type Choice struct {
 	Image   string
 	Kind    string
 	Mode    Mode
-	// Port is the port in the container the proxy forwards to.
+	// Port is the port in the container the gateway forwards to.
 	Port int
 	// Label is the subdomain label (api for api.shop.example.de) of
 	// subdomain and TCP routes.
 	Label string
 	// Path is the path prefix of path routes (/api).
 	Path string
-	// EntryPort is the port the proxy listens on for TCP routes.
+	// StripPrefix removes Path before forwarding (path routes only).
+	StripPrefix bool
+	// EntryPort is the public port of TCP routes on GateControl.
 	EntryPort int
-	// TLS of a TCP route: the proxy terminates TLS (with a certificate).
+	// TLS of a TCP route: GateControl terminates TLS with a certificate
+	// (contract V0.2); false forwards TCP as it is.
 	TLS bool
 	// BackendHTTPS: the service speaks HTTPS itself.
 	BackendHTTPS bool
-	BasicAuth    bool
+	RouteLogin   bool
 	IPAllow      []string
 	Reason       Reason
 	// HTTPPorts are the ports that may serve HTTP (for the port choice).
@@ -170,7 +173,7 @@ var knownImages = map[string]known{
 }
 
 // httpPorts are container ports that usually speak HTTP; httpsPorts speak
-// HTTPS (the proxy then talks HTTPS to the service).
+// HTTPS (the gateway then talks HTTPS to the service).
 var (
 	httpPorts  = []int{80, 8080, 3000, 8000, 5000, 8081, 8008, 8888, 3001, 4000, 5173, 9000, 2368, 8096, 9090, 8123, 5678, 8025, 7860, 1337, 4200, 8082, 8090, 10000}
 	httpsPorts = []int{443, 8443, 9443}
@@ -306,17 +309,17 @@ func Propose(services []Service, opts Options) []Choice {
 		onlyUDP := len(s.Ports) > 0 && !slices.ContainsFunc(s.Ports, func(p Port) bool { return p.Protocol == "" || p.Protocol == "tcp" })
 		switch {
 		case s.NetworkMode == "host":
-			c.Reason = reason("host_network", "Läuft im Netz des Hosts (network_mode: host), der Proxy kann ihn nicht im Projektnetz erreichen")
+			c.Reason = reason("host_network", "Läuft im Netz des Hosts (network_mode: host), das Gateway kann ihn nicht im Projektnetz erreichen")
 		case onlyUDP:
 			c.UDP = true
-			c.Reason = reason("udp", "Nur UDP-Ports: die bleiben veröffentlicht, der Proxy leitet nur HTTP und TCP weiter")
+			c.Reason = reason("udp", "Nur UDP-Ports: die bleiben veröffentlicht, GateControl leitet nur HTTP und TCP weiter")
 		case nameHas(s.Name, workerNames) && len(s.Ports) == 0 && len(s.Expose) == 0:
 			c.Kind = KindWorker
 			c.Reason = reason("worker", "Kein Port im Compose, Hintergrundjobs")
 		case isKnown && k.kind == KindQueue && name == "rabbitmq" && strings.Contains(imageTag(s.Image), "management"):
 			c.Kind, c.Mode, c.Port, c.Label = KindAdmin, ModeSubdomain, 15672, "rabbitmq"
 			c.HTTPPorts = []int{15672}
-			c.BasicAuth, c.IPAllow = true, allowIP
+			c.RouteLogin, c.IPAllow = true, allowIP
 			c.Reason = reason("admin_tool", "Verwaltungsoberfläche von RabbitMQ erkannt, darum geschützt (AMQP 5672 bleibt intern)", "tool", "RabbitMQ")
 		case isKnown && (k.kind == KindDatabase || k.kind == KindCache || k.kind == KindQueue || k.kind == KindSearch):
 			c.Kind = k.kind
@@ -339,19 +342,22 @@ func Propose(services []Service, opts Options) []Choice {
 			}
 			c.Port = port
 		case isKnown && k.kind == KindMQTT:
+			// GateControl takes TLS on 8883 with a certificate and forwards
+			// plain TCP to 1883; a broker that only speaks TLS on 8883 is
+			// passed through.
 			c.Kind, c.Mode, c.Label, c.TLS = KindMQTT, ModeTCP, "mqtt", true
 			c.Port, c.EntryPort = 1883, 8883
 			if !slices.Contains(ports, 1883) && slices.Contains(ports, 8883) {
 				c.Port, c.TLS = 8883, false
 			}
 			if c.TLS {
-				c.Reason = reason("mqtt_tls", "MQTT, kein HTTP. Der Proxy nimmt TLS auf 8883 an und leitet TCP an 1883 weiter")
+				c.Reason = reason("mqtt_tls", "MQTT, kein HTTP. GateControl nimmt TLS auf 8883 an (Zertifikat) und leitet TCP an 1883 weiter")
 			} else {
-				c.Reason = reason("mqtt_passthrough", "MQTT über TLS (8883), kein HTTP. Der Proxy leitet TCP weiter")
+				c.Reason = reason("mqtt_passthrough", "MQTT über TLS (8883), kein HTTP. TCP-Route in GateControl, TLS spricht der Dienst")
 			}
 		case isKnown && k.kind == KindGame:
 			c.Kind, c.Mode, c.Label, c.Port, c.EntryPort = KindGame, ModeTCP, s.Name, k.port, k.port
-			c.Reason = reason("tcp_port", fmt.Sprintf("%s auf Port %d, kein HTTP. Der Proxy leitet TCP weiter", k.label, k.port),
+			c.Reason = reason("tcp_port", fmt.Sprintf("%s auf Port %d, kein HTTP. TCP-Route in GateControl", k.label, k.port),
 				"what", k.label, "port", strconv.Itoa(k.port))
 		case isKnown && k.kind == KindAdmin:
 			c.Kind, c.Mode, c.Label = KindAdmin, ModeSubdomain, k.sub
@@ -359,7 +365,7 @@ func Propose(services []Service, opts Options) []Choice {
 			if len(c.HTTPPorts) > 0 && !slices.Contains(c.HTTPPorts, c.Port) {
 				c.Port = c.HTTPPorts[0]
 			}
-			c.BasicAuth, c.IPAllow = true, allowIP
+			c.RouteLogin, c.IPAllow = true, allowIP
 			c.Reason = reason("admin_tool", "Admin-Werkzeug erkannt, darum geschützt", "tool", k.label)
 		default:
 			// Web services and the unknown.
@@ -389,7 +395,7 @@ func Propose(services []Service, opts Options) []Choice {
 			for _, p := range ports {
 				if np, ok := nonHTTP[p]; ok && (np.kind == KindMQTT || np.kind == KindMail || np.kind == KindGame || np.kind == KindOther) && publishes(s, p) {
 					c.Kind, c.Mode, c.Port, c.EntryPort, c.Label = np.kind, ModeTCP, p, p, s.Name
-					c.Reason = reason("tcp_port", fmt.Sprintf("%s auf Port %d, kein HTTP. Der Proxy leitet TCP weiter", np.label, p),
+					c.Reason = reason("tcp_port", fmt.Sprintf("%s auf Port %d, kein HTTP. TCP-Route in GateControl", np.label, p),
 						"what", np.label, "port", strconv.Itoa(p))
 					break
 				}
@@ -730,8 +736,11 @@ func Check(domain string, choices []Choice) error {
 			if c.EntryPort < 1 || c.EntryPort > 65535 {
 				return fmt.Errorf("%s: Eingangsport fehlt", c.Service)
 			}
-			if o, ok := entries[c.EntryPort]; ok && (!c.TLS || !choiceTLS(choices, o)) {
-				return fmt.Errorf("%s und %s nutzen denselben Eingangsport %d (ohne TLS geht das nicht)", o, c.Service, c.EntryPort)
+			if o, ok := entries[c.EntryPort]; ok {
+				return fmt.Errorf("%s und %s nutzen denselben Eingangsport %d", o, c.Service, c.EntryPort)
+			}
+			if slices.Contains([]int{22, 80, 443, 51820}, c.EntryPort) {
+				return fmt.Errorf("%s: Eingangsport %d gehört GateControl", c.Service, c.EntryPort)
 			}
 			entries[c.EntryPort] = c.Service
 			continue
@@ -748,13 +757,4 @@ func Check(domain string, choices []Choice) error {
 		return fmt.Errorf("nur ein Dienst kann die Hauptdomain bekommen")
 	}
 	return nil
-}
-
-func choiceTLS(choices []Choice, service string) bool {
-	for _, c := range choices {
-		if c.Service == service {
-			return c.TLS
-		}
-	}
-	return false
 }

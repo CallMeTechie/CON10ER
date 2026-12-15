@@ -1,17 +1,18 @@
 /**
- * Domains, built-in proxy and certificates (M25, M27): types and display helpers shared by
- * the pages under /domains.
+ * Domains, GateControl with one gateway per host and certificates (M25, M27, M29): types and
+ * display helpers shared by the pages under /domains.
  */
 import type { components } from './api/schema';
 import { getLocale, m } from '#lib/i18n.ts';
 
-export type ProxyHost = components['schemas']['ProxyHost'];
+export type Gateway = components['schemas']['Gateway'];
+export type GatewayRef = components['schemas']['GatewayRef'];
+export type GateControlConnection = components['schemas']['GateControlConnection'];
 export type ProxyRoute = components['schemas']['ProxyRoute'];
 export type ProxyRouteInput = components['schemas']['ProxyRouteInput'];
 export type ProxySettings = components['schemas']['ProxySettings'];
 export type ProxyAccessEntry = components['schemas']['ProxyAccessEntry'];
 export type ProxyCertificate = components['schemas']['ProxyCertificate'];
-export type AcmeDnsProvider = components['schemas']['AcmeDnsProvider'];
 
 /** Colour family of a status dot with label (DotLabel). */
 export type DotTone = 'ok' | 'warn' | 'error' | 'neutral' | 'info';
@@ -46,7 +47,18 @@ export function daysLeft(value: string | undefined): number {
 	return Math.max(0, Math.floor((new Date(value).getTime() - Date.now()) / 86_400_000));
 }
 
-/** Certificate column of a route: dot, label and a second line. */
+/** Well-known protocols of TCP targets, for "kein TLS (SSH)". */
+const tcpProtocols: Record<number, string> = {
+	22: 'SSH',
+	25: 'SMTP',
+	1883: 'MQTT',
+	3306: 'MySQL',
+	5432: 'PostgreSQL',
+	6379: 'Redis',
+	25565: 'Minecraft'
+};
+
+/** Certificate column of a route: dot, label and a second line ("GateControl · bis …"). */
 export function certView(r: ProxyRoute): { tone: DotTone; label: string; detail: string } | null {
 	const c = r.certificate;
 	switch (c.status) {
@@ -56,29 +68,46 @@ export function certView(r: ProxyRoute): { tone: DotTone; label: string; detail:
 			return {
 				tone: 'ok',
 				label: m.px_cert_valid(),
-				detail: c.name?.startsWith('*.')
-					? m.px_cert_wildcard()
-					: m.px_cert_until({ date: date(c.notAfter) })
+				detail: m.gc_cert_until({ date: date(c.notAfter) })
 			};
 		case 'expiring':
 			return {
 				tone: 'warn',
 				label: m.px_cert_expiring({ days: daysLeft(c.notAfter) }),
-				detail: c.error ? m.px_cert_renew_failed() : m.px_cert_until({ date: date(c.notAfter) })
+				detail: c.error ? m.px_cert_renew_failed() : m.gc_cert_until({ date: date(c.notAfter) })
 			};
 		case 'failed':
 			return { tone: 'error', label: m.px_cert_failed(), detail: c.error ?? '' };
-		case 'edge':
-			return { tone: 'ok', label: m.tun_cert_edge(), detail: m.tun_cert_edge_detail() };
+		case 'paused':
+			return { tone: 'warn', label: m.gc_cert_paused(), detail: c.error ?? '' };
 		default:
-			return { tone: 'neutral', label: m.px_cert_pending(), detail: m.px_cert_pending_detail() };
+			return { tone: 'info', label: m.gc_cert_pending(), detail: m.gc_cert_pending_detail() };
 	}
+}
+
+/** Text instead of a certificate: "kein TLS (SSH)" for TCP, "kein TLS" for HTTP without. */
+export function noCertText(r: ProxyRoute): string {
+	if (r.sync.status === 'conflict') return '–';
+	if (r.kind === 'tcp') {
+		const proto = r.target.port ? tcpProtocols[r.target.port] : undefined;
+		return proto ? m.gc_cert_none_proto({ proto }) : m.gc_cert_none();
+	}
+	return m.gc_cert_none();
+}
+
+/** The route was not taken over by GateControl (hostname or port taken). */
+export function routeConflict(r: ProxyRoute): boolean {
+	return r.sync.status === 'conflict';
 }
 
 /** Whether a route needs attention (shown under "Warnungen"). */
 export function routeWarning(r: ProxyRoute): boolean {
 	return (
 		!!r.problem ||
+		routeConflict(r) ||
+		r.sync.status === 'error' ||
+		r.gateway?.state === 'offline' ||
+		r.gateway?.state === 'error' ||
 		r.reachable === false ||
 		r.certificate.status === 'expiring' ||
 		r.certificate.status === 'failed' ||
@@ -86,115 +115,56 @@ export function routeWarning(r: ProxyRoute): boolean {
 	);
 }
 
-/** The "Hinweis" column: problems first, then options. */
-export function routeHint(r: ProxyRoute, host: ProxyHost | undefined): string {
-	if (r.problem) return r.problem;
-	if (r.certificate.status === 'failed' && r.certificate.error) return r.certificate.error;
-	if (!r.enabled) return m.px_hint_disabled();
-	if (host && (!host.configured || !host.enabled)) return m.px_hint_no_proxy();
-	if (r.reachable === false) return m.px_hint_unreachable();
-	if (r.dns?.status === 'mismatch') return m.dom_hint_dns_elsewhere();
-	if (r.dns?.status === 'missing') return m.dom_hint_dns_missing();
+/**
+ * The column "Herkunft und Hinweis": whether CON10ER manages the route in GateControl and
+ * what to know about it (problems first, then options). `since` is the last heartbeat of an
+ * offline gateway.
+ */
+export function routeHint(
+	r: ProxyRoute,
+	since?: string
+): { managed: boolean; lead?: string; text: string } {
+	if (routeConflict(r))
+		return {
+			managed: false,
+			lead: m.gc_hint_conflict_lead(),
+			text:
+				r.sync.code === 'conflict_port' ? m.gc_hint_conflict_port() : m.gc_hint_conflict_domain()
+		};
+	if (r.problem) return { managed: false, text: r.problem };
+	if (r.sync.status === 'error' && r.sync.message) return { managed: false, text: r.sync.message };
+	if (r.gateway?.state === 'offline')
+		return {
+			managed: false,
+			text: since ? m.gc_hint_offline_since({ since: sinceText(since) }) : m.gc_hint_offline()
+		};
+	if (r.gateway && !r.gateway.configured) return { managed: false, text: m.gc_hint_no_gateway() };
+	if (r.certificate.status === 'failed' && r.certificate.error)
+		return { managed: true, text: r.certificate.error };
+	if (!r.enabled) return { managed: false, text: m.px_hint_disabled() };
+	if (r.sync.status === 'skipped' || r.sync.status === 'pending')
+		return { managed: false, text: r.sync.message ?? m.gc_hint_internal() };
 	const parts: string[] = [];
-	if (r.basicAuthUsers.length) parts.push(m.px_hint_basic_auth());
-	if (r.ipAllow.length === 1 && !r.basicAuthUsers.length)
-		parts.push(m.px_hint_ip_allow_one({ range: r.ipAllow[0] ?? '' }));
+	if (r.reachable === false) parts.push(m.px_hint_unreachable());
+	if (r.dns?.status === 'mismatch') parts.push(m.dom_hint_dns_elsewhere());
+	else if (r.dns?.status === 'missing') parts.push(m.dom_hint_dns_missing());
+	if (r.pathPrefix) parts.push(m.gc_hint_path());
+	if (r.routeLogin) parts.push(m.gcb_route_login());
+	if (r.ipAllow.length === 1) parts.push(m.px_hint_ip_allow_one({ range: r.ipAllow[0] ?? '' }));
 	else if (r.ipAllow.length) parts.push(m.px_hint_ip_allow());
-	if (!parts.length && host?.swarm) parts.push(m.px_hint_swarm());
-	return parts.join(' · ');
+	if (r.gateway?.mode === 'tunnel') parts.push(m.gc_hint_tunnel());
+	return { managed: true, text: parts.join(' · ') };
 }
 
-/** Label of a proxy state. */
-export function stateLabel(s: ProxyHost['state']): string {
-	switch (s) {
-		case 'running':
-			return m.px_state_running();
-		case 'pending':
-			return m.px_state_pending();
-		case 'stopped':
-			return m.px_state_stopped();
-		case 'error':
-			return m.px_state_error();
-		case 'unreachable':
-			return m.px_state_unreachable();
-		default:
-			return m.px_state_off();
-	}
-}
-
-export function stateTone(s: ProxyHost['state']): 'ok' | 'warn' | 'error' | 'neutral' {
-	switch (s) {
-		case 'running':
-			return 'ok';
-		case 'pending':
-			return 'warn';
-		case 'error':
-		case 'unreachable':
-			return 'error';
-		default:
-			return 'neutral';
-	}
+/** "3 h" for "offline seit 3 h". */
+function sinceText(value: string): string {
+	const s = Math.max(0, Math.round((Date.now() - new Date(value).getTime()) / 1000));
+	if (s < 3600) return `${Math.max(1, Math.floor(s / 60))} min`;
+	if (s < 86400) return `${Math.floor(s / 3600)} h`;
+	return m.gc_days({ n: Math.floor(s / 86400) });
 }
 
 /** Zone of a hostname for the filter: the last two labels (example.de). */
 export function baseDomain(host: string): string {
 	return host.split('.').slice(-2).join('.');
-}
-
-/* Tunnel (M29) */
-
-export type ProxyTunnel = components['schemas']['ProxyTunnel'];
-export type ProxyTunnelHostname = components['schemas']['ProxyTunnelHostname'];
-
-/** Label of a tunnel state. */
-export function tunnelStateLabel(s: ProxyTunnel['state']): string {
-	switch (s) {
-		case 'connected':
-			return m.tun_state_connected();
-		case 'connecting':
-			return m.tun_state_connecting();
-		case 'pending':
-			return m.tun_state_pending();
-		case 'stopped':
-			return m.tun_state_stopped();
-		case 'error':
-			return m.tun_state_error();
-		case 'unreachable':
-			return m.tun_state_unreachable();
-		default:
-			return m.tun_state_off();
-	}
-}
-
-export function tunnelStateTone(s: ProxyTunnel['state']): 'ok' | 'warn' | 'error' | 'neutral' {
-	switch (s) {
-		case 'connected':
-			return 'ok';
-		case 'connecting':
-		case 'pending':
-			return 'warn';
-		case 'error':
-		case 'unreachable':
-			return 'error';
-		default:
-			return 'neutral';
-	}
-}
-
-/** Label and tone of a hostname's way through the tunnel. */
-export function tunnelHostView(h: ProxyTunnelHostname): { tone: DotTone; label: string } {
-	switch (h.status) {
-		case 'routed':
-			return { tone: 'ok', label: m.tun_host_routed() };
-		case 'missing':
-			return { tone: 'warn', label: m.tun_host_missing() };
-		case 'elsewhere':
-			return { tone: 'error', label: m.tun_host_elsewhere({ service: h.service ?? '' }) };
-		case 'tcp':
-			return { tone: 'neutral', label: m.tun_host_tcp() };
-		case 'extra':
-			return { tone: 'neutral', label: m.tun_host_extra() };
-		default:
-			return { tone: 'neutral', label: m.tun_host_unknown() };
-	}
 }

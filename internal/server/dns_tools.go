@@ -42,7 +42,7 @@ func dnsTools() []toolDef {
 		dnsZoneCreateTool(),
 		changeTool("dns_zone_update", "updateDNSZone", auth.PermDNSManage, "DNS-Zone ändern", "DNS-Zone {zone} ändern",
 			withSecrets("token"), withRisk(medium),
-			withDesc("Ändert eine Zone: Anbieter und Token, Wildcard-Namen, Ziel-IPs, DNS-01, DynDNS, zweiter Nameserver "+
+			withDesc("Ändert eine Zone: Anbieter und Token, Wildcard-Namen, Ziel-IPs, DynDNS, zweiter Nameserver "+
 				"(secondaryName, secondaryIps dürfen die Zone per AXFR abholen), TSIG und NOTIFY, state active beendet die Einrichtung.")),
 		criticalTool("dns_zone_delete", "deleteDNSZone", auth.PermDNSManage, "DNS-Zone löschen",
 			"DNS-Zone {zone} löschen (der DNS-Server antwortet nicht mehr dafür)"),
