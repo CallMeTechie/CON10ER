@@ -203,7 +203,11 @@ func containerConfig(sp Spec, hash, volume string) (*container.Config, *containe
 	}
 	switch sp.Mode {
 	case ModeTunnel:
-		hc.CapAdd = []string{"NET_ADMIN", "SETUID", "SETGID"}
+		// The image runs as node (UID 1000). WireGuard needs root inside the
+		// container, with NET_ADMIN as the only capability; gateway.env is
+		// owned by UID 0 in this mode (EnvFileOwner).
+		cfg.User = "0:0"
+		hc.CapAdd = []string{"NET_ADMIN"}
 		hc.Devices = []container.DeviceMapping{{PathOnHost: "/dev/net/tun", PathInContainer: "/dev/net/tun", CgroupPermissions: "rwm"}}
 	case ModeDirect:
 		if p, ok := network.PortFrom(uint16(sp.DirectPort), network.TCP); ok { //nolint:gosec // G115: the port is validated (1–65535)

@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"context"
 	"io"
+	"net"
 	"os"
 	"strings"
 	"testing"
@@ -39,6 +40,8 @@ func TestEngineLifecycle(t *testing.T) {
 	eng := gatecontrol.Engine{C: c, Container: "c10test-gw-" + suffix, Volume: "c10test-gwv-" + suffix}
 	t.Cleanup(func() { _ = eng.Remove(context.Background(), true) })
 
+	// A free host port: the shared dockerd may already publish fixed test ports.
+	port := freePort(t)
 	f := gctest.New("gc_t")
 	defer f.Close()
 	gc := &gatecontrol.Client{BaseURL: f.URL, Token: "gc_t", InstallationID: "inst"}
@@ -46,7 +49,7 @@ func TestEngineLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, p, err := gc.CreateGateway(ctx, gatecontrol.GatewayInput{ExternalRef: "env-1", Name: "t", Transport: gatecontrol.ModeDirect,
-		Endpoint: &gatecontrol.Endpoint{Host: "198.51.100.44", Port: 18443}})
+		Endpoint: &gatecontrol.Endpoint{Host: "198.51.100.44", Port: port}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +60,7 @@ func TestEngineLifecycle(t *testing.T) {
 	if err := eng.EnsureImage(ctx, placeholderImage, ""); err != nil {
 		t.Skip("placeholder image not available: ", err)
 	}
-	sp := gatecontrol.Spec{Image: placeholderImage, Mode: gatecontrol.ModeDirect, DirectPort: 18443, Version: "test", EnvGeneration: "g1",
+	sp := gatecontrol.Spec{Image: placeholderImage, Mode: gatecontrol.ModeDirect, DirectPort: port, Version: "test", EnvGeneration: "g1",
 		Cmd: []string{"sleep", "600"}}
 	st, err := eng.Apply(ctx, sp, envFile)
 	if err != nil {
@@ -115,8 +118,9 @@ func TestEngineLifecycle(t *testing.T) {
 			t.Fatalf("not recreated: %+v", tun)
 		}
 		in, _ := c.ContainerInspect(ctx, tun.ContainerID, client.ContainerInspectOptions{})
-		if len(in.Container.HostConfig.PortBindings) != 0 || !strings.Contains(strings.Join(in.Container.HostConfig.CapAdd, ","), "NET_ADMIN") {
-			t.Fatalf("tunnel rights %+v", in.Container.HostConfig)
+		if len(in.Container.HostConfig.PortBindings) != 0 || len(in.Container.HostConfig.CapAdd) != 1 || !strings.HasSuffix(in.Container.HostConfig.CapAdd[0], "NET_ADMIN") ||
+			in.Container.Config.User != "0:0" {
+			t.Fatalf("tunnel rights %+v user %q", in.Container.HostConfig, in.Container.Config.User)
 		}
 	}
 	if err := eng.Remove(ctx, true); err != nil {
@@ -195,4 +199,14 @@ func TestEngineGatewayImage(t *testing.T) {
 		}
 		t.Logf("gateway log:\n%s", b)
 	}
+}
+
+func freePort(t *testing.T) int {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = l.Close() }()
+	return l.Addr().(*net.TCPAddr).Port
 }
