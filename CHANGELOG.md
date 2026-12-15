@@ -24,7 +24,9 @@ Dritte Vorabversion: Domains & Zertifikate (M25 bis M29, siehe `docs/konzept.md`
 ### Geändert
 
 - Rechte `proxy:read`/`proxy:manage` steuern jetzt GateControl, Gateways und Routen.
-- SQLite-Schreibtransaktionen nehmen die Sperre beim Beginn (`_txlock=immediate`), damit unter Last keine Audit-Einträge verloren gehen.
+- SQLite-Schreibtransaktionen nehmen die Sperre beim Beginn (`_txlock=immediate`), damit unter Last keine Audit-Einträge verloren gehen. Audit-Einträge und das Ende von Terminal-Sitzungen werden bei belegter Datenbank erneut versucht, Fehler landen im Log.
+- Host-Terminal: Das Sitzungsende wird sofort gespeichert, nicht erst nach dem Verbindungsabbau zum Agenten (der bis zu 10 s dauern konnte, solange der Agent den Hilfscontainer noch startete).
+- `POST /jobs` liefert den Job immer im Zustand `queued`, auch wenn ein Worker ihn schon übernommen hat.
 
 ## [0.2.0] – 2026-12
 

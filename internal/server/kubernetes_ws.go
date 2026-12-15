@@ -268,9 +268,7 @@ func (h *handlers) execPod(w http.ResponseWriter, r *http.Request) {
 	case errors.As(execErr, &ee):
 		code = ptr(ee.Code)
 	}
-	ictx, icancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer icancel()
-	_ = h.opts.Store.EndTerminalSession(ictx, ts.ID, time.Now(), code)
+	h.endTerminalSession(context.Background(), ts.ID, time.Now(), code)
 	if browserGone {
 		return
 	}

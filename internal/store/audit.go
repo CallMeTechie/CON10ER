@@ -74,7 +74,12 @@ func (d *DB) AppendAudit(ctx context.Context, e AuditEvent) (AuditEvent, error) 
 	e.AtMicros = micros(e.At)
 	e.At = fromMicros(e.AtMicros)
 
-	err := d.InTx(ctx, func(tx *sql.Tx) error {
+	err := retryBusy(ctx, func() error { return d.appendAudit(ctx, &e) })
+	return e, err
+}
+
+func (d *DB) appendAudit(ctx context.Context, e *AuditEvent) error {
+	return d.InTx(ctx, func(tx *sql.Tx) error {
 		if d.Driver == config.DriverPostgres {
 			// Serialise appends across server instances sharing one database.
 			if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(4210110)`); err != nil {
@@ -94,7 +99,6 @@ func (d *DB) AppendAudit(ctx context.Context, e AuditEvent) (AuditEvent, error) 
 			e.ID, e.AtMicros, e.ActorType, e.ActorID, e.ActorName, e.SourceIP, e.UserAgent, e.Action, e.ResourceType,
 			e.ResourceID, e.ResourceName, e.EnvironmentID, e.Outcome, e.Details, e.RequestID, e.PrevHash, e.Hash).Scan(&e.Seq)
 	})
-	return e, err
 }
 
 // AuditFilter selects audit events.

@@ -45,14 +45,17 @@ func (t TerminalSession) kind() string {
 	return t.Kind
 }
 
-// EndTerminalSession stores end time and exit code.
+// EndTerminalSession stores end time and exit code. It tries again while
+// SQLite is busy, until ctx is done.
 func (d *DB) EndTerminalSession(ctx context.Context, id string, at time.Time, exitCode *int) error {
 	var code sql.NullInt64
 	if exitCode != nil {
 		code = sql.NullInt64{Int64: int64(*exitCode), Valid: true}
 	}
-	_, err := d.ExecContext(ctx, d.q(`UPDATE terminal_sessions SET ended_at = ?, exit_code = ? WHERE id = ?`), micros(at), code, id)
-	return err
+	return retryBusy(ctx, func() error {
+		_, err := d.ExecContext(ctx, d.q(`UPDATE terminal_sessions SET ended_at = ?, exit_code = ? WHERE id = ?`), micros(at), code, id)
+		return err
+	})
 }
 
 // ListTerminalSessions returns the newest sessions first.

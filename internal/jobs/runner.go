@@ -255,8 +255,11 @@ func (r *Runner) Enqueue(ctx context.Context, s Spec) (store.Job, error) {
 	if err := r.o.DB.CreateJob(ctx, j); err != nil {
 		return store.Job{}, err
 	}
+	// Read the stored job before waking the workers: the caller gets the
+	// queued job, not whatever state a worker has moved it to meanwhile.
+	created, err := r.o.DB.GetJob(ctx, j.ID)
 	r.Wake()
-	return r.o.DB.GetJob(ctx, j.ID)
+	return created, err
 }
 
 // Wake makes the dispatcher look at the queue now.

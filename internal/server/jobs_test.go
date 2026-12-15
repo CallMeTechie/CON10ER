@@ -43,6 +43,26 @@ func (c *cl) waitJob(id string) api.JobDetail {
 	}
 }
 
+// waitAudit polls the audit log until an event matches. Jobs and schedules
+// write their audit event after the job's new state is visible.
+func (c *cl) waitAudit(match func(api.AuditEvent) bool) bool {
+	c.t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		var page api.AuditPage
+		if code := c.do("GET", "/audit?limit=500", nil, &page); code != 200 {
+			c.t.Fatalf("audit: %d", code)
+		}
+		if slices.ContainsFunc(page.Items, match) {
+			return true
+		}
+		if time.Now().After(deadline) {
+			return false
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
 func (c *cl) createJob(typ, envID string, target map[string]any) (api.Job, int) {
 	c.t.Helper()
 	var j api.Job
@@ -128,15 +148,11 @@ func TestJobAPIPermissions(t *testing.T) {
 	}
 
 	// Audit has the creation and the failure.
-	var audit api.AuditPage
-	admin.do("GET", "/audit?limit=500", nil, &audit)
-	var created, finished bool
-	for _, a := range audit.Items {
-		created = created || a.Action == "job.create"
-		finished = finished || (a.Action == "job.finish" && a.Outcome == "failure")
+	if !admin.waitAudit(func(a api.AuditEvent) bool { return a.Action == "job.create" }) {
+		t.Fatal("job.create not audited")
 	}
-	if !created || !finished {
-		t.Fatalf("audit: create %v finish %v", created, finished)
+	if !admin.waitAudit(func(a api.AuditEvent) bool { return a.Action == "job.finish" && a.Outcome == "failure" }) {
+		t.Fatal("failed job.finish not audited")
 	}
 }
 
@@ -355,15 +371,7 @@ func TestScheduleFiresJob(t *testing.T) {
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-	var audit api.AuditPage
-	admin.do("GET", "/audit?limit=500", nil, &audit)
-	found := false
-	for _, a := range audit.Items {
-		if a.Action == "schedule.fire" && a.ActorName == "scheduler" {
-			found = true
-		}
-	}
-	if !found {
+	if !admin.waitAudit(func(a api.AuditEvent) bool { return a.Action == "schedule.fire" && a.ActorName == "scheduler" }) {
 		t.Fatal("schedule.fire not audited by the scheduler")
 	}
 }
