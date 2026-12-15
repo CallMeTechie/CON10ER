@@ -87,7 +87,7 @@
 		const p = route?.protection;
 		if (!p) return '';
 		return [
-			p.routeAuth ? m.gc_rd_prot_login({ method: p.routeAuth }) : '',
+			p.routeAuth ? m.gc_rd_prot_login({ method: methodLabel(p.routeAuth) }) : '',
 			p.waf ? 'WAF' : '',
 			p.ipFilter ? m.gc_rd_prot_ip() : '',
 			p.rateLimit ? m.gc_rd_prot_rate() : '',
@@ -96,6 +96,19 @@
 			.filter(Boolean)
 			.join(', ');
 	});
+
+	function methodLabel(method: string): string {
+		switch (method) {
+			case 'password':
+				return m.gc_rd_method_password();
+			case 'email':
+				return m.gc_rd_method_email();
+			case 'totp':
+				return 'TOTP';
+			default:
+				return method;
+		}
+	}
 
 	async function retryCert() {
 		if (!route?.certificate.name) return;

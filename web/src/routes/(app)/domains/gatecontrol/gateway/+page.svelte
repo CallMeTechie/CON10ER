@@ -178,6 +178,7 @@
 	const checks = $derived(detail ? countedChecks(detail.checks) : []);
 	const allOk = $derived(checks.length > 0 && checks.every((c) => c.state === 'ok'));
 	const portNum = $derived(Number(port) || 8443);
+	const latency = $derived(detail?.checks.find((c) => c.id === 'gc_to_gateway')?.latencyMs);
 
 	function runtimeChip(h: Gateway): { label: string; cls: string } {
 		switch (h.runtime) {
@@ -287,7 +288,7 @@
 				return {
 					text: m.gc_wz_h4_text(),
 					bullets: [m.gc_wz_h4_b1(), m.gc_wz_h4_b2()],
-					q: m.gc_wz_h4_q(),
+					q: latency !== undefined ? m.gc_wz_h4_q_ms({ ms: latency }) : m.gc_wz_h4_q(),
 					a: m.gc_wz_h4_a()
 				};
 			default:
