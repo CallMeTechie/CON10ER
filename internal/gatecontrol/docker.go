@@ -24,10 +24,10 @@ import (
 
 // Names and labels of the managed gateway container.
 const (
-	// DefaultImage is the container gateway CON10ER is tested with; it is
-	// pinned here (and replaced by its digest with the first release of
-	// the container profile). CON10ER_GATEWAY_IMAGE overrides it.
-	DefaultImage = "ghcr.io/callmetechie/gatecontrol-gateway-container:1.60.0"
+	// DefaultImage is the container gateway CON10ER is tested with,
+	// pinned by tag and digest (multi-arch index of release 1.61.1).
+	// CON10ER_GATEWAY_IMAGE overrides it.
+	DefaultImage = "ghcr.io/callmetechie/gatecontrol-gateway-container:1.61.1@sha256:8fe1d93b012dc19406a667520a71c318bcee0cfefb2cec3d891ab36c4c35758c"
 
 	ContainerName = "con10er-gateway"
 	VolumeName    = "con10er-gateway-config"

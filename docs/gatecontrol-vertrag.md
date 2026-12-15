@@ -32,7 +32,7 @@ Hintergrund: CON10ER (selbst gehostete Container-Verwaltung) nutzt GateControl o
 
 - `api_level`: **1**. CON10ER verlangt `api_level >= 1` und lehnt höhere Hauptlevel nicht ab, solange `api_level_min <= 1`.
 - GateControl liefert in `GET info` beides: `api_level` (aktuell) und `api_level_min` (ältester noch unterstützter).
-- Container-Gateway: Image `ghcr.io/callmetechie/gatecontrol-gateway-container:<version>`; Mindestversion für api_level 1: die erste Version mit Container-Profil (wird beim Release eingetragen).
+- Container-Gateway: Image `ghcr.io/callmetechie/gatecontrol-gateway-container:<version>`; Mindestversion für api_level 1: **1.61.0** (erste Version mit Container-Profil). GateControl-Server: Mindestversion **1.350.1**. CON10ER 0.3.0 pinnt `1.61.1` per Digest.
 
 ## 4. Integrations-API (GateControl)
 
