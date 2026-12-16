@@ -20,7 +20,9 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17-alpine
+        # Docker Hub mirror: service containers are pulled before any step, so the
+        # Docker Hub login below cannot help here (anonymous pulls hit 429).
+        image: mirror.gcr.io/library/postgres:17-alpine
         env:
           POSTGRES_USER: con10er
           POSTGRES_PASSWORD: con10er
@@ -56,7 +58,10 @@ jobs:
           username: ${{ env.DOCKERHUB_USERNAME }}
           password: ${{ env.DOCKERHUB_TOKEN }}
       - name: Pull test image for Docker integration tests
-        run: docker pull busybox:1.37
+        # From the Docker Hub mirror, tagged with the name the tests use.
+        run: |
+          docker pull mirror.gcr.io/library/busybox:1.37
+          docker tag mirror.gcr.io/library/busybox:1.37 busybox:1.37
       - name: Test
         env:
           CON10ER_TEST_POSTGRES_DSN: postgres://con10er:con10er@localhost:5432/con10er_test?sslmode=disable
