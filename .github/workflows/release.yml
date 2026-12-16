@@ -65,8 +65,18 @@ jobs:
         id: version
         run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
+      # Docker Hub images (binfmt, buildkit and the base images in the Dockerfiles) come from the
+      # mirror mirror.gcr.io first, so builds also work without the login and without the
+      # anonymous Docker Hub rate limit.
       - uses: docker/setup-qemu-action@v3
+        with:
+          image: mirror.gcr.io/tonistiigi/binfmt:latest
       - uses: docker/setup-buildx-action@v3
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
       - uses: sigstore/cosign-installer@v4.1.4 # cosign 3 (Sigstore bundle format); v4 has no floating major tag
 
       - name: Log in to GitHub Container Registry
