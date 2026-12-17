@@ -207,6 +207,7 @@
 		if (!st) return '–';
 		if (st.state === 'grace') return m.lic_grace_running({ date: formatDay(st.graceUntil) });
 		if (st.state === 'expired') return m.lic_grace_over({ date: formatDay(st.graceUntil) });
+		if (st.state === 'invalid') return m.lic_grace_invalid();
 		return m.lic_grace_not_needed({ days: st.graceDays });
 	});
 
@@ -391,7 +392,7 @@
 										/>
 									{/if}
 								</span>
-								<span class="font-mono text-xs text-ink-muted">{key}</span>
+								<span class="text-ink-muted">{key}</span>
 							</li>
 						{/each}
 					</ul>

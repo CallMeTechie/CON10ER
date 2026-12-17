@@ -5508,5 +5508,6 @@
 	"lic_badge_title": "Gehört zur Edition {edition}",
 	"lic_idp_locked": "Gesperrt: Anmeldung über OIDC und LDAP braucht eine Pro-Lizenz. Bestehende Anbieter bleiben erhalten, lassen sich aber nicht ändern; nur Administratoren können sich noch darüber anmelden.",
 	"idp_error_license_required": "Die Anmeldung über OIDC und LDAP braucht eine Pro-Lizenz. Melde dich mit deinem lokalen Konto an oder wende dich an einen Administrator.",
-	"lic_plans_sso": "Anmeldung über OIDC und LDAP"
+	"lic_plans_sso": "Anmeldung über OIDC und LDAP",
+	"lic_grace_invalid": "entfällt, die Lizenz ist ungültig"
 }

@@ -5508,5 +5508,6 @@
 	"lic_badge_title": "Part of the {edition} edition",
 	"lic_idp_locked": "Locked: sign-in with OIDC and LDAP needs a Pro license. Existing providers are kept but cannot be changed; only administrators can still sign in through them.",
 	"idp_error_license_required": "Sign-in with OIDC and LDAP needs a Pro license. Sign in with your local account or contact an administrator.",
-	"lic_plans_sso": "Sign-in with OIDC and LDAP"
+	"lic_plans_sso": "Sign-in with OIDC and LDAP",
+	"lic_grace_invalid": "not applicable, the license is invalid"
 }
