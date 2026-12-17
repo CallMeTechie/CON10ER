@@ -1,7 +1,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import { errorMessage } from '#lib/api/client.ts';
 import { m } from '#lib/i18n.ts';
-import { safeNext, session } from '#lib/session.svelte.ts';
+import { safeNext, serverPath, session } from '#lib/session.svelte.ts';
 import type { LayoutLoad } from './$types';
 
 // Sign-in and first setup: send the user where they belong if they are already done.
@@ -14,5 +14,10 @@ export const load: LayoutLoad = async ({ url, fetch }) => {
 	const onSetup = url.pathname.startsWith('/setup');
 	if (session.status?.setupRequired && !onSetup) redirect(307, '/setup');
 	if (!session.status?.setupRequired && onSetup) redirect(307, '/login');
-	if (session.me) redirect(307, safeNext(url.searchParams.get('next')));
+	if (session.me) {
+		const next = safeNext(url.searchParams.get('next'));
+		// The sign-in of CON10ER Edge is a page of the server, not of the SPA.
+		if (serverPath(next) && typeof window !== 'undefined') window.location.replace(next);
+		else redirect(307, next);
+	}
 };

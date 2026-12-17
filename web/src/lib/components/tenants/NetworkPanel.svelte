@@ -59,6 +59,8 @@
 		addressId?: string;
 		tenantId: string;
 		status: 'ok' | 'missing' | 'unchecked';
+		edgePorts?: 'ok' | 'failed' | 'unchecked' | 'free';
+		edgePortsError?: string;
 	};
 	const rows = $derived.by((): Row[] => {
 		if (!data) return [];
@@ -73,7 +75,9 @@
 				primary: s.primary,
 				addressId: a?.id,
 				tenantId: a?.tenantId ?? '',
-				status: 'ok'
+				status: 'ok',
+				edgePorts: s.edgePorts,
+				edgePortsError: s.edgePortsError
 			};
 		});
 		for (const a of data.addresses) {
@@ -211,6 +215,12 @@
 						</thead>
 						<tbody>
 							{#each rows as r (r.ip)}
+								{@const ports =
+									r.status !== 'ok'
+										? 'na'
+										: !r.tenantId && !r.primary
+											? 'free'
+											: (r.edgePorts ?? 'unchecked')}
 								<tr>
 									<th
 										scope="row"
@@ -248,15 +258,31 @@
 									</td>
 									<td>
 										<span
-											class="inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap text-ink-muted"
+											class="inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap {ports ===
+											'ok'
+												? 'text-success-ink'
+												: ports === 'failed'
+													? 'text-danger-ink'
+													: 'text-ink-muted'}"
+											title={r.edgePortsError}
 										>
-											<span class="size-[7px] rounded-full bg-dot-neutral" aria-hidden="true"
+											<span
+												class="size-[7px] rounded-full {ports === 'ok'
+													? 'bg-dot-ok'
+													: ports === 'failed'
+														? 'bg-status-danger'
+														: 'bg-dot-neutral'}"
+												aria-hidden="true"
 											></span>
-											{r.status !== 'ok'
+											{ports === 'na'
 												? m.ten_net_not_checkable()
-												: !r.tenantId && !r.primary
+												: ports === 'free'
 													? m.ten_net_free()
-													: m.ten_net_edge()}
+													: ports === 'ok'
+														? m.edge_ports_ok()
+														: ports === 'failed'
+															? m.edge_ports_failed()
+															: m.edge_ports_unchecked()}
 										</span>
 									</td>
 								</tr>

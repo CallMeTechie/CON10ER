@@ -63,6 +63,9 @@ type Listener struct {
 	Addr  string `json:"addr"`
 	Kind  string `json:"kind"` // plain, https, http
 	Error string `json:"error,omitempty"`
+	// Shared: CON10ER Edge listens on this port and hands the requests of
+	// hostnames without a route to the server (Share).
+	Shared bool `json:"shared,omitempty"`
 }
 
 // Manager owns the HTTP servers.
@@ -81,6 +84,10 @@ type Manager struct {
 	probes   map[string]time.Time
 	stopLoop context.CancelFunc
 	cert     *tls.Certificate // last certificate served or obtained
+	// shareHTTP and shareHTTPS are the ports CON10ER Edge listens on (0:
+	// none); the manager does not bind them itself (Share).
+	shareHTTP, shareHTTPS int
+	tlsCfg                *tls.Config
 }
 
 // New returns a manager; call Start.
@@ -280,7 +287,7 @@ func (m *Manager) apply(ctx context.Context, s Settings) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.cur = s
-	m.acmeMgr, m.custom, m.lastErr = nil, nil, ""
+	m.acmeMgr, m.custom, m.lastErr, m.tlsCfg = nil, nil, "", nil
 	m.listen = []Listener{{Addr: m.o.Listen, Kind: "plain"}}
 	if s.Mode == ModeOff {
 		return nil
@@ -313,22 +320,29 @@ func (m *Manager) apply(ctx context.Context, s Settings) error {
 		return err
 	}
 	httpsAddr := net.JoinHostPort(m.host(), strconv.Itoa(s.HTTPSPort))
-	ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", httpsAddr)
-	if err != nil {
-		return fail(fmt.Errorf("HTTPS-Port %d lässt sich nicht öffnen: %w", s.HTTPSPort, err))
-	}
-	tsrv := m.newServer(m.tlsHandler(s))
-	tsrv.TLSConfig = tlsCfg
-	started = append(started, tsrv)
-	go func() {
-		if err := tsrv.Serve(tls.NewListener(ln, tlsCfg)); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			m.o.Log.Error("HTTPS listener failed", "addr", httpsAddr, "error", err)
+	m.tlsCfg = tlsCfg
+	if s.HTTPSPort == m.shareHTTPS {
+		m.listen = append(m.listen, Listener{Addr: httpsAddr, Kind: "https", Shared: true})
+	} else {
+		ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", httpsAddr)
+		if err != nil {
+			return fail(fmt.Errorf("HTTPS-Port %d lässt sich nicht öffnen: %w", s.HTTPSPort, err))
 		}
-	}()
-	m.listen = append(m.listen, Listener{Addr: httpsAddr, Kind: "https"})
-	m.o.Log.Info("listening (HTTPS)", "addr", httpsAddr, "mode", s.Mode)
+		tsrv := m.newServer(m.tlsHandler(s))
+		tsrv.TLSConfig = tlsCfg
+		started = append(started, tsrv)
+		go func() {
+			if err := tsrv.Serve(tls.NewListener(ln, tlsCfg)); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				m.o.Log.Error("HTTPS listener failed", "addr", httpsAddr, "error", err)
+			}
+		}()
+		m.listen = append(m.listen, Listener{Addr: httpsAddr, Kind: "https"})
+		m.o.Log.Info("listening (HTTPS)", "addr", httpsAddr, "mode", s.Mode)
+	}
 
-	if s.HTTPPort != 0 && s.HTTPPort != m.basePort() {
+	if s.HTTPPort != 0 && s.HTTPPort == m.shareHTTP {
+		m.listen = append(m.listen, Listener{Addr: net.JoinHostPort(m.host(), strconv.Itoa(s.HTTPPort)), Kind: "http", Shared: true})
+	} else if s.HTTPPort != 0 && s.HTTPPort != m.basePort() {
 		httpAddr := net.JoinHostPort(m.host(), strconv.Itoa(s.HTTPPort))
 		hl, err := (&net.ListenConfig{}).Listen(ctx, "tcp", httpAddr)
 		if err != nil {
@@ -732,6 +746,61 @@ func unwrapNet(err error) error {
 		return oe
 	}
 	return err
+}
+
+// Share tells the manager on which ports CON10ER Edge listens (0, 0:
+// none). The manager then does not bind its HTTP or HTTPS port when it is
+// the same; Edge hands requests for hostnames without a route to
+// SharedHandler and SharedTLS instead. A change applies the settings again.
+func (m *Manager) Share(httpPort, httpsPort int) {
+	m.mu.Lock()
+	changed := m.shareHTTP != httpPort || m.shareHTTPS != httpsPort
+	m.shareHTTP, m.shareHTTPS = httpPort, httpsPort
+	s := m.cur
+	m.mu.Unlock()
+	if !changed || s.Mode == "" || s.Mode == ModeOff {
+		return
+	}
+	if err := m.apply(context.Background(), s); err != nil {
+		m.o.Log.Error("applying TLS settings after a port change of CON10ER Edge", "error", err)
+	}
+}
+
+// Sharing reports whether the HTTP and HTTPS port of the server's own TLS
+// are currently served by CON10ER Edge.
+func (m *Manager) Sharing() (httpShared, httpsShared bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.cur.Mode == "" || m.cur.Mode == ModeOff {
+		return false, false
+	}
+	return m.cur.HTTPPort != 0 && m.cur.HTTPPort == m.shareHTTP, m.cur.HTTPSPort == m.shareHTTPS
+}
+
+// SharedHandler serves plain HTTP requests that CON10ER Edge hands over on
+// a shared port (redirect to HTTPS, ACME challenges, the application).
+func (m *Manager) SharedHandler() http.Handler { return m.plainHandler() }
+
+// SharedTLS returns the certificate and handler for HTTPS requests that
+// CON10ER Edge hands over on a shared port (nil while HTTPS is off).
+func (m *Manager) SharedTLS(hello *tls.ClientHelloInfo) (*tls.Certificate, error) {
+	m.mu.Lock()
+	cfg := m.tlsCfg
+	m.mu.Unlock()
+	if cfg == nil || cfg.GetCertificate == nil {
+		return nil, errors.New("HTTPS von CON10ER ist aus")
+	}
+	return cfg.GetCertificate(hello)
+}
+
+// SharedTLSHandler serves HTTPS requests handed over on a shared port.
+func (m *Manager) SharedTLSHandler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		m.mu.Lock()
+		s := m.cur
+		m.mu.Unlock()
+		m.tlsHandler(s).ServeHTTP(w, r)
+	})
 }
 
 // SetHandler sets the application handler; call it before Start.

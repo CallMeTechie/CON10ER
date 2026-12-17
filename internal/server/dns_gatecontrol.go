@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/callmetechie/con10er/internal/routes"
+	"github.com/callmetechie/con10er/internal/store"
 )
 
 // The DNS zones (M28) and GateControl (M25) work together: authoritative
@@ -31,8 +32,8 @@ func (h *handlers) gatewayRouteHosts(ctx context.Context) ([]RouteHost, error) {
 	if h.opts.Store == nil {
 		return nil, nil
 	}
-	v4, v6, ok := h.gcTargets(ctx)
-	if !ok {
+	mode := h.ingressMode(store.Unscoped(ctx))
+	if mode == IngressNone {
 		return nil, nil
 	}
 	id, err := h.installationID(ctx)
@@ -48,11 +49,15 @@ func (h *handlers) gatewayRouteHosts(ctx context.Context) ([]RouteHost, error) {
 		if !r.Enabled || r.Hostname == "" {
 			continue
 		}
+		v4, v6, ok := h.ingressTargets(ctx, r.TenantID)
+		if !ok {
+			continue
+		}
 		rh := RouteHost{Hostname: r.Hostname, Project: r.TargetProject, IPv4: v4, IPv6: v6}
 		if r.TargetKind == routes.TargetUI {
 			rh.Project = "CON10ER"
 		}
-		if r.Kind == routes.KindHTTP {
+		if r.Kind == routes.KindHTTP && mode == IngressGateControl {
 			rh.Verify = "gc-verify=" + id
 		}
 		out = append(out, rh)

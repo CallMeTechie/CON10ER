@@ -5259,6 +5259,100 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/ingress': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Entrance of this installation (GateControl, CON10ER Edge or none), Edge settings and state (needs `proxy:read` somewhere) */
+		get: operations['getIngress'];
+		/**
+		 * Choose the entrance and change the Edge settings (platform administrators with `proxy:manage`), audited
+		 * @description Routes, proposals and domains stay the same; only the backend of the sync changes. Switching to CON10ER Edge
+		 *     obtains the certificates again (ACME HTTP-01 per hostname).
+		 */
+		put: operations['updateIngress'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/edge/status': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** State of CON10ER Edge (listeners, routes, certificates, problems; needs `proxy:read` somewhere) */
+		get: operations['getEdgeStatus'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/edge/access-log': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Access log of CON10ER Edge, newest first (routes of the hosts the caller may read with `proxy:read`) */
+		get: operations['getEdgeAccessLog'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/edge/route-users': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Route users of the tenant (accounts that only open routes of CON10ER Edge; needs `proxy:read` somewhere) */
+		get: operations['listRouteUsers'];
+		put?: never;
+		/** Create a route user (needs `proxy:manage` for the hosts of its routes), audited */
+		post: operations['createRouteUser'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/edge/route-users/{userId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Delete a route user (needs `proxy:manage`), audited */
+		delete: operations['deleteRouteUser'];
+		options?: never;
+		head?: never;
+		/** Change a route user (note, password, routes, validity, disabled; needs `proxy:manage`), audited */
+		patch: operations['updateRouteUser'];
+		trace?: never;
+	};
 	'/apps': {
 		parameters: {
 			query?: never;
@@ -9493,7 +9587,7 @@ export interface components {
 			environmentName?: string;
 			/** @description Service and port of the route (e.g. web:8443) or CON10ER */
 			target?: string;
-			/** @description Reason for refusals: auth (route login of GateControl), ip_denied, offline (gateway not reachable) */
+			/** @description Reason for refusals: auth (route login), ip_denied, offline (gateway or agent not reachable), rate_limited, no_route (CON10ER Edge) */
 			note?: string;
 			durationMs: number;
 			clientIp?: string;
@@ -9568,6 +9662,17 @@ export interface components {
 			routeLogin?: boolean;
 			/** @description Overrides the WAF default (HTTP routes) */
 			waf?: boolean;
+			/**
+			 * @description Route login with CON10ER Edge: con10er (sign-in through CON10ER, default) or users (route users of the tenant)
+			 * @enum {string}
+			 */
+			loginMethod?: 'con10er' | 'users';
+			/** @description Group IDs whose members may pass the sign-in through CON10ER (empty = everybody of the tenant) */
+			loginGroups?: string[];
+			/** @description The sign-in through CON10ER needs a second factor */
+			loginMfa?: boolean;
+			/** @description Requests per minute and client address with CON10ER Edge (0 = default of the entrance, -1 = none) */
+			rateLimit?: number;
 			/** @default true */
 			enabled: boolean;
 			note?: string;
@@ -9595,6 +9700,12 @@ export interface components {
 			backendHttps?: boolean;
 			routeLogin: boolean;
 			waf?: boolean;
+			/** @enum {string} */
+			loginMethod?: 'con10er' | 'users';
+			loginGroups?: string[];
+			loginMfa?: boolean;
+			rateLimit?: number;
+			tenantId?: string;
 			enabled: boolean;
 			source: string;
 			note?: string;
@@ -10601,6 +10712,12 @@ export interface components {
 			primary: boolean;
 			/** @description Set when the address is assigned to a tenant */
 			addressId?: string;
+			/**
+			 * @description CON10ER Edge answers on port 80/443 of the address (checked from the server); free: no tenant, Edge does not listen there
+			 * @enum {string}
+			 */
+			edgePorts?: 'ok' | 'failed' | 'unchecked' | 'free';
+			edgePortsError?: string;
 		};
 		TenantAddressList: {
 			addresses: components['schemas']['TenantAddress'][];
@@ -10752,6 +10869,143 @@ export interface components {
 		LicenseSettings: {
 			/** @description Where "Buy" and "Try" lead (https; empty restores the default) */
 			shopUrl: string;
+		};
+		/**
+		 * @description gatecontrol: GateControl with a gateway per host; edge: CON10ER Edge in the server; none: no public routes
+		 * @enum {string}
+		 */
+		IngressMode: 'gatecontrol' | 'edge' | 'none';
+		EdgeSettings: {
+			/** @description max-age of HSTS in seconds (default 6 months) */
+			hstsMaxAge: number;
+			/** @description Contact of the ACME account (Let's Encrypt) */
+			acmeEmail: string;
+			/** @description Use the staging CA of Let's Encrypt (test certificates, not trusted by browsers) */
+			acmeStaging: boolean;
+			/** @description Requests per minute and client address for routes without an own limit (0 = none) */
+			rateLimit: number;
+			accessLog: boolean;
+			accessLogDays: number;
+			/** @description How long a route login lasts */
+			sessionHours: number;
+		};
+		EdgeListener: {
+			addr: string;
+			/** @enum {string} */
+			kind: 'http' | 'https' | 'tcp';
+			/** @description Tenant of an own address (missing for the server addresses) */
+			tenantId?: string;
+			tenantName?: string;
+			error?: string;
+		};
+		EdgeProblem: {
+			routeId: string;
+			hostname: string;
+			message: string;
+		};
+		EdgeStatus: {
+			running: boolean;
+			/** @description Routes Edge serves */
+			routes: number;
+			/** @description Hostnames that need a certificate */
+			certificates: number;
+			certificatesValid: number;
+			httpPort: number;
+			httpsPort: number;
+			acmeDirectory?: string;
+			listeners: components['schemas']['EdgeListener'][];
+			problems: components['schemas']['EdgeProblem'][];
+			/** @description Public address of the server (target of DNS records of tenants without an own address) */
+			serverAddress?: string;
+		};
+		IngressHost: {
+			environmentId: string;
+			name: string;
+			runtime: string;
+			/** @description local, agent or tcp */
+			connection?: string;
+			tenantId?: string;
+			agentVersion?: string;
+			/**
+			 * @description How the entrance reaches the host
+			 * @enum {string}
+			 */
+			state:
+				| 'edge_direct'
+				| 'edge_agent'
+				| 'needs_agent'
+				| 'agent_update'
+				| 'agent_offline'
+				| 'unsupported'
+				| 'gatecontrol'
+				| 'none';
+		};
+		Ingress: {
+			mode: components['schemas']['IngressMode'];
+			edge: components['schemas']['EdgeSettings'];
+			defaults: components['schemas']['ProxyDefaults'];
+			status: components['schemas']['EdgeStatus'];
+			gatecontrolConnected: boolean;
+			/** @description False with CON10ER Edge (it has no WAF) */
+			wafAvailable: boolean;
+			/** @description The ACME directory is set by CON10ER_EDGE_ACME_DIRECTORY */
+			acmeDirectoryFixed?: boolean;
+			hosts: components['schemas']['IngressHost'][];
+			/** @description An example of the way of a request (first route with a target on a host) */
+			flow?: {
+				hostname: string;
+				address: string;
+				tenantAddress?: boolean;
+				host: string;
+				viaAgent?: boolean;
+				target: string;
+			};
+		};
+		IngressInput: {
+			mode: components['schemas']['IngressMode'];
+			edge?: components['schemas']['EdgeSettings'];
+			redirectHttps?: boolean;
+			hsts?: boolean;
+		};
+		RouteUserRoute: {
+			id: string;
+			hostname: string;
+			pathPrefix?: string;
+		};
+		RouteUser: {
+			id: string;
+			tenantId: string;
+			username: string;
+			note: string;
+			routes: components['schemas']['RouteUserRoute'][];
+			/** Format: date-time */
+			validUntil?: string;
+			disabled: boolean;
+			/** @description Not disabled and not expired */
+			active: boolean;
+			/** Format: date-time */
+			lastUsedAt?: string;
+			createdBy?: string;
+			/** Format: date-time */
+			createdAt: string;
+		};
+		RouteUserInput: {
+			username: string;
+			note?: string;
+			password: string;
+			routeIds: string[];
+			/** Format: date-time */
+			validUntil?: string;
+		};
+		RouteUserPatch: {
+			note?: string;
+			password?: string;
+			routeIds?: string[];
+			/** Format: date-time */
+			validUntil?: string;
+			/** @description Remove the end of validity */
+			unlimited?: boolean;
+			disabled?: boolean;
 		};
 		AppText: {
 			de: string;
@@ -20202,6 +20456,186 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['LicenseStatus'];
+				};
+			};
+		};
+	};
+	getIngress: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Entrance */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Ingress'];
+				};
+			};
+		};
+	};
+	updateIngress: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['IngressInput'];
+			};
+		};
+		responses: {
+			/** @description Entrance */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Ingress'];
+				};
+			};
+		};
+	};
+	getEdgeStatus: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description State */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['EdgeStatus'];
+				};
+			};
+		};
+	};
+	getEdgeAccessLog: {
+		parameters: {
+			query?: {
+				limit?: number;
+				routeId?: string;
+				/** @description Only requests of this hostname */
+				host?: string;
+				since?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Access log */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProxyAccessLog'];
+				};
+			};
+		};
+	};
+	listRouteUsers: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Route users */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RouteUser'][];
+				};
+			};
+		};
+	};
+	createRouteUser: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['RouteUserInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RouteUser'];
+				};
+			};
+		};
+	};
+	deleteRouteUser: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	updateRouteUser: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['RouteUserPatch'];
+			};
+		};
+		responses: {
+			/** @description Route user */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RouteUser'];
 				};
 			};
 		};

@@ -1025,6 +1025,9 @@ func certNotification(c store.ProxyCertificate, now time.Time) (string, message)
 // gcRound applies the gateways (all or one), syncs the routes and reads
 // gateways and certificates.
 func (h *handlers) gcRound(ctx context.Context, only string, force bool) {
+	if h.ingressMode(store.Unscoped(ctx)) != IngressGateControl {
+		return // CON10ER Edge or no entrance: the edge loop owns the route states
+	}
 	if _, ok, err := h.loadGCConnection(ctx); err != nil || !ok {
 		_ = h.syncRoutes(ctx, false) // marks the routes as not synced
 		return
@@ -1099,11 +1102,39 @@ func (h *handlers) kickRoutes(envID string) {
 				_ = h.applyGateway(ctx, envID) // new project networks
 			}
 		}
+		if h.ingressMode(store.Unscoped(ctx)) != IngressGateControl {
+			return
+		}
 		if err := h.syncRoutes(ctx, false); err != nil {
 			h.log.Debug("route sync failed", "error", err)
 		}
 	}()
+	h.kickEdge()
 	h.kickDNS() // authoritative zones answer for the route's host name
+}
+
+// releaseGateControlRoutes removes the managed routes of this installation
+// from GateControl when another entrance takes over (the gateways stay).
+func (h *handlers) releaseGateControlRoutes() {
+	if h.gc == nil {
+		return
+	}
+	h.gc.wg.Add(1)
+	go func() {
+		defer h.gc.wg.Done()
+		ctx, cancel := context.WithTimeout(h.bg, 2*time.Minute)
+		defer cancel()
+		cl, _, err := h.gcClient(ctx)
+		if err != nil {
+			return
+		}
+		h.gc.syncMu.Lock()
+		defer h.gc.syncMu.Unlock()
+		if _, err := cl.PutRoutes(ctx, nil); err != nil {
+			h.log.Warn("releasing routes in GateControl failed", "error", err)
+		}
+		h.updateGCConnection(ctx, func(c *gcConnection) { c.LastSync = nil })
+	}()
 }
 
 // startGatewayLoop syncs gateways, routes and certificates periodically.

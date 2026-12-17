@@ -270,8 +270,20 @@ func (h *handlers) serverIPs(ctx context.Context, z store.DNSZone) (v4, v6 strin
 // zone point to: those of GateControl (the public entrance), else (no
 // GateControl connection) the server addresses of the zone.
 func (h *handlers) recordTargets(ctx context.Context, z store.DNSZone) (v4, v6 string) {
-	if a, b, ok := h.gcTargets(ctx); ok {
-		return a, b
+	switch h.ingressMode(store.Unscoped(ctx)) {
+	case IngressGateControl:
+		if a, b, ok := h.gcTargets(ctx); ok {
+			return a, b
+		}
+	case IngressEdge:
+		// CON10ER Edge: the own address of the zone's tenant, else the
+		// addresses of the server (the zone's configured ones first).
+		if t := h.opts.Store.ZoneTenant(store.Unscoped(ctx), z.ID); t != "" {
+			if as, err := h.opts.Store.ListTenantAddresses(store.Unscoped(ctx), t); err == nil && len(as) > 0 {
+				a, b, _ := h.edgeTargets(ctx, t)
+				return a, b
+			}
+		}
 	}
 	return h.serverIPs(ctx, z)
 }

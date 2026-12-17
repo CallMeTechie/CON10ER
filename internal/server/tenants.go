@@ -781,11 +781,28 @@ func (h *handlers) addressList(ctx context.Context, server []InterfaceAddr) (api
 		byIP[a.IP] = a.ID
 	}
 	seen := map[string]bool{}
+	edgeOn := h.ingressMode(ctx) == IngressEdge
 	for _, s := range server {
 		key := s.Interface + "/" + family(s.IP)
 		sa := api.ServerAddress{Ip: s.IP.String(), Family: api.ServerAddressFamily(family(s.IP)), Interface: s.Interface,
 			Prefix: ptr(s.Prefix), Primary: !seen[key], AddressId: nonEmpty(byIP[s.IP.String()])}
 		seen[key] = true
+		switch {
+		case !sa.Primary && sa.AddressId == nil:
+			sa.EdgePorts = ptr(api.ServerAddressEdgePorts("free"))
+		case !edgeOn:
+			sa.EdgePorts = ptr(api.ServerAddressEdgePorts("unchecked"))
+			sa.EdgePortsError = ptr("CON10ER Edge ist nicht der Eingang")
+		default:
+			sa.EdgePorts = ptr(api.ServerAddressEdgePorts("unchecked"))
+			if c, ok := h.edgePortResult(s.IP); ok {
+				sa.EdgePorts = ptr(api.ServerAddressEdgePorts("failed"))
+				if c.ok {
+					sa.EdgePorts = ptr(api.ServerAddressEdgePorts("ok"))
+				}
+				sa.EdgePortsError = nonEmpty(c.err)
+			}
+		}
 		out.Server = append(out.Server, sa)
 	}
 	return out, nil
@@ -811,6 +828,9 @@ func (h *handlers) CheckTenantAddresses(ctx context.Context, _ api.CheckTenantAd
 	server, err := h.checkAddresses(uctx)
 	if err != nil {
 		return nil, err
+	}
+	if h.ingressMode(uctx) == IngressEdge {
+		h.checkEdgePorts(ctx, server)
 	}
 	out, err := h.addressList(uctx, server)
 	if err != nil {

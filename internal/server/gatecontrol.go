@@ -410,6 +410,18 @@ func (h *handlers) GetGateControlAccessLog(ctx context.Context, req api.GetGateC
 	if req.Params.Limit != nil {
 		limit = min(max(*req.Params.Limit, 1), 1000)
 	}
+	if h.ingressMode(store.Unscoped(ctx)) == IngressEdge {
+		// CON10ER Edge keeps its own access log; the views stay the same.
+		since := time.Time{}
+		if req.Params.Since != nil {
+			since = *req.Params.Since
+		}
+		out, err := h.edgeAccessLog(ctx, p, limit, since, "", "", onlyEnv, deref(req.Params.Project))
+		if err != nil {
+			return nil, err
+		}
+		return api.GetGateControlAccessLog200JSONResponse(out), nil
+	}
 	out := api.GetGateControlAccessLog200JSONResponse{Entries: []api.ProxyAccessEntry{}}
 	cl, _, err := h.gcClient(ctx)
 	if err != nil {

@@ -512,7 +512,8 @@ func apiToolCatalog() []toolDef {
 		readTool("gatecontrol_conflicts", "listGateControlConflicts", auth.PermProxyRead, "Konflikte in GateControl",
 			withDesc("Routen, die GateControl beim letzten Abgleich nicht übernommen hat (Hostname oder TCP-Port dort schon vergeben, "+
 				"Lizenzgrenze, ungültig), mit Link in GateControl.")),
-		readTool("proxy_access_log", "getGateControlAccessLog", auth.PermProxyRead, "Zugriffslog aus GateControl"),
+		readTool("proxy_access_log", "getGateControlAccessLog", auth.PermProxyRead, "Zugriffslog des Eingangs",
+			withDesc("Neueste Anfragen der Routen aus GateControl bzw. bei CON10ER Edge aus dessen eigenem Zugriffslog.")),
 		readTool("gateway_status", "listGateways", auth.PermProxyRead, "Gateways der Hosts",
 			withDesc("Gateway jedes Hosts: Modus (tunnel, direct, local), Zustand, Version, letzter Herzschlag, Routen; Hosts ohne "+
 				"Gateway mit configured false.")),
@@ -555,6 +556,34 @@ func apiToolCatalog() []toolDef {
 		changeTool("certificate_renew", "retryProxyCertificate", auth.PermProxyManage, "Zertifikat neu anfordern",
 			"GateControl das Zertifikat {name} neu anfordern lassen", withRisk(medium),
 			withDesc("Lässt GateControl das Zertifikat sofort erneut anfordern. Vorsicht mit Rate Limits von Let’s Encrypt (5 gleiche Zertifikate pro Woche).")),
+
+		// Entrance and CON10ER Edge (M30).
+		readTool("ingress_get", "getIngress", auth.PermProxyRead, "Eingang",
+			withDesc("Welcher Eingang aktiv ist (gatecontrol, edge oder none), die Einstellungen von CON10ER Edge (HSTS, ACME-Konto, "+
+				"Rate-Limit, Zugriffslog, Sitzungsdauer des Routen-Logins), ihr Zustand und pro Host, wie der Eingang ihn erreicht "+
+				"(edge_direct, edge_agent, needs_agent = Docker-TCP ohne Agent, agent_update = Agent zu alt).")),
+		criticalTool("ingress_set", "updateIngress", auth.PermProxyManage, "Eingang wählen",
+			"Eingang auf {mode} umstellen", withRisk(high),
+			withDesc("Wählt den Eingang der Installation: gatecontrol, edge (CON10ER Edge im Server, nimmt 80/443 auf den IPs der "+
+				"Mandanten und des Servers an) oder none. Routen, Vorschläge und Domains bleiben gleich; nur das Backend wechselt, "+
+				"Zertifikate werden neu geholt. DNS-Einträge zeigen danach auf den neuen Eingang (beim Anbieter setzt sie ein Mensch, "+
+				"human_step). Nur Plattform-Administratoren.")),
+		readTool("edge_status", "getEdgeStatus", auth.PermProxyRead, "Zustand von CON10ER Edge",
+			withDesc("Listener (Adresse, Port, Mandant, Fehler wie „Port belegt“), bediente Routen, Zertifikate und Routen, die Edge "+
+				"nicht bedienen kann (z. B. „braucht Agent“ oder „Agent aktualisieren“).")),
+		readTool("edge_access_log", "getEdgeAccessLog", auth.PermProxyRead, "Zugriffslog von CON10ER Edge",
+			withDesc("Anfragen und TCP-Verbindungen über CON10ER Edge, neueste zuerst; note nennt Abweisungen (auth, ip_denied, "+
+				"rate_limited, offline, no_route).")),
+		readTool("route_user_list", "listRouteUsers", auth.PermProxyRead, "Routen-Benutzer",
+			withDesc("Eigene Benutzer des Mandanten nur für Routen mit Routen-Login „Routen-Benutzer“: Routen, zuletzt, gültig bis.")),
+		changeTool("route_user_create", "createRouteUser", auth.PermProxyManage, "Routen-Benutzer anlegen",
+			"Routen-Benutzer {username} anlegen", withRisk(medium), withSecrets("password"),
+			withDesc("Legt einen Routen-Benutzer an (kein Zugang zu CON10ER). Das Passwort (mindestens 12 Zeichen) gibt ein Mensch "+
+				"ein: human_step (kind secret) davor und password \"$step:N\". validUntil beendet den Zugang.")),
+		changeTool("route_user_change", "updateRouteUser", auth.PermProxyManage, "Routen-Benutzer ändern",
+			"Routen-Benutzer {userId} ändern", withRisk(medium), withSecrets("password")),
+		changeTool("route_user_delete", "deleteRouteUser", auth.PermProxyManage, "Routen-Benutzer löschen",
+			"Routen-Benutzer {userId} löschen", withRisk(medium)),
 
 		// Domains per project (M26); domains_apply and its steps are in assistant_domains.go.
 		readTool("domains_get", "getStackDomains", auth.PermStackRead, "Domain eines Stacks",
