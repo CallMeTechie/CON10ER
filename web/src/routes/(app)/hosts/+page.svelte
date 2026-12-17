@@ -603,7 +603,9 @@
 				{/if}
 				{#if platformHosts && !editTarget}
 					<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
-						<PlatformCards environments={shown} ingressHosts={platformHosts} {routes} />
+						<div class="min-w-0">
+							<PlatformCards environments={shown} ingressHosts={platformHosts} {routes} />
+						</div>
 						<LiveHelp
 							text={m.plat_help_text()}
 							bullets={[m.plat_help_b1(), m.plat_help_b2(), m.plat_help_b3()]}

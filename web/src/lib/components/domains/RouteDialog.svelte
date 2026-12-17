@@ -387,7 +387,9 @@
 							</datalist>
 						</label>
 						<label class="flex flex-col gap-1.5">
-							<span class="text-xs font-semibold text-ink-muted">{m.px_route_port()}</span>
+							<span class="text-xs font-semibold text-ink-muted">
+								{runtime === 'kubernetes' ? m.plat_route_svc_port() : m.px_route_port()}
+							</span>
 							<input class="input" bind:value={port} inputmode="numeric" placeholder="8080" />
 						</label>
 					</div>

@@ -19,10 +19,15 @@
 		routes: ProxyRoute[];
 	} = $props();
 
+	// Kubernetes first, then Swarm (as in the design), by name within.
 	const clusters = $derived(
-		environments.filter(
-			(e) => (e.runtime === 'kubernetes' || e.runtime === 'swarm') && ingressHosts[e.id]
-		)
+		environments
+			.filter((e) => (e.runtime === 'kubernetes' || e.runtime === 'swarm') && ingressHosts[e.id])
+			.toSorted(
+				(a, b) =>
+					(a.runtime === 'kubernetes' ? 0 : 1) - (b.runtime === 'kubernetes' ? 0 : 1) ||
+					a.name.localeCompare(b.name)
+			)
 	);
 
 	/** An example target of a route on the cluster, e.g. "dms.kanzlei.svc:8080". */
@@ -89,14 +94,16 @@
 								: m.plat_k8s_not_yet()}
 						</dd>
 						<dt class="text-ink-muted">{m.plat_k8s_access()}</dt>
-						<dd><span class={mono}>{k.deployment}:{k.port}</span> · {m.plat_k8s_access_api()}</dd>
+						<dd title={m.plat_k8s_access_api()}>
+							<span class={mono}>{k.deployment}:{k.port}</span>
+						</dd>
 						<dt class="text-ink-muted">NetworkPolicy</dt>
 						<dd>
 							{k.networkPolicy || !k.deployed ? m.plat_k8s_policy() : m.plat_k8s_policy_missing()}
 						</dd>
 						<dt class="text-ink-muted">{m.plat_k8s_targets()}</dt>
 						<dd>
-							<span class={mono}>{k.targetPattern}</span>{#if ex}, {m.plat_k8s_example()}
+							<span class={mono}>{m.plat_k8s_pattern()}</span>{#if ex}, {m.plat_k8s_example()}
 								<span class={mono}>{ex}</span>{/if}
 						</dd>
 					</dl>
@@ -112,7 +119,7 @@
 							</p>
 						{/each}
 						<pre
-							class="m-0 overflow-x-auto rounded-lg bg-[#101828] px-3 py-2.5 font-mono text-xs leading-[1.7] text-[#E2E8F0]">{swarmCode(
+							class="m-0 overflow-x-auto rounded-lg bg-[#101828] px-3 py-2.5 font-mono text-[11.5px] leading-[1.7] text-[#E2E8F0]">{swarmCode(
 								ih.networks
 							)}</pre>
 						<p class="text-xs text-ink-muted">{m.plat_swarm_redeploy()}</p>

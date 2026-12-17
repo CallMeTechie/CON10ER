@@ -6417,7 +6417,7 @@
 	"plat_k8s_deployment": "Deployment",
 	"plat_k8s_ready": "{ready}/{desired} bereit",
 	"plat_k8s_not_yet": "wird mit der ersten Route angelegt",
-	"plat_k8s_access": "Zugang",
+	"plat_k8s_access": "Port-Forward",
 	"plat_k8s_access_api": "Port-Forward über die Kubernetes-API",
 	"plat_k8s_policy": "erlaubt nur Ziele mit Route",
 	"plat_k8s_policy_missing": "fehlt (wird beim nächsten Abgleich angelegt)",
@@ -6447,5 +6447,7 @@
 	"plat_route_swarm_hint": "Swarm: Dienst des Stacks; sein Overlay-Netz muss attachable sein.",
 	"plat_svc_domains": "Domains",
 	"plat_svc_add_domain": "Domain zuweisen",
-	"plat_svc_add_domain_for": "Domain für {name} zuweisen"
+	"plat_svc_add_domain_for": "Domain für {name} zuweisen",
+	"plat_k8s_pattern": "<dienst>.<namespace>.svc",
+	"plat_route_svc_port": "Port des Service"
 }
