@@ -6890,7 +6890,7 @@
 	"v041_obj_scan_policy_for": "die Scan-Richtlinie für {name}",
 	"v041_obj_schedule": "den Zeitplan {name}",
 	"v041_obj_second_factor": "dem zweiten Faktor",
-	"v041_obj_secret": "das Secret {name}",
+	"v041_obj_secret": "ein Secret von {name}",
 	"v041_obj_service_account": "das Dienstkonto {name}",
 	"v041_obj_session": "eine Sitzung",
 	"v041_obj_stack_containers": "die Container von {name}",
@@ -7054,5 +7054,6 @@
 	"v041_offer_domains_title": "Erster Deploy fertig – Dienste noch nicht öffentlich",
 	"v041_offer_domains_text": "Der Stack hat noch keine Domain. Mit „Domains einrichten“ bekommt jeder Dienst eine Adresse mit HTTPS (oder bleibt intern), auf Wunsch mit Zusatznamen wie www.",
 	"v041_offer_domains_button": "Domains einrichten",
-	"v041_offer_domains_later": "Später"
+	"v041_offer_domains_later": "Später",
+	"v041_check_missing_all_required": "Pflichtvariablen ohne Wert: {count} – so startet der Stack nicht"
 }

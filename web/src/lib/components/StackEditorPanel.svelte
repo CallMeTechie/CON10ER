@@ -614,12 +614,14 @@
 									<div class="flex items-start gap-2.5">
 										{@render dot(missingRequired.length ? 'bg-status-danger' : 'bg-status-warning')}
 										<span class="min-w-0 font-semibold break-words">
-											{missingRequired.length
-												? m.v041_check_missing_required({
-														count: missingRequired.length,
-														total: missing.length
-													})
-												: m.v041_check_missing_optional({ count: missing.length })}
+											{missingRequired.length && missingRequired.length === missing.length
+												? m.v041_check_missing_all_required({ count: missing.length })
+												: missingRequired.length
+													? m.v041_check_missing_required({
+															count: missingRequired.length,
+															total: missing.length
+														})
+													: m.v041_check_missing_optional({ count: missing.length })}
 										</span>
 									</div>
 									<ul class="flex flex-col gap-1 pl-[18px]">

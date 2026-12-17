@@ -190,7 +190,7 @@
 		let text = env;
 		for (const { name, value } of values) text = envUpsert(text, name, value);
 		editorPanel?.replaceEnv(text);
-		if (!(await editorPanel?.save())) throw new Error(m.editor_save_failed());
+		if (!(await editorPanel?.save(true))) throw new Error(m.editor_save_failed());
 	}
 
 	const tabs: TabItem[] = $derived([

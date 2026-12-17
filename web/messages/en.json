@@ -6890,7 +6890,7 @@
 	"v041_obj_scan_policy_for": "the scan policy for {name}",
 	"v041_obj_schedule": "schedule {name}",
 	"v041_obj_second_factor": "the second factor",
-	"v041_obj_secret": "secret {name}",
+	"v041_obj_secret": "a secret of {name}",
 	"v041_obj_service_account": "service account {name}",
 	"v041_obj_session": "a session",
 	"v041_obj_stack_containers": "the containers of {name}",
@@ -7054,5 +7054,6 @@
 	"v041_offer_domains_title": "First deploy done – services not public yet",
 	"v041_offer_domains_text": "The stack has no domain yet. With “Set up domains” every service gets an address with HTTPS (or stays internal), with additional names such as www if you like.",
 	"v041_offer_domains_button": "Set up domains",
-	"v041_offer_domains_later": "Later"
+	"v041_offer_domains_later": "Later",
+	"v041_check_missing_all_required": "Required variables without value: {count} – the stack does not start like this"
 }
