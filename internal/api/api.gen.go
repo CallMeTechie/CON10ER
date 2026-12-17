@@ -12497,7 +12497,7 @@ type SystemInfo struct {
 	Name      string    `json:"name"`
 	StartedAt time.Time `json:"startedAt"`
 
-	// Version Example: 0.3.0
+	// Version Example: 0.4.0
 	Version string `json:"version"`
 }
 

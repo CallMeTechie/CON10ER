@@ -46,11 +46,15 @@ Entwicklung:
 
 ## Status
 
-**Version 0.3** – Vorabversion; bis 1.0 sind inkompatible Änderungen möglich. Signierte Images: `ghcr.io/callmetechie/con10er` und
+**Version 0.4** – Vorabversion; bis 1.0 sind inkompatible Änderungen möglich. Signierte Images: `ghcr.io/callmetechie/con10er` und
 `ghcr.io/callmetechie/con10er-agent` (`amd64`, `arm64`). Änderungen stehen im [Changelog](CHANGELOG.md).
 
 Umgesetzte Meilensteine (neueste zuerst):
 
+- **Version 0.4 (M30–M36)**: eigener Eingang CON10ER Edge im Server (HTTP/HTTPS/TCP, Let's Encrypt, Routen-Login),
+  Domains auf Docker, Podman, Swarm und Kubernetes, Monitoring mit Uptime-Checks, Alarmregeln und Statusseiten,
+  signierter App-Katalog, Wildcard-Zertifikate per DNS-01, Mandanten mit eigener IP und Vier-Augen-Freigaben,
+  Editionen (Community, Pro, Provider) mit Lizenzprüfung über ACTIV.8 und Installationsskript `install.sh`.
 - **Version 0.3 (M25–M29, Domains & Zertifikate)**: optional GateControl als öffentlicher Eingang mit einem
   Container-Gateway pro Host (Tunnel, Direkt oder Lokal), Domains pro Projekt mit Vorschlag pro Dienst (Hauptdomain,
   Subdomain, Pfad, TCP, intern), Zertifikate durch GateControl, DNS als Wildcard beim Anbieter oder mit eingebautem

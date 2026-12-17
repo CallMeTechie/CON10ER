@@ -6003,7 +6003,7 @@ export interface components {
 		SystemInfo: {
 			/** @example CON10ER */
 			name: string;
-			/** @example 0.3.0 */
+			/** @example 0.4.0 */
 			version: string;
 			commit: string;
 			buildDate: string;
