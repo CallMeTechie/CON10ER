@@ -12,12 +12,15 @@
 	let {
 		open = $bindable(false),
 		route,
+		preset,
 		hosts,
 		onsaved
 	}: {
 		open?: boolean;
 		/** Route to edit; undefined creates a new one. */
 		route?: ProxyRoute;
+		/** Target of a new route (e.g. a Kubernetes Service, M31). */
+		preset?: { environmentId: string; project: string; service: string; port?: number };
 		hosts: Gateway[];
 		onsaved: () => void;
 	} = $props();
@@ -52,15 +55,15 @@
 	$effect(() => {
 		if (!open) return;
 		const r = route;
-		envId = r?.environmentId ?? usable[0]?.environmentId ?? '';
+		envId = r?.environmentId ?? preset?.environmentId ?? usable[0]?.environmentId ?? '';
 		kind = r?.kind ?? 'http';
 		hostname = r?.hostname ?? '';
 		path = r?.pathPrefix ?? '';
 		entryPort = r?.entryPort ? String(r.entryPort) : '';
 		targetKind = r?.target.kind ?? 'service';
-		project = r?.target.project ?? '';
-		service = r?.target.service ?? '';
-		port = r?.target.port ? String(r.target.port) : '';
+		project = r?.target.project ?? preset?.project ?? '';
+		service = r?.target.service ?? preset?.service ?? '';
+		port = r?.target.port ? String(r.target.port) : preset?.port ? String(preset.port) : '';
 		tls = r?.tls ?? 'auto';
 		ipAllow = r?.ipAllow.join(', ') ?? '';
 		routeLogin = r?.routeLogin ?? false;
@@ -135,15 +138,39 @@
 		}
 	}
 
+	// The platform of the chosen host (M31): Compose projects, swarm stacks or namespaces.
+	const runtime = $derived(hosts.find((h) => h.environmentId === envId)?.runtime ?? 'docker');
+	let kubeServices = $state<{ namespace: string; name: string }[]>([]);
+	const services = $derived(
+		runtime === 'kubernetes'
+			? [...new Set(kubeServices.filter((s) => s.namespace === project).map((s) => s.name))]
+			: []
+	);
+
 	// Projects found on the chosen host, as suggestions.
 	$effect(() => {
 		const id = envId;
+		const rt = runtime;
 		if (!open || !id) return;
-		call(api.GET('/environments/{envId}/containers', { params: { path: { envId: id } } }))
-			.then((list) => {
-				projects = [...new Set(list.map((c) => c.stack).filter((s): s is string => !!s))].sort();
-			})
-			.catch(() => (projects = []));
+		const params = { params: { path: { envId: id } } };
+		if (rt === 'kubernetes') {
+			call(api.GET('/environments/{envId}/kubernetes/services', params))
+				.then((r) => {
+					kubeServices = r.services.map((s) => ({ namespace: s.namespace, name: s.name }));
+					projects = [...new Set(kubeServices.map((s) => s.namespace))].sort();
+				})
+				.catch(() => (projects = []));
+		} else if (rt === 'swarm') {
+			call(api.GET('/environments/{envId}/swarm/stacks', params))
+				.then((list) => (projects = list.map((s) => s.name).sort()))
+				.catch(() => (projects = []));
+		} else {
+			call(api.GET('/environments/{envId}/containers', params))
+				.then((list) => {
+					projects = [...new Set(list.map((c) => c.stack).filter((s): s is string => !!s))].sort();
+				})
+				.catch(() => (projects = []));
+		}
 	});
 
 	async function save(e: SubmitEvent) {
@@ -340,7 +367,13 @@
 				{#if targetKind === 'service'}
 					<div class="grid gap-3 sm:grid-cols-3">
 						<label class="flex flex-col gap-1.5">
-							<span class="text-xs font-semibold text-ink-muted">{m.px_route_project()}</span>
+							<span class="text-xs font-semibold text-ink-muted">
+								{runtime === 'kubernetes'
+									? m.plat_route_namespace()
+									: runtime === 'swarm'
+										? m.plat_route_stack()
+										: m.px_route_project()}
+							</span>
 							<input class="input" bind:value={project} list="{uid}-projects" autocomplete="off" />
 							<datalist id="{uid}-projects">
 								{#each projects as p (p)}<option value={p}></option>{/each}
@@ -348,13 +381,23 @@
 						</label>
 						<label class="flex flex-col gap-1.5">
 							<span class="text-xs font-semibold text-ink-muted">{m.px_route_service()}</span>
-							<input class="input" bind:value={service} autocomplete="off" />
+							<input class="input" bind:value={service} list="{uid}-services" autocomplete="off" />
+							<datalist id="{uid}-services">
+								{#each services as sv (sv)}<option value={sv}></option>{/each}
+							</datalist>
 						</label>
 						<label class="flex flex-col gap-1.5">
-							<span class="text-xs font-semibold text-ink-muted">{m.px_route_port()}</span>
+							<span class="text-xs font-semibold text-ink-muted">
+								{runtime === 'kubernetes' ? m.plat_route_svc_port() : m.px_route_port()}
+							</span>
 							<input class="input" bind:value={port} inputmode="numeric" placeholder="8080" />
 						</label>
 					</div>
+					{#if runtime === 'kubernetes' || runtime === 'swarm'}
+						<p class="text-xs text-ink-muted">
+							{runtime === 'kubernetes' ? m.plat_route_k8s_hint() : m.plat_route_swarm_hint()}
+						</p>
+					{/if}
 				{/if}
 			</fieldset>
 			<label class="flex flex-col gap-1.5">

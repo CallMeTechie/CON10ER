@@ -7,7 +7,7 @@ related: [hosts/kubernetes#kubeconfig, hosts/kubernetes#rechte, kubernetes/workl
 open_in: /hosts/new?type=kubernetes
 open_in_label: Host hinzufügen
 keywords: [kubernetes, k8s, k3s, cluster, kubeconfig, namespace, dienstkonto, service account, token, rbac, clusterrole, api-server, 6443]
-updated: 0.2.0
+updated: 0.4.0
 questions: Wie binde ich einen Kubernetes-Cluster an? | Welche Rechte braucht CON10ER im Cluster? | Warum ist mein Cluster offline?
 ---
 
@@ -91,7 +91,8 @@ Die Datei **con10er-rbac.yaml** von der Seite **Host hinzufügen** legt alles an
 - den Namespace `con10er` mit dem Dienstkonto `con10er`,
 - die ClusterRole `con10er-operator`: Pods, Logs, Services, ConfigMaps, Secrets und Workloads lesen, Workloads ändern und skalieren, Objekte anlegen und ändern, `exec` in Pods,
 - ein RoleBinding pro Namespace deiner Reichweite (bei allen Namespaces ein ClusterRoleBinding),
-- die ClusterRole `con10er-cluster-read`, damit CON10ER Nodes und Namespaces lesen darf.
+- die ClusterRole `con10er-cluster-read`, damit CON10ER Nodes und Namespaces lesen darf,
+- ab 0.4 den Namespace `con10er-system` mit der Role `con10er-edge` für den Edge-Agenten von CON10ER Edge (Deployment, Secret, NetworkPolicy, Port-Forward).
 
 Der Verbindungstest prüft in jedem Namespace, ob CON10ER lesen, Deployments ändern, Logs lesen und `exec` nutzen darf. Fehlt etwas, siehst du eine Warnung. Du kannst Rechte weglassen, zum Beispiel `pods/exec`: Dann gibt es eben kein Terminal.
 
@@ -108,6 +109,10 @@ Der Verbindungstest prüft in jedem Namespace, ob CON10ER lesen, Deployments än
 6. Gib rechts einen Namen ein, optional Standort und Labels, und klicke auf **Cluster hinzufügen**.
 
 Der Cluster erscheint in der Host-Liste mit dem Badge **Kubernetes**. Wählst du ihn links in der Umgebungsauswahl, zeigt die Navigation die Kubernetes-Seiten.
+
+## Domains für Kubernetes-Services {#domains}
+
+Ab 0.4 bekommen Services Domains über CON10ER Edge. Dafür läuft dann doch etwas von CON10ER im Cluster: der Edge-Agent im Namespace `con10er-system`, ohne Rechte im Cluster und mit einer NetworkPolicy, die nur die Ziele der Routen erlaubt. Wie das funktioniert, steht unter [Plattformen und Eingang](hb:hosts/plattformen#kubernetes).
 
 ## Was es bei Kubernetes nicht gibt {#grenzen}
 

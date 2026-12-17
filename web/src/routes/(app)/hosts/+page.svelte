@@ -6,6 +6,9 @@
 	import HostEditPanel from '#lib/components/HostEditPanel.svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
 	import HostTable from '#lib/components/HostTable.svelte';
+	import HostPlatformTable from '#lib/components/HostPlatformTable.svelte';
+	import PlatformCards from '#lib/components/PlatformCards.svelte';
+	import LiveHelp from '#lib/components/tenants/LiveHelp.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import RenameHostDialog from '#lib/components/RenameHostDialog.svelte';
@@ -30,6 +33,7 @@
 	import { m } from '#lib/i18n.ts';
 	import { canAnywhere } from '#lib/git.ts';
 	import { ingress } from '#lib/ingress.svelte.ts';
+	import type { ProxyRoute } from '#lib/proxy.ts';
 
 	useBreadcrumbs(() => [{ label: m.nav_hosts() }]);
 
@@ -61,6 +65,59 @@
 			? Object.fromEntries(ingress.value.hosts.map((h) => [h.environmentId, h]))
 			: undefined
 	);
+	// All platforms (M31): every host with how the entrance reaches it.
+	const platformHosts = $derived(
+		ingress.value
+			? Object.fromEntries(ingress.value.hosts.map((h) => [h.environmentId, h]))
+			: undefined
+	);
+	const ingressName = $derived(
+		ingress.value?.mode === 'edge'
+			? 'CON10ER Edge'
+			: ingress.value?.mode === 'gatecontrol'
+				? 'GateControl'
+				: m.plat_mode_none()
+	);
+	const modeText = $derived(
+		ingress.value?.mode === 'edge'
+			? m.plat_mode_edge()
+			: ingress.value?.mode === 'gatecontrol'
+				? m.plat_mode_gatecontrol()
+				: m.plat_mode_none_text()
+	);
+	const tenantCount = $derived(
+		new Set((environments ?? []).map((e) => e.tenantId).filter(Boolean)).size
+	);
+	const showTenants = $derived((session.me?.tenant?.tenants?.length ?? 0) > 1);
+	/** Routes, for an example target on the cluster cards. */
+	let routes = $state<ProxyRoute[]>([]);
+	$effect(() => {
+		if (!canAnywhere('proxy:read')) return;
+		call(api.GET('/proxy/routes')).then(
+			(list) => (routes = list),
+			() => undefined
+		);
+	});
+	/** The question of the assistant card: a host without entrance, else a swarm hint. */
+	const aiExample = $derived.by(() => {
+		const hosts = ingress.value?.hosts ?? [];
+		const tcp = hosts.find((h) => h.state === 'needs_agent');
+		if (tcp)
+			return {
+				q: m.plat_ai_q_none({ name: tcp.name }),
+				a:
+					tcp.connection === 'tcp'
+						? m.plat_ai_a_tcp({ name: tcp.name })
+						: m.plat_ai_a_rootless({ name: tcp.name })
+			};
+		const sw = hosts.find((h) => h.networks?.length);
+		if (sw?.networks?.[0])
+			return {
+				q: m.plat_ai_q_swarm({ network: sw.networks[0].composeName }),
+				a: m.plat_ai_a_swarm({ network: sw.networks[0].composeName })
+			};
+		return { q: m.plat_ai_q_k8s(), a: m.plat_ai_a_k8s() };
+	});
 
 	async function load() {
 		try {
@@ -133,6 +190,18 @@
 	const summary = $derived.by(() => {
 		const list = environments ?? [];
 		const online = list.filter((e) => e.status === 'online').length;
+		if (!hostFilter.active && ingress.value)
+			return [
+				list.length === 1 ? m.plat_sub_host_one() : m.plat_sub_hosts({ count: list.length }),
+				...(showTenants && tenantCount > 0
+					? [
+							tenantCount === 1
+								? m.plat_sub_tenant_one()
+								: m.plat_sub_tenants({ count: tenantCount })
+						]
+					: []),
+				m.plat_sub_ingress({ ingress: ingressName })
+			].join(' · ');
 		return hostFilter.active
 			? m.host2_subtitle_filtered({ total: list.length, online, shown: shown.length })
 			: runtimeCount(list) === 1
@@ -348,7 +417,7 @@
 <div class="flex flex-col gap-5">
 	<PageHeader title={m.nav_hosts()} subtitle={environments ? summary : undefined}>
 		{#snippet actions()}
-			{#if canManage}
+			{#if canManage && !(view === 'list' && platformHosts)}
 				<a href="/hosts/new" class="btn btn-primary">
 					<Plus class="size-4" aria-hidden="true" />
 					{m.hosts_add()}
@@ -481,7 +550,20 @@
 					{/if}
 				</section>
 
-				{#if view === 'list'}
+				{#if view === 'list' && platformHosts}
+					<HostPlatformTable
+						environments={shown}
+						ingressHosts={platformHosts}
+						{modeText}
+						{showTenants}
+						{canManage}
+						onenroll={openEnroll}
+						onrename={openEdit}
+						onscansettings={openScanSettings}
+						ondelete={openDelete}
+						onhostshell={toggleHostShell}
+					/>
+				{:else if view === 'list'}
 					<HostTable
 						environments={shown}
 						{stackCounts}
@@ -517,6 +599,22 @@
 								onhostshell={(on) => toggleHostShell(env, on)}
 							/>
 						{/each}
+					</div>
+				{/if}
+				{#if platformHosts && !editTarget}
+					<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+						<div class="min-w-0">
+							<PlatformCards environments={shown} ingressHosts={platformHosts} {routes} />
+						</div>
+						<LiveHelp
+							text={m.plat_help_text()}
+							bullets={[m.plat_help_b1(), m.plat_help_b2(), m.plat_help_b3()]}
+							handbook="hosts/plattformen"
+							handbookLabel={m.plat_help_link()}
+							question={aiExample.q}
+							answer={aiExample.a}
+							prompt={aiExample.q}
+						/>
 					</div>
 				{/if}
 				{#if hiddenCount > 0}

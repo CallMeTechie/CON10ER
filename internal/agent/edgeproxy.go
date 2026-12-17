@@ -3,16 +3,20 @@ package agent
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/netip"
+	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/moby/moby/client"
 
 	"github.com/callmetechie/con10er/internal/edgeproxy"
+	"github.com/callmetechie/con10er/internal/selfupdate"
 )
 
 // serveEdgeProxy is the proxy stream of CON10ER Edge (M30): it resolves
@@ -42,10 +46,22 @@ func (a *Agent) serveEdgeProxy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = dc.Close() }()
-	ip, err := edgeproxy.ResolveContainer(ctx, dc, req.Project, req.Service, req.Network)
+	var ip netip.Addr
+	switch req.Mode {
+	case edgeproxy.ModeSwarm:
+		ip, err = edgeproxy.ResolveSwarmTask(ctx, dc, req.Project, req.Service, req.Network)
+		if err == nil {
+			// The tasks are only reachable from inside the overlay network.
+			err = a.joinOverlay(ctx, dc, req.Network)
+		}
+	case edgeproxy.ModeCompose:
+		ip, err = edgeproxy.ResolveContainer(ctx, dc, req.Project, req.Service, req.Network)
+	default:
+		err = errors.New("mode " + req.Mode + " is not served by this agent")
+	}
 	if err != nil {
 		status := http.StatusBadGateway
-		if errors.Is(err, edgeproxy.ErrTargetBlocked) {
+		if errors.Is(err, edgeproxy.ErrTargetBlocked) || errors.Is(err, edgeproxy.ErrNotAttachable) {
 			status = http.StatusForbidden
 		}
 		a.log.Warn("edge proxy target", "service", req.Service, "network", req.Network, "error", err)
@@ -58,6 +74,45 @@ func (a *Agent) serveEdgeProxy(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "connect: "+err.Error(), http.StatusBadGateway)
 		return
 	}
+	pipeUpgraded(w, up)
+}
+
+// joinOverlay connects the agent's own container to an attachable overlay
+// network of a swarm (once per network).
+func (a *Agent) joinOverlay(ctx context.Context, dc *client.Client, network string) error {
+	a.joinMu.Lock()
+	defer a.joinMu.Unlock()
+	if a.joined[network] {
+		return nil
+	}
+	id := ownContainer(ctx, dc)
+	if id == "" {
+		return errors.New("the agent does not run as a container and cannot join the overlay network " + network)
+	}
+	if err := edgeproxy.JoinNetwork(ctx, dc, id, network); err != nil {
+		return fmt.Errorf("join overlay network %s: %w", network, err)
+	}
+	if a.joined == nil {
+		a.joined = map[string]bool{}
+	}
+	a.joined[network] = true
+	return nil
+}
+
+// ownContainer returns the ID of the agent's container ("" when it does
+// not run in one): by its hostname, else from the mount table.
+func ownContainer(ctx context.Context, dc *client.Client) string {
+	if host, err := os.Hostname(); err == nil {
+		if res, err := dc.ContainerInspect(ctx, host, client.ContainerInspectOptions{}); err == nil && strings.HasPrefix(res.Container.ID, host) {
+			return res.Container.ID
+		}
+	}
+	return selfupdate.OwnContainerID()
+}
+
+// pipeUpgraded answers 101 and then carries the raw connection between
+// the stream and up.
+func pipeUpgraded(w http.ResponseWriter, up net.Conn) {
 	conn, buf, err := http.NewResponseController(w).Hijack()
 	if err != nil {
 		_ = up.Close()

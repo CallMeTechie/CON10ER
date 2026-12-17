@@ -139,8 +139,8 @@ tags:
   - name: monitoring
     description: History of hosts and containers, uptime checks, alert rules, status pages (M32)
   - name: apps
-    description: History of hosts and containers, uptime checks, alert rules, status pages (M32)
-  - name: apps
+    description: Edition and licence of this installation (ACTIV.8)
+  - name: monitoring
 security:
   - sessionCookie: []
   - bearerToken: []
@@ -8240,6 +8240,9 @@ components:
           description: Tenant the host belongs to
         tenantName:
           type: string
+        rootless:
+          type: boolean
+          description: Docker or Podman runs rootless (Info SecurityOptions name=rootless; M31)
     CreateEnvironmentRequest:
       type: object
       required: [name]
@@ -16628,8 +16631,30 @@ components:
           type: string
         state:
           type: string
-          enum: [edge_direct, edge_agent, needs_agent, agent_update, agent_offline, unsupported, gatecontrol, none]
-          description: How the entrance reaches the host
+          enum: [edge_direct, edge_agent, edge_agent_manager, edge_kubernetes, needs_agent, agent_update, agent_offline, unsupported, gatecontrol, none]
+          description: |
+            How the entrance reaches the host: edge_direct (CON10ER itself), edge_agent (the agent),
+            edge_agent_manager (the agent on a manager of a swarm, M31), edge_kubernetes (the Edge agent
+            deployment in con10er-system through the Kubernetes API, M31)
+        message:
+          type: string
+          description: Why the entrance does not reach the host (German)
+        runtimeVersion:
+          type: string
+          description: Engine or Kubernetes version
+        rootless:
+          type: boolean
+          description: Docker or Podman runs rootless (M31)
+        nodes:
+          type: integer
+          description: Nodes of a swarm
+        networks:
+          type: array
+          description: Overlay networks of stacks on a swarm that are not attachable (routes into them stay off)
+          items:
+            $ref: "#/components/schemas/IngressNetworkHint"
+        kubernetes:
+          $ref: "#/components/schemas/IngressKubernetes"
     Ingress:
       type: object
       required: [mode, edge, defaults, status, gatecontrolConnected, hosts, wafAvailable]
@@ -18269,6 +18294,46 @@ components:
         lifetime:
           type: boolean
           description: This lifetime licence keeps running without ACTIV.8
+    IngressNetworkHint:
+      type: object
+      description: An overlay network of a stack that is not attachable (M31)
+      required: [network, stack, composeName]
+      properties:
+        network:
+          type: string
+        stack:
+          type: string
+        composeName:
+          type: string
+          description: Name of the network in the compose file of the stack
+    IngressKubernetes:
+      type: object
+      description: The Edge agent of CON10ER in a cluster (M31)
+      required: [namespace, deployment, port, targetPattern]
+      properties:
+        namespace:
+          type: string
+        deployment:
+          type: string
+        port:
+          type: integer
+          description: Port of the agent in its pod (reached through a port forward of the API server)
+        targetPattern:
+          type: string
+        deployed:
+          type: boolean
+        ready:
+          type: integer
+        desired:
+          type: integer
+        networkPolicy:
+          type: boolean
+        policyTargets:
+          type: integer
+          description: Services the NetworkPolicy lets the agent reach
+        message:
+          type: string
+
     EdgeWildcardMethod:
       type: string
       enum: [con10er_dns, rfc2136, cname]

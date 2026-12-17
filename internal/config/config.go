@@ -238,6 +238,10 @@ type Server struct {
 	// (CON10ER_EDGE_ACME_DIRECTORY: production, staging or an https URL,
 	// e.g. Pebble; empty: the setting in the interface).
 	EdgeACMEDirectory string
+	// EdgeKubeAgentImage is the image of the Edge agent CON10ER deploys into
+	// Kubernetes clusters (CON10ER_EDGE_KUBE_AGENT_IMAGE; empty: the agent
+	// image of this version, M31).
+	EdgeKubeAgentImage string
 	// EdgeServerIPs are the server addresses Edge binds when tenants have
 	// own addresses (CON10ER_EDGE_SERVER_IPS, comma separated; empty: all
 	// addresses of the server's interfaces that belong to no tenant).
@@ -403,6 +407,7 @@ func loadServer(getenv func(string) string) (Server, error) {
 		}
 	}
 	c.EdgeACMEDirectory = get("CON10ER_EDGE_ACME_DIRECTORY", "")
+	c.EdgeKubeAgentImage = get("CON10ER_EDGE_KUBE_AGENT_IMAGE", "")
 	switch d := c.EdgeACMEDirectory; {
 	case d == "", d == "production", d == "staging", strings.HasPrefix(d, "https://"):
 	default:

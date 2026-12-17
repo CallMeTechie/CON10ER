@@ -36,26 +36,55 @@ const HeaderProtocol = "X-Con10er-Proxy-Protocol"
 // ProtocolVersion is the version of the proxy stream.
 const ProtocolVersion = 1
 
+// HeaderToken carries the shared token of the proxy in a Kubernetes
+// cluster (M31); the agent of a Docker host is authenticated by its
+// connection instead.
+const HeaderToken = "X-Con10er-Proxy-Token" //nolint:gosec // a header name, not a credential
+
 // Capability is announced by agents that serve the proxy stream (in the
 // agent info); the server checks it before using an agent for Edge.
 var Capability = "proxy-stream/" + strconv.Itoa(ProtocolVersion)
 
-// Request names the container to connect to.
+// SwarmCapability is announced by agents that also reach the services of a
+// swarm (M31): they resolve the tasks of a service in an attachable overlay
+// network and join that network with their own container.
+const SwarmCapability = "proxy-swarm/1"
+
+// Target modes of a request.
+const (
+	// ModeCompose is a container of a Compose project (the default).
+	ModeCompose = ""
+	// ModeSwarm is a service of a swarm stack in an overlay network.
+	ModeSwarm = "swarm"
+	// ModeKubernetes is a Service of a namespace, reached through the
+	// cluster DNS (<service>.<namespace>.svc).
+	ModeKubernetes = "kubernetes"
+)
+
+// Request names the container (or service) to connect to.
 type Request struct {
+	Mode    string
 	Project string
 	Service string
 	Network string
 	Port    int
+	// Token is sent as HeaderToken (Kubernetes proxy only).
+	Token string
 }
 
 // Query encodes a request as URL query.
 func (r Request) Query() string {
 	v := url.Values{}
+	if r.Mode != ModeCompose {
+		v.Set("mode", r.Mode)
+	}
 	if r.Project != "" {
 		v.Set("project", r.Project)
 	}
 	v.Set("service", r.Service)
-	v.Set("network", r.Network)
+	if r.Network != "" {
+		v.Set("network", r.Network)
+	}
 	v.Set("port", strconv.Itoa(r.Port))
 	return v.Encode()
 }
@@ -66,9 +95,18 @@ func ParseRequest(q url.Values) (Request, error) {
 	if err != nil || p < 1 || p > 65535 {
 		return Request{}, errors.New("invalid port")
 	}
-	r := Request{Project: q.Get("project"), Service: q.Get("service"), Network: q.Get("network"), Port: p}
-	if r.Service == "" || r.Network == "" {
-		return Request{}, errors.New("service and network are required")
+	r := Request{Mode: q.Get("mode"), Project: q.Get("project"), Service: q.Get("service"), Network: q.Get("network"), Port: p}
+	switch r.Mode {
+	case ModeCompose, ModeSwarm:
+		if r.Service == "" || r.Network == "" {
+			return Request{}, errors.New("service and network are required")
+		}
+	case ModeKubernetes:
+		if r.Service == "" || r.Project == "" {
+			return Request{}, errors.New("service and namespace are required")
+		}
+	default:
+		return Request{}, errors.New("unknown mode " + r.Mode)
 	}
 	return r, nil
 }
@@ -96,6 +134,9 @@ func Open(ctx context.Context, stream net.Conn, req Request) (net.Conn, error) {
 	hr.Header.Set("Connection", "Upgrade")
 	hr.Header.Set("Upgrade", Upgrade)
 	hr.Header.Set(HeaderProtocol, strconv.Itoa(ProtocolVersion))
+	if req.Token != "" {
+		hr.Header.Set(HeaderToken, req.Token)
+	}
 	if err := hr.Write(stream); err != nil {
 		_ = stream.Close()
 		return nil, err

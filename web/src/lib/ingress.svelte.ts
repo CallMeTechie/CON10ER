@@ -39,6 +39,10 @@ export function ingressHostText(h: IngressHost | undefined): string {
 			return m.edge_host_edge_agent();
 		case 'edge_direct':
 			return m.edge_host_edge_direct();
+		case 'edge_agent_manager':
+			return m.plat_in_agent_manager();
+		case 'edge_kubernetes':
+			return m.plat_in_kubernetes();
 		case 'needs_agent':
 			return m.edge_host_needs_agent();
 		case 'agent_update':

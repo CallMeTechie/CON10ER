@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/hashicorp/yamux"
@@ -88,7 +89,7 @@ type Info struct {
 }
 
 // Capabilities of this agent.
-func Capabilities() []string { return []string{edgeproxy.Capability} }
+func Capabilities() []string { return []string{edgeproxy.Capability, edgeproxy.SwarmCapability} }
 
 // HasCapability reports whether the agent announced c.
 func (i Info) HasCapability(c string) bool { return slices.Contains(i.Capabilities, c) }
@@ -217,6 +218,10 @@ type Agent struct {
 	sampler *hoststats.Sampler
 	docker  http.Handler
 	engine  *engineInfo
+	// joined are the overlay networks the agent's container joined for
+	// the proxy stream to swarm services (M31).
+	joinMu sync.Mutex
+	joined map[string]bool
 }
 
 // New prepares an agent; credentials must exist in cfg.DataDir.

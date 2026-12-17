@@ -333,7 +333,7 @@ func run(cfg config.Server, log *slog.Logger, restart *atomic.Bool) error {
 		Gateway:            server.GatewayOptions{Image: cfg.GatewayImage, UIUpstream: cfg.ProxyUIUpstream, ListenAddr: cfg.ListenAddr},
 		DNS:                server.DNSOptions{Disabled: cfg.DNSDisabled, Listen: cfg.DNSListen},
 		Edge: server.EdgeOptions{HTTPAddr: cfg.EdgeHTTPAddr, HTTPSAddr: cfg.EdgeHTTPSAddr, ACMEDirectory: cfg.EdgeACMEDirectory,
-			ACMEClient: acmeHTTP, ServerIPs: parseAddrs(cfg.EdgeServerIPs, log)},
+			ACMEClient: acmeHTTP, ServerIPs: parseAddrs(cfg.EdgeServerIPs, log), KubeAgentImage: cfg.EdgeKubeAgentImage},
 		License: server.LicenseOptions{BaseURL: cfg.LicenseURL, ShopURL: cfg.ShopURL},
 		Apps:    server.AppOptions{CatalogURL: cfg.AppCatalogURL},
 	})

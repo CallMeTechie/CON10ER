@@ -134,7 +134,7 @@ Mit `"apply": "plan"` ändert sich nichts sofort, es entsteht eine Freigabe-Anfr
 
 ## Swarm und Kubernetes {#swarm}
 
-Domains pro Projekt gibt es für Compose-Stacks auf Docker und Podman. Gateways für Swarm folgen; bis dahin bleiben Swarm-Dienste intern. In Kubernetes übernimmt ein Ingress diese Aufgabe.
+Den Assistenten **Domain zuweisen** gibt es für Compose-Stacks auf Docker und Podman. Für Swarm-Stacks und Kubernetes legst du Routen unter **Domains** an: Projekt ist der Stack bzw. der Namespace, Dienst der Dienst des Stacks bzw. der Service. Bei Kubernetes geht das auch direkt auf der Seite **Services & Ingress** mit **Domain zuweisen**. Was jede Plattform dafür braucht (attachable Overlay-Netze, Edge-Agent in `con10er-system`), steht unter [Plattformen und Eingang](hb:hosts/plattformen).
 
 ## Fehlersuche {#fehlersuche}
 

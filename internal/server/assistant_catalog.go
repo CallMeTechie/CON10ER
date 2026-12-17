@@ -547,6 +547,9 @@ func apiToolCatalog() []toolDef {
 			"Route {hostname}{pathPrefix} auf {env} anlegen ({kind})", withRisk(medium),
 			withDesc("Leitet einen Hostnamen (optional mit Pfad) oder einen TCP-Port über GateControl und das Gateway des Hosts an "+
 				"einen Dienst eines Projekts oder an die CON10ER-Oberfläche. routeLogin schaltet den Routen-Login von GateControl ein. "+
+				"Ziel je Plattform: Docker/Podman project = Compose-Projekt, service = Dienst; Swarm project = Stack, service = Dienst "+
+				"des Stacks (sein Overlay-Netz muss attachable sein); Kubernetes project = Namespace, service = Service, port = Port "+
+				"des Service (nur mit CON10ER Edge; CON10ER richtet dafür den Edge-Agenten in con10er-system ein). "+
 				"Die DNS-Einträge (Ziel: IP von GateControl) setzt ein Mensch beim Anbieter, falls CON10ER die Zone nicht selbst pflegt.")),
 		changeTool("route_update", "updateProxyRoute", auth.PermProxyManage, "Route ändern",
 			"Route {route} ändern", withRisk(medium)),
@@ -562,7 +565,15 @@ func apiToolCatalog() []toolDef {
 		readTool("ingress_get", "getIngress", auth.PermProxyRead, "Eingang",
 			withDesc("Welcher Eingang aktiv ist (gatecontrol, edge oder none), die Einstellungen von CON10ER Edge (HSTS, ACME-Konto, "+
 				"Rate-Limit, Zugriffslog, Sitzungsdauer des Routen-Logins), ihr Zustand und pro Host, wie der Eingang ihn erreicht "+
-				"(edge_direct, edge_agent, needs_agent = Docker-TCP ohne Agent, agent_update = Agent zu alt).")),
+				"(edge_direct, edge_agent, edge_agent_manager = Agent auf dem Swarm-Manager, edge_kubernetes = Edge-Agent im Cluster, "+
+				"needs_agent = Docker-TCP ohne Agent, agent_update = Agent zu alt, unsupported mit message).")),
+		readTool("host_platforms", "getIngress", auth.PermProxyRead, "Plattformen und Eingang der Hosts",
+			withDesc("Für Fragen wie „Warum hat dieser Host keinen Eingang?“: pro Host Laufzeit (Docker, Podman mit rootless, Swarm "+
+				"mit Nodes, Kubernetes mit Version), wie der Eingang ihn erreicht (state, message) und Hinweise: Swarm-Overlay-Netze von "+
+				"Stacks, die nicht attachable sind (networks: network, stack, composeName; Abhilfe: im Compose des Stacks unter networks "+
+				"<composeName>: { driver: overlay, attachable: true } und den Stack neu deployen, als Plan mit swarm_stack_deploy), "+
+				"bei Kubernetes der Edge-Agent (Deployment con10er-agent in con10er-system, bereit/gewünscht, NetworkPolicy und ihre Ziele). "+
+				"Hosts nur per Docker-TCP brauchen für Domains den Agenten (Befehl unter Hosts › Host hinzufügen).")),
 		criticalTool("ingress_set", "updateIngress", auth.PermProxyManage, "Eingang wählen",
 			"Eingang auf {mode} umstellen", withRisk(high),
 			withDesc("Wählt den Eingang der Installation: gatecontrol, edge (CON10ER Edge im Server, nimmt 80/443 auf den IPs der "+

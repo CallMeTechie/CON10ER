@@ -182,6 +182,45 @@ subjects:
   - kind: ServiceAccount
     name: con10er
     namespace: con10er
+---
+# CON10ER Edge (0.4): der Edge-Agent im eigenen Namespace con10er-system.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: con10er-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: con10er-edge
+  namespace: con10er-system
+rules:
+  - apiGroups: [""]
+    resources: [pods, secrets, serviceaccounts]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [""]
+    resources: [pods/portforward]
+    verbs: [create, get]
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies]
+    verbs: [get, list, watch, create, update, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: con10er-edge
+  namespace: con10er-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: con10er-edge
+subjects:
+  - kind: ServiceAccount
+    name: con10er
+    namespace: con10er
 `;
 	const subject = `subjects:
   - kind: ServiceAccount

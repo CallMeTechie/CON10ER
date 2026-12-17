@@ -36,6 +36,20 @@ const (
 	TargetAgent = "agent"
 	// TargetUI is the web interface of CON10ER itself (in-process).
 	TargetUI = "ui"
+	// TargetKubernetes is a Service in a Kubernetes cluster (M31): the
+	// connection goes through a port forward of the API server to the Edge
+	// agent in the namespace con10er-system, which dials
+	// <Service>.<Project>.svc.
+	TargetKubernetes = "kubernetes"
+)
+
+// Platforms of a local or agent target (M31).
+const (
+	// PlatformCompose: a container of a Compose project.
+	PlatformCompose = ""
+	// PlatformSwarm: the tasks of a swarm service in an attachable overlay
+	// network (Service is the service of the stack Project).
+	PlatformSwarm = "swarm"
 )
 
 // Login methods of a route.
@@ -49,8 +63,11 @@ const (
 type Target struct {
 	Kind  string
 	EnvID string
+	// Platform of local and agent targets: Compose or Swarm.
+	Platform string
 	// Project, Service and Network name the container: the agent resolves
-	// <Service>.<Network> through the Docker API.
+	// <Service>.<Network> through the Docker API. For Kubernetes Project is
+	// the namespace and Service the name of the Service.
 	Project string
 	Service string
 	Network string
@@ -63,6 +80,9 @@ type Target struct {
 func (t Target) String() string {
 	if t.Kind == TargetUI {
 		return "CON10ER"
+	}
+	if t.Kind == TargetKubernetes {
+		return fmt.Sprintf("%s.%s.svc:%d", t.Service, t.Project, t.Port)
 	}
 	return fmt.Sprintf("%s.%s:%d", t.Service, t.Network, t.Port)
 }

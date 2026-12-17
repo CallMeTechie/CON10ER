@@ -7,7 +7,7 @@ related: [hosts/agent, hosts/docker-tcp, hosts/docker, stacks/was-ist-ein-stack]
 open_in: /hosts/new?type=podman
 open_in_label: Add host
 keywords: [podman, rootless, rootful, podman socket, podman.sock, libpod, quadlet, podman-restart, selinux, xdg_runtime_dir]
-updated: 0.2.0
+updated: 0.4.0
 questions: Does CON10ER work with Podman? | How do I connect rootless Podman?
 ---
 
@@ -51,7 +51,7 @@ Under **Add host**, pick the card **Podman**. Below it you decide how CON10ER re
 The command mounts the Podman socket into the agent as `/var/run/docker.sock`:
 
 ```bash Terminal
-podman run -d --name con10er-agent --restart unless-stopped \
+podman run -d --name con10er-agent --restart unless-stopped --network podman \
   -v /run/podman/podman.sock:/var/run/docker.sock \
   -v con10er-agent:/var/lib/con10er-agent \
   --read-only --security-opt no-new-privileges:true \
@@ -62,7 +62,7 @@ podman run -d --name con10er-agent --restart unless-stopped \
   ghcr.io/callmetechie/con10er-agent:0.2.0
 ```
 
-`--security-opt label=disable` is needed because SELinux would otherwise keep the agent away from the socket. With rootless Podman, replace `/run/podman/podman.sock` with `$XDG_RUNTIME_DIR/podman/podman.sock` and run the command as your user.
+`--network podman` puts the agent into the bridge network of Podman; only from there CON10ER Edge reaches the project networks, rootless Podman in particular. `--security-opt label=disable` is needed because SELinux would otherwise keep the agent away from the socket. With rootless Podman, replace `/run/podman/podman.sock` with `$XDG_RUNTIME_DIR/podman/podman.sock` and run the command as your user.
 
 > [!TIP]
 > Podman doesn't start containers by itself after the host reboots, not even with `--restart unless-stopped`. Turn on `podman-restart.service` for that (`sudo systemctl enable podman-restart.service`, rootless with `systemctl --user`) or create a Quadlet unit for the agent.
@@ -114,3 +114,7 @@ In CON10ER you then pick **Podman** and below it **TCP with TLS**. The fields ar
 
 > [!NOTE]
 > The AI assistant and the MCP server work on Podman hosts just like on Docker hosts.
+
+## Domains and CON10ER Edge {#domains}
+
+From 0.4 on Podman is officially supported and tested, rootful and rootless (Podman 4.9). With rootful Podman as a socket on this server CON10ER Edge forwards directly. With rootless Podman the container addresses live in the network namespace of your user: Edge then needs the agent as a container of this user (with `--network podman`). The hosts list shows "rootless" or "rootful" at the host. More in [Platforms and entrance](hb:hosts/plattformen#docker-podman).
