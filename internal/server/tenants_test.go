@@ -496,6 +496,35 @@ func TestTenantPlatformView(t *testing.T) {
 	if code := f.admin.do("DELETE", "/tenant-addresses/"+a2.Id, nil, nil); code != 204 {
 		t.Fatalf("delete address: %d", code)
 	}
+
+	// Users of a tenant: platform administrators manage them from "Alle
+	// Mandanten" through /users/{id}; tenant administrators of another
+	// tenant still do not find them.
+	var extra api.User
+	if code := f.admin.do("POST", "/tenants/"+f.a.Id+"/users", api.CreateUserRequest{Username: "praktikant", Password: "user password 12",
+		Role: auth.RoleViewer}, &extra); code != 201 {
+		t.Fatalf("extra user: %d", code)
+	}
+	if code := f.adminB.do("PATCH", "/users/"+extra.Id, api.UpdateUserRequest{Disabled: ptr(true)}, nil); code != 404 && code != 403 {
+		t.Fatalf("other tenant admin changes user: %d", code)
+	}
+	var got api.User
+	if code := f.admin.do("GET", "/users/"+extra.Id, nil, &got); code != 200 || got.Username != "praktikant" {
+		t.Fatalf("platform admin reads user of A: %d %+v", code, got)
+	}
+	if code := f.admin.do("PATCH", "/users/"+extra.Id, api.UpdateUserRequest{Disabled: ptr(true)}, &got); code != 200 || !got.Disabled {
+		t.Fatalf("platform admin disables user of A: %d %+v", code, got)
+	}
+	if code := f.admin.do("DELETE", "/users/"+extra.Id, nil, nil); code != 204 {
+		t.Fatalf("platform admin deletes user of A: %d", code)
+	}
+	f.admin.do("GET", "/audit?action=user.delete&tenantId="+f.a.Id, nil, &page)
+	if len(page.Items) == 0 || page.Items[0].ResourceName == nil || *page.Items[0].ResourceName != "praktikant" {
+		t.Fatalf("delete audit in A: %+v", page.Items)
+	}
+	if code := f.adminA.do("GET", "/users/"+f.userBID, nil, nil); code != 404 {
+		t.Fatalf("tenant admin reads user of B: %d", code)
+	}
 }
 
 // TestTenantLicense checks the licence limits through LicenseLimits.
@@ -510,6 +539,23 @@ func TestTenantLicense(t *testing.T) {
 	var er api.Error
 	if code := admin.do("POST", "/tenants", api.TenantInput{Name: "Zwei"}, &er); code != 409 || er.Code != "tenant_limit" {
 		t.Fatalf("second tenant: %d %+v", code, er)
+	}
+	// The tenant page shows the refused attempt as such, not as done work.
+	var dt api.TenantDetail
+	admin.do("GET", "/tenants/"+store.DefaultTenantID, nil, &dt)
+	found := map[string]api.TenantAuditEntry{}
+	for _, a := range dt.Audit {
+		if a.Action == "tenant.create" {
+			found[deref(a.ResourceName)] = a
+		}
+	}
+	if a := found["Zwei"]; a.Outcome == nil || *a.Outcome != api.TenantAuditEntryOutcomeDenied || deref(a.Reason) != "tenant_limit" {
+		t.Fatalf("refused attempt in the audit box: %+v", dt.Audit)
+	}
+	for _, a := range dt.Audit {
+		if a.Action == "auth.setup" && (a.Outcome == nil || *a.Outcome != api.TenantAuditEntryOutcomeSuccess || a.Reason != nil) {
+			t.Fatalf("successful entry: %+v", a)
+		}
 	}
 	var list api.TenantList
 	admin.do("GET", "/tenants", nil, &list)

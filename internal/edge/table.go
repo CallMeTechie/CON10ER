@@ -94,6 +94,10 @@ type Login struct {
 	Groups []string
 	// MFA asks for a second factor in the CON10ER session.
 	MFA bool
+	// From is the route without path whose login a path route inherits
+	// ("" for a login of its own). Route users of that route may open the
+	// path route as long as no route user is assigned to it directly.
+	From string
 }
 
 // Route is one route as Edge serves it.
@@ -224,8 +228,9 @@ func Compile(c Config, reserved []int) *Table {
 			}
 			for _, r := range m[h][:len(m[h])-1] {
 				r.TLS, r.RedirectHTTPS, r.HSTS = main.TLS, main.RedirectHTTPS, main.HSTS
-				if r.Login.Method == LoginNone {
+				if r.Login.Method == LoginNone && main.Login.Method != LoginNone {
 					r.Login = main.Login
+					r.Login.From = main.ID
 				}
 				if len(r.IPAllow) == 0 {
 					r.IPAllow = main.IPAllow

@@ -449,7 +449,9 @@
 									class="input h-10"
 									inputmode="numeric"
 									bind:value={rate}
-									placeholder={m.rl_rate_default({ n: defaultRate })}
+									placeholder={defaultRate > 0
+										? m.rl_rate_default({ n: defaultRate })
+										: m.rel040_rate_default_off()}
 									autocomplete="off"
 								/>
 							</label>
@@ -458,7 +460,7 @@
 					<div
 						class="flex justify-end gap-2 rounded-b-xl border-t border-line bg-[#f8fafc] px-5 py-3.5"
 					>
-						<button type="button" class="btn btn-secondary" onclick={() => (editing = undefined)}>
+						<button type="button" class="btn btn-neutral" onclick={() => (editing = undefined)}>
 							{m.rl_cancel()}
 						</button>
 						<button

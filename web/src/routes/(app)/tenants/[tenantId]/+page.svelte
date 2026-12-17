@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import { session } from '#lib/session.svelte.ts';
+	import StatusChip from '#lib/components/StatusChip.svelte';
+	import { tenantVerb } from '#lib/auditoutcome.ts';
+	import { attemptStatus, tenantVerbInf, tenantVerbText } from '#lib/auditphrases.ts';
 	import Notice from '#lib/components/Notice.svelte';
 	import RuntimeBadge from '#lib/components/RuntimeBadge.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
@@ -85,6 +89,24 @@
 		}
 	}
 
+	// Remove a user of the tenant (platform administrators, from any view).
+	let removeUser = $state<{ id: string; name: string } | undefined>();
+	let removeOpen = $state(false);
+	async function doRemoveUser() {
+		if (!removeUser) return;
+		busy = true;
+		try {
+			await call(api.DELETE('/users/{userId}', { params: { path: { userId: removeUser.id } } }));
+			toasts.success(m.rel040_user_removed({ name: removeUser.name }));
+			removeOpen = false;
+			await load();
+		} catch (err) {
+			toasts.error(m.rel040_user_remove_failed(), errorMessage(err));
+		} finally {
+			busy = false;
+		}
+	}
+
 	async function viewAs(to = '/') {
 		if (!t) return;
 		try {
@@ -94,31 +116,28 @@
 		}
 	}
 
-	function verb(action: string): string {
-		switch (action) {
-			case 'stack.deploy':
-				return m.ten_audit_deployed();
-			case 'tenant.host.assign':
-				return m.ten_audit_assigned();
-			case 'tenant.host.unassign':
-				return m.ten_audit_unassigned();
-			case 'tenant.create':
-				return m.ten_audit_created();
-			case 'tenant.update':
-				return m.ten_audit_updated();
-			case 'user.create':
-				return m.ten_audit_user_created();
-			default:
-				if (action.endsWith('.create')) return m.ten_audit_created();
-				if (action.endsWith('.update')) return m.ten_audit_updated();
-				if (action.endsWith('.delete')) return m.ten_audit_deleted();
-				if (action.endsWith('.approve') || action.endsWith('.approved'))
-					return m.ten_audit_approved();
-				if (action.endsWith('.reject')) return m.ten_audit_rejected();
-				if (action.endsWith('.execute')) return m.ten_audit_executed();
-				if (action.endsWith('.request')) return m.ten_audit_requested();
-				return m.ten_audit_did({ action });
+	const MARK = '\u0000';
+	/** Audit line: done work ("hat … angelegt") or a refused/failed attempt ("wollte … anlegen"). */
+	function auditLine(a: TenantDetail['audit'][number]) {
+		const v = tenantVerb(a.action);
+		const name = a.resourceName || '–';
+		const st = attemptStatus(a.outcome, a.reason);
+		if (st) {
+			const [before = '', after = ''] = m
+				.rel040_ten_try({ name: MARK, verb: tenantVerbInf(v, a.action) })
+				.split(MARK);
+			return { before, name, after, status: st };
 		}
+		if (m.rel040_audit_verb_first() === 'yes' && v === 'did')
+			return { before: '', name, after: ' ' + tenantVerbText(v, a.action), status: undefined };
+		if (m.rel040_audit_verb_first() === 'yes')
+			return { before: tenantVerbText(v, a.action) + ' ', name, after: '', status: undefined };
+		return {
+			before: m.ten_audit_has() + ' ',
+			name,
+			after: ' ' + tenantVerbText(v, a.action),
+			status: undefined
+		};
 	}
 	const asEnv = (h: TenantDetail['hosts'][number]) =>
 		({ runtime: h.runtime, connection: undefined, kind: 'agent' }) as unknown as Pick<
@@ -150,7 +169,7 @@
 				</div>
 			</div>
 			<div class="flex flex-wrap gap-2">
-				<button type="button" class="btn btn-secondary" onclick={() => viewAs()}>
+				<button type="button" class="btn btn-neutral" onclick={() => viewAs()}>
 					{m.ten_view_as()}
 				</button>
 				<button
@@ -330,6 +349,7 @@
 									<th scope="col">{m.ten_col_name()}</th>
 									<th scope="col">{m.ten_col_role()}</th>
 									<th scope="col">{m.ten_col_last()}</th>
+									<th scope="col"><span class="sr-only">{m.rel040_user_actions()}</span></th>
 								</tr>
 							</thead>
 							<tbody>
@@ -355,6 +375,20 @@
 													(u.authSource === 'external' ? ' · ' + m.ten_sso() : '')
 												: m.ten_never()}
 										</td>
+										<td class="text-right">
+											{#if u.kind !== 'service' && u.id !== session.user?.id}
+												<button
+													type="button"
+													class="text-[13px] font-semibold text-danger-strong hover:underline"
+													onclick={() => {
+														removeUser = { id: u.id, name: u.displayName || u.username };
+														removeOpen = true;
+													}}
+												>
+													{m.rel040_user_remove()}
+												</button>
+											{/if}
+										</td>
 									</tr>
 								{/each}
 							</tbody>
@@ -377,12 +411,17 @@
 							{m.ten_audit_empty()}
 						</p>{/if}
 					{#each t.audit as a, i (i)}
+						{@const l = auditLine(a)}
 						<div class="flex gap-3 text-[13px]">
 							<span class="w-14 shrink-0 font-mono text-xs text-ink-muted">{time(a.at)}</span>
 							<span>
 								{a.actorName}{a.platform ? ' ' + m.ten_platform_suffix() : ''}
-								{m.ten_audit_has()} <b>{a.resourceName || '–'}</b>
-								{verb(a.action)}
+								{l.before}<b>{l.name}</b>{l.after}
+								{#if l.status}
+									<span class="ml-1 inline-block align-middle">
+										<StatusChip small tone={l.status.tone} label={l.status.text} />
+									</span>
+								{/if}
 							</span>
 						</div>
 					{/each}
@@ -408,6 +447,15 @@
 	<QuotaDialog bind:open={quotaOpen} tenant={t} onsaved={load} />
 	<AssignHostDialog bind:open={assignOpen} tenant={t} onassigned={load} />
 	<InviteUserDialog bind:open={inviteOpen} tenant={t} oncreated={load} />
+	<ConfirmDialog
+		bind:open={removeOpen}
+		title={m.rel040_user_remove_title({ name: removeUser?.name ?? '' })}
+		description={m.rel040_user_remove_text({ tenant: t.name })}
+		confirmLabel={m.rel040_user_remove()}
+		danger
+		{busy}
+		onconfirm={doRemoveUser}
+	/>
 	<ConfirmDialog
 		bind:open={suspendOpen}
 		title={m.ten_suspend_title({ name: t.name })}

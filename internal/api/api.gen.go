@@ -4586,6 +4586,27 @@ func (e TenantAddressFamily) Valid() bool {
 	}
 }
 
+// Defines values for TenantAuditEntryOutcome.
+const (
+	TenantAuditEntryOutcomeDenied  TenantAuditEntryOutcome = "denied"
+	TenantAuditEntryOutcomeFailure TenantAuditEntryOutcome = "failure"
+	TenantAuditEntryOutcomeSuccess TenantAuditEntryOutcome = "success"
+)
+
+// Valid indicates whether the value is a known member of the TenantAuditEntryOutcome enum.
+func (e TenantAuditEntryOutcome) Valid() bool {
+	switch e {
+	case TenantAuditEntryOutcomeDenied:
+		return true
+	case TenantAuditEntryOutcomeFailure:
+		return true
+	case TenantAuditEntryOutcomeSuccess:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TenantDetailStatus.
 const (
 	TenantDetailStatusActive    TenantDetailStatus = "active"
@@ -12497,7 +12518,7 @@ type SystemInfo struct {
 	Name      string    `json:"name"`
 	StartedAt time.Time `json:"startedAt"`
 
-	// Version Example: 0.3.0
+	// Version Example: 0.4.0
 	Version string `json:"version"`
 }
 
@@ -12579,10 +12600,19 @@ type TenantAuditEntry struct {
 	ActorType *string   `json:"actorType,omitempty"`
 	At        time.Time `json:"at"`
 
+	// Outcome Result as stored in the audit log; failure and denied are attempts
+	Outcome *TenantAuditEntryOutcome `json:"outcome,omitempty"`
+
 	// Platform Done by a platform administrator
-	Platform     *bool   `json:"platform,omitempty"`
+	Platform *bool `json:"platform,omitempty"`
+
+	// Reason Why an attempt was refused (`reason` of the audit details, e.g. tenant_limit)
+	Reason       *string `json:"reason,omitempty"`
 	ResourceName *string `json:"resourceName,omitempty"`
 }
+
+// TenantAuditEntryOutcome Result as stored in the audit log; failure and denied are attempts
+type TenantAuditEntryOutcome string
 
 // TenantDetail defines model for TenantDetail.
 type TenantDetail struct {

@@ -14,6 +14,7 @@
 	import NetworkPanel from '#lib/components/tenants/NetworkPanel.svelte';
 	import UserProfilePanel from '#lib/components/tenants/UserProfilePanel.svelte';
 	import { isPlatformAdmin } from '#lib/tenants.ts';
+	import EditionBadge from '#lib/components/EditionBadge.svelte';
 	import LicensePanel from '#lib/components/license/LicensePanel.svelte';
 	import { updateHint } from '#lib/sysupdate.svelte.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
@@ -40,6 +41,7 @@
 	]);
 	// Profile of one user (?tab=users&user=…), e.g. the four-eyes flag.
 	const profileUser = $derived(page.url.searchParams.get('user') ?? '');
+	let profileName = $state('');
 
 	function allowed(t: string | null): boolean {
 		return (
@@ -61,29 +63,14 @@
 		allowed(requested) ? requested! : session.can('user:manage') ? 'users' : 'account'
 	);
 
-	useBreadcrumbs(() =>
-		tab === 'license'
-			? [{ label: m.nav_settings(), href: '/settings' }, { label: m.lic_tab() }]
-			: [
-					{ label: m.nav_settings(), href: '/settings' },
-					{
-						label:
-							tab === 'users'
-								? m.settings_tab_users()
-								: tab === 'tls'
-									? m.tls_tab()
-									: tab === 'updates'
-										? m.upd_tab()
-										: tab === 'registries'
-											? m.scan2_registry_tab()
-											: tab === 'assistant'
-												? m.ai_settings_tab()
-												: tab === 'login'
-													? m.idp_settings_tab()
-													: m.settings_tab_account()
-					}
-				]
-	);
+	useBreadcrumbs(() => [
+		{ label: m.nav_settings(), href: '/settings' },
+		{
+			label: tabs.find((t) => t.id === tab)?.label ?? m.settings_tab_account(),
+			href: tab === 'users' && profileUser ? '/settings?tab=users' : undefined
+		},
+		...(tab === 'users' && profileUser && profileName ? [{ label: profileName }] : [])
+	]);
 
 	function onTab(id: string) {
 		const url = new URL(page.url.href);
@@ -103,10 +90,14 @@
 <svelte:head><title>{m.nav_settings()} · CON10ER</title></svelte:head>
 
 <div class="flex flex-col gap-5">
-	<PageHeader
-		title={m.nav_settings()}
-		subtitle={tab === 'network' ? m.ten_net_subtitle() : undefined}
-	/>
+	<PageHeader title={m.nav_settings()}>
+		{#if tab === 'network'}
+			<p class="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm text-ink-muted">
+				{m.ten_net_subtitle()}
+				<EditionBadge edition="provider" />
+			</p>
+		{/if}
+	</PageHeader>
 	<Tabs
 		items={tabs}
 		bind:value={tab}
@@ -119,7 +110,7 @@
 		{@const ids = tabIds('settings', 'users')}
 		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab}>
 			{#if profileUser}
-				<UserProfilePanel userId={profileUser} />
+				<UserProfilePanel userId={profileUser} bind:name={profileName} />
 			{:else}
 				<UsersPanel />
 			{/if}

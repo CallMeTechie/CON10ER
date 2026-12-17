@@ -22,7 +22,7 @@ Bei GateControl als Eingang gilt der Routen-Login von GateControl; der Schalter 
 
 ## Routen-Benutzer {#benutzer}
 
-Unter **Routen-Benutzer** legst du Benutzer mit Passwort (mindestens 12 Zeichen), Notiz, Routen und optional einem Ablaufdatum an. Sie haben keinen Zugang zu CON10ER. Passwörter werden mit Argon2id gehasht gespeichert. Browser zeigen eine kleine Login-Seite, Skripte und Geräte melden sich mit HTTP Basic Auth an. Gesperrte oder abgelaufene Benutzer kommen spätestens nach 30 Sekunden nicht mehr hinein.
+Unter **Routen-Benutzer** legst du Benutzer mit Passwort (mindestens 12 Zeichen), Notiz, Routen und optional einem Ablaufdatum an. Sie haben keinen Zugang zu CON10ER. Passwörter werden mit Argon2id gehasht gespeichert. Browser zeigen eine kleine Login-Seite, Skripte und Geräte melden sich mit HTTP Basic Auth an. Gesperrte oder abgelaufene Benutzer kommen spätestens nach 30 Sekunden nicht mehr hinein. Pfad-Routen ohne eigenen Routen-Login (etwa `/api`) übernehmen den Login der Route ohne Pfad und damit auch deren Routen-Benutzer – bis du der Pfad-Route eigene Routen-Benutzer zuweist; dann kommen dort nur noch diese hinein.
 
 ## Anmeldung über CON10ER {#con10er}
 

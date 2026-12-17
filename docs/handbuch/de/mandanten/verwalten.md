@@ -31,7 +31,7 @@ Die Container-Engine des CON10ER-Servers selbst („dieser Server“) bleibt bei
 
 ## Personen {#personen}
 
-**Einladen** legt eine Person im Mandanten an, meist zuerst den **Mandanten-Admin** (Rolle Administrator im Mandanten). Er verwaltet danach selbst Benutzer, Gruppen und Rollen seines Mandanten.
+**Einladen** legt eine Person im Mandanten an, meist zuerst den **Mandanten-Admin** (Rolle Administrator im Mandanten). Er verwaltet danach selbst Benutzer, Gruppen und Rollen seines Mandanten. **Entfernen** in derselben Liste löscht ein Konto des Mandanten; als Plattform-Admin kannst du Benutzer eines Mandanten auch aus „Alle Mandanten“ heraus bearbeiten, sperren oder löschen (`/users/{id}`), der Eintrag landet im Audit-Log des Mandanten. Mandanten-Admins sehen nur die Benutzer ihres eigenen Mandanten.
 
 ## Als Mandant ansehen und sperren {#sperren}
 

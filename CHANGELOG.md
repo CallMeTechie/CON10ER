@@ -6,6 +6,121 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+## [0.4.0] – 2026-12-17
+
+Vierte Vorabversion: eigener Eingang, alle Plattformen, Betrieb und Editionen (M30 bis M36, siehe `docs/konzept.md`,
+Abschnitt 12.3). Neue Migrationen 00035 bis 00046 und 00050 laufen beim Start automatisch (00047 bis 00049 sind nicht
+vergeben); vorher ein Backup anlegen. Hinweise zum Update stehen unten unter „Upgrade-Hinweise“.
+
+### Hinzugefügt
+
+- **Mandanten (M35):** Organisationen auf einer Instanz mit eigenen Hosts, Stacks, Benutzern, Gruppen, Rollen,
+  Git-Quellen, Backups, Benachrichtigungen, Domains und Audit-Log; `tenant_id` in allen Kerntabellen, bestehende
+  Daten liegen im Mandanten „Standard“. Plattform-Administratoren sehen alle Mandanten („Alle Mandanten“ im
+  Umschalter der Seitenleiste), verwalten die Hosts und weisen sie zu – ein Host gehört genau einem Mandanten.
+  Bindungen mit Geltungsbereich global, Mandant oder Umgebung; Kontingente für Hosts, Stacks und Speicher; Seiten
+  „Mandanten“ und „Mandant“ (Hosts zuweisen, Benutzer einladen und entfernen, Sperren, „Als Mandant ansehen“);
+  Plattform-Administratoren bearbeiten, sperren und löschen Benutzer jedes Mandanten auch aus „Alle Mandanten“
+  über `/users/{id}` (Audit im Mandanten), Mandanten-Admins sehen weiterhin nur ihren Mandanten.
+  Abgelehnte oder fehlgeschlagene Versuche heißen im Audit-Kasten des Mandanten und in „Letzte Aktivität“ auf dem
+  Dashboard „wollte … anlegen“ mit Kennzeichen „abgelehnt (Lizenzgrenze)“ bzw. „fehlgeschlagen“, nicht mehr wie
+  erledigte Arbeit. **Eigene
+  öffentliche IP pro Mandant** (IPv4 und/oder IPv6): CON10ER erkennt die Adressen des Servers, prüft sie am Interface
+  und auf 80/443 und zeigt die Einrichtung für netplan, ifupdown und die Anbieter-Konsole (Einstellungen › Netzwerk);
+  CON10ER ändert das Betriebssystem nicht. Neue Rechte `tenant:manage` und `approval:manage`.
+- **Vier-Augen-Freigaben (M35):** standardmäßig überall aus; Regeln pro Mandant für Host-Terminal, Deploy auf
+  bestimmten Hosts oder Tags (auch Deploys nach Domain-Änderungen und App-Installationen), kritische Pläne des
+  Assistenten und Backup-Wiederherstellung (Einstellungen › Freigaben). Wer freigeben darf, steht im Benutzerprofil
+  („Darf Vier-Augen-Freigaben erteilen“); niemand gibt den eigenen Antrag frei. Gilt für Oberfläche, REST, Chat und MCP.
+- **Editionen und Lizenz über ACTIV.8 (M34):** Community (kostenlos, 3 Hosts), Pro (20 Hosts, OIDC/LDAP,
+  Vier-Augen, Alarm-Eskalation, App-Kataloge aus Git, Wildcard-Zertifikate), Provider (Mandanten, eigene IP pro
+  Mandant, eigenes Branding, bevorzugter Support) und Betreiber (intern). Der Schlüssel (`CNTR-…`) wird an die
+  Installations-ID gebunden, das signierte Token (EdDSA) offline geprüft, online alle 24 h; 14 Tage Kulanz bei
+  Ablauf oder Verbindungsproblemen, danach nur Pro-Funktionen gesperrt – Container laufen weiter, nichts wird
+  gelöscht. Seite Einstellungen › Lizenz mit Plänen und Preisen, „Upgrade“ und „Abo verwalten“ im Shop
+  (con10er.com) und sofortiger Neuprüfung nach der Rückkehr; **Server ohne Internet:** signierte Lizenzdatei,
+  öffentliche ACTIV.8-Schlüssel und EOL-Datei hochladen. **EOL:** täglicher Abruf der Ankündigung zum Ende der
+  Unterstützung, Banner für Administratoren; Lifetime-Lizenzen laufen danach ohne ACTIV.8 weiter. Benachrichtigungen
+  `license.expiring`, `license.grace`, `license.expired`, `license.invalid`.
+- **CON10ER Edge (M30):** eingebauter Eingang im Server-Prozess, kein zusätzlicher Container; wählbar unter
+  Domains › Eingang: GateControl, CON10ER Edge oder keiner. HTTP, HTTPS und TCP (mit und ohne TLS-Terminierung) auf
+  80/443 und den Ports der Routen, Pfade mit Präfix-Entfernung, HTTP→HTTPS, HSTS, IP-Freigaben, Rate-Limit,
+  Body-Limit und Zugriffslog. Entfernte Hosts erreicht Edge über die bestehende Agent-Verbindung (Hosts nur per
+  Docker-TCP brauchen für Domains den Agenten). Let’s-Encrypt-Zertifikate per HTTP-01, Erneuerung 30 Tage vor
+  Ablauf. **Routen-Login:** eigene Routen-Benutzer (Argon2id, mit Ablaufdatum) oder Anmeldung über CON10ER mit 2FA,
+  OIDC und Gruppen; Pfad-Routen ohne eigenen Login erben Login und Routen-Benutzer der Route ohne Pfad, bis ihnen
+  eigene Routen-Benutzer zugewiesen sind. Mit Mandanten-IPs antworten die Routen eines Mandanten nur auf dessen IP.
+- **Alle Plattformen (M31):** Domains über CON10ER Edge auch für Swarm (Agent auf dem Manager, `attachable`
+  Overlay-Netze mit Hinweis, wenn ein Netz es nicht ist) und Kubernetes (Edge-Agent als Deployment in
+  `con10er-system` mit NetworkPolicy, Ziele `<dienst>.<namespace>.svc`, „Domain zuweisen“ bei Services);
+  GateControl-Gateway auch als Container auf dem Swarm-Manager. Podman rootful und rootless offiziell unterstützt.
+  Hosts-Liste „Hosts und Eingang“ mit Laufzeit, Mandant und Weg des Verkehrs.
+- **Monitoring & Alarme (M32):** Verlauf von CPU, RAM, Disk, Netz und Neustarts pro Host und Container in der
+  eigenen Datenbank (1 min für 48 h, 15 min für 30 Tage, 1 h für 1 Jahr), Tab „Verlauf“ im Container mit
+  Ereignissen; Uptime-Checks (HTTP, TCP, TLS-Ablauf) mit optionalem zweitem Prüfpunkt über einen Agenten und Schutz
+  vor internen Zielen; Vorfälle mit Bestätigen; Alarmregeln mit Schwelle, Dauer und Auflösungsmeldung über die
+  vorhandenen Benachrichtigungskanäle, Ruhezeiten und Eskalation (Pro); öffentliche Statusseiten mit Atom-Feed;
+  optionaler Export im Prometheus-Format (`/metrics` mit Bearer-Token, standardmäßig aus). Neue Rechte
+  `monitoring:read` und `monitoring:manage`.
+- **App-Vorlagen (M33):** signierter offizieller Katalog mit 12 Apps (Nextcloud, Gitea, Vaultwarden, Paperless-ngx,
+  Immich, Uptime Kuma, PostgreSQL, Redis, Mosquitto, Home Assistant, Jellyfin, WordPress) mit den offiziellen Images
+  der Hersteller; Formular aus den Parametern der Vorlage, erzeugte Geheimnisse, Volumes, Ressourcen, Domain-Vorschlag
+  mit Routen-Login und optionaler Backup-Richtlinie; Installation als normaler Stack mit Revision; Hinweis und
+  Vorschau bei neuen Vorlagen-Versionen. Eigene Kataloge aus Git pro Mandant (Pro), optional signiert; Format in
+  `docs/app-vorlagen.md`.
+- **Wildcard-Zertifikate (M36):** `*.domain` und `domain` für CON10ER Edge per DNS-01 auf drei Wegen: Zone im
+  CON10ER-DNS, RFC 2136 mit eigenem TSIG-Schlüssel an einen DNS-Server des Kunden oder CNAME-Delegation von
+  `_acme-challenge` (kein Anbieter-Token außerhalb von CON10ER); Live-Prüfung vor jedem Auftrag, Erneuerung 30 Tage
+  vor Ablauf, Routen unter der Wildcard nutzen das Zertifikat automatisch. Mit GateControl als Eingang ein Hinweis
+  auf dessen Erweiterung „DNS-01 für Routen-Zonen“.
+- **Installationsskript:** `install.sh` (an jedem Release, in `SHA256SUMS` und signiert) prüft Docker und Compose,
+  lädt `compose.yaml` mit Prüfsumme, legt `.env` mit eigenem Hauptschlüssel an (Rechte 600, nie überschrieben),
+  startet und wartet auf den Healthcheck; erneuter Aufruf oder `--update` aktualisiert nach Bestätigung, ein
+  Downgrade wird abgelehnt. `--edge` richtet CON10ER Edge auf 80/443 ein (im Container ohne Capabilities als
+  Benutzer 65532), das HTTPS des Servers teilt sich die Ports mit Edge.
+- **Assistent, MCP und REST:** Werkzeuge `tenant_*`, `four_eyes_*`, `license_*`, `ingress_*`, `edge_*`,
+  `route_user_*`, `host_platforms`, `monitoring_*`, `uptime_*`, `alert_rule_*`, `incident_*`, `status_page_*`, `app_*`
+  und `wildcard_*` mit denselben Rechten, Freigaben und Audit-Einträgen; der Assistent bleibt im Mandanten seines
+  Tokens.
+- Handbuch-Kapitel (Deutsch und Englisch) zu Mandanten, Vier-Augen-Freigaben, Lizenz und Editionen, CON10ER Edge
+  und Routen-Login, Plattformen, Monitoring, Uptime-Checks, Alarmregeln und Statusseiten, App-Katalog und eigene
+  Vorlagen, Wildcard-Zertifikate sowie Installation und Update mit `install.sh`.
+
+### Geändert
+
+- Hosts, Anmeldung (OIDC/LDAP), HTTPS, Updates, Registries, Scan-Richtlinien und Assistent-Einstellungen sind
+  Plattform-Rechte; Bindungen ohne Umgebung gelten wie bisher global.
+- Neue Hosts über der Grenze der Edition werden abgelehnt, bestehende bleiben. OIDC- und LDAP-Anbieter bleiben ohne
+  Lizenz sichtbar und erhalten, die Anmeldung darüber steht dann nur Administratoren offen.
+- Oberfläche nach den 0.4-Entwürfen: Seitenleiste mit Mandanten-Umschalter und den Punkten Apps, Monitoring und
+  Mandanten, Kennzeichen PRO und PROVIDER an Funktionen der Editionen, Live-Hilfe und Assistent auf den neuen Seiten.
+
+### Upgrade-Hinweise
+
+- **Plattform-Administrator:** Wer bisher die Rolle Administrator hatte, wird Plattform-Administrator (globale
+  Bindung) und sieht alle Mandanten. Alle bestehenden Hosts, Stacks, Benutzer und Einstellungen landen im Mandanten
+  „Standard“; ohne weitere Mandanten ändert sich an der Bedienung nichts.
+- **Vier-Augen:** Alle Regeln starten aus. Ausnahme: Wo bis 0.3.0 kritische Pläne des Assistenten zwei Personen
+  brauchten (Standard), ist die Regel „Kritische Pläne des KI-Assistenten“ nach dem Update eingeschaltet, und alle,
+  die bisher Pläne freigeben durften, dürfen Vier-Augen-Freigaben erteilen. Wer das nicht will, schaltet die Regel
+  unter Einstellungen › Freigaben aus.
+- **Lizenz:** Ohne Schlüssel läuft CON10ER als Community-Edition (3 Hosts). Bestehende Installationen mit mehr Hosts
+  behalten alle Hosts, können aber keine neuen hinzufügen; eingerichtete Pro-Funktionen bleiben erhalten, lassen
+  sich aber erst mit einer Lizenz wieder ändern. Den Schlüssel trägst du unter Einstellungen › Lizenz ein; ohne
+  Internet die Lizenzdatei aus dem Kundenbereich hochladen. Erreichbar sein muss `activ8.dev` (Lizenz, Schlüssel,
+  EOL-Datei).
+- **Neue Umgebungsvariablen** (alle optional): `CON10ER_LICENSE_URL` (Standard `https://activ8.dev`),
+  `CON10ER_SHOP_URL` (Standard `https://con10er.com`), `CON10ER_EDGE_HTTP_ADDR` (Standard `:80`),
+  `CON10ER_EDGE_HTTPS_ADDR` (Standard `:443`), `CON10ER_EDGE_ACME_DIRECTORY`, `CON10ER_EDGE_SERVER_IPS`,
+  `CON10ER_EDGE_KUBE_AGENT_IMAGE` und `CON10ER_APP_CATALOG_URL`; Beschreibung in `docs/konfiguration.md`.
+- **CON10ER Edge und Ports:** Edge lauscht erst, wenn du ihn unter Domains › Eingang wählst. Dann braucht der Server
+  die Ports 80 und 443 (bzw. `CON10ER_EDGE_HTTP_ADDR`/`_HTTPS_ADDR`) und die TCP-Ports der Routen: im Container
+  veröffentlichen (`install.sh --edge` erledigt das), als Programm ohne root `CAP_NET_BIND_SERVICE` geben. Läuft
+  das HTTPS des Servers selbst (M18) auf 443, teilen sich Server und Edge den Port. Für Domains auf Hosts, die nur per
+  Docker-TCP angebunden sind, den Agenten installieren.
+- **Agenten** auf 0.4.0 aktualisieren (Selbst-Update über den Tunnel oder neues Image): die Weiterleitung von Edge
+  über die Agent-Verbindung und der zweite Prüfpunkt der Uptime-Checks brauchen den neuen Agenten.
+
 ## [0.3.0] – 2026-12
 
 Dritte Vorabversion: Domains & Zertifikate (M25 bis M29, siehe `docs/konzept.md`, Abschnitt 12.2). Neue Migrationen

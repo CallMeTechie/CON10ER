@@ -76,11 +76,42 @@ func (h *handlers) CreateUser(ctx context.Context, req api.CreateUserRequestObje
 	return api.CreateUser201JSONResponse(toAPIUser(u)), nil
 }
 
+// managedUser looks a user up in the active tenant. Platform administrators
+// also reach users of every other tenant (e.g. from "Alle Mandanten" or the
+// tenant page); the returned context is then scoped to the user's tenant, so
+// checks, changes and the audit entry land there. For everybody else a user
+// of another tenant does not exist (404).
+func (h *handlers) managedUser(ctx context.Context, p *principal, id string) (context.Context, store.User, error) {
+	inTenant := func(u store.User) context.Context {
+		tenant := u.TenantID
+		if tenant == "" {
+			tenant = store.DefaultTenantID
+		}
+		return store.WithTenant(ctx, tenant)
+	}
+	u, err := h.opts.Store.GetUser(ctx, id)
+	if err == nil {
+		if _, scoped := store.TenantFrom(ctx); !scoped {
+			return inTenant(u), u, nil // "Alle Mandanten": act in the user's tenant
+		}
+		return ctx, u, nil
+	}
+	if !isStoreNotFound(err) || p == nil || !p.Grants.PlatformAdmin() {
+		return ctx, u, err
+	}
+	other, oerr := h.opts.Store.GetUser(store.Unscoped(ctx), id)
+	if oerr != nil {
+		return ctx, u, err
+	}
+	return inTenant(other), other, nil
+}
+
 func (h *handlers) GetUser(ctx context.Context, req api.GetUserRequestObject) (api.GetUserResponseObject, error) {
-	if _, err := require(ctx, auth.PermUserManage); err != nil {
+	p, err := require(ctx, auth.PermUserManage)
+	if err != nil {
 		return nil, err
 	}
-	u, err := h.opts.Store.GetUser(ctx, req.UserId)
+	_, u, err := h.managedUser(ctx, p, req.UserId)
 	if isStoreNotFound(err) || (err == nil && u.Kind != store.UserKindUser) {
 		return nil, errNotFound
 	}
@@ -95,7 +126,7 @@ func (h *handlers) UpdateUser(ctx context.Context, req api.UpdateUserRequestObje
 	if err != nil {
 		return nil, err
 	}
-	u, err := h.opts.Store.GetUser(ctx, req.UserId)
+	ctx, u, err := h.managedUser(ctx, p, req.UserId)
 	if isStoreNotFound(err) || (err == nil && u.Kind != store.UserKindUser) {
 		return nil, errNotFound
 	}
@@ -214,7 +245,7 @@ func (h *handlers) DeleteUser(ctx context.Context, req api.DeleteUserRequestObje
 	if req.UserId == p.User.ID {
 		return nil, errStatus(http.StatusConflict, "self_change", "Das eigene Konto kann nicht gelöscht werden")
 	}
-	u, err := h.opts.Store.GetUser(ctx, req.UserId)
+	ctx, u, err := h.managedUser(ctx, p, req.UserId)
 	if isStoreNotFound(err) || (err == nil && u.Kind != store.UserKindUser) {
 		return nil, errNotFound
 	}

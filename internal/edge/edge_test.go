@@ -507,3 +507,30 @@ func TestHTTP01Challenge(t *testing.T) {
 		t.Fatal("served after clean up")
 	}
 }
+
+// Routes of one hostname to different services on the same host must not
+// share kept-alive backend connections (the pool is keyed per target).
+func TestEdgePathRoutesKeepTheirTarget(t *testing.T) {
+	web, api := backend(t, "web"), backend(t, "api")
+	env := "c5904bc5-7c1e-4a1d-9e0f-1234567890ab"
+	tgt := func(service, addr string) Target {
+		return Target{Kind: TargetLocal, EnvID: env, Project: "shop", Service: service, Network: addr, Port: 80}
+	}
+	cfg := Config{Routes: []Route{
+		{ID: "web", TenantID: "default", Kind: KindHTTP, Hostname: "shop.example.de", Target: tgt("web", web.Listener.Addr().String())},
+		{ID: "api", TenantID: "default", Kind: KindHTTP, Hostname: "shop.example.de", PathPrefix: "/api", Target: tgt("api", api.Listener.Addr().String())},
+	}}
+	e := startEdge(t, cfg, nil)
+	c := e.client("127.0.0.1", false, nil)
+	for i := 0; i < 3; i++ {
+		if _, body, _ := get(t, c, "http://shop.example.de/x"); !strings.HasPrefix(body, "web /x") {
+			t.Fatalf("round %d web: %q", i, body)
+		}
+		if _, body, _ := get(t, c, "http://shop.example.de/api/x"); !strings.HasPrefix(body, "api /api/x") {
+			t.Fatalf("round %d api: %q", i, body)
+		}
+	}
+	if targetKey(tgt("web", "a")) == targetKey(tgt("api", "a")) || len(targetKey(tgt("web", "a"))) > 63 {
+		t.Fatal("target keys must differ per service and fit a DNS label")
+	}
+}

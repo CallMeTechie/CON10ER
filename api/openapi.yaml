@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CON10ER API
-  version: 0.3.0
+  version: 0.4.0
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
 
@@ -7784,7 +7784,7 @@ components:
           example: CON10ER
         version:
           type: string
-          example: 0.3.0
+          example: 0.4.0
         commit:
           type: string
         buildDate:
@@ -16174,6 +16174,13 @@ components:
         platform:
           type: boolean
           description: Done by a platform administrator
+        outcome:
+          type: string
+          enum: [success, failure, denied]
+          description: Result as stored in the audit log; failure and denied are attempts
+        reason:
+          type: string
+          description: Why an attempt was refused (`reason` of the audit details, e.g. tenant_limit)
     TenantDetail:
       allOf:
         - $ref: "#/components/schemas/Tenant"

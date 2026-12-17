@@ -187,6 +187,18 @@ func newEdgeClient(t *testing.T, local string, port int, jar http.CookieJar) edg
 		}}}}
 }
 
+// tryGet is get for polling loops: a refused or reset connection (the listener
+// is not up yet) is returned as an error instead of failing the test.
+func (c edgeClient) tryGet(u string) (int, string, error) {
+	res, err := c.c.Get(u)
+	if err != nil {
+		return 0, "", err
+	}
+	defer func() { _ = res.Body.Close() }()
+	b, _ := io.ReadAll(res.Body)
+	return res.StatusCode, string(b), nil
+}
+
 func (c edgeClient) get(u string, hdr ...string) (int, string, http.Header) {
 	c.t.Helper()
 	req, _ := http.NewRequest(http.MethodGet, u, nil)
@@ -314,6 +326,47 @@ func TestEdgeIngress(t *testing.T) {
 	})
 	if code, _, _ := ec.get("http://scan.edge.test/"); code != 401 {
 		t.Fatalf("without login: %d", code)
+	}
+	// A path route without a login of its own inherits the login of the
+	// route without path and, while no route user is assigned to it, its
+	// route users as well.
+	var scanAPI api.ProxyRoute
+	if code := admin.do("POST", "/proxy/routes", map[string]any{"environmentId": "env-local", "kind": "http", "hostname": "scan.edge.test",
+		"pathPrefix": "/api", "stripPrefix": true, "tls": "none", "target": map[string]any{"kind": "service", "project": project, "service": "web", "port": 8080}},
+		&scanAPI); code != 201 {
+		t.Fatalf("path route: %d", code)
+	}
+	basic := func(u, p string) int {
+		req, _ := http.NewRequest(http.MethodGet, "http://scan.edge.test/api/x/", nil)
+		req.SetBasicAuth(u, p)
+		res, err := ec.c.Do(req)
+		if err != nil {
+			return 0
+		}
+		_ = res.Body.Close()
+		return res.StatusCode
+	}
+	waitFor(t, func() bool { return basic("scanner-dms", "ein sehr langes passwort") == 200 })
+	if code, _, _ := ec.get("http://scan.edge.test/api/x/"); code != 401 {
+		t.Fatalf("path route without login: %d", code)
+	}
+	// With a route user of its own the path route admits only its users.
+	var own api.RouteUser
+	if code := admin.do("POST", "/edge/route-users", api.RouteUserInput{Username: "api-only", Password: "noch ein langes passwort",
+		RouteIds: []string{scanAPI.Id}}, &own); code != 201 {
+		t.Fatalf("own route user: %d", code)
+	}
+	if code := basic("scanner-dms", "ein sehr langes passwort"); code != 401 {
+		t.Fatalf("user of the main route on a path route with own users: %d", code)
+	}
+	if code := basic("api-only", "noch ein langes passwort"); code != 200 {
+		t.Fatalf("own user of the path route: %d", code)
+	}
+	if code := admin.do("DELETE", "/edge/route-users/"+own.Id, nil, nil); code != 204 && code != 200 {
+		t.Fatalf("delete own route user: %d", code)
+	}
+	if code := basic("scanner-dms", "ein sehr langes passwort"); code != 200 {
+		t.Fatalf("inherited again after removing own users: %d", code)
 	}
 	if code := admin.do("PATCH", "/edge/route-users/"+ru.Id, api.RouteUserPatch{Disabled: ptr(true)}, &ru); code != 200 || ru.Active {
 		t.Fatalf("disable: %d", code)

@@ -115,6 +115,7 @@
 		creating = !r;
 		editing = r?.id;
 	}
+	const editorOpen = $derived(!!(current || creating) && canManage);
 </script>
 
 <svelte:head><title>{m.mon_tab_alerts()} · {m.mon_title()} · CON10ER</title></svelte:head>
@@ -185,8 +186,8 @@
 	{/if}
 </section>
 
-<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-	{#if (current || creating) && canManage}
+<div class="grid items-start gap-4 {editorOpen ? 'xl:grid-cols-[minmax(0,1fr)_340px]' : ''}">
+	{#if editorOpen}
 		<AlertRuleEditor
 			rule={creating ? undefined : current}
 			{hosts}
@@ -203,10 +204,9 @@
 				void refresh();
 			}}
 		/>
-	{:else}
-		<div></div>
 	{/if}
 	<LiveHelp
+		row={!editorOpen}
 		text={m.mon_rules_help_text()}
 		bullets={[m.mon_rules_help_b1(), m.mon_rules_help_b2()]}
 		handbook="monitoring/alarmregeln"

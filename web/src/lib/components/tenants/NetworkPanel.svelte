@@ -162,7 +162,8 @@
 			`    ${mainIface}:`,
 			'      addresses:',
 			...own.map(
-				(a) => `        - ${cidr(a.ip, a.family)}${a.id === missing?.id ? '   # neu' : ''}`
+				(a) =>
+					`        - ${cidr(a.ip, a.family)}${a.id === missing?.id ? `   # ${m.rel040_netplan_new()}` : ''}`
 			)
 		].join('\n')
 	);
@@ -171,7 +172,7 @@
 			`# /etc/network/interfaces.d/60-con10er-ips`,
 			...own.map(
 				(a) =>
-					`iface ${mainIface} ${a.family === 'ipv6' ? 'inet6' : 'inet'} static\n    address ${cidr(a.ip, a.family)}${a.id === missing?.id ? '   # neu' : ''}`
+					`iface ${mainIface} ${a.family === 'ipv6' ? 'inet6' : 'inet'} static\n    address ${cidr(a.ip, a.family)}${a.id === missing?.id ? `   # ${m.rel040_netplan_new()}` : ''}`
 			)
 		].join('\n')
 	);
@@ -232,7 +233,7 @@
 									<td class="text-[13px] text-ink-muted">{ifaceText(r)}</td>
 									<td>
 										<select
-											class="input h-9 w-[170px] py-0 text-[13px] font-semibold"
+											class="input h-9 w-[150px] py-0 text-[13px] font-semibold"
 											aria-label={m.ten_net_tenant_of({ ip: r.ip })}
 											value={r.tenantId}
 											disabled={busy}

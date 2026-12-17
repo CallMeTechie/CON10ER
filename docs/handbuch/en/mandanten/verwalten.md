@@ -31,7 +31,7 @@ The container engine of the CON10ER server itself (“this server”) stays with
 
 ## People {#personen}
 
-**Invite** adds a person to the tenant, usually first the **tenant administrator** (role administrator in the tenant). They then manage users, groups and roles of their tenant themselves.
+**Invite** adds a person to the tenant, usually first the **tenant administrator** (role administrator in the tenant). They then manage users, groups and roles of their tenant themselves. **Remove** in the same list deletes an account of the tenant; as a platform administrator you can also edit, disable or delete users of a tenant from “All tenants” (`/users/{id}`), the entry goes into the audit log of the tenant. Tenant administrators only see the users of their own tenant.
 
 ## View as tenant and suspend {#sperren}
 
