@@ -172,6 +172,11 @@ export function loginUrl(path: string): string {
 }
 
 /** Only allow same-app paths as redirect target after sign-in. */
+/** Pages the server serves itself (the sign-in of CON10ER Edge): a full page load, not the SPA. */
+export function serverPath(next: string): boolean {
+	return next.startsWith('/edge/');
+}
+
 export function safeNext(next: string | null): string {
 	if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return '/';
 	return next;

@@ -316,6 +316,8 @@ func explainListen(err error) string {
 		return "Keine Berechtigung für Ports unter 1024 (Capability NET_BIND_SERVICE fehlt)"
 	case strings.Contains(msg, "cannot assign requested address"):
 		return "Die Adresse liegt an keinem Interface des Servers"
+	case strings.Contains(msg, "address family not supported"):
+		return "IPv6 ist auf dem Server nicht verfügbar"
 	}
 	return msg
 }

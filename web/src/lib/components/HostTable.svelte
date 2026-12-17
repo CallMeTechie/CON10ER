@@ -8,6 +8,7 @@
 	import { hostMenuEntries } from '#lib/hostmenu.ts';
 	import { runtimeLine } from '#lib/runtimes.ts';
 	import { formatDateTime, formatRelative, m } from '#lib/i18n.ts';
+	import { ingressHostText, type IngressHost } from '#lib/ingress.svelte.ts';
 
 	let {
 		environments,
@@ -18,7 +19,8 @@
 		onrename,
 		onscansettings,
 		ondelete,
-		onhostshell
+		onhostshell,
+		ingressHosts
 	}: {
 		environments: Environment[];
 		stackCounts: Record<string, number>;
@@ -30,6 +32,8 @@
 		onscansettings: (env: Environment) => void;
 		ondelete: (env: Environment) => void;
 		onhostshell: (env: Environment, on: boolean) => void;
+		/** How the entrance reaches each host (M30); the column is shown when set. */
+		ingressHosts?: Record<string, IngressHost>;
 	} = $props();
 
 	type Pill = { label: string; cls: string; dot: string };
@@ -120,6 +124,9 @@
 				<th scope="col" class="w-[17%]">{m.rt_col_name()}</th>
 				<th scope="col" class="w-[22%]">{m.rt_col_runtime()}</th>
 				<th scope="col" class="w-[22%]">{m.rt_col_labels()}</th>
+				{#if ingressHosts}
+					<th scope="col" class="w-[14%]">{m.edge_col_ingress()}</th>
+				{/if}
 				<th scope="col" class="w-[13%]">{m.rt_col_status()}</th>
 				<th scope="col" class="w-[21%]">{m.rt_col_content()}</th>
 				<th scope="col" class="w-[5%] text-right">
@@ -168,6 +175,18 @@
 							<span class="text-xs text-ink-faint">–</span>
 						{/if}
 					</td>
+					{#if ingressHosts}
+						{@const ih = ingressHosts[env.id]}
+						<td
+							class={ih?.state === 'needs_agent' || ih?.state === 'agent_update'
+								? 'text-[#92400e]'
+								: ih?.state === 'unsupported' || ih?.state === 'none'
+									? 'text-ink-muted'
+									: ''}
+						>
+							{ih ? ingressHostText(ih) : '–'}
+						</td>
+					{/if}
 					<td>
 						<span
 							class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-[.04em] whitespace-nowrap uppercase {p.cls}"

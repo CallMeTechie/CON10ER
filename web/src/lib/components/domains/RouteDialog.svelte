@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ingress } from '#lib/ingress.svelte.ts';
 	import { ExternalLink } from '@lucide/svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
@@ -81,9 +82,14 @@
 			.catch(() => (settings = undefined));
 	});
 
-	const wafUsable = $derived(!!settings?.wafLicensed && !!settings?.wafSupported);
+	// CON10ER Edge (M30) has no WAF but terminates TLS for TCP itself.
+	const edgeMode = $derived(ingress.value?.mode === 'edge');
+	$effect(() => {
+		void ingress.load();
+	});
+	const wafUsable = $derived(!edgeMode && !!settings?.wafLicensed && !!settings?.wafSupported);
 	// TLS by GateControl for TCP routes needs contract V0.2 (the same capability as the WAF switch).
-	const tcpTlsUsable = $derived(!!settings?.wafSupported);
+	const tcpTlsUsable = $derived(edgeMode || !!settings?.wafSupported);
 	const protectionUrl = $derived(route?.sync.uiUrl ?? gcUiUrl);
 	const protectionActive = $derived.by(() => {
 		const p = route?.protection;
@@ -386,21 +392,33 @@
 					<label class="flex items-center gap-2 text-sm">
 						<input type="checkbox" bind:checked={routeLogin} />{m.gcb_route_login()}
 					</label>
-					<label class="flex items-start gap-2 text-sm">
-						<input type="checkbox" class="mt-1" bind:checked={waf} disabled={!wafUsable} />
-						<span>
-							{m.gc_rd_waf()}
-							{#if !wafUsable}
-								<span class="block text-xs text-ink-muted">
-									{settings?.wafLicensed === false ? m.gc_def_waf_license() : m.gc_def_waf_old()}
-								</span>
-							{/if}
+					{#if edgeMode}
+						<span class="text-xs text-ink-muted">{m.edge_waf_none()}</span>
+						<a
+							href="/domains/route-login"
+							class="self-start text-[13px] font-semibold text-brand-blue"
+						>
+							{m.rl_label()} ›
+						</a>
+					{:else}
+						<label class="flex items-start gap-2 text-sm">
+							<input type="checkbox" class="mt-1" bind:checked={waf} disabled={!wafUsable} />
+							<span>
+								{m.gc_rd_waf()}
+								{#if !wafUsable}
+									<span class="block text-xs text-ink-muted">
+										{settings?.wafLicensed === false ? m.gc_def_waf_license() : m.gc_def_waf_old()}
+									</span>
+								{/if}
+							</span>
+						</label>
+					{/if}
+					{#if !edgeMode}
+						<span class="text-xs text-ink-muted">
+							{m.gc_rd_protection_hint()}
+							{#if protectionActive}{m.gc_rd_protection_active({ list: protectionActive })}{/if}
 						</span>
-					</label>
-					<span class="text-xs text-ink-muted">
-						{m.gc_rd_protection_hint()}
-						{#if protectionActive}{m.gc_rd_protection_active({ list: protectionActive })}{/if}
-					</span>
+					{/if}
 					{#if protectionUrl}
 						<a
 							href={protectionUrl}

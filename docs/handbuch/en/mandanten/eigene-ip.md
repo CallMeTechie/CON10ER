@@ -26,4 +26,4 @@ netplan apply
 
 ## Check {#pruefung}
 
-**on the interface** means the operating system knows the address. **missing on the interface** means it is assigned but not set up yet – the tenant then shows **Check**. Whether the address answers on port 80/443 from outside is checked by CON10ER Edge once it runs.
+**on the interface** means the operating system knows the address. **missing on the interface** means it is assigned but not set up yet – the tenant then shows **Check**. Whether CON10ER Edge answers on port 80/443 of the address is shown in the column **Port 80/443** once Edge is the entrance (see [CON10ER Edge](hb:domains/edge#ips)).

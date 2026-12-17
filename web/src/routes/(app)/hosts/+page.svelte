@@ -28,6 +28,8 @@
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m } from '#lib/i18n.ts';
+	import { canAnywhere } from '#lib/git.ts';
+	import { ingress } from '#lib/ingress.svelte.ts';
 
 	useBreadcrumbs(() => [{ label: m.nav_hosts() }]);
 
@@ -50,6 +52,15 @@
 	const editTarget = $derived(environments?.find((e) => e.id === editId));
 
 	const canManage = $derived(session.can('environment:manage'));
+	// The column "Eingang" (M30): how GateControl or CON10ER Edge reaches each host.
+	$effect(() => {
+		if (canAnywhere('proxy:read')) void ingress.load(true);
+	});
+	const ingressHosts = $derived(
+		ingress.value && ingress.value.mode !== 'none'
+			? Object.fromEntries(ingress.value.hosts.map((h) => [h.environmentId, h]))
+			: undefined
+	);
 
 	async function load() {
 		try {
@@ -481,6 +492,7 @@
 						onscansettings={openScanSettings}
 						ondelete={openDelete}
 						onhostshell={toggleHostShell}
+						{ingressHosts}
 					/>
 				{:else}
 					<div

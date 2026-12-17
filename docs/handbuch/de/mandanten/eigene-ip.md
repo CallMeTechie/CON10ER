@@ -26,4 +26,4 @@ netplan apply
 
 ## Prüfung {#pruefung}
 
-**am Interface** heißt: Das Betriebssystem kennt die Adresse. **fehlt am Interface** heißt: Sie ist zugeordnet, aber noch nicht eingerichtet – der Mandant zeigt dann **Prüfen**. Ob die Adresse von außen auf Port 80/443 antwortet, prüft CON10ER Edge, sobald es läuft.
+**am Interface** heißt: Das Betriebssystem kennt die Adresse. **fehlt am Interface** heißt: Sie ist zugeordnet, aber noch nicht eingerichtet – der Mandant zeigt dann **Prüfen**. Ob CON10ER Edge auf Port 80/443 der Adresse antwortet, zeigt die Spalte **Port 80/443**, sobald Edge der Eingang ist (siehe [CON10ER Edge](hb:domains/edge#ips)).

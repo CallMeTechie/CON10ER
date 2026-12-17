@@ -202,6 +202,17 @@ func (h *handlers) routeFromInput(ctx context.Context, in api.ProxyRouteInput, e
 	if r.Kind != routes.KindHTTP {
 		r.LoginMethod, r.LoginGroups, r.LoginMFA = "", nil, false
 	}
+	for _, g := range r.LoginGroups {
+		// Only groups of the host's tenant may open its routes.
+		grp, err := h.opts.Store.GetGroup(store.Unscoped(ctx), g)
+		tenant := env.TenantID
+		if tenant == "" {
+			tenant = store.DefaultTenantID
+		}
+		if err != nil || grp.TenantID != tenant {
+			return badRequest("Gruppe " + g + " gibt es im Mandanten des Hosts nicht")
+		}
+	}
 	if r.PathPrefix == "" || r.Kind != routes.KindHTTP {
 		r.StripPrefix = false
 	}
