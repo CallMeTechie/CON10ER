@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net"
 	"net/netip"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -196,6 +197,10 @@ type Server struct {
 	// (CON10ER_UPDATE_CHECK, default true).
 	UpdateCheck bool
 
+	// LicenseURL is the base URL of ACTIV.8 for the licence check
+	// (CON10ER_LICENSE_URL, default https://activ8.dev).
+	LicenseURL string
+
 	// GatewayImage overrides the image of the GateControl gateway on the
 	// hosts (CON10ER_GATEWAY_IMAGE, default pinned by CON10ER).
 	GatewayImage string
@@ -371,6 +376,10 @@ func loadServer(getenv func(string) string) (Server, error) {
 		errs = append(errs, fmt.Errorf("CON10ER_UPDATE_INSECURE_SKIP_VERIFY: %w", err))
 	}
 	c.UpdateAPIURL = get("CON10ER_UPDATE_API_URL", "")
+	c.LicenseURL = strings.TrimRight(get("CON10ER_LICENSE_URL", "https://activ8.dev"), "/")
+	if u, perr := url.Parse(c.LicenseURL); perr != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+		errs = append(errs, fmt.Errorf("CON10ER_LICENSE_URL: must be an http(s) URL, got %q", c.LicenseURL))
+	}
 	if c.PublicURL != "" && !strings.HasPrefix(c.PublicURL, "https://") && !strings.HasPrefix(c.PublicURL, "http://") {
 		errs = append(errs, fmt.Errorf("CON10ER_PUBLIC_URL: must start with http:// or https://"))
 	}

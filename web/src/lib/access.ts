@@ -74,6 +74,8 @@ export function scopeLabel(scope: PermissionInfo['scope']): string {
 			return m.perm_scope_environment();
 		case 'environmentOnly':
 			return m.perm_scope_environment_only();
+		case 'platform':
+			return m.ten_perm_scope_platform();
 	}
 }
 

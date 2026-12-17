@@ -153,7 +153,8 @@ func (h *handlers) serveMCP(w http.ResponseWriter, r *http.Request) {
 		mcp.WriteError(w, http.StatusTooManyRequests, mcp.CodeInvalidRequest, "rate limit exceeded")
 		return
 	}
-	g, err := h.opts.Auth.Grants(ctx, u, tok.Permissions)
+	// The assistant stays in the tenant its token is bound to (M35).
+	g, err := h.opts.Auth.GrantsIn(ctx, u, tok.Permissions, tok.TenantID)
 	if err != nil {
 		h.log.ErrorContext(ctx, "permission lookup failed", "error", err)
 		mcp.WriteError(w, http.StatusInternalServerError, mcp.CodeInternalError, "internal server error")
@@ -161,7 +162,7 @@ func (h *handlers) serveMCP(w http.ResponseWriter, r *http.Request) {
 	}
 	p.Grants = g
 	srv := &mcp.Server{Name: "con10er", Title: "CON10ER", Version: version.Version, Instructions: assistantInstructions}
-	srv.ServeHTTP(w, r.WithContext(actx), mcpBackend{h: h})
+	srv.ServeHTTP(w, r.WithContext(store.WithTenant(actx, g.Tenant())), mcpBackend{h: h})
 }
 
 type mcpBackend struct{ h *handlers }

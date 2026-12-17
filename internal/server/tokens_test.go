@@ -137,7 +137,11 @@ func TestServiceAccounts(t *testing.T) {
 	}
 	// Bindings work for service accounts like for users.
 	e.newRole(admin, "creator", auth.PermEnvironmentManage)
-	e.bind(admin, api.SubjectTypeUser, sa.Id, "creator", "")
+	// environment:manage is a platform permission (M35): it takes effect in a global binding.
+	if code := admin.do("POST", "/role-bindings", api.CreateRoleBindingRequest{SubjectType: api.SubjectTypeUser, SubjectId: sa.Id,
+		Role: "creator", Scope: ptr(api.CreateRoleBindingRequestScopeGlobal)}, nil); code != 201 {
+		t.Fatalf("global binding: %d", code)
+	}
 	if code := bot.do("POST", "/environments", api.CreateEnvironmentRequest{Name: "from-bot"}, nil); code != 201 {
 		t.Fatalf("bot with binding: %d", code)
 	}

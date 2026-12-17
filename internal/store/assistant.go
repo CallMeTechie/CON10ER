@@ -28,8 +28,8 @@ type ChatMessage struct {
 
 // CreateConversation stores a new conversation.
 func (d *DB) CreateConversation(ctx context.Context, c Conversation) error {
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO assistant_conversations (id, user_id, title, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?)`), c.ID, c.UserID, c.Title, micros(c.CreatedAt), micros(c.UpdatedAt))
+	_, err := d.ExecContext(ctx, d.q(`INSERT INTO assistant_conversations (id, user_id, title, created_at, updated_at, tenant_id)
+		VALUES (?, ?, ?, ?, ?, ?)`), c.ID, c.UserID, c.Title, micros(c.CreatedAt), micros(c.UpdatedAt), tenantOf(ctx))
 	return err
 }
 
@@ -39,7 +39,9 @@ func (d *DB) GetConversation(ctx context.Context, id string) (Conversation, erro
 		c       Conversation
 		cr, upd int64
 	)
-	err := d.QueryRowContext(ctx, d.q(`SELECT id, user_id, title, created_at, updated_at FROM assistant_conversations WHERE id = ?`), id).
+	cond, args := tenantCond(ctx, "tenant_id")
+	err := d.QueryRowContext(ctx, d.q(`SELECT id, user_id, title, created_at, updated_at FROM assistant_conversations WHERE id = ?`+cond),
+		append([]any{id}, args...)...).
 		Scan(&c.ID, &c.UserID, &c.Title, &cr, &upd)
 	if errors.Is(err, sql.ErrNoRows) {
 		return c, ErrNotFound
@@ -50,8 +52,9 @@ func (d *DB) GetConversation(ctx context.Context, id string) (Conversation, erro
 
 // ListConversations returns the conversations of a user, newest first.
 func (d *DB) ListConversations(ctx context.Context, userID string, limit int) ([]Conversation, error) {
+	cond, args := tenantCond(ctx, "tenant_id")
 	rows, err := d.QueryContext(ctx, d.q(`SELECT id, user_id, title, created_at, updated_at FROM assistant_conversations
-		WHERE user_id = ? ORDER BY updated_at DESC LIMIT ?`), userID, limit)
+		WHERE user_id = ?`+cond+` ORDER BY updated_at DESC LIMIT ?`), append(append([]any{userID}, args...), limit)...)
 	if err != nil {
 		return nil, err
 	}

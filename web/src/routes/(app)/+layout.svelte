@@ -3,11 +3,13 @@
 	import { page } from '$app/state';
 	import HelpPanel from '#lib/components/HelpPanel.svelte';
 	import AssistantOffBanner from '#lib/components/AssistantOffBanner.svelte';
+	import LicenseBanner from '#lib/components/LicenseBanner.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import Sidebar from '#lib/components/Sidebar.svelte';
 	import StepUpDialog from '#lib/components/StepUpDialog.svelte';
 	import Topbar from '#lib/components/Topbar.svelte';
 	import { session } from '#lib/session.svelte.ts';
+	import { licenseInfo } from '#lib/license.svelte.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { helpForPath } from '#lib/help.ts';
 	import { helpPanel } from '#lib/helppanel.svelte.ts';
@@ -30,6 +32,7 @@
 	// Counters of the sidebar and the state of the assistant card.
 	usePolling(() => shellData.refresh(), 30_000);
 	usePolling(() => assistantState.refresh(), 30_000);
+	usePolling(() => licenseInfo.refresh(), 300_000);
 
 	// A host picked on a list page becomes the sidebar's choice as well.
 	$effect(() => {
@@ -109,6 +112,7 @@
 				</div>
 			{/if}
 			<AssistantOffBanner />
+			<LicenseBanner />
 			<!-- The sidebar's host switcher restarts host-bound pages with the new host. -->
 			{#key environmentSelection.version}
 				{@render children()}

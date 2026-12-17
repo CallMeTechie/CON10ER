@@ -18,6 +18,9 @@ type RoleDef struct {
 	Permissions []string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	// TenantID is "" for built-in roles (shared by every tenant) and the
+	// owning tenant for custom roles.
+	TenantID string
 }
 
 // Group is a local user group.
@@ -27,6 +30,7 @@ type Group struct {
 	Description string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	TenantID    string
 }
 
 // GroupMember is a member of a group.
@@ -62,11 +66,21 @@ type RoleBinding struct {
 	CreatedBy     string
 	// Source is SourceLocal or "external:<provider id>" (group sync).
 	Source string
+	// TenantID is the tenant the binding applies in ("" for global bindings).
+	TenantID string
+	// Global marks a platform-wide binding (no tenant, no environment). It
+	// is only created when set explicitly.
+	Global bool
 }
 
 // ListRoles returns all roles with their permissions, ordered by name.
+// In a tenant scope it returns the built-in roles and the tenant's own roles.
 func (d *DB) ListRoles(ctx context.Context) ([]RoleDef, error) {
-	rows, err := d.QueryContext(ctx, `SELECT name, description, builtin, require_mfa, created_at, updated_at FROM roles ORDER BY name`)
+	q, args := `SELECT name, description, builtin, require_mfa, created_at, updated_at, tenant_id FROM roles WHERE 1 = 1`, []any(nil)
+	if id, ok := TenantFrom(ctx); ok {
+		q, args = q+` AND (tenant_id = '' OR tenant_id = ?)`, []any{id}
+	}
+	rows, err := d.QueryContext(ctx, d.q(q+` ORDER BY name`), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +91,7 @@ func (d *DB) ListRoles(ctx context.Context) ([]RoleDef, error) {
 			r                RoleDef
 			created, updated int64
 		)
-		if err := rows.Scan(&r.Name, &r.Description, &r.Builtin, &r.RequireMFA, &created, &updated); err != nil {
+		if err := rows.Scan(&r.Name, &r.Description, &r.Builtin, &r.RequireMFA, &created, &updated, &r.TenantID); err != nil {
 			_ = rows.Close()
 			return nil, err
 		}
@@ -123,8 +137,12 @@ func (d *DB) GetRole(ctx context.Context, name string) (RoleDef, error) {
 // CreateRole inserts a role with its permissions.
 func (d *DB) CreateRole(ctx context.Context, r RoleDef) error {
 	return d.InTx(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, d.q(`INSERT INTO roles (name, description, builtin, require_mfa, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?)`), r.Name, r.Description, r.Builtin, r.RequireMFA, micros(r.CreatedAt), micros(r.UpdatedAt))
+		tenant := ""
+		if !r.Builtin {
+			tenant = tenantOf(ctx)
+		}
+		_, err := tx.ExecContext(ctx, d.q(`INSERT INTO roles (name, description, builtin, require_mfa, created_at, updated_at, tenant_id)
+			VALUES (?, ?, ?, ?, ?, ?, ?)`), r.Name, r.Description, r.Builtin, r.RequireMFA, micros(r.CreatedAt), micros(r.UpdatedAt), tenant)
 		if isUniqueViolation(err) {
 			return ErrConflict
 		}
@@ -138,8 +156,11 @@ func (d *DB) CreateRole(ctx context.Context, r RoleDef) error {
 // UpdateRole writes description, MFA flag and permissions of a role.
 func (d *DB) UpdateRole(ctx context.Context, r RoleDef) error {
 	return d.InTx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, d.q(`UPDATE roles SET description = ?, require_mfa = ?, updated_at = ? WHERE name = ?`),
-			r.Description, r.RequireMFA, micros(r.UpdatedAt), r.Name)
+		// In a tenant scope only the tenant's own roles can be changed:
+		// built-in roles are shared by every tenant.
+		cond, cargs := tenantCond(ctx, "tenant_id")
+		res, err := tx.ExecContext(ctx, d.q(`UPDATE roles SET description = ?, require_mfa = ?, updated_at = ? WHERE name = ?`+cond),
+			append([]any{r.Description, r.RequireMFA, micros(r.UpdatedAt), r.Name}, cargs...)...)
 		if err != nil {
 			return err
 		}
@@ -184,7 +205,8 @@ func (d *DB) DeleteRole(ctx context.Context, name string) error {
 		if n > 0 {
 			return ErrInUse
 		}
-		res, err := tx.ExecContext(ctx, d.q(`DELETE FROM roles WHERE name = ?`), name)
+		cond, cargs := tenantCond(ctx, "tenant_id")
+		res, err := tx.ExecContext(ctx, d.q(`DELETE FROM roles WHERE name = ?`+cond), append([]any{name}, cargs...)...)
 		if err != nil {
 			return err
 		}
@@ -194,7 +216,8 @@ func (d *DB) DeleteRole(ctx context.Context, name string) error {
 
 // ListGroups returns all groups ordered by name.
 func (d *DB) ListGroups(ctx context.Context) ([]Group, error) {
-	rows, err := d.QueryContext(ctx, `SELECT id, name, description, created_at, updated_at FROM user_groups ORDER BY lower(name)`)
+	cond, args := tenantCond(ctx, "tenant_id")
+	rows, err := d.QueryContext(ctx, d.q(`SELECT `+groupColumns+` FROM user_groups WHERE 1 = 1`+cond+` ORDER BY lower(name)`), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -215,7 +238,7 @@ func scanGroup(row interface{ Scan(...any) error }) (Group, error) {
 		g                Group
 		created, updated int64
 	)
-	err := row.Scan(&g.ID, &g.Name, &g.Description, &created, &updated)
+	err := row.Scan(&g.ID, &g.Name, &g.Description, &created, &updated, &g.TenantID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Group{}, ErrNotFound
 	}
@@ -228,13 +251,18 @@ func scanGroup(row interface{ Scan(...any) error }) (Group, error) {
 
 // GetGroup returns one group.
 func (d *DB) GetGroup(ctx context.Context, id string) (Group, error) {
-	return scanGroup(d.QueryRowContext(ctx, d.q(`SELECT id, name, description, created_at, updated_at FROM user_groups WHERE id = ?`), id))
+	cond, args := tenantCond(ctx, "tenant_id")
+	return scanGroup(d.QueryRowContext(ctx, d.q(`SELECT `+groupColumns+` FROM user_groups WHERE id = ?`+cond), append([]any{id}, args...)...))
 }
 
 // CreateGroup inserts a group.
 func (d *DB) CreateGroup(ctx context.Context, g Group) error {
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO user_groups (id, name, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`),
-		g.ID, g.Name, g.Description, micros(g.CreatedAt), micros(g.UpdatedAt))
+	tenant := g.TenantID
+	if tenant == "" {
+		tenant = tenantOf(ctx)
+	}
+	_, err := d.ExecContext(ctx, d.q(`INSERT INTO user_groups (id, name, description, created_at, updated_at, tenant_id) VALUES (?, ?, ?, ?, ?, ?)`),
+		g.ID, g.Name, g.Description, micros(g.CreatedAt), micros(g.UpdatedAt), tenant)
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -301,7 +329,7 @@ func (d *DB) ListGroupMembers(ctx context.Context, groupID string) ([]GroupMembe
 
 // ListUserGroups returns the groups a user belongs to.
 func (d *DB) ListUserGroups(ctx context.Context, userID string) ([]Group, error) {
-	rows, err := d.QueryContext(ctx, d.q(`SELECT g.id, g.name, g.description, g.created_at, g.updated_at
+	rows, err := d.QueryContext(ctx, d.q(`SELECT g.id, g.name, g.description, g.created_at, g.updated_at, g.tenant_id
 		FROM user_groups g JOIN user_group_members m ON m.group_id = g.id WHERE m.user_id = ? ORDER BY lower(g.name)`), userID)
 	if err != nil {
 		return nil, err
@@ -340,14 +368,16 @@ func (d *DB) RemoveGroupMember(ctx context.Context, groupID, userID string) erro
 	return mustAffect(res)
 }
 
-const bindingColumns = `id, subject_type, subject_id, role, environment_id, created_at, created_by, source`
+const bindingColumns = `id, subject_type, subject_id, role, environment_id, created_at, created_by, source, tenant_id`
+
+const groupColumns = `id, name, description, created_at, updated_at, tenant_id`
 
 func scanBinding(row interface{ Scan(...any) error }) (RoleBinding, error) {
 	var (
 		b       RoleBinding
 		created int64
 	)
-	err := row.Scan(&b.ID, &b.SubjectType, &b.SubjectID, &b.Role, &b.EnvironmentID, &created, &b.CreatedBy, &b.Source)
+	err := row.Scan(&b.ID, &b.SubjectType, &b.SubjectID, &b.Role, &b.EnvironmentID, &created, &b.CreatedBy, &b.Source, &b.TenantID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return RoleBinding{}, ErrNotFound
 	}
@@ -355,6 +385,7 @@ func scanBinding(row interface{ Scan(...any) error }) (RoleBinding, error) {
 		return RoleBinding{}, err
 	}
 	b.CreatedAt = fromMicros(created)
+	b.Global = b.TenantID == "" && b.EnvironmentID == ""
 	return b, nil
 }
 
@@ -394,7 +425,8 @@ func (d *DB) ListBindings(ctx context.Context, f BindingFilter) ([]RoleBinding, 
 			args = append(args, c.v)
 		}
 	}
-	return d.queryBindings(ctx, q+` ORDER BY created_at, id`, args...)
+	cond, cargs := tenantCond(ctx, "tenant_id")
+	return d.queryBindings(ctx, q+cond+` ORDER BY created_at, id`, append(args, cargs...)...)
 }
 
 // BindingsForUser returns the bindings of a user and of the groups the user belongs to.
@@ -407,7 +439,8 @@ func (d *DB) BindingsForUser(ctx context.Context, userID string) ([]RoleBinding,
 
 // GetBinding returns one binding.
 func (d *DB) GetBinding(ctx context.Context, id string) (RoleBinding, error) {
-	return scanBinding(d.QueryRowContext(ctx, d.q(`SELECT `+bindingColumns+` FROM role_bindings WHERE id = ?`), id))
+	cond, args := tenantCond(ctx, "tenant_id")
+	return scanBinding(d.QueryRowContext(ctx, d.q(`SELECT `+bindingColumns+` FROM role_bindings WHERE id = ?`+cond), append([]any{id}, args...)...))
 }
 
 // CreateBinding inserts a binding; an identical binding yields ErrConflict.
@@ -419,8 +452,26 @@ func (d *DB) createBinding(ctx context.Context, x querier, b RoleBinding) error 
 	if b.Source == "" {
 		b.Source = SourceLocal
 	}
-	_, err := x.ExecContext(ctx, d.q(`INSERT INTO role_bindings (`+bindingColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`),
-		b.ID, b.SubjectType, b.SubjectID, b.Role, b.EnvironmentID, micros(b.CreatedAt), b.CreatedBy, b.Source)
+	// The scope is explicit: global only when asked for, an environment
+	// binding takes the tenant of its host, any other binding the given
+	// tenant or the tenant of ctx.
+	tenant := b.TenantID
+	switch {
+	case b.Global:
+		tenant, b.EnvironmentID = "", ""
+	case b.EnvironmentID != "":
+		err := x.QueryRowContext(ctx, d.q(`SELECT tenant_id FROM environments WHERE id = ?`), b.EnvironmentID).Scan(&tenant)
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			tenant = tenantOf(ctx)
+		case err != nil:
+			return err
+		}
+	case tenant == "":
+		tenant = tenantOf(ctx)
+	}
+	_, err := x.ExecContext(ctx, d.q(`INSERT INTO role_bindings (`+bindingColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		b.ID, b.SubjectType, b.SubjectID, b.Role, b.EnvironmentID, micros(b.CreatedAt), b.CreatedBy, b.Source, tenant)
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -429,7 +480,8 @@ func (d *DB) createBinding(ctx context.Context, x querier, b RoleBinding) error 
 
 // DeleteBinding removes a binding.
 func (d *DB) DeleteBinding(ctx context.Context, id string) error {
-	res, err := d.ExecContext(ctx, d.q(`DELETE FROM role_bindings WHERE id = ?`), id)
+	cond, args := tenantCond(ctx, "tenant_id")
+	res, err := d.ExecContext(ctx, d.q(`DELETE FROM role_bindings WHERE id = ?`+cond), append([]any{id}, args...)...)
 	if err != nil {
 		return err
 	}

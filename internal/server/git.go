@@ -533,6 +533,15 @@ func (h *handlers) ApplyStackGit(ctx context.Context, req api.ApplyStackGitReque
 	if err != nil {
 		return nil, err
 	}
+	// The synced draft waits for four eyes when the deploy rule covers the host.
+	if _, on := h.fourEyesRule(ctx, store.RuleDeploy, e.ID); on && !approvedByFourEyes(ctx) {
+		cur, err := h.opts.Store.GetStack(ctx, s.ID)
+		if err != nil {
+			return nil, err
+		}
+		return nil, h.fileFourEyes(ctx, fmt.Sprintf("Git-Deploy %s (%s) auf %s", s.Name, shortSHA(out.res.Commit), e.Name), toolFourEyesDeploy,
+			fourEyesDeployArgs{StackID: s.ID, Pull: pull, GitCommit: out.res.Commit, DraftVersion: cur.DraftVersion})
+	}
 	op, err := h.gitDeploy(ctx, s.ID, out.res.Commit, pull, o.trigger)
 	if err != nil {
 		return nil, err
@@ -600,6 +609,20 @@ func (h *handlers) gitAutomatic(ctx context.Context, stackID, trigger string) {
 			_ = h.opts.Store.SetStackGitDeployed(ctx, s.ID, out.res.Commit)
 			return
 		}
+	}
+	// With the deploy rule of four eyes the commit becomes a request for the
+	// person who set up the Git connection; nothing is deployed directly.
+	if _, on := h.fourEyesRule(ctx, store.RuleDeploy, s.EnvironmentID); on {
+		by := g.UpdatedBy
+		if by == "" {
+			by = g.CreatedBy
+		}
+		title := fmt.Sprintf("Git-Deploy %s (%s)", s.Name, shortSHA(out.res.Commit))
+		if err := h.fileAutoDeploy(ctx, s, by, title, fourEyesDeployArgs{StackID: s.ID, GitCommit: out.res.Commit,
+			DraftVersion: s.DraftVersion, Comment: "Git " + shortSHA(out.res.Commit)}); err != nil {
+			h.recordGitError(ctx, s, g, trigger, fmt.Errorf("Auto-Deploy (Vier-Augen): %w", err))
+		}
+		return
 	}
 	if _, err := h.gitDeploy(ctx, stackID, out.res.Commit, false, trigger); err != nil {
 		h.recordGitError(ctx, s, g, trigger, fmt.Errorf("Auto-Deploy: %w", err))

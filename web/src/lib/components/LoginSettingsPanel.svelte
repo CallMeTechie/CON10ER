@@ -8,6 +8,8 @@
 	import Notice from './Notice.svelte';
 	import Spinner from './Spinner.svelte';
 	import StatusChip from './StatusChip.svelte';
+	import EditionBadge from './EditionBadge.svelte';
+	import { licenseInfo } from '#lib/license.svelte.ts';
 	import {
 		ApiFailure,
 		api,
@@ -23,6 +25,8 @@
 	type Policy = AuthSettings['mfaPolicy'];
 
 	let providers = $state<IdentityProvider[] | undefined>();
+	// Without the licence value sso the providers stay visible but locked.
+	const ssoLocked = $derived(!licenseInfo.has('sso') || !!providers?.some((p) => p.licenseLocked));
 	let failure = $state('');
 	let policy = $state<Policy | undefined>();
 	let savedPolicy = $state<Policy | undefined>();
@@ -195,16 +199,28 @@
 	<section class="flex flex-col gap-4" aria-labelledby="login-providers-heading">
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<div>
-				<h2 id="login-providers-heading" class="font-display text-lg font-semibold">
+				<h2
+					id="login-providers-heading"
+					class="flex items-center gap-2 font-display text-lg font-semibold"
+				>
 					{m.idp_providers_title()}
+					{#if ssoLocked}<EditionBadge edition="pro" />{/if}
 				</h2>
 				<p class="mt-1 text-sm text-ink-muted">{m.idp_providers_intro()}</p>
 			</div>
-			<button type="button" class="btn btn-primary" onclick={create}>
+			<button type="button" class="btn btn-primary" onclick={create} disabled={ssoLocked}>
 				<Plus class="size-4" aria-hidden="true" />{m.idp_create()}
 			</button>
 		</div>
 
+		{#if ssoLocked}
+			<Notice kind="warning">
+				{m.lic_idp_locked()}
+				<a href="/settings?tab=license" class="font-semibold text-brand-blue underline">
+					{m.lic_banner_link()}
+				</a>
+			</Notice>
+		{/if}
 		{#if failure}<Notice kind="error" title={m.idp_load_failed()}>{failure}</Notice>{/if}
 
 		<div class="card overflow-x-auto">
@@ -249,6 +265,7 @@
 										type="button"
 										class="btn-ghost inline-grid size-8 place-items-center rounded-md"
 										aria-label={m.idp_edit_label({ name: p.name })}
+										disabled={!!p.licenseLocked}
 										onclick={() => {
 											editing = p;
 											editOpen = true;

@@ -71,6 +71,8 @@ also genau die der API.
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
+| `updateApprovalRule` | `PUT /approval-rules/{rule}` | – | ausgeschlossen | – | Vier-Augen-Regeln begrenzen auch den Assistenten: nur Menschen ändern sie |
+| `listApprovalRules` | `GET /approval-rules` | `list_approval_rules` | lesen (automatisch) | – | Vier-Augen-Regeln |
 | `listAssistantActivity` | `GET /assistant/activity` | `list_assistant_activity` | lesen (automatisch) | – | Aktivität des Assistenten |
 | `sendChatMessage` | `POST /assistant/conversations/{conversationId}/messages` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
 | `deleteConversation` | `DELETE /assistant/conversations/{conversationId}` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
@@ -314,6 +316,18 @@ also genau die der API.
 | `listKubeconfigContexts` | `POST /kubernetes-kubeconfig-contexts` | – | ausgeschlossen | – | Gehört zur Seite Host hinzufügen (die Kubeconfig enthält Secrets) |
 | `listKubernetesNamespaces` | `POST /kubernetes-namespace-lists` | – | ausgeschlossen | – | Gehört zur Seite Host hinzufügen (mit eingegebenen Zugangsdaten) |
 
+### license
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `checkLicense` | `POST /license/check` | `license_check` | lesen (automatisch) | – | Lizenz jetzt online prüfen |
+| `importLicenseFile` | `POST /license/file` | – | ausgeschlossen | – | Offline-Lizenzdatei: lädt ein Mensch im Browser hoch (Einstellungen › Lizenz) |
+| `removeLicenseKey` | `DELETE /license/key` | `license_remove` | Freigabe (kritisch) | hoch | Lizenz entfernen |
+| `setLicenseKey` | `PUT /license/key` | `license_set` | Freigabe | mittel | Lizenzschlüssel eintragen |
+| `updateLicenseSettings` | `PUT /license/settings` | `license_settings` | Freigabe | niedrig | Shop-Adresse der Lizenz |
+| `getLicenseSummary` | `GET /license/summary` | – | ausgeschlossen | – | Kurzfassung der Lizenz für Kennzeichnungen der Oberfläche; license_status enthält alles |
+| `getLicense` | `GET /license` | `license_status` | lesen (automatisch) | – | Lizenz und Edition |
+
 ### notifications
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
@@ -479,6 +493,25 @@ also genau die der API.
 | `getSystemHealth` | `GET /system/health` | `get_system_health` | lesen (automatisch) | – | Zustand des Servers |
 | `getSystemInfo` | `GET /system/info` | `get_system_info` | lesen (automatisch) | – | Server-Version und Laufzeit |
 
+### tenants
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `switchTenant` | `PUT /auth/me/tenant` | – | ausgeschlossen | – | Mandant der Sitzung eines Menschen; der Assistent bleibt im Mandanten seines Tokens |
+| `checkTenantAddresses` | `POST /tenant-addresses/check` | `tenant_address_check` | lesen (automatisch) | – | Eigene IPs prüfen |
+| `deleteTenantAddress` | `DELETE /tenant-addresses/{addressId}` | `tenant_address_delete` | Freigabe | mittel | Eigene IP entfernen |
+| `updateTenantAddress` | `PATCH /tenant-addresses/{addressId}` | `tenant_address_update` | Freigabe | mittel | Eigene IP umhängen |
+| `listTenantAddresses` | `GET /tenant-addresses` | `tenant_address_list` | lesen (automatisch) | – | Eigene IPs der Mandanten |
+| `createTenantAddress` | `POST /tenant-addresses` | `tenant_address_create` | Freigabe | mittel | Eigene IP zuweisen |
+| `assignTenantHost` | `PUT /tenants/{tenantId}/hosts/{envId}` | `tenant_assign_host` | Freigabe (kritisch) | hoch | Host zuweisen |
+| `listTenantUsers` | `GET /tenants/{tenantId}/users` | `tenant_users` | lesen (automatisch) | – | Benutzer eines Mandanten |
+| `createTenantUser` | `POST /tenants/{tenantId}/users` | – | ausgeschlossen | – | Neue Benutzer brauchen ein Passwort: legt ein Mensch an |
+| `deleteTenant` | `DELETE /tenants/{tenantId}` | `tenant_delete` | Freigabe (kritisch) | hoch | Mandant löschen |
+| `getTenant` | `GET /tenants/{tenantId}` | `tenant_get` | lesen (automatisch) | – | Mandant |
+| `updateTenant` | `PATCH /tenants/{tenantId}` | `tenant_update` | Freigabe (kritisch) | hoch | Mandant ändern |
+| `listTenants` | `GET /tenants` | `tenant_list` | lesen (automatisch) | – | Mandanten |
+| `createTenant` | `POST /tenants` | `tenant_create` | Freigabe | mittel | Mandant anlegen |
+
 ### tokens
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
@@ -501,6 +534,7 @@ also genau die der API.
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
+| `listUserApprovalDecisions` | `GET /users/{userId}/approvals` | `list_user_approval_decisions` | lesen (automatisch) | – | Freigaben einer Person |
 | `unlinkUserIdentity` | `DELETE /users/{userId}/identities/{identityId}` | – | ausgeschlossen | – | Verknüpfung externer Konten ist Anmeldung: nur Menschen |
 | `listUserIdentities` | `GET /users/{userId}/identities` | `list_user_identities` | lesen (automatisch) | – | Externe Konten eines Benutzers |
 | `linkUserIdentity` | `POST /users/{userId}/identities` | – | ausgeschlossen | – | Verknüpfung externer Konten ist Anmeldung: nur Menschen |
@@ -517,6 +551,10 @@ also genau die der API.
 - `domains_compose` – Host-Ports aus compose.yaml entfernen
 - `domains_routes` – Routen einer Domain in GateControl
 - `domains_verify` – Adressen einer Domain testen
+- `four_eyes_deploy` – Deploy nach Vier-Augen-Freigabe
+- `four_eyes_restore` – Wiederherstellung nach Vier-Augen-Freigabe
+- `four_eyes_stack_action` – Stack-Aktion nach Vier-Augen-Freigabe
+- `host_terminal_unlock` – Host-Terminal freigeben
 - `human_step` – Schritt für einen Menschen
 - `k8s_get_pod_logs` – Pod-Logs
 - `stack_redeploy` – Stack neu ausrollen
@@ -524,4 +562,4 @@ also genau die der API.
 
 ## Summe
 
-343 Operationen: 231 mit Werkzeug, 112 ausgeschlossen. 247 Werkzeuge.
+367 Operationen: 250 mit Werkzeug, 117 ausgeschlossen. 270 Werkzeuge.

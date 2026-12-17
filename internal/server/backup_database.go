@@ -312,7 +312,10 @@ func (h *handlers) detectInstall(ctx context.Context) selfInstall {
 }
 
 func (h *handlers) GetBackupDatabaseRestore(ctx context.Context, req api.GetBackupDatabaseRestoreRequestObject) (api.GetBackupDatabaseRestoreResponseObject, error) {
-	p, err := require(ctx, auth.PermBackupRestore)
+	p, err := requirePlatform(ctx)
+	if err == nil {
+		p, err = require(ctx, auth.PermBackupRestore)
+	}
 	if err != nil {
 		return nil, err
 	}

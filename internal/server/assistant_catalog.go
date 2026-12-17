@@ -198,6 +198,34 @@ func apiToolCatalog() []toolDef {
 		criticalTool("prune_resources", "pruneResources", auth.PermImageManage, "Unbenutztes entfernen",
 			"Auf {env} Unbenutztes entfernen (Images {images}, Netzwerke {networks}, Volumes {volumes})", withRisk(high)),
 
+		// Tenants (M35): platform administrators only (tenant:manage through a
+		// global binding); the assistant itself stays in the tenant of its token.
+		readTool("tenant_list", "listTenants", "", "Mandanten",
+			withDesc("Mandanten mit Kontingenten und Verbrauch (Plattform-Admins alle, sonst der eigene).")),
+		readTool("tenant_get", "getTenant", auth.PermTenantManage, "Mandant",
+			withDesc("Ein Mandant mit Hosts, eigenen IPs, Domains, Benutzern und den letzten Audit-Einträgen.")),
+		changeTool("tenant_create", "createTenant", auth.PermTenantManage, "Mandant anlegen", "Mandant {name} anlegen", withRisk(medium)),
+		criticalTool("tenant_update", "updateTenant", auth.PermTenantManage, "Mandant ändern",
+			"Mandant {tenant} ändern (Name, Kontingente oder Sperre)", withRisk(high)),
+		criticalTool("tenant_delete", "deleteTenant", auth.PermTenantManage, "Mandant löschen", "Leeren Mandanten {tenant} löschen",
+			withRisk(high)),
+		criticalTool("tenant_assign_host", "assignTenantHost", auth.PermTenantManage, "Host zuweisen",
+			"Host {env} dem Mandanten {tenant} zuweisen (Stacks und Routen ziehen mit)", withRisk(high)),
+		readTool("tenant_users", "listTenantUsers", auth.PermTenantManage, "Benutzer eines Mandanten"),
+		readTool("tenant_address_list", "listTenantAddresses", auth.PermTenantManage, "Eigene IPs der Mandanten",
+			withDesc("Eigene öffentliche IPs der Mandanten und die Adressen, die am Server gefunden wurden.")),
+		changeTool("tenant_address_create", "createTenantAddress", auth.PermTenantManage, "Eigene IP zuweisen",
+			"IP {ip} dem Mandanten {tenant} geben", withRisk(medium)),
+		changeTool("tenant_address_update", "updateTenantAddress", auth.PermTenantManage, "Eigene IP umhängen",
+			"IP {address} dem Mandanten {tenant} zuweisen", withRisk(medium)),
+		changeTool("tenant_address_delete", "deleteTenantAddress", auth.PermTenantManage, "Eigene IP entfernen",
+			"IP {address} vom Mandanten entfernen", withRisk(medium)),
+		readTool("tenant_address_check", "checkTenantAddresses", auth.PermTenantManage, "Eigene IPs prüfen",
+			withDesc("Prüft, welche eigenen IPs am Interface des Servers vorhanden sind (ändert nur das Prüfergebnis).")),
+		readTool("list_approval_rules", "listApprovalRules", "", "Vier-Augen-Regeln",
+			withDesc("Wo im Mandanten Vier-Augen gilt und wer freigeben darf.")),
+		readTool("list_user_approval_decisions", "listUserApprovalDecisions", auth.PermUserManage, "Freigaben einer Person"),
+
 		// Audit.
 		readTool("list_audit_events", "listAuditEvents", auth.PermAuditRead, "Audit-Log"),
 		readTool("verify_audit_log", "verifyAuditLog", auth.PermAuditRead, "Audit-Log prüfen"),
@@ -360,6 +388,21 @@ func apiToolCatalog() []toolDef {
 		changeTool("server_tls_renew", "renewServerTLS", auth.PermSettingsManage, "Zertifikat erneuern",
 			"ACME-Zertifikat jetzt erneuern", withRisk(low)),
 		readTool("check_server_tls_port", "checkServerTLSPort", auth.PermSettingsManage, "Port 80 prüfen"),
+		// Edition and licence (M34).
+		readTool("license_status", "getLicense", auth.PermSettingsManage, "Lizenz und Edition",
+			withDesc("Edition (Community, Pro, Provider, Betreiber), Zustand (gültig, Kulanz, abgelaufen, ungültig), gültig bis, "+
+				"letzte und nächste Online-Prüfung bei ACTIV.8, Kulanzzeit, Lizenzwerte mit Verbrauch (Hosts, Mandanten) und die "+
+				"Installations-ID. Ohne Lizenz gilt Community (3 Hosts, keine Pro-Funktionen). Ohne gültige Lizenz sperrt CON10ER nur "+
+				"Pro-Funktionen, nie Container oder Daten; 14 Tage ohne erfolgreiche Prüfung bleiben die Funktionen erhalten.")),
+		licenseSetTool(),
+		readTool("license_check", "checkLicense", auth.PermSettingsManage, "Lizenz jetzt online prüfen",
+			withDesc("Prüft die Lizenz sofort bei ACTIV.8. Netzwerkfehler ändern nichts an den Funktionen.")),
+		criticalTool("license_remove", "removeLicenseKey", auth.PermSettingsManage, "Lizenz entfernen",
+			"Lizenz entfernen und Installation bei ACTIV.8 freigeben (danach Community)", withRisk(high),
+			withDesc("Gibt die Installation bei ACTIV.8 frei und löscht Schlüssel und Token; danach gilt Community. Container laufen "+
+				"weiter, Daten bleiben, Pro-Funktionen werden gesperrt.")),
+		changeTool("license_settings", "updateLicenseSettings", auth.PermSettingsManage, "Shop-Adresse der Lizenz",
+			"Shop-Adresse für Kaufen und Testen auf {shopUrl} setzen", withRisk(low)),
 		readTool("get_updates", "getUpdates", auth.PermSystemUpdate, "Updates"),
 		readTool("check_updates", "checkUpdates", auth.PermSystemUpdate, "Nach Updates suchen",
 			withDesc("Sucht jetzt nach einer neuen Version und prüft ihre Signatur (installiert nichts).")),
@@ -542,6 +585,39 @@ func backupTargetCreateTool() toolDef {
 	})
 }
 
+// licenseSetTool enters the licence key. The key never goes through the
+// chat: a person types it in a step of the plan ("Lizenzschlüssel
+// eintragen", kind secret) right before.
+func licenseSetTool() toolDef {
+	return apiTool(apiToolSpec{name: "license_set", op: "setLicenseKey", title: "Lizenzschlüssel eintragen", category: catChange,
+		perm: auth.PermSettingsManage, risk: medium, secrets: []string{"key"},
+		summary: "Lizenzschlüssel eintragen und bei ACTIV.8 an diese Installation binden",
+		description: "Trägt einen Lizenzschlüssel (CNTR-…) ein, prüft ihn bei ACTIV.8 und bindet ihn an die Installations-ID; ein " +
+			"vorher eingetragener anderer Schlüssel wird freigegeben. Den Schlüssel gibst du nie an: lass key weg, dann plant " +
+			"CON10ER davor einen Schritt, in dem ein Mensch ihn einträgt (DU, kind secret). Ohne Internet geht es nur mit einer " +
+			"signierten Lizenzdatei unter Einstellungen › Lizenz.",
+		prepare: func(_ context.Context, _ *handlers, args map[string]any, p *toolPrep) error {
+			switch v := args["key"].(type) {
+			case nil:
+				ref := newRef()
+				p.humanBefore = append(p.humanBefore, humanArgs{Kind: humanSecret, Label: "Lizenzschlüssel", Ref: ref,
+					Instruction: "Lizenzschlüssel eintragen",
+					Detail: "Den Schlüssel (CNTR-…) findest du in der E-Mail nach dem Kauf und im Kundenkonto bei ACTIV.8. " +
+						"Er wird an diese Installation gebunden.",
+					Link: "/settings?tab=license", LinkLabel: "Lizenz öffnen", Perms: []string{auth.PermSettingsManage}})
+				args["key"] = secretRefPrefix + ref
+			case string:
+				if !strings.HasPrefix(v, secretRefPrefix) {
+					return badRequest("key: den Lizenzschlüssel trägt ein Mensch ein (key weglassen)")
+				}
+			default:
+				return badRequest("key: den Lizenzschlüssel trägt ein Mensch ein, nie über den Chat (key weglassen)")
+			}
+			return nil
+		},
+	})
+}
+
 // environmentCreateTool adds a host. An agent host needs a person to run
 // the enrollment command on it; the plan waits until the agent connects.
 func environmentCreateTool() toolDef {
@@ -587,6 +663,8 @@ func newRef() string { return uuid.NewString() }
 var excludedOperations = map[string]string{ //nolint:gosec // reasons, not credentials
 	// Signing in, sessions and the own account: only people, in their browser.
 	"getAuthStatus":              "Anmeldung und Sitzung: nur im Browser eines Menschen",
+	"getLicenseSummary":          "Kurzfassung der Lizenz für Kennzeichnungen der Oberfläche; license_status enthält alles",
+	"importLicenseFile":          "Offline-Lizenzdatei: lädt ein Mensch im Browser hoch (Einstellungen › Lizenz)",
 	"setup":                      "Ersteinrichtung: nur ein Mensch",
 	"login":                      "Anmeldung: nur Menschen",
 	"completeLogin":              "Anmeldung (zweiter Faktor): nur Menschen",
@@ -646,6 +724,9 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"updateMaintenanceWindow": "Wartungsfenster begrenzen den Assistenten: nur Menschen",
 	"deleteMaintenanceWindow": "Wartungsfenster begrenzen den Assistenten: nur Menschen",
 	"approveApproval":         "Freigeben dürfen nur Menschen",
+	"updateApprovalRule":      "Vier-Augen-Regeln begrenzen auch den Assistenten: nur Menschen ändern sie",
+	"switchTenant":            "Mandant der Sitzung eines Menschen; der Assistent bleibt im Mandanten seines Tokens",
+	"createTenantUser":        "Neue Benutzer brauchen ein Passwort: legt ein Mensch an",
 	"rejectApproval":          "Ablehnen dürfen nur Menschen",
 	"rescheduleApproval":      "Den Zeitpunkt wählen die Menschen, die freigeben",
 	"cancelApproval":          "Zurückziehen in der Oberfläche; der Assistent schlägt stattdessen einen neuen Plan vor",

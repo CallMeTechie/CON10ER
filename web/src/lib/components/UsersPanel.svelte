@@ -168,7 +168,12 @@
 						{@const self = u.id === session.user?.id}
 						<tr>
 							<td class="font-medium">
-								{u.username}
+								<a
+									href="/settings?tab=users&user={encodeURIComponent(u.id)}"
+									class="hover:underline"
+								>
+									{u.username}
+								</a>
 								{#if self}<span class="ml-1 text-xs text-ink-faint">{m.users_you()}</span>{/if}
 								{#if u.authSource === 'external'}
 									<span class="ml-1">

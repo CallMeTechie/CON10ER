@@ -132,6 +132,10 @@ tags:
     description: DNS zones (wildcard at the provider or the built-in DNS server), records and live checks
   - name: domains
     description: Domains per project (stack) – which service is reachable how, DNS state, applying
+  - name: tenants
+    description: Tenants (Mandanten) – organisations on one instance, their hosts, quotas and own IP addresses
+  - name: license
+    description: Edition and licence of this installation (ACTIV.8)
 security:
   - sessionCookie: []
   - bearerToken: []
@@ -612,6 +616,14 @@ paths:
       operationId: listEnvironments
       tags: [environments]
       summary: Docker hosts with their current status
+      parameters:
+        - name: tenant
+          in: query
+          description: |
+            Platform administrators only: "all" lists the hosts of every tenant, a tenant ID the hosts of that
+            tenant (default: the active tenant). Others always get the hosts of their tenant.
+          schema:
+            type: string
       responses:
         "200":
           description: Environments
@@ -1833,6 +1845,11 @@ paths:
         - name: actor
           in: query
           description: Only events of this actor name
+          schema:
+            type: string
+        - name: tenantId
+          in: query
+          description: Only events of this tenant (platform view; in a tenant only its events are listed)
           schema:
             type: string
       responses:
@@ -6209,6 +6226,388 @@ paths:
       responses:
         "202":
           description: Started
+  /auth/me/tenant:
+    put:
+      operationId: switchTenant
+      tags: [tenants]
+      summary: Switch the active tenant of the session (platform administrators; "" is the platform view "Alle Mandanten")
+      description: |
+        People without a global binding with `tenant:manage` always work in their home tenant. API tokens are bound
+        to the tenant they were created in and cannot switch.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SwitchTenantRequest"
+      responses:
+        "200":
+          description: Switched; the effective permissions of the new tenant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+  /tenants:
+    get:
+      operationId: listTenants
+      tags: [tenants]
+      summary: Tenants with quotas and usage (needs `tenant:manage`; others get their own tenant)
+      responses:
+        "200":
+          description: Tenants, the default tenant first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantList"
+    post:
+      operationId: createTenant
+      tags: [tenants]
+      summary: Create a tenant (needs `tenant:manage`), audited
+      description: Refused with `tenant_limit` when the licence allows no further tenant.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TenantInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenant"
+  /tenants/{tenantId}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: getTenant
+      tags: [tenants]
+      summary: One tenant with hosts, addresses, domains, users and recent audit events (needs `tenant:manage`)
+      responses:
+        "200":
+          description: Tenant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantDetail"
+    patch:
+      operationId: updateTenant
+      tags: [tenants]
+      summary: Rename, change quotas or suspend a tenant (needs `tenant:manage`), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TenantPatch"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenant"
+    delete:
+      operationId: deleteTenant
+      tags: [tenants]
+      summary: Delete an empty tenant (no hosts, no users; needs `tenant:manage`), audited
+      responses:
+        "204":
+          description: Deleted
+  /tenants/{tenantId}/hosts/{envId}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/EnvId"
+    put:
+      operationId: assignTenantHost
+      tags: [tenants]
+      summary: Assign a host to a tenant (needs `tenant:manage`), audited
+      description: |
+        A host belongs to exactly one tenant; assigning it moves it from its current tenant. Its stacks, schedules,
+        backup policies, routes and gateway move with it; role bindings scoped to the host are removed. Refused with
+        `quota_exceeded` above the host quota of the tenant, with `foreign_references` while stacks use Git
+        credentials or backup policies use targets of the old tenant, and for the server's own engine.
+      responses:
+        "200":
+          description: Assigned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantHost"
+  /tenants/{tenantId}/users:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listTenantUsers
+      tags: [tenants]
+      summary: Users and administrators of a tenant (needs `tenant:manage`)
+      responses:
+        "200":
+          description: Users of the tenant
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TenantUser"
+    post:
+      operationId: createTenantUser
+      tags: [tenants]
+      summary: Create a user (e.g. the administrator) in a tenant (needs `tenant:manage`), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+  /tenant-addresses:
+    get:
+      operationId: listTenantAddresses
+      tags: [tenants]
+      summary: Public IP addresses of the tenants and the addresses found on the server (needs `tenant:manage`)
+      responses:
+        "200":
+          description: Addresses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantAddressList"
+    post:
+      operationId: createTenantAddress
+      tags: [tenants]
+      summary: Give a tenant its own public IP address (needs `tenant:manage`), audited
+      description: |
+        The operator sets the address up on the operating system of the CON10ER server; CON10ER checks at once
+        whether it is on an interface. Refused with `tenant_ips_not_licensed` when the licence has no own IPs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TenantAddressInput"
+      responses:
+        "201":
+          description: Created and checked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantAddress"
+  /tenant-addresses/check:
+    post:
+      operationId: checkTenantAddresses
+      tags: [tenants]
+      summary: Check again which addresses are on an interface of the server (needs `tenant:manage`)
+      responses:
+        "200":
+          description: Addresses with the new results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantAddressList"
+  /tenant-addresses/{addressId}:
+    parameters:
+      - name: addressId
+        in: path
+        required: true
+        schema:
+          type: string
+    patch:
+      operationId: updateTenantAddress
+      tags: [tenants]
+      summary: Assign an address to another tenant (needs `tenant:manage`), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TenantAddressPatch"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantAddress"
+    delete:
+      operationId: deleteTenantAddress
+      tags: [tenants]
+      summary: Remove an address from its tenant (needs `tenant:manage`), audited
+      responses:
+        "204":
+          description: Removed
+  /approval-rules:
+    get:
+      operationId: listApprovalRules
+      tags: [assistant]
+      summary: Where four eyes apply in the active tenant, and who may approve (signed in)
+      responses:
+        "200":
+          description: Rules of the tenant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalRuleList"
+  /approval-rules/{rule}:
+    parameters:
+      - name: rule
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/ApprovalRuleName"
+    put:
+      operationId: updateApprovalRule
+      tags: [assistant]
+      summary: Switch a four-eyes rule of the active tenant on or off (needs `approval:manage`), audited
+      description: Refused with `four_eyes_not_licensed` when the licence has no four-eyes approvals.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalRuleInput"
+      responses:
+        "200":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalRule"
+  /users/{userId}/approvals:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    get:
+      operationId: listUserApprovalDecisions
+      tags: [users]
+      summary: The last approvals and rejections of a person (needs `user:manage`)
+      responses:
+        "200":
+          description: Decisions, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserApprovalDecision"
+  /license:
+    get:
+      operationId: getLicense
+      tags: [license]
+      summary: Edition, licence values with usage, online check and grace period (needs `settings:manage`)
+      description: |
+        Without a licence the Community values apply. The features come only from the signed token of ACTIV.8,
+        verified with the vendor's public keys. The key itself is never returned, only masked.
+      responses:
+        "200":
+          description: Licence
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseStatus"
+  /license/summary:
+    get:
+      operationId: getLicenseSummary
+      tags: [license]
+      summary: Effective edition and feature values for every signed-in account (badges, banner)
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseSummary"
+  /license/key:
+    put:
+      operationId: setLicenseKey
+      tags: [license]
+      summary: Enter or replace the licence key (needs `settings:manage`), audited
+      description: |
+        Validates the key at ACTIV.8 for this installation ID, verifies the token and stores the key encrypted.
+        A different key stored before is released at ACTIV.8. 409 `license_invalid` when ACTIV.8 refuses the key,
+        502 `unavailable` when ACTIV.8 cannot be reached (then upload a signed licence file).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LicenseKeyRequest"
+      responses:
+        "200":
+          description: Licence
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseStatus"
+    delete:
+      operationId: removeLicenseKey
+      tags: [license]
+      summary: Remove the licence (needs `settings:manage`), audited
+      description: |
+        Releases this installation at ACTIV.8 and deletes key and token; Community applies afterwards. Containers keep
+        running and no data is deleted. If ACTIV.8 cannot be reached the licence is removed anyway and `warning` says so.
+      responses:
+        "200":
+          description: Licence
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseStatus"
+  /license/file:
+    post:
+      operationId: importLicenseFile
+      tags: [license]
+      summary: Upload a signed offline licence file of ACTIV.8 (needs `settings:manage`), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LicenseFileRequest"
+      responses:
+        "200":
+          description: Licence
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseStatus"
+  /license/check:
+    post:
+      operationId: checkLicense
+      tags: [license]
+      summary: Check the licence online at ACTIV.8 now (needs `settings:manage`), audited
+      description: Network errors and 5xx change nothing; the stored token keeps working until the grace period ends.
+      responses:
+        "200":
+          description: Licence (lastError holds a failed check)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseStatus"
+  /license/settings:
+    put:
+      operationId: updateLicenseSettings
+      tags: [license]
+      summary: Shop and customer area links of the plan comparison (needs `settings:manage`), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LicenseSettings"
+      responses:
+        "200":
+          description: Licence
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseStatus"
 components:
   securitySchemes:
     sessionCookie:
@@ -6220,6 +6619,12 @@ components:
       scheme: bearer
       description: API token (`c10t_…`) of a user or service account
   parameters:
+    TenantId:
+      name: tenantId
+      in: path
+      required: true
+      schema:
+        type: string
     DnsZoneId:
       name: zoneId
       in: path
@@ -6574,6 +6979,12 @@ components:
           format: date-time
         authSource:
           $ref: "#/components/schemas/AuthSource"
+        tenantId:
+          type: string
+          description: Home tenant
+        canApprove:
+          type: boolean
+          description: May grant four-eyes approvals (set by an administrator)
         identities:
           type: array
           description: Linked external accounts (only in `GET /users`)
@@ -6605,6 +7016,8 @@ components:
               type: string
         mfa:
           $ref: "#/components/schemas/MeMfa"
+        tenant:
+          $ref: "#/components/schemas/MeTenant"
     MeMfa:
       type: object
       required: [enabled, required, setupRequired]
@@ -6767,6 +7180,9 @@ components:
           type: string
         role:
           $ref: "#/components/schemas/Role"
+        tenantId:
+          type: string
+          description: Home tenant (platform administrators; default is the active tenant)
     UpdateUserRequest:
       type: object
       properties:
@@ -6781,6 +7197,9 @@ components:
         resetMfa:
           type: boolean
           description: Remove all second factors of the user (lost device)
+        canApprove:
+          type: boolean
+          description: May grant four-eyes approvals (needs `approval:manage`); nobody approves their own request
     Session:
       type: object
       required: [id, createdAt, lastSeenAt, expiresAt, current]
@@ -6893,6 +7312,11 @@ components:
           description: Labels of the host ("key=value" or plain tags)
           items:
             type: string
+        tenantId:
+          type: string
+          description: Tenant the host belongs to
+        tenantName:
+          type: string
     CreateEnvironmentRequest:
       type: object
       required: [name]
@@ -6901,6 +7325,9 @@ components:
           type: string
           minLength: 1
           maxLength: 64
+        tenantId:
+          type: string
+          description: Tenant the new host belongs to (default the active tenant, or the default tenant in the platform view)
         connection:
           type: string
           description: |
@@ -7906,6 +8333,8 @@ components:
           additionalProperties: true
         requestId:
           type: string
+        tenantId:
+          type: string
     AuditPage:
       type: object
       required: [items]
@@ -7942,7 +8371,8 @@ components:
           type: string
         scope:
           type: string
-          enum: [global, environment, environmentOnly]
+          enum: [global, environment, environmentOnly, platform]
+          description: global = in the whole tenant, platform = only in global bindings (across tenants)
     RoleDefinition:
       type: object
       required: [name, description, builtin, requireMfa, permissions, createdAt, updatedAt]
@@ -7967,6 +8397,9 @@ components:
         updatedAt:
           type: string
           format: date-time
+        tenantId:
+          type: string
+          description: Tenant of a custom role; missing for built-in roles (shared by every tenant)
     CreateRoleRequest:
       type: object
       required: [name, permissions]
@@ -8074,8 +8507,14 @@ components:
           type: string
         environmentId:
           type: string
-          description: Missing for global bindings
+          description: Missing for global and tenant bindings
         environmentName:
+          type: string
+        scope:
+          type: string
+          enum: [global, tenant, environment]
+          description: global = platform-wide in every tenant, tenant = in one tenant, environment = on one host
+        tenantId:
           type: string
         createdAt:
           type: string
@@ -8096,7 +8535,11 @@ components:
           type: string
         environmentId:
           type: string
-          description: Scope the binding to this environment; omit for a global binding
+          description: Scope the binding to this environment; omit for a binding in the whole active tenant
+        scope:
+          type: string
+          enum: [tenant, global]
+          description: global creates a platform-wide binding (only platform administrators); ignored with environmentId
     ApiToken:
       type: object
       required: [id, name, prefix, ownerId, ownerName, ownerKind, permissions, createdAt, createdBy, expired]
@@ -8135,6 +8578,9 @@ components:
           format: date-time
         lastUsedIp:
           type: string
+        tenantId:
+          type: string
+          description: Tenant the token works in
     ApiTokenCreated:
       type: object
       required: [token, secret]
@@ -9596,7 +10042,13 @@ components:
           description: Whether the caller may approve or reject now
         cannotDecideReason:
           type: string
-          description: "Why not: own_request, already_decided, session_required, service_account, forbidden, not_pending"
+          description: "Why not: own_request, already_decided, session_required, service_account, forbidden, not_pending, not_approver"
+        fourEyes:
+          type: boolean
+          description: Only people allowed to grant four-eyes approvals decide (never the requester)
+        rule:
+          type: string
+          description: Four-eyes rule that asked for the request (host_terminal, deploy, assistant_critical, backup_restore)
         canCancel:
           type: boolean
         actions:
@@ -9966,6 +10418,9 @@ components:
           format: date-time
         updatedBy:
           type: string
+        licenseLocked:
+          type: boolean
+          description: The edition has no `sso`; the provider is shown but cannot be changed or used for sign-in
     IdentityProviderRequest:
       type: object
       required: [name, kind]
@@ -14526,3 +14981,565 @@ components:
           type: integer
         gateway:
           $ref: "#/components/schemas/Gateway"
+    MeTenant:
+      type: object
+      required: [activeId, activeName, homeId, platformAdmin]
+      properties:
+        activeId:
+          type: string
+          description: Active tenant ("" is the platform view "Alle Mandanten")
+        activeName:
+          type: string
+        activeSlug:
+          type: string
+        homeId:
+          type: string
+          description: Home tenant of the user
+        platformAdmin:
+          type: boolean
+          description: Holds `tenant:manage` through a global binding (may switch tenants)
+        tenants:
+          type: array
+          description: Tenants the user may switch to (platform administrators)
+          items:
+            $ref: "#/components/schemas/TenantRef"
+    TenantRef:
+      type: object
+      required: [id, name, slug, status]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        status:
+          type: string
+          enum: [active, suspended]
+    SwitchTenantRequest:
+      type: object
+      required: [tenantId]
+      properties:
+        tenantId:
+          type: string
+          description: Tenant to work in; "" for the platform view
+    TenantQuota:
+      type: object
+      required: [hosts, stacks, storageBytes]
+      properties:
+        hosts:
+          type: integer
+          description: Hosts the tenant may have; 0 is unlimited
+        stacks:
+          type: integer
+          description: Stacks the tenant may have; 0 is unlimited
+        storageBytes:
+          type: integer
+          format: int64
+          description: Backup storage of the tenant; 0 is unlimited
+    TenantUsage:
+      type: object
+      required: [hosts, stacks, users, addresses, storageBytes]
+      properties:
+        hosts:
+          type: integer
+        stacks:
+          type: integer
+        users:
+          type: integer
+        addresses:
+          type: integer
+        storageBytes:
+          type: integer
+          format: int64
+          description: Size of the tenant's backup repositories (last measurement)
+    Tenant:
+      type: object
+      required: [id, name, slug, status, quota, usage, isDefault, createdAt, admins, addresses]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+          description: Short name, unique on the instance
+        status:
+          type: string
+          enum: [active, suspended]
+        contactEmail:
+          type: string
+        isDefault:
+          type: boolean
+          description: The tenant every installation has; data from before 0.4.0 belongs to it
+        quota:
+          $ref: "#/components/schemas/TenantQuota"
+        usage:
+          $ref: "#/components/schemas/TenantUsage"
+        admins:
+          type: array
+          description: Display names of the tenant's administrators
+          items:
+            type: string
+        addresses:
+          type: array
+          items:
+            $ref: "#/components/schemas/TenantAddress"
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+    TenantList:
+      type: object
+      required: [tenants, limits]
+      properties:
+        tenants:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tenant"
+        limits:
+          $ref: "#/components/schemas/TenantLimits"
+    TenantLimits:
+      type: object
+      required: [maxTenants, tenantIps, fourEyes]
+      properties:
+        maxTenants:
+          type: integer
+          description: Tenants the licence allows; -1 unlimited
+        tenantIps:
+          type: boolean
+          description: The licence allows own IP addresses per tenant
+        fourEyes:
+          type: boolean
+          description: The licence allows four-eyes approvals
+    TenantInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+          description: Derived from the name when empty
+        contactEmail:
+          type: string
+        quota:
+          $ref: "#/components/schemas/TenantQuota"
+    TenantPatch:
+      type: object
+      properties:
+        name:
+          type: string
+        contactEmail:
+          type: string
+        status:
+          type: string
+          enum: [active, suspended]
+        quota:
+          $ref: "#/components/schemas/TenantQuota"
+    TenantHost:
+      type: object
+      required: [id, name, runtime, status, tenantId]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        runtime:
+          type: string
+        location:
+          type: string
+        status:
+          type: string
+          enum: [online, offline, unknown]
+        tenantId:
+          type: string
+        assignedAt:
+          type: string
+          format: date-time
+    TenantUser:
+      type: object
+      required: [id, username, displayName, role, kind, admin]
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        displayName:
+          type: string
+        role:
+          type: string
+        kind:
+          $ref: "#/components/schemas/UserKind"
+        admin:
+          type: boolean
+          description: Administrator of the tenant
+        lastLoginAt:
+          type: string
+          format: date-time
+        authSource:
+          $ref: "#/components/schemas/AuthSource"
+    TenantZone:
+      type: object
+      required: [id, name, mode, hostnames]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        mode:
+          type: string
+        provider:
+          type: string
+        hostnames:
+          type: integer
+          description: Routes below the zone
+    TenantAuditEntry:
+      type: object
+      required: [at, actorName, action]
+      properties:
+        at:
+          type: string
+          format: date-time
+        actorName:
+          type: string
+        actorType:
+          type: string
+        action:
+          type: string
+        resourceName:
+          type: string
+        platform:
+          type: boolean
+          description: Done by a platform administrator
+    TenantDetail:
+      allOf:
+        - $ref: "#/components/schemas/Tenant"
+        - type: object
+          required: [hosts, users, zones, audit]
+          properties:
+            hosts:
+              type: array
+              items:
+                $ref: "#/components/schemas/TenantHost"
+            users:
+              type: array
+              items:
+                $ref: "#/components/schemas/TenantUser"
+            zones:
+              type: array
+              items:
+                $ref: "#/components/schemas/TenantZone"
+            audit:
+              type: array
+              items:
+                $ref: "#/components/schemas/TenantAuditEntry"
+    TenantAddress:
+      type: object
+      required: [id, tenantId, tenantName, ip, family, checkStatus, createdAt]
+      properties:
+        id:
+          type: string
+        tenantId:
+          type: string
+        tenantName:
+          type: string
+        ip:
+          type: string
+        family:
+          type: string
+          enum: [ipv4, ipv6]
+        interface:
+          type: string
+          description: Interface the address was found on at the last check
+        checkStatus:
+          type: string
+          enum: [ok, missing, unchecked]
+          description: ok = on an interface of the server, missing = not found
+        verifiedAt:
+          type: string
+          format: date-time
+        checkedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+    ServerAddress:
+      type: object
+      required: [ip, family, interface, primary]
+      properties:
+        ip:
+          type: string
+        family:
+          type: string
+          enum: [ipv4, ipv6]
+        interface:
+          type: string
+        prefix:
+          type: integer
+          description: Prefix length on the interface
+        primary:
+          type: boolean
+          description: First global address of its family on the interface
+        addressId:
+          type: string
+          description: Set when the address is assigned to a tenant
+    TenantAddressList:
+      type: object
+      required: [addresses, server, checkedAt]
+      properties:
+        addresses:
+          type: array
+          items:
+            $ref: "#/components/schemas/TenantAddress"
+        server:
+          type: array
+          description: Global addresses found on the interfaces of the CON10ER server
+          items:
+            $ref: "#/components/schemas/ServerAddress"
+        checkedAt:
+          type: string
+          format: date-time
+    TenantAddressInput:
+      type: object
+      required: [tenantId, ip]
+      properties:
+        tenantId:
+          type: string
+        ip:
+          type: string
+    TenantAddressPatch:
+      type: object
+      required: [tenantId]
+      properties:
+        tenantId:
+          type: string
+    ApprovalRuleName:
+      type: string
+      enum: [host_terminal, deploy, assistant_critical, backup_restore]
+    ApprovalRule:
+      type: object
+      required: [rule, enabled, hosts, tags, expiryMinutes]
+      properties:
+        rule:
+          $ref: "#/components/schemas/ApprovalRuleName"
+        enabled:
+          type: boolean
+        hosts:
+          type: array
+          description: Only these hosts (IDs; deploy rule); empty with no tags means every host
+          items:
+            type: string
+        tags:
+          type: array
+          description: Only hosts with one of these labels (deploy rule)
+          items:
+            type: string
+        expiryMinutes:
+          type: integer
+          description: How long a request stays open
+        updatedBy:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+    ApprovalRuleInput:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+        hosts:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        expiryMinutes:
+          type: integer
+          minimum: 5
+          maximum: 10080
+    ApprovalRuleList:
+      type: object
+      required: [rules, approvers, licensed, tenantId, tenantName]
+      properties:
+        rules:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApprovalRule"
+        approvers:
+          type: array
+          description: People of the tenant who may grant four-eyes approvals
+          items:
+            $ref: "#/components/schemas/TenantUser"
+        licensed:
+          type: boolean
+          description: The licence allows four-eyes approvals (otherwise the switches are locked)
+        tenantId:
+          type: string
+        tenantName:
+          type: string
+    UserApprovalDecision:
+      type: object
+      required: [approvalId, title, decision, at, requestedBy]
+      properties:
+        approvalId:
+          type: string
+        title:
+          type: string
+        requestedBy:
+          type: string
+        actorKind:
+          type: string
+        decision:
+          type: string
+          enum: [approve, reject]
+        at:
+          type: string
+          format: date-time
+    LicenseFeature:
+      type: object
+      required: [key, numeric, value, licensed]
+      properties:
+        key:
+          type: string
+          enum: [max_hosts, max_tenants, tenant_ips, sso, four_eyes, monitoring_alerts, app_catalog_git, wildcard_certs, custom_branding, priority_support]
+        numeric:
+          type: boolean
+        value:
+          type: integer
+          description: Effective value (numbers, -1 unlimited; booleans 0 or 1)
+        licensed:
+          type: integer
+          description: Value of the stored licence, also while it is locked
+        used:
+          type: integer
+          description: Current usage of numeric values (hosts, tenants)
+    LicenseStatus:
+      type: object
+      required: [state, edition, licensedEdition, hasKey, offline, installationId, graceDays, checkIntervalHours, features, shopUrl, customerUrl]
+      properties:
+        state:
+          type: string
+          enum: [none, valid, grace, expired, invalid, unverified]
+          description: |
+            none: no licence (Community); valid; grace: lapsed, features kept until graceUntil; expired: grace period over,
+            Community; invalid: ACTIV.8 refused the licence, Community; unverified: token could not be verified yet, Community
+        edition:
+          $ref: "#/components/schemas/LicenseEdition"
+        licensedEdition:
+          $ref: "#/components/schemas/LicenseEdition"
+        plan:
+          type: string
+          description: Plan slug in ACTIV.8, e.g. con10er-pro-yearly
+        planType:
+          type: string
+          description: subscription, lifetime or freemium
+        hasKey:
+          type: boolean
+        keyMasked:
+          type: string
+        offline:
+          type: boolean
+          description: Licence from a signed offline file (not checked online)
+        installationId:
+          type: string
+        validUntil:
+          type: string
+          format: date-time
+          description: End of the licence (missing without end)
+        tokenExpiresAt:
+          type: string
+          format: date-time
+        lastCheckAt:
+          type: string
+          format: date-time
+        lastCheckOk:
+          type: string
+          format: date-time
+        nextCheckAt:
+          type: string
+          format: date-time
+        lastError:
+          type: string
+        graceUntil:
+          type: string
+          format: date-time
+        graceDays:
+          type: integer
+        checkIntervalHours:
+          type: integer
+        reason:
+          type: string
+          enum: [token_expired, licence_expired]
+        message:
+          type: string
+          description: Message of ACTIV.8 for an invalid licence
+        maxActivations:
+          type: integer
+        activeActivations:
+          type: integer
+        features:
+          type: array
+          items:
+            $ref: "#/components/schemas/LicenseFeature"
+        shopUrl:
+          type: string
+        customerUrl:
+          type: string
+        warning:
+          type: string
+          description: Set by removeLicenseKey when the release at ACTIV.8 failed
+    LicenseEdition:
+      type: string
+      enum: [community, pro, provider, operator]
+    LicenseSummary:
+      type: object
+      required: [edition, state, values]
+      properties:
+        edition:
+          $ref: "#/components/schemas/LicenseEdition"
+        licensedEdition:
+          $ref: "#/components/schemas/LicenseEdition"
+        state:
+          type: string
+          enum: [none, valid, grace, expired, invalid, unverified]
+        graceUntil:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          enum: [token_expired, licence_expired]
+        values:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Effective value per feature key (-1 unlimited, booleans 0 or 1)
+    LicenseKeyRequest:
+      type: object
+      required: [key]
+      properties:
+        key:
+          type: string
+          maxLength: 64
+          description: Licence key CNTR-XXXX-XXXX-XXXX-XXXX
+    LicenseFileRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          maxLength: 65536
+          description: Content of the .license file (JSON)
+    LicenseSettings:
+      type: object
+      required: [shopUrl]
+      properties:
+        shopUrl:
+          type: string
+          maxLength: 512
+          description: Where "Buy" and "Try" lead (https; empty restores the default)

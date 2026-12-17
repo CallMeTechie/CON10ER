@@ -18,6 +18,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/callmetechie/con10er/internal/api"
+	"github.com/callmetechie/con10er/internal/store"
 )
 
 // API tools (M24): most tools of the assistant are thin wrappers around one
@@ -410,6 +411,16 @@ func (h *handlers) renderSummary(ctx context.Context, tpl string, args map[strin
 			v = named(str("routeId"), func(id string) (string, error) { r, err := st.GetProxyRoute(ctx, id); return r.Hostname, err })
 		case "group":
 			v = named(str("groupId"), func(id string) (string, error) { g, err := st.GetGroup(ctx, id); return g.Name, err })
+		case "tenant":
+			v = named(str("tenantId"), func(id string) (string, error) {
+				t, err := st.GetTenant(store.Unscoped(ctx), id)
+				return t.Name, err
+			})
+		case "address":
+			v = named(str("addressId"), func(id string) (string, error) {
+				a, err := st.GetTenantAddress(store.Unscoped(ctx), id)
+				return a.IP, err
+			})
 		default:
 			v = str(k)
 		}

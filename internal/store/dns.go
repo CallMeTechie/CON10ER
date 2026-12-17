@@ -86,7 +86,8 @@ func scanDNSZone(row interface{ Scan(...any) error }) (DNSZone, error) {
 
 // ListDNSZones returns all zones by name.
 func (d *DB) ListDNSZones(ctx context.Context) ([]DNSZone, error) {
-	rows, err := d.QueryContext(ctx, `SELECT `+dnsZoneColumns+` FROM dns_zones ORDER BY name`)
+	cond, args := tenantCond(ctx, "tenant_id")
+	rows, err := d.QueryContext(ctx, d.q(`SELECT `+dnsZoneColumns+` FROM dns_zones WHERE 1 = 1`+cond+` ORDER BY name`), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -104,7 +105,8 @@ func (d *DB) ListDNSZones(ctx context.Context) ([]DNSZone, error) {
 
 // GetDNSZone returns one zone.
 func (d *DB) GetDNSZone(ctx context.Context, id string) (DNSZone, error) {
-	return scanDNSZone(d.QueryRowContext(ctx, d.q(`SELECT `+dnsZoneColumns+` FROM dns_zones WHERE id = ?`), id))
+	cond, args := tenantCond(ctx, "tenant_id")
+	return scanDNSZone(d.QueryRowContext(ctx, d.q(`SELECT `+dnsZoneColumns+` FROM dns_zones WHERE id = ?`+cond), append([]any{id}, args...)...))
 }
 
 func nullBytes(b []byte) any {
@@ -122,6 +124,9 @@ func (d *DB) CreateDNSZone(ctx context.Context, z DNSZone) error {
 		jsonList(z.WildcardNames), z.TargetIPv4, z.TargetIPv6, z.DynDNS, z.DynDNSState, z.TTL, z.Serial, z.ContentHash,
 		z.SecondaryName, jsonList(z.SecondaryIPs), z.TransferTSIG, z.Notify, nullBytes(z.TSIGSecret),
 		z.LastTransfer, z.LastCheck, z.CreatedBy, micros(z.CreatedAt), z.UpdatedBy, micros(z.UpdatedAt))
+	if err == nil {
+		_, err = d.ExecContext(ctx, d.q(`UPDATE dns_zones SET tenant_id = ? WHERE id = ?`), tenantOf(ctx), z.ID)
+	}
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}

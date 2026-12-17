@@ -115,6 +115,30 @@ func (e ApprovalRequestScheduleMode) Valid() bool {
 	}
 }
 
+// Defines values for ApprovalRuleName.
+const (
+	ApprovalRuleNameAssistantCritical ApprovalRuleName = "assistant_critical"
+	ApprovalRuleNameBackupRestore     ApprovalRuleName = "backup_restore"
+	ApprovalRuleNameDeploy            ApprovalRuleName = "deploy"
+	ApprovalRuleNameHostTerminal      ApprovalRuleName = "host_terminal"
+)
+
+// Valid indicates whether the value is a known member of the ApprovalRuleName enum.
+func (e ApprovalRuleName) Valid() bool {
+	switch e {
+	case ApprovalRuleNameAssistantCritical:
+		return true
+	case ApprovalRuleNameBackupRestore:
+		return true
+	case ApprovalRuleNameDeploy:
+		return true
+	case ApprovalRuleNameHostTerminal:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ApprovalScheduleChoiceMode.
 const (
 	ApprovalScheduleChoiceModeAt        ApprovalScheduleChoiceMode = "at"
@@ -733,6 +757,24 @@ func (e CreateEnvironmentRequestRuntime) Valid() bool {
 	case CreateEnvironmentRequestRuntimePodman:
 		return true
 	case CreateEnvironmentRequestRuntimeSwarm:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateRoleBindingRequestScope.
+const (
+	CreateRoleBindingRequestScopeGlobal CreateRoleBindingRequestScope = "global"
+	CreateRoleBindingRequestScopeTenant CreateRoleBindingRequestScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the CreateRoleBindingRequestScope enum.
+func (e CreateRoleBindingRequestScope) Valid() bool {
+	switch e {
+	case CreateRoleBindingRequestScopeGlobal:
+		return true
+	case CreateRoleBindingRequestScopeTenant:
 		return true
 	default:
 		return false
@@ -2056,6 +2098,168 @@ func (e LevelMode) Valid() bool {
 	}
 }
 
+// Defines values for LicenseEdition.
+const (
+	LicenseEditionCommunity LicenseEdition = "community"
+	LicenseEditionOperator  LicenseEdition = "operator"
+	LicenseEditionPro       LicenseEdition = "pro"
+	LicenseEditionProvider  LicenseEdition = "provider"
+)
+
+// Valid indicates whether the value is a known member of the LicenseEdition enum.
+func (e LicenseEdition) Valid() bool {
+	switch e {
+	case LicenseEditionCommunity:
+		return true
+	case LicenseEditionOperator:
+		return true
+	case LicenseEditionPro:
+		return true
+	case LicenseEditionProvider:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LicenseFeatureKey.
+const (
+	LicenseFeatureKeyAppCatalogGit    LicenseFeatureKey = "app_catalog_git"
+	LicenseFeatureKeyCustomBranding   LicenseFeatureKey = "custom_branding"
+	LicenseFeatureKeyFourEyes         LicenseFeatureKey = "four_eyes"
+	LicenseFeatureKeyMaxHosts         LicenseFeatureKey = "max_hosts"
+	LicenseFeatureKeyMaxTenants       LicenseFeatureKey = "max_tenants"
+	LicenseFeatureKeyMonitoringAlerts LicenseFeatureKey = "monitoring_alerts"
+	LicenseFeatureKeyPrioritySupport  LicenseFeatureKey = "priority_support"
+	LicenseFeatureKeySso              LicenseFeatureKey = "sso"
+	LicenseFeatureKeyTenantIps        LicenseFeatureKey = "tenant_ips"
+	LicenseFeatureKeyWildcardCerts    LicenseFeatureKey = "wildcard_certs"
+)
+
+// Valid indicates whether the value is a known member of the LicenseFeatureKey enum.
+func (e LicenseFeatureKey) Valid() bool {
+	switch e {
+	case LicenseFeatureKeyAppCatalogGit:
+		return true
+	case LicenseFeatureKeyCustomBranding:
+		return true
+	case LicenseFeatureKeyFourEyes:
+		return true
+	case LicenseFeatureKeyMaxHosts:
+		return true
+	case LicenseFeatureKeyMaxTenants:
+		return true
+	case LicenseFeatureKeyMonitoringAlerts:
+		return true
+	case LicenseFeatureKeyPrioritySupport:
+		return true
+	case LicenseFeatureKeySso:
+		return true
+	case LicenseFeatureKeyTenantIps:
+		return true
+	case LicenseFeatureKeyWildcardCerts:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LicenseStatusReason.
+const (
+	LicenseStatusReasonLicenceExpired LicenseStatusReason = "licence_expired"
+	LicenseStatusReasonTokenExpired   LicenseStatusReason = "token_expired"
+)
+
+// Valid indicates whether the value is a known member of the LicenseStatusReason enum.
+func (e LicenseStatusReason) Valid() bool {
+	switch e {
+	case LicenseStatusReasonLicenceExpired:
+		return true
+	case LicenseStatusReasonTokenExpired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LicenseStatusState.
+const (
+	LicenseStatusStateExpired    LicenseStatusState = "expired"
+	LicenseStatusStateGrace      LicenseStatusState = "grace"
+	LicenseStatusStateInvalid    LicenseStatusState = "invalid"
+	LicenseStatusStateNone       LicenseStatusState = "none"
+	LicenseStatusStateUnverified LicenseStatusState = "unverified"
+	LicenseStatusStateValid      LicenseStatusState = "valid"
+)
+
+// Valid indicates whether the value is a known member of the LicenseStatusState enum.
+func (e LicenseStatusState) Valid() bool {
+	switch e {
+	case LicenseStatusStateExpired:
+		return true
+	case LicenseStatusStateGrace:
+		return true
+	case LicenseStatusStateInvalid:
+		return true
+	case LicenseStatusStateNone:
+		return true
+	case LicenseStatusStateUnverified:
+		return true
+	case LicenseStatusStateValid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LicenseSummaryReason.
+const (
+	LicenseSummaryReasonLicenceExpired LicenseSummaryReason = "licence_expired"
+	LicenseSummaryReasonTokenExpired   LicenseSummaryReason = "token_expired"
+)
+
+// Valid indicates whether the value is a known member of the LicenseSummaryReason enum.
+func (e LicenseSummaryReason) Valid() bool {
+	switch e {
+	case LicenseSummaryReasonLicenceExpired:
+		return true
+	case LicenseSummaryReasonTokenExpired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LicenseSummaryState.
+const (
+	LicenseSummaryStateExpired    LicenseSummaryState = "expired"
+	LicenseSummaryStateGrace      LicenseSummaryState = "grace"
+	LicenseSummaryStateInvalid    LicenseSummaryState = "invalid"
+	LicenseSummaryStateNone       LicenseSummaryState = "none"
+	LicenseSummaryStateUnverified LicenseSummaryState = "unverified"
+	LicenseSummaryStateValid      LicenseSummaryState = "valid"
+)
+
+// Valid indicates whether the value is a known member of the LicenseSummaryState enum.
+func (e LicenseSummaryState) Valid() bool {
+	switch e {
+	case LicenseSummaryStateExpired:
+		return true
+	case LicenseSummaryStateGrace:
+		return true
+	case LicenseSummaryStateInvalid:
+		return true
+	case LicenseSummaryStateNone:
+		return true
+	case LicenseSummaryStateUnverified:
+		return true
+	case LicenseSummaryStateValid:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MaintenanceWindowWeekdays.
 const (
 	MaintenanceWindowWeekdaysFri MaintenanceWindowWeekdays = "fri"
@@ -2241,6 +2445,7 @@ const (
 	PermissionInfoScopeEnvironment     PermissionInfoScope = "environment"
 	PermissionInfoScopeEnvironmentOnly PermissionInfoScope = "environmentOnly"
 	PermissionInfoScopeGlobal          PermissionInfoScope = "global"
+	PermissionInfoScopePlatform        PermissionInfoScope = "platform"
 )
 
 // Valid indicates whether the value is a known member of the PermissionInfoScope enum.
@@ -2251,6 +2456,8 @@ func (e PermissionInfoScope) Valid() bool {
 	case PermissionInfoScopeEnvironmentOnly:
 		return true
 	case PermissionInfoScopeGlobal:
+		return true
+	case PermissionInfoScopePlatform:
 		return true
 	default:
 		return false
@@ -2533,6 +2740,27 @@ func (e ProxyRouteTargetKind) Valid() bool {
 	}
 }
 
+// Defines values for RoleBindingScope.
+const (
+	RoleBindingScopeEnvironment RoleBindingScope = "environment"
+	RoleBindingScopeGlobal      RoleBindingScope = "global"
+	RoleBindingScopeTenant      RoleBindingScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the RoleBindingScope enum.
+func (e RoleBindingScope) Valid() bool {
+	switch e {
+	case RoleBindingScopeEnvironment:
+		return true
+	case RoleBindingScopeGlobal:
+		return true
+	case RoleBindingScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ScanCheckDecision.
 const (
 	ScanCheckDecisionAllow ScanCheckDecision = "allow"
@@ -2728,6 +2956,24 @@ func (e SecondFactorMethod) Valid() bool {
 	case SecondFactorMethodTotp:
 		return true
 	case SecondFactorMethodWebauthn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServerAddressFamily.
+const (
+	ServerAddressFamilyIpv4 ServerAddressFamily = "ipv4"
+	ServerAddressFamilyIpv6 ServerAddressFamily = "ipv6"
+)
+
+// Valid indicates whether the value is a known member of the ServerAddressFamily enum.
+func (e ServerAddressFamily) Valid() bool {
+	switch e {
+	case ServerAddressFamilyIpv4:
+		return true
+	case ServerAddressFamilyIpv6:
 		return true
 	default:
 		return false
@@ -3460,6 +3706,138 @@ func (e SystemInfoDatabase) Valid() bool {
 	}
 }
 
+// Defines values for TenantStatus.
+const (
+	TenantStatusActive    TenantStatus = "active"
+	TenantStatusSuspended TenantStatus = "suspended"
+)
+
+// Valid indicates whether the value is a known member of the TenantStatus enum.
+func (e TenantStatus) Valid() bool {
+	switch e {
+	case TenantStatusActive:
+		return true
+	case TenantStatusSuspended:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TenantAddressCheckStatus.
+const (
+	TenantAddressCheckStatusMissing   TenantAddressCheckStatus = "missing"
+	TenantAddressCheckStatusOk        TenantAddressCheckStatus = "ok"
+	TenantAddressCheckStatusUnchecked TenantAddressCheckStatus = "unchecked"
+)
+
+// Valid indicates whether the value is a known member of the TenantAddressCheckStatus enum.
+func (e TenantAddressCheckStatus) Valid() bool {
+	switch e {
+	case TenantAddressCheckStatusMissing:
+		return true
+	case TenantAddressCheckStatusOk:
+		return true
+	case TenantAddressCheckStatusUnchecked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TenantAddressFamily.
+const (
+	TenantAddressFamilyIpv4 TenantAddressFamily = "ipv4"
+	TenantAddressFamilyIpv6 TenantAddressFamily = "ipv6"
+)
+
+// Valid indicates whether the value is a known member of the TenantAddressFamily enum.
+func (e TenantAddressFamily) Valid() bool {
+	switch e {
+	case TenantAddressFamilyIpv4:
+		return true
+	case TenantAddressFamilyIpv6:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TenantDetailStatus.
+const (
+	TenantDetailStatusActive    TenantDetailStatus = "active"
+	TenantDetailStatusSuspended TenantDetailStatus = "suspended"
+)
+
+// Valid indicates whether the value is a known member of the TenantDetailStatus enum.
+func (e TenantDetailStatus) Valid() bool {
+	switch e {
+	case TenantDetailStatusActive:
+		return true
+	case TenantDetailStatusSuspended:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TenantHostStatus.
+const (
+	TenantHostStatusOffline TenantHostStatus = "offline"
+	TenantHostStatusOnline  TenantHostStatus = "online"
+	TenantHostStatusUnknown TenantHostStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the TenantHostStatus enum.
+func (e TenantHostStatus) Valid() bool {
+	switch e {
+	case TenantHostStatusOffline:
+		return true
+	case TenantHostStatusOnline:
+		return true
+	case TenantHostStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TenantPatchStatus.
+const (
+	TenantPatchStatusActive    TenantPatchStatus = "active"
+	TenantPatchStatusSuspended TenantPatchStatus = "suspended"
+)
+
+// Valid indicates whether the value is a known member of the TenantPatchStatus enum.
+func (e TenantPatchStatus) Valid() bool {
+	switch e {
+	case TenantPatchStatusActive:
+		return true
+	case TenantPatchStatusSuspended:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TenantRefStatus.
+const (
+	TenantRefStatusActive    TenantRefStatus = "active"
+	TenantRefStatusSuspended TenantRefStatus = "suspended"
+)
+
+// Valid indicates whether the value is a known member of the TenantRefStatus enum.
+func (e TenantRefStatus) Valid() bool {
+	switch e {
+	case TenantRefStatusActive:
+		return true
+	case TenantRefStatusSuspended:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TerminalSessionKind.
 const (
 	TerminalSessionKindContainer TerminalSessionKind = "container"
@@ -3703,6 +4081,24 @@ func (e UpdateStatusInstallType) Valid() bool {
 	case UpdateStatusInstallTypeContainer:
 		return true
 	case UpdateStatusInstallTypeSystemd:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UserApprovalDecisionDecision.
+const (
+	UserApprovalDecisionDecisionApprove UserApprovalDecisionDecision = "approve"
+	UserApprovalDecisionDecisionReject  UserApprovalDecisionDecision = "reject"
+)
+
+// Valid indicates whether the value is a known member of the UserApprovalDecisionDecision enum.
+func (e UserApprovalDecisionDecision) Valid() bool {
+	switch e {
+	case UserApprovalDecisionDecisionApprove:
+		return true
+	case UserApprovalDecisionDecisionReject:
 		return true
 	default:
 		return false
@@ -4206,6 +4602,9 @@ type ApiToken struct {
 	//
 	// Example: c10t_AbC123
 	Prefix string `json:"prefix"`
+
+	// TenantId Tenant the token works in
+	TenantId *string `json:"tenantId,omitempty"`
 }
 
 // ApiTokenCreated defines model for ApiTokenCreated.
@@ -4250,7 +4649,7 @@ type ApprovalRequest struct {
 	CanDecide     bool  `json:"canDecide"`
 	CanReschedule *bool `json:"canReschedule,omitempty"`
 
-	// CannotDecideReason Why not: own_request, already_decided, session_required, service_account, forbidden, not_pending
+	// CannotDecideReason Why not: own_request, already_decided, session_required, service_account, forbidden, not_pending, not_approver
 	CannotDecideReason *string                   `json:"cannotDecideReason,omitempty"`
 	Connection         ApprovalRequestConnection `json:"connection"`
 	ConversationId     *string                   `json:"conversationId,omitempty"`
@@ -4260,7 +4659,10 @@ type ApprovalRequest struct {
 	Error              *string                   `json:"error,omitempty"`
 	ExecutedAt         *time.Time                `json:"executedAt,omitempty"`
 	ExpiresAt          time.Time                 `json:"expiresAt"`
-	Id                 string                    `json:"id"`
+
+	// FourEyes Only people allowed to grant four-eyes approvals decide (never the requester)
+	FourEyes *bool  `json:"fourEyes,omitempty"`
+	Id       string `json:"id"`
 
 	// JobId Job that runs the scheduled plan
 	JobId *string       `json:"jobId,omitempty"`
@@ -4273,6 +4675,9 @@ type ApprovalRequest struct {
 
 	// RequiredApprovals 1, or 2 distinct people (four-eyes)
 	RequiredApprovals int `json:"requiredApprovals"`
+
+	// Rule Four-eyes rule that asked for the request (host_terminal, deploy, assistant_critical, backup_restore)
+	Rule *string `json:"rule,omitempty"`
 
 	// RunUntil Latest start; a scheduled plan that has not started by then expires
 	RunUntil        *time.Time                   `json:"runUntil,omitempty"`
@@ -4299,6 +4704,46 @@ type ApprovalRequestConnection string
 
 // ApprovalRequestScheduleMode defines model for ApprovalRequest.ScheduleMode.
 type ApprovalRequestScheduleMode string
+
+// ApprovalRule defines model for ApprovalRule.
+type ApprovalRule struct {
+	Enabled bool `json:"enabled"`
+
+	// ExpiryMinutes How long a request stays open
+	ExpiryMinutes int `json:"expiryMinutes"`
+
+	// Hosts Only these hosts (IDs; deploy rule); empty with no tags means every host
+	Hosts []string         `json:"hosts"`
+	Rule  ApprovalRuleName `json:"rule"`
+
+	// Tags Only hosts with one of these labels (deploy rule)
+	Tags      []string   `json:"tags"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
+	UpdatedBy *string    `json:"updatedBy,omitempty"`
+}
+
+// ApprovalRuleInput defines model for ApprovalRuleInput.
+type ApprovalRuleInput struct {
+	Enabled       bool      `json:"enabled"`
+	ExpiryMinutes *int      `json:"expiryMinutes,omitempty"`
+	Hosts         *[]string `json:"hosts,omitempty"`
+	Tags          *[]string `json:"tags,omitempty"`
+}
+
+// ApprovalRuleList defines model for ApprovalRuleList.
+type ApprovalRuleList struct {
+	// Approvers People of the tenant who may grant four-eyes approvals
+	Approvers []TenantUser `json:"approvers"`
+
+	// Licensed The licence allows four-eyes approvals (otherwise the switches are locked)
+	Licensed   bool           `json:"licensed"`
+	Rules      []ApprovalRule `json:"rules"`
+	TenantId   string         `json:"tenantId"`
+	TenantName string         `json:"tenantName"`
+}
+
+// ApprovalRuleName defines model for ApprovalRuleName.
+type ApprovalRuleName string
 
 // ApprovalScheduleChoice defines model for ApprovalScheduleChoice.
 type ApprovalScheduleChoice struct {
@@ -4521,6 +4966,7 @@ type AuditEvent struct {
 	ResourceType  string              `json:"resourceType"`
 	Seq           int64               `json:"seq"`
 	SourceIp      *string             `json:"sourceIp,omitempty"`
+	TenantId      *string             `json:"tenantId,omitempty"`
 	UserAgent     *string             `json:"userAgent,omitempty"`
 }
 
@@ -5355,6 +5801,9 @@ type CreateEnvironmentRequest struct {
 	// Socket Socket path for connection socket, e.g. /run/podman/podman.sock
 	Socket *string `json:"socket,omitempty"`
 
+	// TenantId Tenant the new host belongs to (default the active tenant, or the default tenant in the platform view)
+	TenantId *string `json:"tenantId,omitempty"`
+
 	// Tls PEM material of a Docker TCP connection with mutual TLS. Stored encrypted and never
 	// returned. On update, leave out the whole object to keep the stored material.
 	Tls *EnvironmentTLS `json:"tls,omitempty"`
@@ -5415,14 +5864,20 @@ type CreateKubernetesEnvironmentRequest struct {
 
 // CreateRoleBindingRequest defines model for CreateRoleBindingRequest.
 type CreateRoleBindingRequest struct {
-	// EnvironmentId Scope the binding to this environment; omit for a global binding
+	// EnvironmentId Scope the binding to this environment; omit for a binding in the whole active tenant
 	EnvironmentId *string `json:"environmentId,omitempty"`
 	Role          string  `json:"role"`
-	SubjectId     string  `json:"subjectId"`
+
+	// Scope global creates a platform-wide binding (only platform administrators); ignored with environmentId
+	Scope     *CreateRoleBindingRequestScope `json:"scope,omitempty"`
+	SubjectId string                         `json:"subjectId"`
 
 	// SubjectType Service accounts are users of kind "service"
 	SubjectType SubjectType `json:"subjectType"`
 }
+
+// CreateRoleBindingRequestScope global creates a platform-wide binding (only platform administrators); ignored with environmentId
+type CreateRoleBindingRequestScope string
 
 // CreateRoleRequest defines model for CreateRoleRequest.
 type CreateRoleRequest struct {
@@ -5492,8 +5947,11 @@ type CreateUserRequest struct {
 	//
 	//
 	// Example: operator
-	Role     Role   `json:"role"`
-	Username string `json:"username"`
+	Role Role `json:"role"`
+
+	// TenantId Home tenant (platform administrators; default is the active tenant)
+	TenantId *string `json:"tenantId,omitempty"`
+	Username string  `json:"username"`
 }
 
 // CronPreview defines model for CronPreview.
@@ -6031,6 +6489,10 @@ type Environment struct {
 	// StatusMessage Human-readable (German) reason; use statusCode for translations
 	StatusMessage *string    `json:"statusMessage,omitempty"`
 	Swarm         *SwarmInfo `json:"swarm,omitempty"`
+
+	// TenantId Tenant the host belongs to
+	TenantId   *string `json:"tenantId,omitempty"`
+	TenantName *string `json:"tenantName,omitempty"`
 }
 
 // EnvironmentKind Who holds the connection: local (the built-in engine of this server), socket (a further
@@ -7051,8 +7513,11 @@ type IdentityProvider struct {
 	JitProvisioning bool                 `json:"jitProvisioning"`
 	Kind            IdentityProviderKind `json:"kind"`
 	Ldap            *LdapConfig          `json:"ldap,omitempty"`
-	Name            string               `json:"name"`
-	Oidc            *OidcConfig          `json:"oidc,omitempty"`
+
+	// LicenseLocked The edition has no `sso`; the provider is shown but cannot be changed or used for sign-in
+	LicenseLocked *bool       `json:"licenseLocked,omitempty"`
+	Name          string      `json:"name"`
+	Oidc          *OidcConfig `json:"oidc,omitempty"`
 
 	// SecretSet Client secret (OIDC) or bind password (LDAP) is stored
 	SecretSet bool      `json:"secretSet"`
@@ -7521,6 +7986,115 @@ type LdapConfig struct {
 // LevelMode approval: one person; four_eyes: two distinct people
 type LevelMode string
 
+// LicenseEdition defines model for LicenseEdition.
+type LicenseEdition string
+
+// LicenseFeature defines model for LicenseFeature.
+type LicenseFeature struct {
+	Key LicenseFeatureKey `json:"key"`
+
+	// Licensed Value of the stored licence, also while it is locked
+	Licensed int  `json:"licensed"`
+	Numeric  bool `json:"numeric"`
+
+	// Used Current usage of numeric values (hosts, tenants)
+	Used *int `json:"used,omitempty"`
+
+	// Value Effective value (numbers, -1 unlimited; booleans 0 or 1)
+	Value int `json:"value"`
+}
+
+// LicenseFeatureKey defines model for LicenseFeature.Key.
+type LicenseFeatureKey string
+
+// LicenseFileRequest defines model for LicenseFileRequest.
+type LicenseFileRequest struct {
+	// Content Content of the .license file (JSON)
+	Content string `json:"content"`
+}
+
+// LicenseKeyRequest defines model for LicenseKeyRequest.
+type LicenseKeyRequest struct {
+	// Key Licence key CNTR-XXXX-XXXX-XXXX-XXXX
+	Key string `json:"key"`
+}
+
+// LicenseSettings defines model for LicenseSettings.
+type LicenseSettings struct {
+	// ShopUrl Where "Buy" and "Try" lead (https; empty restores the default)
+	ShopUrl string `json:"shopUrl"`
+}
+
+// LicenseStatus defines model for LicenseStatus.
+type LicenseStatus struct {
+	ActiveActivations  *int             `json:"activeActivations,omitempty"`
+	CheckIntervalHours int              `json:"checkIntervalHours"`
+	CustomerUrl        string           `json:"customerUrl"`
+	Edition            LicenseEdition   `json:"edition"`
+	Features           []LicenseFeature `json:"features"`
+	GraceDays          int              `json:"graceDays"`
+	GraceUntil         *time.Time       `json:"graceUntil,omitempty"`
+	HasKey             bool             `json:"hasKey"`
+	InstallationId     string           `json:"installationId"`
+	KeyMasked          *string          `json:"keyMasked,omitempty"`
+	LastCheckAt        *time.Time       `json:"lastCheckAt,omitempty"`
+	LastCheckOk        *time.Time       `json:"lastCheckOk,omitempty"`
+	LastError          *string          `json:"lastError,omitempty"`
+	LicensedEdition    LicenseEdition   `json:"licensedEdition"`
+	MaxActivations     *int             `json:"maxActivations,omitempty"`
+
+	// Message Message of ACTIV.8 for an invalid licence
+	Message     *string    `json:"message,omitempty"`
+	NextCheckAt *time.Time `json:"nextCheckAt,omitempty"`
+
+	// Offline Licence from a signed offline file (not checked online)
+	Offline bool `json:"offline"`
+
+	// Plan Plan slug in ACTIV.8, e.g. con10er-pro-yearly
+	Plan *string `json:"plan,omitempty"`
+
+	// PlanType subscription, lifetime or freemium
+	PlanType *string              `json:"planType,omitempty"`
+	Reason   *LicenseStatusReason `json:"reason,omitempty"`
+	ShopUrl  string               `json:"shopUrl"`
+
+	// State none: no licence (Community); valid; grace: lapsed, features kept until graceUntil; expired: grace period over,
+	// Community; invalid: ACTIV.8 refused the licence, Community; unverified: token could not be verified yet, Community
+	State          LicenseStatusState `json:"state"`
+	TokenExpiresAt *time.Time         `json:"tokenExpiresAt,omitempty"`
+
+	// ValidUntil End of the licence (missing without end)
+	ValidUntil *time.Time `json:"validUntil,omitempty"`
+
+	// Warning Set by removeLicenseKey when the release at ACTIV.8 failed
+	Warning *string `json:"warning,omitempty"`
+}
+
+// LicenseStatusReason defines model for LicenseStatus.Reason.
+type LicenseStatusReason string
+
+// LicenseStatusState none: no licence (Community); valid; grace: lapsed, features kept until graceUntil; expired: grace period over,
+// Community; invalid: ACTIV.8 refused the licence, Community; unverified: token could not be verified yet, Community
+type LicenseStatusState string
+
+// LicenseSummary defines model for LicenseSummary.
+type LicenseSummary struct {
+	Edition         LicenseEdition        `json:"edition"`
+	GraceUntil      *time.Time            `json:"graceUntil,omitempty"`
+	LicensedEdition *LicenseEdition       `json:"licensedEdition,omitempty"`
+	Reason          *LicenseSummaryReason `json:"reason,omitempty"`
+	State           LicenseSummaryState   `json:"state"`
+
+	// Values Effective value per feature key (-1 unlimited, booleans 0 or 1)
+	Values map[string]int `json:"values"`
+}
+
+// LicenseSummaryReason defines model for LicenseSummary.Reason.
+type LicenseSummaryReason string
+
+// LicenseSummaryState defines model for LicenseSummary.State.
+type LicenseSummaryState string
+
 // LinkIdentityRequest defines model for LinkIdentityRequest.
 type LinkIdentityRequest struct {
 	ExternalId string `json:"externalId"`
@@ -7611,8 +8185,9 @@ type Me struct {
 	// Permissions Effective global permissions
 	//
 	// Example: ["container:read","container:logs"]
-	Permissions []string `json:"permissions"`
-	User        User     `json:"user"`
+	Permissions []string  `json:"permissions"`
+	Tenant      *MeTenant `json:"tenant,omitempty"`
+	User        User      `json:"user"`
 }
 
 // MeAuthMethod defines model for Me.AuthMethod.
@@ -7631,6 +8206,23 @@ type MeMfa struct {
 
 	// VerifiedAt Last second-factor confirmation of this session
 	VerifiedAt *time.Time `json:"verifiedAt,omitempty"`
+}
+
+// MeTenant defines model for MeTenant.
+type MeTenant struct {
+	// ActiveId Active tenant ("" is the platform view "Alle Mandanten")
+	ActiveId   string  `json:"activeId"`
+	ActiveName string  `json:"activeName"`
+	ActiveSlug *string `json:"activeSlug,omitempty"`
+
+	// HomeId Home tenant of the user
+	HomeId string `json:"homeId"`
+
+	// PlatformAdmin Holds `tenant:manage` through a global binding (may switch tenants)
+	PlatformAdmin bool `json:"platformAdmin"`
+
+	// Tenants Tenants the user may switch to (platform administrators)
+	Tenants *[]TenantRef `json:"tenants,omitempty"`
 }
 
 // MfaRequired defines model for MfaRequired.
@@ -7801,11 +8393,13 @@ type PermissionInfo struct {
 	Description string `json:"description"`
 
 	// Name Example: container:exec
-	Name  string              `json:"name"`
+	Name string `json:"name"`
+
+	// Scope global = in the whole tenant, platform = only in global bindings (across tenants)
 	Scope PermissionInfoScope `json:"scope"`
 }
 
-// PermissionInfoScope defines model for PermissionInfo.Scope.
+// PermissionInfoScope global = in the whole tenant, platform = only in global bindings (across tenants)
 type PermissionInfoScope string
 
 // PlanStep defines model for PlanStep.
@@ -8310,11 +8904,14 @@ type RoleBinding struct {
 	CreatedAt time.Time `json:"createdAt"`
 	CreatedBy string    `json:"createdBy"`
 
-	// EnvironmentId Missing for global bindings
+	// EnvironmentId Missing for global and tenant bindings
 	EnvironmentId   *string `json:"environmentId,omitempty"`
 	EnvironmentName *string `json:"environmentName,omitempty"`
 	Id              string  `json:"id"`
 	Role            string  `json:"role"`
+
+	// Scope global = platform-wide in every tenant, tenant = in one tenant, environment = on one host
+	Scope *RoleBindingScope `json:"scope,omitempty"`
 
 	// Source `local` (assigned by an administrator) or `external:<provider id>` (group sync of an
 	// identity provider; replaced at the user's next sign-in through it)
@@ -8329,7 +8926,11 @@ type RoleBinding struct {
 
 	// SubjectType Service accounts are users of kind "service"
 	SubjectType SubjectType `json:"subjectType"`
+	TenantId    *string     `json:"tenantId,omitempty"`
 }
+
+// RoleBindingScope global = platform-wide in every tenant, tenant = in one tenant, environment = on one host
+type RoleBindingScope string
 
 // RoleDefinition defines model for RoleDefinition.
 type RoleDefinition struct {
@@ -8342,8 +8943,11 @@ type RoleDefinition struct {
 	Permissions []string `json:"permissions"`
 
 	// RequireMfa Users holding this role must set up a second factor before they can use anything but their account
-	RequireMfa bool      `json:"requireMfa"`
-	UpdatedAt  time.Time `json:"updatedAt"`
+	RequireMfa bool `json:"requireMfa"`
+
+	// TenantId Tenant of a custom role; missing for built-in roles (shared by every tenant)
+	TenantId  *string   `json:"tenantId,omitempty"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 // SaveDraftRequest defines model for SaveDraftRequest.
@@ -8640,6 +9244,24 @@ type SecretValue struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`
 }
+
+// ServerAddress defines model for ServerAddress.
+type ServerAddress struct {
+	// AddressId Set when the address is assigned to a tenant
+	AddressId *string             `json:"addressId,omitempty"`
+	Family    ServerAddressFamily `json:"family"`
+	Interface string              `json:"interface"`
+	Ip        string              `json:"ip"`
+
+	// Prefix Prefix length on the interface
+	Prefix *int `json:"prefix,omitempty"`
+
+	// Primary First global address of its family on the interface
+	Primary bool `json:"primary"`
+}
+
+// ServerAddressFamily defines model for ServerAddress.Family.
+type ServerAddressFamily string
 
 // ServerTls defines model for ServerTls.
 type ServerTls struct {
@@ -9609,6 +10231,12 @@ type SwarmUpdateConfig struct {
 	Parallelism int `json:"parallelism"`
 }
 
+// SwitchTenantRequest defines model for SwitchTenantRequest.
+type SwitchTenantRequest struct {
+	// TenantId Tenant to work in; "" for the platform view
+	TenantId string `json:"tenantId"`
+}
+
 // SystemInfo defines model for SystemInfo.
 type SystemInfo struct {
 	BuildDate string             `json:"buildDate"`
@@ -9626,6 +10254,230 @@ type SystemInfo struct {
 
 // SystemInfoDatabase defines model for SystemInfo.Database.
 type SystemInfoDatabase string
+
+// Tenant defines model for Tenant.
+type Tenant struct {
+	Addresses []TenantAddress `json:"addresses"`
+
+	// Admins Display names of the tenant's administrators
+	Admins       []string  `json:"admins"`
+	ContactEmail *string   `json:"contactEmail,omitempty"`
+	CreatedAt    time.Time `json:"createdAt"`
+	CreatedBy    *string   `json:"createdBy,omitempty"`
+	Id           string    `json:"id"`
+
+	// IsDefault The tenant every installation has; data from before 0.4.0 belongs to it
+	IsDefault bool        `json:"isDefault"`
+	Name      string      `json:"name"`
+	Quota     TenantQuota `json:"quota"`
+
+	// Slug Short name, unique on the instance
+	Slug   string       `json:"slug"`
+	Status TenantStatus `json:"status"`
+	Usage  TenantUsage  `json:"usage"`
+}
+
+// TenantStatus defines model for Tenant.Status.
+type TenantStatus string
+
+// TenantAddress defines model for TenantAddress.
+type TenantAddress struct {
+	// CheckStatus ok = on an interface of the server, missing = not found
+	CheckStatus TenantAddressCheckStatus `json:"checkStatus"`
+	CheckedAt   *time.Time               `json:"checkedAt,omitempty"`
+	CreatedAt   time.Time                `json:"createdAt"`
+	Family      TenantAddressFamily      `json:"family"`
+	Id          string                   `json:"id"`
+
+	// Interface Interface the address was found on at the last check
+	Interface  *string    `json:"interface,omitempty"`
+	Ip         string     `json:"ip"`
+	TenantId   string     `json:"tenantId"`
+	TenantName string     `json:"tenantName"`
+	VerifiedAt *time.Time `json:"verifiedAt,omitempty"`
+}
+
+// TenantAddressCheckStatus ok = on an interface of the server, missing = not found
+type TenantAddressCheckStatus string
+
+// TenantAddressFamily defines model for TenantAddress.Family.
+type TenantAddressFamily string
+
+// TenantAddressInput defines model for TenantAddressInput.
+type TenantAddressInput struct {
+	Ip       string `json:"ip"`
+	TenantId string `json:"tenantId"`
+}
+
+// TenantAddressList defines model for TenantAddressList.
+type TenantAddressList struct {
+	Addresses []TenantAddress `json:"addresses"`
+	CheckedAt time.Time       `json:"checkedAt"`
+
+	// Server Global addresses found on the interfaces of the CON10ER server
+	Server []ServerAddress `json:"server"`
+}
+
+// TenantAddressPatch defines model for TenantAddressPatch.
+type TenantAddressPatch struct {
+	TenantId string `json:"tenantId"`
+}
+
+// TenantAuditEntry defines model for TenantAuditEntry.
+type TenantAuditEntry struct {
+	Action    string    `json:"action"`
+	ActorName string    `json:"actorName"`
+	ActorType *string   `json:"actorType,omitempty"`
+	At        time.Time `json:"at"`
+
+	// Platform Done by a platform administrator
+	Platform     *bool   `json:"platform,omitempty"`
+	ResourceName *string `json:"resourceName,omitempty"`
+}
+
+// TenantDetail defines model for TenantDetail.
+type TenantDetail struct {
+	Addresses []TenantAddress `json:"addresses"`
+
+	// Admins Display names of the tenant's administrators
+	Admins       []string           `json:"admins"`
+	Audit        []TenantAuditEntry `json:"audit"`
+	ContactEmail *string            `json:"contactEmail,omitempty"`
+	CreatedAt    time.Time          `json:"createdAt"`
+	CreatedBy    *string            `json:"createdBy,omitempty"`
+	Hosts        []TenantHost       `json:"hosts"`
+	Id           string             `json:"id"`
+
+	// IsDefault The tenant every installation has; data from before 0.4.0 belongs to it
+	IsDefault bool        `json:"isDefault"`
+	Name      string      `json:"name"`
+	Quota     TenantQuota `json:"quota"`
+
+	// Slug Short name, unique on the instance
+	Slug   string             `json:"slug"`
+	Status TenantDetailStatus `json:"status"`
+	Usage  TenantUsage        `json:"usage"`
+	Users  []TenantUser       `json:"users"`
+	Zones  []TenantZone       `json:"zones"`
+}
+
+// TenantDetailStatus defines model for TenantDetail.Status.
+type TenantDetailStatus string
+
+// TenantHost defines model for TenantHost.
+type TenantHost struct {
+	AssignedAt *time.Time       `json:"assignedAt,omitempty"`
+	Id         string           `json:"id"`
+	Location   *string          `json:"location,omitempty"`
+	Name       string           `json:"name"`
+	Runtime    string           `json:"runtime"`
+	Status     TenantHostStatus `json:"status"`
+	TenantId   string           `json:"tenantId"`
+}
+
+// TenantHostStatus defines model for TenantHost.Status.
+type TenantHostStatus string
+
+// TenantInput defines model for TenantInput.
+type TenantInput struct {
+	ContactEmail *string      `json:"contactEmail,omitempty"`
+	Name         string       `json:"name"`
+	Quota        *TenantQuota `json:"quota,omitempty"`
+
+	// Slug Derived from the name when empty
+	Slug *string `json:"slug,omitempty"`
+}
+
+// TenantLimits defines model for TenantLimits.
+type TenantLimits struct {
+	// FourEyes The licence allows four-eyes approvals
+	FourEyes bool `json:"fourEyes"`
+
+	// MaxTenants Tenants the licence allows; -1 unlimited
+	MaxTenants int `json:"maxTenants"`
+
+	// TenantIps The licence allows own IP addresses per tenant
+	TenantIps bool `json:"tenantIps"`
+}
+
+// TenantList defines model for TenantList.
+type TenantList struct {
+	Limits  TenantLimits `json:"limits"`
+	Tenants []Tenant     `json:"tenants"`
+}
+
+// TenantPatch defines model for TenantPatch.
+type TenantPatch struct {
+	ContactEmail *string            `json:"contactEmail,omitempty"`
+	Name         *string            `json:"name,omitempty"`
+	Quota        *TenantQuota       `json:"quota,omitempty"`
+	Status       *TenantPatchStatus `json:"status,omitempty"`
+}
+
+// TenantPatchStatus defines model for TenantPatch.Status.
+type TenantPatchStatus string
+
+// TenantQuota defines model for TenantQuota.
+type TenantQuota struct {
+	// Hosts Hosts the tenant may have; 0 is unlimited
+	Hosts int `json:"hosts"`
+
+	// Stacks Stacks the tenant may have; 0 is unlimited
+	Stacks int `json:"stacks"`
+
+	// StorageBytes Backup storage of the tenant; 0 is unlimited
+	StorageBytes int64 `json:"storageBytes"`
+}
+
+// TenantRef defines model for TenantRef.
+type TenantRef struct {
+	Id     string          `json:"id"`
+	Name   string          `json:"name"`
+	Slug   string          `json:"slug"`
+	Status TenantRefStatus `json:"status"`
+}
+
+// TenantRefStatus defines model for TenantRef.Status.
+type TenantRefStatus string
+
+// TenantUsage defines model for TenantUsage.
+type TenantUsage struct {
+	Addresses int `json:"addresses"`
+	Hosts     int `json:"hosts"`
+	Stacks    int `json:"stacks"`
+
+	// StorageBytes Size of the tenant's backup repositories (last measurement)
+	StorageBytes int64 `json:"storageBytes"`
+	Users        int   `json:"users"`
+}
+
+// TenantUser defines model for TenantUser.
+type TenantUser struct {
+	// Admin Administrator of the tenant
+	Admin bool `json:"admin"`
+
+	// AuthSource local: created by an administrator or setup (password sign-in); external: created on
+	// first sign-in through an identity provider, without password
+	AuthSource  *AuthSource `json:"authSource,omitempty"`
+	DisplayName string      `json:"displayName"`
+	Id          string      `json:"id"`
+
+	// Kind user: a person who signs in; service: a service account that only uses API tokens
+	Kind        UserKind   `json:"kind"`
+	LastLoginAt *time.Time `json:"lastLoginAt,omitempty"`
+	Role        string     `json:"role"`
+	Username    string     `json:"username"`
+}
+
+// TenantZone defines model for TenantZone.
+type TenantZone struct {
+	// Hostnames Routes below the zone
+	Hostnames int     `json:"hostnames"`
+	Id        string  `json:"id"`
+	Mode      string  `json:"mode"`
+	Name      string  `json:"name"`
+	Provider  *string `json:"provider,omitempty"`
+}
 
 // TerminalSession defines model for TerminalSession.
 type TerminalSession struct {
@@ -9871,6 +10723,8 @@ type UpdateStatusInstallType string
 
 // UpdateUserRequest defines model for UpdateUserRequest.
 type UpdateUserRequest struct {
+	// CanApprove May grant four-eyes approvals (needs `approval:manage`); nobody approves their own request
+	CanApprove  *bool   `json:"canApprove,omitempty"`
 	Disabled    *bool   `json:"disabled,omitempty"`
 	DisplayName *string `json:"displayName,omitempty"`
 	Password    *string `json:"password,omitempty"`
@@ -9906,11 +10760,14 @@ type UpdateVerification struct {
 type User struct {
 	// AuthSource local: created by an administrator or setup (password sign-in); external: created on
 	// first sign-in through an identity provider, without password
-	AuthSource  AuthSource `json:"authSource"`
-	CreatedAt   time.Time  `json:"createdAt"`
-	Disabled    bool       `json:"disabled"`
-	DisplayName string     `json:"displayName"`
-	Id          string     `json:"id"`
+	AuthSource AuthSource `json:"authSource"`
+
+	// CanApprove May grant four-eyes approvals (set by an administrator)
+	CanApprove  *bool     `json:"canApprove,omitempty"`
+	CreatedAt   time.Time `json:"createdAt"`
+	Disabled    bool      `json:"disabled"`
+	DisplayName string    `json:"displayName"`
+	Id          string    `json:"id"`
 
 	// Identities Linked external accounts (only in `GET /users`)
 	Identities *[]IdentityRef `json:"identities,omitempty"`
@@ -9924,9 +10781,25 @@ type User struct {
 	//
 	//
 	// Example: operator
-	Role     Role   `json:"role"`
-	Username string `json:"username"`
+	Role Role `json:"role"`
+
+	// TenantId Home tenant
+	TenantId *string `json:"tenantId,omitempty"`
+	Username string  `json:"username"`
 }
+
+// UserApprovalDecision defines model for UserApprovalDecision.
+type UserApprovalDecision struct {
+	ActorKind   *string                      `json:"actorKind,omitempty"`
+	ApprovalId  string                       `json:"approvalId"`
+	At          time.Time                    `json:"at"`
+	Decision    UserApprovalDecisionDecision `json:"decision"`
+	RequestedBy string                       `json:"requestedBy"`
+	Title       string                       `json:"title"`
+}
+
+// UserApprovalDecisionDecision defines model for UserApprovalDecision.Decision.
+type UserApprovalDecisionDecision string
 
 // UserIdentity defines model for UserIdentity.
 type UserIdentity struct {
@@ -10123,6 +10996,9 @@ type SwarmServiceId = string
 // SwarmStackName defines model for SwarmStackName.
 type SwarmStackName = string
 
+// TenantId defines model for TenantId.
+type TenantId = string
+
 // TokenId defines model for TokenId.
 type TokenId = string
 
@@ -10177,6 +11053,9 @@ type ListAuditEventsParams struct {
 
 	// Actor Only events of this actor name
 	Actor *string `form:"actor,omitempty" json:"actor,omitempty"`
+
+	// TenantId Only events of this tenant (platform view; in a tenant only its events are listed)
+	TenantId *string `form:"tenantId,omitempty" json:"tenantId,omitempty"`
 }
 
 // ListBackupBindMountsParams defines parameters for ListBackupBindMounts.
@@ -10269,6 +11148,13 @@ type GetHostLoadHistoryParams struct {
 
 // GetHostLoadHistoryParamsRange defines parameters for GetHostLoadHistory.
 type GetHostLoadHistoryParamsRange string
+
+// ListEnvironmentsParams defines parameters for ListEnvironments.
+type ListEnvironmentsParams struct {
+	// Tenant Platform administrators only: "all" lists the hosts of every tenant, a tenant ID the hosts of that
+	// tenant (default: the active tenant). Others always get the hosts of their tenant.
+	Tenant *string `form:"tenant,omitempty" json:"tenant,omitempty"`
+}
 
 // ListContainersParams defines parameters for ListContainers.
 type ListContainersParams struct {
@@ -10628,6 +11514,9 @@ type ListTerminalSessionsParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// UpdateApprovalRuleJSONRequestBody defines body for UpdateApprovalRule for application/json ContentType.
+type UpdateApprovalRuleJSONRequestBody = ApprovalRuleInput
+
 // CreateApprovalJSONRequestBody defines body for CreateApproval for application/json ContentType.
 type CreateApprovalJSONRequestBody = CreateApprovalRequest
 
@@ -10675,6 +11564,9 @@ type CompleteLoginJSONRequestBody = SecondFactorRequest
 
 // ChangeOwnPasswordJSONRequestBody defines body for ChangeOwnPassword for application/json ContentType.
 type ChangeOwnPasswordJSONRequestBody = ChangePasswordRequest
+
+// SwitchTenantJSONRequestBody defines body for SwitchTenant for application/json ContentType.
+type SwitchTenantJSONRequestBody = SwitchTenantRequest
 
 // ConfirmTotpJSONRequestBody defines body for ConfirmTotp for application/json ContentType.
 type ConfirmTotpJSONRequestBody = TotpCodeRequest
@@ -10889,6 +11781,15 @@ type ListKubeconfigContextsJSONRequestBody ListKubeconfigContextsJSONBody
 // ListKubernetesNamespacesJSONRequestBody defines body for ListKubernetesNamespaces for application/json ContentType.
 type ListKubernetesNamespacesJSONRequestBody = KubernetesConnection
 
+// ImportLicenseFileJSONRequestBody defines body for ImportLicenseFile for application/json ContentType.
+type ImportLicenseFileJSONRequestBody = LicenseFileRequest
+
+// SetLicenseKeyJSONRequestBody defines body for SetLicenseKey for application/json ContentType.
+type SetLicenseKeyJSONRequestBody = LicenseKeyRequest
+
+// UpdateLicenseSettingsJSONRequestBody defines body for UpdateLicenseSettings for application/json ContentType.
+type UpdateLicenseSettingsJSONRequestBody = LicenseSettings
+
 // CreateNotificationChannelJSONRequestBody defines body for CreateNotificationChannel for application/json ContentType.
 type CreateNotificationChannelJSONRequestBody = NotificationChannelRequest
 
@@ -11018,6 +11919,21 @@ type ApplyServerUpdateJSONRequestBody ApplyServerUpdateJSONBody
 // UpdateUpdateSettingsJSONRequestBody defines body for UpdateUpdateSettings for application/json ContentType.
 type UpdateUpdateSettingsJSONRequestBody = UpdateSettings
 
+// CreateTenantAddressJSONRequestBody defines body for CreateTenantAddress for application/json ContentType.
+type CreateTenantAddressJSONRequestBody = TenantAddressInput
+
+// UpdateTenantAddressJSONRequestBody defines body for UpdateTenantAddress for application/json ContentType.
+type UpdateTenantAddressJSONRequestBody = TenantAddressPatch
+
+// CreateTenantJSONRequestBody defines body for CreateTenant for application/json ContentType.
+type CreateTenantJSONRequestBody = TenantInput
+
+// UpdateTenantJSONRequestBody defines body for UpdateTenant for application/json ContentType.
+type UpdateTenantJSONRequestBody = TenantPatch
+
+// CreateTenantUserJSONRequestBody defines body for CreateTenantUser for application/json ContentType.
+type CreateTenantUserJSONRequestBody = CreateUserRequest
+
 // CreateUserJSONRequestBody defines body for CreateUser for application/json ContentType.
 type CreateUserJSONRequestBody = CreateUserRequest
 
@@ -11035,6 +11951,12 @@ type ServerInterface interface {
 	// RevokeToken Revoke any API token (permission token:manage)
 	// (DELETE /api-tokens/{tokenId})
 	RevokeToken(w http.ResponseWriter, r *http.Request, tokenId TokenId)
+	// ListApprovalRules Where four eyes apply in the active tenant, and who may approve (signed in)
+	// (GET /approval-rules)
+	ListApprovalRules(w http.ResponseWriter, r *http.Request)
+	// UpdateApprovalRule Switch a four-eyes rule of the active tenant on or off (needs `approval:manage`), audited
+	// (PUT /approval-rules/{rule})
+	UpdateApprovalRule(w http.ResponseWriter, r *http.Request, rule ApprovalRuleName)
 	// ListApprovals Approval requests the caller made or may decide (newest first)
 	// (GET /approvals)
 	ListApprovals(w http.ResponseWriter, r *http.Request, params ListApprovalsParams)
@@ -11146,6 +12068,9 @@ type ServerInterface interface {
 	// ChangeOwnPassword Change the own password; ends all other sessions
 	// (PUT /auth/me/password)
 	ChangeOwnPassword(w http.ResponseWriter, r *http.Request)
+	// SwitchTenant Switch the active tenant of the session (platform administrators; "" is the platform view "Alle Mandanten")
+	// (PUT /auth/me/tenant)
+	SwitchTenant(w http.ResponseWriter, r *http.Request)
 	// GetMfaStatus Second factors of the signed-in user
 	// (GET /auth/mfa)
 	GetMfaStatus(w http.ResponseWriter, r *http.Request)
@@ -11352,7 +12277,7 @@ type ServerInterface interface {
 	TestEnvironmentConnection(w http.ResponseWriter, r *http.Request)
 	// ListEnvironments Docker hosts with their current status
 	// (GET /environments)
-	ListEnvironments(w http.ResponseWriter, r *http.Request)
+	ListEnvironments(w http.ResponseWriter, r *http.Request, params ListEnvironmentsParams)
 	// CreateEnvironment Add a host (agent to enroll afterwards, a local socket or Docker TCP with TLS)
 	// (POST /environments)
 	CreateEnvironment(w http.ResponseWriter, r *http.Request)
@@ -11716,6 +12641,27 @@ type ServerInterface interface {
 	// ListKubernetesNamespaces Namespaces of a cluster for the scope choice (needs `environment:manage`)
 	// (POST /kubernetes-namespace-lists)
 	ListKubernetesNamespaces(w http.ResponseWriter, r *http.Request)
+	// GetLicense Edition, licence values with usage, online check and grace period (needs `settings:manage`)
+	// (GET /license)
+	GetLicense(w http.ResponseWriter, r *http.Request)
+	// CheckLicense Check the licence online at ACTIV.8 now (needs `settings:manage`), audited
+	// (POST /license/check)
+	CheckLicense(w http.ResponseWriter, r *http.Request)
+	// ImportLicenseFile Upload a signed offline licence file of ACTIV.8 (needs `settings:manage`), audited
+	// (POST /license/file)
+	ImportLicenseFile(w http.ResponseWriter, r *http.Request)
+	// RemoveLicenseKey Remove the licence (needs `settings:manage`), audited
+	// (DELETE /license/key)
+	RemoveLicenseKey(w http.ResponseWriter, r *http.Request)
+	// SetLicenseKey Enter or replace the licence key (needs `settings:manage`), audited
+	// (PUT /license/key)
+	SetLicenseKey(w http.ResponseWriter, r *http.Request)
+	// UpdateLicenseSettings Shop and customer area links of the plan comparison (needs `settings:manage`), audited
+	// (PUT /license/settings)
+	UpdateLicenseSettings(w http.ResponseWriter, r *http.Request)
+	// GetLicenseSummary Effective edition and feature values for every signed-in account (badges, banner)
+	// (GET /license/summary)
+	GetLicenseSummary(w http.ResponseWriter, r *http.Request)
 	// ListNotificationChannels Notification channels (needs `notification:read`; secrets are never returned)
 	// (GET /notification-channels)
 	ListNotificationChannels(w http.ResponseWriter, r *http.Request)
@@ -12028,6 +12974,45 @@ type ServerInterface interface {
 	// UpdateUpdateSettings Channel, automatic check and notification (needs `system:update`)
 	// (PUT /system/updates/settings)
 	UpdateUpdateSettings(w http.ResponseWriter, r *http.Request)
+	// ListTenantAddresses Public IP addresses of the tenants and the addresses found on the server (needs `tenant:manage`)
+	// (GET /tenant-addresses)
+	ListTenantAddresses(w http.ResponseWriter, r *http.Request)
+	// CreateTenantAddress Give a tenant its own public IP address (needs `tenant:manage`), audited
+	// (POST /tenant-addresses)
+	CreateTenantAddress(w http.ResponseWriter, r *http.Request)
+	// CheckTenantAddresses Check again which addresses are on an interface of the server (needs `tenant:manage`)
+	// (POST /tenant-addresses/check)
+	CheckTenantAddresses(w http.ResponseWriter, r *http.Request)
+	// DeleteTenantAddress Remove an address from its tenant (needs `tenant:manage`), audited
+	// (DELETE /tenant-addresses/{addressId})
+	DeleteTenantAddress(w http.ResponseWriter, r *http.Request, addressId string)
+	// UpdateTenantAddress Assign an address to another tenant (needs `tenant:manage`), audited
+	// (PATCH /tenant-addresses/{addressId})
+	UpdateTenantAddress(w http.ResponseWriter, r *http.Request, addressId string)
+	// ListTenants Tenants with quotas and usage (needs `tenant:manage`; others get their own tenant)
+	// (GET /tenants)
+	ListTenants(w http.ResponseWriter, r *http.Request)
+	// CreateTenant Create a tenant (needs `tenant:manage`), audited
+	// (POST /tenants)
+	CreateTenant(w http.ResponseWriter, r *http.Request)
+	// DeleteTenant Delete an empty tenant (no hosts, no users; needs `tenant:manage`), audited
+	// (DELETE /tenants/{tenantId})
+	DeleteTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// GetTenant One tenant with hosts, addresses, domains, users and recent audit events (needs `tenant:manage`)
+	// (GET /tenants/{tenantId})
+	GetTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// UpdateTenant Rename, change quotas or suspend a tenant (needs `tenant:manage`), audited
+	// (PATCH /tenants/{tenantId})
+	UpdateTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// AssignTenantHost Assign a host to a tenant (needs `tenant:manage`), audited
+	// (PUT /tenants/{tenantId}/hosts/{envId})
+	AssignTenantHost(w http.ResponseWriter, r *http.Request, tenantId TenantId, envId EnvId)
+	// ListTenantUsers Users and administrators of a tenant (needs `tenant:manage`)
+	// (GET /tenants/{tenantId}/users)
+	ListTenantUsers(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// CreateTenantUser Create a user (e.g. the administrator) in a tenant (needs `tenant:manage`), audited
+	// (POST /tenants/{tenantId}/users)
+	CreateTenantUser(w http.ResponseWriter, r *http.Request, tenantId TenantId)
 	// ListTerminalSessions Recent interactive terminal sessions
 	// (GET /terminal-sessions)
 	ListTerminalSessions(w http.ResponseWriter, r *http.Request, params ListTerminalSessionsParams)
@@ -12049,6 +13034,9 @@ type ServerInterface interface {
 	// UpdateUser Change role, display name, status or password of a user
 	// (PATCH /users/{userId})
 	UpdateUser(w http.ResponseWriter, r *http.Request, userId UserId)
+	// ListUserApprovalDecisions The last approvals and rejections of a person (needs `user:manage`)
+	// (GET /users/{userId}/approvals)
+	ListUserApprovalDecisions(w http.ResponseWriter, r *http.Request, userId UserId)
 	// ListUserIdentities External accounts linked to a user (needs `user:manage`)
 	// (GET /users/{userId}/identities)
 	ListUserIdentities(w http.ResponseWriter, r *http.Request, userId UserId)
@@ -12072,6 +13060,18 @@ func (_ Unimplemented) ListAllTokens(w http.ResponseWriter, r *http.Request) {
 // RevokeToken Revoke any API token (permission token:manage)
 // (DELETE /api-tokens/{tokenId})
 func (_ Unimplemented) RevokeToken(w http.ResponseWriter, r *http.Request, tokenId TokenId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListApprovalRules Where four eyes apply in the active tenant, and who may approve (signed in)
+// (GET /approval-rules)
+func (_ Unimplemented) ListApprovalRules(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateApprovalRule Switch a four-eyes rule of the active tenant on or off (needs `approval:manage`), audited
+// (PUT /approval-rules/{rule})
+func (_ Unimplemented) UpdateApprovalRule(w http.ResponseWriter, r *http.Request, rule ApprovalRuleName) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -12294,6 +13294,12 @@ func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
 // ChangeOwnPassword Change the own password; ends all other sessions
 // (PUT /auth/me/password)
 func (_ Unimplemented) ChangeOwnPassword(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SwitchTenant Switch the active tenant of the session (platform administrators; "" is the platform view "Alle Mandanten")
+// (PUT /auth/me/tenant)
+func (_ Unimplemented) SwitchTenant(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -12707,7 +13713,7 @@ func (_ Unimplemented) TestEnvironmentConnection(w http.ResponseWriter, r *http.
 
 // ListEnvironments Docker hosts with their current status
 // (GET /environments)
-func (_ Unimplemented) ListEnvironments(w http.ResponseWriter, r *http.Request) {
+func (_ Unimplemented) ListEnvironments(w http.ResponseWriter, r *http.Request, params ListEnvironmentsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -13437,6 +14443,48 @@ func (_ Unimplemented) ListKubernetesNamespaces(w http.ResponseWriter, r *http.R
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetLicense Edition, licence values with usage, online check and grace period (needs `settings:manage`)
+// (GET /license)
+func (_ Unimplemented) GetLicense(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckLicense Check the licence online at ACTIV.8 now (needs `settings:manage`), audited
+// (POST /license/check)
+func (_ Unimplemented) CheckLicense(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ImportLicenseFile Upload a signed offline licence file of ACTIV.8 (needs `settings:manage`), audited
+// (POST /license/file)
+func (_ Unimplemented) ImportLicenseFile(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveLicenseKey Remove the licence (needs `settings:manage`), audited
+// (DELETE /license/key)
+func (_ Unimplemented) RemoveLicenseKey(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetLicenseKey Enter or replace the licence key (needs `settings:manage`), audited
+// (PUT /license/key)
+func (_ Unimplemented) SetLicenseKey(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateLicenseSettings Shop and customer area links of the plan comparison (needs `settings:manage`), audited
+// (PUT /license/settings)
+func (_ Unimplemented) UpdateLicenseSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetLicenseSummary Effective edition and feature values for every signed-in account (badges, banner)
+// (GET /license/summary)
+func (_ Unimplemented) GetLicenseSummary(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListNotificationChannels Notification channels (needs `notification:read`; secrets are never returned)
 // (GET /notification-channels)
 func (_ Unimplemented) ListNotificationChannels(w http.ResponseWriter, r *http.Request) {
@@ -14061,6 +15109,84 @@ func (_ Unimplemented) UpdateUpdateSettings(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListTenantAddresses Public IP addresses of the tenants and the addresses found on the server (needs `tenant:manage`)
+// (GET /tenant-addresses)
+func (_ Unimplemented) ListTenantAddresses(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateTenantAddress Give a tenant its own public IP address (needs `tenant:manage`), audited
+// (POST /tenant-addresses)
+func (_ Unimplemented) CreateTenantAddress(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckTenantAddresses Check again which addresses are on an interface of the server (needs `tenant:manage`)
+// (POST /tenant-addresses/check)
+func (_ Unimplemented) CheckTenantAddresses(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteTenantAddress Remove an address from its tenant (needs `tenant:manage`), audited
+// (DELETE /tenant-addresses/{addressId})
+func (_ Unimplemented) DeleteTenantAddress(w http.ResponseWriter, r *http.Request, addressId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateTenantAddress Assign an address to another tenant (needs `tenant:manage`), audited
+// (PATCH /tenant-addresses/{addressId})
+func (_ Unimplemented) UpdateTenantAddress(w http.ResponseWriter, r *http.Request, addressId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListTenants Tenants with quotas and usage (needs `tenant:manage`; others get their own tenant)
+// (GET /tenants)
+func (_ Unimplemented) ListTenants(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateTenant Create a tenant (needs `tenant:manage`), audited
+// (POST /tenants)
+func (_ Unimplemented) CreateTenant(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteTenant Delete an empty tenant (no hosts, no users; needs `tenant:manage`), audited
+// (DELETE /tenants/{tenantId})
+func (_ Unimplemented) DeleteTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetTenant One tenant with hosts, addresses, domains, users and recent audit events (needs `tenant:manage`)
+// (GET /tenants/{tenantId})
+func (_ Unimplemented) GetTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateTenant Rename, change quotas or suspend a tenant (needs `tenant:manage`), audited
+// (PATCH /tenants/{tenantId})
+func (_ Unimplemented) UpdateTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AssignTenantHost Assign a host to a tenant (needs `tenant:manage`), audited
+// (PUT /tenants/{tenantId}/hosts/{envId})
+func (_ Unimplemented) AssignTenantHost(w http.ResponseWriter, r *http.Request, tenantId TenantId, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListTenantUsers Users and administrators of a tenant (needs `tenant:manage`)
+// (GET /tenants/{tenantId}/users)
+func (_ Unimplemented) ListTenantUsers(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateTenantUser Create a user (e.g. the administrator) in a tenant (needs `tenant:manage`), audited
+// (POST /tenants/{tenantId}/users)
+func (_ Unimplemented) CreateTenantUser(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListTerminalSessions Recent interactive terminal sessions
 // (GET /terminal-sessions)
 func (_ Unimplemented) ListTerminalSessions(w http.ResponseWriter, r *http.Request, params ListTerminalSessionsParams) {
@@ -14100,6 +15226,12 @@ func (_ Unimplemented) GetUser(w http.ResponseWriter, r *http.Request, userId Us
 // UpdateUser Change role, display name, status or password of a user
 // (PATCH /users/{userId})
 func (_ Unimplemented) UpdateUser(w http.ResponseWriter, r *http.Request, userId UserId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListUserApprovalDecisions The last approvals and rejections of a person (needs `user:manage`)
+// (GET /users/{userId}/approvals)
+func (_ Unimplemented) ListUserApprovalDecisions(w http.ResponseWriter, r *http.Request, userId UserId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -14161,6 +15293,46 @@ func (siw *ServerInterfaceWrapper) RevokeToken(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RevokeToken(w, r, tokenId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListApprovalRules operation middleware
+func (siw *ServerInterfaceWrapper) ListApprovalRules(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListApprovalRules(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateApprovalRule operation middleware
+func (siw *ServerInterfaceWrapper) UpdateApprovalRule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "rule" -------------
+	var rule ApprovalRuleName
+
+	err = runtime.BindStyledParameterWithOptions("simple", "rule", chi.URLParam(r, "rule"), &rule, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "rule", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateApprovalRule(w, r, rule)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -14814,6 +15986,19 @@ func (siw *ServerInterfaceWrapper) ListAuditEvents(w http.ResponseWriter, r *htt
 		return
 	}
 
+	// ------------- Optional query parameter "tenantId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "tenantId", r.URL.Query(), &params.TenantId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tenantId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListAuditEvents(w, r, params)
 	}))
@@ -14954,6 +16139,20 @@ func (siw *ServerInterfaceWrapper) ChangeOwnPassword(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ChangeOwnPassword(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SwitchTenant operation middleware
+func (siw *ServerInterfaceWrapper) SwitchTenant(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SwitchTenant(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -16668,8 +17867,27 @@ func (siw *ServerInterfaceWrapper) TestEnvironmentConnection(w http.ResponseWrit
 // ListEnvironments operation middleware
 func (siw *ServerInterfaceWrapper) ListEnvironments(w http.ResponseWriter, r *http.Request) {
 
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListEnvironmentsParams
+
+	// ------------- Optional query parameter "tenant" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "tenant", r.URL.Query(), &params.Tenant, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tenant"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListEnvironments(w, r)
+		siw.Handler.ListEnvironments(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -20665,6 +21883,104 @@ func (siw *ServerInterfaceWrapper) ListKubernetesNamespaces(w http.ResponseWrite
 	handler.ServeHTTP(w, r)
 }
 
+// GetLicense operation middleware
+func (siw *ServerInterfaceWrapper) GetLicense(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLicense(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckLicense operation middleware
+func (siw *ServerInterfaceWrapper) CheckLicense(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckLicense(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ImportLicenseFile operation middleware
+func (siw *ServerInterfaceWrapper) ImportLicenseFile(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ImportLicenseFile(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveLicenseKey operation middleware
+func (siw *ServerInterfaceWrapper) RemoveLicenseKey(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveLicenseKey(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetLicenseKey operation middleware
+func (siw *ServerInterfaceWrapper) SetLicenseKey(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetLicenseKey(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateLicenseSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateLicenseSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateLicenseSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLicenseSummary operation middleware
+func (siw *ServerInterfaceWrapper) GetLicenseSummary(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLicenseSummary(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListNotificationChannels operation middleware
 func (siw *ServerInterfaceWrapper) ListNotificationChannels(w http.ResponseWriter, r *http.Request) {
 
@@ -23344,6 +24660,293 @@ func (siw *ServerInterfaceWrapper) UpdateUpdateSettings(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// ListTenantAddresses operation middleware
+func (siw *ServerInterfaceWrapper) ListTenantAddresses(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTenantAddresses(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateTenantAddress operation middleware
+func (siw *ServerInterfaceWrapper) CreateTenantAddress(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateTenantAddress(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckTenantAddresses operation middleware
+func (siw *ServerInterfaceWrapper) CheckTenantAddresses(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckTenantAddresses(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteTenantAddress operation middleware
+func (siw *ServerInterfaceWrapper) DeleteTenantAddress(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "addressId" -------------
+	var addressId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "addressId", chi.URLParam(r, "addressId"), &addressId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "addressId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteTenantAddress(w, r, addressId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateTenantAddress operation middleware
+func (siw *ServerInterfaceWrapper) UpdateTenantAddress(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "addressId" -------------
+	var addressId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "addressId", chi.URLParam(r, "addressId"), &addressId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "addressId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateTenantAddress(w, r, addressId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListTenants operation middleware
+func (siw *ServerInterfaceWrapper) ListTenants(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTenants(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateTenant operation middleware
+func (siw *ServerInterfaceWrapper) CreateTenant(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateTenant(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteTenant operation middleware
+func (siw *ServerInterfaceWrapper) DeleteTenant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteTenant(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTenant operation middleware
+func (siw *ServerInterfaceWrapper) GetTenant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTenant(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateTenant operation middleware
+func (siw *ServerInterfaceWrapper) UpdateTenant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateTenant(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AssignTenantHost operation middleware
+func (siw *ServerInterfaceWrapper) AssignTenantHost(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AssignTenantHost(w, r, tenantId, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListTenantUsers operation middleware
+func (siw *ServerInterfaceWrapper) ListTenantUsers(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTenantUsers(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateTenantUser operation middleware
+func (siw *ServerInterfaceWrapper) CreateTenantUser(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateTenantUser(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListTerminalSessions operation middleware
 func (siw *ServerInterfaceWrapper) ListTerminalSessions(w http.ResponseWriter, r *http.Request) {
 
@@ -23500,6 +25103,32 @@ func (siw *ServerInterfaceWrapper) UpdateUser(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateUser(w, r, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListUserApprovalDecisions operation middleware
+func (siw *ServerInterfaceWrapper) ListUserApprovalDecisions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "userId" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", chi.URLParam(r, "userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListUserApprovalDecisions(w, r, userId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -24739,6 +26368,78 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/proxy/certificates/{name}/retry", wrapper.RetryProxyCertificate)
 	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/auth/me/tenant", wrapper.SwitchTenant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/tenants", wrapper.ListTenants)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/tenants", wrapper.CreateTenant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/tenants/{tenantId}", wrapper.DeleteTenant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/tenants/{tenantId}", wrapper.GetTenant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/tenants/{tenantId}", wrapper.UpdateTenant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/tenants/{tenantId}/hosts/{envId}", wrapper.AssignTenantHost)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/tenants/{tenantId}/users", wrapper.ListTenantUsers)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/tenants/{tenantId}/users", wrapper.CreateTenantUser)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/tenant-addresses", wrapper.ListTenantAddresses)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/tenant-addresses", wrapper.CreateTenantAddress)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/tenant-addresses/check", wrapper.CheckTenantAddresses)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/tenant-addresses/{addressId}", wrapper.DeleteTenantAddress)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/tenant-addresses/{addressId}", wrapper.UpdateTenantAddress)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/approval-rules", wrapper.ListApprovalRules)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/approval-rules/{rule}", wrapper.UpdateApprovalRule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/users/{userId}/approvals", wrapper.ListUserApprovalDecisions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/license", wrapper.GetLicense)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/license/summary", wrapper.GetLicenseSummary)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/license/key", wrapper.RemoveLicenseKey)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/license/key", wrapper.SetLicenseKey)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/license/file", wrapper.ImportLicenseFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/license/check", wrapper.CheckLicense)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/license/settings", wrapper.UpdateLicenseSettings)
+	})
 
 	return r
 }
@@ -24780,6 +26481,50 @@ type RevokeToken204Response struct {
 func (response RevokeToken204Response) VisitRevokeTokenResponse(w http.ResponseWriter) error {
 	w.WriteHeader(204)
 	return nil
+}
+
+type ListApprovalRulesRequestObject struct {
+}
+
+type ListApprovalRulesResponseObject interface {
+	VisitListApprovalRulesResponse(w http.ResponseWriter) error
+}
+
+type ListApprovalRules200JSONResponse ApprovalRuleList
+
+func (response ListApprovalRules200JSONResponse) VisitListApprovalRulesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateApprovalRuleRequestObject struct {
+	Rule ApprovalRuleName `json:"rule"`
+	Body *UpdateApprovalRuleJSONRequestBody
+}
+
+type UpdateApprovalRuleResponseObject interface {
+	VisitUpdateApprovalRuleResponse(w http.ResponseWriter) error
+}
+
+type UpdateApprovalRule200JSONResponse ApprovalRule
+
+func (response UpdateApprovalRule200JSONResponse) VisitUpdateApprovalRuleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type ListApprovalsRequestObject struct {
@@ -25593,6 +27338,28 @@ type ChangeOwnPassword204Response struct {
 func (response ChangeOwnPassword204Response) VisitChangeOwnPasswordResponse(w http.ResponseWriter) error {
 	w.WriteHeader(204)
 	return nil
+}
+
+type SwitchTenantRequestObject struct {
+	Body *SwitchTenantJSONRequestBody
+}
+
+type SwitchTenantResponseObject interface {
+	VisitSwitchTenantResponse(w http.ResponseWriter) error
+}
+
+type SwitchTenant200JSONResponse Me
+
+func (response SwitchTenant200JSONResponse) VisitSwitchTenantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type GetMfaStatusRequestObject struct {
@@ -27052,6 +28819,7 @@ func (response TestEnvironmentConnection200JSONResponse) VisitTestEnvironmentCon
 }
 
 type ListEnvironmentsRequestObject struct {
+	Params ListEnvironmentsParams
 }
 
 type ListEnvironmentsResponseObject interface {
@@ -29743,6 +31511,156 @@ func (response ListKubernetesNamespaces200JSONResponse) VisitListKubernetesNames
 	return err
 }
 
+type GetLicenseRequestObject struct {
+}
+
+type GetLicenseResponseObject interface {
+	VisitGetLicenseResponse(w http.ResponseWriter) error
+}
+
+type GetLicense200JSONResponse LicenseStatus
+
+func (response GetLicense200JSONResponse) VisitGetLicenseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckLicenseRequestObject struct {
+}
+
+type CheckLicenseResponseObject interface {
+	VisitCheckLicenseResponse(w http.ResponseWriter) error
+}
+
+type CheckLicense200JSONResponse LicenseStatus
+
+func (response CheckLicense200JSONResponse) VisitCheckLicenseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportLicenseFileRequestObject struct {
+	Body *ImportLicenseFileJSONRequestBody
+}
+
+type ImportLicenseFileResponseObject interface {
+	VisitImportLicenseFileResponse(w http.ResponseWriter) error
+}
+
+type ImportLicenseFile200JSONResponse LicenseStatus
+
+func (response ImportLicenseFile200JSONResponse) VisitImportLicenseFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveLicenseKeyRequestObject struct {
+}
+
+type RemoveLicenseKeyResponseObject interface {
+	VisitRemoveLicenseKeyResponse(w http.ResponseWriter) error
+}
+
+type RemoveLicenseKey200JSONResponse LicenseStatus
+
+func (response RemoveLicenseKey200JSONResponse) VisitRemoveLicenseKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetLicenseKeyRequestObject struct {
+	Body *SetLicenseKeyJSONRequestBody
+}
+
+type SetLicenseKeyResponseObject interface {
+	VisitSetLicenseKeyResponse(w http.ResponseWriter) error
+}
+
+type SetLicenseKey200JSONResponse LicenseStatus
+
+func (response SetLicenseKey200JSONResponse) VisitSetLicenseKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateLicenseSettingsRequestObject struct {
+	Body *UpdateLicenseSettingsJSONRequestBody
+}
+
+type UpdateLicenseSettingsResponseObject interface {
+	VisitUpdateLicenseSettingsResponse(w http.ResponseWriter) error
+}
+
+type UpdateLicenseSettings200JSONResponse LicenseStatus
+
+func (response UpdateLicenseSettings200JSONResponse) VisitUpdateLicenseSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLicenseSummaryRequestObject struct {
+}
+
+type GetLicenseSummaryResponseObject interface {
+	VisitGetLicenseSummaryResponse(w http.ResponseWriter) error
+}
+
+type GetLicenseSummary200JSONResponse LicenseSummary
+
+func (response GetLicenseSummary200JSONResponse) VisitGetLicenseSummaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListNotificationChannelsRequestObject struct {
 }
 
@@ -31976,6 +33894,281 @@ func (response UpdateUpdateSettings200JSONResponse) VisitUpdateUpdateSettingsRes
 	return err
 }
 
+type ListTenantAddressesRequestObject struct {
+}
+
+type ListTenantAddressesResponseObject interface {
+	VisitListTenantAddressesResponse(w http.ResponseWriter) error
+}
+
+type ListTenantAddresses200JSONResponse TenantAddressList
+
+func (response ListTenantAddresses200JSONResponse) VisitListTenantAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTenantAddressRequestObject struct {
+	Body *CreateTenantAddressJSONRequestBody
+}
+
+type CreateTenantAddressResponseObject interface {
+	VisitCreateTenantAddressResponse(w http.ResponseWriter) error
+}
+
+type CreateTenantAddress201JSONResponse TenantAddress
+
+func (response CreateTenantAddress201JSONResponse) VisitCreateTenantAddressResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckTenantAddressesRequestObject struct {
+}
+
+type CheckTenantAddressesResponseObject interface {
+	VisitCheckTenantAddressesResponse(w http.ResponseWriter) error
+}
+
+type CheckTenantAddresses200JSONResponse TenantAddressList
+
+func (response CheckTenantAddresses200JSONResponse) VisitCheckTenantAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteTenantAddressRequestObject struct {
+	AddressId string `json:"addressId"`
+}
+
+type DeleteTenantAddressResponseObject interface {
+	VisitDeleteTenantAddressResponse(w http.ResponseWriter) error
+}
+
+type DeleteTenantAddress204Response struct {
+}
+
+func (response DeleteTenantAddress204Response) VisitDeleteTenantAddressResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateTenantAddressRequestObject struct {
+	AddressId string `json:"addressId"`
+	Body      *UpdateTenantAddressJSONRequestBody
+}
+
+type UpdateTenantAddressResponseObject interface {
+	VisitUpdateTenantAddressResponse(w http.ResponseWriter) error
+}
+
+type UpdateTenantAddress200JSONResponse TenantAddress
+
+func (response UpdateTenantAddress200JSONResponse) VisitUpdateTenantAddressResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTenantsRequestObject struct {
+}
+
+type ListTenantsResponseObject interface {
+	VisitListTenantsResponse(w http.ResponseWriter) error
+}
+
+type ListTenants200JSONResponse TenantList
+
+func (response ListTenants200JSONResponse) VisitListTenantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTenantRequestObject struct {
+	Body *CreateTenantJSONRequestBody
+}
+
+type CreateTenantResponseObject interface {
+	VisitCreateTenantResponse(w http.ResponseWriter) error
+}
+
+type CreateTenant201JSONResponse Tenant
+
+func (response CreateTenant201JSONResponse) VisitCreateTenantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteTenantRequestObject struct {
+	TenantId TenantId `json:"tenantId"`
+}
+
+type DeleteTenantResponseObject interface {
+	VisitDeleteTenantResponse(w http.ResponseWriter) error
+}
+
+type DeleteTenant204Response struct {
+}
+
+func (response DeleteTenant204Response) VisitDeleteTenantResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetTenantRequestObject struct {
+	TenantId TenantId `json:"tenantId"`
+}
+
+type GetTenantResponseObject interface {
+	VisitGetTenantResponse(w http.ResponseWriter) error
+}
+
+type GetTenant200JSONResponse TenantDetail
+
+func (response GetTenant200JSONResponse) VisitGetTenantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateTenantRequestObject struct {
+	TenantId TenantId `json:"tenantId"`
+	Body     *UpdateTenantJSONRequestBody
+}
+
+type UpdateTenantResponseObject interface {
+	VisitUpdateTenantResponse(w http.ResponseWriter) error
+}
+
+type UpdateTenant200JSONResponse Tenant
+
+func (response UpdateTenant200JSONResponse) VisitUpdateTenantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignTenantHostRequestObject struct {
+	TenantId TenantId `json:"tenantId"`
+	EnvId    EnvId    `json:"envId"`
+}
+
+type AssignTenantHostResponseObject interface {
+	VisitAssignTenantHostResponse(w http.ResponseWriter) error
+}
+
+type AssignTenantHost200JSONResponse TenantHost
+
+func (response AssignTenantHost200JSONResponse) VisitAssignTenantHostResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTenantUsersRequestObject struct {
+	TenantId TenantId `json:"tenantId"`
+}
+
+type ListTenantUsersResponseObject interface {
+	VisitListTenantUsersResponse(w http.ResponseWriter) error
+}
+
+type ListTenantUsers200JSONResponse []TenantUser
+
+func (response ListTenantUsers200JSONResponse) VisitListTenantUsersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTenantUserRequestObject struct {
+	TenantId TenantId `json:"tenantId"`
+	Body     *CreateTenantUserJSONRequestBody
+}
+
+type CreateTenantUserResponseObject interface {
+	VisitCreateTenantUserResponse(w http.ResponseWriter) error
+}
+
+type CreateTenantUser201JSONResponse User
+
+func (response CreateTenantUser201JSONResponse) VisitCreateTenantUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListTerminalSessionsRequestObject struct {
 	Params ListTerminalSessionsParams
 }
@@ -32130,6 +34323,28 @@ func (response UpdateUser200JSONResponse) VisitUpdateUserResponse(w http.Respons
 	return err
 }
 
+type ListUserApprovalDecisionsRequestObject struct {
+	UserId UserId `json:"userId"`
+}
+
+type ListUserApprovalDecisionsResponseObject interface {
+	VisitListUserApprovalDecisionsResponse(w http.ResponseWriter) error
+}
+
+type ListUserApprovalDecisions200JSONResponse []UserApprovalDecision
+
+func (response ListUserApprovalDecisions200JSONResponse) VisitListUserApprovalDecisionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListUserIdentitiesRequestObject struct {
 	UserId UserId `json:"userId"`
 }
@@ -32200,6 +34415,12 @@ type StrictServerInterface interface {
 	// RevokeToken Revoke any API token (permission token:manage)
 	// (DELETE /api-tokens/{tokenId})
 	RevokeToken(ctx context.Context, request RevokeTokenRequestObject) (RevokeTokenResponseObject, error)
+	// ListApprovalRules Where four eyes apply in the active tenant, and who may approve (signed in)
+	// (GET /approval-rules)
+	ListApprovalRules(ctx context.Context, request ListApprovalRulesRequestObject) (ListApprovalRulesResponseObject, error)
+	// UpdateApprovalRule Switch a four-eyes rule of the active tenant on or off (needs `approval:manage`), audited
+	// (PUT /approval-rules/{rule})
+	UpdateApprovalRule(ctx context.Context, request UpdateApprovalRuleRequestObject) (UpdateApprovalRuleResponseObject, error)
 	// ListApprovals Approval requests the caller made or may decide (newest first)
 	// (GET /approvals)
 	ListApprovals(ctx context.Context, request ListApprovalsRequestObject) (ListApprovalsResponseObject, error)
@@ -32311,6 +34532,9 @@ type StrictServerInterface interface {
 	// ChangeOwnPassword Change the own password; ends all other sessions
 	// (PUT /auth/me/password)
 	ChangeOwnPassword(ctx context.Context, request ChangeOwnPasswordRequestObject) (ChangeOwnPasswordResponseObject, error)
+	// SwitchTenant Switch the active tenant of the session (platform administrators; "" is the platform view "Alle Mandanten")
+	// (PUT /auth/me/tenant)
+	SwitchTenant(ctx context.Context, request SwitchTenantRequestObject) (SwitchTenantResponseObject, error)
 	// GetMfaStatus Second factors of the signed-in user
 	// (GET /auth/mfa)
 	GetMfaStatus(ctx context.Context, request GetMfaStatusRequestObject) (GetMfaStatusResponseObject, error)
@@ -32881,6 +35105,27 @@ type StrictServerInterface interface {
 	// ListKubernetesNamespaces Namespaces of a cluster for the scope choice (needs `environment:manage`)
 	// (POST /kubernetes-namespace-lists)
 	ListKubernetesNamespaces(ctx context.Context, request ListKubernetesNamespacesRequestObject) (ListKubernetesNamespacesResponseObject, error)
+	// GetLicense Edition, licence values with usage, online check and grace period (needs `settings:manage`)
+	// (GET /license)
+	GetLicense(ctx context.Context, request GetLicenseRequestObject) (GetLicenseResponseObject, error)
+	// CheckLicense Check the licence online at ACTIV.8 now (needs `settings:manage`), audited
+	// (POST /license/check)
+	CheckLicense(ctx context.Context, request CheckLicenseRequestObject) (CheckLicenseResponseObject, error)
+	// ImportLicenseFile Upload a signed offline licence file of ACTIV.8 (needs `settings:manage`), audited
+	// (POST /license/file)
+	ImportLicenseFile(ctx context.Context, request ImportLicenseFileRequestObject) (ImportLicenseFileResponseObject, error)
+	// RemoveLicenseKey Remove the licence (needs `settings:manage`), audited
+	// (DELETE /license/key)
+	RemoveLicenseKey(ctx context.Context, request RemoveLicenseKeyRequestObject) (RemoveLicenseKeyResponseObject, error)
+	// SetLicenseKey Enter or replace the licence key (needs `settings:manage`), audited
+	// (PUT /license/key)
+	SetLicenseKey(ctx context.Context, request SetLicenseKeyRequestObject) (SetLicenseKeyResponseObject, error)
+	// UpdateLicenseSettings Shop and customer area links of the plan comparison (needs `settings:manage`), audited
+	// (PUT /license/settings)
+	UpdateLicenseSettings(ctx context.Context, request UpdateLicenseSettingsRequestObject) (UpdateLicenseSettingsResponseObject, error)
+	// GetLicenseSummary Effective edition and feature values for every signed-in account (badges, banner)
+	// (GET /license/summary)
+	GetLicenseSummary(ctx context.Context, request GetLicenseSummaryRequestObject) (GetLicenseSummaryResponseObject, error)
 	// ListNotificationChannels Notification channels (needs `notification:read`; secrets are never returned)
 	// (GET /notification-channels)
 	ListNotificationChannels(ctx context.Context, request ListNotificationChannelsRequestObject) (ListNotificationChannelsResponseObject, error)
@@ -33193,6 +35438,45 @@ type StrictServerInterface interface {
 	// UpdateUpdateSettings Channel, automatic check and notification (needs `system:update`)
 	// (PUT /system/updates/settings)
 	UpdateUpdateSettings(ctx context.Context, request UpdateUpdateSettingsRequestObject) (UpdateUpdateSettingsResponseObject, error)
+	// ListTenantAddresses Public IP addresses of the tenants and the addresses found on the server (needs `tenant:manage`)
+	// (GET /tenant-addresses)
+	ListTenantAddresses(ctx context.Context, request ListTenantAddressesRequestObject) (ListTenantAddressesResponseObject, error)
+	// CreateTenantAddress Give a tenant its own public IP address (needs `tenant:manage`), audited
+	// (POST /tenant-addresses)
+	CreateTenantAddress(ctx context.Context, request CreateTenantAddressRequestObject) (CreateTenantAddressResponseObject, error)
+	// CheckTenantAddresses Check again which addresses are on an interface of the server (needs `tenant:manage`)
+	// (POST /tenant-addresses/check)
+	CheckTenantAddresses(ctx context.Context, request CheckTenantAddressesRequestObject) (CheckTenantAddressesResponseObject, error)
+	// DeleteTenantAddress Remove an address from its tenant (needs `tenant:manage`), audited
+	// (DELETE /tenant-addresses/{addressId})
+	DeleteTenantAddress(ctx context.Context, request DeleteTenantAddressRequestObject) (DeleteTenantAddressResponseObject, error)
+	// UpdateTenantAddress Assign an address to another tenant (needs `tenant:manage`), audited
+	// (PATCH /tenant-addresses/{addressId})
+	UpdateTenantAddress(ctx context.Context, request UpdateTenantAddressRequestObject) (UpdateTenantAddressResponseObject, error)
+	// ListTenants Tenants with quotas and usage (needs `tenant:manage`; others get their own tenant)
+	// (GET /tenants)
+	ListTenants(ctx context.Context, request ListTenantsRequestObject) (ListTenantsResponseObject, error)
+	// CreateTenant Create a tenant (needs `tenant:manage`), audited
+	// (POST /tenants)
+	CreateTenant(ctx context.Context, request CreateTenantRequestObject) (CreateTenantResponseObject, error)
+	// DeleteTenant Delete an empty tenant (no hosts, no users; needs `tenant:manage`), audited
+	// (DELETE /tenants/{tenantId})
+	DeleteTenant(ctx context.Context, request DeleteTenantRequestObject) (DeleteTenantResponseObject, error)
+	// GetTenant One tenant with hosts, addresses, domains, users and recent audit events (needs `tenant:manage`)
+	// (GET /tenants/{tenantId})
+	GetTenant(ctx context.Context, request GetTenantRequestObject) (GetTenantResponseObject, error)
+	// UpdateTenant Rename, change quotas or suspend a tenant (needs `tenant:manage`), audited
+	// (PATCH /tenants/{tenantId})
+	UpdateTenant(ctx context.Context, request UpdateTenantRequestObject) (UpdateTenantResponseObject, error)
+	// AssignTenantHost Assign a host to a tenant (needs `tenant:manage`), audited
+	// (PUT /tenants/{tenantId}/hosts/{envId})
+	AssignTenantHost(ctx context.Context, request AssignTenantHostRequestObject) (AssignTenantHostResponseObject, error)
+	// ListTenantUsers Users and administrators of a tenant (needs `tenant:manage`)
+	// (GET /tenants/{tenantId}/users)
+	ListTenantUsers(ctx context.Context, request ListTenantUsersRequestObject) (ListTenantUsersResponseObject, error)
+	// CreateTenantUser Create a user (e.g. the administrator) in a tenant (needs `tenant:manage`), audited
+	// (POST /tenants/{tenantId}/users)
+	CreateTenantUser(ctx context.Context, request CreateTenantUserRequestObject) (CreateTenantUserResponseObject, error)
 	// ListTerminalSessions Recent interactive terminal sessions
 	// (GET /terminal-sessions)
 	ListTerminalSessions(ctx context.Context, request ListTerminalSessionsRequestObject) (ListTerminalSessionsResponseObject, error)
@@ -33214,6 +35498,9 @@ type StrictServerInterface interface {
 	// UpdateUser Change role, display name, status or password of a user
 	// (PATCH /users/{userId})
 	UpdateUser(ctx context.Context, request UpdateUserRequestObject) (UpdateUserResponseObject, error)
+	// ListUserApprovalDecisions The last approvals and rejections of a person (needs `user:manage`)
+	// (GET /users/{userId}/approvals)
+	ListUserApprovalDecisions(ctx context.Context, request ListUserApprovalDecisionsRequestObject) (ListUserApprovalDecisionsResponseObject, error)
 	// ListUserIdentities External accounts linked to a user (needs `user:manage`)
 	// (GET /users/{userId}/identities)
 	ListUserIdentities(ctx context.Context, request ListUserIdentitiesRequestObject) (ListUserIdentitiesResponseObject, error)
@@ -33310,6 +35597,63 @@ func (sh *strictHandler) RevokeToken(w http.ResponseWriter, r *http.Request, tok
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RevokeTokenResponseObject); ok {
 		if err := validResponse.VisitRevokeTokenResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListApprovalRules operation middleware
+func (sh *strictHandler) ListApprovalRules(w http.ResponseWriter, r *http.Request) {
+	var request ListApprovalRulesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListApprovalRules(ctx, request.(ListApprovalRulesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListApprovalRules")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListApprovalRulesResponseObject); ok {
+		if err := validResponse.VisitListApprovalRulesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateApprovalRule operation middleware
+func (sh *strictHandler) UpdateApprovalRule(w http.ResponseWriter, r *http.Request, rule ApprovalRuleName) {
+	var request UpdateApprovalRuleRequestObject
+
+	request.Rule = rule
+
+	var body UpdateApprovalRuleJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateApprovalRule(ctx, request.(UpdateApprovalRuleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateApprovalRule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateApprovalRuleResponseObject); ok {
+		if err := validResponse.VisitUpdateApprovalRuleResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -34353,6 +36697,37 @@ func (sh *strictHandler) ChangeOwnPassword(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ChangeOwnPasswordResponseObject); ok {
 		if err := validResponse.VisitChangeOwnPasswordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SwitchTenant operation middleware
+func (sh *strictHandler) SwitchTenant(w http.ResponseWriter, r *http.Request) {
+	var request SwitchTenantRequestObject
+
+	var body SwitchTenantJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SwitchTenant(ctx, request.(SwitchTenantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SwitchTenant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SwitchTenantResponseObject); ok {
+		if err := validResponse.VisitSwitchTenantResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -36302,8 +38677,10 @@ func (sh *strictHandler) TestEnvironmentConnection(w http.ResponseWriter, r *htt
 }
 
 // ListEnvironments operation middleware
-func (sh *strictHandler) ListEnvironments(w http.ResponseWriter, r *http.Request) {
+func (sh *strictHandler) ListEnvironments(w http.ResponseWriter, r *http.Request, params ListEnvironmentsParams) {
 	var request ListEnvironmentsRequestObject
+
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.ListEnvironments(ctx, request.(ListEnvironmentsRequestObject))
@@ -39810,6 +42187,195 @@ func (sh *strictHandler) ListKubernetesNamespaces(w http.ResponseWriter, r *http
 	}
 }
 
+// GetLicense operation middleware
+func (sh *strictHandler) GetLicense(w http.ResponseWriter, r *http.Request) {
+	var request GetLicenseRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetLicense(ctx, request.(GetLicenseRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLicense")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLicenseResponseObject); ok {
+		if err := validResponse.VisitGetLicenseResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckLicense operation middleware
+func (sh *strictHandler) CheckLicense(w http.ResponseWriter, r *http.Request) {
+	var request CheckLicenseRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckLicense(ctx, request.(CheckLicenseRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckLicense")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckLicenseResponseObject); ok {
+		if err := validResponse.VisitCheckLicenseResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ImportLicenseFile operation middleware
+func (sh *strictHandler) ImportLicenseFile(w http.ResponseWriter, r *http.Request) {
+	var request ImportLicenseFileRequestObject
+
+	var body ImportLicenseFileJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ImportLicenseFile(ctx, request.(ImportLicenseFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ImportLicenseFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ImportLicenseFileResponseObject); ok {
+		if err := validResponse.VisitImportLicenseFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveLicenseKey operation middleware
+func (sh *strictHandler) RemoveLicenseKey(w http.ResponseWriter, r *http.Request) {
+	var request RemoveLicenseKeyRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveLicenseKey(ctx, request.(RemoveLicenseKeyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveLicenseKey")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveLicenseKeyResponseObject); ok {
+		if err := validResponse.VisitRemoveLicenseKeyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetLicenseKey operation middleware
+func (sh *strictHandler) SetLicenseKey(w http.ResponseWriter, r *http.Request) {
+	var request SetLicenseKeyRequestObject
+
+	var body SetLicenseKeyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetLicenseKey(ctx, request.(SetLicenseKeyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetLicenseKey")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetLicenseKeyResponseObject); ok {
+		if err := validResponse.VisitSetLicenseKeyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateLicenseSettings operation middleware
+func (sh *strictHandler) UpdateLicenseSettings(w http.ResponseWriter, r *http.Request) {
+	var request UpdateLicenseSettingsRequestObject
+
+	var body UpdateLicenseSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateLicenseSettings(ctx, request.(UpdateLicenseSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateLicenseSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateLicenseSettingsResponseObject); ok {
+		if err := validResponse.VisitUpdateLicenseSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLicenseSummary operation middleware
+func (sh *strictHandler) GetLicenseSummary(w http.ResponseWriter, r *http.Request) {
+	var request GetLicenseSummaryRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetLicenseSummary(ctx, request.(GetLicenseSummaryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLicenseSummary")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLicenseSummaryResponseObject); ok {
+		if err := validResponse.VisitGetLicenseSummaryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListNotificationChannels operation middleware
 func (sh *strictHandler) ListNotificationChannels(w http.ResponseWriter, r *http.Request) {
 	var request ListNotificationChannelsRequestObject
@@ -42775,6 +45341,370 @@ func (sh *strictHandler) UpdateUpdateSettings(w http.ResponseWriter, r *http.Req
 	}
 }
 
+// ListTenantAddresses operation middleware
+func (sh *strictHandler) ListTenantAddresses(w http.ResponseWriter, r *http.Request) {
+	var request ListTenantAddressesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListTenantAddresses(ctx, request.(ListTenantAddressesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListTenantAddresses")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListTenantAddressesResponseObject); ok {
+		if err := validResponse.VisitListTenantAddressesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateTenantAddress operation middleware
+func (sh *strictHandler) CreateTenantAddress(w http.ResponseWriter, r *http.Request) {
+	var request CreateTenantAddressRequestObject
+
+	var body CreateTenantAddressJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateTenantAddress(ctx, request.(CreateTenantAddressRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateTenantAddress")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateTenantAddressResponseObject); ok {
+		if err := validResponse.VisitCreateTenantAddressResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckTenantAddresses operation middleware
+func (sh *strictHandler) CheckTenantAddresses(w http.ResponseWriter, r *http.Request) {
+	var request CheckTenantAddressesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckTenantAddresses(ctx, request.(CheckTenantAddressesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckTenantAddresses")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckTenantAddressesResponseObject); ok {
+		if err := validResponse.VisitCheckTenantAddressesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteTenantAddress operation middleware
+func (sh *strictHandler) DeleteTenantAddress(w http.ResponseWriter, r *http.Request, addressId string) {
+	var request DeleteTenantAddressRequestObject
+
+	request.AddressId = addressId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteTenantAddress(ctx, request.(DeleteTenantAddressRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteTenantAddress")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteTenantAddressResponseObject); ok {
+		if err := validResponse.VisitDeleteTenantAddressResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateTenantAddress operation middleware
+func (sh *strictHandler) UpdateTenantAddress(w http.ResponseWriter, r *http.Request, addressId string) {
+	var request UpdateTenantAddressRequestObject
+
+	request.AddressId = addressId
+
+	var body UpdateTenantAddressJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateTenantAddress(ctx, request.(UpdateTenantAddressRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateTenantAddress")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateTenantAddressResponseObject); ok {
+		if err := validResponse.VisitUpdateTenantAddressResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListTenants operation middleware
+func (sh *strictHandler) ListTenants(w http.ResponseWriter, r *http.Request) {
+	var request ListTenantsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListTenants(ctx, request.(ListTenantsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListTenants")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListTenantsResponseObject); ok {
+		if err := validResponse.VisitListTenantsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateTenant operation middleware
+func (sh *strictHandler) CreateTenant(w http.ResponseWriter, r *http.Request) {
+	var request CreateTenantRequestObject
+
+	var body CreateTenantJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateTenant(ctx, request.(CreateTenantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateTenant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateTenantResponseObject); ok {
+		if err := validResponse.VisitCreateTenantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteTenant operation middleware
+func (sh *strictHandler) DeleteTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request DeleteTenantRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteTenant(ctx, request.(DeleteTenantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteTenant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteTenantResponseObject); ok {
+		if err := validResponse.VisitDeleteTenantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTenant operation middleware
+func (sh *strictHandler) GetTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request GetTenantRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetTenant(ctx, request.(GetTenantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTenant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTenantResponseObject); ok {
+		if err := validResponse.VisitGetTenantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateTenant operation middleware
+func (sh *strictHandler) UpdateTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request UpdateTenantRequestObject
+
+	request.TenantId = tenantId
+
+	var body UpdateTenantJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateTenant(ctx, request.(UpdateTenantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateTenant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateTenantResponseObject); ok {
+		if err := validResponse.VisitUpdateTenantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AssignTenantHost operation middleware
+func (sh *strictHandler) AssignTenantHost(w http.ResponseWriter, r *http.Request, tenantId TenantId, envId EnvId) {
+	var request AssignTenantHostRequestObject
+
+	request.TenantId = tenantId
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AssignTenantHost(ctx, request.(AssignTenantHostRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AssignTenantHost")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AssignTenantHostResponseObject); ok {
+		if err := validResponse.VisitAssignTenantHostResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListTenantUsers operation middleware
+func (sh *strictHandler) ListTenantUsers(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request ListTenantUsersRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListTenantUsers(ctx, request.(ListTenantUsersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListTenantUsers")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListTenantUsersResponseObject); ok {
+		if err := validResponse.VisitListTenantUsersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateTenantUser operation middleware
+func (sh *strictHandler) CreateTenantUser(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request CreateTenantUserRequestObject
+
+	request.TenantId = tenantId
+
+	var body CreateTenantUserJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateTenantUser(ctx, request.(CreateTenantUserRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateTenantUser")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateTenantUserResponseObject); ok {
+		if err := validResponse.VisitCreateTenantUserResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListTerminalSessions operation middleware
 func (sh *strictHandler) ListTerminalSessions(w http.ResponseWriter, r *http.Request, params ListTerminalSessionsParams) {
 	var request ListTerminalSessionsRequestObject
@@ -42960,6 +45890,32 @@ func (sh *strictHandler) UpdateUser(w http.ResponseWriter, r *http.Request, user
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateUserResponseObject); ok {
 		if err := validResponse.VisitUpdateUserResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListUserApprovalDecisions operation middleware
+func (sh *strictHandler) ListUserApprovalDecisions(w http.ResponseWriter, r *http.Request, userId UserId) {
+	var request ListUserApprovalDecisionsRequestObject
+
+	request.UserId = userId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListUserApprovalDecisions(ctx, request.(ListUserApprovalDecisionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListUserApprovalDecisions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListUserApprovalDecisionsResponseObject); ok {
+		if err := validResponse.VisitListUserApprovalDecisionsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -98,6 +98,9 @@ func (d *DB) CreateBackupRepository(ctx context.Context, r BackupRepository) err
 		nullMicros(r.InitializedAt), nullMicros(r.LastCheckAt), r.LastCheckStatus, r.LastCheckError, nullMicros(r.SnapshotsRefreshedAt),
 		r.CreatedBy, micros(r.CreatedAt), r.UpdatedBy, micros(r.UpdatedAt), r.HostKeySeen, nullMicros(r.HostKeyChangedAt),
 		nullInt(u.Used), nullInt(u.Total), nullInt(u.Free), nullInt(u.RepoSize), nullMicros(u.RefreshedAt), u.Error)
+	if err == nil {
+		_, err = d.ExecContext(ctx, d.q(`UPDATE backup_repositories SET tenant_id = ? WHERE id = ?`), tenantOf(ctx), r.ID)
+	}
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -106,12 +109,14 @@ func (d *DB) CreateBackupRepository(ctx context.Context, r BackupRepository) err
 
 // GetBackupRepository returns one repository.
 func (d *DB) GetBackupRepository(ctx context.Context, id string) (BackupRepository, error) {
-	return scanBackupRepo(d.QueryRowContext(ctx, d.q(`SELECT `+backupRepoColumns+` FROM backup_repositories WHERE id = ?`), id))
+	cond, args := tenantCond(ctx, "tenant_id")
+	return scanBackupRepo(d.QueryRowContext(ctx, d.q(`SELECT `+backupRepoColumns+` FROM backup_repositories WHERE id = ?`+cond), append([]any{id}, args...)...))
 }
 
 // ListBackupRepositories returns all repositories ordered by name.
 func (d *DB) ListBackupRepositories(ctx context.Context) ([]BackupRepository, error) {
-	rows, err := d.QueryContext(ctx, `SELECT `+backupRepoColumns+` FROM backup_repositories ORDER BY name`)
+	cond, args := tenantCond(ctx, "tenant_id")
+	rows, err := d.QueryContext(ctx, d.q(`SELECT `+backupRepoColumns+` FROM backup_repositories WHERE 1 = 1`+cond+` ORDER BY name`), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -266,16 +271,19 @@ func (d *DB) CreateBackupPolicy(ctx context.Context, p BackupPolicy) error {
 
 // GetBackupPolicy returns one policy.
 func (d *DB) GetBackupPolicy(ctx context.Context, id string) (BackupPolicy, error) {
-	return scanBackupPolicy(d.QueryRowContext(ctx, d.q(`SELECT `+backupPolicyColumns+` FROM backup_policies WHERE id = ?`), id))
+	cond, args := tenantCond(ctx, "tenant_id")
+	return scanBackupPolicy(d.QueryRowContext(ctx, d.q(`SELECT `+backupPolicyColumns+` FROM backup_policies WHERE id = ?`+cond), append([]any{id}, args...)...))
 }
 
 // ListBackupPolicies returns the policies ordered by name, optionally only
 // those of one repository.
 func (d *DB) ListBackupPolicies(ctx context.Context, repositoryID string) ([]BackupPolicy, error) {
-	query, args := `SELECT `+backupPolicyColumns+` FROM backup_policies ORDER BY name`, []any{}
+	cond, args := tenantCond(ctx, "tenant_id")
+	query := `SELECT ` + backupPolicyColumns + ` FROM backup_policies WHERE 1 = 1` + cond
 	if repositoryID != "" {
-		query, args = `SELECT `+backupPolicyColumns+` FROM backup_policies WHERE repository_id = ? ORDER BY name`, []any{repositoryID}
+		query, args = query+` AND repository_id = ?`, append(args, repositoryID)
 	}
+	query += ` ORDER BY name`
 	rows, err := d.QueryContext(ctx, d.q(query), args...)
 	if err != nil {
 		return nil, err

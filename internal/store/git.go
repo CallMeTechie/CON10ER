@@ -45,8 +45,8 @@ func scanGitCredential(row interface{ Scan(...any) error }) (GitCredential, erro
 
 // CreateGitCredential inserts a credential.
 func (d *DB) CreateGitCredential(ctx context.Context, c GitCredential) error {
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO git_credentials (`+gitCredentialColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
-		c.ID, c.Name, c.Kind, c.Username, c.Secret, c.PublicKey, c.KnownHosts, c.CreatedBy, micros(c.CreatedAt), micros(c.UpdatedAt))
+	_, err := d.ExecContext(ctx, d.q(`INSERT INTO git_credentials (`+gitCredentialColumns+`, tenant_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		c.ID, c.Name, c.Kind, c.Username, c.Secret, c.PublicKey, c.KnownHosts, c.CreatedBy, micros(c.CreatedAt), micros(c.UpdatedAt), tenantOf(ctx))
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -55,12 +55,14 @@ func (d *DB) CreateGitCredential(ctx context.Context, c GitCredential) error {
 
 // GetGitCredential returns one credential.
 func (d *DB) GetGitCredential(ctx context.Context, id string) (GitCredential, error) {
-	return scanGitCredential(d.QueryRowContext(ctx, d.q(`SELECT `+gitCredentialColumns+` FROM git_credentials WHERE id = ?`), id))
+	cond, args := tenantCond(ctx, "tenant_id")
+	return scanGitCredential(d.QueryRowContext(ctx, d.q(`SELECT `+gitCredentialColumns+` FROM git_credentials WHERE id = ?`+cond), append([]any{id}, args...)...))
 }
 
 // ListGitCredentials returns all credentials ordered by name.
 func (d *DB) ListGitCredentials(ctx context.Context) ([]GitCredential, error) {
-	rows, err := d.QueryContext(ctx, `SELECT `+gitCredentialColumns+` FROM git_credentials ORDER BY name`)
+	cond, args := tenantCond(ctx, "tenant_id")
+	rows, err := d.QueryContext(ctx, d.q(`SELECT `+gitCredentialColumns+` FROM git_credentials WHERE 1 = 1`+cond+` ORDER BY name`), args...)
 	if err != nil {
 		return nil, err
 	}

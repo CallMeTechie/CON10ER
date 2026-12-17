@@ -202,10 +202,17 @@ func (s *Service) Setup(ctx context.Context, token, username, displayName, passw
 	if err != nil {
 		return store.User{}, "", err
 	}
+	u.TenantID = store.DefaultTenantID
 	if err := s.db.CreateFirstUser(ctx, u); err != nil {
 		if errors.Is(err, store.ErrConflict) {
 			return store.User{}, "", ErrSetupDone
 		}
+		return store.User{}, "", err
+	}
+	// The first administrator is the platform administrator (M35): a global
+	// binding, valid in every tenant.
+	if err := s.db.CreateBinding(ctx, store.RoleBinding{ID: "platform-" + u.ID, SubjectType: store.SubjectUser, SubjectID: u.ID,
+		Role: RoleAdministrator, Global: true, CreatedAt: u.CreatedAt, CreatedBy: "setup"}); err != nil {
 		return store.User{}, "", err
 	}
 	s.setupMu.Lock()

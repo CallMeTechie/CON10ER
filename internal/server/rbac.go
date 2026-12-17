@@ -35,7 +35,7 @@ func toAPIRole(r store.RoleDef) api.RoleDefinition {
 		perms = []string{}
 	}
 	return api.RoleDefinition{Name: r.Name, Description: r.Description, Builtin: r.Builtin, RequireMfa: r.RequireMFA,
-		Permissions: perms, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
+		Permissions: perms, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, TenantId: nonEmpty(r.TenantID)}
 }
 
 func (h *handlers) ListRoles(ctx context.Context, _ api.ListRolesRequestObject) (api.ListRolesResponseObject, error) {
@@ -84,7 +84,7 @@ func checkPermissions(p *principal, perms []string) ([]string, error) {
 			out = append(out, perm)
 		}
 	}
-	if !p.Grants.Covers(out) {
+	if !p.Grants.CoversIn(out, p.Grants.PlatformAdmin()) {
 		return nil, errStatus(http.StatusForbidden, "escalation", "Du kannst keine Berechtigungen vergeben, die du selbst nicht hast")
 	}
 	slices.Sort(out)
@@ -126,6 +126,14 @@ func (h *handlers) UpdateRole(ctx context.Context, req api.UpdateRoleRequestObje
 	r, err := h.opts.Store.GetRole(ctx, req.RoleName)
 	if err != nil {
 		return nil, roleNotFound(err)
+	}
+	if r.TenantID == "" {
+		// Built-in roles are shared by every tenant (M35): only platform
+		// administrators change them.
+		if !p.Grants.PlatformAdmin() {
+			return nil, errStatus(http.StatusForbidden, "builtin_platform", "Vordefinierte Rollen gelten in allen Mandanten: nur Plattform-Admins ändern sie")
+		}
+		ctx = store.Unscoped(ctx)
 	}
 	b := req.Body
 	changes := map[string]any{}
@@ -404,10 +412,16 @@ func (n bindingNames) toAPI(b store.RoleBinding) api.RoleBinding {
 	} else {
 		out.SubjectName = n.users[b.SubjectID]
 	}
-	if b.EnvironmentID != "" {
+	scope := api.RoleBindingScopeTenant
+	switch {
+	case b.EnvironmentID != "":
 		out.EnvironmentId = ptr(b.EnvironmentID)
 		out.EnvironmentName = nonEmpty(n.envs[b.EnvironmentID])
+		scope = api.RoleBindingScopeEnvironment
+	case b.Global:
+		scope = api.RoleBindingScopeGlobal
 	}
+	out.Scope, out.TenantId = ptr(scope), nonEmpty(b.TenantID)
 	return out
 }
 
@@ -439,6 +453,19 @@ func (h *handlers) CreateRoleBinding(ctx context.Context, req api.CreateRoleBind
 	b := req.Body
 	rb := store.RoleBinding{ID: uuid.NewString(), SubjectType: string(b.SubjectType), SubjectID: b.SubjectId, Role: b.Role,
 		EnvironmentID: deref(b.EnvironmentId), CreatedAt: time.Now().UTC(), CreatedBy: p.User.Username}
+	// Scope (M35): an environment, the active tenant, or – only for platform
+	// administrators – global (every tenant).
+	if b.Scope != nil && *b.Scope == api.CreateRoleBindingRequestScopeGlobal && rb.EnvironmentID == "" {
+		if !p.Grants.PlatformAdmin() {
+			return nil, errStatus(http.StatusForbidden, "forbidden", "Globale Bindungen (alle Mandanten) vergeben nur Plattform-Admins")
+		}
+		rb.Global = true
+	} else if rb.EnvironmentID == "" {
+		rb.TenantID = p.Grants.Tenant()
+		if rb.TenantID == "" {
+			return nil, badRequest("In der Plattform-Ansicht: einen Mandanten wählen oder scope global angeben")
+		}
+	}
 	var subjectName string
 	switch b.SubjectType {
 	case api.SubjectTypeUser:
@@ -486,7 +513,7 @@ func (h *handlers) CreateRoleBinding(ctx context.Context, req api.CreateRoleBind
 			return nil, errStatus(http.StatusBadRequest, "global_not_allowed",
 				"Rollen mit host:shell können nur für einzelne Umgebungen gebunden werden")
 		}
-		if !p.Grants.Covers(role.Permissions) {
+		if !p.Grants.CoversIn(role.Permissions, rb.Global) {
 			return nil, errStatus(http.StatusForbidden, "escalation", "Du kannst keine Berechtigungen vergeben, die du selbst nicht hast")
 		}
 	}

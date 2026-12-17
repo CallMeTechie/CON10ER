@@ -15,6 +15,8 @@ export function idpLoginError(code: string): string {
 			return m.idp_error_username_taken();
 		case 'group_denied':
 			return m.idp_error_group_denied();
+		case 'license_required':
+			return m.idp_error_license_required();
 		case 'account_disabled':
 			return m.idp_error_account_disabled();
 		case 'account_locked':

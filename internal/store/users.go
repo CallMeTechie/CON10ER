@@ -25,6 +25,10 @@ type User struct {
 	// AuthSource is AuthSourceLocal or AuthSourceExternal (created on first
 	// sign-in through an identity provider, without password).
 	AuthSource string
+	// TenantID is the home tenant of the user.
+	TenantID string
+	// CanApprove allows the user to grant four-eyes approvals (set by an administrator).
+	CanApprove bool
 }
 
 // Authentication sources of users.
@@ -40,7 +44,7 @@ const (
 )
 
 const userColumns = `id, username, display_name, password_hash, role, kind, disabled, failed_logins,
-	locked_until, last_login_at, created_at, updated_at, auth_source`
+	locked_until, last_login_at, created_at, updated_at, auth_source, tenant_id, can_approve`
 
 func scanUser(row interface{ Scan(...any) error }) (User, error) {
 	var (
@@ -49,7 +53,7 @@ func scanUser(row interface{ Scan(...any) error }) (User, error) {
 		created, updated  int64
 	)
 	err := row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.PasswordHash, &u.Role, &u.Kind, &u.Disabled,
-		&u.FailedLogins, &locked, &lastLogin, &created, &updated, &u.AuthSource)
+		&u.FailedLogins, &locked, &lastLogin, &created, &updated, &u.AuthSource, &u.TenantID, &u.CanApprove)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrNotFound
 	}
@@ -76,10 +80,15 @@ func (d *DB) CreateUser(ctx context.Context, u User) error {
 }
 
 func (d *DB) createUser(ctx context.Context, x querier, u User) error {
+	tenant := u.TenantID
+	if tenant == "" {
+		tenant = tenantOf(ctx)
+	}
 	_, err := x.ExecContext(ctx, d.q(`INSERT INTO users (`+userColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 		u.ID, u.Username, u.DisplayName, u.PasswordHash, u.Role, kindOrDefault(u.Kind), u.Disabled, u.FailedLogins,
-		nullMicros(u.LockedUntil), nullMicros(u.LastLoginAt), micros(u.CreatedAt), micros(u.UpdatedAt), authSourceOrDefault(u.AuthSource))
+		nullMicros(u.LockedUntil), nullMicros(u.LastLoginAt), micros(u.CreatedAt), micros(u.UpdatedAt), authSourceOrDefault(u.AuthSource),
+		tenant, u.CanApprove)
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -100,9 +109,10 @@ func (d *DB) CreateFirstUser(ctx context.Context, u User) error {
 	})
 }
 
-// GetUser returns the user with the given ID.
+// GetUser returns the user with the given ID (in a tenant scope only users of that tenant).
 func (d *DB) GetUser(ctx context.Context, id string) (User, error) {
-	return scanUser(d.QueryRowContext(ctx, d.q(`SELECT `+userColumns+` FROM users WHERE id = ?`), id))
+	cond, args := tenantCond(ctx, "tenant_id")
+	return scanUser(d.QueryRowContext(ctx, d.q(`SELECT `+userColumns+` FROM users WHERE id = ?`+cond), append([]any{id}, args...)...))
 }
 
 // GetUserByUsername returns the user with the given name (case-insensitive).
@@ -127,7 +137,9 @@ func kindOrDefault(k string) string {
 
 // ListUsers returns all users of a kind ("" for all) ordered by username.
 func (d *DB) ListUsers(ctx context.Context, kind string) ([]User, error) {
-	rows, err := d.QueryContext(ctx, d.q(`SELECT `+userColumns+` FROM users WHERE kind = ? OR ? = '' ORDER BY lower(username)`), kind, kind)
+	cond, args := tenantCond(ctx, "tenant_id")
+	rows, err := d.QueryContext(ctx, d.q(`SELECT `+userColumns+` FROM users WHERE (kind = ? OR ? = '')`+cond+` ORDER BY lower(username)`),
+		append([]any{kind, kind}, args...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -145,10 +157,11 @@ func (d *DB) ListUsers(ctx context.Context, kind string) ([]User, error) {
 
 // UpdateUser writes the mutable fields of u.
 func (d *DB) UpdateUser(ctx context.Context, u User) error {
+	cond, args := tenantCond(ctx, "tenant_id")
 	res, err := d.ExecContext(ctx, d.q(`UPDATE users SET display_name = ?, password_hash = ?, role = ?,
-		disabled = ?, failed_logins = ?, locked_until = ?, last_login_at = ?, updated_at = ? WHERE id = ?`),
-		u.DisplayName, u.PasswordHash, u.Role, u.Disabled, u.FailedLogins, nullMicros(u.LockedUntil),
-		nullMicros(u.LastLoginAt), micros(u.UpdatedAt), u.ID)
+		disabled = ?, failed_logins = ?, locked_until = ?, last_login_at = ?, updated_at = ? WHERE id = ?`+cond),
+		append([]any{u.DisplayName, u.PasswordHash, u.Role, u.Disabled, u.FailedLogins, nullMicros(u.LockedUntil),
+			nullMicros(u.LastLoginAt), micros(u.UpdatedAt), u.ID}, args...)...)
 	if err != nil {
 		return err
 	}
@@ -162,12 +175,65 @@ func (d *DB) DeleteUser(ctx context.Context, id string) error {
 		if _, err := tx.ExecContext(ctx, d.q(`DELETE FROM role_bindings WHERE subject_type = ? AND subject_id = ?`), SubjectUser, id); err != nil {
 			return err
 		}
-		res, err := tx.ExecContext(ctx, d.q(`DELETE FROM users WHERE id = ?`), id)
+		cond, args := tenantCond(ctx, "tenant_id")
+		res, err := tx.ExecContext(ctx, d.q(`DELETE FROM users WHERE id = ?`+cond), append([]any{id}, args...)...)
 		if err != nil {
 			return err
 		}
 		return mustAffect(res)
 	})
+}
+
+// SetUserCanApprove sets whether a user may grant four-eyes approvals.
+func (d *DB) SetUserCanApprove(ctx context.Context, id string, on bool, at time.Time) error {
+	cond, args := tenantCond(ctx, "tenant_id")
+	res, err := d.ExecContext(ctx, d.q(`UPDATE users SET can_approve = ?, updated_at = ? WHERE id = ?`+cond),
+		append([]any{on, micros(at), id}, args...)...)
+	if err != nil {
+		return err
+	}
+	return mustAffect(res)
+}
+
+// SetUserTenant moves a user to another home tenant. Bindings of the user
+// in the old tenant are removed, global bindings stay.
+func (d *DB) SetUserTenant(ctx context.Context, id, tenantID string, at time.Time) error {
+	return d.InTx(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, d.q(`UPDATE users SET tenant_id = ?, updated_at = ? WHERE id = ?`), tenantID, micros(at), id)
+		if err != nil {
+			return err
+		}
+		if err := mustAffect(res); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, d.q(`DELETE FROM user_group_members WHERE user_id = ?
+			AND group_id IN (SELECT id FROM user_groups WHERE tenant_id <> ?)`), id, tenantID); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, d.q(`DELETE FROM role_bindings WHERE subject_type = ? AND subject_id = ? AND tenant_id <> '' AND tenant_id <> ?`),
+			SubjectUser, id, tenantID)
+		return err
+	})
+}
+
+// ListApprovers returns the enabled people of a tenant who may grant four-eyes approvals.
+func (d *DB) ListApprovers(ctx context.Context, tenantID string) ([]User, error) {
+	rows, err := d.QueryContext(ctx, d.q(`SELECT `+userColumns+` FROM users WHERE can_approve = ? AND disabled = ? AND kind = ?
+		AND (tenant_id = ? OR id IN (SELECT subject_id FROM role_bindings WHERE subject_type = 'user' AND tenant_id = '' AND environment_id = ''))
+		ORDER BY lower(username)`), true, false, UserKindUser, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []User
+	for rows.Next() {
+		u, err := scanUser(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, u)
+	}
+	return out, rows.Err()
 }
 
 // CountActiveRole returns the number of enabled users with the given role.

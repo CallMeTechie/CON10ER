@@ -191,6 +191,10 @@ func (h *handlers) applyPolicyRequest(ctx context.Context, p *store.BackupPolicy
 		var ps policySource
 		switch s.Type {
 		case api.BackupSourceTypeDatabase:
+			// The database holds every tenant (M35): only platform administrators back it up.
+			if pr, ok := principalFrom(ctx); ok && !pr.Grants.PlatformAdmin() {
+				return nil, errStatus(http.StatusForbidden, "forbidden", "Die CON10ER-Datenbank sichern nur Plattform-Admins")
+			}
 			if len(b.Sources) != 1 {
 				return nil, badRequest("Die CON10ER-Datenbank muss die einzige Quelle ihrer Richtlinie sein")
 			}

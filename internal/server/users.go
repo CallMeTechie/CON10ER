@@ -45,10 +45,22 @@ func (h *handlers) ListUsers(ctx context.Context, _ api.ListUsersRequestObject) 
 }
 
 func (h *handlers) CreateUser(ctx context.Context, req api.CreateUserRequestObject) (api.CreateUserResponseObject, error) {
-	if _, err := require(ctx, auth.PermUserManage); err != nil {
+	p, err := require(ctx, auth.PermUserManage)
+	if err != nil {
 		return nil, err
 	}
 	b := req.Body
+	// New users belong to the active tenant; platform administrators may
+	// name another tenant (M35).
+	if t := strings.TrimSpace(deref(b.TenantId)); t != "" && t != p.Grants.Tenant() {
+		if !p.Grants.PlatformAdmin() {
+			return nil, errStatus(http.StatusForbidden, "forbidden", "Benutzer anderer Mandanten legen nur Plattform-Admins an")
+		}
+		if _, err := h.opts.Store.GetTenant(store.Unscoped(ctx), t); err != nil {
+			return nil, tenantNotFound(err)
+		}
+		ctx = store.WithTenant(ctx, t)
+	}
 	u, err := h.opts.Auth.CreateUser(ctx, b.Username, deref(b.DisplayName), b.Password, b.Role)
 	if err != nil {
 		if msg, ok := validationMessage(err); ok {
@@ -60,7 +72,7 @@ func (h *handlers) CreateUser(ctx context.Context, req api.CreateUserRequestObje
 		return nil, err
 	}
 	h.audit(ctx, auditEntry{Action: "user.create", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
-		Outcome: outcomeSuccess, Details: map[string]any{"role": u.Role}})
+		Outcome: outcomeSuccess, TenantID: u.TenantID, Details: map[string]any{"role": u.Role, "tenantId": u.TenantID}})
 	return api.CreateUser201JSONResponse(toAPIUser(u)), nil
 }
 
@@ -114,6 +126,20 @@ func (h *handlers) UpdateUser(ctx context.Context, req api.UpdateUserRequestObje
 		}
 		changes["role"] = map[string]string{"from": u.Role, "to": *b.Role}
 		u.Role = *b.Role
+	}
+	if b.CanApprove != nil && *b.CanApprove != u.CanApprove {
+		// Who may grant four-eyes approvals is set by an administrator only.
+		if !p.Grants.Has(auth.PermApprovalManage) {
+			return nil, errStatus(http.StatusForbidden, "forbidden", "Nur Admins (approval:manage) legen fest, wer Vier-Augen-Freigaben erteilen darf")
+		}
+		if *b.CanApprove && !h.license().Has(licFourEyes) {
+			return nil, errStatus(http.StatusForbidden, "four_eyes_not_licensed", "Vier-Augen-Freigaben gehören zur Edition Pro")
+		}
+		if err := h.opts.Store.SetUserCanApprove(ctx, u.ID, *b.CanApprove, time.Now().UTC()); err != nil {
+			return nil, err
+		}
+		u.CanApprove = *b.CanApprove
+		changes["canApprove"] = u.CanApprove
 	}
 	if b.Disabled != nil && *b.Disabled != u.Disabled {
 		if u.ID == p.User.ID && *b.Disabled {
