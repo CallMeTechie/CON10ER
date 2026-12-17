@@ -12,6 +12,7 @@
 	} from '@lucide/svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import DeleteStackDialog from '#lib/components/DeleteStackDialog.svelte';
+	import StackAppNotice from '#lib/components/apps/StackAppNotice.svelte';
 	import StackDomainsPanel from '#lib/components/domains/StackDomainsPanel.svelte';
 	import GitWritebackDialog from '#lib/components/GitWritebackDialog.svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
@@ -528,6 +529,17 @@
 		{#if busy && !activeOp}
 			<Notice kind="info">{m.stack_busy()}</Notice>
 		{/if}
+
+		<StackAppNotice
+			{stackId}
+			canUpdate={canWrite && canDeploy}
+			autoOpen={page.url.searchParams.get('app') === 'update'}
+			onstarted={started}
+			onchanged={() => {
+				historyKey++;
+				void refresh();
+			}}
+		/>
 
 		{#if activeOp}
 			<OperationView

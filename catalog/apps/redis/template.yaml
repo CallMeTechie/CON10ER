@@ -1,0 +1,57 @@
+id: redis
+name: Redis
+description:
+  de: Cache und Warteschlange
+  en: Cache and queue
+details:
+  de: Redis mit Passwort und Append-Only-Datei. Ohne Host-Port ist Redis nur im Projektnetz erreichbar; mit Host-Port lauscht es nur auf 127.0.0.1 des Hosts.
+  en: Redis with a password and an append-only file. Without a host port Redis is only reachable in the project network; with a host port it listens on 127.0.0.1 of the host only.
+category: databases
+icon: {text: RD, color: red}
+homepage: https://redis.io
+license: AGPL-3.0-only
+version: 1
+appVersion: 8.12.2
+minCon10er: 0.4.0
+stackName: redis
+parameters:
+  - name: REDIS_PASSWORD
+    type: password
+    label: {de: "Passwort", en: "Password"}
+    description: {de: "wird nach der Installation einmal angezeigt", en: "shown once after the installation"}
+    generate: {length: 32}
+    showOnce: true
+  - name: REDIS_MAXMEMORY
+    type: string
+    group: resources
+    label: {de: "Größter Speicher von Redis", en: "Redis max memory"}
+    default: 256mb
+    required: true
+    pattern: "[0-9]+(mb|gb)"
+  - name: REDIS_DATA
+    type: volume
+    label: data
+    description: {de: "Append-Only-Datei und Schnappschüsse", en: "Append-only file and snapshots"}
+    default: data
+    service: redis
+  - name: REDIS_PORT
+    type: hostport
+    label: {de: "Host-Port auf 127.0.0.1 (optional)", en: "Host port on 127.0.0.1 (optional)"}
+    service: redis
+    port: 6379
+domain:
+  internal: [redis]
+backup:
+  volumes: [REDIS_DATA]
+  hooks:
+    - service: redis
+      when: before
+      command: [sh, -c, 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning SAVE']
+      timeout: 300
+      note: {de: "Schnappschuss per SAVE vor dem Backup", en: "Snapshot via SAVE before the backup"}
+  retention: {daily: 7, weekly: 4}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 512
+  cpus: 1
+  diskGB: 1

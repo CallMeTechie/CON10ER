@@ -1,0 +1,17 @@
+# Home Assistant Container nach der Installationsanleitung (Docker Compose).
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:2026.12.2
+    restart: unless-stopped
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:8123"
+# @endif
+    volumes:
+      - ${HA_CONFIG}:/config
+      - /etc/localtime:/etc/localtime:ro
+    environment:
+      TZ: ${TZ}
+
+volumes:
+  config:

@@ -31,6 +31,9 @@ func withSecrets(p ...string) specOpt     { return func(s *apiToolSpec) { s.secr
 func withDrop(p ...string) specOpt        { return func(s *apiToolSpec) { s.drop = p } }
 func withDesc(d string) specOpt           { return func(s *apiToolSpec) { s.description = d } }
 func withCategory(c string) specOpt       { return func(s *apiToolSpec) { s.category = c } }
+func withSecretsFn(f func(map[string]any) []string) specOpt {
+	return func(s *apiToolSpec) { s.secretsFn = f }
+}
 func withCheck(f func(context.Context, *handlers, map[string]any) error) specOpt {
 	return func(s *apiToolSpec) { s.check = f }
 }
@@ -222,6 +225,36 @@ func apiToolCatalog() []toolDef {
 			"IP {address} vom Mandanten entfernen", withRisk(medium)),
 		readTool("tenant_address_check", "checkTenantAddresses", auth.PermTenantManage, "Eigene IPs prüfen",
 			withDesc("Prüft, welche eigenen IPs am Interface des Servers vorhanden sind (ändert nur das Prüfergebnis).")),
+		// App templates (M33): the catalog, installation as a stack (a plan
+		// with preview), updates of installed apps and catalogs from Git.
+		readTool("app_catalog_list", "listApps", "", "App-Katalog",
+			withDesc("Apps der Kataloge (offiziell und eigene aus Git) mit Kategorie, Version und wie oft im Mandanten installiert; Filter q, category, sourceId.")),
+		readTool("app_get", "getApp", "", "App-Vorlage",
+			withDesc("Eine App-Vorlage mit Parametern, Domain-, Backup- und Ressourcen-Hinweisen und compose.yaml.")),
+		readTool("app_install_preview", "previewAppInstall", auth.PermStackRead, "Installation vorab prüfen",
+			withDesc("Rendert die Vorlage mit den Werten, ohne etwas zu ändern: compose.yaml, .env, erzeugte Geheimnisse, Domain-Vorschlag, Backup-Vorschlag und Probleme.")),
+		changeTool("app_install", "installApp", auth.PermStackWrite, "App installieren",
+			"App {appId} als Stack {stackName} auf {environmentId} installieren (Domain {domain}, Backup-Ziel {backupRepositoryId})",
+			withRisk(medium), withDesc("Installiert eine App als normalen Stack mit Revision. Vorher app_install_preview aufrufen und die Vorschau zeigen; "+
+				"leere Passwörter erzeugt CON10ER. Deploy über den normalen Weg, eine Vier-Augen-Regel für Deploys gilt."),
+			withSecretsFn(appInstallSecrets)),
+		readTool("app_update_check", "listAppUpdates", auth.PermStackRead, "Neue Vorlagen-Versionen",
+			withDesc("Installierte Apps des Mandanten, für die es eine neue Version der Vorlage gibt.")),
+		readTool("app_stack_get", "getStackApp", auth.PermStackRead, "Vorlage eines Stacks",
+			withDesc("Aus welcher Vorlage ein Stack stammt und, falls es eine neue Version gibt, die Änderungen an compose.yaml und .env.")),
+		changeTool("app_update_apply", "updateStackApp", auth.PermStackWrite, "Neue Vorlagen-Version übernehmen",
+			"Stack {stackId} auf die neue Version seiner Vorlage bringen (neue Revision)", withRisk(medium)),
+		readTool("app_catalog_source_list", "listAppCatalogSources", "", "App-Kataloge",
+			withDesc("Der offizielle Katalog und die Kataloge des Mandanten aus Git mit Signatur-Status.")),
+		changeTool("app_catalog_source_create", "createAppCatalogSource", auth.PermGitManage, "App-Katalog aus Git hinzufügen",
+			"Katalog {name} aus {url} hinzufügen", withRisk(medium)),
+		changeTool("app_catalog_source_update", "updateAppCatalogSource", auth.PermGitManage, "App-Katalog ändern",
+			"Katalog {sourceId} ändern ({url})", withRisk(medium)),
+		changeTool("app_catalog_source_delete", "deleteAppCatalogSource", auth.PermGitManage, "App-Katalog entfernen",
+			"Katalog {sourceId} entfernen (installierte Stacks bleiben)", withRisk(medium)),
+		changeTool("app_catalog_source_refresh", "refreshAppCatalogSource", "", "App-Katalog neu lesen",
+			"Katalog {sourceId} neu lesen", withRisk(low)),
+
 		readTool("list_approval_rules", "listApprovalRules", "", "Vier-Augen-Regeln",
 			withDesc("Wo im Mandanten Vier-Augen gilt und wer freigeben darf.")),
 		readTool("list_user_approval_decisions", "listUserApprovalDecisions", auth.PermUserManage, "Freigaben einer Person"),

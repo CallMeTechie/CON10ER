@@ -1,0 +1,52 @@
+# Gitea mit PostgreSQL nach der Installationsanleitung (Docker) von Gitea.
+services:
+  server:
+    image: gitea/gitea:28.4.0
+    restart: unless-stopped
+    depends_on: [db]
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:3000"
+# @if SSH_PORT
+      - "${SSH_PORT}:22"
+# @endif
+# @endif
+# @if !HTTP_PORT
+# @if SSH_PORT
+    ports:
+      - "${SSH_PORT}:22"
+# @endif
+# @endif
+    volumes:
+      - ${GITEA_DATA}:/data
+    environment:
+      USER_UID: "1000"
+      USER_GID: "1000"
+      APP_NAME: ${GITEA_APP_NAME}
+      GITEA__database__DB_TYPE: postgres
+      GITEA__database__HOST: db:5432
+      GITEA__database__NAME: gitea
+      GITEA__database__USER: gitea
+      GITEA__database__PASSWD: ${POSTGRES_PASSWORD}
+      GITEA__service__DISABLE_REGISTRATION: ${DISABLE_REGISTRATION}
+# @if GITEA_DOMAIN
+      GITEA__server__DOMAIN: ${GITEA_DOMAIN}
+      GITEA__server__SSH_DOMAIN: ${GITEA_DOMAIN}
+      GITEA__server__ROOT_URL: ${GITEA_URL}/
+# @endif
+# @if SSH_PORT
+      GITEA__server__SSH_PORT: ${SSH_PORT}
+# @endif
+  db:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    volumes:
+      - ${GITEA_DB}:/var/lib/postgresql
+    environment:
+      POSTGRES_DB: gitea
+      POSTGRES_USER: gitea
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+volumes:
+  gitea:
+  db:

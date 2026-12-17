@@ -1,0 +1,52 @@
+id: mosquitto
+name: Mosquitto
+description:
+  de: MQTT-Broker
+  en: MQTT broker
+details:
+  de: Eclipse Mosquitto vermittelt MQTT-Nachrichten zwischen Sensoren, Schaltern und Hausautomation. Die Vorlage legt einen Benutzer mit Passwort an; anonymer Zugang ist aus.
+  en: Eclipse Mosquitto relays MQTT messages between sensors, switches and home automation. The template creates a user with a password; anonymous access is off.
+category: smarthome
+icon: {text: MQ, color: slate}
+homepage: https://mosquitto.org
+license: EPL-2.0
+version: 1
+appVersion: 2.1.4
+minCon10er: 0.4.0
+stackName: mqtt
+parameters:
+  - name: MQTT_USER
+    type: string
+    label: {de: "MQTT-Benutzer", en: "MQTT user"}
+    default: mqtt
+    required: true
+    pattern: "[A-Za-z0-9_.-]{1,64}"
+  - name: MQTT_PASSWORD
+    type: password
+    label: {de: "MQTT-Passwort", en: "MQTT password"}
+    description: {de: "wird nach der Installation einmal angezeigt", en: "shown once after the installation"}
+    generate: {length: 24}
+    showOnce: true
+  - name: MQTT_PORT
+    type: hostport
+    label: {de: "Host-Port MQTT", en: "Host port MQTT"}
+    description: {de: "Geräte im Netz verbinden sich hierher; leer lassen für nur intern", en: "Devices on the network connect here; leave empty for internal only"}
+    default: "1883"
+    service: mosquitto
+    port: 1883
+  - name: MOSQUITTO_DATA
+    type: volume
+    label: data
+    description: {de: "Gespeicherte Nachrichten und Abos", en: "Retained messages and subscriptions"}
+    default: data
+    service: mosquitto
+domain:
+  tcp: [mosquitto]
+backup:
+  volumes: [MOSQUITTO_DATA]
+  retention: {daily: 7, weekly: 4}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 64
+  cpus: 1
+  diskGB: 1

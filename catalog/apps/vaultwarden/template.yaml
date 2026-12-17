@@ -1,0 +1,57 @@
+id: vaultwarden
+name: Vaultwarden
+description:
+  de: Passwort-Manager, Bitwarden-kompatibel
+  en: Password manager, compatible with Bitwarden
+details:
+  de: Vaultwarden ist ein schlanker Server für die Bitwarden-Apps und -Browsererweiterungen. Er braucht HTTPS – richte eine Domain ein.
+  en: Vaultwarden is a lightweight server for the Bitwarden apps and browser extensions. It needs HTTPS – set up a domain.
+category: security
+icon: {text: VW, color: royal}
+homepage: https://github.com/dani-garcia/vaultwarden
+license: AGPL-3.0-only
+version: 1
+appVersion: 1.37.5
+minCon10er: 0.4.0
+stackName: vault
+parameters:
+  - name: SIGNUPS_ALLOWED
+    type: bool
+    label: {de: "Registrierung erlauben", en: "Allow sign-ups"}
+    description: {de: "Nach dem ersten Konto abschalten und weitere Personen über die Admin-Seite einladen", en: "Switch off after the first account and invite further people on the admin page"}
+    default: "true"
+  - name: ADMIN_TOKEN
+    type: password
+    label: {de: "Token der Admin-Seite (/admin)", en: "Admin page token (/admin)"}
+    description: {de: "wird nach der Installation einmal angezeigt", en: "shown once after the installation"}
+    generate: {length: 48, charset: base64url}
+    showOnce: true
+  - name: VW_DATA
+    type: volume
+    label: data
+    description: {de: "Tresore (SQLite), Anhänge und Schlüssel", en: "Vaults (SQLite), attachments and keys"}
+    default: data
+    service: vaultwarden
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: vaultwarden
+    port: 80
+  - name: VW_URL
+    type: string
+    from: url
+domain:
+  routes:
+    - service: vaultwarden
+      port: 80
+      login: none
+      note: {de: "Die Bitwarden-Apps vertragen keinen Routen-Login", en: "The Bitwarden apps do not work behind a route login"}
+backup:
+  volumes: [VW_DATA]
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+  note: {de: "Die SQLite-Datenbank liegt im Volume data", en: "The SQLite database is in the volume data"}
+resources:
+  memoryMB: 256
+  cpus: 1
+  diskGB: 1

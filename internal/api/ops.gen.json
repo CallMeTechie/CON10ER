@@ -1103,6 +1103,57 @@
   "bodyRequired": true
  },
  {
+  "id": "createAppCatalogSource",
+  "method": "POST",
+  "path": "/app-catalogs",
+  "summary": "Add a catalog from Git to the active tenant (needs `git:manage` and the licence value `app_catalog_git`), audited",
+  "tags": [
+   "apps"
+  ],
+  "body": {
+   "properties": {
+    "credentialId": {
+     "description": "Git credential of the tenant",
+     "type": "string"
+    },
+    "enabled": {
+     "default": true,
+     "type": "boolean"
+    },
+    "name": {
+     "maxLength": 80,
+     "type": "string"
+    },
+    "path": {
+     "description": "Directory of the catalog in the repository (empty = root)",
+     "maxLength": 255,
+     "type": "string"
+    },
+    "publicKey": {
+     "description": "ed25519 key (ed25519:\u003cbase64\u003e) the catalog must be signed with; empty accepts unsigned catalogs",
+     "maxLength": 200,
+     "type": "string"
+    },
+    "ref": {
+     "description": "Branch or tag (empty = default branch)",
+     "maxLength": 255,
+     "type": "string"
+    },
+    "url": {
+     "description": "Git repository (https:// or ssh)",
+     "maxLength": 1024,
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "url"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "createApproval",
   "method": "POST",
   "path": "/approvals",
@@ -3528,6 +3579,25 @@
   ]
  },
  {
+  "id": "deleteAppCatalogSource",
+  "method": "DELETE",
+  "path": "/app-catalogs/{sourceId}",
+  "summary": "Remove a catalog from Git (needs `git:manage`); installed stacks stay, audited",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "sourceId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "deleteBackupPolicy",
   "method": "DELETE",
   "path": "/backup-policies/{policyId}",
@@ -4379,6 +4449,33 @@
    },
    "type": "object"
   }
+ },
+ {
+  "id": "getApp",
+  "method": "GET",
+  "path": "/apps/{appId}",
+  "summary": "One app template with its parameters, domain, backup and resource hints and compose.yaml (signed in)",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "appId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "sourceId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Catalog of the app (`official`, the default, or the id of a catalog source)"
+   }
+  ]
  },
  {
   "id": "getApproval",
@@ -5443,6 +5540,25 @@
   ]
  },
  {
+  "id": "getStackApp",
+  "method": "GET",
+  "path": "/stacks/{stackId}/app",
+  "summary": "The template a stack was installed from and, if there is one, the update with the diff of compose.yaml and .env (needs `stack:read`)",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "getStackDomains",
   "method": "GET",
   "path": "/stacks/{stackId}/domains",
@@ -5903,6 +6019,77 @@
   ]
  },
  {
+  "id": "installApp",
+  "method": "POST",
+  "path": "/apps/{appId}/install",
+  "summary": "Install an app as a normal stack (needs `stack:write`, for the deploy `stack:deploy`), audited",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "appId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "sourceId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Catalog of the app (`official`, the default, or the id of a catalog source)"
+   }
+  ],
+  "body": {
+   "properties": {
+    "backupRepositoryId": {
+     "description": "Create a backup policy with schedule into this backup target (empty without)",
+     "type": "string"
+    },
+    "comment": {
+     "maxLength": 500,
+     "type": "string"
+    },
+    "deploy": {
+     "default": true,
+     "description": "Deploy right away (false keeps a draft)",
+     "type": "boolean"
+    },
+    "domain": {
+     "description": "Domain for the app (empty without)",
+     "type": "string"
+    },
+    "environmentId": {
+     "type": "string"
+    },
+    "routeLogin": {
+     "description": "Route login in front of the app (default from the template's hint)",
+     "type": "boolean"
+    },
+    "stackName": {
+     "type": "string"
+    },
+    "values": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "Values by parameter name; missing ones take the default, empty passwords are generated",
+     "type": "object"
+    }
+   },
+   "required": [
+    "environmentId",
+    "stackName"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "ldapLogin",
   "method": "POST",
   "path": "/auth/ldap/{providerId}/login",
@@ -5993,6 +6180,24 @@
   ]
  },
  {
+  "id": "listAppCatalogSources",
+  "method": "GET",
+  "path": "/app-catalogs",
+  "summary": "Catalogs of the active tenant, the official one first (signed in)",
+  "tags": [
+   "apps"
+  ]
+ },
+ {
+  "id": "listAppUpdates",
+  "method": "GET",
+  "path": "/app-updates",
+  "summary": "Installed apps of the active tenant with a newer template version (needs `stack:read`)",
+  "tags": [
+   "apps"
+  ]
+ },
+ {
   "id": "listApprovalRules",
   "method": "GET",
   "path": "/approval-rules",
@@ -6045,6 +6250,40 @@
      "maximum": 500,
      "minimum": 1,
      "type": "integer"
+    }
+   }
+  ]
+ },
+ {
+  "id": "listApps",
+  "method": "GET",
+  "path": "/apps",
+  "summary": "App templates of the official catalog and the tenant's own catalogs (signed in)",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "sourceId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Only this catalog (`official` or the id of a catalog source)"
+   },
+   {
+    "name": "q",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Search in name and description"
+   },
+   {
+    "name": "category",
+    "in": "query",
+    "schema": {
+     "type": "string"
     }
    }
   ]
@@ -7704,6 +7943,77 @@
   }
  },
  {
+  "id": "previewAppInstall",
+  "method": "POST",
+  "path": "/apps/{appId}/preview",
+  "summary": "Preview an installation without changing anything (needs `stack:read` on the host)",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "appId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "sourceId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Catalog of the app (`official`, the default, or the id of a catalog source)"
+   }
+  ],
+  "body": {
+   "properties": {
+    "backupRepositoryId": {
+     "description": "Create a backup policy with schedule into this backup target (empty without)",
+     "type": "string"
+    },
+    "comment": {
+     "maxLength": 500,
+     "type": "string"
+    },
+    "deploy": {
+     "default": true,
+     "description": "Deploy right away (false keeps a draft)",
+     "type": "boolean"
+    },
+    "domain": {
+     "description": "Domain for the app (empty without)",
+     "type": "string"
+    },
+    "environmentId": {
+     "type": "string"
+    },
+    "routeLogin": {
+     "description": "Route login in front of the app (default from the template's hint)",
+     "type": "boolean"
+    },
+    "stackName": {
+     "type": "string"
+    },
+    "values": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "Values by parameter name; missing ones take the default, empty passwords are generated",
+     "type": "object"
+    }
+   },
+   "required": [
+    "environmentId",
+    "stackName"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "previewCron",
   "method": "GET",
   "path": "/cron-preview",
@@ -8231,6 +8541,25 @@
      "type": "string"
     },
     "description": "Absolute path (for volumes relative to the volume root)"
+   }
+  ]
+ },
+ {
+  "id": "refreshAppCatalogSource",
+  "method": "POST",
+  "path": "/app-catalogs/{sourceId}/refresh",
+  "summary": "Read a catalog again (`official` from CON10ER_APP_CATALOG_URL needs `settings:manage` as platform administrator, Git catalogs `git:manage`)",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "sourceId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
    }
   ]
  },
@@ -10752,6 +11081,67 @@
   "bodyRequired": true
  },
  {
+  "id": "updateAppCatalogSource",
+  "method": "PUT",
+  "path": "/app-catalogs/{sourceId}",
+  "summary": "Change a catalog from Git (needs `git:manage` and `app_catalog_git`), audited",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "sourceId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "credentialId": {
+     "description": "Git credential of the tenant",
+     "type": "string"
+    },
+    "enabled": {
+     "default": true,
+     "type": "boolean"
+    },
+    "name": {
+     "maxLength": 80,
+     "type": "string"
+    },
+    "path": {
+     "description": "Directory of the catalog in the repository (empty = root)",
+     "maxLength": 255,
+     "type": "string"
+    },
+    "publicKey": {
+     "description": "ed25519 key (ed25519:\u003cbase64\u003e) the catalog must be signed with; empty accepts unsigned catalogs",
+     "maxLength": 200,
+     "type": "string"
+    },
+    "ref": {
+     "description": "Branch or tag (empty = default branch)",
+     "maxLength": 255,
+     "type": "string"
+    },
+    "url": {
+     "description": "Git repository (https:// or ssh)",
+     "maxLength": 1024,
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "url"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "updateApprovalRule",
   "method": "PUT",
   "path": "/approval-rules/{rule}",
@@ -12578,6 +12968,39 @@
     "role": {
      "description": "Name of a role (see `GET /roles`). Built-in: administrator, operator, deployer,\nviewer, auditor, assistant; custom roles are possible.\n",
      "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateStackApp",
+  "method": "POST",
+  "path": "/stacks/{stackId}/app/update",
+  "summary": "Take over the new template version as the draft and deploy it as a new revision (needs `stack:write` and `stack:deploy`), audited",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "comment": {
+     "maxLength": 500,
+     "type": "string"
+    },
+    "deploy": {
+     "default": true,
+     "type": "boolean"
     }
    },
    "type": "object"

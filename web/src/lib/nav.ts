@@ -34,6 +34,7 @@ import {
 	ShieldCheck,
 	Users
 } from '@lucide/svelte';
+import AppsIcon from '#lib/components/icons/AppsIcon.svelte';
 import ConfigIcon from '#lib/components/icons/ConfigIcon.svelte';
 import ContainerIcon from '#lib/components/icons/ContainerIcon.svelte';
 import NetworkIcon from '#lib/components/icons/NetworkIcon.svelte';
@@ -122,7 +123,9 @@ export const primaryNav: NavItem[] = [
 	{ label: m.nav_images, href: '/images', icon: Box, permission: 'image:read' },
 	{ label: m.nav_networks, href: '/networks', icon: NetworkIcon, permission: 'network:read' },
 	{ label: m.nav_volumes, href: '/volumes', icon: Database, permission: 'volume:read' },
-	domains
+	domains,
+	/** App templates (M33): fertige Stacks aus dem signierten Katalog und eigenen Katalogen. */
+	{ label: m.app_nav, href: '/apps', icon: AppsIcon, envPermission: 'stack:read' }
 ];
 
 /** A Docker Swarm environment (M21). */

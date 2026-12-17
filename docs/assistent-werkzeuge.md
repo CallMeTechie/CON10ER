@@ -67,6 +67,23 @@ also genau die der API.
 | `listApprovals` | `GET /approvals` | `list_approvals` | lesen (automatisch) | – | Freigabe-Anfragen |
 | `createApproval` | `POST /approvals` | `propose_plan` | Freigabe | mittel | Plan vorschlagen |
 
+### apps
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `refreshAppCatalogSource` | `POST /app-catalogs/{sourceId}/refresh` | `app_catalog_source_refresh` | Freigabe | niedrig | App-Katalog neu lesen |
+| `deleteAppCatalogSource` | `DELETE /app-catalogs/{sourceId}` | `app_catalog_source_delete` | Freigabe | mittel | App-Katalog entfernen |
+| `updateAppCatalogSource` | `PUT /app-catalogs/{sourceId}` | `app_catalog_source_update` | Freigabe | mittel | App-Katalog ändern |
+| `listAppCatalogSources` | `GET /app-catalogs` | `app_catalog_source_list` | lesen (automatisch) | – | App-Kataloge |
+| `createAppCatalogSource` | `POST /app-catalogs` | `app_catalog_source_create` | Freigabe | mittel | App-Katalog aus Git hinzufügen |
+| `listAppUpdates` | `GET /app-updates` | `app_update_check` | lesen (automatisch) | – | Neue Vorlagen-Versionen |
+| `installApp` | `POST /apps/{appId}/install` | `app_install` | Freigabe | mittel | App installieren |
+| `previewAppInstall` | `POST /apps/{appId}/preview` | `app_install_preview` | lesen (automatisch) | – | Installation vorab prüfen |
+| `getApp` | `GET /apps/{appId}` | `app_get` | lesen (automatisch) | – | App-Vorlage |
+| `listApps` | `GET /apps` | `app_catalog_list` | lesen (automatisch) | – | App-Katalog |
+| `updateStackApp` | `POST /stacks/{stackId}/app/update` | `app_update_apply` | Freigabe | mittel | Neue Vorlagen-Version übernehmen |
+| `getStackApp` | `GET /stacks/{stackId}/app` | `app_stack_get` | lesen (automatisch) | – | Vorlage eines Stacks |
+
 ### assistant
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
@@ -590,4 +607,4 @@ also genau die der API.
 
 ## Summe
 
-390 Operationen: 270 mit Werkzeug, 120 ausgeschlossen. 290 Werkzeuge.
+402 Operationen: 282 mit Werkzeug, 120 ausgeschlossen. 302 Werkzeuge.
