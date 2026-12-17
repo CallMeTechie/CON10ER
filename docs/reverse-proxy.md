@@ -26,8 +26,10 @@ CON10ER_COOKIE_SECURE=true
 Client-IP geben und die Ratenbegrenzung pro IP umgehen. Ohne diese Variable ignoriert CON10ER die Forwarded-Header
 (sicherer Standard), sieht dann aber nur die Adresse des Proxys – alle Benutzer teilen sich eine Ratenbegrenzung.
 
-Den Port 8080 des Servers nur für den Proxy erreichbar machen (z. B. `ports: ["127.0.0.1:8080:8080"]` oder ein
-gemeinsames Docker-Netz ohne veröffentlichten Port).
+Den Port 8080 des Servers nur für den Proxy erreichbar machen (mit `deploy/docker-compose.yml` bzw. dem
+Installationsskript `CON10ER_BIND=127.0.0.1` in der `.env` bzw. `install.sh --local`, sonst z. B.
+`ports: ["127.0.0.1:8080:8080"]`, oder ein gemeinsames Docker-Netz ohne veröffentlichten Port). Eine Firewall-Regel auf
+dem Host genügt nicht: Docker veröffentlicht Ports an `ufw`/`firewalld` vorbei.
 
 CON10ER setzt selbst `Strict-Transport-Security` (1 Jahr, ohne `includeSubDomains`), sobald eine Anfrage über HTTPS
 kam, sowie CSP, `X-Frame-Options`, `Referrer-Policy` und weitere Sicherheits-Header. Der Proxy muss diese nicht

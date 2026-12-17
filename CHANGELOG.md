@@ -6,6 +6,25 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Behoben
+
+- **Installationsskript: Weboberfläche nicht mehr ungewollt öffentlich (unverschlüsselt) erreichbar.** Docker
+  veröffentlicht Ports an der Firewall des Hosts vorbei; mit `--edge` und Domain lag Port 8080 bisher bis zum
+  Einschalten von HTTPS unverschlüsselt im Internet. Neue Variable `CON10ER_BIND` (Host-Adresse der Weboberfläche,
+  `compose.yaml`: `${CON10ER_BIND:+${CON10ER_BIND}:}${CON10ER_PORT:-8080}:8080`): ohne `--domain`/`--edge` leer wie
+  bisher (alle Adressen, IPv4 und IPv6), mit `--domain` oder `--edge` `127.0.0.1`. Neue Optionen `--bind ADRESSE`
+  (`all` = alle Adressen) und `--local`, auch für bestehende Installationen. Die Ausgabe nennt bei lokaler Bindung den
+  SSH-Tunnel (`ssh -L 8080:127.0.0.1:8080 <benutzer>@<server>`, dann `http://localhost:8080`) und mit `--edge` die
+  Schritte in der Oberfläche (HTTPS unter Einstellungen › Server & TLS, Domains › Eingang auf CON10ER Edge); 80/443
+  antworten erst danach. Bestehende Edge-Installationen mit öffentlichem Port 8080 behalten ihre Bindung, das Skript
+  warnt aber bei jedem Aufruf und nennt den Befehl zum Umstellen (`--update --local`).
+- **Installationsskript: `CON10ER_PORT=127.0.0.1:8080` in der `.env`** (Workaround für die Bindung) ergab beim Update
+  kaputte Adressen (`http://127.0.0.1:127.0.0.1:8080/…`) und eine fehlschlagende Prüfung der Ersteinrichtung. Das
+  Skript liest Adresse und Port jetzt getrennt und teilt die Zeile in `CON10ER_BIND` und `CON10ER_PORT` auf, sobald die
+  `compose.yaml` `CON10ER_BIND` kennt (nur diese Zeilen, Rest der `.env` und Rechte 600 bleiben; die Adresse bleibt
+  gleich). Leitet Port 8080 nach dem Einschalten von HTTPS weiter, zeigt es nicht mehr fälschlich den
+  Setup-Token-Hinweis.
+
 ## [0.4.0] – 2026-12-17
 
 Vierte Vorabversion: eigener Eingang, alle Plattformen, Betrieb und Editionen (M30 bis M36, siehe `docs/konzept.md`,
