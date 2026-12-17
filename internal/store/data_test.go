@@ -19,7 +19,15 @@ import (
 // CON10ER_TEST_POSTGRES_DSN is set, against a fresh PostgreSQL schema.
 func eachDB(t *testing.T, fn func(t *testing.T, db *DB)) {
 	t.Run("sqlite", func(t *testing.T) {
-		db, err := Open(context.Background(), config.DriverSQLite, filepath.Join(t.TempDir(), "c.db"))
+		// Not t.TempDir(): a second subtest is named "sqlite#01", and "#"
+		// ends the path of an SQLite URI, so every process would share
+		// one file in the temp directory.
+		dir, err := os.MkdirTemp("", "c10store")
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.RemoveAll(dir) })
+		db, err := Open(context.Background(), config.DriverSQLite, filepath.Join(dir, "c.db"))
 		if err != nil {
 			t.Fatal(err)
 		}

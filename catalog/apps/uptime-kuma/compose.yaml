@@ -1,0 +1,14 @@
+# Uptime Kuma nach der Installationsanleitung des Projekts.
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2.5.13
+    restart: unless-stopped
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:3001"
+# @endif
+    volumes:
+      - ${KUMA_DATA}:/app/data
+
+volumes:
+  data:

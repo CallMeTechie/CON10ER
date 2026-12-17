@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"crypto/tls"
@@ -24,6 +25,7 @@ import (
 	"github.com/callmetechie/con10er/internal/agent"
 	"github.com/callmetechie/con10er/internal/docker"
 	"github.com/callmetechie/con10er/internal/hoststats"
+	"github.com/callmetechie/con10er/internal/monitoring"
 	"github.com/callmetechie/con10er/internal/pki"
 	"github.com/callmetechie/con10er/internal/store"
 	"github.com/callmetechie/con10er/internal/tunnel"
@@ -159,6 +161,37 @@ func (h *Hub) HostStats(ctx context.Context, envID string) (hoststats.Stats, err
 	var st hoststats.Stats
 	err := h.agentGet(ctx, envID, agent.StatsPath, &st)
 	return st, err
+}
+
+// Probe runs an uptime check on the agent's host (second probe, M32).
+func (h *Hub) Probe(ctx context.Context, envID string, req monitoring.ProbeRequest) (monitoring.ProbeResult, error) {
+	var res monitoring.ProbeResult
+	h.mu.RLock()
+	s := h.sessions[envID]
+	h.mu.RUnlock()
+	if s == nil || s.IsClosed() {
+		return res, ErrAgentOffline
+	}
+	timeout := time.Duration(req.TimeoutMs)*time.Millisecond + 5*time.Second
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	body, _ := json.Marshal(req)
+	r, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://"+tunnel.AgentHost+agent.ProbePath, bytes.NewReader(body))
+	if err != nil {
+		return res, err
+	}
+	r.Header.Set("Content-Type", "application/json")
+	resp, err := tunnel.HTTPClient(s.Session).Do(r)
+	if err != nil {
+		return res, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		// Agents before 0.4.0 pass the path on to Docker, which answers 404.
+		return res, errors.New("agent answered " + resp.Status + " (agent update needed?)")
+	}
+	err = json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&res)
+	return res, err
 }
 
 func (h *Hub) agentGet(ctx context.Context, envID, path string, v any) error {

@@ -1,0 +1,17 @@
+# Redis mit dem offiziellen Image (Alpine), Passwort und Append-Only-Datei.
+services:
+  redis:
+    image: redis:8.12.2-alpine
+    restart: unless-stopped
+    command: [redis-server, --appendonly, "yes", --requirepass, "${REDIS_PASSWORD}", --maxmemory, "${REDIS_MAXMEMORY}"]
+# @if REDIS_PORT
+    ports:
+      - "127.0.0.1:${REDIS_PORT}:6379"
+# @endif
+    volumes:
+      - ${REDIS_DATA}:/data
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+
+volumes:
+  data:

@@ -13,6 +13,7 @@
  * pages later.
  */
 import {
+	Activity,
 	Archive,
 	Bell,
 	BookText,
@@ -33,6 +34,7 @@ import {
 	ShieldCheck,
 	Users
 } from '@lucide/svelte';
+import AppsIcon from '#lib/components/icons/AppsIcon.svelte';
 import ConfigIcon from '#lib/components/icons/ConfigIcon.svelte';
 import ContainerIcon from '#lib/components/icons/ContainerIcon.svelte';
 import NetworkIcon from '#lib/components/icons/NetworkIcon.svelte';
@@ -74,6 +76,8 @@ export interface NavItem {
 	dot?: () => boolean;
 	/** Accessible text of the dot. */
 	dotLabel?: () => string;
+	/** Colour of the dot: orange (default) or red, e.g. a firing alert. */
+	dotTone?: 'warning' | 'danger';
 	/** Only for Docker and Podman: dimmed with "nur Docker" in the Swarm and Kubernetes sets. */
 	dockerOnly?: boolean;
 }
@@ -119,7 +123,9 @@ export const primaryNav: NavItem[] = [
 	{ label: m.nav_images, href: '/images', icon: Box, permission: 'image:read' },
 	{ label: m.nav_networks, href: '/networks', icon: NetworkIcon, permission: 'network:read' },
 	{ label: m.nav_volumes, href: '/volumes', icon: Database, permission: 'volume:read' },
-	domains
+	domains,
+	/** App templates (M33): fertige Stacks aus dem signierten Katalog und eigenen Katalogen. */
+	{ label: m.app_nav, href: '/apps', icon: AppsIcon, envPermission: 'stack:read' }
 ];
 
 /** A Docker Swarm environment (M21). */
@@ -259,6 +265,16 @@ export const secondaryNav: NavItem[] = [
 		dockerOnly: true,
 		alert: () => shellData.counts.critical,
 		alertLabel: (count) => m.shell_critical_badge({ count })
+	},
+	// Monitoring (M32): history needs environment:read, uptime and alerts monitoring:read.
+	{
+		label: m.mon_nav,
+		href: '/monitoring',
+		icon: Activity,
+		visible: () => session.can('monitoring:read') || canAnywhere('environment:read'),
+		dot: () => (shellData.firingAlerts ?? 0) > 0,
+		dotLabel: () => m.mon_nav_firing({ count: shellData.firingAlerts ?? 0 }),
+		dotTone: 'danger'
 	},
 	{ label: m.nav_schedules, href: '/schedules', icon: Clock, envPermission: 'job:read' },
 	{ label: m.nav_audit, href: '/audit', icon: FileText, permission: 'audit:read' },

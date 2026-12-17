@@ -1,0 +1,66 @@
+id: wordpress
+name: WordPress
+description:
+  de: Website und Blog
+  en: Website and blog
+details:
+  de: WordPress mit Apache und MariaDB nach dem offiziellen Image. Die Einrichtung (Sprache, erstes Konto) machst du nach der Installation im Browser.
+  en: WordPress with Apache and MariaDB using the official image. You finish the setup (language, first account) in the browser after the installation.
+category: web
+icon: {text: WP, color: ocean}
+homepage: https://wordpress.org
+license: GPL-2.0-or-later
+version: 1
+appVersion: 7.2.0
+minCon10er: 0.4.0
+stackName: website
+parameters:
+  - name: DB_PASSWORD
+    type: password
+    label: {de: "Datenbank-Passwort", en: "Database password"}
+    description: {de: "32 Zeichen", en: "32 characters"}
+    generate: {length: 32}
+  - name: WP_HTML
+    type: volume
+    label: wordpress
+    description: {de: "Programm, Themes, Plugins und Uploads", en: "Program, themes, plugins and uploads"}
+    default: wordpress
+    service: wordpress
+  - name: WP_DB
+    type: volume
+    label: db
+    description: {de: "Datenbank", en: "Database"}
+    default: db
+    service: db
+  - name: WP_MEMORY
+    type: string
+    group: resources
+    label: {de: "RAM wordpress", en: "RAM wordpress"}
+    default: 512m
+    required: true
+    pattern: "[0-9]+[mg]"
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: wordpress
+    port: 80
+domain:
+  routes:
+    - service: wordpress
+      port: 80
+      login: none
+  internal: [db]
+backup:
+  volumes: [WP_HTML, WP_DB]
+  hooks:
+    - service: db
+      when: before
+      command: [sh, -c, 'mariadb-dump -u wordpress -p"$MARIADB_PASSWORD" wordpress > /var/lib/mysql/con10er-dump.sql']
+      timeout: 600
+      note: {de: "Datenbank per mariadb-dump vor dem Backup", en: "Database via mariadb-dump before the backup"}
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 1024
+  cpus: 1
+  diskGB: 5

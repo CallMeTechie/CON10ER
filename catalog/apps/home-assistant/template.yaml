@@ -1,0 +1,48 @@
+id: home-assistant
+name: Home Assistant
+description:
+  de: Hausautomation
+  en: Home automation
+details:
+  de: Home Assistant steuert Licht, Heizung und Geräte im Haus. Die Vorlage nutzt das Container-Image im normalen Projektnetz; Geräte, die per Multicast gefunden werden müssen, brauchen das Host-Netz (siehe Handbuch des Projekts).
+  en: Home Assistant controls lights, heating and devices at home. The template uses the container image in the regular project network; devices found by multicast need the host network (see the project's documentation).
+category: smarthome
+icon: {text: HA, color: sky}
+homepage: https://www.home-assistant.io
+license: Apache-2.0
+version: 1
+appVersion: 2026.12.2
+minCon10er: 0.4.0
+stackName: home
+parameters:
+  - name: TZ
+    type: string
+    label: {de: "Zeitzone", en: "Time zone"}
+    default: Europe/Berlin
+    required: true
+    pattern: "[A-Za-z_]+(/[A-Za-z0-9_+-]+)*"
+  - name: HA_CONFIG
+    type: volume
+    label: config
+    description: {de: "Konfiguration, Automationen und Verlauf", en: "Configuration, automations and history"}
+    default: config
+    service: homeassistant
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: homeassistant
+    port: 8123
+domain:
+  routes:
+    - service: homeassistant
+      port: 8123
+      login: none
+      note: {de: "Hinter einer Domain braucht configuration.yaml http: use_x_forwarded_for und trusted_proxies", en: "Behind a domain configuration.yaml needs http: use_x_forwarded_for and trusted_proxies"}
+backup:
+  volumes: [HA_CONFIG]
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 1024
+  cpus: 2
+  diskGB: 5

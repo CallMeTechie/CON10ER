@@ -1,0 +1,113 @@
+---
+title: Das Vorlagenformat
+summary: Wie eine App-Vorlage aufgebaut ist – catalog.yaml, template.yaml mit Parametern und Hinweisen, compose.yaml mit Platzhaltern und Bedingungen.
+order: 10
+runtimes: [docker]
+related: [vorlagen-schreiben/signieren, app-vorlagen/eigene-kataloge, app-vorlagen/installieren]
+open_in: /apps
+open_in_label: Apps
+keywords: [vorlage schreiben, template.yaml, compose.yaml, catalog.yaml, parameter, platzhalter, @if, hostport, volume, password, domain-hinweis, backup-hinweis]
+updated: 0.4.0
+questions: Wie schreibe ich eine eigene App-Vorlage?
+---
+
+Ein Katalog ist ein Verzeichnis (im offiziellen Katalog `catalog/` im Repository, bei eigenen Katalogen ein Git-Repository):
+
+```
+catalog.yaml
+apps/
+  meine-app/
+    template.yaml
+    compose.yaml
+MANIFEST         (beim Signieren erzeugt)
+MANIFEST.sig     (beim Signieren erzeugt)
+```
+
+Die vollständige Referenz steht in `docs/app-vorlagen.md` im Repository von CON10ER.
+
+## catalog.yaml {#catalog}
+
+```yaml
+name: Kanzlei-Katalog
+version: "2026.12.1"
+description: Vorlagen der Kanzlei-IT
+order: [intranet, fristen]   # optional: Reihenfolge der Kacheln
+```
+
+## template.yaml {#template}
+
+```yaml
+id: intranet                 # gleich dem Verzeichnisnamen
+name: Kanzlei-Intranet
+description: {de: "Startseite mit Links", en: "Start page with links"}
+category: web                # productivity, development, databases, media, smarthome, web, security, operations
+icon: {text: KI, color: orange}
+homepage: https://example.org
+license: MIT                 # Lizenz der App
+version: 2                   # Version der Vorlage: bei jeder Änderung erhöhen
+appVersion: "1.27.4"
+minCon10er: 0.4.0
+stackName: intranet          # vorgeschlagener Stack-Name
+parameters: [...]
+domain: {...}
+backup: {...}
+resources: {memoryMB: 256, cpus: 1, diskGB: 1}
+```
+
+Texte sind entweder ein einfacher String oder `{de: "…", en: "…"}`. Setze Texte mit Komma in Anführungszeichen; CON10ER lehnt unbekannte Schlüssel in Texten ab.
+
+## Parameter {#parameter}
+
+Jeder Parameter ist eine Compose-Variable. Sein `name` (Großbuchstaben, Ziffern, `_`) ist der Name in `${NAME}`.
+
+| type | Bedeutung |
+|---|---|
+| `string` | Text, optional mit `pattern` (regulärer Ausdruck) und `required` |
+| `password` | wird erzeugt (`generate: {length: 32, charset: alnum}`, auch `hex`, `base64url`) und als Secret gespeichert; `showOnce: true` zeigt ihn nach der Installation einmal |
+| `number` | ganze Zahl, optional `min` und `max` |
+| `bool` | `true` oder `false` |
+| `select` | eine der `options` (`value`, `label`) |
+| `volume` | Default ist ein Volume aus `volumes:` der compose.yaml oder ein absoluter Pfad; der Nutzer kann einen Host-Pfad wählen |
+| `hostport` | optionaler Host-Port (`port` ist der Port im Container); leer = nicht veröffentlicht |
+
+`group: resources` stellt einen Parameter unter **Ressourcen**. `from: domain`, `from: url` und `from: stack` füllt CON10ER selbst (Domain, `https://<domain>`, Stack-Name); das Formular zeigt sie nicht.
+
+## compose.yaml {#compose}
+
+Die Datei ist normales Compose mit Variablen. Jede Variable muss ein Parameter sein. Zeilen zwischen `# @if NAME` und `# @endif` bleiben nur, wenn der Parameter gesetzt ist (nicht leer, nicht `false`); `# @if !NAME` kehrt das um. Bedingungen lassen sich schachteln.
+
+```yaml
+services:
+  web:
+    image: nginx:1.27.4-alpine      # immer ein fester Tag
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:80"
+# @endif
+    volumes:
+      - ${DATA}:/usr/share/nginx/html
+volumes:
+  data:
+```
+
+Werte schreibt CON10ER nie in die compose.yaml. Sie landen in der `.env` (in einfachen Anführungszeichen) oder als Secret; ein Wert kann die Struktur der Datei nicht ändern.
+
+## Domain- und Backup-Hinweise {#hinweise}
+
+```yaml
+domain:
+  routes:
+    - {service: web, port: 80, login: recommended, note: {de: "…", en: "…"}}
+  internal: [db]
+  tcp: [mqtt]
+backup:
+  volumes: [DATA, DB_DATA]
+  hooks:
+    - service: db
+      when: before
+      command: [sh, -c, 'pg_dump -U app app > /var/lib/postgresql/con10er-dump.sql']
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+```
+
+`login` ist `recommended` (Routen-Login an), `optional` oder `none`. Die erste Route wird die Hauptdomain, weitere Routen Subdomains oder – mit `path` – Pfade.

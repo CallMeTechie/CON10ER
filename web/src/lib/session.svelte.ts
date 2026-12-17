@@ -68,7 +68,9 @@ export type Permission =
 	| 'dns:read'
 	| 'dns:manage'
 	| 'tenant:manage'
-	| 'approval:manage';
+	| 'approval:manage'
+	| 'monitoring:read'
+	| 'monitoring:manage';
 
 /** How recent a second-factor confirmation must be for sensitive actions (server: 5 min). */
 export const STEP_UP_WINDOW_MS = 5 * 60 * 1000;

@@ -416,6 +416,12 @@ func (h *handlers) renderSummary(ctx context.Context, tpl string, args map[strin
 				t, err := st.GetTenant(store.Unscoped(ctx), id)
 				return t.Name, err
 			})
+		case "check":
+			v = named(str("checkId"), func(id string) (string, error) { c, err := st.GetUptimeCheck(ctx, id); return c.Name, err })
+		case "rule":
+			v = named(str("ruleId"), func(id string) (string, error) { r, err := st.GetAlertRule(ctx, id); return r.Name, err })
+		case "page":
+			v = named(str("pageId"), func(id string) (string, error) { p, err := st.GetStatusPage(ctx, id); return p.Title, err })
 		case "address":
 			v = named(str("addressId"), func(id string) (string, error) {
 				a, err := st.GetTenantAddress(store.Unscoped(ctx), id)

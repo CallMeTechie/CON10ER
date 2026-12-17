@@ -1,0 +1,65 @@
+id: jellyfin
+name: Jellyfin
+description:
+  de: Medienserver
+  en: Media server
+details:
+  de: Jellyfin spielt Filme, Serien und Musik auf Fernseher, Handy und Browser ab. Die Mediathek liegt auf dem Host und wird nur gelesen.
+  en: Jellyfin plays films, series and music on TVs, phones and browsers. The library stays on the host and is mounted read-only.
+category: media
+icon: {text: JF, color: purple}
+homepage: https://jellyfin.org
+license: GPL-2.0-only
+version: 1
+appVersion: "12.4"
+minCon10er: 0.4.0
+stackName: medien
+parameters:
+  - name: JF_CONFIG
+    type: volume
+    label: config
+    description: {de: "Einstellungen, Benutzer und Metadaten", en: "Settings, users and metadata"}
+    default: config
+    service: jellyfin
+  - name: JF_CACHE
+    type: volume
+    label: cache
+    description: {de: "Zwischenspeicher (muss nicht ins Backup)", en: "Cache (no backup needed)"}
+    default: cache
+    service: jellyfin
+  - name: JF_MEDIA
+    type: volume
+    label: media
+    description: {de: "Mediathek auf dem Host, nur lesend", en: "Library on the host, read-only"}
+    default: /srv/media
+    service: jellyfin
+  - name: JF_MEMORY
+    type: string
+    group: resources
+    label: {de: "RAM jellyfin", en: "RAM jellyfin"}
+    default: 2g
+    required: true
+    pattern: "[0-9]+[mg]"
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: jellyfin
+    port: 8096
+  - name: JF_URL
+    type: string
+    from: url
+domain:
+  routes:
+    - service: jellyfin
+      port: 8096
+      login: none
+      note: {de: "Fernseher-Apps vertragen keinen Routen-Login", en: "TV apps do not work behind a route login"}
+backup:
+  volumes: [JF_CONFIG]
+  retention: {daily: 7, weekly: 4}
+  schedule: "0 3 * * *"
+  note: {de: "Die Mediathek selbst sicherst du getrennt", en: "Back up the library itself separately"}
+resources:
+  memoryMB: 2048
+  cpus: 2
+  diskGB: 5

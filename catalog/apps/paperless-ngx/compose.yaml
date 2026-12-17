@@ -1,0 +1,50 @@
+# Paperless-ngx nach der offiziellen Compose-Vorlage (PostgreSQL, Valkey als Broker).
+services:
+  webserver:
+    image: ghcr.io/paperless-ngx/paperless-ngx:3.6.2
+    restart: unless-stopped
+    depends_on: [db, broker]
+# @if WEB_PORT
+    ports:
+      - "${WEB_PORT}:8000"
+# @endif
+    volumes:
+      - ${PAPERLESS_DATA}:/usr/src/paperless/data
+      - ${PAPERLESS_MEDIA}:/usr/src/paperless/media
+      - ${PAPERLESS_CONSUME}:/usr/src/paperless/consume
+    environment:
+      PAPERLESS_REDIS: redis://broker:6379
+      PAPERLESS_DBHOST: db
+      PAPERLESS_DBENGINE: postgresql
+      PAPERLESS_DBUSER: paperless
+      PAPERLESS_DBNAME: paperless
+      PAPERLESS_DBPASS: ${POSTGRES_PASSWORD}
+      PAPERLESS_SECRET_KEY: ${PAPERLESS_SECRET_KEY}
+      PAPERLESS_TIME_ZONE: ${PAPERLESS_TIME_ZONE}
+      PAPERLESS_OCR_LANGUAGE: ${PAPERLESS_OCR_LANGUAGE}
+      PAPERLESS_ADMIN_USER: ${PAPERLESS_ADMIN_USER}
+      PAPERLESS_ADMIN_MAIL: ${PAPERLESS_ADMIN_MAIL}
+      PAPERLESS_ADMIN_PASSWORD: ${PAPERLESS_ADMIN_PASSWORD}
+# @if PAPERLESS_URL
+      PAPERLESS_URL: ${PAPERLESS_URL}
+# @endif
+    mem_limit: ${WEBSERVER_MEMORY}
+    cpus: ${WEBSERVER_CPUS}
+  db:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    volumes:
+      - ${PAPERLESS_PGDATA}:/var/lib/postgresql
+    environment:
+      POSTGRES_DB: paperless
+      POSTGRES_USER: paperless
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    mem_limit: ${DB_MEMORY}
+  broker:
+    image: valkey/valkey:9.2.2-alpine
+    restart: unless-stopped
+
+volumes:
+  data:
+  media:
+  pgdata:

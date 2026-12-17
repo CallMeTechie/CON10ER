@@ -3,6 +3,7 @@ package server
 
 import (
 	"context"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -193,10 +194,23 @@ type Options struct {
 	Edge EdgeOptions
 	// License configures the licence check with ACTIV.8 (M34).
 	License LicenseOptions
+	// Apps configures the app catalogs (M33).
+	Apps AppOptions
 
 	// HostLoadInterval is how often the CPU and memory usage of the hosts
 	// is recorded for the dashboard (default 1 minute; negative disables).
 	HostLoadInterval time.Duration
+
+	// MonitoringInterval is how often hosts and containers are sampled and
+	// alert rules evaluated (M32; default 1 minute, negative disables the
+	// loops of monitoring).
+	MonitoringInterval time.Duration
+	// MonitoringResolver and MonitoringRootCAs replace the name lookup and
+	// the trusted CAs of uptime checks (tests).
+	MonitoringResolver netguard.Resolver
+	MonitoringRootCAs  *x509.CertPool
+	// MonitoringLocation is the time zone of quiet hours (default: local).
+	MonitoringLocation *time.Location
 }
 
 // New returns the root HTTP handler.
@@ -247,8 +261,11 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.idpClient = (&netguard.Dialer{Policy: o.IDPPolicy, Timeout: 10 * time.Second}).Client(idpTimeout)
 	h.startJobSystem()
 	h.startHostLoadSampler()
+	h.startMonitoring()
 	h.startUpdates()
 	h.startLicense()
+	h.initApps()
+	h.startApps()
 	h.startGatewayLoop()
 	h.wireDNSGateControl()
 	h.startDNS()
@@ -290,6 +307,10 @@ func newServer(o Options) (*handlers, http.Handler) {
 		writeError(w, r, http.StatusNotFound, "not_found", "no such API endpoint")
 	}))
 
+	// Monitoring (M32): Prometheus export (token, off by default) and the
+	// Atom feed of public status pages.
+	r.Get("/metrics", h.serveMetrics)
+	r.With(h.requestInfo).Get("/status/{slug}/feed.atom", h.statusFeed)
 	r.Handle("/handbook-assets/*", handbookAssets())
 	// Sign-in through CON10ER for routes of CON10ER Edge (M30).
 	r.With(h.requestInfo).Get("/edge/sso", h.edgeSSO)
@@ -360,6 +381,9 @@ type handlers struct {
 	dom         domainState // domains per project (M26)
 
 	lic *license.Manager // edition and licence (M34)
+
+	apps *appState // app templates (M33)
+	mon  *monState // monitoring (M32)
 
 	kubeOnce sync.Once
 	kube     *kube.Registry // Kubernetes clients (M22), see kubeRegistry

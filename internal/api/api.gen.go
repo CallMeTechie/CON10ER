@@ -14,7 +14,299 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/oapi-codegen/runtime"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
+
+// Defines values for AlertMetric.
+const (
+	AlertMetricContainerCpu      AlertMetric = "container_cpu"
+	AlertMetricContainerMemory   AlertMetric = "container_memory"
+	AlertMetricContainerRestarts AlertMetric = "container_restarts"
+	AlertMetricHostCpu           AlertMetric = "host_cpu"
+	AlertMetricHostDisk          AlertMetric = "host_disk"
+	AlertMetricHostDiskDays      AlertMetric = "host_disk_days"
+	AlertMetricHostMemory        AlertMetric = "host_memory"
+	AlertMetricHostNetwork       AlertMetric = "host_network"
+	AlertMetricTlsExpiry         AlertMetric = "tls_expiry"
+	AlertMetricUptimeDown        AlertMetric = "uptime_down"
+	AlertMetricUptimeSlow        AlertMetric = "uptime_slow"
+)
+
+// Valid indicates whether the value is a known member of the AlertMetric enum.
+func (e AlertMetric) Valid() bool {
+	switch e {
+	case AlertMetricContainerCpu:
+		return true
+	case AlertMetricContainerMemory:
+		return true
+	case AlertMetricContainerRestarts:
+		return true
+	case AlertMetricHostCpu:
+		return true
+	case AlertMetricHostDisk:
+		return true
+	case AlertMetricHostDiskDays:
+		return true
+	case AlertMetricHostMemory:
+		return true
+	case AlertMetricHostNetwork:
+		return true
+	case AlertMetricTlsExpiry:
+		return true
+	case AlertMetricUptimeDown:
+		return true
+	case AlertMetricUptimeSlow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertRuleOperator.
+const (
+	AlertRuleOperatorGt AlertRuleOperator = "gt"
+	AlertRuleOperatorLt AlertRuleOperator = "lt"
+)
+
+// Valid indicates whether the value is a known member of the AlertRuleOperator enum.
+func (e AlertRuleOperator) Valid() bool {
+	switch e {
+	case AlertRuleOperatorGt:
+		return true
+	case AlertRuleOperatorLt:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertRuleStatus.
+const (
+	AlertRuleStatusDisabled AlertRuleStatus = "disabled"
+	AlertRuleStatusFiring   AlertRuleStatus = "firing"
+	AlertRuleStatusOk       AlertRuleStatus = "ok"
+	AlertRuleStatusPending  AlertRuleStatus = "pending"
+)
+
+// Valid indicates whether the value is a known member of the AlertRuleStatus enum.
+func (e AlertRuleStatus) Valid() bool {
+	switch e {
+	case AlertRuleStatusDisabled:
+		return true
+	case AlertRuleStatusFiring:
+		return true
+	case AlertRuleStatusOk:
+		return true
+	case AlertRuleStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertRuleInputOperator.
+const (
+	AlertRuleInputOperatorGt AlertRuleInputOperator = "gt"
+	AlertRuleInputOperatorLt AlertRuleInputOperator = "lt"
+)
+
+// Valid indicates whether the value is a known member of the AlertRuleInputOperator enum.
+func (e AlertRuleInputOperator) Valid() bool {
+	switch e {
+	case AlertRuleInputOperatorGt:
+		return true
+	case AlertRuleInputOperatorLt:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertRulePatchOperator.
+const (
+	AlertRulePatchOperatorGt AlertRulePatchOperator = "gt"
+	AlertRulePatchOperatorLt AlertRulePatchOperator = "lt"
+)
+
+// Valid indicates whether the value is a known member of the AlertRulePatchOperator enum.
+func (e AlertRulePatchOperator) Valid() bool {
+	switch e {
+	case AlertRulePatchOperatorGt:
+		return true
+	case AlertRulePatchOperatorLt:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AppCatalogSourceKind.
+const (
+	AppCatalogSourceKindGit      AppCatalogSourceKind = "git"
+	AppCatalogSourceKindOfficial AppCatalogSourceKind = "official"
+)
+
+// Valid indicates whether the value is a known member of the AppCatalogSourceKind enum.
+func (e AppCatalogSourceKind) Valid() bool {
+	switch e {
+	case AppCatalogSourceKindGit:
+		return true
+	case AppCatalogSourceKindOfficial:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AppCatalogSourceSignature.
+const (
+	AppCatalogSourceSignatureInvalid  AppCatalogSourceSignature = "invalid"
+	AppCatalogSourceSignatureNone     AppCatalogSourceSignature = "none"
+	AppCatalogSourceSignatureSigned   AppCatalogSourceSignature = "signed"
+	AppCatalogSourceSignatureUnsigned AppCatalogSourceSignature = "unsigned"
+)
+
+// Valid indicates whether the value is a known member of the AppCatalogSourceSignature enum.
+func (e AppCatalogSourceSignature) Valid() bool {
+	switch e {
+	case AppCatalogSourceSignatureInvalid:
+		return true
+	case AppCatalogSourceSignatureNone:
+		return true
+	case AppCatalogSourceSignatureSigned:
+		return true
+	case AppCatalogSourceSignatureUnsigned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AppCategory.
+const (
+	AppCategoryDatabases    AppCategory = "databases"
+	AppCategoryDevelopment  AppCategory = "development"
+	AppCategoryMedia        AppCategory = "media"
+	AppCategoryOperations   AppCategory = "operations"
+	AppCategoryProductivity AppCategory = "productivity"
+	AppCategorySecurity     AppCategory = "security"
+	AppCategorySmarthome    AppCategory = "smarthome"
+	AppCategoryWeb          AppCategory = "web"
+)
+
+// Valid indicates whether the value is a known member of the AppCategory enum.
+func (e AppCategory) Valid() bool {
+	switch e {
+	case AppCategoryDatabases:
+		return true
+	case AppCategoryDevelopment:
+		return true
+	case AppCategoryMedia:
+		return true
+	case AppCategoryOperations:
+		return true
+	case AppCategoryProductivity:
+		return true
+	case AppCategorySecurity:
+		return true
+	case AppCategorySmarthome:
+		return true
+	case AppCategoryWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AppDomainRouteLogin.
+const (
+	AppDomainRouteLoginNone        AppDomainRouteLogin = "none"
+	AppDomainRouteLoginOptional    AppDomainRouteLogin = "optional"
+	AppDomainRouteLoginRecommended AppDomainRouteLogin = "recommended"
+)
+
+// Valid indicates whether the value is a known member of the AppDomainRouteLogin enum.
+func (e AppDomainRouteLogin) Valid() bool {
+	switch e {
+	case AppDomainRouteLoginNone:
+		return true
+	case AppDomainRouteLoginOptional:
+		return true
+	case AppDomainRouteLoginRecommended:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AppHookWhen.
+const (
+	AppHookWhenAfter  AppHookWhen = "after"
+	AppHookWhenBefore AppHookWhen = "before"
+)
+
+// Valid indicates whether the value is a known member of the AppHookWhen enum.
+func (e AppHookWhen) Valid() bool {
+	switch e {
+	case AppHookWhenAfter:
+		return true
+	case AppHookWhenBefore:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AppParameterGroup.
+const (
+	AppParameterGroupResources AppParameterGroup = "resources"
+	AppParameterGroupValues    AppParameterGroup = "values"
+)
+
+// Valid indicates whether the value is a known member of the AppParameterGroup enum.
+func (e AppParameterGroup) Valid() bool {
+	switch e {
+	case AppParameterGroupResources:
+		return true
+	case AppParameterGroupValues:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AppParameterType.
+const (
+	AppParameterTypeBool     AppParameterType = "bool"
+	AppParameterTypeHostport AppParameterType = "hostport"
+	AppParameterTypeNumber   AppParameterType = "number"
+	AppParameterTypePassword AppParameterType = "password"
+	AppParameterTypeSelect   AppParameterType = "select"
+	AppParameterTypeString   AppParameterType = "string"
+	AppParameterTypeVolume   AppParameterType = "volume"
+)
+
+// Valid indicates whether the value is a known member of the AppParameterType enum.
+func (e AppParameterType) Valid() bool {
+	switch e {
+	case AppParameterTypeBool:
+		return true
+	case AppParameterTypeHostport:
+		return true
+	case AppParameterTypeNumber:
+		return true
+	case AppParameterTypePassword:
+		return true
+	case AppParameterTypeSelect:
+		return true
+	case AppParameterTypeString:
+		return true
+	case AppParameterTypeVolume:
+		return true
+	default:
+		return false
+	}
+}
 
 // Defines values for ApprovalDecisionDecision.
 const (
@@ -2422,6 +2714,84 @@ func (e MeAuthMethod) Valid() bool {
 	}
 }
 
+// Defines values for MonitoringEventKind.
+const (
+	MonitoringEventKindAlert   MonitoringEventKind = "alert"
+	MonitoringEventKindDeploy  MonitoringEventKind = "deploy"
+	MonitoringEventKindOom     MonitoringEventKind = "oom"
+	MonitoringEventKindRestart MonitoringEventKind = "restart"
+)
+
+// Valid indicates whether the value is a known member of the MonitoringEventKind enum.
+func (e MonitoringEventKind) Valid() bool {
+	switch e {
+	case MonitoringEventKindAlert:
+		return true
+	case MonitoringEventKindDeploy:
+		return true
+	case MonitoringEventKindOom:
+		return true
+	case MonitoringEventKindRestart:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MonitoringIncidentKind.
+const (
+	MonitoringIncidentKindAlert    MonitoringIncidentKind = "alert"
+	MonitoringIncidentKindDown     MonitoringIncidentKind = "down"
+	MonitoringIncidentKindExpiring MonitoringIncidentKind = "expiring"
+	MonitoringIncidentKindPartial  MonitoringIncidentKind = "partial"
+	MonitoringIncidentKindSlow     MonitoringIncidentKind = "slow"
+)
+
+// Valid indicates whether the value is a known member of the MonitoringIncidentKind enum.
+func (e MonitoringIncidentKind) Valid() bool {
+	switch e {
+	case MonitoringIncidentKindAlert:
+		return true
+	case MonitoringIncidentKindDown:
+		return true
+	case MonitoringIncidentKindExpiring:
+		return true
+	case MonitoringIncidentKindPartial:
+		return true
+	case MonitoringIncidentKindSlow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MonitoringQueryResultRange.
+const (
+	MonitoringQueryResultRangeN1h  MonitoringQueryResultRange = "1h"
+	MonitoringQueryResultRangeN1y  MonitoringQueryResultRange = "1y"
+	MonitoringQueryResultRangeN24h MonitoringQueryResultRange = "24h"
+	MonitoringQueryResultRangeN30d MonitoringQueryResultRange = "30d"
+	MonitoringQueryResultRangeN7d  MonitoringQueryResultRange = "7d"
+)
+
+// Valid indicates whether the value is a known member of the MonitoringQueryResultRange enum.
+func (e MonitoringQueryResultRange) Valid() bool {
+	switch e {
+	case MonitoringQueryResultRangeN1h:
+		return true
+	case MonitoringQueryResultRangeN1y:
+		return true
+	case MonitoringQueryResultRangeN24h:
+		return true
+	case MonitoringQueryResultRangeN30d:
+		return true
+	case MonitoringQueryResultRangeN7d:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for NotificationChannelKind.
 const (
 	NotificationChannelKindDiscord NotificationChannelKind = "discord"
@@ -2848,6 +3218,96 @@ func (e ProxyRouteTargetKind) Valid() bool {
 	case ProxyRouteTargetKindService:
 		return true
 	case ProxyRouteTargetKindUi:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicStatusDayStatus.
+const (
+	PublicStatusDayStatusDegraded PublicStatusDayStatus = "degraded"
+	PublicStatusDayStatusNone     PublicStatusDayStatus = "none"
+	PublicStatusDayStatusOk       PublicStatusDayStatus = "ok"
+	PublicStatusDayStatusOutage   PublicStatusDayStatus = "outage"
+)
+
+// Valid indicates whether the value is a known member of the PublicStatusDayStatus enum.
+func (e PublicStatusDayStatus) Valid() bool {
+	switch e {
+	case PublicStatusDayStatusDegraded:
+		return true
+	case PublicStatusDayStatusNone:
+		return true
+	case PublicStatusDayStatusOk:
+		return true
+	case PublicStatusDayStatusOutage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicStatusIncidentKind.
+const (
+	PublicStatusIncidentKindDown    PublicStatusIncidentKind = "down"
+	PublicStatusIncidentKindPartial PublicStatusIncidentKind = "partial"
+	PublicStatusIncidentKindSlow    PublicStatusIncidentKind = "slow"
+)
+
+// Valid indicates whether the value is a known member of the PublicStatusIncidentKind enum.
+func (e PublicStatusIncidentKind) Valid() bool {
+	switch e {
+	case PublicStatusIncidentKindDown:
+		return true
+	case PublicStatusIncidentKindPartial:
+		return true
+	case PublicStatusIncidentKindSlow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicStatusPageStatus.
+const (
+	PublicStatusPageStatusDegraded    PublicStatusPageStatus = "degraded"
+	PublicStatusPageStatusOperational PublicStatusPageStatus = "operational"
+	PublicStatusPageStatusOutage      PublicStatusPageStatus = "outage"
+)
+
+// Valid indicates whether the value is a known member of the PublicStatusPageStatus enum.
+func (e PublicStatusPageStatus) Valid() bool {
+	switch e {
+	case PublicStatusPageStatusDegraded:
+		return true
+	case PublicStatusPageStatusOperational:
+		return true
+	case PublicStatusPageStatusOutage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicStatusServiceStatus.
+const (
+	PublicStatusServiceStatusDegraded    PublicStatusServiceStatus = "degraded"
+	PublicStatusServiceStatusOperational PublicStatusServiceStatus = "operational"
+	PublicStatusServiceStatusOutage      PublicStatusServiceStatus = "outage"
+	PublicStatusServiceStatusUnknown     PublicStatusServiceStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the PublicStatusServiceStatus enum.
+func (e PublicStatusServiceStatus) Valid() bool {
+	switch e {
+	case PublicStatusServiceStatusDegraded:
+		return true
+	case PublicStatusServiceStatusOperational:
+		return true
+	case PublicStatusServiceStatusOutage:
+		return true
+	case PublicStatusServiceStatusUnknown:
 		return true
 	default:
 		return false
@@ -4225,6 +4685,120 @@ func (e UpdateStatusInstallType) Valid() bool {
 	}
 }
 
+// Defines values for UptimeCheckKind.
+const (
+	UptimeCheckKindHttp UptimeCheckKind = "http"
+	UptimeCheckKindTcp  UptimeCheckKind = "tcp"
+	UptimeCheckKindTls  UptimeCheckKind = "tls"
+)
+
+// Valid indicates whether the value is a known member of the UptimeCheckKind enum.
+func (e UptimeCheckKind) Valid() bool {
+	switch e {
+	case UptimeCheckKindHttp:
+		return true
+	case UptimeCheckKindTcp:
+		return true
+	case UptimeCheckKindTls:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UptimeCheckStatus.
+const (
+	UptimeCheckStatusDown     UptimeCheckStatus = "down"
+	UptimeCheckStatusExpiring UptimeCheckStatus = "expiring"
+	UptimeCheckStatusOk       UptimeCheckStatus = "ok"
+	UptimeCheckStatusPartial  UptimeCheckStatus = "partial"
+	UptimeCheckStatusSlow     UptimeCheckStatus = "slow"
+	UptimeCheckStatusUnknown  UptimeCheckStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the UptimeCheckStatus enum.
+func (e UptimeCheckStatus) Valid() bool {
+	switch e {
+	case UptimeCheckStatusDown:
+		return true
+	case UptimeCheckStatusExpiring:
+		return true
+	case UptimeCheckStatusOk:
+		return true
+	case UptimeCheckStatusPartial:
+		return true
+	case UptimeCheckStatusSlow:
+		return true
+	case UptimeCheckStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UptimeCheckInputKind.
+const (
+	UptimeCheckInputKindHttp UptimeCheckInputKind = "http"
+	UptimeCheckInputKindTcp  UptimeCheckInputKind = "tcp"
+	UptimeCheckInputKindTls  UptimeCheckInputKind = "tls"
+)
+
+// Valid indicates whether the value is a known member of the UptimeCheckInputKind enum.
+func (e UptimeCheckInputKind) Valid() bool {
+	switch e {
+	case UptimeCheckInputKindHttp:
+		return true
+	case UptimeCheckInputKindTcp:
+		return true
+	case UptimeCheckInputKindTls:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UptimeCheckPatchKind.
+const (
+	UptimeCheckPatchKindHttp UptimeCheckPatchKind = "http"
+	UptimeCheckPatchKindTcp  UptimeCheckPatchKind = "tcp"
+	UptimeCheckPatchKindTls  UptimeCheckPatchKind = "tls"
+)
+
+// Valid indicates whether the value is a known member of the UptimeCheckPatchKind enum.
+func (e UptimeCheckPatchKind) Valid() bool {
+	switch e {
+	case UptimeCheckPatchKindHttp:
+		return true
+	case UptimeCheckPatchKindTcp:
+		return true
+	case UptimeCheckPatchKindTls:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UptimeSuggestionKind.
+const (
+	UptimeSuggestionKindHttp UptimeSuggestionKind = "http"
+	UptimeSuggestionKindTcp  UptimeSuggestionKind = "tcp"
+	UptimeSuggestionKindTls  UptimeSuggestionKind = "tls"
+)
+
+// Valid indicates whether the value is a known member of the UptimeSuggestionKind enum.
+func (e UptimeSuggestionKind) Valid() bool {
+	switch e {
+	case UptimeSuggestionKindHttp:
+		return true
+	case UptimeSuggestionKindTcp:
+		return true
+	case UptimeSuggestionKindTls:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UserApprovalDecisionDecision.
 const (
 	UserApprovalDecisionDecisionApprove UserApprovalDecisionDecision = "approve"
@@ -4624,6 +5198,33 @@ func (e SearchHandbookParamsLang) Valid() bool {
 	}
 }
 
+// Defines values for QueryMonitoringParamsRange.
+const (
+	QueryMonitoringParamsRangeN1h  QueryMonitoringParamsRange = "1h"
+	QueryMonitoringParamsRangeN1y  QueryMonitoringParamsRange = "1y"
+	QueryMonitoringParamsRangeN24h QueryMonitoringParamsRange = "24h"
+	QueryMonitoringParamsRangeN30d QueryMonitoringParamsRange = "30d"
+	QueryMonitoringParamsRangeN7d  QueryMonitoringParamsRange = "7d"
+)
+
+// Valid indicates whether the value is a known member of the QueryMonitoringParamsRange enum.
+func (e QueryMonitoringParamsRange) Valid() bool {
+	switch e {
+	case QueryMonitoringParamsRangeN1h:
+		return true
+	case QueryMonitoringParamsRangeN1y:
+		return true
+	case QueryMonitoringParamsRangeN24h:
+		return true
+	case QueryMonitoringParamsRangeN30d:
+		return true
+	case QueryMonitoringParamsRangeN7d:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListScansParamsStatus.
 const (
 	ListScansParamsStatusFailed    ListScansParamsStatus = "failed"
@@ -4717,6 +5318,135 @@ func (e UpdateScheduleParamsLang) Valid() bool {
 	}
 }
 
+// AlertMetric host_cpu, host_memory, host_disk (percent), host_disk_days (days until the disk is full), host_network
+// (Mbit/s in plus out), container_cpu (percent of one CPU), container_memory (percent of the limit),
+// container_restarts (restarts in the last hour), uptime_down (1 when every probe fails), uptime_slow (response
+// time in ms), tls_expiry (days until the certificate expires)
+type AlertMetric string
+
+// AlertQuiet defines model for AlertQuiet.
+type AlertQuiet struct {
+	// From Start HH:MM
+	From *string `json:"from,omitempty"`
+
+	// To End HH:MM (before the start - over midnight)
+	To *string `json:"to,omitempty"`
+
+	// UptimeAlways Outages of uptime checks are reported anyway
+	UptimeAlways *bool `json:"uptimeAlways,omitempty"`
+
+	// Weekdays Days the window starts on, 1 (Monday) to 7 (Sunday)
+	Weekdays *[]int `json:"weekdays,omitempty"`
+
+	// Weekend Saturday and Sunday quiet all day
+	Weekend *bool `json:"weekend,omitempty"`
+}
+
+// AlertRule defines model for AlertRule.
+type AlertRule struct {
+	Checks          []string  `json:"checks"`
+	CreatedAt       time.Time `json:"createdAt"`
+	DurationSeconds int       `json:"durationSeconds"`
+	Enabled         bool      `json:"enabled"`
+	Environments    []string  `json:"environments"`
+
+	// Firing Subjects (hosts, containers, checks) for which the rule fires now
+	Firing      int        `json:"firing"`
+	FiringSince *time.Time `json:"firingSince,omitempty"`
+	Id          string     `json:"id"`
+
+	// Metric host_cpu, host_memory, host_disk (percent), host_disk_days (days until the disk is full), host_network
+	// (Mbit/s in plus out), container_cpu (percent of one CPU), container_memory (percent of the limit),
+	// container_restarts (restarts in the last hour), uptime_down (1 when every probe fails), uptime_slow (response
+	// time in ms), tls_expiry (days until the certificate expires)
+	Metric    AlertMetric       `json:"metric"`
+	Name      string            `json:"name"`
+	Operator  AlertRuleOperator `json:"operator"`
+	Quiet     *AlertQuiet       `json:"quiet,omitempty"`
+	Stacks    []string          `json:"stacks"`
+	Status    AlertRuleStatus   `json:"status"`
+	Steps     []AlertStep       `json:"steps"`
+	Threshold float32           `json:"threshold"`
+
+	// Triggered30d How often the rule fired in the last 30 days
+	Triggered30d int       `json:"triggered30d"`
+	UpdatedAt    time.Time `json:"updatedAt"`
+}
+
+// AlertRuleOperator defines model for AlertRule.Operator.
+type AlertRuleOperator string
+
+// AlertRuleStatus defines model for AlertRule.Status.
+type AlertRuleStatus string
+
+// AlertRuleInput defines model for AlertRuleInput.
+type AlertRuleInput struct {
+	Checks          *[]string `json:"checks,omitempty"`
+	DurationSeconds *int      `json:"durationSeconds,omitempty"`
+	Enabled         *bool     `json:"enabled,omitempty"`
+	Environments    *[]string `json:"environments,omitempty"`
+
+	// Metric host_cpu, host_memory, host_disk (percent), host_disk_days (days until the disk is full), host_network
+	// (Mbit/s in plus out), container_cpu (percent of one CPU), container_memory (percent of the limit),
+	// container_restarts (restarts in the last hour), uptime_down (1 when every probe fails), uptime_slow (response
+	// time in ms), tls_expiry (days until the certificate expires)
+	Metric AlertMetric `json:"metric"`
+	Name   string      `json:"name"`
+
+	// Operator Default gt (lt for host_disk_days and tls_expiry)
+	Operator  *AlertRuleInputOperator `json:"operator,omitempty"`
+	Quiet     *AlertQuiet             `json:"quiet,omitempty"`
+	Stacks    *[]string               `json:"stacks,omitempty"`
+	Steps     *[]AlertStep            `json:"steps,omitempty"`
+	Threshold float32                 `json:"threshold"`
+}
+
+// AlertRuleInputOperator Default gt (lt for host_disk_days and tls_expiry)
+type AlertRuleInputOperator string
+
+// AlertRulePatch defines model for AlertRulePatch.
+type AlertRulePatch struct {
+	Checks *[]string `json:"checks,omitempty"`
+
+	// ClearQuiet Remove the quiet hours
+	ClearQuiet      *bool     `json:"clearQuiet,omitempty"`
+	DurationSeconds *int      `json:"durationSeconds,omitempty"`
+	Enabled         *bool     `json:"enabled,omitempty"`
+	Environments    *[]string `json:"environments,omitempty"`
+
+	// Metric host_cpu, host_memory, host_disk (percent), host_disk_days (days until the disk is full), host_network
+	// (Mbit/s in plus out), container_cpu (percent of one CPU), container_memory (percent of the limit),
+	// container_restarts (restarts in the last hour), uptime_down (1 when every probe fails), uptime_slow (response
+	// time in ms), tls_expiry (days until the certificate expires)
+	Metric    *AlertMetric            `json:"metric,omitempty"`
+	Name      *string                 `json:"name,omitempty"`
+	Operator  *AlertRulePatchOperator `json:"operator,omitempty"`
+	Quiet     *AlertQuiet             `json:"quiet,omitempty"`
+	Stacks    *[]string               `json:"stacks,omitempty"`
+	Steps     *[]AlertStep            `json:"steps,omitempty"`
+	Threshold *float32                `json:"threshold,omitempty"`
+}
+
+// AlertRulePatchOperator defines model for AlertRulePatch.Operator.
+type AlertRulePatchOperator string
+
+// AlertRuleTestResult defines model for AlertRuleTestResult.
+type AlertRuleTestResult struct {
+	Failed []string `json:"failed"`
+	Sent   int      `json:"sent"`
+}
+
+// AlertStep defines model for AlertStep.
+type AlertStep struct {
+	// AfterMinutes Minutes after the alert started firing (0 for the first step)
+	AfterMinutes int `json:"afterMinutes"`
+
+	// ChannelId Notification channel
+	ChannelId   string  `json:"channelId"`
+	ChannelKind *string `json:"channelKind,omitempty"`
+	ChannelName *string `json:"channelName,omitempty"`
+}
+
 // ApiToken defines model for ApiToken.
 type ApiToken struct {
 	CreatedAt  time.Time  `json:"createdAt"`
@@ -4750,6 +5480,397 @@ type ApiTokenCreated struct {
 	// Secret The token value; shown only now
 	Secret string   `json:"secret"`
 	Token  ApiToken `json:"token"`
+}
+
+// AppCatalogSource defines model for AppCatalogSource.
+type AppCatalogSource struct {
+	AppCount     int                  `json:"appCount"`
+	Commit       *string              `json:"commit,omitempty"`
+	CredentialId *string              `json:"credentialId,omitempty"`
+	Editable     bool                 `json:"editable"`
+	Enabled      bool                 `json:"enabled"`
+	FetchedAt    *time.Time           `json:"fetchedAt,omitempty"`
+	Id           string               `json:"id"`
+	KeyId        *string              `json:"keyId,omitempty"`
+	Kind         AppCatalogSourceKind `json:"kind"`
+	LastError    *string              `json:"lastError,omitempty"`
+	Name         string               `json:"name"`
+	Path         *string              `json:"path,omitempty"`
+
+	// Problems Templates that could not be read
+	Problems  *[]string `json:"problems,omitempty"`
+	PublicKey *string   `json:"publicKey,omitempty"`
+	Ref       *string   `json:"ref,omitempty"`
+
+	// Remote Official catalog: the version from CON10ER_APP_CATALOG_URL is in use
+	Remote *bool `json:"remote,omitempty"`
+
+	// Signature `signed` with a trusted key, `unsigned` (warning), `invalid` (not used), `none` not read yet
+	Signature AppCatalogSourceSignature `json:"signature"`
+	Url       *string                   `json:"url,omitempty"`
+
+	// Version Version of the catalog (catalog.yaml)
+	Version *string `json:"version,omitempty"`
+}
+
+// AppCatalogSourceKind defines model for AppCatalogSource.Kind.
+type AppCatalogSourceKind string
+
+// AppCatalogSourceSignature `signed` with a trusted key, `unsigned` (warning), `invalid` (not used), `none` not read yet
+type AppCatalogSourceSignature string
+
+// AppCatalogSourceInput defines model for AppCatalogSourceInput.
+type AppCatalogSourceInput struct {
+	// CredentialId Git credential of the tenant
+	CredentialId *string `json:"credentialId,omitempty"`
+	Enabled      *bool   `json:"enabled,omitempty"`
+	Name         string  `json:"name"`
+
+	// Path Directory of the catalog in the repository (empty = root)
+	Path *string `json:"path,omitempty"`
+
+	// PublicKey ed25519 key (ed25519:<base64>) the catalog must be signed with; empty accepts unsigned catalogs
+	PublicKey *string `json:"publicKey,omitempty"`
+
+	// Ref Branch or tag (empty = default branch)
+	Ref *string `json:"ref,omitempty"`
+
+	// Url Git repository (https:// or ssh)
+	Url string `json:"url"`
+}
+
+// AppCatalogSourceList defines model for AppCatalogSourceList.
+type AppCatalogSourceList struct {
+	// GitAllowed The licence includes catalogs from Git (app_catalog_git)
+	GitAllowed bool               `json:"gitAllowed"`
+	Sources    []AppCatalogSource `json:"sources"`
+}
+
+// AppCategory defines model for AppCategory.
+type AppCategory string
+
+// AppDetail defines model for AppDetail.
+type AppDetail struct {
+	AppVersion      string       `json:"appVersion"`
+	BackupHooks     []AppHook    `json:"backupHooks"`
+	BackupNote      *AppText     `json:"backupNote,omitempty"`
+	BackupRetention AppRetention `json:"backupRetention"`
+	BackupSchedule  string       `json:"backupSchedule"`
+	BackupVolumes   []string     `json:"backupVolumes"`
+	Category        AppCategory  `json:"category"`
+
+	// Compatible This CON10ER version is at least minCon10er
+	Compatible bool `json:"compatible"`
+
+	// Compose compose.yaml of the template with its conditional blocks
+	Compose      string           `json:"compose"`
+	Description  AppText          `json:"description"`
+	Details      *AppText         `json:"details,omitempty"`
+	DomainRoutes []AppDomainRoute `json:"domainRoutes"`
+	Homepage     *string          `json:"homepage,omitempty"`
+	Icon         AppIcon          `json:"icon"`
+	Id           string           `json:"id"`
+
+	// Installed Stacks of the active tenant installed from this app
+	Installed        int            `json:"installed"`
+	InternalServices []string       `json:"internalServices"`
+	License          *string        `json:"license,omitempty"`
+	MinCon10er       *string        `json:"minCon10er,omitempty"`
+	Name             string         `json:"name"`
+	Parameters       []AppParameter `json:"parameters"`
+	Resources        AppResources   `json:"resources"`
+	Services         []string       `json:"services"`
+
+	// Signed The catalog is signed with a trusted key
+	Signed bool `json:"signed"`
+
+	// SourceId `official` or the id of the catalog source
+	SourceId   string `json:"sourceId"`
+	SourceName string `json:"sourceName"`
+
+	// StackName Proposed stack name
+	StackName       string   `json:"stackName"`
+	TcpServices     []string `json:"tcpServices"`
+	TemplateVersion int      `json:"templateVersion"`
+}
+
+// AppDomainRoute defines model for AppDomainRoute.
+type AppDomainRoute struct {
+	Login   AppDomainRouteLogin `json:"login"`
+	Note    *AppText            `json:"note,omitempty"`
+	Path    *string             `json:"path,omitempty"`
+	Port    int                 `json:"port"`
+	Service string              `json:"service"`
+}
+
+// AppDomainRouteLogin defines model for AppDomainRoute.Login.
+type AppDomainRouteLogin string
+
+// AppHook defines model for AppHook.
+type AppHook struct {
+	Command []string    `json:"command"`
+	Note    *AppText    `json:"note,omitempty"`
+	Service string      `json:"service"`
+	When    AppHookWhen `json:"when"`
+}
+
+// AppHookWhen defines model for AppHook.When.
+type AppHookWhen string
+
+// AppIcon defines model for AppIcon.
+type AppIcon struct {
+	// Color Name of a colour of the palette (blue, green, royal, forest, indigo, cyan, steel, red, slate, sky, purple, ocean, orange, gray)
+	Color string `json:"color"`
+	Text  string `json:"text"`
+}
+
+// AppInstallInput defines model for AppInstallInput.
+type AppInstallInput struct {
+	// BackupRepositoryId Create a backup policy with schedule into this backup target (empty without)
+	BackupRepositoryId *string `json:"backupRepositoryId,omitempty"`
+	Comment            *string `json:"comment,omitempty"`
+
+	// Deploy Deploy right away (false keeps a draft)
+	Deploy *bool `json:"deploy,omitempty"`
+
+	// Domain Domain for the app (empty without)
+	Domain        *string `json:"domain,omitempty"`
+	EnvironmentId string  `json:"environmentId"`
+
+	// RouteLogin Route login in front of the app (default from the template's hint)
+	RouteLogin *bool  `json:"routeLogin,omitempty"`
+	StackName  string `json:"stackName"`
+
+	// Values Values by parameter name; missing ones take the default, empty passwords are generated
+	Values *map[string]string `json:"values,omitempty"`
+}
+
+// AppInstallPreview defines model for AppInstallPreview.
+type AppInstallPreview struct {
+	Backup          *AppPreviewBackup `json:"backup,omitempty"`
+	Compose         string            `json:"compose"`
+	Domain          *AppPreviewDomain `json:"domain,omitempty"`
+	Env             string            `json:"env"`
+	EnvironmentId   string            `json:"environmentId"`
+	EnvironmentName string            `json:"environmentName"`
+	Problems        []AppProblem      `json:"problems"`
+
+	// Routes Routes the domain creates
+	Routes         int                 `json:"routes"`
+	Runtime        *string             `json:"runtime,omitempty"`
+	Secrets        []AppPreviewSecret  `json:"secrets"`
+	Services       []AppPreviewService `json:"services"`
+	Signed         bool                `json:"signed"`
+	SourceName     string              `json:"sourceName"`
+	StackName      string              `json:"stackName"`
+	StackNameTaken bool                `json:"stackNameTaken"`
+
+	// Valid No problems; the installation can start
+	Valid      bool               `json:"valid"`
+	Validation *ValidationResult  `json:"validation,omitempty"`
+	Volumes    []AppPreviewVolume `json:"volumes"`
+	Warnings   *[]string          `json:"warnings,omitempty"`
+}
+
+// AppInstallResult defines model for AppInstallResult.
+type AppInstallResult struct {
+	// ApprovalId The deploy waits for a four-eyes approval
+	ApprovalId     *string         `json:"approvalId,omitempty"`
+	BackupPolicyId *string         `json:"backupPolicyId,omitempty"`
+	Domain         *string         `json:"domain,omitempty"`
+	EnvironmentId  string          `json:"environmentId"`
+	Operation      *StackOperation `json:"operation,omitempty"`
+
+	// ShownSecrets Secrets marked "show once"; shown here only
+	ShownSecrets []AppShownSecret `json:"shownSecrets"`
+	StackId      string           `json:"stackId"`
+	StackName    string           `json:"stackName"`
+	Warnings     []string         `json:"warnings"`
+}
+
+// AppList defines model for AppList.
+type AppList struct {
+	Apps []AppSummary `json:"apps"`
+
+	// Categories Categories of the listed apps in the order of the filter
+	Categories []string `json:"categories"`
+}
+
+// AppOption defines model for AppOption.
+type AppOption struct {
+	Label AppText `json:"label"`
+	Value string  `json:"value"`
+}
+
+// AppParameter defines model for AppParameter.
+type AppParameter struct {
+	Default     *string           `json:"default,omitempty"`
+	Description *AppText          `json:"description,omitempty"`
+	Group       AppParameterGroup `json:"group"`
+	Label       AppText           `json:"label"`
+
+	// Length Length of a generated password
+	Length *int `json:"length,omitempty"`
+	Max    *int `json:"max,omitempty"`
+	Min    *int `json:"min,omitempty"`
+
+	// Name Compose variable the template uses (${NAME})
+	Name    string       `json:"name"`
+	Options *[]AppOption `json:"options,omitempty"`
+	Pattern *string      `json:"pattern,omitempty"`
+
+	// Port Container port of a host port parameter
+	Port     *int    `json:"port,omitempty"`
+	Required bool    `json:"required"`
+	Service  *string `json:"service,omitempty"`
+
+	// ShowOnce The generated password is shown once after the installation
+	ShowOnce bool             `json:"showOnce"`
+	Type     AppParameterType `json:"type"`
+}
+
+// AppParameterGroup defines model for AppParameter.Group.
+type AppParameterGroup string
+
+// AppParameterType defines model for AppParameter.Type.
+type AppParameterType string
+
+// AppPreviewBackup defines model for AppPreviewBackup.
+type AppPreviewBackup struct {
+	// Available A backup target reaches the host
+	Available      bool         `json:"available"`
+	Hooks          []AppHook    `json:"hooks"`
+	Note           *AppText     `json:"note,omitempty"`
+	RepositoryId   *string      `json:"repositoryId,omitempty"`
+	RepositoryName *string      `json:"repositoryName,omitempty"`
+	Retention      AppRetention `json:"retention"`
+	Schedule       string       `json:"schedule"`
+	ScheduleText   *string      `json:"scheduleText,omitempty"`
+	Volumes        []string     `json:"volumes"`
+}
+
+// AppPreviewDomain defines model for AppPreviewDomain.
+type AppPreviewDomain struct {
+	Dns *DomainDnsStatus `json:"dns,omitempty"`
+
+	// Domain The domain of the request or a proposal (<stack>.<zone>)
+	Domain   string   `json:"domain"`
+	Internal []string `json:"internal"`
+
+	// Reason Why not, when not supported
+	Reason     *string             `json:"reason,omitempty"`
+	RouteLogin *bool               `json:"routeLogin,omitempty"`
+	Routes     []StackDomainChoice `json:"routes"`
+
+	// Supported Domains can be set up for this host (GateControl or a gateway is there)
+	Supported bool `json:"supported"`
+
+	// Target The address the domain should point to
+	Target *string `json:"target,omitempty"`
+}
+
+// AppPreviewSecret defines model for AppPreviewSecret.
+type AppPreviewSecret struct {
+	Description *AppText `json:"description,omitempty"`
+
+	// Length Length of the generated value (0 when entered)
+	Length   int    `json:"length"`
+	Name     string `json:"name"`
+	ShowOnce bool   `json:"showOnce"`
+}
+
+// AppPreviewService defines model for AppPreviewService.
+type AppPreviewService struct {
+	DependsOn []string `json:"dependsOn"`
+	Image     string   `json:"image"`
+	MemLimit  *string  `json:"memLimit,omitempty"`
+	Name      string   `json:"name"`
+	Volumes   []string `json:"volumes"`
+}
+
+// AppPreviewVolume defines model for AppPreviewVolume.
+type AppPreviewVolume struct {
+	BindMount   bool     `json:"bindMount"`
+	Description *AppText `json:"description,omitempty"`
+	Label       string   `json:"label"`
+	Param       string   `json:"param"`
+	Value       string   `json:"value"`
+}
+
+// AppProblem defines model for AppProblem.
+type AppProblem struct {
+	Message string  `json:"message"`
+	Param   *string `json:"param,omitempty"`
+}
+
+// AppResources defines model for AppResources.
+type AppResources struct {
+	Cpus     int      `json:"cpus"`
+	DiskGB   int      `json:"diskGB"`
+	MemoryMB int      `json:"memoryMB"`
+	Note     *AppText `json:"note,omitempty"`
+}
+
+// AppRetention defines model for AppRetention.
+type AppRetention struct {
+	Daily   int `json:"daily"`
+	Monthly int `json:"monthly"`
+	Weekly  int `json:"weekly"`
+}
+
+// AppShownSecret defines model for AppShownSecret.
+type AppShownSecret struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
+}
+
+// AppSummary defines model for AppSummary.
+type AppSummary struct {
+	AppVersion  string      `json:"appVersion"`
+	Category    AppCategory `json:"category"`
+	Description AppText     `json:"description"`
+	Homepage    *string     `json:"homepage,omitempty"`
+	Icon        AppIcon     `json:"icon"`
+	Id          string      `json:"id"`
+
+	// Installed Stacks of the active tenant installed from this app
+	Installed int     `json:"installed"`
+	License   *string `json:"license,omitempty"`
+	Name      string  `json:"name"`
+
+	// Signed The catalog is signed with a trusted key
+	Signed bool `json:"signed"`
+
+	// SourceId `official` or the id of the catalog source
+	SourceId        string `json:"sourceId"`
+	SourceName      string `json:"sourceName"`
+	TemplateVersion int    `json:"templateVersion"`
+}
+
+// AppText defines model for AppText.
+type AppText struct {
+	De string `json:"de"`
+	En string `json:"en"`
+}
+
+// AppUpdate defines model for AppUpdate.
+type AppUpdate struct {
+	AppId           string `json:"appId"`
+	AppName         string `json:"appName"`
+	EnvironmentId   string `json:"environmentId"`
+	EnvironmentName string `json:"environmentName"`
+	FromTemplate    int    `json:"fromTemplate"`
+	FromVersion     string `json:"fromVersion"`
+	SourceId        string `json:"sourceId"`
+	StackId         string `json:"stackId"`
+	StackName       string `json:"stackName"`
+	ToTemplate      int    `json:"toTemplate"`
+	ToVersion       string `json:"toVersion"`
+}
+
+// AppUpdateList defines model for AppUpdateList.
+type AppUpdateList struct {
+	Updates []AppUpdate `json:"updates"`
 }
 
 // ApprovalDecision defines model for ApprovalDecision.
@@ -8499,6 +9620,151 @@ type MfaStatus struct {
 	WebauthnCredentials    int        `json:"webauthnCredentials"`
 }
 
+// MonitoringContainerRank defines model for MonitoringContainerRank.
+type MonitoringContainerRank struct {
+	Container string `json:"container"`
+
+	// CpuPercent Mean over the range
+	CpuPercent float32 `json:"cpuPercent"`
+
+	// CpuSpark CPU over the range in up to 30 steps
+	CpuSpark    []float32 `json:"cpuSpark"`
+	MemoryBytes float32   `json:"memoryBytes"`
+
+	// NetBytesPerSecond Mean of received plus sent
+	NetBytesPerSecond float32 `json:"netBytesPerSecond"`
+	Restarts          int     `json:"restarts"`
+	Stack             string  `json:"stack"`
+}
+
+// MonitoringEvent defines model for MonitoringEvent.
+type MonitoringEvent struct {
+	At        time.Time           `json:"at"`
+	Container *string             `json:"container,omitempty"`
+	Kind      MonitoringEventKind `json:"kind"`
+	Message   string              `json:"message"`
+}
+
+// MonitoringEventKind defines model for MonitoringEvent.Kind.
+type MonitoringEventKind string
+
+// MonitoringIncident defines model for MonitoringIncident.
+type MonitoringIncident struct {
+	AcknowledgedAt *time.Time             `json:"acknowledgedAt,omitempty"`
+	AcknowledgedBy *string                `json:"acknowledgedBy,omitempty"`
+	CheckId        *string                `json:"checkId,omitempty"`
+	Detail         string                 `json:"detail"`
+	EndedAt        *time.Time             `json:"endedAt,omitempty"`
+	Id             string                 `json:"id"`
+	Kind           MonitoringIncidentKind `json:"kind"`
+	RuleId         *string                `json:"ruleId,omitempty"`
+	StartedAt      time.Time              `json:"startedAt"`
+	Subject        *string                `json:"subject,omitempty"`
+	Title          string                 `json:"title"`
+}
+
+// MonitoringIncidentKind defines model for MonitoringIncident.Kind.
+type MonitoringIncidentKind string
+
+// MonitoringOverview defines model for MonitoringOverview.
+type MonitoringOverview struct {
+	Checks int `json:"checks"`
+
+	// ChecksFailing Checks that are down, partly down, slow or whose certificate expires soon
+	ChecksFailing int `json:"checksFailing"`
+
+	// FiringAlerts Alert rules that fire now (any subject)
+	FiringAlerts      int  `json:"firingAlerts"`
+	OpenIncidents     int  `json:"openIncidents"`
+	PrometheusEnabled bool `json:"prometheusEnabled"`
+
+	// Retention How the history is kept, e.g. "1 min für 48 h, 15 min für 30 Tage, 1 h für 1 Jahr"
+	Retention string `json:"retention"`
+}
+
+// MonitoringPoint defines model for MonitoringPoint.
+type MonitoringPoint struct {
+	// At Start of the bucket
+	At            time.Time `json:"at"`
+	CpuMaxPercent float32   `json:"cpuMaxPercent"`
+
+	// CpuPercent Mean CPU use (host - share of the host; container - percent of one CPU)
+	CpuPercent float32 `json:"cpuPercent"`
+
+	// DiskBytes Host - used bytes of the measured file system (0 for containers)
+	DiskBytes             float32 `json:"diskBytes"`
+	DiskTotalBytes        float32 `json:"diskTotalBytes"`
+	IoReadBytesPerSecond  float32 `json:"ioReadBytesPerSecond"`
+	IoWriteBytesPerSecond float32 `json:"ioWriteBytesPerSecond"`
+	MemoryBytes           float32 `json:"memoryBytes"`
+
+	// MemoryLimitBytes Host - total memory; container - limit (0 without limit)
+	MemoryLimitBytes    float32 `json:"memoryLimitBytes"`
+	MemoryMaxBytes      float32 `json:"memoryMaxBytes"`
+	NetRxBytesPerSecond float32 `json:"netRxBytesPerSecond"`
+	NetTxBytesPerSecond float32 `json:"netTxBytesPerSecond"`
+	Restarts            int     `json:"restarts"`
+}
+
+// MonitoringQueryResult defines model for MonitoringQueryResult.
+type MonitoringQueryResult struct {
+	Container *string `json:"container,omitempty"`
+
+	// Containers Containers of the host ranked by mean CPU over the range (empty for a container query)
+	Containers      []MonitoringContainerRank  `json:"containers"`
+	Current         *MonitoringPoint           `json:"current,omitempty"`
+	EnvironmentId   string                     `json:"environmentId"`
+	EnvironmentName string                     `json:"environmentName"`
+	Events          []MonitoringEvent          `json:"events"`
+	From            time.Time                  `json:"from"`
+	Points          []MonitoringPoint          `json:"points"`
+	Range           MonitoringQueryResultRange `json:"range"`
+
+	// ResolutionSeconds Resolution of the stored points that were read (60, 900 or 3600)
+	ResolutionSeconds int               `json:"resolutionSeconds"`
+	Stack             *string           `json:"stack,omitempty"`
+	StepSeconds       int               `json:"stepSeconds"`
+	Summary           MonitoringSummary `json:"summary"`
+
+	// Thresholds Alert rules that watch this host or container (for dashed lines)
+	Thresholds []MonitoringThreshold `json:"thresholds"`
+	To         time.Time             `json:"to"`
+}
+
+// MonitoringQueryResultRange defines model for MonitoringQueryResult.Range.
+type MonitoringQueryResultRange string
+
+// MonitoringSummary defines model for MonitoringSummary.
+type MonitoringSummary struct {
+	CpuAvgPercent float32    `json:"cpuAvgPercent"`
+	CpuMaxAt      *time.Time `json:"cpuMaxAt,omitempty"`
+	CpuMaxPercent float32    `json:"cpuMaxPercent"`
+	DiskBytes     float32    `json:"diskBytes"`
+
+	// DiskFullInDays Estimated days until the disk is full (missing when the use does not grow)
+	DiskFullInDays *float32 `json:"diskFullInDays,omitempty"`
+
+	// DiskGrowthBytesPerDay Trend of the disk use over the range
+	DiskGrowthBytesPerDay  *float32 `json:"diskGrowthBytesPerDay,omitempty"`
+	DiskTotalBytes         float32  `json:"diskTotalBytes"`
+	MemoryAvgBytes         float32  `json:"memoryAvgBytes"`
+	MemoryLimitBytes       float32  `json:"memoryLimitBytes"`
+	NetMaxBytesPerSecond   float32  `json:"netMaxBytesPerSecond"`
+	NetRxAvgBytesPerSecond float32  `json:"netRxAvgBytesPerSecond"`
+	NetTxAvgBytesPerSecond float32  `json:"netTxAvgBytesPerSecond"`
+	Restarts               int      `json:"restarts"`
+}
+
+// MonitoringThreshold defines model for MonitoringThreshold.
+type MonitoringThreshold struct {
+	DurationSeconds int     `json:"durationSeconds"`
+	Metric          string  `json:"metric"`
+	Operator        string  `json:"operator"`
+	RuleId          string  `json:"ruleId"`
+	RuleName        string  `json:"ruleName"`
+	Threshold       float32 `json:"threshold"`
+}
+
 // Mount defines model for Mount.
 type Mount struct {
 	Destination string  `json:"destination"`
@@ -8763,6 +10029,27 @@ type PortMapping struct {
 	PrivatePort int     `json:"privatePort"`
 	PublicPort  *int    `json:"publicPort,omitempty"`
 	Type        string  `json:"type"`
+}
+
+// PrometheusSettings defines model for PrometheusSettings.
+type PrometheusSettings struct {
+	Enabled  bool `json:"enabled"`
+	HasToken bool `json:"hasToken"`
+
+	// Path Path of the export, /metrics
+	Path string `json:"path"`
+
+	// Token Only in the answer that created it
+	Token          *string    `json:"token,omitempty"`
+	TokenCreatedAt *time.Time `json:"tokenCreatedAt,omitempty"`
+}
+
+// PrometheusSettingsInput defines model for PrometheusSettingsInput.
+type PrometheusSettingsInput struct {
+	Enabled bool `json:"enabled"`
+
+	// RotateToken Issue a new token (the old one stops working)
+	RotateToken *bool `json:"rotateToken,omitempty"`
 }
 
 // ProxyAccessEntry defines model for ProxyAccessEntry.
@@ -9062,6 +10349,61 @@ type PruneResult struct {
 	SpaceReclaimedBytes int64 `json:"spaceReclaimedBytes"`
 	VolumesDeleted      int   `json:"volumesDeleted"`
 }
+
+// PublicStatusDay defines model for PublicStatusDay.
+type PublicStatusDay struct {
+	Day    openapi_types.Date    `json:"day"`
+	Status PublicStatusDayStatus `json:"status"`
+}
+
+// PublicStatusDayStatus defines model for PublicStatusDay.Status.
+type PublicStatusDayStatus string
+
+// PublicStatusIncident defines model for PublicStatusIncident.
+type PublicStatusIncident struct {
+	EndedAt *time.Time               `json:"endedAt,omitempty"`
+	Kind    PublicStatusIncidentKind `json:"kind"`
+
+	// Service Public name of the affected service
+	Service   string    `json:"service"`
+	StartedAt time.Time `json:"startedAt"`
+
+	// Text Text in German
+	Text string `json:"text"`
+
+	// Title Title in German (the web page builds its own in the reader's language)
+	Title string `json:"title"`
+}
+
+// PublicStatusIncidentKind defines model for PublicStatusIncident.Kind.
+type PublicStatusIncidentKind string
+
+// PublicStatusPage defines model for PublicStatusPage.
+type PublicStatusPage struct {
+	Description string                 `json:"description"`
+	GeneratedAt time.Time              `json:"generatedAt"`
+	Incidents   []PublicStatusIncident `json:"incidents"`
+	Services    []PublicStatusService  `json:"services"`
+	Status      PublicStatusPageStatus `json:"status"`
+	Title       string                 `json:"title"`
+}
+
+// PublicStatusPageStatus defines model for PublicStatusPage.Status.
+type PublicStatusPageStatus string
+
+// PublicStatusService defines model for PublicStatusService.
+type PublicStatusService struct {
+	Availability90d *float32 `json:"availability90d,omitempty"`
+
+	// Days The last 90 days, oldest first
+	Days        []PublicStatusDay         `json:"days"`
+	Description string                    `json:"description"`
+	Label       string                    `json:"label"`
+	Status      PublicStatusServiceStatus `json:"status"`
+}
+
+// PublicStatusServiceStatus defines model for PublicStatusService.Status.
+type PublicStatusServiceStatus string
 
 // PullImageRequest defines model for PullImageRequest.
 type PullImageRequest struct {
@@ -9751,6 +11093,58 @@ type StackActionRequest struct {
 	Volumes *bool `json:"volumes,omitempty"`
 }
 
+// StackApp defines model for StackApp.
+type StackApp struct {
+	AppId      string `json:"appId"`
+	AppName    string `json:"appName"`
+	AppVersion string `json:"appVersion"`
+
+	// Available The template is still in its catalog
+	Available       *bool                  `json:"available,omitempty"`
+	Domain          *string                `json:"domain,omitempty"`
+	Icon            AppIcon                `json:"icon"`
+	InstalledAt     time.Time              `json:"installedAt"`
+	InstalledBy     string                 `json:"installedBy"`
+	SourceId        string                 `json:"sourceId"`
+	SourceName      string                 `json:"sourceName"`
+	StackId         string                 `json:"stackId"`
+	TemplateVersion int                    `json:"templateVersion"`
+	Update          *StackAppUpdatePreview `json:"update,omitempty"`
+}
+
+// StackAppUpdateInput defines model for StackAppUpdateInput.
+type StackAppUpdateInput struct {
+	Comment *string `json:"comment,omitempty"`
+	Deploy  *bool   `json:"deploy,omitempty"`
+}
+
+// StackAppUpdatePreview defines model for StackAppUpdatePreview.
+type StackAppUpdatePreview struct {
+	// CurrentCompose Draft of the stack
+	CurrentCompose string `json:"currentCompose"`
+	CurrentEnv     string `json:"currentEnv"`
+
+	// Edited The draft differs from what the template rendered (manual changes are overwritten)
+	Edited     bool   `json:"edited"`
+	NewCompose string `json:"newCompose"`
+	NewEnv     string `json:"newEnv"`
+
+	// NewSecrets Secrets the new version generates
+	NewSecrets []string      `json:"newSecrets"`
+	Problems   *[]AppProblem `json:"problems,omitempty"`
+	ToTemplate int           `json:"toTemplate"`
+	ToVersion  string        `json:"toVersion"`
+}
+
+// StackAppUpdateResult defines model for StackAppUpdateResult.
+type StackAppUpdateResult struct {
+	ApprovalId      *string         `json:"approvalId,omitempty"`
+	DraftVersion    int             `json:"draftVersion"`
+	Operation       *StackOperation `json:"operation,omitempty"`
+	StackId         string          `json:"stackId"`
+	TemplateVersion int             `json:"templateVersion"`
+}
+
 // StackContent defines model for StackContent.
 type StackContent struct {
 	Compose string  `json:"compose"`
@@ -10231,6 +11625,52 @@ type StartScanRequest struct {
 
 // StartScanRequestScanner defines model for StartScanRequest.Scanner.
 type StartScanRequestScanner string
+
+// StatusPage defines model for StatusPage.
+type StatusPage struct {
+	CreatedAt   time.Time `json:"createdAt"`
+	Description string    `json:"description"`
+
+	// Domain Own domain for the page (served through the ingress later)
+	Domain  string            `json:"domain"`
+	Enabled bool              `json:"enabled"`
+	Entries []StatusPageEntry `json:"entries"`
+	Id      string            `json:"id"`
+
+	// Path Public path on this server, e.g. /status/kanzlei-weber-7xk2m9q4
+	Path      string    `json:"path"`
+	Slug      string    `json:"slug"`
+	StackId   string    `json:"stackId"`
+	StackName *string   `json:"stackName,omitempty"`
+	Title     string    `json:"title"`
+	UpdatedAt time.Time `json:"updatedAt"`
+
+	// Url Public address (CON10ER_PUBLIC_URL plus path)
+	Url *string `json:"url,omitempty"`
+}
+
+// StatusPageEntry defines model for StatusPageEntry.
+type StatusPageEntry struct {
+	CheckId string `json:"checkId"`
+
+	// Description Public text below the name
+	Description *string `json:"description,omitempty"`
+
+	// Label Public name of the service
+	Label string `json:"label"`
+}
+
+// StatusPageInput defines model for StatusPageInput.
+type StatusPageInput struct {
+	Description *string           `json:"description,omitempty"`
+	Domain      *string           `json:"domain,omitempty"`
+	Enabled     *bool             `json:"enabled,omitempty"`
+	Entries     []StatusPageEntry `json:"entries"`
+
+	// StackId Project (stack) the page belongs to (optional)
+	StackId *string `json:"stackId,omitempty"`
+	Title   string  `json:"title"`
+}
 
 // SubjectType Service accounts are users of kind "service"
 type SubjectType string
@@ -11088,6 +12528,119 @@ type UpdateVerification struct {
 	Verified bool  `json:"verified"`
 }
 
+// UptimeCheck defines model for UptimeCheck.
+type UptimeCheck struct {
+	AllowInternal bool `json:"allowInternal"`
+
+	// Availability30d Share of successful runs in percent over 30 days (missing without runs)
+	Availability30d *float32            `json:"availability30d,omitempty"`
+	Enabled         bool                `json:"enabled"`
+	ExpectBody      string              `json:"expectBody"`
+	ExpectStatus    string              `json:"expectStatus"`
+	Id              string              `json:"id"`
+	IntervalSeconds int                 `json:"intervalSeconds"`
+	Kind            UptimeCheckKind     `json:"kind"`
+	LastCheckedAt   *time.Time          `json:"lastCheckedAt,omitempty"`
+	LastError       *string             `json:"lastError,omitempty"`
+	LastIncident    *MonitoringIncident `json:"lastIncident,omitempty"`
+	LastLatencyMs   *int64              `json:"lastLatencyMs,omitempty"`
+
+	// Latency24h Mean response time in ms over the last 24 hours in up to 48 steps (0 for steps without run)
+	Latency24h            []int             `json:"latency24h"`
+	Name                  string            `json:"name"`
+	Probes                []UptimeProbe     `json:"probes"`
+	SecondEnvironmentId   string            `json:"secondEnvironmentId"`
+	SecondEnvironmentName *string           `json:"secondEnvironmentName,omitempty"`
+	SlowMs                int               `json:"slowMs"`
+	Status                UptimeCheckStatus `json:"status"`
+	StatusSince           *time.Time        `json:"statusSince,omitempty"`
+	Target                string            `json:"target"`
+	TimeoutSeconds        int               `json:"timeoutSeconds"`
+	TlsDaysLeft           *int              `json:"tlsDaysLeft,omitempty"`
+	TlsExpiresAt          *time.Time        `json:"tlsExpiresAt,omitempty"`
+	TlsWarnDays           int               `json:"tlsWarnDays"`
+}
+
+// UptimeCheckKind defines model for UptimeCheck.Kind.
+type UptimeCheckKind string
+
+// UptimeCheckStatus defines model for UptimeCheck.Status.
+type UptimeCheckStatus string
+
+// UptimeCheckInput defines model for UptimeCheckInput.
+type UptimeCheckInput struct {
+	// AllowInternal Allow private, loopback and metadata addresses (platform administrators only)
+	AllowInternal *bool `json:"allowInternal,omitempty"`
+	Enabled       *bool `json:"enabled,omitempty"`
+
+	// ExpectBody Text the HTTP answer must contain (optional)
+	ExpectBody *string `json:"expectBody,omitempty"`
+
+	// ExpectStatus Expected HTTP status, e.g. "200" or "200-299,401" (empty - 200 to 399)
+	ExpectStatus    *string              `json:"expectStatus,omitempty"`
+	IntervalSeconds *int                 `json:"intervalSeconds,omitempty"`
+	Kind            UptimeCheckInputKind `json:"kind"`
+	Name            string               `json:"name"`
+
+	// SecondEnvironmentId Host whose agent runs the check a second time (optional)
+	SecondEnvironmentId *string `json:"secondEnvironmentId,omitempty"`
+
+	// SlowMs Response time above which the check counts as slow
+	SlowMs *int `json:"slowMs,omitempty"`
+
+	// Target http(s) URL for HTTP, host:port for TCP and TLS (TLS defaults to port 443)
+	Target         string `json:"target"`
+	TimeoutSeconds *int   `json:"timeoutSeconds,omitempty"`
+	TlsWarnDays    *int   `json:"tlsWarnDays,omitempty"`
+}
+
+// UptimeCheckInputKind defines model for UptimeCheckInput.Kind.
+type UptimeCheckInputKind string
+
+// UptimeCheckPatch defines model for UptimeCheckPatch.
+type UptimeCheckPatch struct {
+	AllowInternal       *bool                 `json:"allowInternal,omitempty"`
+	Enabled             *bool                 `json:"enabled,omitempty"`
+	ExpectBody          *string               `json:"expectBody,omitempty"`
+	ExpectStatus        *string               `json:"expectStatus,omitempty"`
+	IntervalSeconds     *int                  `json:"intervalSeconds,omitempty"`
+	Kind                *UptimeCheckPatchKind `json:"kind,omitempty"`
+	Name                *string               `json:"name,omitempty"`
+	SecondEnvironmentId *string               `json:"secondEnvironmentId,omitempty"`
+	SlowMs              *int                  `json:"slowMs,omitempty"`
+	Target              *string               `json:"target,omitempty"`
+	TimeoutSeconds      *int                  `json:"timeoutSeconds,omitempty"`
+	TlsWarnDays         *int                  `json:"tlsWarnDays,omitempty"`
+}
+
+// UptimeCheckPatchKind defines model for UptimeCheckPatch.Kind.
+type UptimeCheckPatchKind string
+
+// UptimeProbe defines model for UptimeProbe.
+type UptimeProbe struct {
+	At        *time.Time `json:"at,omitempty"`
+	Error     *string    `json:"error,omitempty"`
+	LatencyMs *int64     `json:"latencyMs,omitempty"`
+	Name      string     `json:"name"`
+	Ok        bool       `json:"ok"`
+
+	// Probe "server" for CON10ER itself, else the host ID of the second probe
+	Probe string `json:"probe"`
+}
+
+// UptimeSuggestion defines model for UptimeSuggestion.
+type UptimeSuggestion struct {
+	EnvironmentId *string              `json:"environmentId,omitempty"`
+	Hostname      string               `json:"hostname"`
+	Kind          UptimeSuggestionKind `json:"kind"`
+	Name          string               `json:"name"`
+	StackName     *string              `json:"stackName,omitempty"`
+	Target        string               `json:"target"`
+}
+
+// UptimeSuggestionKind defines model for UptimeSuggestion.Kind.
+type UptimeSuggestionKind string
+
 // User defines model for User.
 type User struct {
 	// AuthSource local: created by an administrator or setup (password sign-in); external: created on
@@ -11235,6 +12788,15 @@ type WindowEnvironment struct {
 	Name string `json:"name"`
 }
 
+// AlertRuleId defines model for AlertRuleId.
+type AlertRuleId = string
+
+// AppId defines model for AppId.
+type AppId = string
+
+// AppSourceId defines model for AppSourceId.
+type AppSourceId = string
+
 // ApprovalId defines model for ApprovalId.
 type ApprovalId = string
 
@@ -11267,6 +12829,9 @@ type GroupId = string
 
 // HandbookLang defines model for HandbookLang.
 type HandbookLang string
+
+// IncidentId defines model for IncidentId.
+type IncidentId = string
 
 // JobId defines model for JobId.
 type JobId = string
@@ -11319,6 +12884,9 @@ type SnapshotId = string
 // StackId defines model for StackId.
 type StackId = string
 
+// StatusPageId defines model for StatusPageId.
+type StatusPageId = string
+
 // SwarmObjectId defines model for SwarmObjectId.
 type SwarmObjectId = string
 
@@ -11333,6 +12901,9 @@ type TenantId = string
 
 // TokenId defines model for TokenId.
 type TokenId = string
+
+// UptimeCheckId defines model for UptimeCheckId.
+type UptimeCheckId = string
 
 // UserId defines model for UserId.
 type UserId = string
@@ -11352,6 +12923,34 @@ type ListApprovalsParams struct {
 
 // ListApprovalsParamsStatus defines parameters for ListApprovals.
 type ListApprovalsParamsStatus string
+
+// ListAppsParams defines parameters for ListApps.
+type ListAppsParams struct {
+	// SourceId Only this catalog (`official` or the id of a catalog source)
+	SourceId *string `form:"sourceId,omitempty" json:"sourceId,omitempty"`
+
+	// Q Search in name and description
+	Q        *string `form:"q,omitempty" json:"q,omitempty"`
+	Category *string `form:"category,omitempty" json:"category,omitempty"`
+}
+
+// GetAppParams defines parameters for GetApp.
+type GetAppParams struct {
+	// SourceId Catalog of the app (`official`, the default, or the id of a catalog source)
+	SourceId *AppSourceId `form:"sourceId,omitempty" json:"sourceId,omitempty"`
+}
+
+// InstallAppParams defines parameters for InstallApp.
+type InstallAppParams struct {
+	// SourceId Catalog of the app (`official`, the default, or the id of a catalog source)
+	SourceId *AppSourceId `form:"sourceId,omitempty" json:"sourceId,omitempty"`
+}
+
+// PreviewAppInstallParams defines parameters for PreviewAppInstall.
+type PreviewAppInstallParams struct {
+	// SourceId Catalog of the app (`official`, the default, or the id of a catalog source)
+	SourceId *AppSourceId `form:"sourceId,omitempty" json:"sourceId,omitempty"`
+}
 
 // ListAssistantActivityParams defines parameters for ListAssistantActivity.
 type ListAssistantActivityParams struct {
@@ -11724,6 +13323,25 @@ type ListKubeconfigContextsJSONBody struct {
 	Kubeconfig string `json:"kubeconfig"`
 }
 
+// ListMonitoringIncidentsParams defines parameters for ListMonitoringIncidents.
+type ListMonitoringIncidentsParams struct {
+	// Open Only incidents that still last
+	Open  *bool `form:"open,omitempty" json:"open,omitempty"`
+	Limit *int  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// QueryMonitoringParams defines parameters for QueryMonitoring.
+type QueryMonitoringParams struct {
+	EnvironmentId string `form:"environmentId" json:"environmentId"`
+
+	// Container Container name (empty for the host)
+	Container *string                     `form:"container,omitempty" json:"container,omitempty"`
+	Range     *QueryMonitoringParamsRange `form:"range,omitempty" json:"range,omitempty"`
+}
+
+// QueryMonitoringParamsRange defines parameters for QueryMonitoring.
+type QueryMonitoringParamsRange string
+
 // ListNotificationRulesParams defines parameters for ListNotificationRules.
 type ListNotificationRulesParams struct {
 	ChannelId *string `form:"channelId,omitempty" json:"channelId,omitempty"`
@@ -11856,6 +13474,12 @@ type ListTerminalSessionsParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// CreateAppCatalogSourceJSONRequestBody defines body for CreateAppCatalogSource for application/json ContentType.
+type CreateAppCatalogSourceJSONRequestBody = AppCatalogSourceInput
+
+// UpdateAppCatalogSourceJSONRequestBody defines body for UpdateAppCatalogSource for application/json ContentType.
+type UpdateAppCatalogSourceJSONRequestBody = AppCatalogSourceInput
+
 // UpdateApprovalRuleJSONRequestBody defines body for UpdateApprovalRule for application/json ContentType.
 type UpdateApprovalRuleJSONRequestBody = ApprovalRuleInput
 
@@ -11873,6 +13497,12 @@ type RescheduleApprovalJSONRequestBody = ApprovalScheduleChoice
 
 // CompleteApprovalStepJSONRequestBody defines body for CompleteApprovalStep for application/json ContentType.
 type CompleteApprovalStepJSONRequestBody = ApprovalStepCompletion
+
+// InstallAppJSONRequestBody defines body for InstallApp for application/json ContentType.
+type InstallAppJSONRequestBody = AppInstallInput
+
+// PreviewAppInstallJSONRequestBody defines body for PreviewAppInstall for application/json ContentType.
+type PreviewAppInstallJSONRequestBody = AppInstallInput
 
 // CreateConversationJSONRequestBody defines body for CreateConversation for application/json ContentType.
 type CreateConversationJSONRequestBody CreateConversationJSONBody
@@ -12141,6 +13771,27 @@ type SetLicenseKeyJSONRequestBody = LicenseKeyRequest
 // UpdateLicenseSettingsJSONRequestBody defines body for UpdateLicenseSettings for application/json ContentType.
 type UpdateLicenseSettingsJSONRequestBody = LicenseSettings
 
+// CreateAlertRuleJSONRequestBody defines body for CreateAlertRule for application/json ContentType.
+type CreateAlertRuleJSONRequestBody = AlertRuleInput
+
+// UpdateAlertRuleJSONRequestBody defines body for UpdateAlertRule for application/json ContentType.
+type UpdateAlertRuleJSONRequestBody = AlertRulePatch
+
+// UpdatePrometheusSettingsJSONRequestBody defines body for UpdatePrometheusSettings for application/json ContentType.
+type UpdatePrometheusSettingsJSONRequestBody = PrometheusSettingsInput
+
+// CreateStatusPageJSONRequestBody defines body for CreateStatusPage for application/json ContentType.
+type CreateStatusPageJSONRequestBody = StatusPageInput
+
+// UpdateStatusPageJSONRequestBody defines body for UpdateStatusPage for application/json ContentType.
+type UpdateStatusPageJSONRequestBody = StatusPageInput
+
+// CreateUptimeCheckJSONRequestBody defines body for CreateUptimeCheck for application/json ContentType.
+type CreateUptimeCheckJSONRequestBody = UptimeCheckInput
+
+// UpdateUptimeCheckJSONRequestBody defines body for UpdateUptimeCheck for application/json ContentType.
+type UpdateUptimeCheckJSONRequestBody = UptimeCheckPatch
+
 // CreateNotificationChannelJSONRequestBody defines body for CreateNotificationChannel for application/json ContentType.
 type CreateNotificationChannelJSONRequestBody = NotificationChannelRequest
 
@@ -12212,6 +13863,9 @@ type UpdateAuthSettingsJSONRequestBody = AuthSettings
 
 // StackActionJSONRequestBody defines body for StackAction for application/json ContentType.
 type StackActionJSONRequestBody = StackActionRequest
+
+// UpdateStackAppJSONRequestBody defines body for UpdateStackApp for application/json ContentType.
+type UpdateStackAppJSONRequestBody = StackAppUpdateInput
 
 // DeployStackJSONRequestBody defines body for DeployStack for application/json ContentType.
 type DeployStackJSONRequestBody = DeployRequest
@@ -12302,6 +13956,24 @@ type ServerInterface interface {
 	// RevokeToken Revoke any API token (permission token:manage)
 	// (DELETE /api-tokens/{tokenId})
 	RevokeToken(w http.ResponseWriter, r *http.Request, tokenId TokenId)
+	// ListAppCatalogSources Catalogs of the active tenant, the official one first (signed in)
+	// (GET /app-catalogs)
+	ListAppCatalogSources(w http.ResponseWriter, r *http.Request)
+	// CreateAppCatalogSource Add a catalog from Git to the active tenant (needs `git:manage` and the licence value `app_catalog_git`), audited
+	// (POST /app-catalogs)
+	CreateAppCatalogSource(w http.ResponseWriter, r *http.Request)
+	// DeleteAppCatalogSource Remove a catalog from Git (needs `git:manage`); installed stacks stay, audited
+	// (DELETE /app-catalogs/{sourceId})
+	DeleteAppCatalogSource(w http.ResponseWriter, r *http.Request, sourceId string)
+	// UpdateAppCatalogSource Change a catalog from Git (needs `git:manage` and `app_catalog_git`), audited
+	// (PUT /app-catalogs/{sourceId})
+	UpdateAppCatalogSource(w http.ResponseWriter, r *http.Request, sourceId string)
+	// RefreshAppCatalogSource Read a catalog again (`official` from CON10ER_APP_CATALOG_URL needs `settings:manage` as platform administrator, Git catalogs `git:manage`)
+	// (POST /app-catalogs/{sourceId}/refresh)
+	RefreshAppCatalogSource(w http.ResponseWriter, r *http.Request, sourceId string)
+	// ListAppUpdates Installed apps of the active tenant with a newer template version (needs `stack:read`)
+	// (GET /app-updates)
+	ListAppUpdates(w http.ResponseWriter, r *http.Request)
 	// ListApprovalRules Where four eyes apply in the active tenant, and who may approve (signed in)
 	// (GET /approval-rules)
 	ListApprovalRules(w http.ResponseWriter, r *http.Request)
@@ -12335,6 +14007,18 @@ type ServerInterface interface {
 	// CompleteApprovalStep Mark a step for a person (`human_step`) as done; the paused plan continues
 	// (POST /approvals/{approvalId}/steps/{stepNumber}/complete)
 	CompleteApprovalStep(w http.ResponseWriter, r *http.Request, approvalId ApprovalId, stepNumber int)
+	// ListApps App templates of the official catalog and the tenant's own catalogs (signed in)
+	// (GET /apps)
+	ListApps(w http.ResponseWriter, r *http.Request, params ListAppsParams)
+	// GetApp One app template with its parameters, domain, backup and resource hints and compose.yaml (signed in)
+	// (GET /apps/{appId})
+	GetApp(w http.ResponseWriter, r *http.Request, appId AppId, params GetAppParams)
+	// InstallApp Install an app as a normal stack (needs `stack:write`, for the deploy `stack:deploy`), audited
+	// (POST /apps/{appId}/install)
+	InstallApp(w http.ResponseWriter, r *http.Request, appId AppId, params InstallAppParams)
+	// PreviewAppInstall Preview an installation without changing anything (needs `stack:read` on the host)
+	// (POST /apps/{appId}/preview)
+	PreviewAppInstall(w http.ResponseWriter, r *http.Request, appId AppId, params PreviewAppInstallParams)
 	// ListAssistantActivity Recent audit events of the assistant acting for the caller (needs `assistant:use`)
 	// (GET /assistant/activity)
 	ListAssistantActivity(w http.ResponseWriter, r *http.Request, params ListAssistantActivityParams)
@@ -13037,6 +14721,72 @@ type ServerInterface interface {
 	// GetLicenseSummary Effective edition and feature values for every signed-in account (badges, banner)
 	// (GET /license/summary)
 	GetLicenseSummary(w http.ResponseWriter, r *http.Request)
+	// ListAlertRules Alert rules of the tenant with their state and how often they fired in 30 days
+	// (GET /monitoring/alert-rules)
+	ListAlertRules(w http.ResponseWriter, r *http.Request)
+	// CreateAlertRule Create an alert rule (needs `monitoring:manage`), audited
+	// (POST /monitoring/alert-rules)
+	CreateAlertRule(w http.ResponseWriter, r *http.Request)
+	// DeleteAlertRule Delete an alert rule (needs `monitoring:manage`), audited
+	// (DELETE /monitoring/alert-rules/{ruleId})
+	DeleteAlertRule(w http.ResponseWriter, r *http.Request, ruleId AlertRuleId)
+	// UpdateAlertRule Change an alert rule (needs `monitoring:manage`), audited
+	// (PATCH /monitoring/alert-rules/{ruleId})
+	UpdateAlertRule(w http.ResponseWriter, r *http.Request, ruleId AlertRuleId)
+	// TestAlertRule Send a test alert through every channel of the rule's escalation (needs `monitoring:manage`), audited
+	// (POST /monitoring/alert-rules/{ruleId}/test)
+	TestAlertRule(w http.ResponseWriter, r *http.Request, ruleId AlertRuleId)
+	// ListMonitoringIncidents Incidents of uptime checks and alert rules, newest first
+	// (GET /monitoring/incidents)
+	ListMonitoringIncidents(w http.ResponseWriter, r *http.Request, params ListMonitoringIncidentsParams)
+	// AcknowledgeMonitoringIncident Acknowledge an incident; the next escalation step is not sent (needs `monitoring:manage`), audited
+	// (POST /monitoring/incidents/{incidentId}/acknowledge)
+	AcknowledgeMonitoringIncident(w http.ResponseWriter, r *http.Request, incidentId IncidentId)
+	// GetMonitoringOverview Counters of monitoring for the sidebar and the page head (firing alerts, open incidents, checks)
+	// (GET /monitoring/overview)
+	GetMonitoringOverview(w http.ResponseWriter, r *http.Request)
+	// GetPrometheusSettings Whether the Prometheus export at /metrics is on (needs `settings:manage`)
+	// (GET /monitoring/prometheus)
+	GetPrometheusSettings(w http.ResponseWriter, r *http.Request)
+	// UpdatePrometheusSettings Switch the Prometheus export on or off, or issue a new token (needs `settings:manage`), audited
+	// (PUT /monitoring/prometheus)
+	UpdatePrometheusSettings(w http.ResponseWriter, r *http.Request)
+	// QueryMonitoring History of a host or a container (CPU, memory, disk, network, restarts) with the top consumers of the host
+	// (GET /monitoring/query)
+	QueryMonitoring(w http.ResponseWriter, r *http.Request, params QueryMonitoringParams)
+	// ListStatusPages Status pages of the tenant
+	// (GET /monitoring/status-pages)
+	ListStatusPages(w http.ResponseWriter, r *http.Request)
+	// CreateStatusPage Create a public status page (needs `monitoring:manage`), audited
+	// (POST /monitoring/status-pages)
+	CreateStatusPage(w http.ResponseWriter, r *http.Request)
+	// DeleteStatusPage Delete a status page (needs `monitoring:manage`), audited
+	// (DELETE /monitoring/status-pages/{pageId})
+	DeleteStatusPage(w http.ResponseWriter, r *http.Request, pageId StatusPageId)
+	// UpdateStatusPage Change a status page (needs `monitoring:manage`), audited
+	// (PATCH /monitoring/status-pages/{pageId})
+	UpdateStatusPage(w http.ResponseWriter, r *http.Request, pageId StatusPageId)
+	// ListUptimeChecks Uptime checks of the tenant with status, response times of the last 24 hours and availability over 30 days
+	// (GET /monitoring/uptime-checks)
+	ListUptimeChecks(w http.ResponseWriter, r *http.Request)
+	// CreateUptimeCheck Create an uptime check (needs `monitoring:manage`), audited
+	// (POST /monitoring/uptime-checks)
+	CreateUptimeCheck(w http.ResponseWriter, r *http.Request)
+	// DeleteUptimeCheck Delete an uptime check with its history (needs `monitoring:manage`), audited
+	// (DELETE /monitoring/uptime-checks/{checkId})
+	DeleteUptimeCheck(w http.ResponseWriter, r *http.Request, checkId UptimeCheckId)
+	// GetUptimeCheck One uptime check with its probes and recent incidents
+	// (GET /monitoring/uptime-checks/{checkId})
+	GetUptimeCheck(w http.ResponseWriter, r *http.Request, checkId UptimeCheckId)
+	// UpdateUptimeCheck Change an uptime check (needs `monitoring:manage`), audited
+	// (PATCH /monitoring/uptime-checks/{checkId})
+	UpdateUptimeCheck(w http.ResponseWriter, r *http.Request, checkId UptimeCheckId)
+	// RunUptimeCheck Run an uptime check now from every probe (needs `monitoring:read`)
+	// (POST /monitoring/uptime-checks/{checkId}/run)
+	RunUptimeCheck(w http.ResponseWriter, r *http.Request, checkId UptimeCheckId)
+	// ListUptimeSuggestions Domains of the routes that have no uptime check yet (HTTP and TLS expiry)
+	// (GET /monitoring/uptime-suggestions)
+	ListUptimeSuggestions(w http.ResponseWriter, r *http.Request)
 	// ListNotificationChannels Notification channels (needs `notification:read`; secrets are never returned)
 	// (GET /notification-channels)
 	ListNotificationChannels(w http.ResponseWriter, r *http.Request)
@@ -13100,6 +14850,9 @@ type ServerInterface interface {
 	// UpdateProxySettings Change the defaults of all routes (needs `proxy:manage` globally); synced to GateControl, audited
 	// (PUT /proxy/settings)
 	UpdateProxySettings(w http.ResponseWriter, r *http.Request)
+	// GetPublicStatusPage Public view of a status page (no login; only labels, availability and incidents, no internal details)
+	// (GET /public/status/{slug})
+	GetPublicStatusPage(w http.ResponseWriter, r *http.Request, slug string)
 	// ListRegistryCredentials Registry credentials without secrets (needs `registry:manage`)
 	// (GET /registry-credentials)
 	ListRegistryCredentials(w http.ResponseWriter, r *http.Request)
@@ -13229,6 +14982,12 @@ type ServerInterface interface {
 	// StackAction Run a Compose command on the deployed stack
 	// (POST /stacks/{stackId}/actions/{action})
 	StackAction(w http.ResponseWriter, r *http.Request, stackId StackId, action StackAction)
+	// GetStackApp The template a stack was installed from and, if there is one, the update with the diff of compose.yaml and .env (needs `stack:read`)
+	// (GET /stacks/{stackId}/app)
+	GetStackApp(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// UpdateStackApp Take over the new template version as the draft and deploy it as a new revision (needs `stack:write` and `stack:deploy`), audited
+	// (POST /stacks/{stackId}/app/update)
+	UpdateStackApp(w http.ResponseWriter, r *http.Request, stackId StackId)
 	// DeployStack Deploy the draft (or roll back to a revision); runs in the background
 	// (POST /stacks/{stackId}/deploy)
 	DeployStack(w http.ResponseWriter, r *http.Request, stackId StackId)
@@ -13438,6 +15197,42 @@ func (_ Unimplemented) RevokeToken(w http.ResponseWriter, r *http.Request, token
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListAppCatalogSources Catalogs of the active tenant, the official one first (signed in)
+// (GET /app-catalogs)
+func (_ Unimplemented) ListAppCatalogSources(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateAppCatalogSource Add a catalog from Git to the active tenant (needs `git:manage` and the licence value `app_catalog_git`), audited
+// (POST /app-catalogs)
+func (_ Unimplemented) CreateAppCatalogSource(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteAppCatalogSource Remove a catalog from Git (needs `git:manage`); installed stacks stay, audited
+// (DELETE /app-catalogs/{sourceId})
+func (_ Unimplemented) DeleteAppCatalogSource(w http.ResponseWriter, r *http.Request, sourceId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateAppCatalogSource Change a catalog from Git (needs `git:manage` and `app_catalog_git`), audited
+// (PUT /app-catalogs/{sourceId})
+func (_ Unimplemented) UpdateAppCatalogSource(w http.ResponseWriter, r *http.Request, sourceId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RefreshAppCatalogSource Read a catalog again (`official` from CON10ER_APP_CATALOG_URL needs `settings:manage` as platform administrator, Git catalogs `git:manage`)
+// (POST /app-catalogs/{sourceId}/refresh)
+func (_ Unimplemented) RefreshAppCatalogSource(w http.ResponseWriter, r *http.Request, sourceId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListAppUpdates Installed apps of the active tenant with a newer template version (needs `stack:read`)
+// (GET /app-updates)
+func (_ Unimplemented) ListAppUpdates(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListApprovalRules Where four eyes apply in the active tenant, and who may approve (signed in)
 // (GET /approval-rules)
 func (_ Unimplemented) ListApprovalRules(w http.ResponseWriter, r *http.Request) {
@@ -13501,6 +15296,30 @@ func (_ Unimplemented) RescheduleApproval(w http.ResponseWriter, r *http.Request
 // CompleteApprovalStep Mark a step for a person (`human_step`) as done; the paused plan continues
 // (POST /approvals/{approvalId}/steps/{stepNumber}/complete)
 func (_ Unimplemented) CompleteApprovalStep(w http.ResponseWriter, r *http.Request, approvalId ApprovalId, stepNumber int) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListApps App templates of the official catalog and the tenant's own catalogs (signed in)
+// (GET /apps)
+func (_ Unimplemented) ListApps(w http.ResponseWriter, r *http.Request, params ListAppsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetApp One app template with its parameters, domain, backup and resource hints and compose.yaml (signed in)
+// (GET /apps/{appId})
+func (_ Unimplemented) GetApp(w http.ResponseWriter, r *http.Request, appId AppId, params GetAppParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// InstallApp Install an app as a normal stack (needs `stack:write`, for the deploy `stack:deploy`), audited
+// (POST /apps/{appId}/install)
+func (_ Unimplemented) InstallApp(w http.ResponseWriter, r *http.Request, appId AppId, params InstallAppParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PreviewAppInstall Preview an installation without changing anything (needs `stack:read` on the host)
+// (POST /apps/{appId}/preview)
+func (_ Unimplemented) PreviewAppInstall(w http.ResponseWriter, r *http.Request, appId AppId, params PreviewAppInstallParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -14908,6 +16727,138 @@ func (_ Unimplemented) GetLicenseSummary(w http.ResponseWriter, r *http.Request)
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListAlertRules Alert rules of the tenant with their state and how often they fired in 30 days
+// (GET /monitoring/alert-rules)
+func (_ Unimplemented) ListAlertRules(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateAlertRule Create an alert rule (needs `monitoring:manage`), audited
+// (POST /monitoring/alert-rules)
+func (_ Unimplemented) CreateAlertRule(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteAlertRule Delete an alert rule (needs `monitoring:manage`), audited
+// (DELETE /monitoring/alert-rules/{ruleId})
+func (_ Unimplemented) DeleteAlertRule(w http.ResponseWriter, r *http.Request, ruleId AlertRuleId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateAlertRule Change an alert rule (needs `monitoring:manage`), audited
+// (PATCH /monitoring/alert-rules/{ruleId})
+func (_ Unimplemented) UpdateAlertRule(w http.ResponseWriter, r *http.Request, ruleId AlertRuleId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// TestAlertRule Send a test alert through every channel of the rule's escalation (needs `monitoring:manage`), audited
+// (POST /monitoring/alert-rules/{ruleId}/test)
+func (_ Unimplemented) TestAlertRule(w http.ResponseWriter, r *http.Request, ruleId AlertRuleId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListMonitoringIncidents Incidents of uptime checks and alert rules, newest first
+// (GET /monitoring/incidents)
+func (_ Unimplemented) ListMonitoringIncidents(w http.ResponseWriter, r *http.Request, params ListMonitoringIncidentsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AcknowledgeMonitoringIncident Acknowledge an incident; the next escalation step is not sent (needs `monitoring:manage`), audited
+// (POST /monitoring/incidents/{incidentId}/acknowledge)
+func (_ Unimplemented) AcknowledgeMonitoringIncident(w http.ResponseWriter, r *http.Request, incidentId IncidentId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMonitoringOverview Counters of monitoring for the sidebar and the page head (firing alerts, open incidents, checks)
+// (GET /monitoring/overview)
+func (_ Unimplemented) GetMonitoringOverview(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetPrometheusSettings Whether the Prometheus export at /metrics is on (needs `settings:manage`)
+// (GET /monitoring/prometheus)
+func (_ Unimplemented) GetPrometheusSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdatePrometheusSettings Switch the Prometheus export on or off, or issue a new token (needs `settings:manage`), audited
+// (PUT /monitoring/prometheus)
+func (_ Unimplemented) UpdatePrometheusSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// QueryMonitoring History of a host or a container (CPU, memory, disk, network, restarts) with the top consumers of the host
+// (GET /monitoring/query)
+func (_ Unimplemented) QueryMonitoring(w http.ResponseWriter, r *http.Request, params QueryMonitoringParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListStatusPages Status pages of the tenant
+// (GET /monitoring/status-pages)
+func (_ Unimplemented) ListStatusPages(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateStatusPage Create a public status page (needs `monitoring:manage`), audited
+// (POST /monitoring/status-pages)
+func (_ Unimplemented) CreateStatusPage(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteStatusPage Delete a status page (needs `monitoring:manage`), audited
+// (DELETE /monitoring/status-pages/{pageId})
+func (_ Unimplemented) DeleteStatusPage(w http.ResponseWriter, r *http.Request, pageId StatusPageId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateStatusPage Change a status page (needs `monitoring:manage`), audited
+// (PATCH /monitoring/status-pages/{pageId})
+func (_ Unimplemented) UpdateStatusPage(w http.ResponseWriter, r *http.Request, pageId StatusPageId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListUptimeChecks Uptime checks of the tenant with status, response times of the last 24 hours and availability over 30 days
+// (GET /monitoring/uptime-checks)
+func (_ Unimplemented) ListUptimeChecks(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateUptimeCheck Create an uptime check (needs `monitoring:manage`), audited
+// (POST /monitoring/uptime-checks)
+func (_ Unimplemented) CreateUptimeCheck(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteUptimeCheck Delete an uptime check with its history (needs `monitoring:manage`), audited
+// (DELETE /monitoring/uptime-checks/{checkId})
+func (_ Unimplemented) DeleteUptimeCheck(w http.ResponseWriter, r *http.Request, checkId UptimeCheckId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetUptimeCheck One uptime check with its probes and recent incidents
+// (GET /monitoring/uptime-checks/{checkId})
+func (_ Unimplemented) GetUptimeCheck(w http.ResponseWriter, r *http.Request, checkId UptimeCheckId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateUptimeCheck Change an uptime check (needs `monitoring:manage`), audited
+// (PATCH /monitoring/uptime-checks/{checkId})
+func (_ Unimplemented) UpdateUptimeCheck(w http.ResponseWriter, r *http.Request, checkId UptimeCheckId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RunUptimeCheck Run an uptime check now from every probe (needs `monitoring:read`)
+// (POST /monitoring/uptime-checks/{checkId}/run)
+func (_ Unimplemented) RunUptimeCheck(w http.ResponseWriter, r *http.Request, checkId UptimeCheckId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListUptimeSuggestions Domains of the routes that have no uptime check yet (HTTP and TLS expiry)
+// (GET /monitoring/uptime-suggestions)
+func (_ Unimplemented) ListUptimeSuggestions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListNotificationChannels Notification channels (needs `notification:read`; secrets are never returned)
 // (GET /notification-channels)
 func (_ Unimplemented) ListNotificationChannels(w http.ResponseWriter, r *http.Request) {
@@ -15031,6 +16982,12 @@ func (_ Unimplemented) GetProxySettings(w http.ResponseWriter, r *http.Request) 
 // UpdateProxySettings Change the defaults of all routes (needs `proxy:manage` globally); synced to GateControl, audited
 // (PUT /proxy/settings)
 func (_ Unimplemented) UpdateProxySettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetPublicStatusPage Public view of a status page (no login; only labels, availability and incidents, no internal details)
+// (GET /public/status/{slug})
+func (_ Unimplemented) GetPublicStatusPage(w http.ResponseWriter, r *http.Request, slug string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -15289,6 +17246,18 @@ func (_ Unimplemented) GetStack(w http.ResponseWriter, r *http.Request, stackId 
 // StackAction Run a Compose command on the deployed stack
 // (POST /stacks/{stackId}/actions/{action})
 func (_ Unimplemented) StackAction(w http.ResponseWriter, r *http.Request, stackId StackId, action StackAction) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetStackApp The template a stack was installed from and, if there is one, the update with the diff of compose.yaml and .env (needs `stack:read`)
+// (GET /stacks/{stackId}/app)
+func (_ Unimplemented) GetStackApp(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateStackApp Take over the new template version as the draft and deploy it as a new revision (needs `stack:write` and `stack:deploy`), audited
+// (POST /stacks/{stackId}/app/update)
+func (_ Unimplemented) UpdateStackApp(w http.ResponseWriter, r *http.Request, stackId StackId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -15725,6 +17694,126 @@ func (siw *ServerInterfaceWrapper) RevokeToken(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// ListAppCatalogSources operation middleware
+func (siw *ServerInterfaceWrapper) ListAppCatalogSources(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAppCatalogSources(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateAppCatalogSource operation middleware
+func (siw *ServerInterfaceWrapper) CreateAppCatalogSource(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateAppCatalogSource(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteAppCatalogSource operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAppCatalogSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "sourceId" -------------
+	var sourceId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "sourceId", chi.URLParam(r, "sourceId"), &sourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sourceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteAppCatalogSource(w, r, sourceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAppCatalogSource operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAppCatalogSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "sourceId" -------------
+	var sourceId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "sourceId", chi.URLParam(r, "sourceId"), &sourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sourceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAppCatalogSource(w, r, sourceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RefreshAppCatalogSource operation middleware
+func (siw *ServerInterfaceWrapper) RefreshAppCatalogSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "sourceId" -------------
+	var sourceId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "sourceId", chi.URLParam(r, "sourceId"), &sourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sourceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RefreshAppCatalogSource(w, r, sourceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAppUpdates operation middleware
+func (siw *ServerInterfaceWrapper) ListAppUpdates(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAppUpdates(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListApprovalRules operation middleware
 func (siw *ServerInterfaceWrapper) ListApprovalRules(w http.ResponseWriter, r *http.Request) {
 
@@ -16008,6 +18097,191 @@ func (siw *ServerInterfaceWrapper) CompleteApprovalStep(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CompleteApprovalStep(w, r, approvalId, stepNumber)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListApps operation middleware
+func (siw *ServerInterfaceWrapper) ListApps(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAppsParams
+
+	// ------------- Optional query parameter "sourceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sourceId", r.URL.Query(), &params.SourceId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sourceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sourceId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "category" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "category", r.URL.Query(), &params.Category, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "category"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "category", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListApps(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetApp operation middleware
+func (siw *ServerInterfaceWrapper) GetApp(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId AppId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAppParams
+
+	// ------------- Optional query parameter "sourceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sourceId", r.URL.Query(), &params.SourceId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sourceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sourceId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetApp(w, r, appId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// InstallApp operation middleware
+func (siw *ServerInterfaceWrapper) InstallApp(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId AppId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params InstallAppParams
+
+	// ------------- Optional query parameter "sourceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sourceId", r.URL.Query(), &params.SourceId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sourceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sourceId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.InstallApp(w, r, appId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewAppInstall operation middleware
+func (siw *ServerInterfaceWrapper) PreviewAppInstall(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId AppId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PreviewAppInstallParams
+
+	// ------------- Optional query parameter "sourceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sourceId", r.URL.Query(), &params.SourceId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sourceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sourceId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewAppInstall(w, r, appId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -22598,6 +24872,511 @@ func (siw *ServerInterfaceWrapper) GetLicenseSummary(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ListAlertRules operation middleware
+func (siw *ServerInterfaceWrapper) ListAlertRules(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAlertRules(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateAlertRule operation middleware
+func (siw *ServerInterfaceWrapper) CreateAlertRule(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateAlertRule(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteAlertRule operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAlertRule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ruleId" -------------
+	var ruleId AlertRuleId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ruleId", chi.URLParam(r, "ruleId"), &ruleId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ruleId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteAlertRule(w, r, ruleId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAlertRule operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAlertRule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ruleId" -------------
+	var ruleId AlertRuleId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ruleId", chi.URLParam(r, "ruleId"), &ruleId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ruleId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAlertRule(w, r, ruleId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestAlertRule operation middleware
+func (siw *ServerInterfaceWrapper) TestAlertRule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ruleId" -------------
+	var ruleId AlertRuleId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ruleId", chi.URLParam(r, "ruleId"), &ruleId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ruleId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestAlertRule(w, r, ruleId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMonitoringIncidents operation middleware
+func (siw *ServerInterfaceWrapper) ListMonitoringIncidents(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListMonitoringIncidentsParams
+
+	// ------------- Optional query parameter "open" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "open", r.URL.Query(), &params.Open, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "open"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "open", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMonitoringIncidents(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AcknowledgeMonitoringIncident operation middleware
+func (siw *ServerInterfaceWrapper) AcknowledgeMonitoringIncident(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "incidentId" -------------
+	var incidentId IncidentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "incidentId", chi.URLParam(r, "incidentId"), &incidentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "incidentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AcknowledgeMonitoringIncident(w, r, incidentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMonitoringOverview operation middleware
+func (siw *ServerInterfaceWrapper) GetMonitoringOverview(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMonitoringOverview(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPrometheusSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetPrometheusSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPrometheusSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdatePrometheusSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdatePrometheusSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdatePrometheusSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// QueryMonitoring operation middleware
+func (siw *ServerInterfaceWrapper) QueryMonitoring(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params QueryMonitoringParams
+
+	// ------------- Required query parameter "environmentId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "environmentId", r.URL.Query(), &params.EnvironmentId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "environmentId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "environmentId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "container" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "container", r.URL.Query(), &params.Container, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "container"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "container", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "range" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "range", r.URL.Query(), &params.Range, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "range"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "range", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.QueryMonitoring(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListStatusPages operation middleware
+func (siw *ServerInterfaceWrapper) ListStatusPages(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListStatusPages(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateStatusPage operation middleware
+func (siw *ServerInterfaceWrapper) CreateStatusPage(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateStatusPage(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteStatusPage operation middleware
+func (siw *ServerInterfaceWrapper) DeleteStatusPage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "pageId" -------------
+	var pageId StatusPageId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "pageId", chi.URLParam(r, "pageId"), &pageId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "pageId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteStatusPage(w, r, pageId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateStatusPage operation middleware
+func (siw *ServerInterfaceWrapper) UpdateStatusPage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "pageId" -------------
+	var pageId StatusPageId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "pageId", chi.URLParam(r, "pageId"), &pageId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "pageId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateStatusPage(w, r, pageId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListUptimeChecks operation middleware
+func (siw *ServerInterfaceWrapper) ListUptimeChecks(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListUptimeChecks(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateUptimeCheck operation middleware
+func (siw *ServerInterfaceWrapper) CreateUptimeCheck(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateUptimeCheck(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteUptimeCheck operation middleware
+func (siw *ServerInterfaceWrapper) DeleteUptimeCheck(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "checkId" -------------
+	var checkId UptimeCheckId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "checkId", chi.URLParam(r, "checkId"), &checkId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "checkId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteUptimeCheck(w, r, checkId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetUptimeCheck operation middleware
+func (siw *ServerInterfaceWrapper) GetUptimeCheck(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "checkId" -------------
+	var checkId UptimeCheckId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "checkId", chi.URLParam(r, "checkId"), &checkId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "checkId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetUptimeCheck(w, r, checkId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateUptimeCheck operation middleware
+func (siw *ServerInterfaceWrapper) UpdateUptimeCheck(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "checkId" -------------
+	var checkId UptimeCheckId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "checkId", chi.URLParam(r, "checkId"), &checkId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "checkId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateUptimeCheck(w, r, checkId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RunUptimeCheck operation middleware
+func (siw *ServerInterfaceWrapper) RunUptimeCheck(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "checkId" -------------
+	var checkId UptimeCheckId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "checkId", chi.URLParam(r, "checkId"), &checkId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "checkId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RunUptimeCheck(w, r, checkId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListUptimeSuggestions operation middleware
+func (siw *ServerInterfaceWrapper) ListUptimeSuggestions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListUptimeSuggestions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListNotificationChannels operation middleware
 func (siw *ServerInterfaceWrapper) ListNotificationChannels(w http.ResponseWriter, r *http.Request) {
 
@@ -23067,6 +25846,32 @@ func (siw *ServerInterfaceWrapper) UpdateProxySettings(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateProxySettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPublicStatusPage operation middleware
+func (siw *ServerInterfaceWrapper) GetPublicStatusPage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "slug" -------------
+	var slug string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "slug", chi.URLParam(r, "slug"), &slug, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "slug", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPublicStatusPage(w, r, slug)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -24283,6 +27088,58 @@ func (siw *ServerInterfaceWrapper) StackAction(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.StackAction(w, r, stackId, action)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetStackApp operation middleware
+func (siw *ServerInterfaceWrapper) GetStackApp(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStackApp(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateStackApp operation middleware
+func (siw *ServerInterfaceWrapper) UpdateStackApp(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateStackApp(w, r, stackId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -27081,6 +29938,111 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/edge/route-users/{userId}", wrapper.UpdateRouteUser)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/apps", wrapper.ListApps)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/apps/{appId}", wrapper.GetApp)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/apps/{appId}/preview", wrapper.PreviewAppInstall)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/apps/{appId}/install", wrapper.InstallApp)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/app-catalogs", wrapper.ListAppCatalogSources)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/app-catalogs", wrapper.CreateAppCatalogSource)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/app-catalogs/{sourceId}", wrapper.DeleteAppCatalogSource)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/app-catalogs/{sourceId}", wrapper.UpdateAppCatalogSource)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/app-catalogs/{sourceId}/refresh", wrapper.RefreshAppCatalogSource)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/app-updates", wrapper.ListAppUpdates)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/stacks/{stackId}/app", wrapper.GetStackApp)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/app/update", wrapper.UpdateStackApp)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/monitoring/overview", wrapper.GetMonitoringOverview)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/monitoring/query", wrapper.QueryMonitoring)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/monitoring/uptime-checks", wrapper.ListUptimeChecks)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/monitoring/uptime-checks", wrapper.CreateUptimeCheck)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/monitoring/uptime-checks/{checkId}", wrapper.DeleteUptimeCheck)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/monitoring/uptime-checks/{checkId}", wrapper.GetUptimeCheck)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/monitoring/uptime-checks/{checkId}", wrapper.UpdateUptimeCheck)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/monitoring/uptime-checks/{checkId}/run", wrapper.RunUptimeCheck)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/monitoring/uptime-suggestions", wrapper.ListUptimeSuggestions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/monitoring/incidents", wrapper.ListMonitoringIncidents)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/monitoring/incidents/{incidentId}/acknowledge", wrapper.AcknowledgeMonitoringIncident)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/monitoring/alert-rules", wrapper.ListAlertRules)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/monitoring/alert-rules", wrapper.CreateAlertRule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/monitoring/alert-rules/{ruleId}", wrapper.DeleteAlertRule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/monitoring/alert-rules/{ruleId}", wrapper.UpdateAlertRule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/monitoring/alert-rules/{ruleId}/test", wrapper.TestAlertRule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/monitoring/status-pages", wrapper.ListStatusPages)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/monitoring/status-pages", wrapper.CreateStatusPage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/monitoring/status-pages/{pageId}", wrapper.DeleteStatusPage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/monitoring/status-pages/{pageId}", wrapper.UpdateStatusPage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/monitoring/prometheus", wrapper.GetPrometheusSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/monitoring/prometheus", wrapper.UpdatePrometheusSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/public/status/{slug}", wrapper.GetPublicStatusPage)
+	})
 
 	return r
 }
@@ -27122,6 +30084,131 @@ type RevokeToken204Response struct {
 func (response RevokeToken204Response) VisitRevokeTokenResponse(w http.ResponseWriter) error {
 	w.WriteHeader(204)
 	return nil
+}
+
+type ListAppCatalogSourcesRequestObject struct {
+}
+
+type ListAppCatalogSourcesResponseObject interface {
+	VisitListAppCatalogSourcesResponse(w http.ResponseWriter) error
+}
+
+type ListAppCatalogSources200JSONResponse AppCatalogSourceList
+
+func (response ListAppCatalogSources200JSONResponse) VisitListAppCatalogSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAppCatalogSourceRequestObject struct {
+	Body *CreateAppCatalogSourceJSONRequestBody
+}
+
+type CreateAppCatalogSourceResponseObject interface {
+	VisitCreateAppCatalogSourceResponse(w http.ResponseWriter) error
+}
+
+type CreateAppCatalogSource201JSONResponse AppCatalogSource
+
+func (response CreateAppCatalogSource201JSONResponse) VisitCreateAppCatalogSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAppCatalogSourceRequestObject struct {
+	SourceId string `json:"sourceId"`
+}
+
+type DeleteAppCatalogSourceResponseObject interface {
+	VisitDeleteAppCatalogSourceResponse(w http.ResponseWriter) error
+}
+
+type DeleteAppCatalogSource204Response struct {
+}
+
+func (response DeleteAppCatalogSource204Response) VisitDeleteAppCatalogSourceResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateAppCatalogSourceRequestObject struct {
+	SourceId string `json:"sourceId"`
+	Body     *UpdateAppCatalogSourceJSONRequestBody
+}
+
+type UpdateAppCatalogSourceResponseObject interface {
+	VisitUpdateAppCatalogSourceResponse(w http.ResponseWriter) error
+}
+
+type UpdateAppCatalogSource200JSONResponse AppCatalogSource
+
+func (response UpdateAppCatalogSource200JSONResponse) VisitUpdateAppCatalogSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshAppCatalogSourceRequestObject struct {
+	SourceId string `json:"sourceId"`
+}
+
+type RefreshAppCatalogSourceResponseObject interface {
+	VisitRefreshAppCatalogSourceResponse(w http.ResponseWriter) error
+}
+
+type RefreshAppCatalogSource200JSONResponse AppCatalogSource
+
+func (response RefreshAppCatalogSource200JSONResponse) VisitRefreshAppCatalogSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAppUpdatesRequestObject struct {
+}
+
+type ListAppUpdatesResponseObject interface {
+	VisitListAppUpdatesResponse(w http.ResponseWriter) error
+}
+
+type ListAppUpdates200JSONResponse AppUpdateList
+
+func (response ListAppUpdates200JSONResponse) VisitListAppUpdatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type ListApprovalRulesRequestObject struct {
@@ -27359,6 +30446,99 @@ type CompleteApprovalStepResponseObject interface {
 type CompleteApprovalStep200JSONResponse ApprovalRequest
 
 func (response CompleteApprovalStep200JSONResponse) VisitCompleteApprovalStepResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAppsRequestObject struct {
+	Params ListAppsParams
+}
+
+type ListAppsResponseObject interface {
+	VisitListAppsResponse(w http.ResponseWriter) error
+}
+
+type ListApps200JSONResponse AppList
+
+func (response ListApps200JSONResponse) VisitListAppsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAppRequestObject struct {
+	AppId  AppId `json:"appId"`
+	Params GetAppParams
+}
+
+type GetAppResponseObject interface {
+	VisitGetAppResponse(w http.ResponseWriter) error
+}
+
+type GetApp200JSONResponse AppDetail
+
+func (response GetApp200JSONResponse) VisitGetAppResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type InstallAppRequestObject struct {
+	AppId  AppId `json:"appId"`
+	Params InstallAppParams
+	Body   *InstallAppJSONRequestBody
+}
+
+type InstallAppResponseObject interface {
+	VisitInstallAppResponse(w http.ResponseWriter) error
+}
+
+type InstallApp201JSONResponse AppInstallResult
+
+func (response InstallApp201JSONResponse) VisitInstallAppResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewAppInstallRequestObject struct {
+	AppId  AppId `json:"appId"`
+	Params PreviewAppInstallParams
+	Body   *PreviewAppInstallJSONRequestBody
+}
+
+type PreviewAppInstallResponseObject interface {
+	VisitPreviewAppInstallResponse(w http.ResponseWriter) error
+}
+
+type PreviewAppInstall200JSONResponse AppInstallPreview
+
+func (response PreviewAppInstall200JSONResponse) VisitPreviewAppInstallResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -32470,6 +35650,469 @@ func (response GetLicenseSummary200JSONResponse) VisitGetLicenseSummaryResponse(
 	return err
 }
 
+type ListAlertRulesRequestObject struct {
+}
+
+type ListAlertRulesResponseObject interface {
+	VisitListAlertRulesResponse(w http.ResponseWriter) error
+}
+
+type ListAlertRules200JSONResponse []AlertRule
+
+func (response ListAlertRules200JSONResponse) VisitListAlertRulesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAlertRuleRequestObject struct {
+	Body *CreateAlertRuleJSONRequestBody
+}
+
+type CreateAlertRuleResponseObject interface {
+	VisitCreateAlertRuleResponse(w http.ResponseWriter) error
+}
+
+type CreateAlertRule201JSONResponse AlertRule
+
+func (response CreateAlertRule201JSONResponse) VisitCreateAlertRuleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAlertRuleRequestObject struct {
+	RuleId AlertRuleId `json:"ruleId"`
+}
+
+type DeleteAlertRuleResponseObject interface {
+	VisitDeleteAlertRuleResponse(w http.ResponseWriter) error
+}
+
+type DeleteAlertRule204Response struct {
+}
+
+func (response DeleteAlertRule204Response) VisitDeleteAlertRuleResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateAlertRuleRequestObject struct {
+	RuleId AlertRuleId `json:"ruleId"`
+	Body   *UpdateAlertRuleJSONRequestBody
+}
+
+type UpdateAlertRuleResponseObject interface {
+	VisitUpdateAlertRuleResponse(w http.ResponseWriter) error
+}
+
+type UpdateAlertRule200JSONResponse AlertRule
+
+func (response UpdateAlertRule200JSONResponse) VisitUpdateAlertRuleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestAlertRuleRequestObject struct {
+	RuleId AlertRuleId `json:"ruleId"`
+}
+
+type TestAlertRuleResponseObject interface {
+	VisitTestAlertRuleResponse(w http.ResponseWriter) error
+}
+
+type TestAlertRule200JSONResponse AlertRuleTestResult
+
+func (response TestAlertRule200JSONResponse) VisitTestAlertRuleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMonitoringIncidentsRequestObject struct {
+	Params ListMonitoringIncidentsParams
+}
+
+type ListMonitoringIncidentsResponseObject interface {
+	VisitListMonitoringIncidentsResponse(w http.ResponseWriter) error
+}
+
+type ListMonitoringIncidents200JSONResponse []MonitoringIncident
+
+func (response ListMonitoringIncidents200JSONResponse) VisitListMonitoringIncidentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcknowledgeMonitoringIncidentRequestObject struct {
+	IncidentId IncidentId `json:"incidentId"`
+}
+
+type AcknowledgeMonitoringIncidentResponseObject interface {
+	VisitAcknowledgeMonitoringIncidentResponse(w http.ResponseWriter) error
+}
+
+type AcknowledgeMonitoringIncident200JSONResponse MonitoringIncident
+
+func (response AcknowledgeMonitoringIncident200JSONResponse) VisitAcknowledgeMonitoringIncidentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMonitoringOverviewRequestObject struct {
+}
+
+type GetMonitoringOverviewResponseObject interface {
+	VisitGetMonitoringOverviewResponse(w http.ResponseWriter) error
+}
+
+type GetMonitoringOverview200JSONResponse MonitoringOverview
+
+func (response GetMonitoringOverview200JSONResponse) VisitGetMonitoringOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPrometheusSettingsRequestObject struct {
+}
+
+type GetPrometheusSettingsResponseObject interface {
+	VisitGetPrometheusSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetPrometheusSettings200JSONResponse PrometheusSettings
+
+func (response GetPrometheusSettings200JSONResponse) VisitGetPrometheusSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePrometheusSettingsRequestObject struct {
+	Body *UpdatePrometheusSettingsJSONRequestBody
+}
+
+type UpdatePrometheusSettingsResponseObject interface {
+	VisitUpdatePrometheusSettingsResponse(w http.ResponseWriter) error
+}
+
+type UpdatePrometheusSettings200JSONResponse PrometheusSettings
+
+func (response UpdatePrometheusSettings200JSONResponse) VisitUpdatePrometheusSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type QueryMonitoringRequestObject struct {
+	Params QueryMonitoringParams
+}
+
+type QueryMonitoringResponseObject interface {
+	VisitQueryMonitoringResponse(w http.ResponseWriter) error
+}
+
+type QueryMonitoring200JSONResponse MonitoringQueryResult
+
+func (response QueryMonitoring200JSONResponse) VisitQueryMonitoringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStatusPagesRequestObject struct {
+}
+
+type ListStatusPagesResponseObject interface {
+	VisitListStatusPagesResponse(w http.ResponseWriter) error
+}
+
+type ListStatusPages200JSONResponse []StatusPage
+
+func (response ListStatusPages200JSONResponse) VisitListStatusPagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateStatusPageRequestObject struct {
+	Body *CreateStatusPageJSONRequestBody
+}
+
+type CreateStatusPageResponseObject interface {
+	VisitCreateStatusPageResponse(w http.ResponseWriter) error
+}
+
+type CreateStatusPage201JSONResponse StatusPage
+
+func (response CreateStatusPage201JSONResponse) VisitCreateStatusPageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteStatusPageRequestObject struct {
+	PageId StatusPageId `json:"pageId"`
+}
+
+type DeleteStatusPageResponseObject interface {
+	VisitDeleteStatusPageResponse(w http.ResponseWriter) error
+}
+
+type DeleteStatusPage204Response struct {
+}
+
+func (response DeleteStatusPage204Response) VisitDeleteStatusPageResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateStatusPageRequestObject struct {
+	PageId StatusPageId `json:"pageId"`
+	Body   *UpdateStatusPageJSONRequestBody
+}
+
+type UpdateStatusPageResponseObject interface {
+	VisitUpdateStatusPageResponse(w http.ResponseWriter) error
+}
+
+type UpdateStatusPage200JSONResponse StatusPage
+
+func (response UpdateStatusPage200JSONResponse) VisitUpdateStatusPageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListUptimeChecksRequestObject struct {
+}
+
+type ListUptimeChecksResponseObject interface {
+	VisitListUptimeChecksResponse(w http.ResponseWriter) error
+}
+
+type ListUptimeChecks200JSONResponse []UptimeCheck
+
+func (response ListUptimeChecks200JSONResponse) VisitListUptimeChecksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateUptimeCheckRequestObject struct {
+	Body *CreateUptimeCheckJSONRequestBody
+}
+
+type CreateUptimeCheckResponseObject interface {
+	VisitCreateUptimeCheckResponse(w http.ResponseWriter) error
+}
+
+type CreateUptimeCheck201JSONResponse UptimeCheck
+
+func (response CreateUptimeCheck201JSONResponse) VisitCreateUptimeCheckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteUptimeCheckRequestObject struct {
+	CheckId UptimeCheckId `json:"checkId"`
+}
+
+type DeleteUptimeCheckResponseObject interface {
+	VisitDeleteUptimeCheckResponse(w http.ResponseWriter) error
+}
+
+type DeleteUptimeCheck204Response struct {
+}
+
+func (response DeleteUptimeCheck204Response) VisitDeleteUptimeCheckResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetUptimeCheckRequestObject struct {
+	CheckId UptimeCheckId `json:"checkId"`
+}
+
+type GetUptimeCheckResponseObject interface {
+	VisitGetUptimeCheckResponse(w http.ResponseWriter) error
+}
+
+type GetUptimeCheck200JSONResponse UptimeCheck
+
+func (response GetUptimeCheck200JSONResponse) VisitGetUptimeCheckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateUptimeCheckRequestObject struct {
+	CheckId UptimeCheckId `json:"checkId"`
+	Body    *UpdateUptimeCheckJSONRequestBody
+}
+
+type UpdateUptimeCheckResponseObject interface {
+	VisitUpdateUptimeCheckResponse(w http.ResponseWriter) error
+}
+
+type UpdateUptimeCheck200JSONResponse UptimeCheck
+
+func (response UpdateUptimeCheck200JSONResponse) VisitUpdateUptimeCheckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunUptimeCheckRequestObject struct {
+	CheckId UptimeCheckId `json:"checkId"`
+}
+
+type RunUptimeCheckResponseObject interface {
+	VisitRunUptimeCheckResponse(w http.ResponseWriter) error
+}
+
+type RunUptimeCheck200JSONResponse UptimeCheck
+
+func (response RunUptimeCheck200JSONResponse) VisitRunUptimeCheckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListUptimeSuggestionsRequestObject struct {
+}
+
+type ListUptimeSuggestionsResponseObject interface {
+	VisitListUptimeSuggestionsResponse(w http.ResponseWriter) error
+}
+
+type ListUptimeSuggestions200JSONResponse []UptimeSuggestion
+
+func (response ListUptimeSuggestions200JSONResponse) VisitListUptimeSuggestionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListNotificationChannelsRequestObject struct {
 }
 
@@ -32895,6 +36538,28 @@ type UpdateProxySettingsResponseObject interface {
 type UpdateProxySettings200JSONResponse ProxySettings
 
 func (response UpdateProxySettings200JSONResponse) VisitUpdateProxySettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicStatusPageRequestObject struct {
+	Slug string `json:"slug"`
+}
+
+type GetPublicStatusPageResponseObject interface {
+	VisitGetPublicStatusPageResponse(w http.ResponseWriter) error
+}
+
+type GetPublicStatusPage200JSONResponse PublicStatusPage
+
+func (response GetPublicStatusPage200JSONResponse) VisitGetPublicStatusPageResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -33797,6 +37462,51 @@ func (response StackAction202JSONResponse) VisitStackActionResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStackAppRequestObject struct {
+	StackId StackId `json:"stackId"`
+}
+
+type GetStackAppResponseObject interface {
+	VisitGetStackAppResponse(w http.ResponseWriter) error
+}
+
+type GetStackApp200JSONResponse StackApp
+
+func (response GetStackApp200JSONResponse) VisitGetStackAppResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateStackAppRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Body    *UpdateStackAppJSONRequestBody
+}
+
+type UpdateStackAppResponseObject interface {
+	VisitUpdateStackAppResponse(w http.ResponseWriter) error
+}
+
+type UpdateStackApp200JSONResponse StackAppUpdateResult
+
+func (response UpdateStackApp200JSONResponse) VisitUpdateStackAppResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -35224,6 +38934,24 @@ type StrictServerInterface interface {
 	// RevokeToken Revoke any API token (permission token:manage)
 	// (DELETE /api-tokens/{tokenId})
 	RevokeToken(ctx context.Context, request RevokeTokenRequestObject) (RevokeTokenResponseObject, error)
+	// ListAppCatalogSources Catalogs of the active tenant, the official one first (signed in)
+	// (GET /app-catalogs)
+	ListAppCatalogSources(ctx context.Context, request ListAppCatalogSourcesRequestObject) (ListAppCatalogSourcesResponseObject, error)
+	// CreateAppCatalogSource Add a catalog from Git to the active tenant (needs `git:manage` and the licence value `app_catalog_git`), audited
+	// (POST /app-catalogs)
+	CreateAppCatalogSource(ctx context.Context, request CreateAppCatalogSourceRequestObject) (CreateAppCatalogSourceResponseObject, error)
+	// DeleteAppCatalogSource Remove a catalog from Git (needs `git:manage`); installed stacks stay, audited
+	// (DELETE /app-catalogs/{sourceId})
+	DeleteAppCatalogSource(ctx context.Context, request DeleteAppCatalogSourceRequestObject) (DeleteAppCatalogSourceResponseObject, error)
+	// UpdateAppCatalogSource Change a catalog from Git (needs `git:manage` and `app_catalog_git`), audited
+	// (PUT /app-catalogs/{sourceId})
+	UpdateAppCatalogSource(ctx context.Context, request UpdateAppCatalogSourceRequestObject) (UpdateAppCatalogSourceResponseObject, error)
+	// RefreshAppCatalogSource Read a catalog again (`official` from CON10ER_APP_CATALOG_URL needs `settings:manage` as platform administrator, Git catalogs `git:manage`)
+	// (POST /app-catalogs/{sourceId}/refresh)
+	RefreshAppCatalogSource(ctx context.Context, request RefreshAppCatalogSourceRequestObject) (RefreshAppCatalogSourceResponseObject, error)
+	// ListAppUpdates Installed apps of the active tenant with a newer template version (needs `stack:read`)
+	// (GET /app-updates)
+	ListAppUpdates(ctx context.Context, request ListAppUpdatesRequestObject) (ListAppUpdatesResponseObject, error)
 	// ListApprovalRules Where four eyes apply in the active tenant, and who may approve (signed in)
 	// (GET /approval-rules)
 	ListApprovalRules(ctx context.Context, request ListApprovalRulesRequestObject) (ListApprovalRulesResponseObject, error)
@@ -35257,6 +38985,18 @@ type StrictServerInterface interface {
 	// CompleteApprovalStep Mark a step for a person (`human_step`) as done; the paused plan continues
 	// (POST /approvals/{approvalId}/steps/{stepNumber}/complete)
 	CompleteApprovalStep(ctx context.Context, request CompleteApprovalStepRequestObject) (CompleteApprovalStepResponseObject, error)
+	// ListApps App templates of the official catalog and the tenant's own catalogs (signed in)
+	// (GET /apps)
+	ListApps(ctx context.Context, request ListAppsRequestObject) (ListAppsResponseObject, error)
+	// GetApp One app template with its parameters, domain, backup and resource hints and compose.yaml (signed in)
+	// (GET /apps/{appId})
+	GetApp(ctx context.Context, request GetAppRequestObject) (GetAppResponseObject, error)
+	// InstallApp Install an app as a normal stack (needs `stack:write`, for the deploy `stack:deploy`), audited
+	// (POST /apps/{appId}/install)
+	InstallApp(ctx context.Context, request InstallAppRequestObject) (InstallAppResponseObject, error)
+	// PreviewAppInstall Preview an installation without changing anything (needs `stack:read` on the host)
+	// (POST /apps/{appId}/preview)
+	PreviewAppInstall(ctx context.Context, request PreviewAppInstallRequestObject) (PreviewAppInstallResponseObject, error)
 	// ListAssistantActivity Recent audit events of the assistant acting for the caller (needs `assistant:use`)
 	// (GET /assistant/activity)
 	ListAssistantActivity(ctx context.Context, request ListAssistantActivityRequestObject) (ListAssistantActivityResponseObject, error)
@@ -35959,6 +39699,72 @@ type StrictServerInterface interface {
 	// GetLicenseSummary Effective edition and feature values for every signed-in account (badges, banner)
 	// (GET /license/summary)
 	GetLicenseSummary(ctx context.Context, request GetLicenseSummaryRequestObject) (GetLicenseSummaryResponseObject, error)
+	// ListAlertRules Alert rules of the tenant with their state and how often they fired in 30 days
+	// (GET /monitoring/alert-rules)
+	ListAlertRules(ctx context.Context, request ListAlertRulesRequestObject) (ListAlertRulesResponseObject, error)
+	// CreateAlertRule Create an alert rule (needs `monitoring:manage`), audited
+	// (POST /monitoring/alert-rules)
+	CreateAlertRule(ctx context.Context, request CreateAlertRuleRequestObject) (CreateAlertRuleResponseObject, error)
+	// DeleteAlertRule Delete an alert rule (needs `monitoring:manage`), audited
+	// (DELETE /monitoring/alert-rules/{ruleId})
+	DeleteAlertRule(ctx context.Context, request DeleteAlertRuleRequestObject) (DeleteAlertRuleResponseObject, error)
+	// UpdateAlertRule Change an alert rule (needs `monitoring:manage`), audited
+	// (PATCH /monitoring/alert-rules/{ruleId})
+	UpdateAlertRule(ctx context.Context, request UpdateAlertRuleRequestObject) (UpdateAlertRuleResponseObject, error)
+	// TestAlertRule Send a test alert through every channel of the rule's escalation (needs `monitoring:manage`), audited
+	// (POST /monitoring/alert-rules/{ruleId}/test)
+	TestAlertRule(ctx context.Context, request TestAlertRuleRequestObject) (TestAlertRuleResponseObject, error)
+	// ListMonitoringIncidents Incidents of uptime checks and alert rules, newest first
+	// (GET /monitoring/incidents)
+	ListMonitoringIncidents(ctx context.Context, request ListMonitoringIncidentsRequestObject) (ListMonitoringIncidentsResponseObject, error)
+	// AcknowledgeMonitoringIncident Acknowledge an incident; the next escalation step is not sent (needs `monitoring:manage`), audited
+	// (POST /monitoring/incidents/{incidentId}/acknowledge)
+	AcknowledgeMonitoringIncident(ctx context.Context, request AcknowledgeMonitoringIncidentRequestObject) (AcknowledgeMonitoringIncidentResponseObject, error)
+	// GetMonitoringOverview Counters of monitoring for the sidebar and the page head (firing alerts, open incidents, checks)
+	// (GET /monitoring/overview)
+	GetMonitoringOverview(ctx context.Context, request GetMonitoringOverviewRequestObject) (GetMonitoringOverviewResponseObject, error)
+	// GetPrometheusSettings Whether the Prometheus export at /metrics is on (needs `settings:manage`)
+	// (GET /monitoring/prometheus)
+	GetPrometheusSettings(ctx context.Context, request GetPrometheusSettingsRequestObject) (GetPrometheusSettingsResponseObject, error)
+	// UpdatePrometheusSettings Switch the Prometheus export on or off, or issue a new token (needs `settings:manage`), audited
+	// (PUT /monitoring/prometheus)
+	UpdatePrometheusSettings(ctx context.Context, request UpdatePrometheusSettingsRequestObject) (UpdatePrometheusSettingsResponseObject, error)
+	// QueryMonitoring History of a host or a container (CPU, memory, disk, network, restarts) with the top consumers of the host
+	// (GET /monitoring/query)
+	QueryMonitoring(ctx context.Context, request QueryMonitoringRequestObject) (QueryMonitoringResponseObject, error)
+	// ListStatusPages Status pages of the tenant
+	// (GET /monitoring/status-pages)
+	ListStatusPages(ctx context.Context, request ListStatusPagesRequestObject) (ListStatusPagesResponseObject, error)
+	// CreateStatusPage Create a public status page (needs `monitoring:manage`), audited
+	// (POST /monitoring/status-pages)
+	CreateStatusPage(ctx context.Context, request CreateStatusPageRequestObject) (CreateStatusPageResponseObject, error)
+	// DeleteStatusPage Delete a status page (needs `monitoring:manage`), audited
+	// (DELETE /monitoring/status-pages/{pageId})
+	DeleteStatusPage(ctx context.Context, request DeleteStatusPageRequestObject) (DeleteStatusPageResponseObject, error)
+	// UpdateStatusPage Change a status page (needs `monitoring:manage`), audited
+	// (PATCH /monitoring/status-pages/{pageId})
+	UpdateStatusPage(ctx context.Context, request UpdateStatusPageRequestObject) (UpdateStatusPageResponseObject, error)
+	// ListUptimeChecks Uptime checks of the tenant with status, response times of the last 24 hours and availability over 30 days
+	// (GET /monitoring/uptime-checks)
+	ListUptimeChecks(ctx context.Context, request ListUptimeChecksRequestObject) (ListUptimeChecksResponseObject, error)
+	// CreateUptimeCheck Create an uptime check (needs `monitoring:manage`), audited
+	// (POST /monitoring/uptime-checks)
+	CreateUptimeCheck(ctx context.Context, request CreateUptimeCheckRequestObject) (CreateUptimeCheckResponseObject, error)
+	// DeleteUptimeCheck Delete an uptime check with its history (needs `monitoring:manage`), audited
+	// (DELETE /monitoring/uptime-checks/{checkId})
+	DeleteUptimeCheck(ctx context.Context, request DeleteUptimeCheckRequestObject) (DeleteUptimeCheckResponseObject, error)
+	// GetUptimeCheck One uptime check with its probes and recent incidents
+	// (GET /monitoring/uptime-checks/{checkId})
+	GetUptimeCheck(ctx context.Context, request GetUptimeCheckRequestObject) (GetUptimeCheckResponseObject, error)
+	// UpdateUptimeCheck Change an uptime check (needs `monitoring:manage`), audited
+	// (PATCH /monitoring/uptime-checks/{checkId})
+	UpdateUptimeCheck(ctx context.Context, request UpdateUptimeCheckRequestObject) (UpdateUptimeCheckResponseObject, error)
+	// RunUptimeCheck Run an uptime check now from every probe (needs `monitoring:read`)
+	// (POST /monitoring/uptime-checks/{checkId}/run)
+	RunUptimeCheck(ctx context.Context, request RunUptimeCheckRequestObject) (RunUptimeCheckResponseObject, error)
+	// ListUptimeSuggestions Domains of the routes that have no uptime check yet (HTTP and TLS expiry)
+	// (GET /monitoring/uptime-suggestions)
+	ListUptimeSuggestions(ctx context.Context, request ListUptimeSuggestionsRequestObject) (ListUptimeSuggestionsResponseObject, error)
 	// ListNotificationChannels Notification channels (needs `notification:read`; secrets are never returned)
 	// (GET /notification-channels)
 	ListNotificationChannels(ctx context.Context, request ListNotificationChannelsRequestObject) (ListNotificationChannelsResponseObject, error)
@@ -36022,6 +39828,9 @@ type StrictServerInterface interface {
 	// UpdateProxySettings Change the defaults of all routes (needs `proxy:manage` globally); synced to GateControl, audited
 	// (PUT /proxy/settings)
 	UpdateProxySettings(ctx context.Context, request UpdateProxySettingsRequestObject) (UpdateProxySettingsResponseObject, error)
+	// GetPublicStatusPage Public view of a status page (no login; only labels, availability and incidents, no internal details)
+	// (GET /public/status/{slug})
+	GetPublicStatusPage(ctx context.Context, request GetPublicStatusPageRequestObject) (GetPublicStatusPageResponseObject, error)
 	// ListRegistryCredentials Registry credentials without secrets (needs `registry:manage`)
 	// (GET /registry-credentials)
 	ListRegistryCredentials(ctx context.Context, request ListRegistryCredentialsRequestObject) (ListRegistryCredentialsResponseObject, error)
@@ -36151,6 +39960,12 @@ type StrictServerInterface interface {
 	// StackAction Run a Compose command on the deployed stack
 	// (POST /stacks/{stackId}/actions/{action})
 	StackAction(ctx context.Context, request StackActionRequestObject) (StackActionResponseObject, error)
+	// GetStackApp The template a stack was installed from and, if there is one, the update with the diff of compose.yaml and .env (needs `stack:read`)
+	// (GET /stacks/{stackId}/app)
+	GetStackApp(ctx context.Context, request GetStackAppRequestObject) (GetStackAppResponseObject, error)
+	// UpdateStackApp Take over the new template version as the draft and deploy it as a new revision (needs `stack:write` and `stack:deploy`), audited
+	// (POST /stacks/{stackId}/app/update)
+	UpdateStackApp(ctx context.Context, request UpdateStackAppRequestObject) (UpdateStackAppResponseObject, error)
 	// DeployStack Deploy the draft (or roll back to a revision); runs in the background
 	// (POST /stacks/{stackId}/deploy)
 	DeployStack(ctx context.Context, request DeployStackRequestObject) (DeployStackResponseObject, error)
@@ -36430,6 +40245,170 @@ func (sh *strictHandler) RevokeToken(w http.ResponseWriter, r *http.Request, tok
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RevokeTokenResponseObject); ok {
 		if err := validResponse.VisitRevokeTokenResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAppCatalogSources operation middleware
+func (sh *strictHandler) ListAppCatalogSources(w http.ResponseWriter, r *http.Request) {
+	var request ListAppCatalogSourcesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAppCatalogSources(ctx, request.(ListAppCatalogSourcesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAppCatalogSources")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAppCatalogSourcesResponseObject); ok {
+		if err := validResponse.VisitListAppCatalogSourcesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAppCatalogSource operation middleware
+func (sh *strictHandler) CreateAppCatalogSource(w http.ResponseWriter, r *http.Request) {
+	var request CreateAppCatalogSourceRequestObject
+
+	var body CreateAppCatalogSourceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateAppCatalogSource(ctx, request.(CreateAppCatalogSourceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAppCatalogSource")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateAppCatalogSourceResponseObject); ok {
+		if err := validResponse.VisitCreateAppCatalogSourceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteAppCatalogSource operation middleware
+func (sh *strictHandler) DeleteAppCatalogSource(w http.ResponseWriter, r *http.Request, sourceId string) {
+	var request DeleteAppCatalogSourceRequestObject
+
+	request.SourceId = sourceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteAppCatalogSource(ctx, request.(DeleteAppCatalogSourceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteAppCatalogSource")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteAppCatalogSourceResponseObject); ok {
+		if err := validResponse.VisitDeleteAppCatalogSourceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAppCatalogSource operation middleware
+func (sh *strictHandler) UpdateAppCatalogSource(w http.ResponseWriter, r *http.Request, sourceId string) {
+	var request UpdateAppCatalogSourceRequestObject
+
+	request.SourceId = sourceId
+
+	var body UpdateAppCatalogSourceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAppCatalogSource(ctx, request.(UpdateAppCatalogSourceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAppCatalogSource")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAppCatalogSourceResponseObject); ok {
+		if err := validResponse.VisitUpdateAppCatalogSourceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RefreshAppCatalogSource operation middleware
+func (sh *strictHandler) RefreshAppCatalogSource(w http.ResponseWriter, r *http.Request, sourceId string) {
+	var request RefreshAppCatalogSourceRequestObject
+
+	request.SourceId = sourceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RefreshAppCatalogSource(ctx, request.(RefreshAppCatalogSourceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RefreshAppCatalogSource")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RefreshAppCatalogSourceResponseObject); ok {
+		if err := validResponse.VisitRefreshAppCatalogSourceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAppUpdates operation middleware
+func (sh *strictHandler) ListAppUpdates(w http.ResponseWriter, r *http.Request) {
+	var request ListAppUpdatesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAppUpdates(ctx, request.(ListAppUpdatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAppUpdates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAppUpdatesResponseObject); ok {
+		if err := validResponse.VisitListAppUpdatesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -36762,6 +40741,127 @@ func (sh *strictHandler) CompleteApprovalStep(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CompleteApprovalStepResponseObject); ok {
 		if err := validResponse.VisitCompleteApprovalStepResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListApps operation middleware
+func (sh *strictHandler) ListApps(w http.ResponseWriter, r *http.Request, params ListAppsParams) {
+	var request ListAppsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListApps(ctx, request.(ListAppsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListApps")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAppsResponseObject); ok {
+		if err := validResponse.VisitListAppsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetApp operation middleware
+func (sh *strictHandler) GetApp(w http.ResponseWriter, r *http.Request, appId AppId, params GetAppParams) {
+	var request GetAppRequestObject
+
+	request.AppId = appId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetApp(ctx, request.(GetAppRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetApp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAppResponseObject); ok {
+		if err := validResponse.VisitGetAppResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// InstallApp operation middleware
+func (sh *strictHandler) InstallApp(w http.ResponseWriter, r *http.Request, appId AppId, params InstallAppParams) {
+	var request InstallAppRequestObject
+
+	request.AppId = appId
+	request.Params = params
+
+	var body InstallAppJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.InstallApp(ctx, request.(InstallAppRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "InstallApp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(InstallAppResponseObject); ok {
+		if err := validResponse.VisitInstallAppResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewAppInstall operation middleware
+func (sh *strictHandler) PreviewAppInstall(w http.ResponseWriter, r *http.Request, appId AppId, params PreviewAppInstallParams) {
+	var request PreviewAppInstallRequestObject
+
+	request.AppId = appId
+	request.Params = params
+
+	var body PreviewAppInstallJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewAppInstall(ctx, request.(PreviewAppInstallRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewAppInstall")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewAppInstallResponseObject); ok {
+		if err := validResponse.VisitPreviewAppInstallResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -43428,6 +47528,607 @@ func (sh *strictHandler) GetLicenseSummary(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// ListAlertRules operation middleware
+func (sh *strictHandler) ListAlertRules(w http.ResponseWriter, r *http.Request) {
+	var request ListAlertRulesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAlertRules(ctx, request.(ListAlertRulesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAlertRules")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAlertRulesResponseObject); ok {
+		if err := validResponse.VisitListAlertRulesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAlertRule operation middleware
+func (sh *strictHandler) CreateAlertRule(w http.ResponseWriter, r *http.Request) {
+	var request CreateAlertRuleRequestObject
+
+	var body CreateAlertRuleJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateAlertRule(ctx, request.(CreateAlertRuleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAlertRule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateAlertRuleResponseObject); ok {
+		if err := validResponse.VisitCreateAlertRuleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteAlertRule operation middleware
+func (sh *strictHandler) DeleteAlertRule(w http.ResponseWriter, r *http.Request, ruleId AlertRuleId) {
+	var request DeleteAlertRuleRequestObject
+
+	request.RuleId = ruleId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteAlertRule(ctx, request.(DeleteAlertRuleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteAlertRule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteAlertRuleResponseObject); ok {
+		if err := validResponse.VisitDeleteAlertRuleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAlertRule operation middleware
+func (sh *strictHandler) UpdateAlertRule(w http.ResponseWriter, r *http.Request, ruleId AlertRuleId) {
+	var request UpdateAlertRuleRequestObject
+
+	request.RuleId = ruleId
+
+	var body UpdateAlertRuleJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAlertRule(ctx, request.(UpdateAlertRuleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAlertRule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAlertRuleResponseObject); ok {
+		if err := validResponse.VisitUpdateAlertRuleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestAlertRule operation middleware
+func (sh *strictHandler) TestAlertRule(w http.ResponseWriter, r *http.Request, ruleId AlertRuleId) {
+	var request TestAlertRuleRequestObject
+
+	request.RuleId = ruleId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestAlertRule(ctx, request.(TestAlertRuleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestAlertRule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestAlertRuleResponseObject); ok {
+		if err := validResponse.VisitTestAlertRuleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListMonitoringIncidents operation middleware
+func (sh *strictHandler) ListMonitoringIncidents(w http.ResponseWriter, r *http.Request, params ListMonitoringIncidentsParams) {
+	var request ListMonitoringIncidentsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListMonitoringIncidents(ctx, request.(ListMonitoringIncidentsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMonitoringIncidents")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMonitoringIncidentsResponseObject); ok {
+		if err := validResponse.VisitListMonitoringIncidentsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AcknowledgeMonitoringIncident operation middleware
+func (sh *strictHandler) AcknowledgeMonitoringIncident(w http.ResponseWriter, r *http.Request, incidentId IncidentId) {
+	var request AcknowledgeMonitoringIncidentRequestObject
+
+	request.IncidentId = incidentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AcknowledgeMonitoringIncident(ctx, request.(AcknowledgeMonitoringIncidentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AcknowledgeMonitoringIncident")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AcknowledgeMonitoringIncidentResponseObject); ok {
+		if err := validResponse.VisitAcknowledgeMonitoringIncidentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMonitoringOverview operation middleware
+func (sh *strictHandler) GetMonitoringOverview(w http.ResponseWriter, r *http.Request) {
+	var request GetMonitoringOverviewRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetMonitoringOverview(ctx, request.(GetMonitoringOverviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMonitoringOverview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMonitoringOverviewResponseObject); ok {
+		if err := validResponse.VisitGetMonitoringOverviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPrometheusSettings operation middleware
+func (sh *strictHandler) GetPrometheusSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetPrometheusSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetPrometheusSettings(ctx, request.(GetPrometheusSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPrometheusSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPrometheusSettingsResponseObject); ok {
+		if err := validResponse.VisitGetPrometheusSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdatePrometheusSettings operation middleware
+func (sh *strictHandler) UpdatePrometheusSettings(w http.ResponseWriter, r *http.Request) {
+	var request UpdatePrometheusSettingsRequestObject
+
+	var body UpdatePrometheusSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdatePrometheusSettings(ctx, request.(UpdatePrometheusSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdatePrometheusSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdatePrometheusSettingsResponseObject); ok {
+		if err := validResponse.VisitUpdatePrometheusSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// QueryMonitoring operation middleware
+func (sh *strictHandler) QueryMonitoring(w http.ResponseWriter, r *http.Request, params QueryMonitoringParams) {
+	var request QueryMonitoringRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.QueryMonitoring(ctx, request.(QueryMonitoringRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "QueryMonitoring")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(QueryMonitoringResponseObject); ok {
+		if err := validResponse.VisitQueryMonitoringResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListStatusPages operation middleware
+func (sh *strictHandler) ListStatusPages(w http.ResponseWriter, r *http.Request) {
+	var request ListStatusPagesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListStatusPages(ctx, request.(ListStatusPagesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListStatusPages")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListStatusPagesResponseObject); ok {
+		if err := validResponse.VisitListStatusPagesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateStatusPage operation middleware
+func (sh *strictHandler) CreateStatusPage(w http.ResponseWriter, r *http.Request) {
+	var request CreateStatusPageRequestObject
+
+	var body CreateStatusPageJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateStatusPage(ctx, request.(CreateStatusPageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateStatusPage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateStatusPageResponseObject); ok {
+		if err := validResponse.VisitCreateStatusPageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteStatusPage operation middleware
+func (sh *strictHandler) DeleteStatusPage(w http.ResponseWriter, r *http.Request, pageId StatusPageId) {
+	var request DeleteStatusPageRequestObject
+
+	request.PageId = pageId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteStatusPage(ctx, request.(DeleteStatusPageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteStatusPage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteStatusPageResponseObject); ok {
+		if err := validResponse.VisitDeleteStatusPageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateStatusPage operation middleware
+func (sh *strictHandler) UpdateStatusPage(w http.ResponseWriter, r *http.Request, pageId StatusPageId) {
+	var request UpdateStatusPageRequestObject
+
+	request.PageId = pageId
+
+	var body UpdateStatusPageJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateStatusPage(ctx, request.(UpdateStatusPageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateStatusPage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateStatusPageResponseObject); ok {
+		if err := validResponse.VisitUpdateStatusPageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListUptimeChecks operation middleware
+func (sh *strictHandler) ListUptimeChecks(w http.ResponseWriter, r *http.Request) {
+	var request ListUptimeChecksRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListUptimeChecks(ctx, request.(ListUptimeChecksRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListUptimeChecks")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListUptimeChecksResponseObject); ok {
+		if err := validResponse.VisitListUptimeChecksResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateUptimeCheck operation middleware
+func (sh *strictHandler) CreateUptimeCheck(w http.ResponseWriter, r *http.Request) {
+	var request CreateUptimeCheckRequestObject
+
+	var body CreateUptimeCheckJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateUptimeCheck(ctx, request.(CreateUptimeCheckRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateUptimeCheck")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateUptimeCheckResponseObject); ok {
+		if err := validResponse.VisitCreateUptimeCheckResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteUptimeCheck operation middleware
+func (sh *strictHandler) DeleteUptimeCheck(w http.ResponseWriter, r *http.Request, checkId UptimeCheckId) {
+	var request DeleteUptimeCheckRequestObject
+
+	request.CheckId = checkId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteUptimeCheck(ctx, request.(DeleteUptimeCheckRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteUptimeCheck")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteUptimeCheckResponseObject); ok {
+		if err := validResponse.VisitDeleteUptimeCheckResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetUptimeCheck operation middleware
+func (sh *strictHandler) GetUptimeCheck(w http.ResponseWriter, r *http.Request, checkId UptimeCheckId) {
+	var request GetUptimeCheckRequestObject
+
+	request.CheckId = checkId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetUptimeCheck(ctx, request.(GetUptimeCheckRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetUptimeCheck")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetUptimeCheckResponseObject); ok {
+		if err := validResponse.VisitGetUptimeCheckResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateUptimeCheck operation middleware
+func (sh *strictHandler) UpdateUptimeCheck(w http.ResponseWriter, r *http.Request, checkId UptimeCheckId) {
+	var request UpdateUptimeCheckRequestObject
+
+	request.CheckId = checkId
+
+	var body UpdateUptimeCheckJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateUptimeCheck(ctx, request.(UpdateUptimeCheckRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateUptimeCheck")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateUptimeCheckResponseObject); ok {
+		if err := validResponse.VisitUpdateUptimeCheckResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RunUptimeCheck operation middleware
+func (sh *strictHandler) RunUptimeCheck(w http.ResponseWriter, r *http.Request, checkId UptimeCheckId) {
+	var request RunUptimeCheckRequestObject
+
+	request.CheckId = checkId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RunUptimeCheck(ctx, request.(RunUptimeCheckRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RunUptimeCheck")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RunUptimeCheckResponseObject); ok {
+		if err := validResponse.VisitRunUptimeCheckResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListUptimeSuggestions operation middleware
+func (sh *strictHandler) ListUptimeSuggestions(w http.ResponseWriter, r *http.Request) {
+	var request ListUptimeSuggestionsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListUptimeSuggestions(ctx, request.(ListUptimeSuggestionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListUptimeSuggestions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListUptimeSuggestionsResponseObject); ok {
+		if err := validResponse.VisitListUptimeSuggestionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListNotificationChannels operation middleware
 func (sh *strictHandler) ListNotificationChannels(w http.ResponseWriter, r *http.Request) {
 	var request ListNotificationChannelsRequestObject
@@ -43998,6 +48699,32 @@ func (sh *strictHandler) UpdateProxySettings(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateProxySettingsResponseObject); ok {
 		if err := validResponse.VisitUpdateProxySettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPublicStatusPage operation middleware
+func (sh *strictHandler) GetPublicStatusPage(w http.ResponseWriter, r *http.Request, slug string) {
+	var request GetPublicStatusPageRequestObject
+
+	request.Slug = slug
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetPublicStatusPage(ctx, request.(GetPublicStatusPageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPublicStatusPage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPublicStatusPageResponseObject); ok {
+		if err := validResponse.VisitGetPublicStatusPageResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -45216,6 +49943,65 @@ func (sh *strictHandler) StackAction(w http.ResponseWriter, r *http.Request, sta
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(StackActionResponseObject); ok {
 		if err := validResponse.VisitStackActionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetStackApp operation middleware
+func (sh *strictHandler) GetStackApp(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request GetStackAppRequestObject
+
+	request.StackId = stackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetStackApp(ctx, request.(GetStackAppRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetStackApp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetStackAppResponseObject); ok {
+		if err := validResponse.VisitGetStackAppResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateStackApp operation middleware
+func (sh *strictHandler) UpdateStackApp(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request UpdateStackAppRequestObject
+
+	request.StackId = stackId
+
+	var body UpdateStackAppJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateStackApp(ctx, request.(UpdateStackAppRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateStackApp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateStackAppResponseObject); ok {
+		if err := validResponse.VisitUpdateStackAppResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

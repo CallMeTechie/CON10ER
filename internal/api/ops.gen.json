@@ -1,5 +1,24 @@
 [
  {
+  "id": "acknowledgeMonitoringIncident",
+  "method": "POST",
+  "path": "/monitoring/incidents/{incidentId}/acknowledge",
+  "summary": "Acknowledge an incident; the next escalation step is not sent (needs `monitoring:manage`), audited",
+  "tags": [
+   "monitoring"
+  ],
+  "params": [
+   {
+    "name": "incidentId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "addGroupMember",
   "method": "PUT",
   "path": "/groups/{groupId}/members/{userId}",
@@ -938,6 +957,201 @@
    },
    "type": "object"
   }
+ },
+ {
+  "id": "createAlertRule",
+  "method": "POST",
+  "path": "/monitoring/alert-rules",
+  "summary": "Create an alert rule (needs `monitoring:manage`), audited",
+  "tags": [
+   "monitoring"
+  ],
+  "body": {
+   "properties": {
+    "checks": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 200,
+     "type": "array"
+    },
+    "durationSeconds": {
+     "default": 300,
+     "maximum": 86400,
+     "minimum": 0,
+     "type": "integer"
+    },
+    "enabled": {
+     "default": true,
+     "type": "boolean"
+    },
+    "environments": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 200,
+     "type": "array"
+    },
+    "metric": {
+     "description": "host_cpu, host_memory, host_disk (percent), host_disk_days (days until the disk is full), host_network\n(Mbit/s in plus out), container_cpu (percent of one CPU), container_memory (percent of the limit),\ncontainer_restarts (restarts in the last hour), uptime_down (1 when every probe fails), uptime_slow (response\ntime in ms), tls_expiry (days until the certificate expires)\n",
+     "enum": [
+      "host_cpu",
+      "host_memory",
+      "host_disk",
+      "host_disk_days",
+      "host_network",
+      "container_cpu",
+      "container_memory",
+      "container_restarts",
+      "uptime_down",
+      "uptime_slow",
+      "tls_expiry"
+     ],
+     "type": "string"
+    },
+    "name": {
+     "maxLength": 100,
+     "type": "string"
+    },
+    "operator": {
+     "description": "Default gt (lt for host_disk_days and tls_expiry)",
+     "enum": [
+      "gt",
+      "lt"
+     ],
+     "type": "string"
+    },
+    "quiet": {
+     "properties": {
+      "from": {
+       "description": "Start HH:MM",
+       "type": "string"
+      },
+      "to": {
+       "description": "End HH:MM (before the start - over midnight)",
+       "type": "string"
+      },
+      "uptimeAlways": {
+       "description": "Outages of uptime checks are reported anyway",
+       "type": "boolean"
+      },
+      "weekdays": {
+       "description": "Days the window starts on, 1 (Monday) to 7 (Sunday)",
+       "items": {
+        "maximum": 7,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "type": "array"
+      },
+      "weekend": {
+       "description": "Saturday and Sunday quiet all day",
+       "type": "boolean"
+      }
+     },
+     "type": "object"
+    },
+    "stacks": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 200,
+     "type": "array"
+    },
+    "steps": {
+     "items": {
+      "properties": {
+       "afterMinutes": {
+        "description": "Minutes after the alert started firing (0 for the first step)",
+        "maximum": 1440,
+        "minimum": 0,
+        "type": "integer"
+       },
+       "channelId": {
+        "description": "Notification channel",
+        "type": "string"
+       },
+       "channelKind": {
+        "readOnly": true,
+        "type": "string"
+       },
+       "channelName": {
+        "readOnly": true,
+        "type": "string"
+       }
+      },
+      "required": [
+       "afterMinutes",
+       "channelId"
+      ],
+      "type": "object"
+     },
+     "maxItems": 5,
+     "type": "array"
+    },
+    "threshold": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "name",
+    "metric",
+    "threshold"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "createAppCatalogSource",
+  "method": "POST",
+  "path": "/app-catalogs",
+  "summary": "Add a catalog from Git to the active tenant (needs `git:manage` and the licence value `app_catalog_git`), audited",
+  "tags": [
+   "apps"
+  ],
+  "body": {
+   "properties": {
+    "credentialId": {
+     "description": "Git credential of the tenant",
+     "type": "string"
+    },
+    "enabled": {
+     "default": true,
+     "type": "boolean"
+    },
+    "name": {
+     "maxLength": 80,
+     "type": "string"
+    },
+    "path": {
+     "description": "Directory of the catalog in the repository (empty = root)",
+     "maxLength": 255,
+     "type": "string"
+    },
+    "publicKey": {
+     "description": "ed25519 key (ed25519:\u003cbase64\u003e) the catalog must be signed with; empty accepts unsigned catalogs",
+     "maxLength": 200,
+     "type": "string"
+    },
+    "ref": {
+     "description": "Branch or tag (empty = default branch)",
+     "maxLength": 255,
+     "type": "string"
+    },
+    "url": {
+     "description": "Git repository (https:// or ssh)",
+     "maxLength": 1024,
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "url"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "createApproval",
@@ -2841,6 +3055,71 @@
   "bodyRequired": true
  },
  {
+  "id": "createStatusPage",
+  "method": "POST",
+  "path": "/monitoring/status-pages",
+  "summary": "Create a public status page (needs `monitoring:manage`), audited",
+  "tags": [
+   "monitoring"
+  ],
+  "body": {
+   "properties": {
+    "description": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "domain": {
+     "maxLength": 253,
+     "type": "string"
+    },
+    "enabled": {
+     "default": true,
+     "type": "boolean"
+    },
+    "entries": {
+     "items": {
+      "properties": {
+       "checkId": {
+        "type": "string"
+       },
+       "description": {
+        "description": "Public text below the name",
+        "maxLength": 200,
+        "type": "string"
+       },
+       "label": {
+        "description": "Public name of the service",
+        "maxLength": 100,
+        "type": "string"
+       }
+      },
+      "required": [
+       "checkId",
+       "label"
+      ],
+      "type": "object"
+     },
+     "maxItems": 50,
+     "type": "array"
+    },
+    "stackId": {
+     "description": "Project (stack) the page belongs to (optional)",
+     "type": "string"
+    },
+    "title": {
+     "maxLength": 100,
+     "type": "string"
+    }
+   },
+   "required": [
+    "title",
+    "entries"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "createSwarmConfig",
   "method": "POST",
   "path": "/environments/{envId}/swarm/configs",
@@ -3184,6 +3463,90 @@
   "bodyRequired": true
  },
  {
+  "id": "createUptimeCheck",
+  "method": "POST",
+  "path": "/monitoring/uptime-checks",
+  "summary": "Create an uptime check (needs `monitoring:manage`), audited",
+  "tags": [
+   "monitoring"
+  ],
+  "body": {
+   "properties": {
+    "allowInternal": {
+     "description": "Allow private, loopback and metadata addresses (platform administrators only)",
+     "type": "boolean"
+    },
+    "enabled": {
+     "default": true,
+     "type": "boolean"
+    },
+    "expectBody": {
+     "description": "Text the HTTP answer must contain (optional)",
+     "maxLength": 256,
+     "type": "string"
+    },
+    "expectStatus": {
+     "description": "Expected HTTP status, e.g. \"200\" or \"200-299,401\" (empty - 200 to 399)",
+     "maxLength": 64,
+     "type": "string"
+    },
+    "intervalSeconds": {
+     "default": 60,
+     "maximum": 3600,
+     "minimum": 30,
+     "type": "integer"
+    },
+    "kind": {
+     "enum": [
+      "http",
+      "tcp",
+      "tls"
+     ],
+     "type": "string"
+    },
+    "name": {
+     "maxLength": 100,
+     "type": "string"
+    },
+    "secondEnvironmentId": {
+     "description": "Host whose agent runs the check a second time (optional)",
+     "type": "string"
+    },
+    "slowMs": {
+     "default": 1000,
+     "description": "Response time above which the check counts as slow",
+     "maximum": 60000,
+     "minimum": 50,
+     "type": "integer"
+    },
+    "target": {
+     "description": "http(s) URL for HTTP, host:port for TCP and TLS (TLS defaults to port 443)",
+     "maxLength": 2048,
+     "type": "string"
+    },
+    "timeoutSeconds": {
+     "default": 10,
+     "maximum": 60,
+     "minimum": 1,
+     "type": "integer"
+    },
+    "tlsWarnDays": {
+     "default": 14,
+     "maximum": 90,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "name",
+    "kind",
+    "target"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "createUser",
   "method": "POST",
   "path": "/users",
@@ -3263,6 +3626,44 @@
    "type": "object"
   },
   "bodyRequired": true
+ },
+ {
+  "id": "deleteAlertRule",
+  "method": "DELETE",
+  "path": "/monitoring/alert-rules/{ruleId}",
+  "summary": "Delete an alert rule (needs `monitoring:manage`), audited",
+  "tags": [
+   "monitoring"
+  ],
+  "params": [
+   {
+    "name": "ruleId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "deleteAppCatalogSource",
+  "method": "DELETE",
+  "path": "/app-catalogs/{sourceId}",
+  "summary": "Remove a catalog from Git (needs `git:manage`); installed stacks stay, audited",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "sourceId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
  },
  {
   "id": "deleteBackupPolicy",
@@ -3837,6 +4238,25 @@
   ]
  },
  {
+  "id": "deleteStatusPage",
+  "method": "DELETE",
+  "path": "/monitoring/status-pages/{pageId}",
+  "summary": "Delete a status page (needs `monitoring:manage`), audited",
+  "tags": [
+   "monitoring"
+  ],
+  "params": [
+   {
+    "name": "pageId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "deleteTenant",
   "method": "DELETE",
   "path": "/tenants/{tenantId}",
@@ -3866,6 +4286,25 @@
   "params": [
    {
     "name": "addressId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "deleteUptimeCheck",
+  "method": "DELETE",
+  "path": "/monitoring/uptime-checks/{checkId}",
+  "summary": "Delete an uptime check with its history (needs `monitoring:manage`), audited",
+  "tags": [
+   "monitoring"
+  ],
+  "params": [
+   {
+    "name": "checkId",
     "in": "path",
     "required": true,
     "schema": {
@@ -4097,6 +4536,33 @@
    },
    "type": "object"
   }
+ },
+ {
+  "id": "getApp",
+  "method": "GET",
+  "path": "/apps/{appId}",
+  "summary": "One app template with its parameters, domain, backup and resource hints and compose.yaml (signed in)",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "appId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "sourceId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Catalog of the app (`official`, the default, or the id of a catalog source)"
+   }
+  ]
  },
  {
   "id": "getApproval",
@@ -4965,6 +5431,15 @@
   ]
  },
  {
+  "id": "getMonitoringOverview",
+  "method": "GET",
+  "path": "/monitoring/overview",
+  "summary": "Counters of monitoring for the sidebar and the page head (firing alerts, open incidents, checks)",
+  "tags": [
+   "monitoring"
+  ]
+ },
+ {
   "id": "getNotificationChannel",
   "method": "GET",
   "path": "/notification-channels/{channelId}",
@@ -4993,6 +5468,15 @@
   ]
  },
  {
+  "id": "getPrometheusSettings",
+  "method": "GET",
+  "path": "/monitoring/prometheus",
+  "summary": "Whether the Prometheus export at /metrics is on (needs `settings:manage`)",
+  "tags": [
+   "monitoring"
+  ]
+ },
+ {
   "id": "getProxyRoute",
   "method": "GET",
   "path": "/proxy/routes/{routeId}",
@@ -5018,6 +5502,25 @@
   "summary": "Defaults of all routes and the certificate settings of GateControl (read only) (needs `proxy:read`)",
   "tags": [
    "proxy"
+  ]
+ },
+ {
+  "id": "getPublicStatusPage",
+  "method": "GET",
+  "path": "/public/status/{slug}",
+  "summary": "Public view of a status page (no login; only labels, availability and incidents, no internal details)",
+  "tags": [
+   "monitoring"
+  ],
+  "params": [
+   {
+    "name": "slug",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
   ]
  },
  {
@@ -5173,6 +5676,25 @@
   "summary": "Stack with draft, active revision and services",
   "tags": [
    "stacks"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getStackApp",
+  "method": "GET",
+  "path": "/stacks/{stackId}/app",
+  "summary": "The template a stack was installed from and, if there is one, the update with the diff of compose.yaml and .env (needs `stack:read`)",
+  "tags": [
+   "apps"
   ],
   "params": [
    {
@@ -5529,6 +6051,25 @@
   ]
  },
  {
+  "id": "getUptimeCheck",
+  "method": "GET",
+  "path": "/monitoring/uptime-checks/{checkId}",
+  "summary": "One uptime check with its probes and recent incidents",
+  "tags": [
+   "monitoring"
+  ],
+  "params": [
+   {
+    "name": "checkId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "getUser",
   "method": "GET",
   "path": "/users/{userId}",
@@ -5627,6 +6168,77 @@
   ]
  },
  {
+  "id": "installApp",
+  "method": "POST",
+  "path": "/apps/{appId}/install",
+  "summary": "Install an app as a normal stack (needs `stack:write`, for the deploy `stack:deploy`), audited",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "appId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "sourceId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Catalog of the app (`official`, the default, or the id of a catalog source)"
+   }
+  ],
+  "body": {
+   "properties": {
+    "backupRepositoryId": {
+     "description": "Create a backup policy with schedule into this backup target (empty without)",
+     "type": "string"
+    },
+    "comment": {
+     "maxLength": 500,
+     "type": "string"
+    },
+    "deploy": {
+     "default": true,
+     "description": "Deploy right away (false keeps a draft)",
+     "type": "boolean"
+    },
+    "domain": {
+     "description": "Domain for the app (empty without)",
+     "type": "string"
+    },
+    "environmentId": {
+     "type": "string"
+    },
+    "routeLogin": {
+     "description": "Route login in front of the app (default from the template's hint)",
+     "type": "boolean"
+    },
+    "stackName": {
+     "type": "string"
+    },
+    "values": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "Values by parameter name; missing ones take the default, empty passwords are generated",
+     "type": "object"
+    }
+   },
+   "required": [
+    "environmentId",
+    "stackName"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "ldapLogin",
   "method": "POST",
   "path": "/auth/ldap/{providerId}/login",
@@ -5699,12 +6311,39 @@
   "bodyRequired": true
  },
  {
+  "id": "listAlertRules",
+  "method": "GET",
+  "path": "/monitoring/alert-rules",
+  "summary": "Alert rules of the tenant with their state and how often they fired in 30 days",
+  "tags": [
+   "monitoring"
+  ]
+ },
+ {
   "id": "listAllTokens",
   "method": "GET",
   "path": "/api-tokens",
   "summary": "All API tokens of all users and service accounts (permission token:manage)",
   "tags": [
    "tokens"
+  ]
+ },
+ {
+  "id": "listAppCatalogSources",
+  "method": "GET",
+  "path": "/app-catalogs",
+  "summary": "Catalogs of the active tenant, the official one first (signed in)",
+  "tags": [
+   "apps"
+  ]
+ },
+ {
+  "id": "listAppUpdates",
+  "method": "GET",
+  "path": "/app-updates",
+  "summary": "Installed apps of the active tenant with a newer template version (needs `stack:read`)",
+  "tags": [
+   "apps"
   ]
  },
  {
@@ -5760,6 +6399,40 @@
      "maximum": 500,
      "minimum": 1,
      "type": "integer"
+    }
+   }
+  ]
+ },
+ {
+  "id": "listApps",
+  "method": "GET",
+  "path": "/apps",
+  "summary": "App templates of the official catalog and the tenant's own catalogs (signed in)",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "sourceId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Only this catalog (`official` or the id of a catalog source)"
+   },
+   {
+    "name": "q",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Search in name and description"
+   },
+   {
+    "name": "category",
+    "in": "query",
+    "schema": {
+     "type": "string"
     }
    }
   ]
@@ -6537,6 +7210,35 @@
   ]
  },
  {
+  "id": "listMonitoringIncidents",
+  "method": "GET",
+  "path": "/monitoring/incidents",
+  "summary": "Incidents of uptime checks and alert rules, newest first",
+  "tags": [
+   "monitoring"
+  ],
+  "params": [
+   {
+    "name": "open",
+    "in": "query",
+    "schema": {
+     "type": "boolean"
+    },
+    "description": "Only incidents that still last"
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "schema": {
+     "default": 50,
+     "maximum": 500,
+     "minimum": 1,
+     "type": "integer"
+    }
+   }
+  ]
+ },
+ {
   "id": "listNetworks",
   "method": "GET",
   "path": "/environments/{envId}/networks",
@@ -6941,6 +7643,15 @@
   ]
  },
  {
+  "id": "listStatusPages",
+  "method": "GET",
+  "path": "/monitoring/status-pages",
+  "summary": "Status pages of the tenant",
+  "tags": [
+   "monitoring"
+  ]
+ },
+ {
   "id": "listSwarmConfigs",
   "method": "GET",
   "path": "/environments/{envId}/swarm/configs",
@@ -7110,6 +7821,24 @@
      "type": "integer"
     }
    }
+  ]
+ },
+ {
+  "id": "listUptimeChecks",
+  "method": "GET",
+  "path": "/monitoring/uptime-checks",
+  "summary": "Uptime checks of the tenant with status, response times of the last 24 hours and availability over 30 days",
+  "tags": [
+   "monitoring"
+  ]
+ },
+ {
+  "id": "listUptimeSuggestions",
+  "method": "GET",
+  "path": "/monitoring/uptime-suggestions",
+  "summary": "Domains of the routes that have no uptime check yet (HTTP and TLS expiry)",
+  "tags": [
+   "monitoring"
   ]
  },
  {
@@ -7370,6 +8099,77 @@
    ],
    "type": "object"
   }
+ },
+ {
+  "id": "previewAppInstall",
+  "method": "POST",
+  "path": "/apps/{appId}/preview",
+  "summary": "Preview an installation without changing anything (needs `stack:read` on the host)",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "appId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "sourceId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Catalog of the app (`official`, the default, or the id of a catalog source)"
+   }
+  ],
+  "body": {
+   "properties": {
+    "backupRepositoryId": {
+     "description": "Create a backup policy with schedule into this backup target (empty without)",
+     "type": "string"
+    },
+    "comment": {
+     "maxLength": 500,
+     "type": "string"
+    },
+    "deploy": {
+     "default": true,
+     "description": "Deploy right away (false keeps a draft)",
+     "type": "boolean"
+    },
+    "domain": {
+     "description": "Domain for the app (empty without)",
+     "type": "string"
+    },
+    "environmentId": {
+     "type": "string"
+    },
+    "routeLogin": {
+     "description": "Route login in front of the app (default from the template's hint)",
+     "type": "boolean"
+    },
+    "stackName": {
+     "type": "string"
+    },
+    "values": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "Values by parameter name; missing ones take the default, empty passwords are generated",
+     "type": "object"
+    }
+   },
+   "required": [
+    "environmentId",
+    "stackName"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "previewCron",
@@ -7788,6 +8588,48 @@
   "bodyRequired": true
  },
  {
+  "id": "queryMonitoring",
+  "method": "GET",
+  "path": "/monitoring/query",
+  "summary": "History of a host or a container (CPU, memory, disk, network, restarts) with the top consumers of the host",
+  "tags": [
+   "monitoring"
+  ],
+  "params": [
+   {
+    "name": "environmentId",
+    "in": "query",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "container",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Container name (empty for the host)"
+   },
+   {
+    "name": "range",
+    "in": "query",
+    "schema": {
+     "default": "24h",
+     "enum": [
+      "1h",
+      "24h",
+      "7d",
+      "30d",
+      "1y"
+     ],
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "readContainerFile",
   "method": "GET",
   "path": "/environments/{envId}/containers/{containerId}/files/content",
@@ -7857,6 +8699,25 @@
      "type": "string"
     },
     "description": "Absolute path (for volumes relative to the volume root)"
+   }
+  ]
+ },
+ {
+  "id": "refreshAppCatalogSource",
+  "method": "POST",
+  "path": "/app-catalogs/{sourceId}/refresh",
+  "summary": "Read a catalog again (`official` from CON10ER_APP_CATALOG_URL needs `settings:manage` as platform administrator, Git catalogs `git:manage`)",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "sourceId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
    }
   ]
  },
@@ -8911,6 +9772,25 @@
   ]
  },
  {
+  "id": "runUptimeCheck",
+  "method": "POST",
+  "path": "/monitoring/uptime-checks/{checkId}/run",
+  "summary": "Run an uptime check now from every probe (needs `monitoring:read`)",
+  "tags": [
+   "monitoring"
+  ],
+  "params": [
+   {
+    "name": "checkId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "saveStackDraft",
   "method": "PUT",
   "path": "/stacks/{stackId}/draft",
@@ -9774,6 +10654,25 @@
   }
  },
  {
+  "id": "testAlertRule",
+  "method": "POST",
+  "path": "/monitoring/alert-rules/{ruleId}/test",
+  "summary": "Send a test alert through every channel of the rule's escalation (needs `monitoring:manage`), audited",
+  "tags": [
+   "monitoring"
+  ],
+  "params": [
+   {
+    "name": "ruleId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "testBackupRepository",
   "method": "POST",
   "path": "/backup-repositories/{repositoryId}/test",
@@ -10185,6 +11084,217 @@
      "type": "array"
     }
    },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateAlertRule",
+  "method": "PATCH",
+  "path": "/monitoring/alert-rules/{ruleId}",
+  "summary": "Change an alert rule (needs `monitoring:manage`), audited",
+  "tags": [
+   "monitoring"
+  ],
+  "params": [
+   {
+    "name": "ruleId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "checks": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 200,
+     "type": "array"
+    },
+    "clearQuiet": {
+     "description": "Remove the quiet hours",
+     "type": "boolean"
+    },
+    "durationSeconds": {
+     "maximum": 86400,
+     "minimum": 0,
+     "type": "integer"
+    },
+    "enabled": {
+     "type": "boolean"
+    },
+    "environments": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 200,
+     "type": "array"
+    },
+    "metric": {
+     "description": "host_cpu, host_memory, host_disk (percent), host_disk_days (days until the disk is full), host_network\n(Mbit/s in plus out), container_cpu (percent of one CPU), container_memory (percent of the limit),\ncontainer_restarts (restarts in the last hour), uptime_down (1 when every probe fails), uptime_slow (response\ntime in ms), tls_expiry (days until the certificate expires)\n",
+     "enum": [
+      "host_cpu",
+      "host_memory",
+      "host_disk",
+      "host_disk_days",
+      "host_network",
+      "container_cpu",
+      "container_memory",
+      "container_restarts",
+      "uptime_down",
+      "uptime_slow",
+      "tls_expiry"
+     ],
+     "type": "string"
+    },
+    "name": {
+     "maxLength": 100,
+     "type": "string"
+    },
+    "operator": {
+     "enum": [
+      "gt",
+      "lt"
+     ],
+     "type": "string"
+    },
+    "quiet": {
+     "properties": {
+      "from": {
+       "description": "Start HH:MM",
+       "type": "string"
+      },
+      "to": {
+       "description": "End HH:MM (before the start - over midnight)",
+       "type": "string"
+      },
+      "uptimeAlways": {
+       "description": "Outages of uptime checks are reported anyway",
+       "type": "boolean"
+      },
+      "weekdays": {
+       "description": "Days the window starts on, 1 (Monday) to 7 (Sunday)",
+       "items": {
+        "maximum": 7,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "type": "array"
+      },
+      "weekend": {
+       "description": "Saturday and Sunday quiet all day",
+       "type": "boolean"
+      }
+     },
+     "type": "object"
+    },
+    "stacks": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 200,
+     "type": "array"
+    },
+    "steps": {
+     "items": {
+      "properties": {
+       "afterMinutes": {
+        "description": "Minutes after the alert started firing (0 for the first step)",
+        "maximum": 1440,
+        "minimum": 0,
+        "type": "integer"
+       },
+       "channelId": {
+        "description": "Notification channel",
+        "type": "string"
+       },
+       "channelKind": {
+        "readOnly": true,
+        "type": "string"
+       },
+       "channelName": {
+        "readOnly": true,
+        "type": "string"
+       }
+      },
+      "required": [
+       "afterMinutes",
+       "channelId"
+      ],
+      "type": "object"
+     },
+     "maxItems": 5,
+     "type": "array"
+    },
+    "threshold": {
+     "type": "number"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateAppCatalogSource",
+  "method": "PUT",
+  "path": "/app-catalogs/{sourceId}",
+  "summary": "Change a catalog from Git (needs `git:manage` and `app_catalog_git`), audited",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "sourceId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "credentialId": {
+     "description": "Git credential of the tenant",
+     "type": "string"
+    },
+    "enabled": {
+     "default": true,
+     "type": "boolean"
+    },
+    "name": {
+     "maxLength": 80,
+     "type": "string"
+    },
+    "path": {
+     "description": "Directory of the catalog in the repository (empty = root)",
+     "maxLength": 255,
+     "type": "string"
+    },
+    "publicKey": {
+     "description": "ed25519 key (ed25519:\u003cbase64\u003e) the catalog must be signed with; empty accepts unsigned catalogs",
+     "maxLength": 200,
+     "type": "string"
+    },
+    "ref": {
+     "description": "Branch or tag (empty = default branch)",
+     "maxLength": 255,
+     "type": "string"
+    },
+    "url": {
+     "description": "Git repository (https:// or ssh)",
+     "maxLength": 1024,
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "url"
+   ],
    "type": "object"
   },
   "bodyRequired": true
@@ -11460,6 +12570,31 @@
   "bodyRequired": true
  },
  {
+  "id": "updatePrometheusSettings",
+  "method": "PUT",
+  "path": "/monitoring/prometheus",
+  "summary": "Switch the Prometheus export on or off, or issue a new token (needs `settings:manage`), audited",
+  "tags": [
+   "monitoring"
+  ],
+  "body": {
+   "properties": {
+    "enabled": {
+     "type": "boolean"
+    },
+    "rotateToken": {
+     "description": "Issue a new token (the old one stops working)",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "enabled"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "updateProxyRoute",
   "method": "PUT",
   "path": "/proxy/routes/{routeId}",
@@ -12156,6 +13291,114 @@
   "bodyRequired": true
  },
  {
+  "id": "updateStackApp",
+  "method": "POST",
+  "path": "/stacks/{stackId}/app/update",
+  "summary": "Take over the new template version as the draft and deploy it as a new revision (needs `stack:write` and `stack:deploy`), audited",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "comment": {
+     "maxLength": 500,
+     "type": "string"
+    },
+    "deploy": {
+     "default": true,
+     "type": "boolean"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateStatusPage",
+  "method": "PATCH",
+  "path": "/monitoring/status-pages/{pageId}",
+  "summary": "Change a status page (needs `monitoring:manage`), audited",
+  "tags": [
+   "monitoring"
+  ],
+  "params": [
+   {
+    "name": "pageId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "description": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "domain": {
+     "maxLength": 253,
+     "type": "string"
+    },
+    "enabled": {
+     "default": true,
+     "type": "boolean"
+    },
+    "entries": {
+     "items": {
+      "properties": {
+       "checkId": {
+        "type": "string"
+       },
+       "description": {
+        "description": "Public text below the name",
+        "maxLength": 200,
+        "type": "string"
+       },
+       "label": {
+        "description": "Public name of the service",
+        "maxLength": 100,
+        "type": "string"
+       }
+      },
+      "required": [
+       "checkId",
+       "label"
+      ],
+      "type": "object"
+     },
+     "maxItems": 50,
+     "type": "array"
+    },
+    "stackId": {
+     "description": "Project (stack) the page belongs to (optional)",
+     "type": "string"
+    },
+    "title": {
+     "maxLength": 100,
+     "type": "string"
+    }
+   },
+   "required": [
+    "title",
+    "entries"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "updateSwarmNode",
   "method": "PATCH",
   "path": "/environments/{envId}/swarm/nodes/{nodeId}",
@@ -12320,6 +13563,84 @@
     "autoCheck",
     "notify"
    ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateUptimeCheck",
+  "method": "PATCH",
+  "path": "/monitoring/uptime-checks/{checkId}",
+  "summary": "Change an uptime check (needs `monitoring:manage`), audited",
+  "tags": [
+   "monitoring"
+  ],
+  "params": [
+   {
+    "name": "checkId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "allowInternal": {
+     "type": "boolean"
+    },
+    "enabled": {
+     "type": "boolean"
+    },
+    "expectBody": {
+     "maxLength": 256,
+     "type": "string"
+    },
+    "expectStatus": {
+     "maxLength": 64,
+     "type": "string"
+    },
+    "intervalSeconds": {
+     "maximum": 3600,
+     "minimum": 30,
+     "type": "integer"
+    },
+    "kind": {
+     "enum": [
+      "http",
+      "tcp",
+      "tls"
+     ],
+     "type": "string"
+    },
+    "name": {
+     "maxLength": 100,
+     "type": "string"
+    },
+    "secondEnvironmentId": {
+     "type": "string"
+    },
+    "slowMs": {
+     "maximum": 60000,
+     "minimum": 50,
+     "type": "integer"
+    },
+    "target": {
+     "maxLength": 2048,
+     "type": "string"
+    },
+    "timeoutSeconds": {
+     "maximum": 60,
+     "minimum": 1,
+     "type": "integer"
+    },
+    "tlsWarnDays": {
+     "maximum": 90,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
    "type": "object"
   },
   "bodyRequired": true

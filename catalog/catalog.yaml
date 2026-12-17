@@ -1,0 +1,6 @@
+name: Offizieller Katalog
+version: "2026.12"
+description:
+  de: Vorlagen des CON10ER-Projekts. Die Apps nutzen die offiziellen Images ihrer Hersteller.
+  en: Templates of the CON10ER project. The apps use the official images of their makers.
+order: [nextcloud, gitea, vaultwarden, paperless-ngx, immich, uptime-kuma, postgresql, redis, mosquitto, home-assistant, jellyfin, wordpress]

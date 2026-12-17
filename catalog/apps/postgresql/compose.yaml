@@ -1,0 +1,24 @@
+# PostgreSQL mit dem offiziellen Image (Alpine).
+services:
+  db:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+# @if PG_PORT
+    ports:
+      - "127.0.0.1:${PG_PORT}:5432"
+# @endif
+    volumes:
+      - ${PG_DATA}:/var/lib/postgresql
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: ${DB_MEMORY}
+
+volumes:
+  data:

@@ -1,0 +1,42 @@
+id: uptime-kuma
+name: Uptime Kuma
+description:
+  de: Uptime-Statusseite und Prüfungen
+  en: Uptime status page and checks
+details:
+  de: Uptime Kuma prüft Websites und Dienste, meldet Ausfälle und zeigt öffentliche Statusseiten. Für einfache Prüfungen hat CON10ER ab 0.4.0 eigene Uptime-Checks (Monitoring).
+  en: Uptime Kuma checks websites and services, reports outages and shows public status pages. For simple checks CON10ER has its own uptime checks from 0.4.0 (monitoring).
+category: operations
+icon: {text: US, color: cyan}
+homepage: https://uptime.kuma.pet
+license: MIT
+version: 1
+appVersion: 2.5.13
+minCon10er: 0.4.0
+stackName: status
+parameters:
+  - name: KUMA_DATA
+    type: volume
+    label: data
+    description: {de: "Einstellungen und Verlauf", en: "Settings and history"}
+    default: data
+    service: uptime-kuma
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: uptime-kuma
+    port: 3001
+domain:
+  routes:
+    - service: uptime-kuma
+      port: 3001
+      login: none
+      note: {de: "Statusseiten sollen öffentlich sein; das Dashboard hat eine eigene Anmeldung", en: "Status pages are meant to be public; the dashboard has its own login"}
+backup:
+  volumes: [KUMA_DATA]
+  retention: {daily: 14, weekly: 4}
+  schedule: "30 2 * * *"
+resources:
+  memoryMB: 256
+  cpus: 1
+  diskGB: 1

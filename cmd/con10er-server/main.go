@@ -331,6 +331,7 @@ func run(cfg config.Server, log *slog.Logger, restart *atomic.Bool) error {
 		Edge: server.EdgeOptions{HTTPAddr: cfg.EdgeHTTPAddr, HTTPSAddr: cfg.EdgeHTTPSAddr, ACMEDirectory: cfg.EdgeACMEDirectory,
 			ACMEClient: acmeHTTP, ServerIPs: parseAddrs(cfg.EdgeServerIPs, log)},
 		License: server.LicenseOptions{BaseURL: cfg.LicenseURL},
+		Apps:    server.AppOptions{CatalogURL: cfg.AppCatalogURL},
 	})
 	tlsMgr.SetHandler(handler)
 	if err := tlsMgr.Start(ctx); err != nil {

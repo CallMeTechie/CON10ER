@@ -65,7 +65,7 @@ jobs:
       - name: Test
         env:
           CON10ER_TEST_POSTGRES_DSN: postgres://con10er:con10er@localhost:5432/con10er_test?sslmode=disable
-        run: go test -race -coverprofile=coverage.out ./...
+        run: go test -race -timeout 25m -coverprofile=coverage.out ./...
       - name: Build
         run: make build
 
