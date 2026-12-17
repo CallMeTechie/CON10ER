@@ -50,9 +50,12 @@ func TestProxyStore(t *testing.T) {
 		}
 		tcp2 := tcp
 		tcp2.ID, tcp2.EnvironmentID, tcp2.Hostname = "t2", "e2", "other.example.de"
-		if err := db.CreateProxyRoute(ctx, tcp2); !errors.Is(err, ErrConflict) {
+		// Since CON10ER Edge (M30) TCP ports are unique per address: the
+		// server checks them for the entrance in use, the database allows both.
+		if err := db.CreateProxyRoute(ctx, tcp2); err != nil {
 			t.Fatalf("tcp port twice: %v", err)
 		}
+		_ = db.DeleteProxyRoute(ctx, "t2")
 		if err := db.SetProxyRouteSync(ctx, "r1", RouteSync{Status: "conflict", Code: "conflict_domain", Message: "manuell", GCRouteID: 7,
 			UIURL: "https://gc/routes/7", SyncedAt: &now}); err != nil {
 			t.Fatal(err)

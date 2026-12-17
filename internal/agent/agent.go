@@ -17,11 +17,13 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/hashicorp/yamux"
 
+	"github.com/callmetechie/con10er/internal/edgeproxy"
 	"github.com/callmetechie/con10er/internal/hoststats"
 	"github.com/callmetechie/con10er/internal/pki"
 	"github.com/callmetechie/con10er/internal/tunnel"
@@ -76,7 +78,16 @@ type Info struct {
 	// EngineVersion its version; empty while the engine is not reachable.
 	Runtime       string `json:"runtime,omitempty"`
 	EngineVersion string `json:"engineVersion,omitempty"`
+	// Capabilities are the optional streams the agent serves, e.g. the
+	// proxy stream of CON10ER Edge (edgeproxy.Capability).
+	Capabilities []string `json:"capabilities,omitempty"`
 }
+
+// Capabilities of this agent.
+func Capabilities() []string { return []string{edgeproxy.Capability} }
+
+// HasCapability reports whether the agent announced c.
+func (i Info) HasCapability(c string) bool { return slices.Contains(i.Capabilities, c) }
 
 type savedConf struct {
 	ServerURL     string `json:"serverUrl"`
@@ -323,7 +334,7 @@ func (a *Agent) handler() http.Handler {
 		}
 		rt, ver := a.engine.get(r.Context())
 		writeJSON(w, Info{AgentVersion: version.Version, Hostname: host, OS: osName(a.cfg.ProcDir), HostShell: a.cfg.HostShell,
-			Runtime: string(rt), EngineVersion: ver})
+			Runtime: string(rt), EngineVersion: ver, Capabilities: Capabilities()})
 	})
 	mux.HandleFunc("GET "+StatsPath, func(w http.ResponseWriter, _ *http.Request) {
 		st, ok := a.sampler.Latest()
@@ -338,6 +349,7 @@ func (a *Agent) handler() http.Handler {
 	})
 	mux.HandleFunc("GET "+HostShellPath, a.serveHostShell)
 	mux.HandleFunc("POST "+UpdatePath, a.serveUpdate)
+	mux.HandleFunc("GET "+edgeproxy.Path, a.serveEdgeProxy)
 	mux.Handle("/", a.docker)
 	return mux
 }

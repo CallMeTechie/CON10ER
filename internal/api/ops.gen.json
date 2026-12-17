@@ -2234,6 +2234,25 @@
      ],
      "type": "string"
     },
+    "loginGroups": {
+     "description": "Group IDs whose members may pass the sign-in through CON10ER (empty = everybody of the tenant)",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "loginMethod": {
+     "description": "Route login with CON10ER Edge: con10er (sign-in through CON10ER, default) or users (route users of the tenant)",
+     "enum": [
+      "con10er",
+      "users"
+     ],
+     "type": "string"
+    },
+    "loginMfa": {
+     "description": "The sign-in through CON10ER needs a second factor",
+     "type": "boolean"
+    },
     "maxUploadMb": {
      "minimum": 0,
      "type": "integer"
@@ -2244,6 +2263,12 @@
     "pathPrefix": {
      "description": "Path route (e.g. /api); needs a route without path for the same hostname on the same host",
      "type": "string"
+    },
+    "rateLimit": {
+     "description": "Requests per minute and client address with CON10ER Edge (0 = default of the entrance, -1 = none)",
+     "maximum": 100000,
+     "minimum": -1,
+     "type": "integer"
     },
     "redirectHttps": {
      "description": "Overrides the default",
@@ -2454,6 +2479,49 @@
     "subjectType",
     "subjectId",
     "role"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "createRouteUser",
+  "method": "POST",
+  "path": "/edge/route-users",
+  "summary": "Create a route user (needs `proxy:manage` for the hosts of its routes), audited",
+  "tags": [
+   "proxy"
+  ],
+  "body": {
+   "properties": {
+    "note": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "password": {
+     "maxLength": 1024,
+     "minLength": 12,
+     "type": "string"
+    },
+    "routeIds": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "username": {
+     "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$",
+     "type": "string"
+    },
+    "validUntil": {
+     "format": "date-time",
+     "type": "string"
+    }
+   },
+   "required": [
+    "username",
+    "password",
+    "routeIds"
    ],
    "type": "object"
   },
@@ -3554,6 +3622,25 @@
   ]
  },
  {
+  "id": "deleteRouteUser",
+  "method": "DELETE",
+  "path": "/edge/route-users/{userId}",
+  "summary": "Delete a route user (needs `proxy:manage`), audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "userId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "deleteScan",
   "method": "DELETE",
   "path": "/scans/{scanId}",
@@ -4347,6 +4434,59 @@
   ]
  },
  {
+  "id": "getEdgeAccessLog",
+  "method": "GET",
+  "path": "/edge/access-log",
+  "summary": "Access log of CON10ER Edge, newest first (routes of the hosts the caller may read with `proxy:read`)",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "limit",
+    "in": "query",
+    "schema": {
+     "default": 50,
+     "maximum": 1000,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   {
+    "name": "routeId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "host",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Only requests of this hostname"
+   },
+   {
+    "name": "since",
+    "in": "query",
+    "schema": {
+     "format": "date-time",
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getEdgeStatus",
+  "method": "GET",
+  "path": "/edge/status",
+  "summary": "State of CON10ER Edge (listeners, routes, certificates, problems; needs `proxy:read` somewhere)",
+  "tags": [
+   "proxy"
+  ]
+ },
+ {
   "id": "getEnvironment",
   "method": "GET",
   "path": "/environments/{envId}",
@@ -4604,6 +4744,15 @@
      "type": "string"
     }
    }
+  ]
+ },
+ {
+  "id": "getIngress",
+  "method": "GET",
+  "path": "/ingress",
+  "summary": "Entrance of this installation (GateControl, CON10ER Edge or none), Edge settings and state (needs `proxy:read` somewhere)",
+  "tags": [
+   "proxy"
   ]
  },
  {
@@ -6565,6 +6714,15 @@
   "summary": "Built-in and custom roles",
   "tags": [
    "access"
+  ]
+ },
+ {
+  "id": "listRouteUsers",
+  "method": "GET",
+  "path": "/edge/route-users",
+  "summary": "Route users of the tenant (accounts that only open routes of CON10ER Edge; needs `proxy:read` somewhere)",
+  "tags": [
+   "proxy"
   ]
  },
  {
@@ -10998,6 +11156,88 @@
   "bodyRequired": true
  },
  {
+  "id": "updateIngress",
+  "method": "PUT",
+  "path": "/ingress",
+  "summary": "Choose the entrance and change the Edge settings (platform administrators with `proxy:manage`), audited",
+  "tags": [
+   "proxy"
+  ],
+  "body": {
+   "properties": {
+    "edge": {
+     "properties": {
+      "accessLog": {
+       "type": "boolean"
+      },
+      "accessLogDays": {
+       "maximum": 365,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "acmeEmail": {
+       "description": "Contact of the ACME account (Let's Encrypt)",
+       "maxLength": 254,
+       "type": "string"
+      },
+      "acmeStaging": {
+       "description": "Use the staging CA of Let's Encrypt (test certificates, not trusted by browsers)",
+       "type": "boolean"
+      },
+      "hstsMaxAge": {
+       "description": "max-age of HSTS in seconds (default 6 months)",
+       "maximum": 63072000,
+       "minimum": 0,
+       "type": "integer"
+      },
+      "rateLimit": {
+       "description": "Requests per minute and client address for routes without an own limit (0 = none)",
+       "maximum": 100000,
+       "minimum": 0,
+       "type": "integer"
+      },
+      "sessionHours": {
+       "description": "How long a route login lasts",
+       "maximum": 720,
+       "minimum": 1,
+       "type": "integer"
+      }
+     },
+     "required": [
+      "hstsMaxAge",
+      "acmeEmail",
+      "acmeStaging",
+      "rateLimit",
+      "accessLog",
+      "accessLogDays",
+      "sessionHours"
+     ],
+     "type": "object"
+    },
+    "hsts": {
+     "type": "boolean"
+    },
+    "mode": {
+     "description": "gatecontrol: GateControl with a gateway per host; edge: CON10ER Edge in the server; none: no public routes",
+     "enum": [
+      "gatecontrol",
+      "edge",
+      "none"
+     ],
+     "type": "string"
+    },
+    "redirectHttps": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "mode"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "updateLicenseSettings",
   "method": "PUT",
   "path": "/license/settings",
@@ -11274,6 +11514,25 @@
      ],
      "type": "string"
     },
+    "loginGroups": {
+     "description": "Group IDs whose members may pass the sign-in through CON10ER (empty = everybody of the tenant)",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "loginMethod": {
+     "description": "Route login with CON10ER Edge: con10er (sign-in through CON10ER, default) or users (route users of the tenant)",
+     "enum": [
+      "con10er",
+      "users"
+     ],
+     "type": "string"
+    },
+    "loginMfa": {
+     "description": "The sign-in through CON10ER needs a second factor",
+     "type": "boolean"
+    },
     "maxUploadMb": {
      "minimum": 0,
      "type": "integer"
@@ -11284,6 +11543,12 @@
     "pathPrefix": {
      "description": "Path route (e.g. /api); needs a route without path for the same hostname on the same host",
      "type": "string"
+    },
+    "rateLimit": {
+     "description": "Requests per minute and client address with CON10ER Edge (0 = default of the entrance, -1 = none)",
+     "maximum": 100000,
+     "minimum": -1,
+     "type": "integer"
     },
     "redirectHttps": {
      "description": "Overrides the default",
@@ -11504,6 +11769,57 @@
     },
     "requireMfa": {
      "type": "boolean"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateRouteUser",
+  "method": "PATCH",
+  "path": "/edge/route-users/{userId}",
+  "summary": "Change a route user (note, password, routes, validity, disabled; needs `proxy:manage`), audited",
+  "tags": [
+   "proxy"
+  ],
+  "params": [
+   {
+    "name": "userId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "disabled": {
+     "type": "boolean"
+    },
+    "note": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "password": {
+     "maxLength": 1024,
+     "minLength": 12,
+     "type": "string"
+    },
+    "routeIds": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "unlimited": {
+     "description": "Remove the end of validity",
+     "type": "boolean"
+    },
+    "validUntil": {
+     "format": "date-time",
+     "type": "string"
     }
    },
    "type": "object"

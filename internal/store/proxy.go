@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"time"
 )
@@ -26,12 +27,23 @@ type ProxyRoute struct {
 	RouteLogin bool
 	// StripPrefix removes the path prefix of a path route before forwarding.
 	StripPrefix bool
-	Enabled     bool
-	Source      string
-	Note        string
-	CreatedBy   string
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	// LoginMethod, LoginGroups and LoginMFA configure the route login of
+	// CON10ER Edge (M30): "" or con10er (sign-in through CON10ER), users
+	// (route users of the tenant).
+	LoginMethod string
+	LoginGroups []string
+	LoginMFA    bool
+	// RateLimit is requests per minute and client address with Edge
+	// (0: the default, -1: none).
+	RateLimit int
+	// TenantID is the tenant of the host (read only).
+	TenantID  string
+	Enabled   bool
+	Source    string
+	Note      string
+	CreatedBy string
+	CreatedAt time.Time
+	UpdatedAt time.Time
 	// Sync is the result of the last sync with GateControl (not written
 	// by Create and Update).
 	Sync RouteSync
@@ -52,19 +64,21 @@ type RouteSync struct {
 }
 
 const proxyRouteColumns = `id, environment_id, kind, hostname, path_prefix, entry_port, target_kind, target_project, target_service,
-	target_port, tls_mode, options, route_login, strip_prefix, enabled, source, note, created_by, created_at, updated_at`
+	target_port, tls_mode, options, route_login, strip_prefix, enabled, source, note, created_by, created_at, updated_at,
+	login_method, login_groups, login_mfa, rate_limit`
 
-const proxyRouteSyncColumns = `sync_status, sync_code, sync_message, gc_route_id, gc_ui_url, protection, synced_at`
+const proxyRouteSyncColumns = `tenant_id, sync_status, sync_code, sync_message, gc_route_id, gc_ui_url, protection, synced_at`
 
 func scanProxyRoute(row interface{ Scan(...any) error }) (ProxyRoute, error) {
 	var (
 		r                ProxyRoute
 		created, updated int64
 		synced           sql.NullInt64
+		groups           string
 	)
 	err := row.Scan(&r.ID, &r.EnvironmentID, &r.Kind, &r.Hostname, &r.PathPrefix, &r.EntryPort, &r.TargetKind, &r.TargetProject,
 		&r.TargetService, &r.TargetPort, &r.TLSMode, &r.Options, &r.RouteLogin, &r.StripPrefix, &r.Enabled, &r.Source, &r.Note,
-		&r.CreatedBy, &created, &updated, &r.Sync.Status, &r.Sync.Code, &r.Sync.Message, &r.Sync.GCRouteID, &r.Sync.UIURL,
+		&r.CreatedBy, &created, &updated, &r.LoginMethod, &groups, &r.LoginMFA, &r.RateLimit, &r.TenantID, &r.Sync.Status, &r.Sync.Code, &r.Sync.Message, &r.Sync.GCRouteID, &r.Sync.UIURL,
 		&r.Sync.Protection, &synced)
 	if errors.Is(err, sql.ErrNoRows) {
 		return r, ErrNotFound
@@ -73,6 +87,7 @@ func scanProxyRoute(row interface{ Scan(...any) error }) (ProxyRoute, error) {
 		return r, err
 	}
 	r.CreatedAt, r.UpdatedAt, r.Sync.SyncedAt = fromMicros(created), fromMicros(updated), fromNullMicros(synced)
+	_ = json.Unmarshal([]byte(groups), &r.LoginGroups)
 	return r, nil
 }
 
@@ -115,10 +130,10 @@ func (d *DB) CreateProxyRoute(ctx context.Context, r ProxyRoute) error {
 		r.Options = "{}"
 	}
 	_, err := d.ExecContext(ctx, d.q(`INSERT INTO proxy_routes (`+proxyRouteColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 		r.ID, r.EnvironmentID, r.Kind, r.Hostname, r.PathPrefix, r.EntryPort, r.TargetKind, r.TargetProject, r.TargetService,
 		r.TargetPort, r.TLSMode, r.Options, r.RouteLogin, r.StripPrefix, r.Enabled, r.Source, r.Note, r.CreatedBy,
-		micros(r.CreatedAt), micros(r.UpdatedAt))
+		micros(r.CreatedAt), micros(r.UpdatedAt), r.LoginMethod, jsonList(r.LoginGroups), r.LoginMFA, r.RateLimit)
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -133,9 +148,11 @@ func (d *DB) UpdateProxyRoute(ctx context.Context, r ProxyRoute) error {
 	}
 	res, err := d.ExecContext(ctx, d.q(`UPDATE proxy_routes SET environment_id = ?, kind = ?, hostname = ?, path_prefix = ?, entry_port = ?,
 		target_kind = ?, target_project = ?, target_service = ?, target_port = ?, tls_mode = ?, options = ?,
-		route_login = ?, strip_prefix = ?, enabled = ?, source = ?, note = ?, updated_at = ?, sync_status = 'pending' WHERE id = ?`),
+		route_login = ?, strip_prefix = ?, enabled = ?, source = ?, note = ?, updated_at = ?, login_method = ?, login_groups = ?,
+		login_mfa = ?, rate_limit = ?, sync_status = 'pending' WHERE id = ?`),
 		r.EnvironmentID, r.Kind, r.Hostname, r.PathPrefix, r.EntryPort, r.TargetKind, r.TargetProject, r.TargetService, r.TargetPort,
-		r.TLSMode, r.Options, r.RouteLogin, r.StripPrefix, r.Enabled, r.Source, r.Note, micros(r.UpdatedAt), r.ID)
+		r.TLSMode, r.Options, r.RouteLogin, r.StripPrefix, r.Enabled, r.Source, r.Note, micros(r.UpdatedAt), r.LoginMethod,
+		jsonList(r.LoginGroups), r.LoginMFA, r.RateLimit, r.ID)
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}

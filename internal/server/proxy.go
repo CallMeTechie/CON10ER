@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -88,11 +89,15 @@ func (h *handlers) toAPIRoute(r store.ProxyRoute, env store.Environment, certs [
 	if r.CreatedBy != "" {
 		out.CreatedBy = ptr(r.CreatedBy)
 	}
+	if r.LoginMethod != "" {
+		out.LoginMethod = ptr(api.ProxyRouteLoginMethod(r.LoginMethod))
+	}
+	out.LoginGroups, out.LoginMfa, out.RateLimit, out.TenantId = ptr(append([]string{}, r.LoginGroups...)), ptr(r.LoginMFA), ptr(r.RateLimit), nonEmpty(r.TenantID)
 	problem, reachable := h.gc.routeState(r.ID)
 	switch {
 	case problem != "":
 		out.Problem = ptr(problem)
-	case !gw.Configured:
+	case !gw.Configured && h.lastIngress() != IngressEdge:
 		out.Problem = ptr("Der Host hat kein Gateway: die Route ist nur gespeichert")
 	}
 	out.Reachable = reachable
@@ -169,6 +174,34 @@ func (h *handlers) routeFromInput(ctx context.Context, in api.ProxyRouteInput, e
 	if in.StripPrefix != nil {
 		r.StripPrefix = *in.StripPrefix
 	}
+	if in.LoginMethod != nil {
+		r.LoginMethod = string(*in.LoginMethod)
+	}
+	if in.LoginGroups != nil {
+		r.LoginGroups = nil
+		for _, g := range *in.LoginGroups {
+			if g = strings.TrimSpace(g); g != "" && !slices.Contains(r.LoginGroups, g) {
+				r.LoginGroups = append(r.LoginGroups, g)
+			}
+		}
+	}
+	if in.LoginMfa != nil {
+		r.LoginMFA = *in.LoginMfa
+	}
+	if in.RateLimit != nil {
+		if *in.RateLimit < -1 || *in.RateLimit > 100000 {
+			return badRequest("Rate-Limit: -1 (keins), 0 (Standard) oder bis 100000 Anfragen pro Minute")
+		}
+		r.RateLimit = *in.RateLimit
+	}
+	switch r.LoginMethod {
+	case "", "con10er", "users":
+	default:
+		return badRequest("Login-Methode muss con10er oder users sein")
+	}
+	if r.Kind != routes.KindHTTP {
+		r.LoginMethod, r.LoginGroups, r.LoginMFA = "", nil, false
+	}
 	if r.PathPrefix == "" || r.Kind != routes.KindHTTP {
 		r.StripPrefix = false
 	}
@@ -192,10 +225,14 @@ func (h *handlers) routeFromInput(ctx context.Context, in api.ProxyRouteInput, e
 	}
 	raw, _ := json.Marshal(opts)
 	r.Options = string(raw)
-	if err := toRoute(*r).Validate(); err != nil {
+	mode := h.ingressMode(store.Unscoped(ctx))
+	if err := toRoute(*r).ValidateWith(h.reservedEntryPorts(mode)); err != nil {
 		return badRequest(err.Error())
 	}
-	if r.TargetKind == routes.TargetUI && env.Kind != store.EnvironmentLocal && h.opts.Gateway.UIUpstream == "" {
+	if err := h.checkEntryPort(ctx, *r, env, mode); err != nil {
+		return err
+	}
+	if r.TargetKind == routes.TargetUI && env.Kind != store.EnvironmentLocal && h.opts.Gateway.UIUpstream == "" && mode != IngressEdge {
 		return badRequest("Die CON10ER-Oberfläche kann nur das Gateway auf dem Host von CON10ER selbst erreichen (oder CON10ER_PROXY_UI_UPSTREAM setzen)")
 	}
 	if r.PathPrefix != "" {
@@ -215,7 +252,7 @@ func (h *handlers) routeFromInput(ctx context.Context, in api.ProxyRouteInput, e
 
 func routeConflict(err error) error {
 	if errors.Is(err, store.ErrConflict) {
-		return errStatus(http.StatusConflict, "conflict", "Diesen Hostnamen (mit Pfad) oder TCP-Port gibt es schon; GateControl ist der eine Eingang für alle Hosts")
+		return errStatus(http.StatusConflict, "conflict", "Diesen Hostnamen (mit Pfad) oder TCP-Port gibt es schon")
 	}
 	return err
 }
@@ -403,6 +440,12 @@ func (h *handlers) RetryProxyCertificate(ctx context.Context, req api.RetryProxy
 	env, ok := hosts[name]
 	if !ok {
 		return nil, errStatus(http.StatusNotFound, "not_found", "Keine Route mit diesem Hostnamen, die du ändern darfst")
+	}
+	if h.ingressMode(store.Unscoped(ctx)) == IngressEdge && h.edge != nil && h.edge.certs != nil {
+		h.edge.certs.Retry(name)
+		h.audit(ctx, auditEntry{Action: "proxy.certificate.retry", ResourceType: "proxy-certificate", ResourceID: name, ResourceName: name,
+			EnvironmentID: env.ID, Outcome: outcomeSuccess, Details: map[string]any{"ingress": IngressEdge}})
+		return api.RetryProxyCertificate202Response{}, nil
 	}
 	cl, _, err := h.gcClient(ctx)
 	if err != nil {

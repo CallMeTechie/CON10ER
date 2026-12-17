@@ -213,6 +213,20 @@ type Server struct {
 	// DNSListen is the address of the DNS server (CON10ER_DNS_LISTEN,
 	// default :53, UDP and TCP).
 	DNSListen string
+	// EdgeHTTPAddr and EdgeHTTPSAddr are the ports of CON10ER Edge (M30;
+	// CON10ER_EDGE_HTTP_ADDR, default :80, CON10ER_EDGE_HTTPS_ADDR, default
+	// :443). Without a host Edge binds the server and tenant addresses; with
+	// one it binds only that address for the server.
+	EdgeHTTPAddr  string
+	EdgeHTTPSAddr string
+	// EdgeACMEDirectory fixes the ACME server of Edge
+	// (CON10ER_EDGE_ACME_DIRECTORY: production, staging or an https URL,
+	// e.g. Pebble; empty: the setting in the interface).
+	EdgeACMEDirectory string
+	// EdgeServerIPs are the server addresses Edge binds when tenants have
+	// own addresses (CON10ER_EDGE_SERVER_IPS, comma separated; empty: all
+	// addresses of the server's interfaces that belong to no tenant).
+	EdgeServerIPs []string
 	// UpdateInsecureSkipVerify and UpdateAPIURL exist for the end-to-end
 	// test of the self-update; they only take effect in test builds
 	// (build tag con10er_insecure_update).
@@ -365,6 +379,20 @@ func loadServer(getenv func(string) string) (Server, error) {
 	default:
 		errs = append(errs, fmt.Errorf("CON10ER_DNS: must be auto or off, got %q", dnsMode))
 	}
+	c.EdgeHTTPAddr = get("CON10ER_EDGE_HTTP_ADDR", ":80")
+	c.EdgeHTTPSAddr = get("CON10ER_EDGE_HTTPS_ADDR", ":443")
+	for name, v := range map[string]string{"CON10ER_EDGE_HTTP_ADDR": c.EdgeHTTPAddr, "CON10ER_EDGE_HTTPS_ADDR": c.EdgeHTTPSAddr} {
+		if _, p, err := net.SplitHostPort(v); err != nil || p == "" || p == "0" {
+			errs = append(errs, fmt.Errorf("%s: must be host:port such as :443, got %q", name, v))
+		}
+	}
+	c.EdgeACMEDirectory = get("CON10ER_EDGE_ACME_DIRECTORY", "")
+	switch d := c.EdgeACMEDirectory; {
+	case d == "", d == "production", d == "staging", strings.HasPrefix(d, "https://"):
+	default:
+		errs = append(errs, fmt.Errorf("CON10ER_EDGE_ACME_DIRECTORY: must be production, staging or an https URL, got %q", d))
+	}
+	c.EdgeServerIPs = splitList(get("CON10ER_EDGE_SERVER_IPS", ""))
 	c.DNSListen = get("CON10ER_DNS_LISTEN", ":53")
 	if _, _, err := net.SplitHostPort(c.DNSListen); err != nil {
 		errs = append(errs, fmt.Errorf("CON10ER_DNS_LISTEN: must be host:port such as :53, got %q", c.DNSListen))
