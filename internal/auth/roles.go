@@ -76,6 +76,8 @@ const (
 	PermDNSManage          = "dns:manage"
 	PermTenantManage       = "tenant:manage"
 	PermApprovalManage     = "approval:manage"
+	PermMonitoringRead     = "monitoring:read"
+	PermMonitoringManage   = "monitoring:manage"
 )
 
 // Permission scopes.
@@ -144,6 +146,8 @@ var Catalog = []PermissionInfo{
 	{PermVolumeManage, "Volumes entfernen", ScopeEnvironment},
 	{PermAuditRead, "Audit-Log lesen und Terminal-Aufzeichnungen abspielen", ScopeGlobal},
 	{PermNotificationRead, "Benachrichtigungskanäle und -regeln sehen (ohne Secrets)", ScopeGlobal},
+	{PermMonitoringRead, "Uptime-Checks, Alarmregeln, Vorfälle und Statusseiten sehen (den Verlauf von Hosts und Containern zeigen environment:read und container:read)", ScopeGlobal},
+	{PermMonitoringManage, "Uptime-Checks, Alarmregeln und Statusseiten anlegen, ändern und löschen, Vorfälle bestätigen", ScopeGlobal},
 	{PermNotificationManage, "Benachrichtigungskanäle und -regeln verwalten und testen", ScopeGlobal},
 	{PermUserManage, "Benutzer und Gruppen verwalten", ScopeGlobal},
 	{PermRoleManage, "Rollen und Rollenbindungen verwalten", ScopeGlobal},
@@ -180,7 +184,7 @@ type BuiltinRole struct {
 
 var (
 	readPerms = []string{PermEnvironmentRead, PermContainerRead, PermStackRead, PermImageRead, PermNetworkRead, PermVolumeRead,
-		PermGitRead, PermJobRead, PermScanRead, PermBackupRead, PermSwarmRead, PermProxyRead, PermDNSRead}
+		PermGitRead, PermJobRead, PermScanRead, PermBackupRead, PermSwarmRead, PermProxyRead, PermDNSRead, PermMonitoringRead}
 	opPerms = []string{PermContainerLogs, PermContainerStart, PermContainerStop, PermContainerRestart, PermContainerKill,
 		PermContainerPause, PermContainerRemove, PermContainerExec, PermStackWrite, PermStackDeploy, PermImageManage,
 		PermNetworkManage, PermVolumeManage, PermGitManage, PermJobManage, PermScanRun, PermBackupRun, PermBackupManage,
@@ -191,7 +195,7 @@ var (
 // of the operator set (M24). Access control (users, roles, tokens, identity providers),
 // the assistant's own settings and host shells stay excluded; changes still need a plan.
 var assistantAdminPerms = []string{PermNotificationRead, PermNotificationManage, PermRegistryManage, PermScanPolicy,
-	PermEnvironmentManage, PermSystemUpdate, PermSettingsManage, PermDNSManage}
+	PermEnvironmentManage, PermSystemUpdate, PermSettingsManage, PermDNSManage, PermMonitoringManage}
 
 // AdministratorPermissions returns every permission except host:shell.
 func AdministratorPermissions() []string {
@@ -209,7 +213,7 @@ func BuiltinRoles() []BuiltinRole {
 	return []BuiltinRole{
 		{RoleAdministrator, "Alles inklusive Benutzer, Rollen und Einstellungen (ohne Host-Terminal)", AdministratorPermissions()},
 		{RoleOperator, "Hosts, Container, Stacks und Jobs betreiben; keine Benutzerverwaltung", sorted(concat(readPerms, opPerms,
-			[]string{PermNotificationRead, PermFileRead, PermFileWrite, PermApprovalDecide, PermAssistantUse}))},
+			[]string{PermNotificationRead, PermFileRead, PermFileWrite, PermApprovalDecide, PermAssistantUse, PermMonitoringManage}))},
 		{RoleDeployer, "Stacks bearbeiten und deployen, sonst nur lesen; kein Terminal", sorted(concat(readPerms,
 			[]string{PermContainerLogs, PermStackWrite, PermStackDeploy, PermGitManage, PermFileRead}))},
 		{RoleViewer, "Nur lesen, keine Secrets", sorted(concat(readPerms, []string{PermContainerLogs}))},

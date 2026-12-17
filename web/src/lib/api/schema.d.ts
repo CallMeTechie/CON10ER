@@ -5477,6 +5477,308 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/monitoring/overview': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Counters of monitoring for the sidebar and the page head (firing alerts, open incidents, checks)
+		 * @description Needs `monitoring:read`; counts only the tenant of the caller.
+		 */
+		get: operations['getMonitoringOverview'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/monitoring/query': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * History of a host or a container (CPU, memory, disk, network, restarts) with the top consumers of the host
+		 * @description Reads the history the server keeps in its database: one point per minute for 48 hours, per 15 minutes
+		 *     for 30 days and per hour for one year. Without `container` the answer describes the host and lists its
+		 *     containers ranked by CPU (`containers`, the top consumers: answers "why is the host slow?"), with
+		 *     `container` one container with its restarts and events. Needs `environment:read` for the host and
+		 *     `container:read` for containers.
+		 */
+		get: operations['queryMonitoring'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/monitoring/uptime-checks': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Uptime checks of the tenant with status, response times of the last 24 hours and availability over 30 days */
+		get: operations['listUptimeChecks'];
+		put?: never;
+		/**
+		 * Create an uptime check (needs `monitoring:manage`), audited
+		 * @description Targets in private, loopback or metadata networks are refused (`internal_target`) unless a platform
+		 *     administrator sets `allowInternal` for this check. The check is also refused at run time when a name
+		 *     resolves into such a network.
+		 */
+		post: operations['createUptimeCheck'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/monitoring/uptime-checks/{checkId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				checkId: components['parameters']['UptimeCheckId'];
+			};
+			cookie?: never;
+		};
+		/** One uptime check with its probes and recent incidents */
+		get: operations['getUptimeCheck'];
+		put?: never;
+		post?: never;
+		/** Delete an uptime check with its history (needs `monitoring:manage`), audited */
+		delete: operations['deleteUptimeCheck'];
+		options?: never;
+		head?: never;
+		/** Change an uptime check (needs `monitoring:manage`), audited */
+		patch: operations['updateUptimeCheck'];
+		trace?: never;
+	};
+	'/monitoring/uptime-checks/{checkId}/run': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				checkId: components['parameters']['UptimeCheckId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Run an uptime check now from every probe (needs `monitoring:read`) */
+		post: operations['runUptimeCheck'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/monitoring/uptime-suggestions': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Domains of the routes that have no uptime check yet (HTTP and TLS expiry) */
+		get: operations['listUptimeSuggestions'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/monitoring/incidents': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Incidents of uptime checks and alert rules, newest first */
+		get: operations['listMonitoringIncidents'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/monitoring/incidents/{incidentId}/acknowledge': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				incidentId: components['parameters']['IncidentId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Acknowledge an incident; the next escalation step is not sent (needs `monitoring:manage`), audited */
+		post: operations['acknowledgeMonitoringIncident'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/monitoring/alert-rules': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Alert rules of the tenant with their state and how often they fired in 30 days */
+		get: operations['listAlertRules'];
+		put?: never;
+		/**
+		 * Create an alert rule (needs `monitoring:manage`), audited
+		 * @description Rules send through the notification channels of the tenant. Quiet hours and more than one escalation
+		 *     step need the licence value `monitoring_alerts` (Pro); without it they are refused with `license_required`.
+		 */
+		post: operations['createAlertRule'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/monitoring/alert-rules/{ruleId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				ruleId: components['parameters']['AlertRuleId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Delete an alert rule (needs `monitoring:manage`), audited */
+		delete: operations['deleteAlertRule'];
+		options?: never;
+		head?: never;
+		/** Change an alert rule (needs `monitoring:manage`), audited */
+		patch: operations['updateAlertRule'];
+		trace?: never;
+	};
+	'/monitoring/alert-rules/{ruleId}/test': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				ruleId: components['parameters']['AlertRuleId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Send a test alert through every channel of the rule's escalation (needs `monitoring:manage`), audited */
+		post: operations['testAlertRule'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/monitoring/status-pages': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Status pages of the tenant */
+		get: operations['listStatusPages'];
+		put?: never;
+		/**
+		 * Create a public status page (needs `monitoring:manage`), audited
+		 * @description The page is reachable without login at `/status/<slug>`; the slug ends in a random part.
+		 */
+		post: operations['createStatusPage'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/monitoring/status-pages/{pageId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				pageId: components['parameters']['StatusPageId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Delete a status page (needs `monitoring:manage`), audited */
+		delete: operations['deleteStatusPage'];
+		options?: never;
+		head?: never;
+		/** Change a status page (needs `monitoring:manage`), audited */
+		patch: operations['updateStatusPage'];
+		trace?: never;
+	};
+	'/monitoring/prometheus': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Whether the Prometheus export at /metrics is on (needs `settings:manage`) */
+		get: operations['getPrometheusSettings'];
+		/**
+		 * Switch the Prometheus export on or off, or issue a new token (needs `settings:manage`), audited
+		 * @description The token is returned once, when it is created; the server keeps only its hash.
+		 */
+		put: operations['updatePrometheusSettings'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/public/status/{slug}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				slug: string;
+			};
+			cookie?: never;
+		};
+		/** Public view of a status page (no login; only labels, availability and incidents, no internal details) */
+		get: operations['getPublicStatusPage'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -10787,6 +11089,419 @@ export interface components {
 			operation?: components['schemas']['StackOperation'];
 			approvalId?: string;
 		};
+		MonitoringOverview: {
+			/** @description Alert rules that fire now (any subject) */
+			firingAlerts: number;
+			openIncidents: number;
+			checks: number;
+			/** @description Checks that are down, partly down, slow or whose certificate expires soon */
+			checksFailing: number;
+			/** @description How the history is kept, e.g. "1 min für 48 h, 15 min für 30 Tage, 1 h für 1 Jahr" */
+			retention: string;
+			prometheusEnabled: boolean;
+		};
+		MonitoringPoint: {
+			/**
+			 * Format: date-time
+			 * @description Start of the bucket
+			 */
+			at: string;
+			/** @description Mean CPU use (host - share of the host; container - percent of one CPU) */
+			cpuPercent: number;
+			cpuMaxPercent: number;
+			memoryBytes: number;
+			memoryMaxBytes: number;
+			/** @description Host - total memory; container - limit (0 without limit) */
+			memoryLimitBytes: number;
+			/** @description Host - used bytes of the measured file system (0 for containers) */
+			diskBytes: number;
+			diskTotalBytes: number;
+			netRxBytesPerSecond: number;
+			netTxBytesPerSecond: number;
+			ioReadBytesPerSecond: number;
+			ioWriteBytesPerSecond: number;
+			restarts: number;
+		};
+		MonitoringSummary: {
+			cpuAvgPercent: number;
+			cpuMaxPercent: number;
+			/** Format: date-time */
+			cpuMaxAt?: string;
+			memoryAvgBytes: number;
+			memoryLimitBytes: number;
+			diskBytes: number;
+			diskTotalBytes: number;
+			/** @description Trend of the disk use over the range */
+			diskGrowthBytesPerDay?: number;
+			/** @description Estimated days until the disk is full (missing when the use does not grow) */
+			diskFullInDays?: number;
+			netRxAvgBytesPerSecond: number;
+			netTxAvgBytesPerSecond: number;
+			netMaxBytesPerSecond: number;
+			restarts: number;
+		};
+		MonitoringContainerRank: {
+			container: string;
+			stack: string;
+			/** @description Mean over the range */
+			cpuPercent: number;
+			memoryBytes: number;
+			/** @description Mean of received plus sent */
+			netBytesPerSecond: number;
+			restarts: number;
+			/** @description CPU over the range in up to 30 steps */
+			cpuSpark: number[];
+		};
+		MonitoringEvent: {
+			/** Format: date-time */
+			at: string;
+			/** @enum {string} */
+			kind: 'restart' | 'oom' | 'deploy' | 'alert';
+			message: string;
+			container?: string;
+		};
+		MonitoringThreshold: {
+			ruleId: string;
+			ruleName: string;
+			metric: string;
+			operator: string;
+			threshold: number;
+			durationSeconds: number;
+		};
+		MonitoringQueryResult: {
+			environmentId: string;
+			environmentName: string;
+			container?: string;
+			stack?: string;
+			/** @enum {string} */
+			range: '1h' | '24h' | '7d' | '30d' | '1y';
+			/** Format: date-time */
+			from: string;
+			/** Format: date-time */
+			to: string;
+			stepSeconds: number;
+			/** @description Resolution of the stored points that were read (60, 900 or 3600) */
+			resolutionSeconds: number;
+			current?: components['schemas']['MonitoringPoint'];
+			points: components['schemas']['MonitoringPoint'][];
+			summary: components['schemas']['MonitoringSummary'];
+			/** @description Containers of the host ranked by mean CPU over the range (empty for a container query) */
+			containers: components['schemas']['MonitoringContainerRank'][];
+			events: components['schemas']['MonitoringEvent'][];
+			/** @description Alert rules that watch this host or container (for dashed lines) */
+			thresholds: components['schemas']['MonitoringThreshold'][];
+		};
+		UptimeProbe: {
+			/** @description "server" for CON10ER itself, else the host ID of the second probe */
+			probe: string;
+			name: string;
+			ok: boolean;
+			/** Format: int64 */
+			latencyMs?: number;
+			error?: string;
+			/** Format: date-time */
+			at?: string;
+		};
+		MonitoringIncident: {
+			id: string;
+			checkId?: string;
+			ruleId?: string;
+			subject?: string;
+			/** @enum {string} */
+			kind: 'down' | 'partial' | 'slow' | 'expiring' | 'alert';
+			title: string;
+			detail: string;
+			/** Format: date-time */
+			startedAt: string;
+			/** Format: date-time */
+			endedAt?: string;
+			acknowledgedBy?: string;
+			/** Format: date-time */
+			acknowledgedAt?: string;
+		};
+		UptimeCheck: {
+			id: string;
+			name: string;
+			/** @enum {string} */
+			kind: 'http' | 'tcp' | 'tls';
+			target: string;
+			expectStatus: string;
+			expectBody: string;
+			intervalSeconds: number;
+			timeoutSeconds: number;
+			slowMs: number;
+			tlsWarnDays: number;
+			secondEnvironmentId: string;
+			secondEnvironmentName?: string;
+			allowInternal: boolean;
+			enabled: boolean;
+			/** @enum {string} */
+			status: 'unknown' | 'ok' | 'slow' | 'partial' | 'down' | 'expiring';
+			/** Format: date-time */
+			statusSince?: string;
+			/** Format: date-time */
+			lastCheckedAt?: string;
+			/** Format: int64 */
+			lastLatencyMs?: number;
+			lastError?: string;
+			/** Format: date-time */
+			tlsExpiresAt?: string;
+			tlsDaysLeft?: number;
+			/** @description Share of successful runs in percent over 30 days (missing without runs) */
+			availability30d?: number;
+			/** @description Mean response time in ms over the last 24 hours in up to 48 steps (0 for steps without run) */
+			latency24h: number[];
+			probes: components['schemas']['UptimeProbe'][];
+			lastIncident?: components['schemas']['MonitoringIncident'];
+		};
+		UptimeCheckInput: {
+			name: string;
+			/** @enum {string} */
+			kind: 'http' | 'tcp' | 'tls';
+			/** @description http(s) URL for HTTP, host:port for TCP and TLS (TLS defaults to port 443) */
+			target: string;
+			/** @description Expected HTTP status, e.g. "200" or "200-299,401" (empty - 200 to 399) */
+			expectStatus?: string;
+			/** @description Text the HTTP answer must contain (optional) */
+			expectBody?: string;
+			/** @default 60 */
+			intervalSeconds: number;
+			/** @default 10 */
+			timeoutSeconds: number;
+			/**
+			 * @description Response time above which the check counts as slow
+			 * @default 1000
+			 */
+			slowMs: number;
+			/** @default 14 */
+			tlsWarnDays: number;
+			/** @description Host whose agent runs the check a second time (optional) */
+			secondEnvironmentId?: string;
+			/** @description Allow private, loopback and metadata addresses (platform administrators only) */
+			allowInternal?: boolean;
+			/** @default true */
+			enabled: boolean;
+		};
+		UptimeCheckPatch: {
+			name?: string;
+			/** @enum {string} */
+			kind?: 'http' | 'tcp' | 'tls';
+			target?: string;
+			expectStatus?: string;
+			expectBody?: string;
+			intervalSeconds?: number;
+			timeoutSeconds?: number;
+			slowMs?: number;
+			tlsWarnDays?: number;
+			secondEnvironmentId?: string;
+			allowInternal?: boolean;
+			enabled?: boolean;
+		};
+		UptimeSuggestion: {
+			name: string;
+			/** @enum {string} */
+			kind: 'http' | 'tcp' | 'tls';
+			target: string;
+			hostname: string;
+			stackName?: string;
+			environmentId?: string;
+		};
+		AlertQuiet: {
+			/** @description Days the window starts on, 1 (Monday) to 7 (Sunday) */
+			weekdays?: number[];
+			/** @description Start HH:MM */
+			from?: string;
+			/** @description End HH:MM (before the start - over midnight) */
+			to?: string;
+			/** @description Saturday and Sunday quiet all day */
+			weekend?: boolean;
+			/** @description Outages of uptime checks are reported anyway */
+			uptimeAlways?: boolean;
+		};
+		AlertStep: {
+			/** @description Minutes after the alert started firing (0 for the first step) */
+			afterMinutes: number;
+			/** @description Notification channel */
+			channelId: string;
+			readonly channelName?: string;
+			readonly channelKind?: string;
+		};
+		AlertRule: {
+			id: string;
+			name: string;
+			metric: components['schemas']['AlertMetric'];
+			/** @enum {string} */
+			operator: 'gt' | 'lt';
+			threshold: number;
+			durationSeconds: number;
+			environments: string[];
+			stacks: string[];
+			checks: string[];
+			quiet?: components['schemas']['AlertQuiet'];
+			steps: components['schemas']['AlertStep'][];
+			enabled: boolean;
+			/** @enum {string} */
+			status: 'ok' | 'pending' | 'firing' | 'disabled';
+			/** @description Subjects (hosts, containers, checks) for which the rule fires now */
+			firing: number;
+			/** Format: date-time */
+			firingSince?: string;
+			/** @description How often the rule fired in the last 30 days */
+			triggered30d: number;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			updatedAt: string;
+		};
+		/**
+		 * @description host_cpu, host_memory, host_disk (percent), host_disk_days (days until the disk is full), host_network
+		 *     (Mbit/s in plus out), container_cpu (percent of one CPU), container_memory (percent of the limit),
+		 *     container_restarts (restarts in the last hour), uptime_down (1 when every probe fails), uptime_slow (response
+		 *     time in ms), tls_expiry (days until the certificate expires)
+		 * @enum {string}
+		 */
+		AlertMetric:
+			| 'host_cpu'
+			| 'host_memory'
+			| 'host_disk'
+			| 'host_disk_days'
+			| 'host_network'
+			| 'container_cpu'
+			| 'container_memory'
+			| 'container_restarts'
+			| 'uptime_down'
+			| 'uptime_slow'
+			| 'tls_expiry';
+		AlertRuleInput: {
+			name: string;
+			metric: components['schemas']['AlertMetric'];
+			/**
+			 * @description Default gt (lt for host_disk_days and tls_expiry)
+			 * @enum {string}
+			 */
+			operator?: 'gt' | 'lt';
+			threshold: number;
+			/** @default 300 */
+			durationSeconds: number;
+			environments?: string[];
+			stacks?: string[];
+			checks?: string[];
+			quiet?: components['schemas']['AlertQuiet'];
+			steps?: components['schemas']['AlertStep'][];
+			/** @default true */
+			enabled: boolean;
+		};
+		AlertRulePatch: {
+			name?: string;
+			metric?: components['schemas']['AlertMetric'];
+			/** @enum {string} */
+			operator?: 'gt' | 'lt';
+			threshold?: number;
+			durationSeconds?: number;
+			environments?: string[];
+			stacks?: string[];
+			checks?: string[];
+			quiet?: components['schemas']['AlertQuiet'];
+			/** @description Remove the quiet hours */
+			clearQuiet?: boolean;
+			steps?: components['schemas']['AlertStep'][];
+			enabled?: boolean;
+		};
+		AlertRuleTestResult: {
+			sent: number;
+			failed: string[];
+		};
+		StatusPageEntry: {
+			checkId: string;
+			/** @description Public name of the service */
+			label: string;
+			/** @description Public text below the name */
+			description?: string;
+		};
+		StatusPage: {
+			id: string;
+			title: string;
+			description: string;
+			stackId: string;
+			stackName?: string;
+			slug: string;
+			/** @description Public path on this server, e.g. /status/kanzlei-weber-7xk2m9q4 */
+			path: string;
+			/** @description Public address (CON10ER_PUBLIC_URL plus path) */
+			url?: string;
+			/** @description Own domain for the page (served through the ingress later) */
+			domain: string;
+			entries: components['schemas']['StatusPageEntry'][];
+			enabled: boolean;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			updatedAt: string;
+		};
+		StatusPageInput: {
+			title: string;
+			description?: string;
+			/** @description Project (stack) the page belongs to (optional) */
+			stackId?: string;
+			domain?: string;
+			entries: components['schemas']['StatusPageEntry'][];
+			/** @default true */
+			enabled: boolean;
+		};
+		PublicStatusDay: {
+			/** Format: date */
+			day: string;
+			/** @enum {string} */
+			status: 'ok' | 'degraded' | 'outage' | 'none';
+		};
+		PublicStatusService: {
+			label: string;
+			description: string;
+			/** @enum {string} */
+			status: 'operational' | 'degraded' | 'outage' | 'unknown';
+			availability90d?: number;
+			/** @description The last 90 days, oldest first */
+			days: components['schemas']['PublicStatusDay'][];
+		};
+		PublicStatusIncident: {
+			/** @description Public name of the affected service */
+			service: string;
+			/** @enum {string} */
+			kind: 'down' | 'slow' | 'partial';
+			/** @description Title in German (the web page builds its own in the reader's language) */
+			title: string;
+			/** @description Text in German */
+			text: string;
+			/** Format: date-time */
+			startedAt: string;
+			/** Format: date-time */
+			endedAt?: string;
+		};
+		PublicStatusPage: {
+			title: string;
+			description: string;
+			/** @enum {string} */
+			status: 'operational' | 'degraded' | 'outage';
+			services: components['schemas']['PublicStatusService'][];
+			incidents: components['schemas']['PublicStatusIncident'][];
+			/** Format: date-time */
+			generatedAt: string;
+		};
+		PrometheusSettings: {
+			enabled: boolean;
+			hasToken: boolean;
+			/** Format: date-time */
+			tokenCreatedAt?: string;
+			/** @description Only in the answer that created it */
+			token?: string;
+			/** @description Path of the export, /metrics */
+			path: string;
+		};
+		PrometheusSettingsInput: {
+			enabled: boolean;
+			/** @description Issue a new token (the old one stops working) */
+			rotateToken?: boolean;
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -10800,6 +11515,10 @@ export interface components {
 		};
 	};
 	parameters: {
+		UptimeCheckId: string;
+		IncidentId: string;
+		AlertRuleId: string;
+		StatusPageId: string;
 		TenantId: string;
 		DnsZoneId: string;
 		KubernetesNamespace: string;
@@ -19772,6 +20491,519 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['StackAppUpdateResult'];
+				};
+			};
+		};
+	};
+	getMonitoringOverview: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Overview */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MonitoringOverview'];
+				};
+			};
+		};
+	};
+	queryMonitoring: {
+		parameters: {
+			query: {
+				environmentId: string;
+				/** @description Container name (empty for the host) */
+				container?: string;
+				range?: '1h' | '24h' | '7d' | '30d' | '1y';
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description History */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MonitoringQueryResult'];
+				};
+			};
+		};
+	};
+	listUptimeChecks: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Checks */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UptimeCheck'][];
+				};
+			};
+		};
+	};
+	createUptimeCheck: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['UptimeCheckInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UptimeCheck'];
+				};
+			};
+		};
+	};
+	getUptimeCheck: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				checkId: components['parameters']['UptimeCheckId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Check */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UptimeCheck'];
+				};
+			};
+		};
+	};
+	deleteUptimeCheck: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				checkId: components['parameters']['UptimeCheckId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	updateUptimeCheck: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				checkId: components['parameters']['UptimeCheckId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['UptimeCheckPatch'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UptimeCheck'];
+				};
+			};
+		};
+	};
+	runUptimeCheck: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				checkId: components['parameters']['UptimeCheckId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Check after the run */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UptimeCheck'];
+				};
+			};
+		};
+	};
+	listUptimeSuggestions: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Suggestions */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UptimeSuggestion'][];
+				};
+			};
+		};
+	};
+	listMonitoringIncidents: {
+		parameters: {
+			query?: {
+				/** @description Only incidents that still last */
+				open?: boolean;
+				limit?: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Incidents */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MonitoringIncident'][];
+				};
+			};
+		};
+	};
+	acknowledgeMonitoringIncident: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				incidentId: components['parameters']['IncidentId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Acknowledged */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MonitoringIncident'];
+				};
+			};
+		};
+	};
+	listAlertRules: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Rules */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AlertRule'][];
+				};
+			};
+		};
+	};
+	createAlertRule: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AlertRuleInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AlertRule'];
+				};
+			};
+		};
+	};
+	deleteAlertRule: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				ruleId: components['parameters']['AlertRuleId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	updateAlertRule: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				ruleId: components['parameters']['AlertRuleId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AlertRulePatch'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AlertRule'];
+				};
+			};
+		};
+	};
+	testAlertRule: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				ruleId: components['parameters']['AlertRuleId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Result per channel */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AlertRuleTestResult'];
+				};
+			};
+		};
+	};
+	listStatusPages: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Status pages */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StatusPage'][];
+				};
+			};
+		};
+	};
+	createStatusPage: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StatusPageInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StatusPage'];
+				};
+			};
+		};
+	};
+	deleteStatusPage: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				pageId: components['parameters']['StatusPageId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	updateStatusPage: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				pageId: components['parameters']['StatusPageId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StatusPageInput'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StatusPage'];
+				};
+			};
+		};
+	};
+	getPrometheusSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PrometheusSettings'];
+				};
+			};
+		};
+	};
+	updatePrometheusSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['PrometheusSettingsInput'];
+			};
+		};
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PrometheusSettings'];
+				};
+			};
+		};
+	};
+	getPublicStatusPage: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Status page */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PublicStatusPage'];
 				};
 			};
 		};
