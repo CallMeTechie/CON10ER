@@ -135,7 +135,9 @@ func TestPlatformsPodman(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer func() { _, _ = c.ContainerRemove(context.Background(), probe.ID, client.ContainerRemoveOptions{Force: true}) }()
+		defer func() {
+			_, _ = c.ContainerRemove(context.Background(), probe.ID, client.ContainerRemoveOptions{Force: true})
+		}()
 		if _, err := c.ContainerStart(ctx, probe.ID, client.ContainerStartOptions{}); err != nil {
 			t.Fatal(err)
 		}
