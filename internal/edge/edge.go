@@ -2,7 +2,9 @@ package edge
 
 import (
 	"context"
+	"crypto/sha256"
 	"crypto/tls"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -571,8 +573,13 @@ func writePage(w http.ResponseWriter, status int, title, msg string) {
 		`<body><main><h1>%d · %s</h1><p>%s</p></main></body></html>`, html.EscapeString(title), status, html.EscapeString(title), html.EscapeString(msg))
 }
 
+// targetKey names the connection pool of a target: a hash over every field
+// that picks the backend, so two routes to different services on the same
+// host never share a kept-alive connection. 32 hex digits fit in one DNS label.
 func targetKey(t Target) string {
-	return fmt.Sprintf("%x", t.Kind+"|"+t.EnvID+"|"+t.Project+"|"+t.Service+"|"+t.Network+"|"+strconv.Itoa(t.Port))
+	sum := sha256.Sum256([]byte(t.Kind + "|" + t.EnvID + "|" + t.Platform + "|" + t.Project + "|" + t.Service + "|" + t.Network + "|" +
+		strconv.Itoa(t.Port) + "|" + strconv.FormatBool(t.BackendHTTPS)))
+	return hex.EncodeToString(sum[:16])
 }
 
 func (s *Server) proxy(rt *Route) http.Handler {
@@ -586,7 +593,7 @@ func (s *Server) proxy(rt *Route) http.Handler {
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.Out.URL.Scheme = scheme
 			// The connection pool is keyed by host: one key per target.
-			pr.Out.URL.Host = cutKey(targetKey(t)) + ".target.invalid:" + strconv.Itoa(t.Port)
+			pr.Out.URL.Host = targetKey(t) + ".target.invalid:" + strconv.Itoa(t.Port)
 			pr.Out.Host = pr.In.Host
 			pr.SetXForwarded()
 		},
@@ -603,13 +610,6 @@ func (s *Server) proxy(rt *Route) http.Handler {
 			writePage(w, http.StatusBadGateway, "Dienst nicht erreichbar", msg)
 		},
 	}
-}
-
-func cutKey(k string) string {
-	if len(k) > 60 {
-		return k[:60]
-	}
-	return k
 }
 
 func (s *Server) dialForRequest(ctx context.Context, _, _ string) (net.Conn, error) {
