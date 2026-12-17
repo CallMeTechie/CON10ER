@@ -510,8 +510,12 @@ func (h *handlers) PlanStack(ctx context.Context, req api.PlanStackRequestObject
 	buf := &liveOp{}
 	pctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
-	err = h.opts.Compose.Run(pctx, host, compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec},
-		buf, "up", "-d", "--dry-run", "--remove-orphans")
+	// The dry run pulls missing images like the deploy does, so it needs the
+	// same registry logins; without them private images fail with
+	// "unauthorized" although the deploy itself would work.
+	proj := h.withRegistryLogins(ctx, s.EnvironmentID,
+		compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec})
+	err = h.opts.Compose.Run(pctx, host, proj, buf, "up", "-d", "--dry-run", "--remove-orphans")
 	out.Valid = err == nil
 	out.Output = buf.String()
 	if err != nil && out.Output == "" {
@@ -769,12 +773,19 @@ func (h *handlers) activeProject(ctx context.Context, s store.Stack) (compose.Pr
 		p.Compose, p.Env = r.Compose, r.Env
 	}
 	// Registry logins for pulls ("pull", "recreate").
+	return h.withRegistryLogins(ctx, s.EnvironmentID, p), nil
+}
+
+// withRegistryLogins adds the registry logins for the images of a project
+// on a host, for compose commands that may pull. Without stored
+// credentials it skips reading the images.
+func (h *handlers) withRegistryLogins(ctx context.Context, envID string, p compose.Project) compose.Project {
 	if creds, _ := h.opts.Store.ListRegistryCredentials(ctx); len(creds) > 0 {
 		if images, err := h.stackImages(ctx, p); err == nil {
-			p.DockerConfig = h.dockerConfigFor(ctx, s.EnvironmentID, refsOf(images))
+			p.DockerConfig = h.dockerConfigFor(ctx, envID, refsOf(images))
 		}
 	}
-	return p, nil
+	return p
 }
 
 func (h *handlers) StackAction(ctx context.Context, req api.StackActionRequestObject) (api.StackActionResponseObject, error) {

@@ -24,6 +24,11 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
   `compose.yaml` `CON10ER_BIND` kennt (nur diese Zeilen, Rest der `.env` und Rechte 600 bleiben; die Adresse bleibt
   gleich). Leitet Port 8080 nach dem Einschalten von HTTPS weiter, zeigt es nicht mehr fälschlich den
   Setup-Token-Hinweis.
+- **Probelauf (Prüfen) eines Stacks nutzt die hinterlegten Registry-Zugangsdaten; private Images schlugen mit
+  unauthorized fehl.** `docker compose up --dry-run` lädt fehlende Images wie der Deploy, bekam die Anmeldungen aber
+  nicht; der eigentliche Deploy hätte funktioniert. Die übrigen Compose- und Swarm-Aufrufe, die Images laden (Deploy,
+  Git- und Auto-Deploy, Domain-Übernahme, App-Installation und -Update, Stack-Aktionen Pull und Neu erstellen,
+  Swarm-Stacks), nutzten die Zugänge bereits.
 
 ## [0.4.0] – 2026-12-17
 
