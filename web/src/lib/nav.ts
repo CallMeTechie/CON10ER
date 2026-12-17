@@ -13,6 +13,7 @@
  * pages later.
  */
 import {
+	Activity,
 	Archive,
 	Bell,
 	BookText,
@@ -74,6 +75,8 @@ export interface NavItem {
 	dot?: () => boolean;
 	/** Accessible text of the dot. */
 	dotLabel?: () => string;
+	/** Colour of the dot: orange (default) or red, e.g. a firing alert. */
+	dotTone?: 'warning' | 'danger';
 	/** Only for Docker and Podman: dimmed with "nur Docker" in the Swarm and Kubernetes sets. */
 	dockerOnly?: boolean;
 }
@@ -259,6 +262,16 @@ export const secondaryNav: NavItem[] = [
 		dockerOnly: true,
 		alert: () => shellData.counts.critical,
 		alertLabel: (count) => m.shell_critical_badge({ count })
+	},
+	// Monitoring (M32): history needs environment:read, uptime and alerts monitoring:read.
+	{
+		label: m.mon_nav,
+		href: '/monitoring',
+		icon: Activity,
+		visible: () => session.can('monitoring:read') || canAnywhere('environment:read'),
+		dot: () => (shellData.firingAlerts ?? 0) > 0,
+		dotLabel: () => m.mon_nav_firing({ count: shellData.firingAlerts ?? 0 }),
+		dotTone: 'danger'
 	},
 	{ label: m.nav_schedules, href: '/schedules', icon: Clock, envPermission: 'job:read' },
 	{ label: m.nav_audit, href: '/audit', icon: FileText, permission: 'audit:read' },
