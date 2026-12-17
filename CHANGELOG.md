@@ -29,6 +29,9 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
   nicht; der eigentliche Deploy hätte funktioniert. Die übrigen Compose- und Swarm-Aufrufe, die Images laden (Deploy,
   Git- und Auto-Deploy, Domain-Übernahme, App-Installation und -Update, Stack-Aktionen Pull und Neu erstellen,
   Swarm-Stacks), nutzten die Zugänge bereits.
+- **Routen-Dialog (Domains): Eingaben bleiben beim Aktualisieren erhalten.** Die Domains-Seite lädt Hosts und Routen
+  alle paar Sekunden neu; dabei setzte der Dialog Projekt, Dienst und Port im Container zurück, sobald man in ein
+  anderes Feld wechselte. Das Formular wird jetzt nur noch beim Öffnen gefüllt.
 
 ## [0.4.0] – 2026-12-17
 
