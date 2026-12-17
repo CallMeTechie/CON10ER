@@ -7,7 +7,7 @@ related: [swarm/services, swarm/stacks, swarm/configs-und-secrets, hosts/agent, 
 open_in: /hosts/new?type=swarm
 open_in_label: Host hinzufügen
 keywords: [swarm, docker swarm, cluster, manager, worker, nodes, drain, pause, verfügbarkeit, docker swarm init, docker node ls]
-updated: 0.2.0
+updated: 0.4.0
 questions: Wie verbinde ich einen Docker Swarm? | Muss auf jedem Node ein Agent laufen? | Wie leere ich einen Node für eine Wartung?
 ---
 
@@ -85,6 +85,10 @@ Neue Nodes fügst du auf dem Rechner selbst mit `docker swarm join` hinzu, entfe
 | `container:logs` | Logs der Services lesen |
 
 Alle Rechte lassen sich auch nur für einzelne Umgebungen vergeben. Jede Änderung steht im Audit-Log, zum Beispiel `swarm.service.scale` oder `swarm.node.availability`.
+
+## Domains im Swarm {#domains}
+
+Ab 0.4 bekommen Swarm-Dienste Domains: CON10ER Edge erreicht sie über den Agenten auf dem Manager, das GateControl-Gateway läuft als Container auf dem Manager. Beides braucht Overlay-Netze, die **attachable** sind. Netze, bei denen das fehlt, zeigt die Hosts-Liste als Hinweis. Mehr unter [Plattformen und Eingang](hb:hosts/plattformen#swarm).
 
 ## Was im Swarm fehlt {#grenzen}
 

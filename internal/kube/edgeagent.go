@@ -14,6 +14,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"sigs.k8s.io/yaml"
@@ -250,9 +251,6 @@ type EdgeAgentStatus struct {
 // GetEdgeAgent reads the Deployment and the NetworkPolicy of the Edge agent.
 func (c *Client) GetEdgeAgent(ctx context.Context) (EdgeAgentStatus, error) {
 	var st EdgeAgentStatus
-	if !c.Creds.InScope(SystemNamespace) {
-		return st, ErrOutOfScope{SystemNamespace}
-	}
 	d, err := getAs[appsv1.Deployment](ctx, c, gvrDeployments, SystemNamespace, EdgeAgentName)
 	if apierrors.IsNotFound(err) {
 		return st, nil
@@ -280,11 +278,12 @@ func (c *Client) GetEdgeAgent(ctx context.Context) (EdgeAgentStatus, error) {
 	return st, nil
 }
 
-// ApplyEdgeAgent deploys (or updates) the Edge agent.
+// ApplyEdgeAgent deploys (or updates) the Edge agent by server-side apply.
+// The namespace con10er-system belongs to CON10ER itself: it is used even
+// when the scope of the environment lists other namespaces only. It is
+// created when missing (that needs the right to create namespaces; the RBAC
+// file of CON10ER creates it beforehand).
 func (c *Client) ApplyEdgeAgent(ctx context.Context, s EdgeAgentSpec) error {
-	if !c.Creds.InScope(SystemNamespace) {
-		return ErrOutOfScope{SystemNamespace}
-	}
 	m, err := EdgeAgentManifest(s)
 	if err != nil {
 		return err
@@ -293,28 +292,30 @@ func (c *Client) ApplyEdgeAgent(ctx context.Context, s EdgeAgentSpec) error {
 	if err != nil {
 		return err
 	}
-	if !c.Creds.AllNamespaces() {
-		// The namespace is cluster-wide: with a limited scope it has to
-		// exist already (created by an administrator).
-		objs = objs[1:]
-		m = ""
-		for i, o := range objs {
-			y, _ := yaml.Marshal(o.Object)
-			if i > 0 {
-				m += "---\n"
-			}
-			m += string(y)
+	if _, err := c.Dyn.Resource(gvrNamespaces).Get(ctx, SystemNamespace, metav1.GetOptions{}); err == nil {
+		objs = objs[1:] // exists: leave it as the administrator made it
+	}
+	for _, o := range objs {
+		mp, err := c.resourceFor(ctx, o.GetAPIVersion(), o.GetKind())
+		if err != nil {
+			return err
+		}
+		ri := c.Dyn.Resource(mp.gvr)
+		var ap interface {
+			Apply(ctx context.Context, name string, obj *unstructured.Unstructured, options metav1.ApplyOptions, subresources ...string) (*unstructured.Unstructured, error)
+		} = ri
+		if mp.namespaced {
+			ap = ri.Namespace(SystemNamespace)
+		}
+		if _, err := ap.Apply(ctx, o.GetName(), o, metav1.ApplyOptions{FieldManager: FieldManager, Force: true}); err != nil {
+			return fmt.Errorf("%s %s: %w", o.GetKind(), o.GetName(), err)
 		}
 	}
-	_, err = c.Apply(ctx, m, SystemNamespace, false)
-	return err
+	return nil
 }
 
 // RemoveEdgeAgent deletes the objects of the Edge agent (the namespace stays).
 func (c *Client) RemoveEdgeAgent(ctx context.Context) error {
-	if !c.Creds.InScope(SystemNamespace) {
-		return ErrOutOfScope{SystemNamespace}
-	}
 	for _, gvr := range []schema.GroupVersionResource{gvrDeployments, gvrNetworkPolicies, gvrSecrets, gvrServiceAccounts} {
 		err := c.Dyn.Resource(gvr).Namespace(SystemNamespace).Delete(ctx, EdgeAgentName, metav1.DeleteOptions{})
 		if err != nil && !apierrors.IsNotFound(err) {

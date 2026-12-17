@@ -134,7 +134,7 @@ With `"apply": "plan"` nothing changes right away; an approval request is create
 
 ## Swarm and Kubernetes {#swarm}
 
-Domains per project exist for Compose stacks on Docker and Podman. Gateways for swarm follow; until then swarm services stay internal. In Kubernetes an ingress does this job.
+The wizard **Assign domain** exists for Compose stacks on Docker and Podman. For swarm stacks and Kubernetes you create routes under **Domains**: the project is the stack or the namespace, the service is the service of the stack or the Kubernetes service. For Kubernetes this also works right on the page **Services & Ingress** with **Assign domain**. What each platform needs for it (attachable overlay networks, the Edge agent in `con10er-system`) is in [Platforms and entrance](hb:hosts/plattformen).
 
 ## Troubleshooting {#fehlersuche}
 

@@ -7,7 +7,7 @@ related: [hosts/kubernetes#kubeconfig, hosts/kubernetes#rechte, kubernetes/workl
 open_in: /hosts/new?type=kubernetes
 open_in_label: Add host
 keywords: [kubernetes, k8s, k3s, cluster, kubeconfig, namespace, service account, token, rbac, clusterrole, api server, 6443]
-updated: 0.2.0
+updated: 0.4.0
 questions: How do I connect a Kubernetes cluster? | Which permissions does CON10ER need in the cluster? | Why is my cluster offline?
 ---
 
@@ -91,7 +91,8 @@ The file **con10er-rbac.yaml** from the page **Add host** creates everything CON
 - the namespace `con10er` with the service account `con10er`,
 - the ClusterRole `con10er-operator`: read pods, logs, services, ConfigMaps, Secrets and workloads, change and scale workloads, create and change objects, `exec` in pods,
 - a RoleBinding per namespace of your scope (a ClusterRoleBinding for all namespaces),
-- the ClusterRole `con10er-cluster-read`, so CON10ER may read nodes and namespaces.
+- the ClusterRole `con10er-cluster-read`, so CON10ER may read nodes and namespaces,
+- from 0.4 on the namespace `con10er-system` with the role `con10er-edge` for the Edge agent of CON10ER Edge (deployment, secret, NetworkPolicy, port forward).
 
 The connection test checks in every namespace whether CON10ER may read, change Deployments, read logs and use `exec`. If something is missing, you see a warning. You may leave permissions out, for example `pods/exec`: then there simply is no terminal.
 
@@ -108,6 +109,10 @@ The connection test checks in every namespace whether CON10ER may read, change D
 6. Enter a name on the right, optionally location and labels, and click **Add cluster**.
 
 The cluster appears in the host list with the badge **Kubernetes**. When you pick it in the environment switcher on the left, the navigation shows the Kubernetes pages.
+
+## Domains for Kubernetes services {#domains}
+
+From 0.4 on services get domains through CON10ER Edge. For this something of CON10ER does run in the cluster: the Edge agent in the namespace `con10er-system`, without rights in the cluster and with a NetworkPolicy that allows the targets of the routes only. How it works is in [Platforms and entrance](hb:hosts/plattformen#kubernetes).
 
 ## What Kubernetes does not have {#grenzen}
 

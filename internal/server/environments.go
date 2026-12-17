@@ -450,7 +450,10 @@ func (h *handlers) CreateEnrollment(ctx context.Context, req api.CreateEnrollmen
 		// Podman: its Docker-compatible socket stands in for docker.sock; SELinux
 		// labels would keep the agent from the socket. Rootless Podman uses
 		// $XDG_RUNTIME_DIR/podman/podman.sock instead (see the hint in the UI).
-		cmd = fmt.Sprintf(`podman run -d --name con10er-agent --restart unless-stopped \
+		// The agent joins the bridge network "podman": rootless Podman would
+		// otherwise give it its own slirp4netns namespace, from which CON10ER
+		// Edge cannot reach the project networks (M31).
+		cmd = fmt.Sprintf(`podman run -d --name con10er-agent --restart unless-stopped --network podman \
   -v /run/podman/podman.sock:/var/run/docker.sock \
   -v con10er-agent:/var/lib/con10er-agent \
   --read-only --security-opt no-new-privileges:true --security-opt label=disable \
