@@ -136,7 +136,7 @@ func TestSeverity(t *testing.T) {
 }
 
 func TestKindsAndSecretFields(t *testing.T) {
-	want := []string{"discord", "email", "gotify", "matrix", "ntfy", "slack", "teams", "webhook"}
+	want := []string{"discord", "email", "gotify", "matrix", "ntfy", "slack", "teams", "user_email", "webhook"}
 	if got := Kinds(); !slices.Equal(got, want) {
 		t.Fatalf("Kinds() = %v", got)
 	}

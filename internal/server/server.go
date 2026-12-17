@@ -382,6 +382,8 @@ type handlers struct {
 
 	lic *license.Manager // edition and licence (M34)
 
+	prof profileState // rate limits of profile e-mails (0.4.2)
+
 	apps *appState // app templates (M33)
 	mon  *monState // monitoring (M32)
 

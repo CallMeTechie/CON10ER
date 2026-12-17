@@ -36,17 +36,21 @@ type externalIdentity struct {
 	externalID string
 	username   string
 	email      string
-	name       string
-	groups     []string
+	// emailVerified: the provider vouches for the address (OIDC
+	// email_verified; directories always).
+	emailVerified bool
+	name          string
+	groups        []string
 }
 
 func ldapIdentity(id *ldapauth.Identity) *externalIdentity {
-	return &externalIdentity{externalID: id.DN, username: id.Username, email: id.Email, name: id.Name, groups: id.Groups}
+	return &externalIdentity{externalID: id.DN, username: id.Username, email: id.Email, emailVerified: true, name: id.Name,
+		groups: id.Groups}
 }
 
 func oidcIdentity(id *oidc.Identity) *externalIdentity {
-	return &externalIdentity{externalID: id.Issuer + "|" + id.Subject, username: id.Username, email: id.Email, name: id.Name,
-		groups: id.Groups}
+	return &externalIdentity{externalID: id.Issuer + "|" + id.Subject, username: id.Username, email: id.Email,
+		emailVerified: id.EmailVerified, name: id.Name, groups: id.Groups}
 }
 
 // loginFailure is a sign-in error with a code for the login page.
@@ -233,7 +237,7 @@ func (h *handlers) resolveExternalUser(ctx context.Context, p store.IdentityProv
 	if err := h.syncGroups(ctx, p, u, ext.groups); err != nil {
 		return u, err
 	}
-	return u, nil
+	return h.syncExternalEmail(ctx, u, ext.email, ext.emailVerified), nil
 }
 
 // ssoLoginAllowed reports whether an account with the global role may sign
@@ -258,6 +262,7 @@ func (h *handlers) externalSignedIn(ctx context.Context, p store.IdentityProvide
 		Outcome: outcomeSuccess, Details: map[string]any{"method": p.Kind, "providerId": p.ID, "provider": p.Name}})
 	h.clearPendingCookie(ri)
 	h.setCookie(ri, token)
+	h.checkDevice(ctx, u)
 }
 
 func methodsOf(ms []string) []api.SecondFactorMethod {

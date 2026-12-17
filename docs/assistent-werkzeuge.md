@@ -122,13 +122,21 @@ also genau die der API.
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
+| `confirmEmail` | `POST /auth/email/confirm` | – | ausgeschlossen | – | Bestätigungslink aus einer E-Mail: nur im Browser eines Menschen |
 | `ldapLogin` | `POST /auth/ldap/{providerId}/login` | – | ausgeschlossen | – | Anmeldung (Verzeichnis): nur Menschen |
 | `completeLogin` | `POST /auth/login/mfa` | – | ausgeschlossen | – | Anmeldung (zweiter Faktor): nur Menschen |
 | `getPendingLogin` | `GET /auth/login/pending` | – | ausgeschlossen | – | Anmeldung: nur Menschen |
 | `beginLoginWebAuthn` | `POST /auth/login/webauthn/options` | – | ausgeschlossen | – | Anmeldung (Passkey): nur Menschen |
 | `login` | `POST /auth/login` | – | ausgeschlossen | – | Anmeldung: nur Menschen |
 | `logout` | `POST /auth/logout` | – | ausgeschlossen | – | Sitzung: nur Menschen |
+| `deleteMyAvatar` | `DELETE /auth/me/avatar` | – | ausgeschlossen | – | Profilbild: nur der Mensch selbst |
+| `setMyAvatar` | `PUT /auth/me/avatar` | – | ausgeschlossen | – | Profilbild lädt der Mensch selbst hoch |
+| `cancelMyEmailChange` | `DELETE /auth/me/email/pending` | – | ausgeschlossen | – | E-Mail-Adresse: nur der Mensch selbst |
+| `resendMyEmailConfirmation` | `POST /auth/me/email/resend` | – | ausgeschlossen | – | E-Mail-Bestätigung: nur der Mensch selbst |
+| `changeMyEmail` | `PUT /auth/me/email` | – | ausgeschlossen | – | E-Mail-Adresse: nur der Mensch selbst, mit Passwort |
 | `changeOwnPassword` | `PUT /auth/me/password` | – | ausgeschlossen | – | Eigenes Passwort: nur der Mensch selbst |
+| `getMyProfile` | `GET /auth/me/profile` | `get_my_account` | lesen (automatisch) | – | Eigenes Profil |
+| `updateMyProfile` | `PATCH /auth/me/profile` | – | ausgeschlossen | – | Eigenes Profil ändert nur der Mensch selbst (Mein Konto) |
 | `getMe` | `GET /auth/me` | `get_me` | lesen (automatisch) | – | Eigenes Konto und Rechte |
 | `regenerateRecoveryCodes` | `POST /auth/mfa/recovery-codes` | – | ausgeschlossen | – | MFA-Wiederherstellungscodes sind Secrets |
 | `confirmTotp` | `POST /auth/mfa/totp/confirm` | – | ausgeschlossen | – | MFA-Einrichtung: nur der Mensch selbst |
@@ -139,6 +147,8 @@ also genau die der API.
 | `getMfaStatus` | `GET /auth/mfa` | – | ausgeschlossen | – | Zweiter Faktor: gehört zum eigenen Konto eines Menschen |
 | `passkeyLogin` | `POST /auth/passkey/login` | – | ausgeschlossen | – | Anmeldung (Passkey): nur Menschen |
 | `beginPasskeyLogin` | `POST /auth/passkey/options` | – | ausgeschlossen | – | Anmeldung (Passkey): nur Menschen |
+| `forgotPassword` | `POST /auth/password/forgot` | – | ausgeschlossen | – | Passwort vergessen: nur im Browser eines Menschen |
+| `resetPassword` | `POST /auth/password/reset` | – | ausgeschlossen | – | Passwort-Link aus einer E-Mail: nur im Browser eines Menschen |
 | `listLoginProviders` | `GET /auth/providers` | – | ausgeschlossen | – | Anmeldeseite: nur Menschen |
 | `revokeOwnSession` | `DELETE /auth/sessions/{sessionId}` | – | ausgeschlossen | – | Eigene Sitzungen: nur der Mensch selbst |
 | `listOwnSessions` | `GET /auth/sessions` | – | ausgeschlossen | – | Eigene Sitzungen: nur der Mensch selbst |
@@ -485,6 +495,9 @@ also genau die der API.
 | `updateRegistryCredential` | `PUT /registry-credentials/{credentialId}` | `registry_credential_update` | Freigabe | niedrig | Registry-Zugang ändern |
 | `listRegistryCredentials` | `GET /registry-credentials` | `list_registry_credentials` | lesen (automatisch) | – | Registry-Zugänge |
 | `createRegistryCredential` | `POST /registry-credentials` | `registry_credential_create` | Freigabe | niedrig | Registry-Zugang anlegen |
+| `testSystemEmail` | `POST /settings/system-email/test` | – | ausgeschlossen | – | Testmail an die eigene Adresse: nur ein Mensch |
+| `getSystemEmail` | `GET /settings/system-email` | – | ausgeschlossen | – | System-E-Mail richtet ein Admin in der Oberfläche ein (Benachrichtigungen) |
+| `setSystemEmail` | `PUT /settings/system-email` | – | ausgeschlossen | – | System-E-Mail richtet ein Admin in der Oberfläche ein (Benachrichtigungen) |
 | `checkServerTLSPort` | `POST /system/tls/check-port` | `check_server_tls_port` | lesen (automatisch) | – | Port 80 prüfen |
 | `renewServerTLS` | `POST /system/tls/renew` | `server_tls_renew` | Freigabe | niedrig | Zertifikat erneuern |
 | `getServerTLS` | `GET /system/tls` | `get_server_tls` | lesen (automatisch) | – | HTTPS im Server |
@@ -595,6 +608,7 @@ also genau die der API.
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
 | `listUserApprovalDecisions` | `GET /users/{userId}/approvals` | `list_user_approval_decisions` | lesen (automatisch) | – | Freigaben einer Person |
+| `getUserAvatar` | `GET /users/{userId}/avatar` | – | ausgeschlossen | – | Bilddatei für die Oberfläche |
 | `unlinkUserIdentity` | `DELETE /users/{userId}/identities/{identityId}` | – | ausgeschlossen | – | Verknüpfung externer Konten ist Anmeldung: nur Menschen |
 | `listUserIdentities` | `GET /users/{userId}/identities` | `list_user_identities` | lesen (automatisch) | – | Externe Konten eines Benutzers |
 | `linkUserIdentity` | `POST /users/{userId}/identities` | – | ausgeschlossen | – | Verknüpfung externer Konten ist Anmeldung: nur Menschen |
@@ -622,4 +636,4 @@ also genau die der API.
 
 ## Summe
 
-417 Operationen: 295 mit Werkzeug, 122 ausgeschlossen. 316 Werkzeuge.
+431 Operationen: 296 mit Werkzeug, 135 ausgeschlossen. 317 Werkzeuge.

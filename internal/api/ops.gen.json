@@ -521,6 +521,41 @@
   ]
  },
  {
+  "id": "cancelMyEmailChange",
+  "method": "DELETE",
+  "path": "/auth/me/email/pending",
+  "summary": "Withdraw a pending address change",
+  "tags": [
+   "auth"
+  ]
+ },
+ {
+  "id": "changeMyEmail",
+  "method": "PUT",
+  "path": "/auth/me/email",
+  "summary": "Change the own e-mail address",
+  "tags": [
+   "auth"
+  ],
+  "body": {
+   "properties": {
+    "currentPassword": {
+     "description": "Required for local accounts",
+     "type": "string"
+    },
+    "email": {
+     "maxLength": 254,
+     "type": "string"
+    }
+   },
+   "required": [
+    "email"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "changeOwnPassword",
   "method": "PUT",
   "path": "/auth/me/password",
@@ -872,6 +907,27 @@
    },
    "required": [
     "method"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "confirmEmail",
+  "method": "POST",
+  "path": "/auth/email/confirm",
+  "summary": "Confirm an e-mail address with the token from the confirmation link",
+  "tags": [
+   "auth"
+  ],
+  "body": {
+   "properties": {
+    "token": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "token"
    ],
    "type": "object"
   },
@@ -2402,6 +2458,7 @@
       "ntfy",
       "slack",
       "teams",
+      "user_email",
       "webhook"
      ],
      "type": "string"
@@ -3539,6 +3596,14 @@
     "displayName": {
      "type": "string"
     },
+    "email": {
+     "description": "Optional e-mail address",
+     "type": "string"
+    },
+    "emailVerified": {
+     "description": "Treat the address as confirmed at once. Otherwise the user gets a confirmation\ne-mail (when the system e-mail is set up).\n",
+     "type": "boolean"
+    },
     "password": {
      "type": "string"
     },
@@ -3659,6 +3724,14 @@
    "properties": {
     "displayName": {
      "type": "string"
+    },
+    "email": {
+     "description": "Optional e-mail address",
+     "type": "string"
+    },
+    "emailVerified": {
+     "description": "Treat the address as confirmed at once. Otherwise the user gets a confirmation\ne-mail (when the system e-mail is set up).\n",
+     "type": "boolean"
     },
     "password": {
      "type": "string"
@@ -4026,6 +4099,15 @@
      "type": "string"
     }
    }
+  ]
+ },
+ {
+  "id": "deleteMyAvatar",
+  "method": "DELETE",
+  "path": "/auth/me/avatar",
+  "summary": "Remove the profile picture (initials are shown again)",
+  "tags": [
+   "auth"
   ]
  },
  {
@@ -4638,6 +4720,28 @@
     }
    }
   ]
+ },
+ {
+  "id": "forgotPassword",
+  "method": "POST",
+  "path": "/auth/password/forgot",
+  "summary": "Request a link to set a new password",
+  "tags": [
+   "auth"
+  ],
+  "body": {
+   "properties": {
+    "login": {
+     "description": "Username or e-mail address",
+     "type": "string"
+    }
+   },
+   "required": [
+    "login"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "generateBackupSSHKey",
@@ -5560,6 +5664,15 @@
   ]
  },
  {
+  "id": "getMyProfile",
+  "method": "GET",
+  "path": "/auth/me/profile",
+  "summary": "Profile of the signed-in user",
+  "tags": [
+   "auth"
+  ]
+ },
+ {
   "id": "getNotificationChannel",
   "method": "GET",
   "path": "/notification-channels/{channelId}",
@@ -6106,6 +6219,15 @@
   ]
  },
  {
+  "id": "getSystemEmail",
+  "method": "GET",
+  "path": "/settings/system-email",
+  "summary": "Which e-mail channel sends the system e-mail",
+  "tags": [
+   "settings"
+  ]
+ },
+ {
   "id": "getSystemHealth",
   "method": "GET",
   "path": "/system/health",
@@ -6194,6 +6316,25 @@
   "method": "GET",
   "path": "/users/{userId}",
   "summary": "One user",
+  "tags": [
+   "users"
+  ],
+  "params": [
+   {
+    "name": "userId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getUserAvatar",
+  "method": "GET",
+  "path": "/users/{userId}/avatar",
+  "summary": "Profile picture of a user (signed-in users)",
   "tags": [
    "users"
   ],
@@ -9628,6 +9769,40 @@
   "bodyRequired": true
  },
  {
+  "id": "resendMyEmailConfirmation",
+  "method": "POST",
+  "path": "/auth/me/email/resend",
+  "summary": "Send the confirmation link again (pending or unconfirmed address)",
+  "tags": [
+   "auth"
+  ]
+ },
+ {
+  "id": "resetPassword",
+  "method": "POST",
+  "path": "/auth/password/reset",
+  "summary": "Set a new password with the token from the reset link",
+  "tags": [
+   "auth"
+  ],
+  "body": {
+   "properties": {
+    "newPassword": {
+     "type": "string"
+    },
+    "token": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "token",
+    "newPassword"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "restartKubernetesWorkload",
   "method": "POST",
   "path": "/environments/{envId}/kubernetes/workloads/{namespace}/{kind}/{name}/restart",
@@ -10257,6 +10432,29 @@
   "bodyRequired": true
  },
  {
+  "id": "setMyAvatar",
+  "method": "PUT",
+  "path": "/auth/me/avatar",
+  "summary": "Upload a profile picture (PNG, JPEG or WebP, at most 256 KB)",
+  "tags": [
+   "auth"
+  ],
+  "body": {
+   "properties": {
+    "image": {
+     "description": "The picture, base64-encoded (PNG, JPEG or WebP, at most 256 KB)",
+     "format": "byte",
+     "type": "string"
+    }
+   },
+   "required": [
+    "image"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "setStackDomainDNSRecords",
   "method": "POST",
   "path": "/stacks/{stackId}/domains/dns-records",
@@ -10420,6 +10618,28 @@
   "bodyRequired": true
  },
  {
+  "id": "setSystemEmail",
+  "method": "PUT",
+  "path": "/settings/system-email",
+  "summary": "Choose the e-mail channel for system e-mail (empty = none)",
+  "tags": [
+   "settings"
+  ],
+  "body": {
+   "properties": {
+    "channelId": {
+     "description": "Empty switches system e-mail off",
+     "type": "string"
+    }
+   },
+   "required": [
+    "channelId"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "setup",
   "method": "POST",
   "path": "/auth/setup",
@@ -10430,6 +10650,10 @@
   "body": {
    "properties": {
     "displayName": {
+     "type": "string"
+    },
+    "email": {
+     "description": "Optional e-mail address (confirmed later, once the system e-mail is set up)",
      "type": "string"
     },
     "password": {
@@ -11228,6 +11452,15 @@
    "type": "object"
   },
   "bodyRequired": true
+ },
+ {
+  "id": "testSystemEmail",
+  "method": "POST",
+  "path": "/settings/system-email/test",
+  "summary": "Send a test message to the own confirmed address",
+  "tags": [
+   "settings"
+  ]
  },
  {
   "id": "unlinkUserIdentity",
@@ -12697,6 +12930,66 @@
   "bodyRequired": true
  },
  {
+  "id": "updateMyProfile",
+  "method": "PATCH",
+  "path": "/auth/me/profile",
+  "summary": "Change display name, language, time zone or e-mail notifications",
+  "tags": [
+   "auth"
+  ],
+  "body": {
+   "properties": {
+    "displayName": {
+     "maxLength": 128,
+     "type": "string"
+    },
+    "locale": {
+     "enum": [
+      "",
+      "de",
+      "en"
+     ],
+     "type": "string"
+    },
+    "notifications": {
+     "description": "E-mail notifications of a user; only sent to a confirmed address. Security notices\n(sign-in from an unknown device, second factor changed, API token created, password or\naddress changed) are always sent.\n",
+     "properties": {
+      "alerts": {
+       "description": "Monitoring alarms and other messages of channels \"E-Mail an Benutzer\" that name me",
+       "type": "boolean"
+      },
+      "approvals": {
+       "description": "Four-eyes requests I may decide",
+       "type": "boolean"
+      },
+      "certificates": {
+       "description": "Certificates that expire soon (with permission to manage domains)",
+       "type": "boolean"
+      },
+      "ownRequests": {
+       "description": "Outcome of my own requests",
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "approvals",
+      "ownRequests",
+      "alerts",
+      "certificates"
+     ],
+     "type": "object"
+    },
+    "timezone": {
+     "description": "IANA time zone, e.g. Europe/Berlin (\"\" = browser)",
+     "maxLength": 64,
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "updateNotificationChannel",
   "method": "PUT",
   "path": "/notification-channels/{channelId}",
@@ -12742,6 +13035,7 @@
       "ntfy",
       "slack",
       "teams",
+      "user_email",
       "webhook"
      ],
      "type": "string"
@@ -13924,6 +14218,14 @@
     },
     "displayName": {
      "type": "string"
+    },
+    "email": {
+     "description": "New e-mail address (\"\" removes it). Not for accounts whose address comes from an\nidentity provider.\n",
+     "type": "string"
+    },
+    "emailVerified": {
+     "description": "With `email`, treat the address as confirmed at once; otherwise a confirmation e-mail is sent",
+     "type": "boolean"
     },
     "password": {
      "type": "string"

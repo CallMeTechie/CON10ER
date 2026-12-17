@@ -34,8 +34,12 @@ func (h *handlers) ListUsers(ctx context.Context, _ api.ListUsersRequestObject) 
 		byUser[i.UserID] = append(byUser[i.UserID], api.IdentityRef{ProviderId: p.ID, ProviderName: p.Name, Kind: api.IdentityProviderKind(p.Kind)})
 	}
 	out := make(api.ListUsers200JSONResponse, 0, len(users))
+	hide := h.hidesEmails(ctx)
 	for _, u := range users {
 		a := toAPIUser(u)
+		if hide {
+			a = redactEmail(ctx, a)
+		}
 		if refs := byUser[u.ID]; len(refs) > 0 {
 			a.Identities = &refs
 		}
@@ -61,6 +65,17 @@ func (h *handlers) CreateUser(ctx context.Context, req api.CreateUserRequestObje
 		}
 		ctx = store.WithTenant(ctx, t)
 	}
+	email, err := normalizeEmail(deref(b.Email))
+	if err != nil {
+		return nil, err
+	}
+	if email != "" {
+		if inUse, err := h.opts.Store.EmailInUse(store.Unscoped(ctx), email, ""); err != nil {
+			return nil, err
+		} else if inUse {
+			return nil, errEmailTaken
+		}
+	}
 	u, err := h.opts.Auth.CreateUser(ctx, b.Username, deref(b.DisplayName), b.Password, b.Role)
 	if err != nil {
 		if msg, ok := validationMessage(err); ok {
@@ -71,8 +86,19 @@ func (h *handlers) CreateUser(ctx context.Context, req api.CreateUserRequestObje
 		}
 		return nil, err
 	}
+	details := map[string]any{"role": u.Role, "tenantId": u.TenantID}
+	if email != "" {
+		set, err := h.adminSetEmail(ctx, u, email, deref(b.EmailVerified))
+		if err != nil {
+			return nil, err
+		}
+		details["email"], details["emailVerified"] = set["email"], set["emailVerified"]
+		if u, err = h.opts.Store.GetUser(ctx, u.ID); err != nil {
+			return nil, err
+		}
+	}
 	h.audit(ctx, auditEntry{Action: "user.create", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
-		Outcome: outcomeSuccess, TenantID: u.TenantID, Details: map[string]any{"role": u.Role, "tenantId": u.TenantID}})
+		Outcome: outcomeSuccess, TenantID: u.TenantID, Details: details})
 	return api.CreateUser201JSONResponse(toAPIUser(u)), nil
 }
 
@@ -118,7 +144,11 @@ func (h *handlers) GetUser(ctx context.Context, req api.GetUserRequestObject) (a
 	if err != nil {
 		return nil, err
 	}
-	return api.GetUser200JSONResponse(toAPIUser(u)), nil
+	a := toAPIUser(u)
+	if h.hidesEmails(ctx) {
+		a = redactEmail(ctx, a)
+	}
+	return api.GetUser200JSONResponse(a), nil
 }
 
 func (h *handlers) UpdateUser(ctx context.Context, req api.UpdateUserRequestObject) (api.UpdateUserResponseObject, error) {
@@ -183,6 +213,18 @@ func (h *handlers) UpdateUser(ctx context.Context, req api.UpdateUserRequestObje
 	if err := h.keepAnAdmin(ctx, u); err != nil {
 		return nil, err
 	}
+	if b.Email != nil && (!strings.EqualFold(strings.TrimSpace(*b.Email), u.Email) || deref(b.EmailVerified) && !u.EmailVerified()) {
+		set, err := h.adminSetEmail(ctx, u, *b.Email, deref(b.EmailVerified))
+		if err != nil {
+			return nil, err
+		}
+		changes["email"] = set
+		fresh, err := h.opts.Store.GetUser(ctx, u.ID)
+		if err != nil {
+			return nil, err
+		}
+		u.Email, u.EmailVerifiedAt, u.PendingEmail = fresh.Email, fresh.EmailVerifiedAt, fresh.PendingEmail
+	}
 	u.UpdatedAt = time.Now().UTC()
 	if b.Password != nil {
 		if err := h.opts.Auth.SetPassword(ctx, u, "", *b.Password); err != nil {
@@ -213,7 +255,11 @@ func (h *handlers) UpdateUser(ctx context.Context, req api.UpdateUserRequestObje
 	}
 	h.audit(ctx, auditEntry{Action: "user.update", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
 		Outcome: outcomeSuccess, Details: changes})
-	return api.UpdateUser200JSONResponse(toAPIUser(u)), nil
+	a := toAPIUser(u)
+	if h.hidesEmails(ctx) {
+		a = redactEmail(ctx, a)
+	}
+	return api.UpdateUser200JSONResponse(a), nil
 }
 
 // keepAnAdmin refuses changes that would leave no enabled administrator.

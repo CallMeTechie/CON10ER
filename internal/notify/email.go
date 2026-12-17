@@ -258,3 +258,95 @@ func buildMail(from *mail.Address, to []*mail.Address, m Message, now time.Time)
 	_ = qp.Close()
 	return b.Bytes()
 }
+
+// Mail is a message the server itself sends to one person (system mail:
+// address confirmation, password reset, security notices, personal
+// notifications). HTML is optional; Text is always sent.
+type Mail struct {
+	To      string
+	Subject string
+	Text    string
+	HTML    string
+	// Event is put into the X-Con10er-Event header.
+	Event string
+}
+
+// ErrNotEmailChannel is returned by SendMail for channels of another kind.
+var ErrNotEmailChannel = errors.New("system mail needs an e-mail channel")
+
+// SendMail sends m through the SMTP server and sender address of an e-mail
+// channel; the recipients configured in the channel are not used.
+func SendMail(ctx context.Context, kind string, config []byte, secrets map[string]string, opts Options, m Mail) error {
+	if kind != "email" {
+		return ErrNotEmailChannel
+	}
+	ch, err := decode(kind, config, secrets)
+	if err != nil {
+		return err
+	}
+	cfg := *ch.(*EmailConfig)
+	to, err := mail.ParseAddress(m.To)
+	if err != nil {
+		return fmt.Errorf("notify email: invalid recipient")
+	}
+	from, err := mail.ParseAddress(cfg.From)
+	if err != nil {
+		return fmt.Errorf("notify email: invalid from address")
+	}
+	o := opts.withDefaults()
+	s := &emailSender{cfg: cfg, o: o}
+	msg := buildSystemMail(from, to, m, o.Now())
+	if err := s.deliver(ctx, from.Address, []*mail.Address{to}, msg); err != nil {
+		e := err.Error()
+		if cfg.Password != "" {
+			e = strings.ReplaceAll(e, cfg.Password, "[redacted]")
+		}
+		return fmt.Errorf("notify email: %s", e)
+	}
+	return nil
+}
+
+// buildSystemMail renders m as text/plain, or as multipart/alternative with
+// an HTML part.
+func buildSystemMail(from, to *mail.Address, m Mail, now time.Time) []byte {
+	var b bytes.Buffer
+	domain := "con10er.localhost"
+	if at := strings.LastIndexByte(from.Address, '@'); at >= 0 {
+		domain = from.Address[at+1:]
+	}
+	id := make([]byte, 16)
+	_, _ = rand.Read(id)
+	hdr := func(k, v string) { b.WriteString(k + ": " + v + "\r\n") }
+	hdr("From", from.String())
+	hdr("To", to.String())
+	hdr("Subject", mime.QEncoding.Encode("utf-8", headerSafe(m.Subject)))
+	hdr("Date", now.Format(time.RFC1123Z))
+	hdr("Message-ID", "<"+hex.EncodeToString(id)+"@"+domain+">")
+	hdr("MIME-Version", "1.0")
+	hdr("Auto-Submitted", "auto-generated")
+	if m.Event != "" {
+		hdr("X-Con10er-Event", mime.QEncoding.Encode("utf-8", headerSafe(m.Event)))
+	}
+	part := func(ct, body string) {
+		b.WriteString("Content-Type: " + ct + "; charset=utf-8\r\n")
+		b.WriteString("Content-Transfer-Encoding: quoted-printable\r\n\r\n")
+		body = strings.ReplaceAll(strings.ReplaceAll(body, "\r\n", "\n"), "\n", "\r\n")
+		qp := quotedprintable.NewWriter(&b)
+		_, _ = qp.Write([]byte(body))
+		_ = qp.Close()
+		b.WriteString("\r\n")
+	}
+	if m.HTML == "" {
+		part("text/plain", m.Text)
+		return b.Bytes()
+	}
+	boundary := "c10-" + hex.EncodeToString(id[:8])
+	hdr("Content-Type", `multipart/alternative; boundary="`+boundary+`"`)
+	b.WriteString("\r\n")
+	b.WriteString("--" + boundary + "\r\n")
+	part("text/plain", m.Text)
+	b.WriteString("--" + boundary + "\r\n")
+	part("text/html", m.HTML)
+	b.WriteString("--" + boundary + "--\r\n")
+	return b.Bytes()
+}

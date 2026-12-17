@@ -102,6 +102,8 @@ func (h *handlers) audit(ctx context.Context, e auditEntry) {
 	if _, err := h.opts.Store.AppendAudit(wctx, ev); err != nil {
 		h.log.ErrorContext(ctx, "writing audit event failed", "error", err, "action", e.Action)
 	}
+	// Security-relevant changes always reach the person by e-mail (0.4.2).
+	h.securityNotice(ctx, e)
 }
 
 // storeWriteTimeout bounds writes that must not get lost (audit events, the

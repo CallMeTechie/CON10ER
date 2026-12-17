@@ -3019,14 +3019,15 @@ func (e MonitoringQueryResultRange) Valid() bool {
 
 // Defines values for NotificationChannelKind.
 const (
-	NotificationChannelKindDiscord NotificationChannelKind = "discord"
-	NotificationChannelKindEmail   NotificationChannelKind = "email"
-	NotificationChannelKindGotify  NotificationChannelKind = "gotify"
-	NotificationChannelKindMatrix  NotificationChannelKind = "matrix"
-	NotificationChannelKindNtfy    NotificationChannelKind = "ntfy"
-	NotificationChannelKindSlack   NotificationChannelKind = "slack"
-	NotificationChannelKindTeams   NotificationChannelKind = "teams"
-	NotificationChannelKindWebhook NotificationChannelKind = "webhook"
+	NotificationChannelKindDiscord   NotificationChannelKind = "discord"
+	NotificationChannelKindEmail     NotificationChannelKind = "email"
+	NotificationChannelKindGotify    NotificationChannelKind = "gotify"
+	NotificationChannelKindMatrix    NotificationChannelKind = "matrix"
+	NotificationChannelKindNtfy      NotificationChannelKind = "ntfy"
+	NotificationChannelKindSlack     NotificationChannelKind = "slack"
+	NotificationChannelKindTeams     NotificationChannelKind = "teams"
+	NotificationChannelKindUserEmail NotificationChannelKind = "user_email"
+	NotificationChannelKindWebhook   NotificationChannelKind = "webhook"
 )
 
 // Valid indicates whether the value is a known member of the NotificationChannelKind enum.
@@ -3046,6 +3047,8 @@ func (e NotificationChannelKind) Valid() bool {
 		return true
 	case NotificationChannelKindTeams:
 		return true
+	case NotificationChannelKindUserEmail:
+		return true
 	case NotificationChannelKindWebhook:
 		return true
 	default:
@@ -3055,14 +3058,15 @@ func (e NotificationChannelKind) Valid() bool {
 
 // Defines values for NotificationChannelRequestKind.
 const (
-	NotificationChannelRequestKindDiscord NotificationChannelRequestKind = "discord"
-	NotificationChannelRequestKindEmail   NotificationChannelRequestKind = "email"
-	NotificationChannelRequestKindGotify  NotificationChannelRequestKind = "gotify"
-	NotificationChannelRequestKindMatrix  NotificationChannelRequestKind = "matrix"
-	NotificationChannelRequestKindNtfy    NotificationChannelRequestKind = "ntfy"
-	NotificationChannelRequestKindSlack   NotificationChannelRequestKind = "slack"
-	NotificationChannelRequestKindTeams   NotificationChannelRequestKind = "teams"
-	NotificationChannelRequestKindWebhook NotificationChannelRequestKind = "webhook"
+	NotificationChannelRequestKindDiscord   NotificationChannelRequestKind = "discord"
+	NotificationChannelRequestKindEmail     NotificationChannelRequestKind = "email"
+	NotificationChannelRequestKindGotify    NotificationChannelRequestKind = "gotify"
+	NotificationChannelRequestKindMatrix    NotificationChannelRequestKind = "matrix"
+	NotificationChannelRequestKindNtfy      NotificationChannelRequestKind = "ntfy"
+	NotificationChannelRequestKindSlack     NotificationChannelRequestKind = "slack"
+	NotificationChannelRequestKindTeams     NotificationChannelRequestKind = "teams"
+	NotificationChannelRequestKindUserEmail NotificationChannelRequestKind = "user_email"
+	NotificationChannelRequestKindWebhook   NotificationChannelRequestKind = "webhook"
 )
 
 // Valid indicates whether the value is a known member of the NotificationChannelRequestKind enum.
@@ -3081,6 +3085,8 @@ func (e NotificationChannelRequestKind) Valid() bool {
 	case NotificationChannelRequestKindSlack:
 		return true
 	case NotificationChannelRequestKindTeams:
+		return true
+	case NotificationChannelRequestKindUserEmail:
 		return true
 	case NotificationChannelRequestKindWebhook:
 		return true
@@ -4847,6 +4853,27 @@ func (e UpdateHistoryEntryStatus) Valid() bool {
 	}
 }
 
+// Defines values for UpdateProfileRequestLocale.
+const (
+	UpdateProfileRequestLocaleDe    UpdateProfileRequestLocale = "de"
+	UpdateProfileRequestLocaleEmpty UpdateProfileRequestLocale = ""
+	UpdateProfileRequestLocaleEn    UpdateProfileRequestLocale = "en"
+)
+
+// Valid indicates whether the value is a known member of the UpdateProfileRequestLocale enum.
+func (e UpdateProfileRequestLocale) Valid() bool {
+	switch e {
+	case UpdateProfileRequestLocaleDe:
+		return true
+	case UpdateProfileRequestLocaleEmpty:
+		return true
+	case UpdateProfileRequestLocaleEn:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UpdateRunKind.
 const (
 	UpdateRunKindAgent  UpdateRunKind = "agent"
@@ -6533,7 +6560,17 @@ type AuthSource string
 // AuthStatus defines model for AuthStatus.
 type AuthStatus struct {
 	Authenticated bool `json:"authenticated"`
-	SetupRequired bool `json:"setupRequired"`
+
+	// PasswordReset "Passwort vergessen" is available: the system e-mail is set up (see
+	// `/settings/system-email`). Only local accounts with a confirmed address can use it.
+	PasswordReset *bool `json:"passwordReset,omitempty"`
+	SetupRequired bool  `json:"setupRequired"`
+}
+
+// AvatarUpload defines model for AvatarUpload.
+type AvatarUpload struct {
+	// Image The picture, base64-encoded (PNG, JPEG or WebP, at most 256 KB)
+	Image []byte `json:"image"`
 }
 
 // BackupBindMount defines model for BackupBindMount.
@@ -7147,6 +7184,13 @@ type BackupUsage struct {
 	UsedBytes    *int64 `json:"usedBytes,omitempty"`
 }
 
+// ChangeEmailRequest defines model for ChangeEmailRequest.
+type ChangeEmailRequest struct {
+	// CurrentPassword Required for local accounts
+	CurrentPassword *string `json:"currentPassword,omitempty"`
+	Email           string  `json:"email"`
+}
+
 // ChangePasswordRequest defines model for ChangePasswordRequest.
 type ChangePasswordRequest struct {
 	CurrentPassword string `json:"currentPassword"`
@@ -7463,7 +7507,14 @@ type CreateTokenRequest struct {
 // CreateUserRequest defines model for CreateUserRequest.
 type CreateUserRequest struct {
 	DisplayName *string `json:"displayName,omitempty"`
-	Password    string  `json:"password"`
+
+	// Email Optional e-mail address
+	Email *string `json:"email,omitempty"`
+
+	// EmailVerified Treat the address as confirmed at once. Otherwise the user gets a confirmation
+	// e-mail (when the system e-mail is set up).
+	EmailVerified *bool  `json:"emailVerified,omitempty"`
+	Password      string `json:"password"`
 
 	// Role Name of a role (see `GET /roles`). Built-in: administrator, operator, deployer,
 	// viewer, auditor, assistant; custom roles are possible.
@@ -8123,6 +8174,11 @@ type EdgeWildcardRfc2136Input struct {
 // EdgeWildcardRfc2136InputAlgorithm defines model for EdgeWildcardRfc2136Input.Algorithm.
 type EdgeWildcardRfc2136InputAlgorithm string
 
+// EmailConfirmed defines model for EmailConfirmed.
+type EmailConfirmed struct {
+	Email string `json:"email"`
+}
+
 // Enrollment defines model for Enrollment.
 type Enrollment struct {
 	CaFingerprint string `json:"caFingerprint"`
@@ -8399,6 +8455,12 @@ type FileWriteRequest struct {
 	// Mode Octal permissions such as `0644`; omitted keeps those of a replaced file (new files 0644)
 	Mode *string `json:"mode,omitempty"`
 	Path string  `json:"path"`
+}
+
+// ForgotPasswordRequest defines model for ForgotPasswordRequest.
+type ForgotPasswordRequest struct {
+	// Login Username or e-mail address
+	Login string `json:"login"`
 }
 
 // GateControlConflict defines model for GateControlConflict.
@@ -10341,6 +10403,23 @@ type NotificationEventInfo struct {
 	Severity NotificationSeverity `json:"severity"`
 }
 
+// NotificationPrefs E-mail notifications of a user; only sent to a confirmed address. Security notices
+// (sign-in from an unknown device, second factor changed, API token created, password or
+// address changed) are always sent.
+type NotificationPrefs struct {
+	// Alerts Monitoring alarms and other messages of channels "E-Mail an Benutzer" that name me
+	Alerts bool `json:"alerts"`
+
+	// Approvals Four-eyes requests I may decide
+	Approvals bool `json:"approvals"`
+
+	// Certificates Certificates that expire soon (with permission to manage domains)
+	Certificates bool `json:"certificates"`
+
+	// OwnRequests Outcome of my own requests
+	OwnRequests bool `json:"ownRequests"`
+}
+
 // NotificationRule defines model for NotificationRule.
 type NotificationRule struct {
 	ChannelId string    `json:"channelId"`
@@ -10523,6 +10602,24 @@ type PortMapping struct {
 	PrivatePort int     `json:"privatePort"`
 	PublicPort  *int    `json:"publicPort,omitempty"`
 	Type        string  `json:"type"`
+}
+
+// Profile defines model for Profile.
+type Profile struct {
+	// EmailManaged The address comes from an identity provider and cannot be changed here
+	EmailManaged bool `json:"emailManaged"`
+
+	// MailAvailable The system e-mail is set up; functions that send e-mail work
+	MailAvailable bool `json:"mailAvailable"`
+
+	// Notifications E-mail notifications of a user; only sent to a confirmed address. Security notices
+	// (sign-in from an unknown device, second factor changed, API token created, password or
+	// address changed) are always sent.
+	Notifications NotificationPrefs `json:"notifications"`
+
+	// PasswordLocal The account has a local password (change, forgotten password)
+	PasswordLocal bool `json:"passwordLocal"`
+	User          User `json:"user"`
 }
 
 // PrometheusSettings defines model for PrometheusSettings.
@@ -11008,6 +11105,12 @@ type RenameWebAuthnRequest struct {
 // ReplaceGroupMappingsRequest defines model for ReplaceGroupMappingsRequest.
 type ReplaceGroupMappingsRequest struct {
 	Mappings []GroupMappingInput `json:"mappings"`
+}
+
+// ResetPasswordRequest defines model for ResetPasswordRequest.
+type ResetPasswordRequest struct {
+	NewPassword string `json:"newPassword"`
+	Token       string `json:"token"`
 }
 
 // Role Name of a role (see `GET /roles`). Built-in: administrator, operator, deployer,
@@ -11559,9 +11662,12 @@ type SetSecretRequest struct {
 // SetupRequest defines model for SetupRequest.
 type SetupRequest struct {
 	DisplayName *string `json:"displayName,omitempty"`
-	Password    string  `json:"password"`
-	SetupToken  string  `json:"setupToken"`
-	Username    string  `json:"username"`
+
+	// Email Optional e-mail address (confirmed later, once the system e-mail is set up)
+	Email      *string `json:"email,omitempty"`
+	Password   string  `json:"password"`
+	SetupToken string  `json:"setupToken"`
+	Username   string  `json:"username"`
 }
 
 // SeverityCounts defines model for SeverityCounts.
@@ -12507,6 +12613,35 @@ type SwitchTenantRequest struct {
 	TenantId string `json:"tenantId"`
 }
 
+// SystemEmailChannel defines model for SystemEmailChannel.
+type SystemEmailChannel struct {
+	Enabled bool   `json:"enabled"`
+	Id      string `json:"id"`
+	Name    string `json:"name"`
+	Sender  string `json:"sender"`
+}
+
+// SystemEmailRequest defines model for SystemEmailRequest.
+type SystemEmailRequest struct {
+	// ChannelId Empty switches system e-mail off
+	ChannelId string `json:"channelId"`
+}
+
+// SystemEmailSettings defines model for SystemEmailSettings.
+type SystemEmailSettings struct {
+	// ChannelId E-mail channel used for system e-mail (SMTP server and sender address)
+	ChannelId *string `json:"channelId,omitempty"`
+
+	// Channels E-mail channels that can be chosen
+	Channels []SystemEmailChannel `json:"channels"`
+
+	// Configured A usable channel is chosen
+	Configured bool `json:"configured"`
+
+	// Sender Sender address of the chosen channel
+	Sender *string `json:"sender,omitempty"`
+}
+
 // SystemInfo defines model for SystemInfo.
 type SystemInfo struct {
 	BuildDate string             `json:"buildDate"`
@@ -12784,6 +12919,11 @@ type TlsPortCheck struct {
 	Ok      bool   `json:"ok"`
 }
 
+// TokenRequest defines model for TokenRequest.
+type TokenRequest struct {
+	Token string `json:"token"`
+}
+
 // ToolCategory `read` runs directly; `change` and `critical` only through an approved plan
 type ToolCategory string
 
@@ -12891,6 +13031,23 @@ type UpdateHistoryEntryKind string
 
 // UpdateHistoryEntryStatus defines model for UpdateHistoryEntry.Status.
 type UpdateHistoryEntryStatus string
+
+// UpdateProfileRequest defines model for UpdateProfileRequest.
+type UpdateProfileRequest struct {
+	DisplayName *string                     `json:"displayName,omitempty"`
+	Locale      *UpdateProfileRequestLocale `json:"locale,omitempty"`
+
+	// Notifications E-mail notifications of a user; only sent to a confirmed address. Security notices
+	// (sign-in from an unknown device, second factor changed, API token created, password or
+	// address changed) are always sent.
+	Notifications *NotificationPrefs `json:"notifications,omitempty"`
+
+	// Timezone IANA time zone, e.g. Europe/Berlin ("" = browser)
+	Timezone *string `json:"timezone,omitempty"`
+}
+
+// UpdateProfileRequestLocale defines model for UpdateProfileRequest.Locale.
+type UpdateProfileRequestLocale string
 
 // UpdateRelease defines model for UpdateRelease.
 type UpdateRelease struct {
@@ -13006,7 +13163,14 @@ type UpdateUserRequest struct {
 	CanApprove  *bool   `json:"canApprove,omitempty"`
 	Disabled    *bool   `json:"disabled,omitempty"`
 	DisplayName *string `json:"displayName,omitempty"`
-	Password    *string `json:"password,omitempty"`
+
+	// Email New e-mail address ("" removes it). Not for accounts whose address comes from an
+	// identity provider.
+	Email *string `json:"email,omitempty"`
+
+	// EmailVerified With `email`, treat the address as confirmed at once; otherwise a confirmation e-mail is sent
+	EmailVerified *bool   `json:"emailVerified,omitempty"`
+	Password      *string `json:"password,omitempty"`
 
 	// ResetMfa Remove all second factors of the user (lost device)
 	ResetMfa *bool `json:"resetMfa,omitempty"`
@@ -13154,12 +13318,21 @@ type User struct {
 	// first sign-in through an identity provider, without password
 	AuthSource AuthSource `json:"authSource"`
 
+	// AvatarAt Time of the last avatar upload (absent = initials); see `GET /users/{userId}/avatar`
+	AvatarAt *time.Time `json:"avatarAt,omitempty"`
+
 	// CanApprove May grant four-eyes approvals (set by an administrator)
 	CanApprove  *bool     `json:"canApprove,omitempty"`
 	CreatedAt   time.Time `json:"createdAt"`
 	Disabled    bool      `json:"disabled"`
 	DisplayName string    `json:"displayName"`
-	Id          string    `json:"id"`
+
+	// Email E-mail address in force (not shown to the AI assistant for other users than itself).
+	Email *string `json:"email,omitempty"`
+
+	// EmailVerified The address in force was confirmed
+	EmailVerified *bool  `json:"emailVerified,omitempty"`
+	Id            string `json:"id"`
 
 	// Identities Linked external accounts (only in `GET /users`)
 	Identities *[]IdentityRef `json:"identities,omitempty"`
@@ -13167,6 +13340,12 @@ type User struct {
 	// Kind user: a person who signs in; service: a service account that only uses API tokens
 	Kind        UserKind   `json:"kind"`
 	LastLoginAt *time.Time `json:"lastLoginAt,omitempty"`
+
+	// Locale Preferred language (de, en; empty = browser)
+	Locale *string `json:"locale,omitempty"`
+
+	// PendingEmail New address that waits for confirmation; until then `email` stays in force
+	PendingEmail *string `json:"pendingEmail,omitempty"`
 
 	// Role Name of a role (see `GET /roles`). Built-in: administrator, operator, deployer,
 	// viewer, auditor, assistant; custom roles are possible.
@@ -13177,6 +13356,9 @@ type User struct {
 
 	// TenantId Home tenant
 	TenantId *string `json:"tenantId,omitempty"`
+
+	// Timezone IANA time zone (empty = browser)
+	Timezone *string `json:"timezone,omitempty"`
 	Username string  `json:"username"`
 }
 
@@ -14040,6 +14222,9 @@ type CreateMaintenanceWindowJSONRequestBody = MaintenanceWindowRequest
 // UpdateMaintenanceWindowJSONRequestBody defines body for UpdateMaintenanceWindow for application/json ContentType.
 type UpdateMaintenanceWindowJSONRequestBody = MaintenanceWindowRequest
 
+// ConfirmEmailJSONRequestBody defines body for ConfirmEmail for application/json ContentType.
+type ConfirmEmailJSONRequestBody = TokenRequest
+
 // LdapLoginJSONRequestBody defines body for LdapLogin for application/json ContentType.
 type LdapLoginJSONRequestBody = LoginRequest
 
@@ -14049,8 +14234,17 @@ type LoginJSONRequestBody = LoginRequest
 // CompleteLoginJSONRequestBody defines body for CompleteLogin for application/json ContentType.
 type CompleteLoginJSONRequestBody = SecondFactorRequest
 
+// SetMyAvatarJSONRequestBody defines body for SetMyAvatar for application/json ContentType.
+type SetMyAvatarJSONRequestBody = AvatarUpload
+
+// ChangeMyEmailJSONRequestBody defines body for ChangeMyEmail for application/json ContentType.
+type ChangeMyEmailJSONRequestBody = ChangeEmailRequest
+
 // ChangeOwnPasswordJSONRequestBody defines body for ChangeOwnPassword for application/json ContentType.
 type ChangeOwnPasswordJSONRequestBody = ChangePasswordRequest
+
+// UpdateMyProfileJSONRequestBody defines body for UpdateMyProfile for application/json ContentType.
+type UpdateMyProfileJSONRequestBody = UpdateProfileRequest
 
 // SwitchTenantJSONRequestBody defines body for SwitchTenant for application/json ContentType.
 type SwitchTenantJSONRequestBody = SwitchTenantRequest
@@ -14066,6 +14260,12 @@ type StepUpMfaJSONRequestBody = SecondFactorRequest
 
 // PasskeyLoginJSONRequestBody defines body for PasskeyLogin for application/json ContentType.
 type PasskeyLoginJSONRequestBody = WebAuthnResponse
+
+// ForgotPasswordJSONRequestBody defines body for ForgotPassword for application/json ContentType.
+type ForgotPasswordJSONRequestBody = ForgotPasswordRequest
+
+// ResetPasswordJSONRequestBody defines body for ResetPassword for application/json ContentType.
+type ResetPasswordJSONRequestBody = ResetPasswordRequest
 
 // SetupJSONRequestBody defines body for Setup for application/json ContentType.
 type SetupJSONRequestBody = SetupRequest
@@ -14385,6 +14585,9 @@ type CreateServiceAccountTokenJSONRequestBody = CreateTokenRequest
 // UpdateAuthSettingsJSONRequestBody defines body for UpdateAuthSettings for application/json ContentType.
 type UpdateAuthSettingsJSONRequestBody = AuthSettings
 
+// SetSystemEmailJSONRequestBody defines body for SetSystemEmail for application/json ContentType.
+type SetSystemEmailJSONRequestBody = SystemEmailRequest
+
 // StackActionJSONRequestBody defines body for StackAction for application/json ContentType.
 type StackActionJSONRequestBody = StackActionRequest
 
@@ -14603,6 +14806,9 @@ type ServerInterface interface {
 	// VerifyAuditLog Check the hash chain of the audit log
 	// (GET /audit/verify)
 	VerifyAuditLog(w http.ResponseWriter, r *http.Request)
+	// ConfirmEmail Confirm an e-mail address with the token from the confirmation link
+	// (POST /auth/email/confirm)
+	ConfirmEmail(w http.ResponseWriter, r *http.Request)
 	// LdapLogin Sign in with directory (LDAP/AD) username and password
 	// (POST /auth/ldap/{providerId}/login)
 	LdapLogin(w http.ResponseWriter, r *http.Request, providerId ProviderId)
@@ -14624,9 +14830,30 @@ type ServerInterface interface {
 	// GetMe The signed-in user
 	// (GET /auth/me)
 	GetMe(w http.ResponseWriter, r *http.Request)
+	// DeleteMyAvatar Remove the profile picture (initials are shown again)
+	// (DELETE /auth/me/avatar)
+	DeleteMyAvatar(w http.ResponseWriter, r *http.Request)
+	// SetMyAvatar Upload a profile picture (PNG, JPEG or WebP, at most 256 KB)
+	// (PUT /auth/me/avatar)
+	SetMyAvatar(w http.ResponseWriter, r *http.Request)
+	// ChangeMyEmail Change the own e-mail address
+	// (PUT /auth/me/email)
+	ChangeMyEmail(w http.ResponseWriter, r *http.Request)
+	// CancelMyEmailChange Withdraw a pending address change
+	// (DELETE /auth/me/email/pending)
+	CancelMyEmailChange(w http.ResponseWriter, r *http.Request)
+	// ResendMyEmailConfirmation Send the confirmation link again (pending or unconfirmed address)
+	// (POST /auth/me/email/resend)
+	ResendMyEmailConfirmation(w http.ResponseWriter, r *http.Request)
 	// ChangeOwnPassword Change the own password; ends all other sessions
 	// (PUT /auth/me/password)
 	ChangeOwnPassword(w http.ResponseWriter, r *http.Request)
+	// GetMyProfile Profile of the signed-in user
+	// (GET /auth/me/profile)
+	GetMyProfile(w http.ResponseWriter, r *http.Request)
+	// UpdateMyProfile Change display name, language, time zone or e-mail notifications
+	// (PATCH /auth/me/profile)
+	UpdateMyProfile(w http.ResponseWriter, r *http.Request)
 	// SwitchTenant Switch the active tenant of the session (platform administrators; "" is the platform view "Alle Mandanten")
 	// (PUT /auth/me/tenant)
 	SwitchTenant(w http.ResponseWriter, r *http.Request)
@@ -14657,6 +14884,12 @@ type ServerInterface interface {
 	// BeginPasskeyLogin Start a passwordless sign-in with a passkey
 	// (POST /auth/passkey/options)
 	BeginPasskeyLogin(w http.ResponseWriter, r *http.Request)
+	// ForgotPassword Request a link to set a new password
+	// (POST /auth/password/forgot)
+	ForgotPassword(w http.ResponseWriter, r *http.Request)
+	// ResetPassword Set a new password with the token from the reset link
+	// (POST /auth/password/reset)
+	ResetPassword(w http.ResponseWriter, r *http.Request)
 	// ListLoginProviders Enabled identity providers for the sign-in page
 	// (GET /auth/providers)
 	ListLoginProviders(w http.ResponseWriter, r *http.Request)
@@ -15518,6 +15751,15 @@ type ServerInterface interface {
 	// UpdateAuthSettings Change the sign-in policy (needs `settings:manage`)
 	// (PUT /settings/auth)
 	UpdateAuthSettings(w http.ResponseWriter, r *http.Request)
+	// GetSystemEmail Which e-mail channel sends the system e-mail
+	// (GET /settings/system-email)
+	GetSystemEmail(w http.ResponseWriter, r *http.Request)
+	// SetSystemEmail Choose the e-mail channel for system e-mail (empty = none)
+	// (PUT /settings/system-email)
+	SetSystemEmail(w http.ResponseWriter, r *http.Request)
+	// TestSystemEmail Send a test message to the own confirmed address
+	// (POST /settings/system-email/test)
+	TestSystemEmail(w http.ResponseWriter, r *http.Request)
 	// DeleteStack Delete a stack (optionally run "down" first)
 	// (DELETE /stacks/{stackId})
 	DeleteStack(w http.ResponseWriter, r *http.Request, stackId StackId, params DeleteStackParams)
@@ -15716,6 +15958,9 @@ type ServerInterface interface {
 	// ListUserApprovalDecisions The last approvals and rejections of a person (needs `user:manage`)
 	// (GET /users/{userId}/approvals)
 	ListUserApprovalDecisions(w http.ResponseWriter, r *http.Request, userId UserId)
+	// GetUserAvatar Profile picture of a user (signed-in users)
+	// (GET /users/{userId}/avatar)
+	GetUserAvatar(w http.ResponseWriter, r *http.Request, userId UserId)
 	// ListUserIdentities External accounts linked to a user (needs `user:manage`)
 	// (GET /users/{userId}/identities)
 	ListUserIdentities(w http.ResponseWriter, r *http.Request, userId UserId)
@@ -15988,6 +16233,12 @@ func (_ Unimplemented) VerifyAuditLog(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ConfirmEmail Confirm an e-mail address with the token from the confirmation link
+// (POST /auth/email/confirm)
+func (_ Unimplemented) ConfirmEmail(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // LdapLogin Sign in with directory (LDAP/AD) username and password
 // (POST /auth/ldap/{providerId}/login)
 func (_ Unimplemented) LdapLogin(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
@@ -16030,9 +16281,51 @@ func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// DeleteMyAvatar Remove the profile picture (initials are shown again)
+// (DELETE /auth/me/avatar)
+func (_ Unimplemented) DeleteMyAvatar(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetMyAvatar Upload a profile picture (PNG, JPEG or WebP, at most 256 KB)
+// (PUT /auth/me/avatar)
+func (_ Unimplemented) SetMyAvatar(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ChangeMyEmail Change the own e-mail address
+// (PUT /auth/me/email)
+func (_ Unimplemented) ChangeMyEmail(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CancelMyEmailChange Withdraw a pending address change
+// (DELETE /auth/me/email/pending)
+func (_ Unimplemented) CancelMyEmailChange(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ResendMyEmailConfirmation Send the confirmation link again (pending or unconfirmed address)
+// (POST /auth/me/email/resend)
+func (_ Unimplemented) ResendMyEmailConfirmation(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ChangeOwnPassword Change the own password; ends all other sessions
 // (PUT /auth/me/password)
 func (_ Unimplemented) ChangeOwnPassword(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMyProfile Profile of the signed-in user
+// (GET /auth/me/profile)
+func (_ Unimplemented) GetMyProfile(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateMyProfile Change display name, language, time zone or e-mail notifications
+// (PATCH /auth/me/profile)
+func (_ Unimplemented) UpdateMyProfile(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -16093,6 +16386,18 @@ func (_ Unimplemented) PasskeyLogin(w http.ResponseWriter, r *http.Request) {
 // BeginPasskeyLogin Start a passwordless sign-in with a passkey
 // (POST /auth/passkey/options)
 func (_ Unimplemented) BeginPasskeyLogin(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ForgotPassword Request a link to set a new password
+// (POST /auth/password/forgot)
+func (_ Unimplemented) ForgotPassword(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ResetPassword Set a new password with the token from the reset link
+// (POST /auth/password/reset)
+func (_ Unimplemented) ResetPassword(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -17818,6 +18123,24 @@ func (_ Unimplemented) UpdateAuthSettings(w http.ResponseWriter, r *http.Request
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetSystemEmail Which e-mail channel sends the system e-mail
+// (GET /settings/system-email)
+func (_ Unimplemented) GetSystemEmail(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetSystemEmail Choose the e-mail channel for system e-mail (empty = none)
+// (PUT /settings/system-email)
+func (_ Unimplemented) SetSystemEmail(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// TestSystemEmail Send a test message to the own confirmed address
+// (POST /settings/system-email/test)
+func (_ Unimplemented) TestSystemEmail(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // DeleteStack Delete a stack (optionally run "down" first)
 // (DELETE /stacks/{stackId})
 func (_ Unimplemented) DeleteStack(w http.ResponseWriter, r *http.Request, stackId StackId, params DeleteStackParams) {
@@ -18211,6 +18534,12 @@ func (_ Unimplemented) UpdateUser(w http.ResponseWriter, r *http.Request, userId
 // ListUserApprovalDecisions The last approvals and rejections of a person (needs `user:manage`)
 // (GET /users/{userId}/approvals)
 func (_ Unimplemented) ListUserApprovalDecisions(w http.ResponseWriter, r *http.Request, userId UserId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetUserAvatar Profile picture of a user (signed-in users)
+// (GET /users/{userId}/avatar)
+func (_ Unimplemented) GetUserAvatar(w http.ResponseWriter, r *http.Request, userId UserId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -19308,6 +19637,20 @@ func (siw *ServerInterfaceWrapper) VerifyAuditLog(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// ConfirmEmail operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmEmail(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfirmEmail(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // LdapLogin operation middleware
 func (siw *ServerInterfaceWrapper) LdapLogin(w http.ResponseWriter, r *http.Request) {
 
@@ -19418,11 +19761,109 @@ func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request)
 	handler.ServeHTTP(w, r)
 }
 
+// DeleteMyAvatar operation middleware
+func (siw *ServerInterfaceWrapper) DeleteMyAvatar(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteMyAvatar(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetMyAvatar operation middleware
+func (siw *ServerInterfaceWrapper) SetMyAvatar(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetMyAvatar(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ChangeMyEmail operation middleware
+func (siw *ServerInterfaceWrapper) ChangeMyEmail(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChangeMyEmail(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CancelMyEmailChange operation middleware
+func (siw *ServerInterfaceWrapper) CancelMyEmailChange(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelMyEmailChange(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResendMyEmailConfirmation operation middleware
+func (siw *ServerInterfaceWrapper) ResendMyEmailConfirmation(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResendMyEmailConfirmation(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ChangeOwnPassword operation middleware
 func (siw *ServerInterfaceWrapper) ChangeOwnPassword(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ChangeOwnPassword(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMyProfile operation middleware
+func (siw *ServerInterfaceWrapper) GetMyProfile(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMyProfile(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateMyProfile operation middleware
+func (siw *ServerInterfaceWrapper) UpdateMyProfile(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateMyProfile(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -19563,6 +20004,34 @@ func (siw *ServerInterfaceWrapper) BeginPasskeyLogin(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.BeginPasskeyLogin(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ForgotPassword operation middleware
+func (siw *ServerInterfaceWrapper) ForgotPassword(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ForgotPassword(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResetPassword operation middleware
+func (siw *ServerInterfaceWrapper) ResetPassword(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResetPassword(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -27733,6 +28202,48 @@ func (siw *ServerInterfaceWrapper) UpdateAuthSettings(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// GetSystemEmail operation middleware
+func (siw *ServerInterfaceWrapper) GetSystemEmail(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSystemEmail(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetSystemEmail operation middleware
+func (siw *ServerInterfaceWrapper) SetSystemEmail(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetSystemEmail(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestSystemEmail operation middleware
+func (siw *ServerInterfaceWrapper) TestSystemEmail(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestSystemEmail(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeleteStack operation middleware
 func (siw *ServerInterfaceWrapper) DeleteStack(w http.ResponseWriter, r *http.Request) {
 
@@ -29364,6 +29875,32 @@ func (siw *ServerInterfaceWrapper) ListUserApprovalDecisions(w http.ResponseWrit
 	handler.ServeHTTP(w, r)
 }
 
+// GetUserAvatar operation middleware
+func (siw *ServerInterfaceWrapper) GetUserAvatar(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "userId" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", chi.URLParam(r, "userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetUserAvatar(w, r, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListUserIdentities operation middleware
 func (siw *ServerInterfaceWrapper) ListUserIdentities(w http.ResponseWriter, r *http.Request) {
 
@@ -30816,6 +31353,48 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/edge/wildcards/{wildcardId}/issue", wrapper.IssueEdgeWildcard)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/auth/me/profile", wrapper.GetMyProfile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/auth/me/profile", wrapper.UpdateMyProfile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/auth/me/email", wrapper.ChangeMyEmail)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/auth/me/email/resend", wrapper.ResendMyEmailConfirmation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/auth/me/email/pending", wrapper.CancelMyEmailChange)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/auth/email/confirm", wrapper.ConfirmEmail)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/auth/me/avatar", wrapper.DeleteMyAvatar)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/auth/me/avatar", wrapper.SetMyAvatar)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/users/{userId}/avatar", wrapper.GetUserAvatar)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/auth/password/forgot", wrapper.ForgotPassword)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/auth/password/reset", wrapper.ResetPassword)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/settings/system-email", wrapper.GetSystemEmail)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/settings/system-email", wrapper.SetSystemEmail)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/settings/system-email/test", wrapper.TestSystemEmail)
+	})
 
 	return r
 }
@@ -31745,6 +32324,28 @@ func (response VerifyAuditLog200JSONResponse) VisitVerifyAuditLogResponse(w http
 	return err
 }
 
+type ConfirmEmailRequestObject struct {
+	Body *ConfirmEmailJSONRequestBody
+}
+
+type ConfirmEmailResponseObject interface {
+	VisitConfirmEmailResponse(w http.ResponseWriter) error
+}
+
+type ConfirmEmail200JSONResponse EmailConfirmed
+
+func (response ConfirmEmail200JSONResponse) VisitConfirmEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type LdapLoginRequestObject struct {
 	ProviderId ProviderId `json:"providerId"`
 	Body       *LdapLoginJSONRequestBody
@@ -31918,6 +32519,107 @@ func (response GetMe200JSONResponse) VisitGetMeResponse(w http.ResponseWriter) e
 	return err
 }
 
+type DeleteMyAvatarRequestObject struct {
+}
+
+type DeleteMyAvatarResponseObject interface {
+	VisitDeleteMyAvatarResponse(w http.ResponseWriter) error
+}
+
+type DeleteMyAvatar200JSONResponse Profile
+
+func (response DeleteMyAvatar200JSONResponse) VisitDeleteMyAvatarResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMyAvatarRequestObject struct {
+	Body *SetMyAvatarJSONRequestBody
+}
+
+type SetMyAvatarResponseObject interface {
+	VisitSetMyAvatarResponse(w http.ResponseWriter) error
+}
+
+type SetMyAvatar200JSONResponse Profile
+
+func (response SetMyAvatar200JSONResponse) VisitSetMyAvatarResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeMyEmailRequestObject struct {
+	Body *ChangeMyEmailJSONRequestBody
+}
+
+type ChangeMyEmailResponseObject interface {
+	VisitChangeMyEmailResponse(w http.ResponseWriter) error
+}
+
+type ChangeMyEmail200JSONResponse Profile
+
+func (response ChangeMyEmail200JSONResponse) VisitChangeMyEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelMyEmailChangeRequestObject struct {
+}
+
+type CancelMyEmailChangeResponseObject interface {
+	VisitCancelMyEmailChangeResponse(w http.ResponseWriter) error
+}
+
+type CancelMyEmailChange200JSONResponse Profile
+
+func (response CancelMyEmailChange200JSONResponse) VisitCancelMyEmailChangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResendMyEmailConfirmationRequestObject struct {
+}
+
+type ResendMyEmailConfirmationResponseObject interface {
+	VisitResendMyEmailConfirmationResponse(w http.ResponseWriter) error
+}
+
+type ResendMyEmailConfirmation204Response struct {
+}
+
+func (response ResendMyEmailConfirmation204Response) VisitResendMyEmailConfirmationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
 type ChangeOwnPasswordRequestObject struct {
 	Body *ChangeOwnPasswordJSONRequestBody
 }
@@ -31932,6 +32634,49 @@ type ChangeOwnPassword204Response struct {
 func (response ChangeOwnPassword204Response) VisitChangeOwnPasswordResponse(w http.ResponseWriter) error {
 	w.WriteHeader(204)
 	return nil
+}
+
+type GetMyProfileRequestObject struct {
+}
+
+type GetMyProfileResponseObject interface {
+	VisitGetMyProfileResponse(w http.ResponseWriter) error
+}
+
+type GetMyProfile200JSONResponse Profile
+
+func (response GetMyProfile200JSONResponse) VisitGetMyProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMyProfileRequestObject struct {
+	Body *UpdateMyProfileJSONRequestBody
+}
+
+type UpdateMyProfileResponseObject interface {
+	VisitUpdateMyProfileResponse(w http.ResponseWriter) error
+}
+
+type UpdateMyProfile200JSONResponse Profile
+
+func (response UpdateMyProfile200JSONResponse) VisitUpdateMyProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type SwitchTenantRequestObject struct {
@@ -32141,6 +32886,38 @@ func (response BeginPasskeyLogin200JSONResponse) VisitBeginPasskeyLoginResponse(
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type ForgotPasswordRequestObject struct {
+	Body *ForgotPasswordJSONRequestBody
+}
+
+type ForgotPasswordResponseObject interface {
+	VisitForgotPasswordResponse(w http.ResponseWriter) error
+}
+
+type ForgotPassword202Response struct {
+}
+
+func (response ForgotPassword202Response) VisitForgotPasswordResponse(w http.ResponseWriter) error {
+	w.WriteHeader(202)
+	return nil
+}
+
+type ResetPasswordRequestObject struct {
+	Body *ResetPasswordJSONRequestBody
+}
+
+type ResetPasswordResponseObject interface {
+	VisitResetPasswordResponse(w http.ResponseWriter) error
+}
+
+type ResetPassword204Response struct {
+}
+
+func (response ResetPassword204Response) VisitResetPasswordResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
 }
 
 type ListLoginProvidersRequestObject struct {
@@ -38325,6 +39102,64 @@ func (response UpdateAuthSettings200JSONResponse) VisitUpdateAuthSettingsRespons
 	return err
 }
 
+type GetSystemEmailRequestObject struct {
+}
+
+type GetSystemEmailResponseObject interface {
+	VisitGetSystemEmailResponse(w http.ResponseWriter) error
+}
+
+type GetSystemEmail200JSONResponse SystemEmailSettings
+
+func (response GetSystemEmail200JSONResponse) VisitGetSystemEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSystemEmailRequestObject struct {
+	Body *SetSystemEmailJSONRequestBody
+}
+
+type SetSystemEmailResponseObject interface {
+	VisitSetSystemEmailResponse(w http.ResponseWriter) error
+}
+
+type SetSystemEmail200JSONResponse SystemEmailSettings
+
+func (response SetSystemEmail200JSONResponse) VisitSetSystemEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestSystemEmailRequestObject struct {
+}
+
+type TestSystemEmailResponseObject interface {
+	VisitTestSystemEmailResponse(w http.ResponseWriter) error
+}
+
+type TestSystemEmail204Response struct {
+}
+
+func (response TestSystemEmail204Response) VisitTestSystemEmailResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
 type DeleteStackRequestObject struct {
 	StackId StackId `json:"stackId"`
 	Params  DeleteStackParams
@@ -39786,6 +40621,34 @@ func (response ListUserApprovalDecisions200JSONResponse) VisitListUserApprovalDe
 	return err
 }
 
+type GetUserAvatarRequestObject struct {
+	UserId UserId `json:"userId"`
+}
+
+type GetUserAvatarResponseObject interface {
+	VisitGetUserAvatarResponse(w http.ResponseWriter) error
+}
+
+type GetUserAvatar200ImagepngResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetUserAvatar200ImagepngResponse) VisitGetUserAvatarResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/png")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
 type ListUserIdentitiesRequestObject struct {
 	UserId UserId `json:"userId"`
 }
@@ -39979,6 +40842,9 @@ type StrictServerInterface interface {
 	// VerifyAuditLog Check the hash chain of the audit log
 	// (GET /audit/verify)
 	VerifyAuditLog(ctx context.Context, request VerifyAuditLogRequestObject) (VerifyAuditLogResponseObject, error)
+	// ConfirmEmail Confirm an e-mail address with the token from the confirmation link
+	// (POST /auth/email/confirm)
+	ConfirmEmail(ctx context.Context, request ConfirmEmailRequestObject) (ConfirmEmailResponseObject, error)
 	// LdapLogin Sign in with directory (LDAP/AD) username and password
 	// (POST /auth/ldap/{providerId}/login)
 	LdapLogin(ctx context.Context, request LdapLoginRequestObject) (LdapLoginResponseObject, error)
@@ -40000,9 +40866,30 @@ type StrictServerInterface interface {
 	// GetMe The signed-in user
 	// (GET /auth/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// DeleteMyAvatar Remove the profile picture (initials are shown again)
+	// (DELETE /auth/me/avatar)
+	DeleteMyAvatar(ctx context.Context, request DeleteMyAvatarRequestObject) (DeleteMyAvatarResponseObject, error)
+	// SetMyAvatar Upload a profile picture (PNG, JPEG or WebP, at most 256 KB)
+	// (PUT /auth/me/avatar)
+	SetMyAvatar(ctx context.Context, request SetMyAvatarRequestObject) (SetMyAvatarResponseObject, error)
+	// ChangeMyEmail Change the own e-mail address
+	// (PUT /auth/me/email)
+	ChangeMyEmail(ctx context.Context, request ChangeMyEmailRequestObject) (ChangeMyEmailResponseObject, error)
+	// CancelMyEmailChange Withdraw a pending address change
+	// (DELETE /auth/me/email/pending)
+	CancelMyEmailChange(ctx context.Context, request CancelMyEmailChangeRequestObject) (CancelMyEmailChangeResponseObject, error)
+	// ResendMyEmailConfirmation Send the confirmation link again (pending or unconfirmed address)
+	// (POST /auth/me/email/resend)
+	ResendMyEmailConfirmation(ctx context.Context, request ResendMyEmailConfirmationRequestObject) (ResendMyEmailConfirmationResponseObject, error)
 	// ChangeOwnPassword Change the own password; ends all other sessions
 	// (PUT /auth/me/password)
 	ChangeOwnPassword(ctx context.Context, request ChangeOwnPasswordRequestObject) (ChangeOwnPasswordResponseObject, error)
+	// GetMyProfile Profile of the signed-in user
+	// (GET /auth/me/profile)
+	GetMyProfile(ctx context.Context, request GetMyProfileRequestObject) (GetMyProfileResponseObject, error)
+	// UpdateMyProfile Change display name, language, time zone or e-mail notifications
+	// (PATCH /auth/me/profile)
+	UpdateMyProfile(ctx context.Context, request UpdateMyProfileRequestObject) (UpdateMyProfileResponseObject, error)
 	// SwitchTenant Switch the active tenant of the session (platform administrators; "" is the platform view "Alle Mandanten")
 	// (PUT /auth/me/tenant)
 	SwitchTenant(ctx context.Context, request SwitchTenantRequestObject) (SwitchTenantResponseObject, error)
@@ -40033,6 +40920,12 @@ type StrictServerInterface interface {
 	// BeginPasskeyLogin Start a passwordless sign-in with a passkey
 	// (POST /auth/passkey/options)
 	BeginPasskeyLogin(ctx context.Context, request BeginPasskeyLoginRequestObject) (BeginPasskeyLoginResponseObject, error)
+	// ForgotPassword Request a link to set a new password
+	// (POST /auth/password/forgot)
+	ForgotPassword(ctx context.Context, request ForgotPasswordRequestObject) (ForgotPasswordResponseObject, error)
+	// ResetPassword Set a new password with the token from the reset link
+	// (POST /auth/password/reset)
+	ResetPassword(ctx context.Context, request ResetPasswordRequestObject) (ResetPasswordResponseObject, error)
 	// ListLoginProviders Enabled identity providers for the sign-in page
 	// (GET /auth/providers)
 	ListLoginProviders(ctx context.Context, request ListLoginProvidersRequestObject) (ListLoginProvidersResponseObject, error)
@@ -40894,6 +41787,15 @@ type StrictServerInterface interface {
 	// UpdateAuthSettings Change the sign-in policy (needs `settings:manage`)
 	// (PUT /settings/auth)
 	UpdateAuthSettings(ctx context.Context, request UpdateAuthSettingsRequestObject) (UpdateAuthSettingsResponseObject, error)
+	// GetSystemEmail Which e-mail channel sends the system e-mail
+	// (GET /settings/system-email)
+	GetSystemEmail(ctx context.Context, request GetSystemEmailRequestObject) (GetSystemEmailResponseObject, error)
+	// SetSystemEmail Choose the e-mail channel for system e-mail (empty = none)
+	// (PUT /settings/system-email)
+	SetSystemEmail(ctx context.Context, request SetSystemEmailRequestObject) (SetSystemEmailResponseObject, error)
+	// TestSystemEmail Send a test message to the own confirmed address
+	// (POST /settings/system-email/test)
+	TestSystemEmail(ctx context.Context, request TestSystemEmailRequestObject) (TestSystemEmailResponseObject, error)
 	// DeleteStack Delete a stack (optionally run "down" first)
 	// (DELETE /stacks/{stackId})
 	DeleteStack(ctx context.Context, request DeleteStackRequestObject) (DeleteStackResponseObject, error)
@@ -41092,6 +41994,9 @@ type StrictServerInterface interface {
 	// ListUserApprovalDecisions The last approvals and rejections of a person (needs `user:manage`)
 	// (GET /users/{userId}/approvals)
 	ListUserApprovalDecisions(ctx context.Context, request ListUserApprovalDecisionsRequestObject) (ListUserApprovalDecisionsResponseObject, error)
+	// GetUserAvatar Profile picture of a user (signed-in users)
+	// (GET /users/{userId}/avatar)
+	GetUserAvatar(ctx context.Context, request GetUserAvatarRequestObject) (GetUserAvatarResponseObject, error)
 	// ListUserIdentities External accounts linked to a user (needs `user:manage`)
 	// (GET /users/{userId}/identities)
 	ListUserIdentities(ctx context.Context, request ListUserIdentitiesRequestObject) (ListUserIdentitiesResponseObject, error)
@@ -42358,6 +43263,37 @@ func (sh *strictHandler) VerifyAuditLog(w http.ResponseWriter, r *http.Request) 
 	}
 }
 
+// ConfirmEmail operation middleware
+func (sh *strictHandler) ConfirmEmail(w http.ResponseWriter, r *http.Request) {
+	var request ConfirmEmailRequestObject
+
+	var body ConfirmEmailJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ConfirmEmail(ctx, request.(ConfirmEmailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConfirmEmail")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConfirmEmailResponseObject); ok {
+		if err := validResponse.VisitConfirmEmailResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // LdapLogin operation middleware
 func (sh *strictHandler) LdapLogin(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
 	var request LdapLoginRequestObject
@@ -42549,6 +43485,140 @@ func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// DeleteMyAvatar operation middleware
+func (sh *strictHandler) DeleteMyAvatar(w http.ResponseWriter, r *http.Request) {
+	var request DeleteMyAvatarRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteMyAvatar(ctx, request.(DeleteMyAvatarRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteMyAvatar")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteMyAvatarResponseObject); ok {
+		if err := validResponse.VisitDeleteMyAvatarResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetMyAvatar operation middleware
+func (sh *strictHandler) SetMyAvatar(w http.ResponseWriter, r *http.Request) {
+	var request SetMyAvatarRequestObject
+
+	var body SetMyAvatarJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetMyAvatar(ctx, request.(SetMyAvatarRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetMyAvatar")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetMyAvatarResponseObject); ok {
+		if err := validResponse.VisitSetMyAvatarResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ChangeMyEmail operation middleware
+func (sh *strictHandler) ChangeMyEmail(w http.ResponseWriter, r *http.Request) {
+	var request ChangeMyEmailRequestObject
+
+	var body ChangeMyEmailJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ChangeMyEmail(ctx, request.(ChangeMyEmailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ChangeMyEmail")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ChangeMyEmailResponseObject); ok {
+		if err := validResponse.VisitChangeMyEmailResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CancelMyEmailChange operation middleware
+func (sh *strictHandler) CancelMyEmailChange(w http.ResponseWriter, r *http.Request) {
+	var request CancelMyEmailChangeRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CancelMyEmailChange(ctx, request.(CancelMyEmailChangeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelMyEmailChange")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CancelMyEmailChangeResponseObject); ok {
+		if err := validResponse.VisitCancelMyEmailChangeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResendMyEmailConfirmation operation middleware
+func (sh *strictHandler) ResendMyEmailConfirmation(w http.ResponseWriter, r *http.Request) {
+	var request ResendMyEmailConfirmationRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ResendMyEmailConfirmation(ctx, request.(ResendMyEmailConfirmationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResendMyEmailConfirmation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResendMyEmailConfirmationResponseObject); ok {
+		if err := validResponse.VisitResendMyEmailConfirmationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ChangeOwnPassword operation middleware
 func (sh *strictHandler) ChangeOwnPassword(w http.ResponseWriter, r *http.Request) {
 	var request ChangeOwnPasswordRequestObject
@@ -42573,6 +43643,61 @@ func (sh *strictHandler) ChangeOwnPassword(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ChangeOwnPasswordResponseObject); ok {
 		if err := validResponse.VisitChangeOwnPasswordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMyProfile operation middleware
+func (sh *strictHandler) GetMyProfile(w http.ResponseWriter, r *http.Request) {
+	var request GetMyProfileRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetMyProfile(ctx, request.(GetMyProfileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMyProfile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMyProfileResponseObject); ok {
+		if err := validResponse.VisitGetMyProfileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateMyProfile operation middleware
+func (sh *strictHandler) UpdateMyProfile(w http.ResponseWriter, r *http.Request) {
+	var request UpdateMyProfileRequestObject
+
+	var body UpdateMyProfileJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateMyProfile(ctx, request.(UpdateMyProfileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateMyProfile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateMyProfileResponseObject); ok {
+		if err := validResponse.VisitUpdateMyProfileResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -42848,6 +43973,68 @@ func (sh *strictHandler) BeginPasskeyLogin(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(BeginPasskeyLoginResponseObject); ok {
 		if err := validResponse.VisitBeginPasskeyLoginResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ForgotPassword operation middleware
+func (sh *strictHandler) ForgotPassword(w http.ResponseWriter, r *http.Request) {
+	var request ForgotPasswordRequestObject
+
+	var body ForgotPasswordJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ForgotPassword(ctx, request.(ForgotPasswordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ForgotPassword")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ForgotPasswordResponseObject); ok {
+		if err := validResponse.VisitForgotPasswordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResetPassword operation middleware
+func (sh *strictHandler) ResetPassword(w http.ResponseWriter, r *http.Request) {
+	var request ResetPasswordRequestObject
+
+	var body ResetPasswordJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ResetPassword(ctx, request.(ResetPasswordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResetPassword")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResetPasswordResponseObject); ok {
+		if err := validResponse.VisitResetPasswordResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -51002,6 +52189,85 @@ func (sh *strictHandler) UpdateAuthSettings(w http.ResponseWriter, r *http.Reque
 	}
 }
 
+// GetSystemEmail operation middleware
+func (sh *strictHandler) GetSystemEmail(w http.ResponseWriter, r *http.Request) {
+	var request GetSystemEmailRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSystemEmail(ctx, request.(GetSystemEmailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSystemEmail")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSystemEmailResponseObject); ok {
+		if err := validResponse.VisitGetSystemEmailResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetSystemEmail operation middleware
+func (sh *strictHandler) SetSystemEmail(w http.ResponseWriter, r *http.Request) {
+	var request SetSystemEmailRequestObject
+
+	var body SetSystemEmailJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetSystemEmail(ctx, request.(SetSystemEmailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetSystemEmail")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetSystemEmailResponseObject); ok {
+		if err := validResponse.VisitSetSystemEmailResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestSystemEmail operation middleware
+func (sh *strictHandler) TestSystemEmail(w http.ResponseWriter, r *http.Request) {
+	var request TestSystemEmailRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestSystemEmail(ctx, request.(TestSystemEmailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestSystemEmail")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestSystemEmailResponseObject); ok {
+		if err := validResponse.VisitTestSystemEmailResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // DeleteStack operation middleware
 func (sh *strictHandler) DeleteStack(w http.ResponseWriter, r *http.Request, stackId StackId, params DeleteStackParams) {
 	var request DeleteStackRequestObject
@@ -52896,6 +54162,32 @@ func (sh *strictHandler) ListUserApprovalDecisions(w http.ResponseWriter, r *htt
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListUserApprovalDecisionsResponseObject); ok {
 		if err := validResponse.VisitListUserApprovalDecisionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetUserAvatar operation middleware
+func (sh *strictHandler) GetUserAvatar(w http.ResponseWriter, r *http.Request, userId UserId) {
+	var request GetUserAvatarRequestObject
+
+	request.UserId = userId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetUserAvatar(ctx, request.(GetUserAvatarRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetUserAvatar")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetUserAvatarResponseObject); ok {
+		if err := validResponse.VisitGetUserAvatarResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

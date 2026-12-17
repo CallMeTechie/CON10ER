@@ -129,6 +129,8 @@ var kinds = map[string]func() channel{
 	"teams":   func() channel { return &TeamsConfig{} },
 	"matrix":  func() channel { return &MatrixConfig{} },
 	"email":   func() channel { return &EmailConfig{} },
+
+	KindUserEmail: func() channel { return &UserEmailConfig{} },
 }
 
 // Kinds returns the supported channel kinds, sorted.

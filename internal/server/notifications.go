@@ -119,6 +119,7 @@ func (h *handlers) notify(ctx context.Context, envID string, m message) {
 		bctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
 		defer cancel()
 		h.dispatch(bctx, envID, m)
+		h.mailUsers(bctx, envID, m)
 	}()
 }
 
@@ -199,6 +200,9 @@ func (h *handlers) deliver(ctx context.Context, c store.NotificationChannel, msg
 }
 
 func (h *handlers) sendTo(ctx context.Context, c store.NotificationChannel, msg notify.Message) error {
+	if c.Kind == notify.KindUserEmail {
+		return h.sendUserEmail(ctx, c, msg)
+	}
 	secrets, err := h.channelSecrets(c)
 	if err != nil {
 		return err

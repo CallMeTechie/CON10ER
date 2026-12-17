@@ -440,6 +440,9 @@ func (s *Service) CleanupSessions(ctx context.Context, every time.Duration) {
 		}
 		s.pruneLimiters()
 		s.CleanupChallenges(ctx)
+		if err := s.db.DeleteExpiredEmailTokens(ctx, s.now().UTC()); err != nil && ctx.Err() == nil {
+			s.log.Warn("e-mail token cleanup failed", "error", err)
+		}
 		select {
 		case <-ctx.Done():
 			return
@@ -485,4 +488,27 @@ func randomToken(n int) string {
 	b := make([]byte, n)
 	_, _ = rand.Read(b)
 	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+// CheckPassword verifies the current password of u within a session (e.g.
+// before the e-mail address changes), with the per-account rate limit.
+func (s *Service) CheckPassword(ctx context.Context, u store.User, pw string) error {
+	if !s.allowUser(u.ID) {
+		return ErrRateLimited
+	}
+	ok, err := s.verify(ctx, pw, u.PasswordHash)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrInvalidCredentials
+	}
+	return nil
+}
+
+// NewEmailToken returns a random one-time token for links sent by e-mail
+// and the hash under which it is stored.
+func NewEmailToken() (raw, hash string) {
+	raw = randomToken(32)
+	return raw, HashToken(raw)
 }
