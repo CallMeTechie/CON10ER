@@ -4914,6 +4914,125 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/license': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Edition, licence values with usage, online check and grace period (needs `settings:manage`)
+		 * @description Without a licence the Community values apply. The features come only from the signed token of ACTIV.8,
+		 *     verified with the vendor's public keys. The key itself is never returned, only masked.
+		 */
+		get: operations['getLicense'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/license/summary': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Effective edition and feature values for every signed-in account (badges, banner) */
+		get: operations['getLicenseSummary'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/license/key': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * Enter or replace the licence key (needs `settings:manage`), audited
+		 * @description Validates the key at ACTIV.8 for this installation ID, verifies the token and stores the key encrypted.
+		 *     A different key stored before is released at ACTIV.8. 409 `license_invalid` when ACTIV.8 refuses the key,
+		 *     502 `unavailable` when ACTIV.8 cannot be reached (then upload a signed licence file).
+		 */
+		put: operations['setLicenseKey'];
+		post?: never;
+		/**
+		 * Remove the licence (needs `settings:manage`), audited
+		 * @description Releases this installation at ACTIV.8 and deletes key and token; Community applies afterwards. Containers keep
+		 *     running and no data is deleted. If ACTIV.8 cannot be reached the licence is removed anyway and `warning` says so.
+		 */
+		delete: operations['removeLicenseKey'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/license/file': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Upload a signed offline licence file of ACTIV.8 (needs `settings:manage`), audited */
+		post: operations['importLicenseFile'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/license/check': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Check the licence online at ACTIV.8 now (needs `settings:manage`), audited
+		 * @description Network errors and 5xx change nothing; the stored token keeps working until the grace period ends.
+		 */
+		post: operations['checkLicense'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/license/settings': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/** Shop and customer area links of the plan comparison (needs `settings:manage`), audited */
+		put: operations['updateLicenseSettings'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6986,6 +7105,8 @@ export interface components {
 			/** Format: date-time */
 			updatedAt: string;
 			updatedBy?: string;
+			/** @description The edition has no `sso`; the provider is shown but cannot be changed or used for sign-in */
+			licenseLocked?: boolean;
 		};
 		IdentityProviderRequest: {
 			name: string;
@@ -9527,6 +9648,103 @@ export interface components {
 			localPossible: boolean;
 			defaultPort: number;
 			gateway?: components['schemas']['Gateway'];
+		};
+		LicenseFeature: {
+			/** @enum {string} */
+			key:
+				| 'max_hosts'
+				| 'max_tenants'
+				| 'tenant_ips'
+				| 'sso'
+				| 'four_eyes'
+				| 'monitoring_alerts'
+				| 'app_catalog_git'
+				| 'wildcard_certs'
+				| 'custom_branding'
+				| 'priority_support';
+			numeric: boolean;
+			/** @description Effective value (numbers, -1 unlimited; booleans 0 or 1) */
+			value: number;
+			/** @description Value of the stored licence, also while it is locked */
+			licensed: number;
+			/** @description Current usage of numeric values (hosts, tenants) */
+			used?: number;
+		};
+		LicenseStatus: {
+			/**
+			 * @description none: no licence (Community); valid; grace: lapsed, features kept until graceUntil; expired: grace period over,
+			 *     Community; invalid: ACTIV.8 refused the licence, Community; unverified: token could not be verified yet, Community
+			 * @enum {string}
+			 */
+			state: 'none' | 'valid' | 'grace' | 'expired' | 'invalid' | 'unverified';
+			edition: components['schemas']['LicenseEdition'];
+			licensedEdition: components['schemas']['LicenseEdition'];
+			/** @description Plan slug in ACTIV.8, e.g. con10er-pro-yearly */
+			plan?: string;
+			/** @description subscription, lifetime or freemium */
+			planType?: string;
+			hasKey: boolean;
+			keyMasked?: string;
+			/** @description Licence from a signed offline file (not checked online) */
+			offline: boolean;
+			installationId: string;
+			/**
+			 * Format: date-time
+			 * @description End of the licence (missing without end)
+			 */
+			validUntil?: string;
+			/** Format: date-time */
+			tokenExpiresAt?: string;
+			/** Format: date-time */
+			lastCheckAt?: string;
+			/** Format: date-time */
+			lastCheckOk?: string;
+			/** Format: date-time */
+			nextCheckAt?: string;
+			lastError?: string;
+			/** Format: date-time */
+			graceUntil?: string;
+			graceDays: number;
+			checkIntervalHours: number;
+			/** @enum {string} */
+			reason?: 'token_expired' | 'licence_expired';
+			/** @description Message of ACTIV.8 for an invalid licence */
+			message?: string;
+			maxActivations?: number;
+			activeActivations?: number;
+			features: components['schemas']['LicenseFeature'][];
+			shopUrl: string;
+			customerUrl: string;
+			/** @description Set by removeLicenseKey when the release at ACTIV.8 failed */
+			warning?: string;
+		};
+		/** @enum {string} */
+		LicenseEdition: 'community' | 'pro' | 'provider' | 'operator';
+		LicenseSummary: {
+			edition: components['schemas']['LicenseEdition'];
+			licensedEdition?: components['schemas']['LicenseEdition'];
+			/** @enum {string} */
+			state: 'none' | 'valid' | 'grace' | 'expired' | 'invalid' | 'unverified';
+			/** Format: date-time */
+			graceUntil?: string;
+			/** @enum {string} */
+			reason?: 'token_expired' | 'licence_expired';
+			/** @description Effective value per feature key (-1 unlimited, booleans 0 or 1) */
+			values: {
+				[key: string]: number;
+			};
+		};
+		LicenseKeyRequest: {
+			/** @description Licence key CNTR-XXXX-XXXX-XXXX-XXXX */
+			key: string;
+		};
+		LicenseFileRequest: {
+			/** @description Content of the .license file (JSON) */
+			content: string;
+		};
+		LicenseSettings: {
+			/** @description Where "Buy" and "Try" lead (https; empty restores the default) */
+			shopUrl: string;
 		};
 	};
 	responses: {
@@ -17676,6 +17894,158 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+		};
+	};
+	getLicense: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Licence */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['LicenseStatus'];
+				};
+			};
+		};
+	};
+	getLicenseSummary: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Summary */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['LicenseSummary'];
+				};
+			};
+		};
+	};
+	setLicenseKey: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['LicenseKeyRequest'];
+			};
+		};
+		responses: {
+			/** @description Licence */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['LicenseStatus'];
+				};
+			};
+		};
+	};
+	removeLicenseKey: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Licence */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['LicenseStatus'];
+				};
+			};
+		};
+	};
+	importLicenseFile: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['LicenseFileRequest'];
+			};
+		};
+		responses: {
+			/** @description Licence */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['LicenseStatus'];
+				};
+			};
+		};
+	};
+	checkLicense: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Licence (lastError holds a failed check) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['LicenseStatus'];
+				};
+			};
+		};
+	};
+	updateLicenseSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['LicenseSettings'];
+			};
+		};
+		responses: {
+			/** @description Licence */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['LicenseStatus'];
+				};
 			};
 		};
 	};
