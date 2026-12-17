@@ -1054,7 +1054,7 @@ func (h *handlers) expireApproval(ctx context.Context, r store.ApprovalRequest) 
 	if err != nil || !ok {
 		return
 	}
-	sctx := withActor(ctx, actor{Type: "system", Name: "approvals"})
+	sctx := store.WithTenant(withActor(ctx, actor{Type: "system", Name: "approvals"}), r.TenantID)
 	h.audit(sctx, auditEntry{Action: "approval.expire", ResourceType: "approval", ResourceID: r.ID, ResourceName: r.Title,
 		Outcome: outcomeSuccess})
 	h.closeChildren(sctx, r.ID, "Abgebrochen: Der vorherige Teil des Plans ist abgelaufen")

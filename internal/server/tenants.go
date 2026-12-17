@@ -565,8 +565,7 @@ func errQuota(msg string) error {
 }
 
 func (h *handlers) AssignTenantHost(ctx context.Context, req api.AssignTenantHostRequestObject) (api.AssignTenantHostResponseObject, error) {
-	p, err := requirePlatform(ctx)
-	if err != nil {
+	if _, err := requirePlatform(ctx); err != nil {
 		return nil, err
 	}
 	uctx := store.Unscoped(ctx)
@@ -592,7 +591,7 @@ func (h *handlers) AssignTenantHost(ctx context.Context, req api.AssignTenantHos
 				EnvironmentID: e.ID, TenantID: t.ID, Outcome: outcomeDenied, Details: map[string]any{"reason": "quota", "tenant": t.Name}})
 			return nil, err
 		}
-		removed, err := h.opts.Store.AssignEnvironment(uctx, e.ID, t.ID, p.User.Username, time.Now().UTC())
+		removed, err := h.opts.Store.AssignEnvironment(uctx, e.ID, t.ID, time.Now().UTC())
 		if errors.Is(err, store.ErrForeignReferences) {
 			return nil, errStatus(http.StatusConflict, "foreign_references",
 				"Stacks dieses Hosts nutzen Git-Zugangsdaten oder Backup-Richtlinien nutzen Backup-Ziele des bisherigen Mandanten. Ändere diese zuerst.")
@@ -690,19 +689,19 @@ func (h *handlers) CreateTenantUser(ctx context.Context, req api.CreateTenantUse
 	return api.CreateTenantUser201JSONResponse(res.(api.CreateUser201JSONResponse)), nil
 }
 
-// ServerAddr is an address on an interface of the CON10ER server.
-type ServerAddr struct {
+// InterfaceAddr is an address on an interface of the CON10ER server.
+type InterfaceAddr struct {
 	IP        netip.Addr
 	Prefix    int
 	Interface string
 }
 
-func systemInterfaceAddrs() ([]ServerAddr, error) {
+func systemInterfaceAddrs() ([]InterfaceAddr, error) {
 	ifs, err := net.Interfaces()
 	if err != nil {
 		return nil, err
 	}
-	var out []ServerAddr
+	var out []InterfaceAddr
 	for _, i := range ifs {
 		if i.Flags&net.FlagUp == 0 || i.Flags&net.FlagLoopback != 0 || containerInterface(i.Name) {
 			continue
@@ -721,7 +720,7 @@ func systemInterfaceAddrs() ([]ServerAddr, error) {
 				continue
 			}
 			ones, _ := n.Mask.Size()
-			out = append(out, ServerAddr{IP: ip.Unmap(), Prefix: ones, Interface: i.Name})
+			out = append(out, InterfaceAddr{IP: ip.Unmap(), Prefix: ones, Interface: i.Name})
 		}
 	}
 	return out, nil
@@ -739,7 +738,7 @@ func containerInterface(name string) bool {
 }
 
 // serverAddresses returns the global addresses of the server's interfaces.
-func (h *handlers) serverAddresses() []ServerAddr {
+func (h *handlers) serverAddresses() []InterfaceAddr {
 	list := systemInterfaceAddrs
 	if h.opts.InterfaceAddrs != nil {
 		list = h.opts.InterfaceAddrs
@@ -749,7 +748,7 @@ func (h *handlers) serverAddresses() []ServerAddr {
 		h.log.Warn("read interface addresses", "error", err)
 		return nil
 	}
-	return slices.DeleteFunc(all, func(a ServerAddr) bool { return !a.IP.IsGlobalUnicast() })
+	return slices.DeleteFunc(all, func(a InterfaceAddr) bool { return !a.IP.IsGlobalUnicast() })
 }
 
 func family(ip netip.Addr) string {
@@ -761,7 +760,7 @@ func family(ip netip.Addr) string {
 
 // checkAddresses records for every stored address whether it is on an
 // interface of the server.
-func (h *handlers) checkAddresses(ctx context.Context) ([]ServerAddr, error) {
+func (h *handlers) checkAddresses(ctx context.Context) ([]InterfaceAddr, error) {
 	server := h.serverAddresses()
 	addrs, err := h.opts.Store.ListTenantAddresses(ctx, "")
 	if err != nil {
@@ -784,7 +783,7 @@ func (h *handlers) checkAddresses(ctx context.Context) ([]ServerAddr, error) {
 	return server, nil
 }
 
-func (h *handlers) addressList(ctx context.Context, server []ServerAddr) (api.TenantAddressList, error) {
+func (h *handlers) addressList(ctx context.Context, server []InterfaceAddr) (api.TenantAddressList, error) {
 	v, err := h.loadTenantView(ctx)
 	if err != nil {
 		return api.TenantAddressList{}, err

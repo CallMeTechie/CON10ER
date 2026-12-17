@@ -2,8 +2,10 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"net/netip"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -27,8 +29,8 @@ type tenantFixture struct {
 func newTenantFixture(t *testing.T) *tenantFixture {
 	t.Helper()
 	e := newEnvWith(t, func(o *Options) {
-		o.InterfaceAddrs = func() ([]ServerAddr, error) {
-			return []ServerAddr{
+		o.InterfaceAddrs = func() ([]InterfaceAddr, error) {
+			return []InterfaceAddr{
 				{IP: netip.MustParseAddr("203.0.113.10"), Prefix: 24, Interface: "ens3"},
 				{IP: netip.MustParseAddr("203.0.113.21"), Prefix: 32, Interface: "ens3"},
 				{IP: netip.MustParseAddr("2001:db8:10::21"), Prefix: 64, Interface: "ens3"},
@@ -623,5 +625,36 @@ func TestFourEyesRules(t *testing.T) {
 	}
 	if err := e.h.hostTerminalAllowed(store.WithTenant(ctx, store.DefaultTenantID), p, e.envID); err != nil {
 		t.Fatalf("terminal with grant: %v", err)
+	}
+}
+
+// TestTenantAssistant checks that the assistant stays in the tenant of its
+// token (MCP and its tools).
+func TestTenantAssistant(t *testing.T) {
+	f := newTenantFixture(t)
+	var sa api.User
+	if code := f.adminA.do("POST", "/service-accounts", api.CreateServiceAccountRequest{Name: "kw-assistant", Role: auth.RoleAssistant}, &sa); code != 201 {
+		t.Fatalf("assistant account: %d", code)
+	}
+	var tok api.ApiTokenCreated
+	if code := f.adminA.do("POST", "/service-accounts/"+sa.Id+"/tokens", api.CreateTokenRequest{Name: "mcp"}, &tok); code != 201 {
+		t.Fatalf("token: %d", code)
+	}
+	res := f.e.mcpTool(tok.Secret, "list_environments", map[string]any{})
+	text := res.Content[0].Text
+	if !strings.Contains(text, f.hostA) || strings.Contains(text, f.hostB) || strings.Contains(text, f.e.envID) {
+		t.Fatalf("assistant of A sees: %s", text)
+	}
+	res = f.e.mcpTool(tok.Secret, "tenant_list", map[string]any{})
+	if strings.Contains(res.Content[0].Text, f.b.Id) || !strings.Contains(res.Content[0].Text, f.a.Id) {
+		t.Fatalf("tenant_list of A's assistant: %s", res.Content[0].Text)
+	}
+	// A plan on B's host is refused already when it is proposed.
+	code, r := f.e.mcpCall(tok.Secret, "tools/call", map[string]any{"name": "container_restart",
+		"arguments": map[string]any{"environmentId": f.hostB, "containerId": "web"}}, 9)
+	var out toolCallResult
+	_ = json.Unmarshal(r.Result, &out)
+	if code != 200 || !out.IsError {
+		t.Fatalf("plan on B's host: %d %s", code, r.Result)
 	}
 }

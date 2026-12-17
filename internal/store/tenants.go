@@ -266,7 +266,7 @@ var ErrForeignReferences = errors.New("host uses objects of its current tenant")
 // the old tenant. It refuses (ErrForeignReferences) while stacks of the
 // host use Git credentials or backup policies use backup targets of
 // another tenant than the new one.
-func (d *DB) AssignEnvironment(ctx context.Context, envID, tenantID, by string, at time.Time) (removedBindings int, err error) {
+func (d *DB) AssignEnvironment(ctx context.Context, envID, tenantID string, at time.Time) (removedBindings int, err error) {
 	err = d.InTx(ctx, func(tx *sql.Tx) error {
 		var cur string
 		if err := tx.QueryRowContext(ctx, d.q(`SELECT tenant_id FROM environments WHERE id = ?`), envID).Scan(&cur); err != nil {

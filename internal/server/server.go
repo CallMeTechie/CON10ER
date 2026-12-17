@@ -60,7 +60,7 @@ type Options struct {
 	License LicenseLimits
 	// InterfaceAddrs lists the addresses of the server's interfaces (for
 	// tests; nil reads net.Interfaces).
-	InterfaceAddrs func() ([]ServerAddr, error)
+	InterfaceAddrs func() ([]InterfaceAddr, error)
 
 	// CookieSecure is "auto", "true" or "false".
 	CookieSecure string
