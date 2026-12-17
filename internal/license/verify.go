@@ -233,7 +233,7 @@ func (v *Verifier) key(ctx context.Context, kid string) (ed25519.PublicKey, erro
 	}
 	if v.fetchedAt.IsZero() || v.now().Sub(v.fetchedAt) >= JWKSRefetch {
 		if err := v.refreshLocked(ctx); err != nil {
-			return nil, fmt.Errorf("%w (JWKS nicht abrufbar: %v)", ErrUnknownKey, err)
+			return nil, fmt.Errorf("%w (JWKS nicht abrufbar: %w)", ErrUnknownKey, err)
 		}
 		if k, ok := v.keys[kid]; ok {
 			return k, nil

@@ -47,9 +47,9 @@ func (e *ErrUnavailable) Error() string {
 
 func (e *ErrUnavailable) Unwrap() error { return e.Err }
 
-// LicenseInfo is the unsigned description next to the token; it is shown,
+// Info is the unsigned description next to the token; it is shown,
 // never used to grant anything.
-type LicenseInfo struct {
+type Info struct {
 	Product          string  `json:"product"`
 	Plan             string  `json:"plan"`
 	PlanType         string  `json:"plan_type"`
@@ -64,10 +64,10 @@ type LicenseInfo struct {
 
 // ValidateResult is the answer 200 of a validation.
 type ValidateResult struct {
-	Valid      bool        `json:"valid"`
-	License    LicenseInfo `json:"license"`
-	Token      string      `json:"token"`
-	ServerTime string      `json:"server_time"`
+	Valid      bool   `json:"valid"`
+	License    Info   `json:"license"`
+	Token      string `json:"token"`
+	ServerTime string `json:"server_time"`
 }
 
 // Client talks to the public licence endpoints of ACTIV.8 (no secrets).
@@ -83,33 +83,40 @@ func (c *Client) client() *http.Client {
 	return &http.Client{Timeout: 20 * time.Second}
 }
 
-func (c *Client) post(ctx context.Context, path string, body any) (*http.Response, []byte, error) {
+// answer is a response read to the end.
+type answer struct {
+	status int
+	header http.Header
+	body   []byte
+}
+
+func (c *Client) post(ctx context.Context, path string, body any) (*answer, error) {
 	raw, err := json.Marshal(body)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(c.BaseURL, "/")+path, bytes.NewReader(raw))
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 	resp, err := c.client().Do(req)
 	if err != nil {
-		return nil, nil, &ErrUnavailable{Err: fmt.Errorf("ACTIV.8 nicht erreichbar: %w", err)}
+		return nil, &ErrUnavailable{Err: fmt.Errorf("ACTIV.8 nicht erreichbar: %w", err)}
 	}
 	defer func() { _ = resp.Body.Close() }()
 	data, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
-		return nil, nil, &ErrUnavailable{Err: fmt.Errorf("ACTIV.8: Antwort abgebrochen: %w", err)}
+		return nil, &ErrUnavailable{Err: fmt.Errorf("ACTIV.8: Antwort abgebrochen: %w", err)}
 	}
-	return resp, data, nil
+	return &answer{status: resp.StatusCode, header: resp.Header, body: data}, nil
 }
 
-func retryAfter(resp *http.Response) time.Duration {
-	if s := resp.Header.Get("Retry-After"); s != "" {
+func retryAfter(a *answer) time.Duration {
+	if s := a.header.Get("Retry-After"); s != "" {
 		if n, err := strconv.Atoi(s); err == nil && n > 0 {
 			return time.Duration(n) * time.Second
 		}
@@ -123,15 +130,16 @@ func (c *Client) Validate(ctx context.Context, key, fingerprint, device string) 
 	if device != "" {
 		body["device_name"] = device
 	}
-	resp, data, err := c.post(ctx, "/api/v2/licenses/validate", body)
+	resp, err := c.post(ctx, "/api/v2/licenses/validate", body)
 	if err != nil {
 		return nil, err
 	}
-	switch resp.StatusCode {
+	data := resp.body
+	switch resp.status {
 	case http.StatusOK:
 		var out ValidateResult
 		if err := json.Unmarshal(data, &out); err != nil || out.Token == "" {
-			return nil, &ErrUnavailable{Status: resp.StatusCode, Err: errors.New("ACTIV.8: Antwort ohne Token")}
+			return nil, &ErrUnavailable{Status: resp.status, Err: errors.New("ACTIV.8: Antwort ohne Token")}
 		}
 		return &out, nil
 	case http.StatusForbidden:
@@ -143,25 +151,25 @@ func (c *Client) Validate(ctx context.Context, key, fingerprint, device string) 
 		if e.Error == "license_invalid" {
 			return nil, &ErrInvalid{Message: e.Message}
 		}
-		return nil, &ErrUnavailable{Status: resp.StatusCode}
+		return nil, &ErrUnavailable{Status: resp.status}
 	case http.StatusUnprocessableEntity:
-		return nil, &ErrUnavailable{Status: resp.StatusCode, Err: fmt.Errorf("ACTIV.8 lehnt die Anfrage ab (422): %s", truncate(string(data), 300))}
+		return nil, &ErrUnavailable{Status: resp.status, Err: fmt.Errorf("ACTIV.8 lehnt die Anfrage ab (422): %s", truncate(string(data), 300))}
 	default:
-		return nil, &ErrUnavailable{Status: resp.StatusCode, RetryAfter: retryAfter(resp)}
+		return nil, &ErrUnavailable{Status: resp.status, RetryAfter: retryAfter(resp)}
 	}
 }
 
 // Deactivate releases this installation (POST /api/v2/licenses/deactivate).
 // A 404 (no activation here) counts as done.
 func (c *Client) Deactivate(ctx context.Context, key, fingerprint string) error {
-	resp, _, err := c.post(ctx, "/api/v2/licenses/deactivate", map[string]any{"license_key": key, "hardware_fingerprint": fingerprint})
+	resp, err := c.post(ctx, "/api/v2/licenses/deactivate", map[string]any{"license_key": key, "hardware_fingerprint": fingerprint})
 	if err != nil {
 		return err
 	}
-	if resp.StatusCode == http.StatusOK || resp.StatusCode == http.StatusNotFound {
+	if resp.status == http.StatusOK || resp.status == http.StatusNotFound {
 		return nil
 	}
-	return &ErrUnavailable{Status: resp.StatusCode, RetryAfter: retryAfter(resp)}
+	return &ErrUnavailable{Status: resp.status, RetryAfter: retryAfter(resp)}
 }
 
 func truncate(s string, n int) string {

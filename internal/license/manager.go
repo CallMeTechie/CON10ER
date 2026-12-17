@@ -103,7 +103,7 @@ type persisted struct {
 	KeyMasked      string            `json:"keyMasked,omitempty"`
 	Token          string            `json:"token,omitempty"`
 	Offline        bool              `json:"offline,omitempty"`
-	Info           *LicenseInfo      `json:"info,omitempty"`
+	Info           *Info             `json:"info,omitempty"`
 	ActivatedAt    time.Time         `json:"activatedAt,omitzero"`
 	LastCheckAt    time.Time         `json:"lastCheckAt,omitzero"`
 	LastCheckOK    time.Time         `json:"lastCheckOk,omitzero"`
@@ -241,14 +241,14 @@ func (m *Manager) keyLocked(ctx context.Context) (string, error) {
 	}
 	b, err := m.cfg.Sealer.Open(sealed, keyAAD)
 	if err != nil {
-		return "", fmt.Errorf("Lizenzschlüssel nicht lesbar: %w", err)
+		return "", fmt.Errorf("der Lizenzschlüssel ist nicht lesbar: %w", err)
 	}
 	return string(b), nil
 }
 
 func (m *Manager) storeKeyLocked(ctx context.Context, key string) error {
 	if m.cfg.Store == nil || m.cfg.Sealer == nil {
-		return errors.New("Lizenzschlüssel kann nicht verschlüsselt gespeichert werden")
+		return errors.New("der Lizenzschlüssel kann nicht verschlüsselt gespeichert werden")
 	}
 	sealed := m.cfg.Sealer.Seal([]byte(key), keyAAD)
 	if err := m.cfg.Store.SetSetting(ctx, keyKey, base64.StdEncoding.EncodeToString(sealed)); err != nil {
@@ -616,7 +616,7 @@ func (m *Manager) Check(ctx context.Context) (Status, error) {
 		var cerr error
 		c, cerr = m.ver.Verify(ctx, res.Token, fp)
 		if cerr != nil {
-			verr = &ErrUnavailable{Err: fmt.Errorf("Token von ACTIV.8 nicht prüfbar: %w", cerr)}
+			verr = &ErrUnavailable{Err: fmt.Errorf("das Token von ACTIV.8 ist nicht prüfbar: %w", cerr)}
 		}
 	} else if m.claims == nil {
 		// Retry verifying the stored token (the JWKS may be reachable now).
