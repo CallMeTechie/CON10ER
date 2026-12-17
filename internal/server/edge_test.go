@@ -251,7 +251,12 @@ func TestEdgeIngress(t *testing.T) {
 	ec := newEdgeClient(t, "127.0.0.1", httpPort, nil)
 	deadline := time.Now().Add(15 * time.Second)
 	for {
-		code, body, _ := ec.get("http://shop.edge.test/")
+		code, body := 0, ""
+		if res, err := ec.c.Get("http://shop.edge.test/"); err == nil {
+			b, _ := io.ReadAll(res.Body)
+			_ = res.Body.Close()
+			code, body = res.StatusCode, string(b)
+		}
 		if code == 200 && strings.Contains(body, "lokal-ok") {
 			break
 		}
@@ -262,13 +267,15 @@ func TestEdgeIngress(t *testing.T) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	if got, _ := e.db.GetProxyRoute(ctx, r.Id); got.Sync.Status != "applied" {
-		t.Fatalf("sync state: %+v", got.Sync)
-	}
+	waitFor(t, func() bool {
+		got, _ := e.db.GetProxyRoute(ctx, r.Id)
+		return got.Sync.Status == "applied"
+	})
 	var st api.EdgeStatus
-	if code := admin.do("GET", "/edge/status", nil, &st); code != 200 || !st.Running || st.Routes != 3 || len(st.Listeners) == 0 {
-		t.Fatalf("status: %d %+v", code, st)
-	}
+	waitFor(t, func() bool {
+		code := admin.do("GET", "/edge/status", nil, &st)
+		return code == 200 && st.Running && st.Routes == 3 && len(st.Listeners) > 0
+	})
 	// TCP ports: with Edge unique per address, 80/443 of Edge reserved.
 	tcp := map[string]any{"environmentId": "env-local", "kind": "tcp", "hostname": "git.edge.test", "entryPort": httpPort,
 		"target": map[string]any{"kind": "service", "project": project, "service": "web", "port": 8080}}
@@ -423,8 +430,13 @@ func TestEdgeTenantIsolation(t *testing.T) {
 	}
 	own := newEdgeClient(t, "127.0.0.2", httpPort, nil)
 	waitFor(t, func() bool {
-		code, body, _ := own.get("http://akten.kanzlei.test/")
-		return code == 200 && strings.Contains(body, "kanzlei")
+		res, err := own.c.Get("http://akten.kanzlei.test/")
+		if err != nil {
+			return false
+		}
+		b, _ := io.ReadAll(res.Body)
+		_ = res.Body.Close()
+		return res.StatusCode == 200 && strings.Contains(string(b), "kanzlei")
 	})
 	if code, _, _ := newEdgeClient(t, "127.0.0.1", httpPort, nil).get("http://akten.kanzlei.test/"); code != 404 {
 		t.Fatalf("route of the tenant on the server address: %d", code)

@@ -350,7 +350,7 @@ also genau die der API.
 |---|---|---|---|---|---|
 | `getEdgeAccessLog` | `GET /edge/access-log` | `edge_access_log` | lesen (automatisch) | – | Zugriffslog von CON10ER Edge |
 | `deleteRouteUser` | `DELETE /edge/route-users/{userId}` | `route_user_delete` | Freigabe | mittel | Routen-Benutzer löschen |
-| `updateRouteUser` | `PATCH /edge/route-users/{userId}` | `route_user_update` | Freigabe | mittel | Routen-Benutzer ändern |
+| `updateRouteUser` | `PATCH /edge/route-users/{userId}` | `route_user_change` | Freigabe | mittel | Routen-Benutzer ändern |
 | `listRouteUsers` | `GET /edge/route-users` | `route_user_list` | lesen (automatisch) | – | Routen-Benutzer |
 | `createRouteUser` | `POST /edge/route-users` | `route_user_create` | Freigabe | mittel | Routen-Benutzer anlegen |
 | `getEdgeStatus` | `GET /edge/status` | `edge_status` | lesen (automatisch) | – | Zustand von CON10ER Edge |

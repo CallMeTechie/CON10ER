@@ -503,7 +503,7 @@ func apiToolCatalog() []toolDef {
 			"Routen-Benutzer {username} anlegen", withRisk(medium), withSecrets("password"),
 			withDesc("Legt einen Routen-Benutzer an (kein Zugang zu CON10ER). Das Passwort (mindestens 12 Zeichen) gibt ein Mensch "+
 				"ein: human_step (kind secret) davor und password \"$step:N\". validUntil beendet den Zugang.")),
-		changeTool("route_user_update", "updateRouteUser", auth.PermProxyManage, "Routen-Benutzer ändern",
+		changeTool("route_user_change", "updateRouteUser", auth.PermProxyManage, "Routen-Benutzer ändern",
 			"Routen-Benutzer {userId} ändern", withRisk(medium), withSecrets("password")),
 		changeTool("route_user_delete", "deleteRouteUser", auth.PermProxyManage, "Routen-Benutzer löschen",
 			"Routen-Benutzer {userId} löschen", withRisk(medium)),
