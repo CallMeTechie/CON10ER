@@ -6,6 +6,33 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Neu
+
+- **Vollständiges Benutzerprofil unter Einstellungen › Mein Konto.** Anzeigename, Sprache (gilt ab der Anmeldung auf
+  jedem Gerät), Zeitzone (für Zeitangaben in Oberfläche und E-Mails) und Profilbild (PNG/JPEG/WebP bis 256 KB, vom
+  Server quadratisch auf 256 px neu kodiert, ohne Metadaten; sonst Initialen auf fester Farbe), dazu Passwort, zweiter
+  Faktor, eigene API-Tokens und aktive Sitzungen an einem Ort. Migration `00054_user_profile` (SQLite und PostgreSQL).
+- **E-Mail-Adresse je Benutzer** (eindeutig pro Installation, ohne Beachtung der Groß-/Kleinschreibung, optional). Eine
+  neue Adresse gilt erst nach dem Bestätigungslink (24 Stunden, einmalig, nur als Hash gespeichert); bis dahin bleibt
+  die alte gültig und bekommt einen Hinweis. Admins sehen und setzen Adressen in der Benutzerverwaltung (neue Spalte
+  E-Mail-Adresse); als bestätigt gilt eine Adresse nur, wenn der Admin das ausdrücklich ankreuzt. Die Ersteinrichtung
+  fragt die Adresse optional ab, Administratoren ohne Adresse sehen einen wegklickbaren Hinweis. Konten aus OIDC und
+  LDAP übernehmen die Adresse vom Anbieter (bestätigt bei `email_verified` bzw. aus dem Verzeichnis) und ändern sie dort.
+- **Passwort vergessen** auf der Anmeldeseite für lokale Konten mit bestätigter Adresse: Link für eine Stunde und
+  einmalig, gleiche Antwort für jede Eingabe (keine Konto-Erkennung), begrenzt je Adresse und je Konto; danach sind
+  alle Sitzungen beendet, ein zweiter Faktor bleibt Pflicht. Alles steht im Audit-Log.
+- **Benachrichtigungen per E-Mail je Benutzer** (nur an bestätigte Adressen): Vier-Augen-Anträge, die man freigeben
+  darf, Ergebnis eigener Anträge, Monitoring-Alarme über den neuen Kanaltyp „E-Mail an Benutzer“ (auch in Alarmregeln
+  nutzbar) und ablaufende Zertifikate. Sicherheitshinweise (unbekanntes Gerät, zweiter Faktor geändert, API-Token
+  angelegt, Passwort oder Adresse geändert) gehen immer raus.
+- **System-E-Mail** unter Benachrichtigungen: ein vorhandener E-Mail-Kanal (SMTP) wird Absender für Bestätigungslinks,
+  „Passwort vergessen“, Sicherheitshinweise und persönliche Mails, mit Testversand an die eigene Adresse. Ohne
+  System-E-Mail sind diese Funktionen aus und die Oberfläche sagt es.
+- API: `/auth/me/profile`, `/auth/me/email`, `/auth/me/avatar`, `/auth/email/confirm`, `/auth/password/forgot`,
+  `/auth/password/reset`, `/users/{userId}/avatar`, `/settings/system-email`; `User` hat `email`, `emailVerified`,
+  `pendingEmail`, `locale`, `timezone`, `avatarAt`. Der KI-Assistent liest nur das eigene Profil (`get_my_account`)
+  und sieht keine Adressen anderer Benutzer.
+
 ### Behoben
 
 - **Installationsskript: Weboberfläche nicht mehr ungewollt öffentlich (unverschlüsselt) erreichbar.** Docker
