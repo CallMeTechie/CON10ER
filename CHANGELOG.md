@@ -43,7 +43,8 @@ vergeben); vorher ein Backup anlegen. Hinweise zum Update stehen unten unter „
   Body-Limit und Zugriffslog. Entfernte Hosts erreicht Edge über die bestehende Agent-Verbindung (Hosts nur per
   Docker-TCP brauchen für Domains den Agenten). Let’s-Encrypt-Zertifikate per HTTP-01, Erneuerung 30 Tage vor
   Ablauf. **Routen-Login:** eigene Routen-Benutzer (Argon2id, mit Ablaufdatum) oder Anmeldung über CON10ER mit 2FA,
-  OIDC und Gruppen. Mit Mandanten-IPs antworten die Routen eines Mandanten nur auf dessen IP.
+  OIDC und Gruppen; Pfad-Routen ohne eigenen Login erben Login und Routen-Benutzer der Route ohne Pfad, bis ihnen
+  eigene Routen-Benutzer zugewiesen sind. Mit Mandanten-IPs antworten die Routen eines Mandanten nur auf dessen IP.
 - **Alle Plattformen (M31):** Domains über CON10ER Edge auch für Swarm (Agent auf dem Manager, `attachable`
   Overlay-Netze mit Hinweis, wenn ein Netz es nicht ist) und Kubernetes (Edge-Agent als Deployment in
   `con10er-system` mit NetworkPolicy, Ziele `<dienst>.<namespace>.svc`, „Domain zuweisen“ bei Services);

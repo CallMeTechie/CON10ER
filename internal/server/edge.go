@@ -764,7 +764,7 @@ func (a edgeAuth) CheckUser(ctx context.Context, r *edge.Route, username, passwo
 	h := a.h
 	uctx := store.Unscoped(ctx)
 	u, err := h.opts.Store.FindRouteUser(uctx, r.TenantID, strings.ToLower(strings.TrimSpace(username)))
-	if err != nil || !u.Active(time.Now()) || !slices.Contains(u.RouteIDs, r.ID) {
+	if err != nil || !u.Active(time.Now()) || !routeUserMayOpen(uctx, h, u, r) {
 		_, _ = auth.VerifyPassword(password, dummyHash) // same time as a real check
 		return "", false
 	}
@@ -791,6 +791,28 @@ func (a edgeAuth) CheckUser(ctx context.Context, r *edge.Route, username, passwo
 	return u.ID, true
 }
 
+// routeUserMayOpen: a route user opens the routes assigned to them and the
+// path routes that inherit the login of an assigned route without path, as
+// long as no route user is assigned to the path route itself.
+func routeUserMayOpen(ctx context.Context, h *handlers, u store.RouteUser, r *edge.Route) bool {
+	if slices.Contains(u.RouteIDs, r.ID) {
+		return true
+	}
+	if r.Login.From == "" || !slices.Contains(u.RouteIDs, r.Login.From) {
+		return false
+	}
+	all, err := h.opts.Store.ListRouteUsers(ctx)
+	if err != nil {
+		return false
+	}
+	for _, o := range all {
+		if o.TenantID == r.TenantID && slices.Contains(o.RouteIDs, r.ID) {
+			return false
+		}
+	}
+	return true
+}
+
 var dummyHash = func() string {
 	s, _ := auth.HashPassword("con10er-edge-dummy", auth.Argon2Params{Memory: 64 * 1024, Time: 2, Threads: 2})
 	return s
@@ -803,7 +825,7 @@ func (a edgeAuth) Allowed(ctx context.Context, r *edge.Route, method, userID str
 	switch method {
 	case edge.LoginUsers:
 		u, err := h.opts.Store.GetRouteUser(uctx, userID)
-		return err == nil && u.TenantID == r.TenantID && u.Active(time.Now()) && slices.Contains(u.RouteIDs, r.ID)
+		return err == nil && u.TenantID == r.TenantID && u.Active(time.Now()) && routeUserMayOpen(uctx, h, u, r)
 	case edge.LoginCON10ER:
 		ok, _ := h.edgeUserAllowed(uctx, r, userID)
 		return ok

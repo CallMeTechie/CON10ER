@@ -22,7 +22,7 @@ With GateControl as the entrance its route login applies; the switch "route logi
 
 ## Route users {#benutzer}
 
-Under **Route users** you add users with a password (at least 12 characters), a note, routes and optionally an expiry date. They have no access to CON10ER. Passwords are stored hashed with Argon2id. Browsers see a small sign-in page, scripts and devices sign in with HTTP Basic Auth. Disabled or expired users are locked out within 30 seconds.
+Under **Route users** you add users with a password (at least 12 characters), a note, routes and optionally an expiry date. They have no access to CON10ER. Passwords are stored hashed with Argon2id. Browsers see a small sign-in page, scripts and devices sign in with HTTP Basic Auth. Disabled or expired users are locked out within 30 seconds. Path routes without a route login of their own (such as `/api`) take over the login of the route without path and with it its route users – until you assign route users to the path route itself; from then on only those get in.
 
 ## Sign-in through CON10ER {#con10er}
 
