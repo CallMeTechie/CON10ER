@@ -26,6 +26,49 @@ Tags: `0.3.0` (genau diese Version), `0.3` (neueste Patch-Version), `latest` (ne
 (neueste 1.x) hinzu. Für Produktion eine feste Version verwenden; vor 1.0 können Minor-Versionen inkompatibel sein. Alle Images sind signiert; die Prüfung beschreibt
 [Release-Verifizierung](release-verifizierung.md).
 
+## Installationsskript
+
+Für einen Einzel-Host mit SQLite erledigt `scripts/install.sh` (POSIX `sh`) alle Schritte des nächsten Abschnitts:
+
+```bash
+curl -fsSL https://con10er.com/install.sh | sh                 # fragt Port, Domain, Ports 80/443
+curl -fsSL https://con10er.com/install.sh | sh -s -- --yes     # ohne Rückfragen
+sh install.sh [--dir /opt/con10er] [--port 8080] [--domain con10er.example.com] [--edge] \
+              [--version vX.Y.Z] [--yes] [--update]
+```
+
+Das Skript vor dem Ausführen ansehen (`curl -fsSLO https://con10er.com/install.sh && less install.sh`). Es hängt an
+jedem Release als Asset `install.sh`, zusammen mit `compose.yaml` (= `deploy/docker-compose.yml` mit der Version des
+Releases als Standard); beide stehen im signierten `SHA256SUMS` (Prüfung siehe
+[Release-Verifizierung](release-verifizierung.md)).
+
+Ablauf:
+
+1. Prüft Linux (`amd64`/`arm64`), root bzw. `sudo` oder Gruppe `docker`, `docker` und `docker compose` (v2). Docker
+   installiert es nicht; es verweist auf die Anleitung.
+2. Ermittelt die neueste Version über `https://api.github.com/repos/CallMeTechie/CON10ER/releases/latest` (oder
+   `--version`), lädt `compose.yaml` und `SHA256SUMS` des Releases (nur HTTPS) und bricht bei falscher Prüfsumme ab,
+   bevor etwas geändert wird.
+3. Neuinstallation: legt `<dir>` (Standard `/opt/con10er`) und `<dir>/data` (Eigentümer `65532`, Rechte `700`) an und
+   schreibt `<dir>/.env` (Rechte `600`) mit `CON10ER_VERSION`, `CON10ER_PORT`, `CON10ER_DATA`, `CON10ER_PUBLIC_URL`
+   (`https://<domain>` mit `--domain`), `DOCKER_GID`, `CON10ER_COMPOSE_SHA256` und einem neu erzeugten
+   `CON10ER_SECRET_KEY`. Eine vorhandene `.env` oder vorhandene Daten ohne `.env` fasst es nicht an.
+   `--edge` veröffentlicht zusätzlich die Ports 80 und 443 (→ 8443 im Container) über `compose.edge.yaml`
+   (`COMPOSE_FILE` in der `.env`), für HTTPS im Server (**Einstellungen → Server & TLS**) bzw. CON10ER Edge; sind 80
+   oder 443 belegt, warnt das Skript und lässt sie weg.
+4. `docker compose pull`, `docker compose up -d`, wartet bis `con10er-server -healthcheck` im Container erfolgreich ist
+   (höchstens 3 Minuten) und gibt die Adresse und das Setup-Token aus (das Token nur auf einem Terminal, sonst den
+   Befehl dafür). Den Hauptschlüssel gibt es nie aus.
+5. Erneuter Aufruf oder `--update`: erkennt die Installation an der `.env`, liest die laufende Version
+   (`con10er-server -version` im Container), zeigt sie und die neue Version und aktualisiert erst nach Bestätigung
+   bzw. mit `--yes`: neue `compose.yaml` (alte als `compose.yaml.bak`; von Hand geänderte bleibt, die neue kommt als
+   `compose.yaml.new`), `CON10ER_VERSION` setzen, `pull`, `up -d`, Gesundheit prüfen. Ein Downgrade lehnt es ab. Nach
+   einem Selbst-Update aus der Oberfläche gleicht es `CON10ER_VERSION` an die laufende Version an.
+
+Ohne Terminal (Automatisierung) ist `--yes` Pflicht. Rootless Docker und PostgreSQL richtet das Skript nicht ein; dafür
+die folgenden Abschnitte. Getestet wird es mit `scripts/test-install.sh` (lokales Fake-Release über HTTPS und lokale
+Registry, Installation, zweiter Lauf, Update, falsche Prüfsumme, Downgrade).
+
 ## Einzel-Host (SQLite)
 
 Der Server verwaltet den Docker-Host, auf dem er läuft. `deploy/docker-compose.yml` aus dem Repository enthält die

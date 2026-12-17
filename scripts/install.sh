@@ -1,0 +1,708 @@
+#!/bin/sh
+# CON10ER – Installation und Update mit Docker Compose
+#
+#   curl -fsSL https://con10er.com/install.sh | sh
+#   curl -fsSL https://con10er.com/install.sh | sh -s -- --yes --port 8080
+#   sh install.sh [--dir /opt/con10er] [--port 8080] [--domain con10er.example.com] [--edge]
+#                 [--version vX.Y.Z] [--yes] [--update]
+#
+# Das Skript lädt compose.yaml des Releases von GitHub, prüft sie gegen SHA256SUMS des Releases,
+# legt Installationsverzeichnis, Datenverzeichnis und .env (mit einmalig erzeugtem Hauptschlüssel)
+# an und startet CON10ER. Ein erneuter Aufruf erkennt die Installation und aktualisiert sie nach
+# Rückfrage; .env und Daten werden nie überschrieben. Docker installiert es nicht.
+#
+# Dokumentation: docs/installation.md bzw. Handbuch › Erste Schritte › Installation.
+#
+# Nur für Tests (scripts/test-install.sh): CON10ER_INSTALL_API (URL von releases/latest),
+# CON10ER_INSTALL_BASE (Basis der Release-Downloads), CON10ER_CONTAINER_NAME. Auch dort nur https.
+
+set -eu
+
+# The whole script is wrapped in functions and only main at the very end runs anything, so a download
+# that breaks off in the middle (curl | sh) never executes half a script.
+
+REPO="CallMeTechie/CON10ER"
+API_URL="${CON10ER_INSTALL_API:-https://api.github.com/repos/${REPO}/releases/latest}"
+BASE_URL="${CON10ER_INSTALL_BASE:-https://github.com/${REPO}/releases/download}"
+DOCS_URL="https://github.com/${REPO}/blob/main/docs/handbuch/de/erste-schritte/installation.md"
+DOCKER_DOCS_URL="https://docs.docker.com/engine/install/"
+DEFAULT_DIR="/opt/con10er"
+DEFAULT_PORT="8080"
+DATA_UID="65532" # user nonroot of the distroless image
+MIN_DOCKER_MAJOR=24
+
+OPT_DIR=""
+OPT_PORT=""
+OPT_DOMAIN=""
+OPT_EDGE=0
+OPT_VERSION=""
+OPT_YES=0
+OPT_UPDATE=0
+
+USE_SUDO=0
+TMP_DIR=""
+TTY=0
+
+say() { printf '%s\n' "$*"; }
+step() { printf '==> %s\n' "$*"; }
+warn() { printf 'Achtung: %s\n' "$*" >&2; }
+die() {
+	printf 'Fehler: %s\n' "$*" >&2
+	exit 1
+}
+have() { command -v "$1" >/dev/null 2>&1; }
+
+usage() {
+	cat <<'EOF'
+CON10ER installieren oder aktualisieren (Docker Compose)
+
+Aufruf:
+  curl -fsSL https://con10er.com/install.sh | sh
+  curl -fsSL https://con10er.com/install.sh | sh -s -- [Optionen]
+  sh install.sh [Optionen]
+
+Optionen:
+  --dir PFAD        Installationsverzeichnis (Standard: /opt/con10er)
+  --port PORT       Port der Weboberfläche auf dem Host (Standard: 8080)
+  --domain NAME     Domain, unter der CON10ER erreichbar sein soll (z. B. con10er.example.com)
+  --edge            Ports 80 und 443 für HTTPS im Server bzw. CON10ER Edge veröffentlichen
+  --version vX.Y.Z  Diese Version statt der neuesten installieren
+  --update          Bestehende Installation aktualisieren
+  -y, --yes         Ohne Rückfragen (Standardwerte bzw. Optionen verwenden)
+  -h, --help        Diese Hilfe
+
+Ohne Terminal (z. B. in Automatisierung) ist --yes nötig. Bestehende .env und Daten werden nie
+überschrieben; ein erneuter Aufruf aktualisiert nach Rückfrage auf die neueste Version.
+EOF
+}
+
+# --- privileges -------------------------------------------------------------------------------
+
+# asroot runs a command as root: directly as root, otherwise with sudo (if the script decided so).
+asroot() {
+	if [ "$USE_SUDO" = 1 ]; then
+		sudo "$@"
+	else
+		"$@"
+	fi
+}
+
+dk() { asroot docker "$@"; }
+
+# compose runs docker compose in the installation directory (reads compose.yaml and .env there).
+compose() {
+	(cd "$INSTALL_DIR" && dk compose "$@")
+}
+
+# --- downloads (https only) -------------------------------------------------------------------
+
+fetch() { # url file [accept-header]
+	case "$1" in
+	https://*) ;;
+	*) die "Nur HTTPS-Downloads sind erlaubt: $1" ;;
+	esac
+	if have curl; then
+		if [ $# -ge 3 ]; then
+			curl -fsSL --proto '=https' --proto-redir '=https' --tlsv1.2 --retry 3 --connect-timeout 20 \
+				-H "Accept: $3" -o "$2" "$1"
+		else
+			curl -fsSL --proto '=https' --proto-redir '=https' --tlsv1.2 --retry 3 --connect-timeout 20 \
+				-o "$2" "$1"
+		fi
+	elif have wget; then
+		if [ $# -ge 3 ]; then
+			wget -q --https-only --tries=3 --timeout=20 --header="Accept: $3" -O "$2" "$1"
+		else
+			wget -q --https-only --tries=3 --timeout=20 -O "$2" "$1"
+		fi
+	else
+		die "Weder curl noch wget gefunden. Bitte eins davon installieren."
+	fi
+}
+
+sha256_of() {
+	if have sha256sum; then
+		sha256sum "$1" | awk '{print $1}'
+	elif have shasum; then
+		shasum -a 256 "$1" | awk '{print $1}'
+	elif have openssl; then
+		openssl dgst -sha256 "$1" | awk '{print $NF}'
+	else
+		die "Kein Programm für SHA-256 gefunden (sha256sum, shasum oder openssl)."
+	fi
+}
+
+# --- versions -----------------------------------------------------------------------------------
+
+valid_tag() {
+	printf '%s\n' "$1" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'
+}
+
+# version_cmp a b prints -1, 0 or 1 (semantic versions without leading v; a pre-release is older
+# than the release itself).
+version_cmp() {
+	awk -v a="$1" -v b="$2" '
+	function cmp(x, y,   xa, ya, xp, yp, i, n, m) {
+		xp = ""; yp = ""
+		if (index(x, "-")) { xp = substr(x, index(x, "-") + 1); x = substr(x, 1, index(x, "-") - 1) }
+		if (index(y, "-")) { yp = substr(y, index(y, "-") + 1); y = substr(y, 1, index(y, "-") - 1) }
+		split(x, xa, "."); split(y, ya, ".")
+		for (i = 1; i <= 3; i++) {
+			if (xa[i] + 0 < ya[i] + 0) return -1
+			if (xa[i] + 0 > ya[i] + 0) return 1
+		}
+		if (xp == yp) return 0
+		if (xp == "") return 1
+		if (yp == "") return -1
+		n = split(xp, xa, "."); m = split(yp, ya, ".")
+		for (i = 1; i <= n; i++) {
+			if (i > m) return 1
+			if (xa[i] ~ /^[0-9]+$/ && ya[i] ~ /^[0-9]+$/) {
+				if (xa[i] + 0 < ya[i] + 0) return -1
+				if (xa[i] + 0 > ya[i] + 0) return 1
+			} else if (xa[i] != ya[i]) return (xa[i] < ya[i]) ? -1 : 1
+		}
+		return (m > n) ? -1 : 0
+	}
+	BEGIN { print cmp(a, b) }'
+}
+
+resolve_tag() {
+	if [ -n "$OPT_VERSION" ]; then
+		case "$OPT_VERSION" in
+		v*) TAG="$OPT_VERSION" ;;
+		*) TAG="v$OPT_VERSION" ;;
+		esac
+		valid_tag "$TAG" || die "Ungültige Version: $OPT_VERSION (erwartet z. B. v0.4.0)"
+		return
+	fi
+	fetch "$API_URL" "$TMP_DIR/release.json" "application/vnd.github+json" ||
+		die "Neueste Version konnte nicht abgefragt werden ($API_URL). Mit --version vX.Y.Z kannst du sie angeben."
+	TAG=$(sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$TMP_DIR/release.json" | head -n 1)
+	valid_tag "$TAG" || die "Antwort von GitHub enthält keine gültige Version."
+}
+
+# download_release fetches compose.yaml and SHA256SUMS of $TAG and checks the checksum.
+download_release() {
+	step "Lade compose.yaml von CON10ER ${TAG#v} und prüfe die Prüfsumme"
+	fetch "$BASE_URL/$TAG/SHA256SUMS" "$TMP_DIR/SHA256SUMS" ||
+		die "SHA256SUMS von $TAG konnte nicht geladen werden."
+	fetch "$BASE_URL/$TAG/compose.yaml" "$TMP_DIR/compose.yaml" ||
+		die "compose.yaml von $TAG konnte nicht geladen werden. Releases vor der Installation per Skript liefern sie nicht mit; installiere dann von Hand: $DOCS_URL"
+	expected=$(awk '$2 == "compose.yaml" || $2 == "*compose.yaml" { print $1; exit }' "$TMP_DIR/SHA256SUMS")
+	[ -n "$expected" ] || die "compose.yaml steht nicht in SHA256SUMS von $TAG."
+	actual=$(sha256_of "$TMP_DIR/compose.yaml")
+	if [ "$expected" != "$actual" ]; then
+		die "Prüfsumme von compose.yaml stimmt nicht mit SHA256SUMS überein (erwartet $expected, erhalten $actual). Abbruch, nichts wurde geändert."
+	fi
+	say "    Prüfsumme in Ordnung (sha256 $actual)"
+}
+
+# --- interaction ------------------------------------------------------------------------------
+
+detect_tty() {
+	if (: </dev/tty) 2>/dev/null; then
+		TTY=1
+	fi
+}
+
+ask() { # question default -> REPLY
+	REPLY=""
+	if [ "$OPT_YES" = 1 ] || [ "$TTY" = 0 ]; then
+		REPLY="$2"
+		return
+	fi
+	if [ -n "$2" ]; then
+		printf '%s [%s]: ' "$1" "$2" >/dev/tty
+	else
+		printf '%s: ' "$1" >/dev/tty
+	fi
+	read -r REPLY </dev/tty || REPLY=""
+	[ -n "$REPLY" ] || REPLY="$2"
+}
+
+confirm() { # question default(j|n) -> exit status
+	if [ "$OPT_YES" = 1 ]; then
+		return 0
+	fi
+	[ "$TTY" = 1 ] || die "Keine Rückfrage möglich (kein Terminal). Mit --yes bestätigen."
+	if [ "$2" = j ]; then
+		printf '%s [J/n]: ' "$1" >/dev/tty
+	else
+		printf '%s [j/N]: ' "$1" >/dev/tty
+	fi
+	read -r answer </dev/tty || answer=""
+	[ -n "$answer" ] || answer="$2"
+	case "$answer" in
+	j | J | ja | Ja | y | Y | yes) return 0 ;;
+	*) return 1 ;;
+	esac
+}
+
+# --- checks -----------------------------------------------------------------------------------
+
+check_system() {
+	[ "$(uname -s)" = Linux ] || die "CON10ER läuft nur auf Linux. Handbuch: $DOCS_URL"
+	case "$(uname -m)" in
+	x86_64 | amd64 | aarch64 | arm64) ;;
+	*) die "Prozessor $(uname -m) wird nicht unterstützt (nur amd64 und arm64)." ;;
+	esac
+
+	if [ "$(id -u)" != 0 ]; then
+		if have sudo; then
+			USE_SUDO=1
+			say "Für Docker und $INSTALL_DIR braucht das Skript root-Rechte; es fragt dafür über sudo."
+			if [ "$TTY" = 1 ]; then
+				# shellcheck disable=SC2024 # the redirect is only for the password prompt
+				sudo -v </dev/tty || die "sudo ist fehlgeschlagen."
+			else
+				sudo -n true 2>/dev/null || die "sudo braucht ein Passwort, aber es gibt kein Terminal. Als root ausführen."
+			fi
+		elif ! docker info >/dev/null 2>&1; then
+			die "Bitte als root, mit sudo oder als Mitglied der Gruppe docker ausführen."
+		fi
+	fi
+
+	if ! have docker && [ "$USE_SUDO" = 0 ]; then
+		die "Docker ist nicht installiert. Anleitung: $DOCKER_DOCS_URL – danach dieses Skript erneut starten. Handbuch: $DOCS_URL"
+	fi
+	if ! dk version >/dev/null 2>&1; then
+		die "Docker ist nicht installiert oder läuft nicht (docker version schlägt fehl). Anleitung: $DOCKER_DOCS_URL · Handbuch: $DOCS_URL"
+	fi
+	if ! dk compose version >/dev/null 2>&1; then
+		die "Docker Compose v2 (docker compose) fehlt. Installiere das Compose-Plugin: https://docs.docker.com/compose/install/linux/ · Handbuch: $DOCS_URL"
+	fi
+	engine=$(dk version --format '{{.Server.Version}}' 2>/dev/null || true)
+	major=${engine%%.*}
+	case "$major" in
+	'' | *[!0-9]*) ;;
+	*) if [ "$major" -lt "$MIN_DOCKER_MAJOR" ]; then
+		warn "Docker Engine $engine ist älter als $MIN_DOCKER_MAJOR; CON10ER ist mit $MIN_DOCKER_MAJOR und neuer getestet."
+	fi ;;
+	esac
+}
+
+valid_port() {
+	case "$1" in
+	'' | *[!0-9]*) return 1 ;;
+	esac
+	[ "$1" -ge 1 ] && [ "$1" -le 65535 ]
+}
+
+valid_domain() {
+	printf '%s\n' "$1" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$'
+}
+
+# port_in_use reports whether a TCP port is listening on this host (from /proc/net/tcp{,6}).
+port_in_use() {
+	hex=$(printf ':%04X' "$1")
+	awk -v p="$hex" 'FNR > 1 && $4 == "0A" && substr($2, length($2) - 4) == p { found = 1 } END { exit !found }' \
+		/proc/net/tcp /proc/net/tcp6 2>/dev/null
+}
+
+host_address() {
+	addr=$(hostname -I 2>/dev/null | awk '{print $1}') || addr=""
+	if [ -z "$addr" ] && have ip; then
+		addr=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1) || addr=""
+	fi
+	[ -n "$addr" ] || addr="<server-ip>"
+	say "$addr"
+}
+
+# env_get KEY prints the value of KEY from the installation's .env (without quotes).
+env_get() {
+	asroot sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"
+}
+
+# env_set KEY VALUE replaces or appends KEY in .env and keeps the file mode 600.
+env_set() {
+	asroot cat "$ENV_FILE" >"$TMP_DIR/env.old"
+	awk -v k="$1" -v v="$2" '
+		index($0, k "=") == 1 { if (!done) print k "=" v; done = 1; next }
+		{ print }
+		END { if (!done) print k "=" v }' "$TMP_DIR/env.old" >"$TMP_DIR/env.new"
+	asroot cp "$TMP_DIR/env.new" "$ENV_FILE"
+	asroot chmod 600 "$ENV_FILE"
+}
+
+new_secret() {
+	if have base64; then
+		dd if=/dev/urandom bs=32 count=1 2>/dev/null | base64 | tr -d '\n'
+	elif have openssl; then
+		openssl rand -base64 32 | tr -d '\n'
+	else
+		die "Weder base64 noch openssl gefunden; der Hauptschlüssel kann nicht erzeugt werden."
+	fi
+}
+
+# --- start and health -------------------------------------------------------------------------
+
+start_and_wait() {
+	step "Lade das Image (docker compose pull)"
+	compose pull
+	step "Starte CON10ER (docker compose up -d)"
+	compose up -d
+	step "Warte, bis CON10ER bereit ist"
+	i=0
+	while [ "$i" -lt 90 ]; do
+		if dk exec "$CONTAINER" /usr/local/bin/con10er-server -healthcheck >/dev/null 2>&1; then
+			say "    CON10ER ist bereit."
+			return 0
+		fi
+		state=$(dk inspect --format '{{.State.Status}}' "$CONTAINER" 2>/dev/null || true)
+		case "$state" in
+		exited | dead)
+			dk logs --tail 30 "$CONTAINER" >&2 2>&1 || true
+			die "Der Container $CONTAINER ist beendet. Log oben; danach: cd $INSTALL_DIR && docker compose logs"
+			;;
+		esac
+		i=$((i + 1))
+		sleep 2
+	done
+	dk logs --tail 30 "$CONTAINER" >&2 2>&1 || true
+	die "CON10ER wurde nicht innerhalb von 3 Minuten bereit. Log: cd $INSTALL_DIR && docker compose logs"
+}
+
+running_version() {
+	dk exec "$CONTAINER" /usr/local/bin/con10er-server -version 2>/dev/null | awk 'NR == 1 { print $2 }'
+}
+
+# setup_required asks the local server whether the first administrator still has to be created
+# (plain HTTP on the loopback address, no download). Unknown counts as required.
+setup_required() {
+	url="http://127.0.0.1:$1/api/v1/auth/status"
+	if have curl; then
+		status=$(curl -fsS --max-time 5 --noproxy '*' "$url" 2>/dev/null) || status=""
+	elif have wget; then
+		status=$(wget -q -T 5 --no-proxy -O - "$url" 2>/dev/null) || status=""
+	else
+		status=""
+	fi
+	case "$status" in
+	*'"setupRequired":false'*) return 1 ;;
+	esac
+	return 0
+}
+
+print_access() {
+	port="$1"
+	domain="$2"
+	say ""
+	say "CON10ER läuft."
+	say "  Weboberfläche: http://$(host_address):$port"
+	if [ -n "$domain" ]; then
+		say "  Später unter:  https://$domain (Reverse-Proxy mit TLS oder HTTPS unter Einstellungen › Server & TLS)"
+	fi
+	if setup_required "$port"; then
+		token=$(dk logs "$CONTAINER" 2>&1 | sed -n 's/.*"setup_token":"\([^"]*\)".*/\1/p' | tail -n 1)
+		say ""
+		say "Ersteinrichtung: Öffne die Weboberfläche und lege deinen Admin an."
+		if [ -t 1 ] && [ -n "$token" ]; then
+			say "  Setup-Token (einmalig, gilt bis zum ersten Konto): $token"
+		else
+			say "  Setup-Token anzeigen: docker logs $CONTAINER 2>&1 | grep setup_token"
+		fi
+		say "  Stell CON10ER bis dahin nicht ungeschützt ins Internet."
+	fi
+	say ""
+	say "Installationsverzeichnis: $INSTALL_DIR"
+	say "  .env enthält den Hauptschlüssel (CON10ER_SECRET_KEY): sichere sie zusammen mit den Daten und gib sie nicht weiter."
+	say "  Aktualisieren: dieses Skript erneut ausführen (oder mit --update)."
+}
+
+# --- fresh installation -----------------------------------------------------------------------
+
+install_fresh() {
+	CONTAINER="${CON10ER_CONTAINER_NAME:-con10er}"
+	if dk ps -a --format '{{.Names}}' | grep -qx "$CONTAINER"; then
+		die "Es gibt schon einen Container $CONTAINER, aber keine Installation in $INSTALL_DIR. Gib mit --dir das Verzeichnis der bestehenden Installation an."
+	fi
+
+	resolve_tag
+	download_release
+
+	port="${OPT_PORT:-$DEFAULT_PORT}"
+	domain="$OPT_DOMAIN"
+	edge="$OPT_EDGE"
+	if [ "$OPT_YES" = 0 ]; then
+		[ "$TTY" = 1 ] || die "Keine Rückfrage möglich (kein Terminal). Mit --yes und Optionen installieren, z. B.: curl -fsSL https://con10er.com/install.sh | sh -s -- --yes"
+		say ""
+		while :; do
+			ask "Port der Weboberfläche" "$port"
+			port="$REPLY"
+			valid_port "$port" && ! port_in_use "$port" && break
+			say "    Port $port ist ungültig oder schon belegt."
+		done
+		while :; do
+			ask "Domain (optional, leer lassen für Zugriff über die IP-Adresse)" "$domain"
+			domain="$REPLY"
+			{ [ -z "$domain" ] || valid_domain "$domain"; } && break
+			say "    Ungültige Domain: $domain"
+			domain=""
+		done
+		if [ "$edge" = 0 ] && confirm "Ports 80 und 443 für HTTPS im Server bzw. CON10ER Edge freigeben?" n; then
+			edge=1
+		fi
+	fi
+	valid_port "$port" || die "Ungültiger Port: $port"
+	if [ -n "$domain" ]; then
+		valid_domain "$domain" || die "Ungültige Domain: $domain"
+	fi
+	if port_in_use "$port"; then
+		die "Port $port ist schon belegt. Wähle einen anderen mit --port."
+	fi
+	if [ "$edge" = 1 ]; then
+		busy=""
+		for p in 80 443; do
+			if port_in_use "$p"; then busy="$busy $p"; fi
+		done
+		if [ -n "$busy" ]; then
+			warn "Port(s)${busy} sind belegt (läuft schon ein Webserver oder Reverse-Proxy?). CON10ER Edge wird nicht aktiviert; gib die Ports frei und richte es später ein."
+			edge=0
+		fi
+	fi
+
+	data_dir="$INSTALL_DIR/data"
+	if asroot test -e "$data_dir/con10er.db" || asroot test -e "$data_dir/secret.key"; then
+		die "$data_dir enthält schon Daten, aber $ENV_FILE fehlt. Stelle die .env aus deiner Sicherung wieder her; das Skript legt keinen neuen Schlüssel über bestehende Daten."
+	fi
+	sock=/var/run/docker.sock
+	[ -S "$sock" ] || die "$sock fehlt. Das Skript unterstützt Docker mit dem Standard-Socket (Rootless Docker: Installation von Hand, siehe $DOCS_URL)."
+	gid=$(stat -c %g "$sock")
+
+	say ""
+	say "Installation:"
+	say "  Version:      ${TAG#v}"
+	say "  Verzeichnis:  $INSTALL_DIR (Daten in $data_dir)"
+	say "  Port:         $port"
+	[ -z "$domain" ] || say "  Domain:       $domain"
+	[ "$edge" = 0 ] || say "  Ports 80/443: HTTPS im Server bzw. CON10ER Edge"
+	if [ "$OPT_YES" = 0 ]; then
+		confirm "Jetzt installieren?" j || die "Abgebrochen, nichts wurde geändert."
+	fi
+
+	step "Lege $INSTALL_DIR an"
+	asroot mkdir -p "$INSTALL_DIR" 2>/dev/null ||
+		die "$INSTALL_DIR kann nicht angelegt werden. Als root bzw. mit sudo ausführen oder mit --dir ein beschreibbares Verzeichnis wählen."
+	asroot mkdir -p "$data_dir"
+	if [ "$(id -u)" = 0 ] || [ "$USE_SUDO" = 1 ]; then
+		asroot chown "$DATA_UID:$DATA_UID" "$data_dir"
+		data_ref="$data_dir"
+	else
+		# Without root the directory cannot belong to the container user: use a Docker volume.
+		asroot rmdir "$data_dir" 2>/dev/null || true
+		data_ref="con10er_data"
+		warn "Ohne root-Rechte liegen die Daten im Docker-Volume con10er_data statt in $data_dir."
+	fi
+	[ ! -d "$data_dir" ] || asroot chmod 700 "$data_dir"
+
+	asroot cp "$TMP_DIR/compose.yaml" "$INSTALL_DIR/compose.yaml"
+	asroot chmod 644 "$INSTALL_DIR/compose.yaml"
+	if [ "$edge" = 1 ]; then
+		cat >"$TMP_DIR/compose.edge.yaml" <<'EOF'
+# Angelegt von install.sh (--edge): Ports 80 und 443 für HTTPS im Server bzw. CON10ER Edge.
+services:
+  con10er:
+    ports:
+      - "80:80"
+      - "443:8443"
+EOF
+		asroot cp "$TMP_DIR/compose.edge.yaml" "$INSTALL_DIR/compose.edge.yaml"
+		asroot chmod 644 "$INSTALL_DIR/compose.edge.yaml"
+	fi
+
+	public_url=""
+	[ -z "$domain" ] || public_url="https://$domain"
+	secret=$(new_secret)
+	[ -n "$secret" ] || die "Der Hauptschlüssel konnte nicht erzeugt werden."
+	{
+		say "# CON10ER – angelegt von install.sh am $(date -u +%Y-%m-%dT%H:%M:%SZ)."
+		say "# Enthält den Hauptschlüssel: zusammen mit den Daten sichern, nicht weitergeben."
+		say "# install.sh überschreibt diese Datei nie; beim Update ändert es nur CON10ER_VERSION."
+		say "CON10ER_VERSION=${TAG#v}"
+		say "CON10ER_PORT=$port"
+		say "CON10ER_DATA=$data_ref"
+		say "CON10ER_PUBLIC_URL=$public_url"
+		say "DOCKER_GID=$gid"
+		[ "$CONTAINER" = con10er ] || say "CON10ER_CONTAINER_NAME=$CONTAINER"
+		[ "$edge" = 0 ] || say "COMPOSE_FILE=compose.yaml:compose.edge.yaml"
+		say "CON10ER_COMPOSE_SHA256=$(sha256_of "$TMP_DIR/compose.yaml")"
+		say "CON10ER_SECRET_KEY=$secret"
+	} >"$TMP_DIR/env"
+	secret=""
+	# Never overwrite an existing .env (a second run would have taken the update path).
+	if asroot test -e "$ENV_FILE"; then
+		die "$ENV_FILE existiert schon; sie wird nicht überschrieben."
+	fi
+	asroot cp "$TMP_DIR/env" "$ENV_FILE"
+	asroot chmod 600 "$ENV_FILE"
+	say "    .env mit neuem Hauptschlüssel angelegt (Rechte 600)."
+
+	start_and_wait
+	print_access "$port" "$domain"
+}
+
+# --- update -----------------------------------------------------------------------------------
+
+update_existing() {
+	CONTAINER=$(env_get CON10ER_CONTAINER_NAME)
+	[ -n "$CONTAINER" ] || CONTAINER="${CON10ER_CONTAINER_NAME:-con10er}"
+	port=$(env_get CON10ER_PORT)
+	[ -n "$port" ] || port="$DEFAULT_PORT"
+	domain=$(env_get CON10ER_PUBLIC_URL)
+	domain=${domain#https://}
+	domain=${domain#http://}
+	domain=${domain%%/*}
+
+	say "Bestehende Installation in $INSTALL_DIR gefunden."
+	if [ -n "$OPT_PORT$OPT_DOMAIN" ] || [ "$OPT_EDGE" = 1 ]; then
+		warn "--port, --domain und --edge gelten nur für eine neue Installation; die bestehende .env bleibt unverändert."
+	fi
+
+	env_version=$(env_get CON10ER_VERSION)
+	current=$(running_version || true)
+	if [ -z "$current" ]; then
+		current="$env_version"
+	elif [ -n "$env_version" ] && [ "$current" != "$env_version" ] &&
+		printf '%s\n' "$current" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+		# Updated from the interface (self-update): keep docker compose from starting the old version again.
+		env_set CON10ER_VERSION "$current"
+		say "    CON10ER_VERSION in .env auf die laufende Version $current gesetzt (Update aus der Oberfläche)."
+	fi
+	resolve_tag
+	target="${TAG#v}"
+	say "  Installiert: ${current:-unbekannt}"
+	say "  Verfügbar:   $target"
+
+	if [ -n "$current" ] && printf '%s\n' "$current" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+		c=$(version_cmp "$target" "$current")
+		if [ "$c" = 0 ]; then
+			say "CON10ER ist aktuell."
+			step "Stelle sicher, dass CON10ER läuft"
+			compose up -d
+			start_wait_only
+			print_access "$port" "$domain"
+			return 0
+		fi
+		if [ "$c" = -1 ]; then
+			die "$target ist älter als die installierte Version $current. Ein Downgrade ist nicht möglich (Datenbank-Migrationen laufen nur vorwärts)."
+		fi
+	fi
+
+	confirm "Auf $target aktualisieren? Daten und .env bleiben erhalten. Sichere vorher deine Daten (Handbuch › Betrieb › Sichern)." n ||
+		die "Abgebrochen, nichts wurde geändert."
+
+	download_release
+	compose_file="$INSTALL_DIR/compose.yaml"
+	recorded=$(env_get CON10ER_COMPOSE_SHA256)
+	if asroot test -f "$compose_file" && [ -n "$recorded" ]; then
+		asroot cat "$compose_file" >"$TMP_DIR/compose.current"
+		if [ "$(sha256_of "$TMP_DIR/compose.current")" = "$recorded" ]; then
+			asroot cp "$compose_file" "$compose_file.bak"
+			asroot cp "$TMP_DIR/compose.yaml" "$compose_file"
+			asroot chmod 644 "$compose_file"
+			env_set CON10ER_COMPOSE_SHA256 "$(sha256_of "$TMP_DIR/compose.yaml")"
+			say "    compose.yaml ersetzt (vorherige Fassung: compose.yaml.bak)."
+		else
+			warn "compose.yaml wurde von Hand geändert und bleibt unverändert; die neue Fassung liegt als compose.yaml.new daneben."
+			asroot cp "$TMP_DIR/compose.yaml" "$compose_file.new"
+			asroot chmod 644 "$compose_file.new"
+		fi
+	else
+		say "    Eigene Compose-Datei erkannt: sie bleibt unverändert, nur CON10ER_VERSION in .env wird gesetzt."
+	fi
+	env_set CON10ER_VERSION "$target"
+
+	start_and_wait
+	now=$(running_version || true)
+	if [ -n "$now" ] && [ "$now" != "$target" ]; then
+		warn "Es läuft Version $now statt $target. Prüfe, ob deine Compose-Datei die Version fest einträgt (CON10ER_VERSION)."
+	fi
+	say ""
+	say "CON10ER ist auf ${now:-$target} aktualisiert."
+	print_access "$port" "$domain"
+}
+
+start_wait_only() {
+	i=0
+	while [ "$i" -lt 90 ]; do
+		if dk exec "$CONTAINER" /usr/local/bin/con10er-server -healthcheck >/dev/null 2>&1; then
+			say "    CON10ER ist bereit."
+			return 0
+		fi
+		i=$((i + 1))
+		sleep 2
+	done
+	die "CON10ER antwortet nicht. Log: cd $INSTALL_DIR && docker compose logs"
+}
+
+# --- main -------------------------------------------------------------------------------------
+
+parse_args() {
+	while [ $# -gt 0 ]; do
+		case "$1" in
+		--dir | --port | --domain | --version)
+			[ $# -ge 2 ] || die "$1 braucht einen Wert."
+			case "$1" in
+			--dir) OPT_DIR="$2" ;;
+			--port) OPT_PORT="$2" ;;
+			--domain) OPT_DOMAIN="$2" ;;
+			--version) OPT_VERSION="$2" ;;
+			esac
+			shift 2
+			;;
+		--dir=*) OPT_DIR="${1#*=}" && shift ;;
+		--port=*) OPT_PORT="${1#*=}" && shift ;;
+		--domain=*) OPT_DOMAIN="${1#*=}" && shift ;;
+		--version=*) OPT_VERSION="${1#*=}" && shift ;;
+		--edge) OPT_EDGE=1 && shift ;;
+		--update) OPT_UPDATE=1 && shift ;;
+		-y | --yes) OPT_YES=1 && shift ;;
+		-h | --help)
+			usage
+			exit 0
+			;;
+		*) die "Unbekannte Option: $1 (Hilfe: --help)" ;;
+		esac
+	done
+	if [ -n "$OPT_PORT" ]; then
+		valid_port "$OPT_PORT" || die "Ungültiger Port: $OPT_PORT"
+	fi
+	if [ -n "$OPT_DOMAIN" ]; then
+		valid_domain "$OPT_DOMAIN" || die "Ungültige Domain: $OPT_DOMAIN"
+	fi
+	INSTALL_DIR="${OPT_DIR:-$DEFAULT_DIR}"
+	case "$INSTALL_DIR" in
+	/*) ;;
+	*) die "--dir braucht einen absoluten Pfad." ;;
+	esac
+	case "$INSTALL_DIR" in
+	*[!A-Za-z0-9._/-]*) die "--dir darf nur Buchstaben, Ziffern und . _ - / enthalten." ;;
+	esac
+	INSTALL_DIR="${INSTALL_DIR%/}"
+	[ -n "$INSTALL_DIR" ] || die "--dir darf nicht / sein."
+	ENV_FILE="$INSTALL_DIR/.env"
+}
+
+main() {
+	parse_args "$@"
+	umask 077
+	TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/con10er-install.XXXXXX")
+	trap 'rm -rf "$TMP_DIR"' EXIT
+	trap 'exit 130' INT
+	trap 'exit 143' TERM
+	detect_tty
+
+	say "CON10ER – Installation"
+	check_system
+
+	if asroot test -f "$ENV_FILE"; then
+		update_existing
+	elif [ "$OPT_UPDATE" = 1 ]; then
+		die "In $INSTALL_DIR gibt es keine Installation (.env fehlt). Ohne --update installiert das Skript neu; ein anderes Verzeichnis gibst du mit --dir an."
+	else
+		install_fresh
+	fi
+}
+
+main "$@"
