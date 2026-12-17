@@ -6,7 +6,7 @@ related: [assistent/ueberblick, assistent/freigaben, assistent/einstellungen]
 open_in: /assistant
 open_in_label: KI-Assistent
 keywords: [chat, anbieter, modell, api-schlüssel, anthropic, messages api, eigener endpunkt, quellen, unterhaltung]
-updated: 0.2.0
+updated: 0.4.1
 questions: Welche Container laufen gerade nicht? | Wie sichere ich die CON10ER-Datenbank auf meine Storage Box?
 ---
 
@@ -17,7 +17,7 @@ Im **eingebauten Chat** fragst du den Assistenten in normaler Sprache, etwa „W
 1. Öffne **Einstellungen › KI-Assistent**, Bereich **Verbindung**. [In CON10ER öffnen: KI-Assistent](app:/settings?tab=assistant)
 2. Klicke beim eingebauten Chat auf **Anbieter einstellen**.
 3. Trag die Adresse einer Anthropic-kompatiblen Messages-API ein (Standard `https://api.anthropic.com`) oder einen eigenen Endpunkt.
-4. Trag das **Modell** ein, so wie der Anbieter es nennt. Ohne Modell bleibt der Chat aus.
+4. Klicke beim **Modell** auf **Modelle laden** und wähle eins aus der Liste; die neuesten stehen oben. CON10ER fragt die Liste mit deinem Schlüssel beim Anbieter ab (`/v1/models`). Bietet der Anbieter keine Liste an, trägst du das Modell von Hand ein, so wie der Anbieter es nennt. Ohne Modell bleibt der Chat aus.
 5. Trag den **API-Schlüssel** ein. Er wird verschlüsselt gespeichert und nie wieder angezeigt.
 
 Modell-Anbieter in privaten Netzen, etwa ein eigener Proxy im LAN, erlaubst du mit `CON10ER_ASSISTANT_ALLOW_PRIVATE=true`.

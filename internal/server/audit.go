@@ -66,6 +66,9 @@ func (h *handlers) audit(ctx context.Context, e auditEntry) {
 				e.Details = map[string]any{}
 			}
 			e.Details["tokenId"], e.Details["tokenName"] = p.Token.ID, p.Token.Name
+			if p.OAuthClient != "" {
+				e.Details["oauthClient"] = p.OAuthClient
+			}
 		}
 	}
 	if a, ok := assistantFrom(ctx); ok {

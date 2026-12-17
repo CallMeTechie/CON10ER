@@ -50,6 +50,8 @@ type principal struct {
 	Token *store.APIToken
 	// Grants are the effective permissions (roles, bindings, token scope).
 	Grants *auth.Grants
+	// OAuthClient is the client ID when Token belongs to an OAuth grant.
+	OAuthClient string
 }
 
 // reqInfo gives strict handlers access to the raw request and response.

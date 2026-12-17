@@ -6,6 +6,43 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **KI-Assistent ohne Dienstkonto-Verwaltung: Zugänge entstehen automatisch.** Einstellungen › KI-Assistent ist neu
+  gegliedert: „Chat in CON10ER“ (Anbieter, Schlüssel, Modell), „Was darf der Assistent?“ und „Mit Claude, Codex & Co.
+  verbinden“; Dienstkonten und Tokens von Hand stehen nur noch unter „Erweitert“. Claude per OAuth bekommt beim
+  Zustimmen automatisch einen eigenen Zugang (wird beim erneuten Verbinden wiederverwendet; anderes Konto nur unter
+  „Erweitert“). „Zugang für ein Programm erstellen“ (Claude Code, Codex, Cursor, Anderes) legt Konto und Token (90 Tage)
+  an und zeigt den fertigen Befehl bzw. die Konfiguration einmalig an; 7 Tage vor Ablauf erinnert die Benachrichtigung
+  `assistant.access.expiring`. Automatisch angelegte Konten ohne gültigen Zugang werden nach 30 Tagen still entfernt
+  (Audit `assistant.access.cleanup`). „Was darf der Assistent?“ wählt „Nur lesen“ oder „Lesen und Änderungen
+  vorschlagen“ (Standard) und optional bestimmte Hosts; das gilt für Chat, MCP, Tokens von Assistent-Konten und die
+  Ausführung ihrer Pläne. Der Chat braucht weiterhin kein Dienstkonto (er handelt mit den Rechten der Person, begrenzt
+  durch diese Einstellung). Bestehende Dienstkonten und Tokens funktionieren unverändert. Neue Endpunkte
+  `GET`/`POST /assistant/access`, neue Felder `access` und `environmentIds` in den Assistent-Einstellungen.
+- **KI-Assistent: Modell aus einer Liste wählen.** Unter Einstellungen › KI-Assistent fragt CON10ER nach Basis-URL
+  und API-Schlüssel beim Anbieter `GET /v1/models` ab (Anthropic Models API mit Paginierung oder OpenAI-kompatible
+  Liste; Knopf „Modelle laden“, neueste zuerst, Anzeige mit Name und ID, Cache 1 Stunde). Ohne neuen Schlüssel nutzt
+  der Abruf den gespeicherten; der Schlüssel geht nie an den Browser. Eigene Endpunkte unterliegen denselben Regeln
+  wie der Chat (intern nur mit `CON10ER_ASSISTANT_ALLOW_PRIVATE`/`_ALLOW_HOSTS`). Ist die Liste nicht abrufbar,
+  bleibt das Freitextfeld mit klarer Meldung („anderes Modell eintragen“). Neuer Endpunkt `POST /assistant/models`.
+- **OAuth-Anmeldung für den MCP-Server – Claude (claude.ai) ohne Token verbinden.** `/mcp` ist jetzt auch ein
+  OAuth-2.1-Autorisierungsserver nach der MCP-Spezifikation (Revision 2026-07-28): Protected Resource Metadata
+  (RFC 9728, `/.well-known/oauth-protected-resource/mcp`), Server-Metadaten (RFC 8414,
+  `/.well-known/oauth-authorization-server`), `401` mit `WWW-Authenticate: Bearer resource_metadata="…"`, Clients mit
+  Client ID Metadata Document (`client_id_metadata_document_supported`), PKCE nur mit S256, Ressourcenbindung an
+  `<CON10ER_PUBLIC_URL>/mcp` (RFC 8707), `iss` in der Antwort (RFC 9207), Widerruf (RFC 7009). In Claude genügt ein
+  benutzerdefinierter Konnektor mit der Adresse, Anmeldemethode OAuth und „OAuth-Client von Claude (CIMD)“; danach
+  meldest du dich wie gewohnt bei CON10ER an (Passwort, zweiter Faktor, OIDC) und stimmst auf einer neuen
+  Zustimmungsseite zu: Client mit Adresse und Logo, Rücksprung-Host (Warnung bei localhost), Dienstkonto mit der Rolle
+  Assistent (vorhandenes oder neues). Zustimmen darf nur, wer `token:manage` hat. Der Client arbeitet genau wie ein
+  API-Token dieses Dienstkontos (gleiche Rechte, Mandant, Freigabepflicht; Audit mit dem OAuth-Client).
+  Zugriffstokens gelten 1 Stunde, Refresh-Tokens rotieren und gelten 30 Tage gleitend; ein wiederverwendetes
+  Refresh-Token oder ein zweimal eingelöster Code widerruft den ganzen Zugriff. Neu unter Einstellungen › KI-Assistent:
+  **Verbundene Clients** (Client, Dienstkonto, Zustimmung, zuletzt benutzt, Widerrufen). Der Not-Aus sperrt auch
+  OAuth-Clients. Der Abruf der Client-Dokumente ist gegen SSRF geschützt (keine internen Adressen, keine
+  Weiterleitungen, höchstens 16 KiB, Cache); neue Variable `CON10ER_OAUTH_ALLOW_HOSTS` für Ausnahmen. Der bisherige Weg
+  mit `Authorization: Bearer c10t_…` bleibt unverändert. Neue Migration 00052.
 ## [0.4.1] – 2026-12-17
 
 ### Hinzugefügt

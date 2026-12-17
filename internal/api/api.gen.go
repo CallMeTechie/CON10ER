@@ -491,6 +491,48 @@ func (e ApprovalStatus) Valid() bool {
 	}
 }
 
+// Defines values for AssistantAccess.
+const (
+	AssistantAccessPropose AssistantAccess = "propose"
+	AssistantAccessRead    AssistantAccess = "read"
+)
+
+// Valid indicates whether the value is a known member of the AssistantAccess enum.
+func (e AssistantAccess) Valid() bool {
+	switch e {
+	case AssistantAccessPropose:
+		return true
+	case AssistantAccessRead:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssistantProgram.
+const (
+	AssistantProgramClaudeCode AssistantProgram = "claude-code"
+	AssistantProgramCodex      AssistantProgram = "codex"
+	AssistantProgramCursor     AssistantProgram = "cursor"
+	AssistantProgramOther      AssistantProgram = "other"
+)
+
+// Valid indicates whether the value is a known member of the AssistantProgram enum.
+func (e AssistantProgram) Valid() bool {
+	switch e {
+	case AssistantProgramClaudeCode:
+		return true
+	case AssistantProgramCodex:
+		return true
+	case AssistantProgramCursor:
+		return true
+	case AssistantProgramOther:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AssistantRulesOnLimit.
 const (
 	AssistantRulesOnLimitFailNotify  AssistantRulesOnLimit = "fail_notify"
@@ -6402,6 +6444,9 @@ type ApprovalSummary struct {
 // Example: local
 type AssignmentSource = string
 
+// AssistantAccess What the assistant may do: read only, or read and propose changes (approval needed)
+type AssistantAccess string
+
 // AssistantLevels defines model for AssistantLevels.
 type AssistantLevels struct {
 	// Change approval: one person; four_eyes: two distinct people
@@ -6409,6 +6454,63 @@ type AssistantLevels struct {
 
 	// Critical approval: one person; four_eyes: two distinct people
 	Critical LevelMode `json:"critical"`
+}
+
+// AssistantModel defines model for AssistantModel.
+type AssistantModel struct {
+	CreatedAt   *time.Time `json:"createdAt,omitempty"`
+	DisplayName *string    `json:"displayName,omitempty"`
+	Id          string     `json:"id"`
+}
+
+// AssistantModelList defines model for AssistantModelList.
+type AssistantModelList struct {
+	Cached    bool             `json:"cached"`
+	FetchedAt time.Time        `json:"fetchedAt"`
+	Models    []AssistantModel `json:"models"`
+}
+
+// AssistantModelsRequest defines model for AssistantModelsRequest.
+type AssistantModelsRequest struct {
+	// ApiKey Key to use (default the stored key); never stored by this call
+	ApiKey *string `json:"apiKey,omitempty"`
+
+	// ProviderUrl Base URL to ask (default the stored one)
+	ProviderUrl *string `json:"providerUrl,omitempty"`
+
+	// Refresh Ignore the cache
+	Refresh *bool `json:"refresh,omitempty"`
+}
+
+// AssistantProgram defines model for AssistantProgram.
+type AssistantProgram string
+
+// AssistantProgramAccess defines model for AssistantProgramAccess.
+type AssistantProgramAccess struct {
+	AccountName string           `json:"accountName"`
+	ExpiresAt   time.Time        `json:"expiresAt"`
+	Program     AssistantProgram `json:"program"`
+
+	// Secret Shown once
+	Secret  string `json:"secret"`
+	TokenId string `json:"tokenId"`
+}
+
+// AssistantProgramAccessRequest defines model for AssistantProgramAccessRequest.
+type AssistantProgramAccessRequest struct {
+	Program AssistantProgram `json:"program"`
+}
+
+// AssistantProgramToken defines model for AssistantProgramToken.
+type AssistantProgramToken struct {
+	AccountName string           `json:"accountName"`
+	CreatedAt   time.Time        `json:"createdAt"`
+	Expired     bool             `json:"expired"`
+	ExpiresAt   *time.Time       `json:"expiresAt,omitempty"`
+	LastUsedAt  *time.Time       `json:"lastUsedAt,omitempty"`
+	Name        string           `json:"name"`
+	Program     AssistantProgram `json:"program"`
+	TokenId     string           `json:"tokenId"`
 }
 
 // AssistantRules defines model for AssistantRules.
@@ -6462,11 +6564,16 @@ type AssistantRulesUpdateOnLimit string
 
 // AssistantSettings defines model for AssistantSettings.
 type AssistantSettings struct {
-	ApiKeySet     bool            `json:"apiKeySet"`
-	Enabled       bool            `json:"enabled"`
-	ExpiryMinutes int             `json:"expiryMinutes"`
-	Levels        AssistantLevels `json:"levels"`
-	Model         string          `json:"model"`
+	// Access What the assistant may do: read only, or read and propose changes (approval needed)
+	Access    AssistantAccess `json:"access"`
+	ApiKeySet bool            `json:"apiKeySet"`
+	Enabled   bool            `json:"enabled"`
+
+	// EnvironmentIds Hosts the assistant may reach (chat, MCP, tokens of assistant accounts); empty = all
+	EnvironmentIds []string        `json:"environmentIds"`
+	ExpiryMinutes  int             `json:"expiryMinutes"`
+	Levels         AssistantLevels `json:"levels"`
+	Model          string          `json:"model"`
 
 	// ProviderUrl Base URL of an Anthropic-compatible Messages API
 	ProviderUrl string `json:"providerUrl"`
@@ -6474,13 +6581,19 @@ type AssistantSettings struct {
 
 // AssistantSettingsUpdate defines model for AssistantSettingsUpdate.
 type AssistantSettingsUpdate struct {
+	// Access What the assistant may do: read only, or read and propose changes (approval needed)
+	Access *AssistantAccess `json:"access,omitempty"`
+
 	// ApiKey Write-only; omitted or empty keeps the stored key
-	ApiKey        *string          `json:"apiKey,omitempty"`
-	ClearApiKey   *bool            `json:"clearApiKey,omitempty"`
-	ExpiryMinutes *int             `json:"expiryMinutes,omitempty"`
-	Levels        *AssistantLevels `json:"levels,omitempty"`
-	Model         *string          `json:"model,omitempty"`
-	ProviderUrl   *string          `json:"providerUrl,omitempty"`
+	ApiKey      *string `json:"apiKey,omitempty"`
+	ClearApiKey *bool   `json:"clearApiKey,omitempty"`
+
+	// EnvironmentIds Limit the assistant to these hosts; empty list = all hosts
+	EnvironmentIds *[]string        `json:"environmentIds,omitempty"`
+	ExpiryMinutes  *int             `json:"expiryMinutes,omitempty"`
+	Levels         *AssistantLevels `json:"levels,omitempty"`
+	Model          *string          `json:"model,omitempty"`
+	ProviderUrl    *string          `json:"providerUrl,omitempty"`
 }
 
 // AssistantStatus defines model for AssistantStatus.
@@ -10439,6 +10552,88 @@ type NotificationTestResult struct {
 	Ok    bool    `json:"ok"`
 }
 
+// OAuthApproveRequest Empty = the account of this client that CON10ER creates or reuses automatically
+type OAuthApproveRequest struct {
+	// NewServiceAccountName Create a new service account with the role Assistant under this name instead
+	NewServiceAccountName *string `json:"newServiceAccountName,omitempty"`
+
+	// ServiceAccountId Existing service account with the role Assistant
+	ServiceAccountId *string `json:"serviceAccountId,omitempty"`
+}
+
+// OAuthClientInfo defines model for OAuthClientInfo.
+type OAuthClientInfo struct {
+	// ClientId Client ID (https URL of the Client ID Metadata Document)
+	ClientId string `json:"clientId"`
+
+	// Host Host of the client ID; the identity users should check
+	Host string `json:"host"`
+
+	// Logo Logo prefetched by the server as data URL (png, jpeg, gif or webp)
+	Logo *string `json:"logo,omitempty"`
+
+	// Name client_name from the document (asserted by the client)
+	Name string `json:"name"`
+
+	// Uri client_uri (https only)
+	Uri *string `json:"uri,omitempty"`
+}
+
+// OAuthConsentRequest defines model for OAuthConsentRequest.
+type OAuthConsentRequest struct {
+	// Access What the assistant may do: read only, or read and propose changes (approval needed)
+	Access             AssistantAccess `json:"access"`
+	AccessTokenMinutes int             `json:"accessTokenMinutes"`
+
+	// AssistantEnabled false while the kill switch is active; consent is refused then
+	AssistantEnabled bool `json:"assistantEnabled"`
+
+	// AutoAccount Name of the account CON10ER uses (or creates) for this client when no other is chosen
+	AutoAccount string `json:"autoAccount"`
+
+	// CanConsent The signed-in user holds token:manage
+	CanConsent bool            `json:"canConsent"`
+	Client     OAuthClientInfo `json:"client"`
+	ExpiresAt  time.Time       `json:"expiresAt"`
+	Id         string          `json:"id"`
+
+	// LoopbackOnly The redirect goes to this device (localhost); any local program could pose as the client
+	LoopbackOnly bool `json:"loopbackOnly"`
+
+	// RedirectHost Host the browser is sent to after the decision
+	RedirectHost string `json:"redirectHost"`
+	RedirectUri  string `json:"redirectUri"`
+	RefreshDays  int    `json:"refreshDays"`
+
+	// ServiceAccounts Service accounts with the role Assistant (empty without token:manage)
+	ServiceAccounts []User `json:"serviceAccounts"`
+	SignedInAs      string `json:"signedInAs"`
+
+	// TenantName Tenant the client will work in
+	TenantName *string `json:"tenantName,omitempty"`
+}
+
+// OAuthGrant defines model for OAuthGrant.
+type OAuthGrant struct {
+	ApprovedBy string          `json:"approvedBy"`
+	Client     OAuthClientInfo `json:"client"`
+	CreatedAt  time.Time       `json:"createdAt"`
+
+	// ExpiresAt End of the grant unless the client refreshes its tokens (sliding)
+	ExpiresAt          time.Time  `json:"expiresAt"`
+	Id                 string     `json:"id"`
+	LastUsedAt         *time.Time `json:"lastUsedAt,omitempty"`
+	LastUsedIp         *string    `json:"lastUsedIp,omitempty"`
+	RedirectHost       string     `json:"redirectHost"`
+	ServiceAccountId   string     `json:"serviceAccountId"`
+	ServiceAccountName string     `json:"serviceAccountName"`
+}
+
+// OAuthRedirect defines model for OAuthRedirect.
+type OAuthRedirect struct {
+	RedirectUrl string `json:"redirectUrl"`
+}
+
 // OidcConfig defines model for OidcConfig.
 type OidcConfig struct {
 	// AllowInsecureHttp Allow a plain http issuer (development only)
@@ -14145,6 +14340,9 @@ type InstallAppJSONRequestBody = AppInstallInput
 // PreviewAppInstallJSONRequestBody defines body for PreviewAppInstall for application/json ContentType.
 type PreviewAppInstallJSONRequestBody = AppInstallInput
 
+// CreateAssistantProgramAccessJSONRequestBody defines body for CreateAssistantProgramAccess for application/json ContentType.
+type CreateAssistantProgramAccessJSONRequestBody = AssistantProgramAccessRequest
+
 // CreateConversationJSONRequestBody defines body for CreateConversation for application/json ContentType.
 type CreateConversationJSONRequestBody CreateConversationJSONBody
 
@@ -14153,6 +14351,9 @@ type SendChatMessageJSONRequestBody SendChatMessageJSONBody
 
 // SetAssistantEnabledJSONRequestBody defines body for SetAssistantEnabled for application/json ContentType.
 type SetAssistantEnabledJSONRequestBody SetAssistantEnabledJSONBody
+
+// ListAssistantModelsJSONRequestBody defines body for ListAssistantModels for application/json ContentType.
+type ListAssistantModelsJSONRequestBody = AssistantModelsRequest
 
 // UpdateAssistantRulesJSONRequestBody defines body for UpdateAssistantRules for application/json ContentType.
 type UpdateAssistantRulesJSONRequestBody = AssistantRulesUpdate
@@ -14454,6 +14655,9 @@ type CreateNotificationRuleJSONRequestBody = NotificationRuleRequest
 // UpdateNotificationRuleJSONRequestBody defines body for UpdateNotificationRule for application/json ContentType.
 type UpdateNotificationRuleJSONRequestBody = NotificationRuleRequest
 
+// ApproveOAuthRequestJSONRequestBody defines body for ApproveOAuthRequest for application/json ContentType.
+type ApproveOAuthRequestJSONRequestBody = OAuthApproveRequest
+
 // CreateProxyRouteJSONRequestBody defines body for CreateProxyRoute for application/json ContentType.
 type CreateProxyRouteJSONRequestBody = ProxyRouteInput
 
@@ -14669,6 +14873,12 @@ type ServerInterface interface {
 	// PreviewAppInstall Preview an installation without changing anything (needs `stack:read` on the host)
 	// (POST /apps/{appId}/preview)
 	PreviewAppInstall(w http.ResponseWriter, r *http.Request, appId AppId, params PreviewAppInstallParams)
+	// ListAssistantProgramAccess Access tokens of programs created with „Zugang für ein Programm“ (permission token:manage)
+	// (GET /assistant/access)
+	ListAssistantProgramAccess(w http.ResponseWriter, r *http.Request)
+	// CreateAssistantProgramAccess Create access for a program (permission token:manage), audited
+	// (POST /assistant/access)
+	CreateAssistantProgramAccess(w http.ResponseWriter, r *http.Request)
 	// ListAssistantActivity Recent audit events of the assistant acting for the caller (needs `assistant:use`)
 	// (GET /assistant/activity)
 	ListAssistantActivity(w http.ResponseWriter, r *http.Request, params ListAssistantActivityParams)
@@ -14690,6 +14900,9 @@ type ServerInterface interface {
 	// SetAssistantEnabled Kill switch (needs `settings:manage`)
 	// (PUT /assistant/enabled)
 	SetAssistantEnabled(w http.ResponseWriter, r *http.Request)
+	// ListAssistantModels Models the chat provider offers (permission assistant:manage)
+	// (POST /assistant/models)
+	ListAssistantModels(w http.ResponseWriter, r *http.Request)
 	// GetAssistantRules Execution rules of the assistant (needs `assistant:manage`)
 	// (GET /assistant/rules)
 	GetAssistantRules(w http.ResponseWriter, r *http.Request)
@@ -15491,6 +15704,21 @@ type ServerInterface interface {
 	// UpdateNotificationRule Change a rule
 	// (PUT /notification-rules/{ruleId})
 	UpdateNotificationRule(w http.ResponseWriter, r *http.Request, ruleId RuleId)
+	// ListOAuthGrants Connected OAuth clients of the MCP server (permission token:manage)
+	// (GET /oauth/grants)
+	ListOAuthGrants(w http.ResponseWriter, r *http.Request)
+	// RevokeOAuthGrant Disconnect an OAuth client (permission token:manage), audited
+	// (DELETE /oauth/grants/{grantId})
+	RevokeOAuthGrant(w http.ResponseWriter, r *http.Request, grantId string)
+	// GetOAuthRequest Pending OAuth authorization request of an MCP client (consent page, signed-in session)
+	// (GET /oauth/requests/{requestId})
+	GetOAuthRequest(w http.ResponseWriter, r *http.Request, requestId string)
+	// ApproveOAuthRequest Allow an MCP client to work as a service account (permission token:manage, session only), audited
+	// (POST /oauth/requests/{requestId}/approve)
+	ApproveOAuthRequest(w http.ResponseWriter, r *http.Request, requestId string)
+	// DenyOAuthRequest Refuse an OAuth authorization request (signed-in session), audited
+	// (POST /oauth/requests/{requestId}/deny)
+	DenyOAuthRequest(w http.ResponseWriter, r *http.Request, requestId string)
 	// ListPermissions Every permission the server knows, with description and scope
 	// (GET /permissions)
 	ListPermissions(w http.ResponseWriter, r *http.Request)
@@ -15997,6 +16225,18 @@ func (_ Unimplemented) PreviewAppInstall(w http.ResponseWriter, r *http.Request,
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListAssistantProgramAccess Access tokens of programs created with „Zugang für ein Programm“ (permission token:manage)
+// (GET /assistant/access)
+func (_ Unimplemented) ListAssistantProgramAccess(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateAssistantProgramAccess Create access for a program (permission token:manage), audited
+// (POST /assistant/access)
+func (_ Unimplemented) CreateAssistantProgramAccess(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListAssistantActivity Recent audit events of the assistant acting for the caller (needs `assistant:use`)
 // (GET /assistant/activity)
 func (_ Unimplemented) ListAssistantActivity(w http.ResponseWriter, r *http.Request, params ListAssistantActivityParams) {
@@ -16036,6 +16276,12 @@ func (_ Unimplemented) SendChatMessage(w http.ResponseWriter, r *http.Request, c
 // SetAssistantEnabled Kill switch (needs `settings:manage`)
 // (PUT /assistant/enabled)
 func (_ Unimplemented) SetAssistantEnabled(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListAssistantModels Models the chat provider offers (permission assistant:manage)
+// (POST /assistant/models)
+func (_ Unimplemented) ListAssistantModels(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -17641,6 +17887,36 @@ func (_ Unimplemented) UpdateNotificationRule(w http.ResponseWriter, r *http.Req
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListOAuthGrants Connected OAuth clients of the MCP server (permission token:manage)
+// (GET /oauth/grants)
+func (_ Unimplemented) ListOAuthGrants(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RevokeOAuthGrant Disconnect an OAuth client (permission token:manage), audited
+// (DELETE /oauth/grants/{grantId})
+func (_ Unimplemented) RevokeOAuthGrant(w http.ResponseWriter, r *http.Request, grantId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetOAuthRequest Pending OAuth authorization request of an MCP client (consent page, signed-in session)
+// (GET /oauth/requests/{requestId})
+func (_ Unimplemented) GetOAuthRequest(w http.ResponseWriter, r *http.Request, requestId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApproveOAuthRequest Allow an MCP client to work as a service account (permission token:manage, session only), audited
+// (POST /oauth/requests/{requestId}/approve)
+func (_ Unimplemented) ApproveOAuthRequest(w http.ResponseWriter, r *http.Request, requestId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DenyOAuthRequest Refuse an OAuth authorization request (signed-in session), audited
+// (POST /oauth/requests/{requestId}/deny)
+func (_ Unimplemented) DenyOAuthRequest(w http.ResponseWriter, r *http.Request, requestId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListPermissions Every permission the server knows, with description and scope
 // (GET /permissions)
 func (_ Unimplemented) ListPermissions(w http.ResponseWriter, r *http.Request) {
@@ -19013,6 +19289,34 @@ func (siw *ServerInterfaceWrapper) PreviewAppInstall(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ListAssistantProgramAccess operation middleware
+func (siw *ServerInterfaceWrapper) ListAssistantProgramAccess(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAssistantProgramAccess(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateAssistantProgramAccess operation middleware
+func (siw *ServerInterfaceWrapper) CreateAssistantProgramAccess(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateAssistantProgramAccess(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListAssistantActivity operation middleware
 func (siw *ServerInterfaceWrapper) ListAssistantActivity(w http.ResponseWriter, r *http.Request) {
 
@@ -19157,6 +19461,20 @@ func (siw *ServerInterfaceWrapper) SetAssistantEnabled(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetAssistantEnabled(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAssistantModels operation middleware
+func (siw *ServerInterfaceWrapper) ListAssistantModels(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAssistantModels(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -26509,6 +26827,124 @@ func (siw *ServerInterfaceWrapper) UpdateNotificationRule(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// ListOAuthGrants operation middleware
+func (siw *ServerInterfaceWrapper) ListOAuthGrants(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListOAuthGrants(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevokeOAuthGrant operation middleware
+func (siw *ServerInterfaceWrapper) RevokeOAuthGrant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "grantId" -------------
+	var grantId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "grantId", chi.URLParam(r, "grantId"), &grantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "grantId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevokeOAuthGrant(w, r, grantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetOAuthRequest operation middleware
+func (siw *ServerInterfaceWrapper) GetOAuthRequest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "requestId" -------------
+	var requestId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "requestId", chi.URLParam(r, "requestId"), &requestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "requestId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetOAuthRequest(w, r, requestId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApproveOAuthRequest operation middleware
+func (siw *ServerInterfaceWrapper) ApproveOAuthRequest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "requestId" -------------
+	var requestId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "requestId", chi.URLParam(r, "requestId"), &requestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "requestId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApproveOAuthRequest(w, r, requestId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DenyOAuthRequest operation middleware
+func (siw *ServerInterfaceWrapper) DenyOAuthRequest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "requestId" -------------
+	var requestId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "requestId", chi.URLParam(r, "requestId"), &requestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "requestId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DenyOAuthRequest(w, r, requestId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPermissions operation middleware
 func (siw *ServerInterfaceWrapper) ListPermissions(w http.ResponseWriter, r *http.Request) {
 
@@ -30978,6 +31414,30 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/edge/wildcards/{wildcardId}/issue", wrapper.IssueEdgeWildcard)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/oauth/requests/{requestId}", wrapper.GetOAuthRequest)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/oauth/requests/{requestId}/approve", wrapper.ApproveOAuthRequest)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/oauth/requests/{requestId}/deny", wrapper.DenyOAuthRequest)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/oauth/grants", wrapper.ListOAuthGrants)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/oauth/grants/{grantId}", wrapper.RevokeOAuthGrant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/assistant/models", wrapper.ListAssistantModels)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/assistant/access", wrapper.ListAssistantProgramAccess)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/assistant/access", wrapper.CreateAssistantProgramAccess)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/stacks/{stackId}/variables", wrapper.GetStackVariables)
 	})
 
@@ -31487,6 +31947,49 @@ func (response PreviewAppInstall200JSONResponse) VisitPreviewAppInstallResponse(
 	return err
 }
 
+type ListAssistantProgramAccessRequestObject struct {
+}
+
+type ListAssistantProgramAccessResponseObject interface {
+	VisitListAssistantProgramAccessResponse(w http.ResponseWriter) error
+}
+
+type ListAssistantProgramAccess200JSONResponse []AssistantProgramToken
+
+func (response ListAssistantProgramAccess200JSONResponse) VisitListAssistantProgramAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAssistantProgramAccessRequestObject struct {
+	Body *CreateAssistantProgramAccessJSONRequestBody
+}
+
+type CreateAssistantProgramAccessResponseObject interface {
+	VisitCreateAssistantProgramAccessResponse(w http.ResponseWriter) error
+}
+
+type CreateAssistantProgramAccess201JSONResponse AssistantProgramAccess
+
+func (response CreateAssistantProgramAccess201JSONResponse) VisitCreateAssistantProgramAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListAssistantActivityRequestObject struct {
 	Params ListAssistantActivityParams
 }
@@ -31624,6 +32127,28 @@ type SetAssistantEnabledResponseObject interface {
 type SetAssistantEnabled200JSONResponse AssistantStatus
 
 func (response SetAssistantEnabled200JSONResponse) VisitSetAssistantEnabledResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssistantModelsRequestObject struct {
+	Body *ListAssistantModelsJSONRequestBody
+}
+
+type ListAssistantModelsResponseObject interface {
+	VisitListAssistantModelsResponse(w http.ResponseWriter) error
+}
+
+type ListAssistantModels200JSONResponse AssistantModelList
+
+func (response ListAssistantModels200JSONResponse) VisitListAssistantModelsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -37429,6 +37954,110 @@ func (response UpdateNotificationRule200JSONResponse) VisitUpdateNotificationRul
 	return err
 }
 
+type ListOAuthGrantsRequestObject struct {
+}
+
+type ListOAuthGrantsResponseObject interface {
+	VisitListOAuthGrantsResponse(w http.ResponseWriter) error
+}
+
+type ListOAuthGrants200JSONResponse []OAuthGrant
+
+func (response ListOAuthGrants200JSONResponse) VisitListOAuthGrantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeOAuthGrantRequestObject struct {
+	GrantId string `json:"grantId"`
+}
+
+type RevokeOAuthGrantResponseObject interface {
+	VisitRevokeOAuthGrantResponse(w http.ResponseWriter) error
+}
+
+type RevokeOAuthGrant204Response struct {
+}
+
+func (response RevokeOAuthGrant204Response) VisitRevokeOAuthGrantResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetOAuthRequestRequestObject struct {
+	RequestId string `json:"requestId"`
+}
+
+type GetOAuthRequestResponseObject interface {
+	VisitGetOAuthRequestResponse(w http.ResponseWriter) error
+}
+
+type GetOAuthRequest200JSONResponse OAuthConsentRequest
+
+func (response GetOAuthRequest200JSONResponse) VisitGetOAuthRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveOAuthRequestRequestObject struct {
+	RequestId string `json:"requestId"`
+	Body      *ApproveOAuthRequestJSONRequestBody
+}
+
+type ApproveOAuthRequestResponseObject interface {
+	VisitApproveOAuthRequestResponse(w http.ResponseWriter) error
+}
+
+type ApproveOAuthRequest200JSONResponse OAuthRedirect
+
+func (response ApproveOAuthRequest200JSONResponse) VisitApproveOAuthRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DenyOAuthRequestRequestObject struct {
+	RequestId string `json:"requestId"`
+}
+
+type DenyOAuthRequestResponseObject interface {
+	VisitDenyOAuthRequestResponse(w http.ResponseWriter) error
+}
+
+type DenyOAuthRequest200JSONResponse OAuthRedirect
+
+func (response DenyOAuthRequest200JSONResponse) VisitDenyOAuthRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListPermissionsRequestObject struct {
 }
 
@@ -40105,6 +40734,12 @@ type StrictServerInterface interface {
 	// PreviewAppInstall Preview an installation without changing anything (needs `stack:read` on the host)
 	// (POST /apps/{appId}/preview)
 	PreviewAppInstall(ctx context.Context, request PreviewAppInstallRequestObject) (PreviewAppInstallResponseObject, error)
+	// ListAssistantProgramAccess Access tokens of programs created with „Zugang für ein Programm“ (permission token:manage)
+	// (GET /assistant/access)
+	ListAssistantProgramAccess(ctx context.Context, request ListAssistantProgramAccessRequestObject) (ListAssistantProgramAccessResponseObject, error)
+	// CreateAssistantProgramAccess Create access for a program (permission token:manage), audited
+	// (POST /assistant/access)
+	CreateAssistantProgramAccess(ctx context.Context, request CreateAssistantProgramAccessRequestObject) (CreateAssistantProgramAccessResponseObject, error)
 	// ListAssistantActivity Recent audit events of the assistant acting for the caller (needs `assistant:use`)
 	// (GET /assistant/activity)
 	ListAssistantActivity(ctx context.Context, request ListAssistantActivityRequestObject) (ListAssistantActivityResponseObject, error)
@@ -40126,6 +40761,9 @@ type StrictServerInterface interface {
 	// SetAssistantEnabled Kill switch (needs `settings:manage`)
 	// (PUT /assistant/enabled)
 	SetAssistantEnabled(ctx context.Context, request SetAssistantEnabledRequestObject) (SetAssistantEnabledResponseObject, error)
+	// ListAssistantModels Models the chat provider offers (permission assistant:manage)
+	// (POST /assistant/models)
+	ListAssistantModels(ctx context.Context, request ListAssistantModelsRequestObject) (ListAssistantModelsResponseObject, error)
 	// GetAssistantRules Execution rules of the assistant (needs `assistant:manage`)
 	// (GET /assistant/rules)
 	GetAssistantRules(ctx context.Context, request GetAssistantRulesRequestObject) (GetAssistantRulesResponseObject, error)
@@ -40927,6 +41565,21 @@ type StrictServerInterface interface {
 	// UpdateNotificationRule Change a rule
 	// (PUT /notification-rules/{ruleId})
 	UpdateNotificationRule(ctx context.Context, request UpdateNotificationRuleRequestObject) (UpdateNotificationRuleResponseObject, error)
+	// ListOAuthGrants Connected OAuth clients of the MCP server (permission token:manage)
+	// (GET /oauth/grants)
+	ListOAuthGrants(ctx context.Context, request ListOAuthGrantsRequestObject) (ListOAuthGrantsResponseObject, error)
+	// RevokeOAuthGrant Disconnect an OAuth client (permission token:manage), audited
+	// (DELETE /oauth/grants/{grantId})
+	RevokeOAuthGrant(ctx context.Context, request RevokeOAuthGrantRequestObject) (RevokeOAuthGrantResponseObject, error)
+	// GetOAuthRequest Pending OAuth authorization request of an MCP client (consent page, signed-in session)
+	// (GET /oauth/requests/{requestId})
+	GetOAuthRequest(ctx context.Context, request GetOAuthRequestRequestObject) (GetOAuthRequestResponseObject, error)
+	// ApproveOAuthRequest Allow an MCP client to work as a service account (permission token:manage, session only), audited
+	// (POST /oauth/requests/{requestId}/approve)
+	ApproveOAuthRequest(ctx context.Context, request ApproveOAuthRequestRequestObject) (ApproveOAuthRequestResponseObject, error)
+	// DenyOAuthRequest Refuse an OAuth authorization request (signed-in session), audited
+	// (POST /oauth/requests/{requestId}/deny)
+	DenyOAuthRequest(ctx context.Context, request DenyOAuthRequestRequestObject) (DenyOAuthRequestResponseObject, error)
 	// ListPermissions Every permission the server knows, with description and scope
 	// (GET /permissions)
 	ListPermissions(ctx context.Context, request ListPermissionsRequestObject) (ListPermissionsResponseObject, error)
@@ -42001,6 +42654,61 @@ func (sh *strictHandler) PreviewAppInstall(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// ListAssistantProgramAccess operation middleware
+func (sh *strictHandler) ListAssistantProgramAccess(w http.ResponseWriter, r *http.Request) {
+	var request ListAssistantProgramAccessRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAssistantProgramAccess(ctx, request.(ListAssistantProgramAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAssistantProgramAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAssistantProgramAccessResponseObject); ok {
+		if err := validResponse.VisitListAssistantProgramAccessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAssistantProgramAccess operation middleware
+func (sh *strictHandler) CreateAssistantProgramAccess(w http.ResponseWriter, r *http.Request) {
+	var request CreateAssistantProgramAccessRequestObject
+
+	var body CreateAssistantProgramAccessJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateAssistantProgramAccess(ctx, request.(CreateAssistantProgramAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAssistantProgramAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateAssistantProgramAccessResponseObject); ok {
+		if err := validResponse.VisitCreateAssistantProgramAccessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListAssistantActivity operation middleware
 func (sh *strictHandler) ListAssistantActivity(w http.ResponseWriter, r *http.Request, params ListAssistantActivityParams) {
 	var request ListAssistantActivityRequestObject
@@ -42194,6 +42902,37 @@ func (sh *strictHandler) SetAssistantEnabled(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetAssistantEnabledResponseObject); ok {
 		if err := validResponse.VisitSetAssistantEnabledResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAssistantModels operation middleware
+func (sh *strictHandler) ListAssistantModels(w http.ResponseWriter, r *http.Request) {
+	var request ListAssistantModelsRequestObject
+
+	var body ListAssistantModelsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAssistantModels(ctx, request.(ListAssistantModelsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAssistantModels")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAssistantModelsResponseObject); ok {
+		if err := validResponse.VisitListAssistantModelsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -49759,6 +50498,141 @@ func (sh *strictHandler) UpdateNotificationRule(w http.ResponseWriter, r *http.R
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateNotificationRuleResponseObject); ok {
 		if err := validResponse.VisitUpdateNotificationRuleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListOAuthGrants operation middleware
+func (sh *strictHandler) ListOAuthGrants(w http.ResponseWriter, r *http.Request) {
+	var request ListOAuthGrantsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListOAuthGrants(ctx, request.(ListOAuthGrantsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListOAuthGrants")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListOAuthGrantsResponseObject); ok {
+		if err := validResponse.VisitListOAuthGrantsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeOAuthGrant operation middleware
+func (sh *strictHandler) RevokeOAuthGrant(w http.ResponseWriter, r *http.Request, grantId string) {
+	var request RevokeOAuthGrantRequestObject
+
+	request.GrantId = grantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RevokeOAuthGrant(ctx, request.(RevokeOAuthGrantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeOAuthGrant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevokeOAuthGrantResponseObject); ok {
+		if err := validResponse.VisitRevokeOAuthGrantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetOAuthRequest operation middleware
+func (sh *strictHandler) GetOAuthRequest(w http.ResponseWriter, r *http.Request, requestId string) {
+	var request GetOAuthRequestRequestObject
+
+	request.RequestId = requestId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetOAuthRequest(ctx, request.(GetOAuthRequestRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetOAuthRequest")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetOAuthRequestResponseObject); ok {
+		if err := validResponse.VisitGetOAuthRequestResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApproveOAuthRequest operation middleware
+func (sh *strictHandler) ApproveOAuthRequest(w http.ResponseWriter, r *http.Request, requestId string) {
+	var request ApproveOAuthRequestRequestObject
+
+	request.RequestId = requestId
+
+	var body ApproveOAuthRequestJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ApproveOAuthRequest(ctx, request.(ApproveOAuthRequestRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApproveOAuthRequest")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApproveOAuthRequestResponseObject); ok {
+		if err := validResponse.VisitApproveOAuthRequestResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DenyOAuthRequest operation middleware
+func (sh *strictHandler) DenyOAuthRequest(w http.ResponseWriter, r *http.Request, requestId string) {
+	var request DenyOAuthRequestRequestObject
+
+	request.RequestId = requestId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DenyOAuthRequest(ctx, request.(DenyOAuthRequestRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DenyOAuthRequest")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DenyOAuthRequestResponseObject); ok {
+		if err := validResponse.VisitDenyOAuthRequestResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -379,6 +379,40 @@
   }
  },
  {
+  "id": "approveOAuthRequest",
+  "method": "POST",
+  "path": "/oauth/requests/{requestId}/approve",
+  "summary": "Allow an MCP client to work as a service account (permission token:manage, session only), audited",
+  "tags": [
+   "tokens"
+  ],
+  "params": [
+   {
+    "name": "requestId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "description": "Empty = the account of this client that CON10ER creates or reuses automatically",
+   "properties": {
+    "newServiceAccountName": {
+     "description": "Create a new service account with the role Assistant under this name instead",
+     "type": "string"
+    },
+    "serviceAccountId": {
+     "description": "Existing service account with the role Assistant",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "assignTenantHost",
   "method": "PUT",
   "path": "/tenants/{tenantId}/hosts/{envId}",
@@ -1239,6 +1273,33 @@
    "required": [
     "title",
     "steps"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "createAssistantProgramAccess",
+  "method": "POST",
+  "path": "/assistant/access",
+  "summary": "Create access for a program (permission token:manage), audited",
+  "tags": [
+   "assistant"
+  ],
+  "body": {
+   "properties": {
+    "program": {
+     "enum": [
+      "claude-code",
+      "codex",
+      "cursor",
+      "other"
+     ],
+     "type": "string"
+    }
+   },
+   "required": [
+    "program"
    ],
    "type": "object"
   },
@@ -4530,6 +4591,25 @@
   ]
  },
  {
+  "id": "denyOAuthRequest",
+  "method": "POST",
+  "path": "/oauth/requests/{requestId}/deny",
+  "summary": "Refuse an OAuth authorization request (signed-in session), audited",
+  "tags": [
+   "tokens"
+  ],
+  "params": [
+   {
+    "name": "requestId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "deployStack",
   "method": "POST",
   "path": "/stacks/{stackId}/deploy",
@@ -5592,6 +5672,25 @@
   "params": [
    {
     "name": "channelId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getOAuthRequest",
+  "method": "GET",
+  "path": "/oauth/requests/{requestId}",
+  "summary": "Pending OAuth authorization request of an MCP client (consent page, signed-in session)",
+  "tags": [
+   "tokens"
+  ],
+  "params": [
+   {
+    "name": "requestId",
     "in": "path",
     "required": true,
     "schema": {
@@ -6685,6 +6784,42 @@
   ]
  },
  {
+  "id": "listAssistantModels",
+  "method": "POST",
+  "path": "/assistant/models",
+  "summary": "Models the chat provider offers (permission assistant:manage)",
+  "tags": [
+   "assistant"
+  ],
+  "body": {
+   "properties": {
+    "apiKey": {
+     "description": "Key to use (default the stored key); never stored by this call",
+     "type": "string"
+    },
+    "providerUrl": {
+     "description": "Base URL to ask (default the stored one)",
+     "type": "string"
+    },
+    "refresh": {
+     "description": "Ignore the cache",
+     "type": "boolean"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "listAssistantProgramAccess",
+  "method": "GET",
+  "path": "/assistant/access",
+  "summary": "Access tokens of programs created with „Zugang für ein Programm“ (permission token:manage)",
+  "tags": [
+   "assistant"
+  ]
+ },
+ {
   "id": "listAssistantTools",
   "method": "GET",
   "path": "/assistant/tools",
@@ -7526,6 +7661,15 @@
      "type": "string"
     }
    }
+  ]
+ },
+ {
+  "id": "listOAuthGrants",
+  "method": "GET",
+  "path": "/oauth/grants",
+  "summary": "Connected OAuth clients of the MCP server (permission token:manage)",
+  "tags": [
+   "tokens"
   ]
  },
  {
@@ -9877,6 +10021,25 @@
   ]
  },
  {
+  "id": "revokeOAuthGrant",
+  "method": "DELETE",
+  "path": "/oauth/grants/{grantId}",
+  "summary": "Disconnect an OAuth client (permission token:manage), audited",
+  "tags": [
+   "tokens"
+  ],
+  "params": [
+   {
+    "name": "grantId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "revokeOwnSession",
   "method": "DELETE",
   "path": "/auth/sessions/{sessionId}",
@@ -11673,12 +11836,27 @@
   ],
   "body": {
    "properties": {
+    "access": {
+     "description": "What the assistant may do: read only, or read and propose changes (approval needed)",
+     "enum": [
+      "read",
+      "propose"
+     ],
+     "type": "string"
+    },
     "apiKey": {
      "description": "Write-only; omitted or empty keeps the stored key",
      "type": "string"
     },
     "clearApiKey": {
      "type": "boolean"
+    },
+    "environmentIds": {
+     "description": "Limit the assistant to these hosts; empty list = all hosts",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
     },
     "expiryMinutes": {
      "maximum": 1440,

@@ -181,6 +181,10 @@ func TestIDPOptions(t *testing.T) {
 	if err != nil || !c.IDPAllowPrivate || strings.Join(c.IDPAllowHosts, "|") != "sso.lan|10.1.0.0/16" {
 		t.Fatalf("overrides: %+v %v", c, err)
 	}
+	c, err = loadServer(env(map[string]string{"CON10ER_OAUTH_ALLOW_HOSTS": "mcp-client.lan,10.2.0.5"}))
+	if err != nil || strings.Join(c.OAuthAllowHosts, "|") != "mcp-client.lan|10.2.0.5" {
+		t.Fatalf("oauth hosts: %+v %v", c.OAuthAllowHosts, err)
+	}
 	if _, err := loadServer(env(map[string]string{"CON10ER_IDP_ALLOW_PRIVATE": "maybe"})); err == nil {
 		t.Fatal("bad bool accepted")
 	}

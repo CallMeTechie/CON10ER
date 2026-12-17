@@ -90,6 +90,8 @@ also genau die der API.
 |---|---|---|---|---|---|
 | `updateApprovalRule` | `PUT /approval-rules/{rule}` | – | ausgeschlossen | – | Vier-Augen-Regeln begrenzen auch den Assistenten: nur Menschen ändern sie |
 | `listApprovalRules` | `GET /approval-rules` | `list_approval_rules` | lesen (automatisch) | – | Vier-Augen-Regeln |
+| `listAssistantProgramAccess` | `GET /assistant/access` | – | ausgeschlossen | – | Zugänge des Assistenten verwalten nur Menschen |
+| `createAssistantProgramAccess` | `POST /assistant/access` | – | ausgeschlossen | – | Zugänge des Assistenten legen nur Menschen an |
 | `listAssistantActivity` | `GET /assistant/activity` | `list_assistant_activity` | lesen (automatisch) | – | Aktivität des Assistenten |
 | `sendChatMessage` | `POST /assistant/conversations/{conversationId}/messages` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
 | `deleteConversation` | `DELETE /assistant/conversations/{conversationId}` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
@@ -97,6 +99,7 @@ also genau die der API.
 | `listConversations` | `GET /assistant/conversations` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
 | `createConversation` | `POST /assistant/conversations` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
 | `setAssistantEnabled` | `PUT /assistant/enabled` | – | ausgeschlossen | – | Der Not-Aus gehört den Menschen |
+| `listAssistantModels` | `POST /assistant/models` | – | ausgeschlossen | – | Modellauswahl des Chats gehört zu den Einstellungen: nur Menschen |
 | `getAssistantRules` | `GET /assistant/rules` | – | ausgeschlossen | – | Regeln des Assistenten: Werte über get_assistant_usage |
 | `updateAssistantRules` | `PUT /assistant/rules` | – | ausgeschlossen | – | Regeln des Assistenten (Tageslimit, Backup vor Änderungen): der Assistent ändert seine Grenzen nie |
 | `getAssistantSettings` | `GET /assistant/settings` | – | ausgeschlossen | – | Einstellungen des Assistenten (Anbieter, Schlüssel): nur Menschen |
@@ -582,6 +585,11 @@ also genau die der API.
 | `revokeOwnToken` | `DELETE /auth/tokens/{tokenId}` | – | ausgeschlossen | – | Tokens für sich selbst: nie durch den Assistenten |
 | `listOwnTokens` | `GET /auth/tokens` | – | ausgeschlossen | – | Tokens für sich selbst: nie durch den Assistenten |
 | `createOwnToken` | `POST /auth/tokens` | – | ausgeschlossen | – | Tokens für sich selbst: nie durch den Assistenten (das Token wäre ein Secret für das Modell) |
+| `revokeOAuthGrant` | `DELETE /oauth/grants/{grantId}` | – | ausgeschlossen | – | Verbundene OAuth-Clients sind Zugänge: nur Menschen verwalten sie |
+| `listOAuthGrants` | `GET /oauth/grants` | – | ausgeschlossen | – | Verbundene OAuth-Clients sind Zugänge: nur Menschen verwalten sie |
+| `approveOAuthRequest` | `POST /oauth/requests/{requestId}/approve` | – | ausgeschlossen | – | OAuth-Zustimmung bleibt Menschen vorbehalten |
+| `denyOAuthRequest` | `POST /oauth/requests/{requestId}/deny` | – | ausgeschlossen | – | OAuth-Zustimmung bleibt Menschen vorbehalten |
+| `getOAuthRequest` | `GET /oauth/requests/{requestId}` | – | ausgeschlossen | – | OAuth-Zustimmung ist ein Schritt der Weboberfläche für Menschen |
 | `revokeServiceAccountToken` | `DELETE /service-accounts/{userId}/tokens/{tokenId}` | – | ausgeschlossen | – | Token-Verwaltung bleibt Menschen vorbehalten |
 | `listServiceAccountTokens` | `GET /service-accounts/{userId}/tokens` | – | ausgeschlossen | – | Token-Verwaltung bleibt Menschen vorbehalten |
 | `createServiceAccountToken` | `POST /service-accounts/{userId}/tokens` | – | ausgeschlossen | – | Ein neues Token wäre ein Secret für das Modell |
@@ -623,4 +631,4 @@ also genau die der API.
 
 ## Summe
 
-418 Operationen: 296 mit Werkzeug, 122 ausgeschlossen. 317 Werkzeuge.
+426 Operationen: 296 mit Werkzeug, 130 ausgeschlossen. 317 Werkzeuge.

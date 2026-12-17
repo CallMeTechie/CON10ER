@@ -5,19 +5,29 @@ order: 50
 related: [assistent/freigaben, assistent/regeln, mcp/werkzeuge]
 open_in: /settings?tab=assistant
 open_in_label: Settings › AI assistant
-keywords: [settings, kill switch, lock, tools, levels, connection, switch off assistant]
-updated: 0.2.0
+keywords: [rights, read only, limit hosts, settings, kill switch, lock, tools, levels, connection, switch off assistant]
+updated: 0.4.1
 ---
 
 You find the settings under **Settings › AI assistant**. They are split into five sections.
 
 ## The sections {#bereiche}
 
-- **Connection:** MCP server, built-in chat and REST API, plus the assistant's service account.
+- **Connection:** the chat in CON10ER (provider, key, model), **What may the assistant do?**, **Connect Claude, Codex & co.** with the connected clients and, at the bottom, **Advanced** for service accounts and tokens by hand.
 - **Approval levels:** which level runs automatically and which needs how many approvals.
 - **Execution rules:** maintenance windows, daily limit and safety nets, see [Rules](hb:assistent/regeln).
 - **Tools:** all tools with level and required permission.
 - **Kill switch:** lock the assistant right away.
+
+## What may the assistant do? {#rechte}
+
+One setting for the chat and all clients whose access CON10ER created (and all other service accounts with the Assistant role):
+
+- **Read only:** the assistant sees hosts, containers, stacks, logs and backups, but proposes nothing.
+- **Read and propose changes** (default): every change becomes an approval request; nothing runs until a person agrees.
+- **Limit to certain hosts:** the assistant does not see other hosts at all.
+
+In the chat, what the person may do stays the upper limit as well. You don't need a service account for the chat: it acts with your permissions, limited by this setting.
 
 ## Tools {#werkzeuge}
 

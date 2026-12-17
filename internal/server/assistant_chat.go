@@ -198,7 +198,9 @@ func (h *handlers) SendChatMessage(ctx context.Context, req api.SendChatMessageR
 		return nil, err
 	}
 	cp := *p
-	cp.Grants = p.Grants.Intersect(ag)
+	if cp.Grants, err = h.limitAssistant(ctx, p.Grants.Intersect(ag)); err != nil {
+		return nil, err
+	}
 	actx := withAssistant(context.WithValue(ctx, ctxPrincipal, &cp),
 		assistantCtx{Assistant: true, Connection: connChat, Conversation: c.ID})
 	actx, cancel := context.WithTimeout(actx, 10*time.Minute)
