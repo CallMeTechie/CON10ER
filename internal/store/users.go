@@ -29,7 +29,23 @@ type User struct {
 	TenantID string
 	// CanApprove allows the user to grant four-eyes approvals (set by an administrator).
 	CanApprove bool
+
+	// Profile (0.4.2). Email is the address in force ("" = none);
+	// EmailVerifiedAt is set once it was confirmed. PendingEmail waits for
+	// confirmation. Locale is "de", "en" or "" (browser), Timezone an IANA
+	// name or "". NotifyPrefs is JSON ("" = defaults). AvatarAt is the time
+	// of the last avatar upload (nil = initials).
+	Email           string
+	EmailVerifiedAt *time.Time
+	PendingEmail    string
+	Locale          string
+	Timezone        string
+	NotifyPrefs     string
+	AvatarAt        *time.Time
 }
+
+// EmailVerified reports whether the user has a confirmed address.
+func (u User) EmailVerified() bool { return u.Email != "" && u.EmailVerifiedAt != nil }
 
 // Authentication sources of users.
 const (
@@ -43,17 +59,21 @@ const (
 	UserKindService = "service"
 )
 
-const userColumns = `id, username, display_name, password_hash, role, kind, disabled, failed_logins,
+const userInsertColumns = `id, username, display_name, password_hash, role, kind, disabled, failed_logins,
 	locked_until, last_login_at, created_at, updated_at, auth_source, tenant_id, can_approve`
+
+const userColumns = userInsertColumns + `, email, email_verified_at, pending_email, locale, timezone, notify_prefs, avatar_at`
 
 func scanUser(row interface{ Scan(...any) error }) (User, error) {
 	var (
 		u                 User
 		locked, lastLogin sql.NullInt64
+		verified, avatar  sql.NullInt64
 		created, updated  int64
 	)
 	err := row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.PasswordHash, &u.Role, &u.Kind, &u.Disabled,
-		&u.FailedLogins, &locked, &lastLogin, &created, &updated, &u.AuthSource, &u.TenantID, &u.CanApprove)
+		&u.FailedLogins, &locked, &lastLogin, &created, &updated, &u.AuthSource, &u.TenantID, &u.CanApprove,
+		&u.Email, &verified, &u.PendingEmail, &u.Locale, &u.Timezone, &u.NotifyPrefs, &avatar)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrNotFound
 	}
@@ -62,6 +82,8 @@ func scanUser(row interface{ Scan(...any) error }) (User, error) {
 	}
 	u.LockedUntil = fromNullMicros(locked)
 	u.LastLoginAt = fromNullMicros(lastLogin)
+	u.EmailVerifiedAt = fromNullMicros(verified)
+	u.AvatarAt = fromNullMicros(avatar)
 	u.CreatedAt = fromMicros(created)
 	u.UpdatedAt = fromMicros(updated)
 	return u, nil
@@ -84,7 +106,7 @@ func (d *DB) createUser(ctx context.Context, x querier, u User) error {
 	if tenant == "" {
 		tenant = tenantOf(ctx)
 	}
-	_, err := x.ExecContext(ctx, d.q(`INSERT INTO users (`+userColumns+`)
+	_, err := x.ExecContext(ctx, d.q(`INSERT INTO users (`+userInsertColumns+`)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 		u.ID, u.Username, u.DisplayName, u.PasswordHash, u.Role, kindOrDefault(u.Kind), u.Disabled, u.FailedLogins,
 		nullMicros(u.LockedUntil), nullMicros(u.LastLoginAt), micros(u.CreatedAt), micros(u.UpdatedAt), authSourceOrDefault(u.AuthSource),

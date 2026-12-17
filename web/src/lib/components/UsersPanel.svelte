@@ -151,12 +151,13 @@
 		{#if !users}
 			<div class="p-6"><Spinner label={m.common_loading()} /></div>
 		{:else}
-			<table class="data-table min-w-[760px]">
+			<table class="data-table min-w-[960px]">
 				<caption class="sr-only">{m.users_table_caption()}</caption>
 				<thead>
 					<tr>
 						<th scope="col">{m.field_username()}</th>
 						<th scope="col">{m.field_display_name()}</th>
+						<th scope="col">{m.prof_field_email()}</th>
 						<th scope="col">{m.field_role()}</th>
 						<th scope="col">{m.users_col_status()}</th>
 						<th scope="col">{m.users_col_last_login()}</th>
@@ -189,6 +190,18 @@
 								{/if}
 							</td>
 							<td>{u.displayName || '–'}</td>
+							<td>
+								{#if u.email}
+									<span class="flex items-center gap-1.5">
+										<span class="truncate">{u.email}</span>
+										{#if !u.emailVerified}
+											<StatusChip small tone="warn" label={m.prof_email_unverified()} />
+										{/if}
+									</span>
+								{:else}
+									<span class="text-ink-faint">–</span>
+								{/if}
+							</td>
 							<td>{roleLabel(u.role)}</td>
 							<td>
 								<StatusChip

@@ -7495,6 +7495,217 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EdgeWildcard"
+  /auth/me/profile:
+    get:
+      operationId: getMyProfile
+      tags: [auth]
+      summary: Profile of the signed-in user
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+    patch:
+      operationId: updateMyProfile
+      tags: [auth]
+      summary: Change display name, language, time zone or e-mail notifications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileRequest"
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+  /auth/me/email:
+    put:
+      operationId: changeMyEmail
+      tags: [auth]
+      summary: Change the own e-mail address
+      description: |
+        The new address gets a confirmation link (valid 24 hours); until it is confirmed the old
+        address stays in force, and the old address gets a notice. An empty address removes it.
+        Local accounts confirm the change with their current password. Not available for accounts
+        whose address comes from an identity provider, and only while the system e-mail is set up
+        (removing works always).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeEmailRequest"
+      responses:
+        "200":
+          description: Profile with the pending address
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+  /auth/me/email/resend:
+    post:
+      operationId: resendMyEmailConfirmation
+      tags: [auth]
+      summary: Send the confirmation link again (pending or unconfirmed address)
+      responses:
+        "204":
+          description: Sent
+  /auth/me/email/pending:
+    delete:
+      operationId: cancelMyEmailChange
+      tags: [auth]
+      summary: Withdraw a pending address change
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+  /auth/email/confirm:
+    post:
+      operationId: confirmEmail
+      tags: [auth]
+      security: []
+      summary: Confirm an e-mail address with the token from the confirmation link
+      description: The token works once and for 24 hours.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenRequest"
+      responses:
+        "200":
+          description: Address confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailConfirmed"
+  /auth/me/avatar:
+    put:
+      operationId: setMyAvatar
+      tags: [auth]
+      summary: Upload a profile picture (PNG, JPEG or WebP, at most 256 KB)
+      description: The server decodes the picture and stores it again as PNG of at most 256 × 256 pixels.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AvatarUpload"
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+    delete:
+      operationId: deleteMyAvatar
+      tags: [auth]
+      summary: Remove the profile picture (initials are shown again)
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+  /users/{userId}/avatar:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    get:
+      operationId: getUserAvatar
+      tags: [users]
+      summary: Profile picture of a user (signed-in users)
+      responses:
+        "200":
+          description: Picture
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+  /auth/password/forgot:
+    post:
+      operationId: forgotPassword
+      tags: [auth]
+      security: []
+      summary: Request a link to set a new password
+      description: |
+        Always answers 202 with the same body, whether an account exists or not. A link (valid
+        one hour, usable once) is sent only to local accounts with a confirmed address while the
+        system e-mail is set up. Rate-limited per address and per account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForgotPasswordRequest"
+      responses:
+        "202":
+          description: Accepted
+  /auth/password/reset:
+    post:
+      operationId: resetPassword
+      tags: [auth]
+      security: []
+      summary: Set a new password with the token from the reset link
+      description: |
+        Ends every session of the account. A second factor stays required at the next sign-in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordRequest"
+      responses:
+        "204":
+          description: Password set
+  /settings/system-email:
+    get:
+      operationId: getSystemEmail
+      tags: [settings]
+      summary: Which e-mail channel sends the system e-mail
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemEmailSettings"
+    put:
+      operationId: setSystemEmail
+      tags: [settings]
+      summary: Choose the e-mail channel for system e-mail (empty = none)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SystemEmailRequest"
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemEmailSettings"
+  /settings/system-email/test:
+    post:
+      operationId: testSystemEmail
+      tags: [settings]
+      summary: Send a test message to the own confirmed address
+      responses:
+        "204":
+          description: Sent
   /oauth/requests/{requestId}:
     parameters:
       - name: requestId
@@ -8014,6 +8225,11 @@ components:
           type: boolean
         authenticated:
           type: boolean
+        passwordReset:
+          type: boolean
+          description: |
+            "Passwort vergessen" is available: the system e-mail is set up (see
+            `/settings/system-email`). Only local accounts with a confirmed address can use it.
     SetupRequest:
       type: object
       required: [setupToken, username, password]
@@ -8026,6 +8242,9 @@ components:
           type: string
         password:
           type: string
+        email:
+          type: string
+          description: Optional e-mail address (confirmed later, once the system e-mail is set up)
     LoginRequest:
       type: object
       required: [username, password]
@@ -8087,6 +8306,26 @@ components:
           description: Linked external accounts (only in `GET /users`)
           items:
             $ref: "#/components/schemas/IdentityRef"
+        email:
+          type: string
+          description: |
+            E-mail address in force (not shown to the AI assistant for other users than itself).
+        emailVerified:
+          type: boolean
+          description: The address in force was confirmed
+        pendingEmail:
+          type: string
+          description: New address that waits for confirmation; until then `email` stays in force
+        locale:
+          type: string
+          description: Preferred language (de, en; empty = browser)
+        timezone:
+          type: string
+          description: IANA time zone (empty = browser)
+        avatarAt:
+          type: string
+          format: date-time
+          description: Time of the last avatar upload (absent = initials); see `GET /users/{userId}/avatar`
     Me:
       type: object
       required: [user, permissions]
@@ -8280,6 +8519,14 @@ components:
         tenantId:
           type: string
           description: Home tenant (platform administrators; default is the active tenant)
+        email:
+          type: string
+          description: Optional e-mail address
+        emailVerified:
+          type: boolean
+          description: |
+            Treat the address as confirmed at once. Otherwise the user gets a confirmation
+            e-mail (when the system e-mail is set up).
     UpdateUserRequest:
       type: object
       properties:
@@ -8297,6 +8544,14 @@ components:
         canApprove:
           type: boolean
           description: May grant four-eyes approvals (needs `approval:manage`); nobody approves their own request
+        email:
+          type: string
+          description: |
+            New e-mail address ("" removes it). Not for accounts whose address comes from an
+            identity provider.
+        emailVerified:
+          type: boolean
+          description: With `email`, treat the address as confirmed at once; otherwise a confirmation e-mail is sent
     Session:
       type: object
       required: [id, createdAt, lastSeenAt, expiresAt, current]
@@ -10291,7 +10546,7 @@ components:
           type: string
         kind:
           type: string
-          enum: [discord, email, gotify, matrix, ntfy, slack, teams, webhook]
+          enum: [discord, email, gotify, matrix, ntfy, slack, teams, user_email, webhook]
         config:
           type: object
           additionalProperties: true
@@ -10329,7 +10584,7 @@ components:
           maxLength: 100
         kind:
           type: string
-          enum: [discord, email, gotify, matrix, ntfy, slack, teams, webhook]
+          enum: [discord, email, gotify, matrix, ntfy, slack, teams, user_email, webhook]
           description: Cannot be changed on update
         config:
           type: object
@@ -18747,6 +19002,141 @@ components:
           description: "Single checks: dns_server, delegation, update (rfc2136 test update), visible, cleanup"
           items:
             $ref: "#/components/schemas/DnsCheckItem"
+    Profile:
+      type: object
+      required: [user, notifications, mailAvailable, emailManaged, passwordLocal]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        notifications:
+          $ref: "#/components/schemas/NotificationPrefs"
+        mailAvailable:
+          type: boolean
+          description: The system e-mail is set up; functions that send e-mail work
+        emailManaged:
+          type: boolean
+          description: The address comes from an identity provider and cannot be changed here
+        passwordLocal:
+          type: boolean
+          description: The account has a local password (change, forgotten password)
+    NotificationPrefs:
+      type: object
+      description: |
+        E-mail notifications of a user; only sent to a confirmed address. Security notices
+        (sign-in from an unknown device, second factor changed, API token created, password or
+        address changed) are always sent.
+      required: [approvals, ownRequests, alerts, certificates]
+      properties:
+        approvals:
+          type: boolean
+          description: Four-eyes requests I may decide
+        ownRequests:
+          type: boolean
+          description: Outcome of my own requests
+        alerts:
+          type: boolean
+          description: Monitoring alarms and other messages of channels "E-Mail an Benutzer" that name me
+        certificates:
+          type: boolean
+          description: Certificates that expire soon (with permission to manage domains)
+    UpdateProfileRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+          maxLength: 128
+        locale:
+          type: string
+          enum: ["", de, en]
+        timezone:
+          type: string
+          maxLength: 64
+          description: IANA time zone, e.g. Europe/Berlin ("" = browser)
+        notifications:
+          $ref: "#/components/schemas/NotificationPrefs"
+    ChangeEmailRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          maxLength: 254
+        currentPassword:
+          type: string
+          description: Required for local accounts
+    TokenRequest:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+    EmailConfirmed:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+    AvatarUpload:
+      type: object
+      required: [image]
+      properties:
+        image:
+          type: string
+          format: byte
+          description: The picture, base64-encoded (PNG, JPEG or WebP, at most 256 KB)
+    ForgotPasswordRequest:
+      type: object
+      required: [login]
+      properties:
+        login:
+          type: string
+          description: Username or e-mail address
+    ResetPasswordRequest:
+      type: object
+      required: [token, newPassword]
+      properties:
+        token:
+          type: string
+        newPassword:
+          type: string
+    SystemEmailSettings:
+      type: object
+      required: [configured, channels]
+      properties:
+        channelId:
+          type: string
+          description: E-mail channel used for system e-mail (SMTP server and sender address)
+        configured:
+          type: boolean
+          description: A usable channel is chosen
+        sender:
+          type: string
+          description: Sender address of the chosen channel
+        channels:
+          type: array
+          description: E-mail channels that can be chosen
+          items:
+            $ref: "#/components/schemas/SystemEmailChannel"
+    SystemEmailChannel:
+      type: object
+      required: [id, name, sender, enabled]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        sender:
+          type: string
+        enabled:
+          type: boolean
+    SystemEmailRequest:
+      type: object
+      required: [channelId]
+      properties:
+        channelId:
+          type: string
+          description: Empty switches system e-mail off
+
     OAuthClientInfo:
       type: object
       required: [clientId, host, name]

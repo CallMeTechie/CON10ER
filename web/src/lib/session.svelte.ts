@@ -7,6 +7,7 @@ import {
 	type AuthStatus,
 	type Me
 } from '#lib/api/client.ts';
+import { setTimeZone } from '#lib/i18n.ts';
 
 /**
  * Permissions the web interface checks. The server is the authority; the UI only hides
@@ -144,6 +145,7 @@ class SessionStore {
 		}
 		this.status = status;
 		this.me = me;
+		setTimeZone(me?.user.timezone);
 		this.#pending = Promise.resolve();
 	}
 

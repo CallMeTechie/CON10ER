@@ -10,6 +10,7 @@
 	let setupToken = $state('');
 	let username = $state('');
 	let displayName = $state('');
+	let email = $state('');
 	let password = $state('');
 	let repeat = $state('');
 	let busy = $state(false);
@@ -32,6 +33,7 @@
 						setupToken: setupToken.trim(),
 						username: username.trim(),
 						displayName: displayName.trim() || undefined,
+						email: email.trim() || undefined,
 						password
 					}
 				})
@@ -78,6 +80,15 @@
 		bind:value={displayName}
 		name="displayName"
 		autocomplete="name"
+	/>
+	<Field
+		label={m.prof_field_email()}
+		hint={m.prof_setup_email_hint()}
+		bind:value={email}
+		type="email"
+		name="email"
+		autocomplete="email"
+		spellcheck={false}
 	/>
 	<Field
 		label={m.field_password()}

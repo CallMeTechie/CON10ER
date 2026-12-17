@@ -150,6 +150,11 @@ func toAPIUser(u store.User) api.User {
 		Id: u.ID, Username: u.Username, DisplayName: u.DisplayName, Role: u.Role, Kind: api.UserKind(u.Kind),
 		Disabled: u.Disabled, LastLoginAt: u.LastLoginAt, CreatedAt: u.CreatedAt, AuthSource: api.AuthSourceLocal,
 		TenantId: nonEmpty(u.TenantID), CanApprove: ptr(u.CanApprove),
+		Email: nonEmpty(u.Email), PendingEmail: nonEmpty(u.PendingEmail), Locale: nonEmpty(u.Locale), Timezone: nonEmpty(u.Timezone),
+		AvatarAt: u.AvatarAt,
+	}
+	if u.Email != "" {
+		out.EmailVerified = ptr(u.EmailVerified())
 	}
 	if u.AuthSource == store.AuthSourceExternal {
 		out.AuthSource = api.AuthSourceExternal
@@ -170,12 +175,17 @@ func (h *handlers) GetAuthStatus(ctx context.Context, _ api.GetAuthStatusRequest
 		return nil, err
 	}
 	_, signedIn := principalFrom(ctx)
-	return api.GetAuthStatus200JSONResponse{SetupRequired: required, Authenticated: signedIn}, nil
+	return api.GetAuthStatus200JSONResponse{SetupRequired: required, Authenticated: signedIn,
+		PasswordReset: ptr(!required && h.mailAvailable(ctx))}, nil
 }
 
 func (h *handlers) Setup(ctx context.Context, req api.SetupRequestObject) (api.SetupResponseObject, error) {
 	ri := reqFrom(ctx)
 	b := req.Body
+	email, err := normalizeEmail(deref(b.Email))
+	if err != nil {
+		return nil, err
+	}
 	u, token, err := h.opts.Auth.Setup(ctx, b.SetupToken, b.Username, deref(b.DisplayName), b.Password, ri.meta)
 	switch {
 	case errors.Is(err, auth.ErrSetupDone):
@@ -188,6 +198,12 @@ func (h *handlers) Setup(ctx context.Context, req api.SetupRequestObject) (api.S
 			return nil, badRequest(msg)
 		}
 		return nil, err
+	}
+	if email != "" {
+		// Confirmed later, once the system e-mail is set up.
+		if err := h.opts.Store.SetUserEmail(ctx, u.ID, email, nil, "", time.Now().UTC()); err == nil {
+			u.Email = email
+		}
 	}
 	ctx = context.WithValue(ctx, ctxPrincipal, &principal{User: u})
 	h.audit(ctx, auditEntry{Action: "auth.setup", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username, Outcome: outcomeSuccess})
@@ -253,6 +269,7 @@ func (h *handlers) signedIn(ctx context.Context, u store.User, token, method str
 		Outcome: outcomeSuccess, Details: map[string]any{"method": method}})
 	h.clearPendingCookie(ri)
 	h.setCookie(ri, token)
+	h.checkDevice(ctx, u)
 }
 
 func (h *handlers) Logout(ctx context.Context, _ api.LogoutRequestObject) (api.LogoutResponseObject, error) {
