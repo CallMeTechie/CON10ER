@@ -6,6 +6,7 @@
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
+	import SystemEmailCard from '#lib/components/SystemEmailCard.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
 	import Toggle from '#lib/components/Toggle.svelte';
 	import { api, call, errorMessage, type Environment } from '#lib/api/client.ts';
@@ -202,6 +203,10 @@
 
 	{#if failure}
 		<Notice kind="error" title={m.notify_load_failed()}>{failure}</Notice>
+	{/if}
+
+	{#if session.can('settings:manage')}
+		<SystemEmailCard reload={channels?.length ?? 0} />
 	{/if}
 
 	{#if !channels}

@@ -14,7 +14,11 @@ export const load: LayoutLoad = async ({ url, fetch }) => {
 	const onSetup = url.pathname.startsWith('/setup');
 	if (session.status?.setupRequired && !onSetup) redirect(307, '/setup');
 	if (!session.status?.setupRequired && onSetup) redirect(307, '/login');
-	if (session.me) {
+	// Links from e-mails work whether or not someone is signed in.
+	const fromMail = ['/confirm-email', '/reset-password', '/forgot-password'].some((p) =>
+		url.pathname.startsWith(p)
+	);
+	if (session.me && !fromMail) {
 		const next = safeNext(url.searchParams.get('next'));
 		// The sign-in of CON10ER Edge is a page of the server, not of the SPA.
 		if (serverPath(next) && typeof window !== 'undefined') window.location.replace(next);

@@ -1,14 +1,52 @@
 <script lang="ts">
-	import { Monitor, ShieldCheck } from '@lucide/svelte';
+	import {
+		BellRing,
+		ImageUp,
+		KeyRound,
+		Lock,
+		Mail,
+		Monitor,
+		ShieldCheck,
+		Trash2
+	} from '@lucide/svelte';
 	import Field from './Field.svelte';
 	import Notice from './Notice.svelte';
 	import Spinner from './Spinner.svelte';
+	import Toggle from './Toggle.svelte';
+	import UserAvatar from './UserAvatar.svelte';
 	import { api, call, errorMessage, type Session } from '#lib/api/client.ts';
+	import type { components } from '../api/schema';
 	import { MIN_PASSWORD_LENGTH } from '#lib/passwords.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
-	import { formatDateTime, formatRelative, m, roleLabel } from '#lib/i18n.ts';
+	import { formatDateTime, formatRelative, getLocale, m, roleLabel, setLocale } from '#lib/i18n.ts';
 
+	type Profile = components['schemas']['Profile'];
+	type Prefs = components['schemas']['NotificationPrefs'];
+
+	let profile = $state<Profile | undefined>();
+	let loadFailure = $state('');
+
+	// Profile form.
+	let displayName = $state('');
+	let locale = $state<'' | 'de' | 'en'>('');
+	let timezone = $state('');
+	let savingProfile = $state(false);
+	let profileFailure = $state('');
+
+	// E-mail.
+	let newEmail = $state('');
+	let emailPassword = $state('');
+	let emailBusy = $state(false);
+	let emailFailure = $state('');
+	let changingEmail = $state(false);
+
+	// Avatar.
+	let fileInput: HTMLInputElement | undefined = $state();
+	let avatarBusy = $state(false);
+	let avatarFailure = $state('');
+
+	// Password.
 	let current = $state('');
 	let next = $state('');
 	let repeat = $state('');
@@ -20,6 +58,33 @@
 
 	const tooShort = $derived(next.length > 0 && next.length < MIN_PASSWORD_LENGTH);
 	const mismatch = $derived(repeat.length > 0 && repeat !== next);
+	const user = $derived(profile?.user);
+	const verified = $derived(!!user?.email && !!user?.emailVerified);
+	const canMail = $derived(!!profile?.mailAvailable && verified);
+	const zones = (() => {
+		try {
+			return Intl.supportedValuesOf('timeZone');
+		} catch {
+			return ['UTC', 'Europe/Berlin'];
+		}
+	})();
+	const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+	function apply(p: Profile) {
+		profile = p;
+		displayName = p.user.displayName;
+		locale = (p.user.locale ?? '') as '' | 'de' | 'en';
+		timezone = p.user.timezone ?? '';
+	}
+
+	async function load() {
+		try {
+			apply(await call(api.GET('/auth/me/profile')));
+			loadFailure = '';
+		} catch (err) {
+			loadFailure = errorMessage(err);
+		}
+	}
 
 	async function loadSessions() {
 		try {
@@ -33,8 +98,124 @@
 	}
 
 	$effect(() => {
+		void load();
 		void loadSessions();
 	});
+
+	async function saveProfile(e: SubmitEvent) {
+		e.preventDefault();
+		savingProfile = true;
+		profileFailure = '';
+		try {
+			const before = profile?.user.locale ?? '';
+			apply(
+				await call(
+					api.PATCH('/auth/me/profile', {
+						body: { displayName: displayName.trim(), locale, timezone }
+					})
+				)
+			);
+			await session.refresh();
+			toasts.success(m.prof_saved());
+			if (locale && locale !== before && locale !== getLocale()) setLocale(locale);
+		} catch (err) {
+			profileFailure = errorMessage(err);
+		} finally {
+			savingProfile = false;
+		}
+	}
+
+	async function savePrefs(change: Partial<Prefs>) {
+		if (!profile) return;
+		const notifications = { ...profile.notifications, ...change };
+		try {
+			apply(await call(api.PATCH('/auth/me/profile', { body: { notifications } })));
+		} catch (err) {
+			toasts.error(m.prof_save_failed(), errorMessage(err));
+		}
+	}
+
+	async function changeEmail(e: SubmitEvent) {
+		e.preventDefault();
+		emailBusy = true;
+		emailFailure = '';
+		try {
+			apply(
+				await call(
+					api.PUT('/auth/me/email', {
+						body: {
+							email: newEmail.trim(),
+							currentPassword: profile?.passwordLocal ? emailPassword : undefined
+						}
+					})
+				)
+			);
+			await session.refresh();
+			const pending = profile?.user.pendingEmail;
+			if (pending)
+				toasts.success(m.prof_email_sent(), m.prof_email_sent_detail({ email: pending }));
+			else toasts.success(m.prof_saved());
+			newEmail = emailPassword = '';
+			changingEmail = false;
+		} catch (err) {
+			emailFailure = errorMessage(err);
+		} finally {
+			emailBusy = false;
+		}
+	}
+
+	async function resend() {
+		try {
+			await call(api.POST('/auth/me/email/resend'));
+			toasts.success(m.prof_email_resent());
+		} catch (err) {
+			toasts.error(m.prof_save_failed(), errorMessage(err));
+		}
+	}
+
+	async function cancelPending() {
+		try {
+			apply(await call(api.DELETE('/auth/me/email/pending')));
+		} catch (err) {
+			toasts.error(m.prof_save_failed(), errorMessage(err));
+		}
+	}
+
+	async function uploadAvatar(e: Event) {
+		const file = (e.currentTarget as HTMLInputElement).files?.[0];
+		if (!file) return;
+		avatarFailure = '';
+		if (file.size > 256 * 1024 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+			avatarFailure = m.prof_avatar_invalid();
+			if (fileInput) fileInput.value = '';
+			return;
+		}
+		avatarBusy = true;
+		try {
+			const bytes = new Uint8Array(await file.arrayBuffer());
+			let bin = '';
+			for (const b of bytes) bin += String.fromCharCode(b);
+			apply(await call(api.PUT('/auth/me/avatar', { body: { image: btoa(bin) } })));
+			await session.refresh();
+		} catch (err) {
+			avatarFailure = errorMessage(err);
+		} finally {
+			avatarBusy = false;
+			if (fileInput) fileInput.value = '';
+		}
+	}
+
+	async function removeAvatar() {
+		avatarBusy = true;
+		try {
+			apply(await call(api.DELETE('/auth/me/avatar')));
+			await session.refresh();
+		} catch (err) {
+			avatarFailure = errorMessage(err);
+		} finally {
+			avatarBusy = false;
+		}
+	}
 
 	async function changePassword(e: SubmitEvent) {
 		e.preventDefault();
@@ -94,137 +275,409 @@
 							: '';
 		return [browser, os].filter(Boolean).join(' · ') || ua.slice(0, 60);
 	}
+
+	const prefRows: { key: keyof Prefs; label: () => string; hint: () => string }[] = [
+		{ key: 'approvals', label: m.prof_n_approvals, hint: m.prof_n_approvals_hint },
+		{ key: 'ownRequests', label: m.prof_n_own, hint: m.prof_n_own_hint },
+		{ key: 'alerts', label: m.prof_n_alerts, hint: m.prof_n_alerts_hint },
+		{ key: 'certificates', label: m.prof_n_certs, hint: m.prof_n_certs_hint }
+	];
 </script>
 
-<div class="grid gap-5 xl:grid-cols-2">
-	<section class="card p-6" aria-labelledby="acc-profile">
-		<h2 id="acc-profile" class="font-display text-base font-semibold">{m.account_profile()}</h2>
-		<dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm">
-			<dt class="text-ink-muted">{m.field_username()}</dt>
-			<dd class="font-medium">{session.user?.username}</dd>
-			<dt class="text-ink-muted">{m.field_display_name()}</dt>
-			<dd>{session.user?.displayName || '–'}</dd>
-			<dt class="text-ink-muted">{m.field_role()}</dt>
-			<dd>{roleLabel(session.user?.role ?? '')}</dd>
-		</dl>
-		<div class="mt-5 flex flex-wrap items-center gap-3 border-t border-line-soft pt-4">
-			<p class="flex-1 text-sm text-ink-muted">
-				{session.me?.mfa?.enabled ? m.account_mfa_on() : m.account_mfa_off()}
-			</p>
-			<a href="/account/security" class="btn btn-secondary btn-sm">
-				<ShieldCheck class="size-3.5" aria-hidden="true" />{m.user_menu_security()}
-			</a>
-		</div>
-	</section>
-
-	<section class="card p-6" aria-labelledby="password">
-		<h2 id="password" class="scroll-mt-24 font-display text-base font-semibold">
-			{m.account_change_password()}
-		</h2>
-		<p class="mt-1 text-sm text-ink-muted">{m.account_change_password_hint()}</p>
-		<form class="mt-4 flex flex-col gap-4" onsubmit={changePassword} novalidate>
-			{#if pwFailure}<Notice kind="error">{pwFailure}</Notice>{/if}
-			<input
-				type="text"
-				class="hidden"
-				autocomplete="username"
-				value={session.user?.username}
-				readonly
-			/>
-			<Field
-				label={m.account_current_password()}
-				type="password"
-				autocomplete="current-password"
-				bind:value={current}
-				required
-			/>
-			<Field
-				label={m.users_new_password()}
-				hint={m.password_rule({ min: MIN_PASSWORD_LENGTH })}
-				error={tooShort ? m.password_too_short({ min: MIN_PASSWORD_LENGTH }) : undefined}
-				type="password"
-				autocomplete="new-password"
-				bind:value={next}
-				required
-			/>
-			<Field
-				label={m.field_password_repeat()}
-				error={mismatch ? m.password_mismatch() : undefined}
-				type="password"
-				autocomplete="new-password"
-				bind:value={repeat}
-				required
-			/>
-			<div>
-				<button
-					type="submit"
-					class="btn btn-primary"
-					disabled={saving || !current || next.length < MIN_PASSWORD_LENGTH || next !== repeat}
-				>
-					{m.account_change_password_submit()}
-				</button>
+{#if loadFailure}
+	<Notice kind="error">{loadFailure}</Notice>
+{:else if !profile || !user}
+	<Spinner label={m.common_loading()} />
+{:else}
+	<div class="grid gap-5 xl:grid-cols-2">
+		<!-- Profile -->
+		<section class="card p-6 xl:col-span-2" aria-labelledby="acc-profile">
+			<h2 id="acc-profile" class="font-display text-base font-semibold">{m.account_profile()}</h2>
+			<p class="mt-1 text-sm text-ink-muted">{m.prof_profile_hint()}</p>
+			<div class="mt-5 grid gap-6 lg:grid-cols-[200px_1fr]">
+				<div class="flex flex-col items-center gap-3 lg:items-start">
+					<UserAvatar {user} size="lg" />
+					<div class="flex flex-wrap gap-2">
+						<label class="btn btn-secondary btn-sm cursor-pointer" class:opacity-50={avatarBusy}>
+							<ImageUp class="size-3.5" aria-hidden="true" />{m.prof_avatar_upload()}
+							<input
+								bind:this={fileInput}
+								type="file"
+								accept="image/png,image/jpeg,image/webp"
+								class="sr-only"
+								disabled={avatarBusy}
+								onchange={uploadAvatar}
+							/>
+						</label>
+						{#if user.avatarAt}
+							<button
+								type="button"
+								class="btn btn-ghost btn-sm"
+								disabled={avatarBusy}
+								onclick={removeAvatar}
+								aria-label={m.prof_avatar_remove()}
+								title={m.prof_avatar_remove()}
+							>
+								<Trash2 class="size-3.5" aria-hidden="true" />
+							</button>
+						{/if}
+					</div>
+					<p class="text-center text-xs text-ink-faint lg:text-left">{m.prof_avatar_hint()}</p>
+					{#if avatarFailure}<Notice kind="error">{avatarFailure}</Notice>{/if}
+				</div>
+				<form class="grid content-start gap-4 sm:grid-cols-2" onsubmit={saveProfile}>
+					{#if profileFailure}
+						<div class="sm:col-span-2"><Notice kind="error">{profileFailure}</Notice></div>
+					{/if}
+					<div class="flex flex-col gap-1.5">
+						<span class="text-sm font-medium">{m.field_username()}</span>
+						<p class="input flex items-center bg-line-soft text-ink-muted">{user.username}</p>
+					</div>
+					<div class="flex flex-col gap-1.5">
+						<span class="text-sm font-medium">{m.field_role()}</span>
+						<p class="input flex items-center bg-line-soft text-ink-muted">
+							{roleLabel(user.role)}
+						</p>
+					</div>
+					<div class="sm:col-span-2">
+						<Field
+							label={m.field_display_name()}
+							bind:value={displayName}
+							maxlength={128}
+							autocomplete="name"
+						/>
+					</div>
+					<div class="flex flex-col gap-1.5">
+						<label for="prof-locale" class="text-sm font-medium">{m.prof_language()}</label>
+						<select id="prof-locale" class="input" bind:value={locale}>
+							<option value="">{m.prof_language_browser()}</option>
+							<option value="de">Deutsch</option>
+							<option value="en">English</option>
+						</select>
+					</div>
+					<div class="flex flex-col gap-1.5">
+						<label for="prof-tz" class="text-sm font-medium">{m.prof_timezone()}</label>
+						<select id="prof-tz" class="input" bind:value={timezone}>
+							<option value="">{m.prof_timezone_browser({ zone: browserZone })}</option>
+							{#each zones as z (z)}
+								<option value={z}>{z}</option>
+							{/each}
+						</select>
+					</div>
+					<div class="sm:col-span-2">
+						<button type="submit" class="btn btn-primary" disabled={savingProfile}>
+							{m.prof_save()}
+						</button>
+					</div>
+				</form>
 			</div>
-		</form>
-	</section>
+		</section>
 
-	<section class="card overflow-hidden xl:col-span-2" aria-labelledby="sessions">
-		<div class="px-6 pt-5 pb-2">
-			<h2 id="sessions" class="scroll-mt-24 font-display text-base font-semibold">
-				{m.account_sessions()}
+		<!-- E-mail -->
+		<section class="card p-6" aria-labelledby="acc-email">
+			<h2 id="acc-email" class="flex items-center gap-2 font-display text-base font-semibold">
+				<Mail class="size-4 text-ink-faint" aria-hidden="true" />{m.prof_email_title()}
 			</h2>
-			<p class="mt-1 text-sm text-ink-muted">{m.account_sessions_hint()}</p>
-		</div>
-		{#if sessionsFailure}
-			<div class="px-6 pb-5"><Notice kind="error">{sessionsFailure}</Notice></div>
-		{:else if !sessions}
-			<div class="px-6 pb-5"><Spinner label={m.common_loading()} /></div>
-		{:else}
-			<div class="overflow-x-auto">
-				<table class="data-table min-w-[720px]">
-					<thead>
-						<tr>
-							<th scope="col">{m.account_col_device()}</th>
-							<th scope="col">{m.account_col_ip()}</th>
-							<th scope="col">{m.account_col_last_seen()}</th>
-							<th scope="col">{m.account_col_expires()}</th>
-							<th scope="col"><span class="sr-only">{m.col_actions()}</span></th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each sessions as s (s.id)}
-							<tr>
-								<td>
-									<span class="flex items-center gap-2">
-										<Monitor class="size-4 text-ink-faint" aria-hidden="true" />
-										<span title={s.userAgent}>{describeAgent(s.userAgent)}</span>
-										{#if s.current}
-											<span
-												class="rounded-full bg-select px-2 py-0.5 text-[11px] font-semibold text-brand-blue"
-											>
-												{m.account_this_session()}
-											</span>
-										{/if}
-									</span>
-								</td>
-								<td class="font-mono text-[13px]">{s.ip || '–'}</td>
-								<td title={formatDateTime(s.lastSeenAt)}>{formatRelative(s.lastSeenAt)}</td>
-								<td>{formatDateTime(s.expiresAt)}</td>
-								<td class="text-right">
-									{#if !s.current}
-										<button
-											type="button"
-											class="btn btn-secondary btn-sm"
-											onclick={() => revoke(s)}
-										>
-											{m.account_revoke()}
-										</button>
-									{/if}
-								</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
+			<p class="mt-1 text-sm text-ink-muted">{m.prof_email_hint()}</p>
+			<div class="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-line-soft p-3">
+				<span class="min-w-0 flex-1 truncate font-medium" class:text-ink-muted={!user.email}>
+					{user.email || m.prof_email_none()}
+				</span>
+				{#if user.email}
+					{#if verified}
+						<span
+							class="rounded-full bg-chip-ok px-2 py-0.5 text-[11px] font-semibold text-success-ink"
+						>
+							{m.prof_email_verified()}
+						</span>
+					{:else}
+						<span
+							class="rounded-full bg-chip-warn px-2 py-0.5 text-[11px] font-semibold text-warning-ink"
+						>
+							{m.prof_email_unverified()}
+						</span>
+					{/if}
+				{/if}
 			</div>
-		{/if}
-	</section>
-</div>
+			{#if user.pendingEmail}
+				<div class="mt-3">
+					<Notice kind="info" title={m.prof_email_pending_title()}>
+						{m.prof_email_pending({ email: user.pendingEmail })}
+						<span class="mt-2 flex flex-wrap gap-2">
+							<button type="button" class="btn btn-secondary btn-sm" onclick={resend}>
+								{m.prof_email_resend()}
+							</button>
+							<button type="button" class="btn btn-ghost btn-sm" onclick={cancelPending}>
+								{m.prof_email_cancel()}
+							</button>
+						</span>
+					</Notice>
+				</div>
+			{:else if user.email && !verified && profile.mailAvailable}
+				<div class="mt-3 flex flex-wrap items-center gap-3">
+					<p class="flex-1 text-sm text-ink-muted">{m.prof_email_confirm_needed()}</p>
+					<button type="button" class="btn btn-secondary btn-sm" onclick={resend}>
+						{m.prof_email_send_link()}
+					</button>
+				</div>
+			{/if}
+			{#if !profile.mailAvailable}
+				<div class="mt-3"><Notice kind="warning">{m.prof_mail_unavailable()}</Notice></div>
+			{/if}
+			{#if profile.emailManaged}
+				<p class="mt-4 flex items-center gap-2 text-sm text-ink-muted">
+					<Lock class="size-3.5" aria-hidden="true" />{m.prof_email_managed()}
+				</p>
+			{:else if changingEmail}
+				<form class="mt-4 flex flex-col gap-4" onsubmit={changeEmail}>
+					{#if emailFailure}<Notice kind="error">{emailFailure}</Notice>{/if}
+					<Field
+						label={m.prof_email_new()}
+						type="email"
+						autocomplete="email"
+						spellcheck={false}
+						bind:value={newEmail}
+						hint={profile.mailAvailable ? m.prof_email_new_hint() : undefined}
+					/>
+					{#if profile.passwordLocal}
+						<Field
+							label={m.account_current_password()}
+							type="password"
+							autocomplete="current-password"
+							bind:value={emailPassword}
+							required
+						/>
+					{/if}
+					<div class="flex flex-wrap gap-2">
+						<button
+							type="submit"
+							class="btn btn-primary"
+							disabled={emailBusy || (profile.passwordLocal && !emailPassword)}
+						>
+							{newEmail.trim() ? m.prof_email_submit() : m.prof_email_remove()}
+						</button>
+						<button
+							type="button"
+							class="btn btn-ghost"
+							onclick={() => {
+								changingEmail = false;
+								emailFailure = '';
+							}}
+						>
+							{m.common_cancel()}
+						</button>
+					</div>
+				</form>
+			{:else}
+				<div class="mt-4">
+					<button
+						type="button"
+						class="btn btn-secondary btn-sm"
+						onclick={() => {
+							changingEmail = true;
+							newEmail = user?.email ?? '';
+						}}
+					>
+						{user.email ? m.prof_email_change() : m.prof_email_add()}
+					</button>
+				</div>
+			{/if}
+		</section>
+
+		<!-- Notifications -->
+		<section class="card p-6" aria-labelledby="acc-notify">
+			<h2 id="acc-notify" class="flex items-center gap-2 font-display text-base font-semibold">
+				<BellRing class="size-4 text-ink-faint" aria-hidden="true" />{m.prof_notify_title()}
+			</h2>
+			<p class="mt-1 text-sm text-ink-muted">{m.prof_notify_hint()}</p>
+			{#if !canMail}
+				<div class="mt-3">
+					<Notice kind="warning">
+						{profile.mailAvailable ? m.prof_notify_need_email() : m.prof_mail_unavailable()}
+					</Notice>
+				</div>
+			{/if}
+			<ul class="mt-2 divide-y divide-line-soft">
+				{#each prefRows as r (r.key)}
+					<li class="flex items-start gap-3 py-3">
+						<div class="min-w-0 flex-1">
+							<p class="text-sm font-medium">{r.label()}</p>
+							<p class="text-xs text-ink-faint">{r.hint()}</p>
+						</div>
+						<Toggle
+							checked={profile.notifications[r.key]}
+							label={r.label()}
+							disabled={!canMail}
+							onchange={(on) => savePrefs({ [r.key]: on })}
+						/>
+					</li>
+				{/each}
+				<li class="flex items-start gap-3 py-3">
+					<div class="min-w-0 flex-1">
+						<p class="flex items-center gap-1.5 text-sm font-medium">
+							{m.prof_n_security()}
+							<Lock class="size-3 text-ink-faint" aria-hidden="true" />
+						</p>
+						<p class="text-xs text-ink-faint">{m.prof_n_security_hint()}</p>
+					</div>
+					<Toggle checked={true} label={m.prof_n_security()} disabled onchange={() => {}} />
+				</li>
+			</ul>
+		</section>
+
+		<!-- Security -->
+		<section class="card p-6" aria-labelledby="password">
+			<h2 id="password" class="scroll-mt-24 font-display text-base font-semibold">
+				{m.account_change_password()}
+			</h2>
+			{#if profile.passwordLocal}
+				<p class="mt-1 text-sm text-ink-muted">{m.account_change_password_hint()}</p>
+				<form class="mt-4 flex flex-col gap-4" onsubmit={changePassword} novalidate>
+					{#if pwFailure}<Notice kind="error">{pwFailure}</Notice>{/if}
+					<input
+						type="text"
+						class="hidden"
+						autocomplete="username"
+						value={user.username}
+						readonly
+					/>
+					<Field
+						label={m.account_current_password()}
+						type="password"
+						autocomplete="current-password"
+						bind:value={current}
+						required
+					/>
+					<Field
+						label={m.users_new_password()}
+						hint={m.password_rule({ min: MIN_PASSWORD_LENGTH })}
+						error={tooShort ? m.password_too_short({ min: MIN_PASSWORD_LENGTH }) : undefined}
+						type="password"
+						autocomplete="new-password"
+						bind:value={next}
+						required
+					/>
+					<Field
+						label={m.field_password_repeat()}
+						error={mismatch ? m.password_mismatch() : undefined}
+						type="password"
+						autocomplete="new-password"
+						bind:value={repeat}
+						required
+					/>
+					<div>
+						<button
+							type="submit"
+							class="btn btn-primary"
+							disabled={saving || !current || next.length < MIN_PASSWORD_LENGTH || next !== repeat}
+						>
+							{m.account_change_password_submit()}
+						</button>
+					</div>
+				</form>
+			{:else}
+				<p class="mt-1 text-sm text-ink-muted">{m.prof_password_external()}</p>
+			{/if}
+		</section>
+
+		<section class="card p-6" aria-labelledby="acc-security">
+			<h2 id="acc-security" class="font-display text-base font-semibold">
+				{m.prof_security_title()}
+			</h2>
+			<p class="mt-1 text-sm text-ink-muted">{m.prof_security_hint()}</p>
+			<ul class="mt-2 divide-y divide-line-soft">
+				<li class="flex flex-wrap items-center gap-3 py-3">
+					<ShieldCheck class="size-4 text-ink-faint" aria-hidden="true" />
+					<div class="min-w-0 flex-1">
+						<p class="text-sm font-medium">{m.prof_mfa()}</p>
+						<p class="text-xs text-ink-faint">
+							{session.me?.mfa?.enabled ? m.account_mfa_on() : m.account_mfa_off()}
+						</p>
+					</div>
+					<a href="/account/security" class="btn btn-secondary btn-sm">{m.prof_manage()}</a>
+				</li>
+				<li class="flex flex-wrap items-center gap-3 py-3">
+					<KeyRound class="size-4 text-ink-faint" aria-hidden="true" />
+					<div class="min-w-0 flex-1">
+						<p class="text-sm font-medium">{m.security_tokens()}</p>
+						<p class="text-xs text-ink-faint">{m.prof_tokens_hint()}</p>
+					</div>
+					<a href="/account/security#sec-tokens" class="btn btn-secondary btn-sm">
+						{m.prof_manage()}
+					</a>
+				</li>
+				<li class="flex flex-wrap items-center gap-3 py-3">
+					<Monitor class="size-4 text-ink-faint" aria-hidden="true" />
+					<div class="min-w-0 flex-1">
+						<p class="text-sm font-medium">{m.account_sessions()}</p>
+						<p class="text-xs text-ink-faint">
+							{m.prof_sessions_count({ count: sessions?.length ?? 0 })}
+						</p>
+					</div>
+					<a href="#sessions" class="btn btn-secondary btn-sm">{m.prof_show()}</a>
+				</li>
+			</ul>
+		</section>
+
+		<section class="card overflow-hidden xl:col-span-2" aria-labelledby="sessions">
+			<div class="px-6 pt-5 pb-2">
+				<h2 id="sessions" class="scroll-mt-24 font-display text-base font-semibold">
+					{m.account_sessions()}
+				</h2>
+				<p class="mt-1 text-sm text-ink-muted">{m.account_sessions_hint()}</p>
+			</div>
+			{#if sessionsFailure}
+				<div class="px-6 pb-5"><Notice kind="error">{sessionsFailure}</Notice></div>
+			{:else if !sessions}
+				<div class="px-6 pb-5"><Spinner label={m.common_loading()} /></div>
+			{:else}
+				<div class="overflow-x-auto">
+					<table class="data-table min-w-[720px]">
+						<thead>
+							<tr>
+								<th scope="col">{m.account_col_device()}</th>
+								<th scope="col">{m.account_col_ip()}</th>
+								<th scope="col">{m.account_col_last_seen()}</th>
+								<th scope="col">{m.account_col_expires()}</th>
+								<th scope="col"><span class="sr-only">{m.col_actions()}</span></th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each sessions as s (s.id)}
+								<tr>
+									<td>
+										<span class="flex items-center gap-2">
+											<Monitor class="size-4 text-ink-faint" aria-hidden="true" />
+											<span title={s.userAgent}>{describeAgent(s.userAgent)}</span>
+											{#if s.current}
+												<span
+													class="rounded-full bg-select px-2 py-0.5 text-[11px] font-semibold text-brand-blue"
+												>
+													{m.account_this_session()}
+												</span>
+											{/if}
+										</span>
+									</td>
+									<td class="font-mono text-[13px]">{s.ip || '–'}</td>
+									<td title={formatDateTime(s.lastSeenAt)}>{formatRelative(s.lastSeenAt)}</td>
+									<td>{formatDateTime(s.expiresAt)}</td>
+									<td class="text-right">
+										{#if !s.current}
+											<button
+												type="button"
+												class="btn btn-secondary btn-sm"
+												onclick={() => revoke(s)}
+											>
+												{m.account_revoke()}
+											</button>
+										{/if}
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			{/if}
+		</section>
+	</div>
+{/if}

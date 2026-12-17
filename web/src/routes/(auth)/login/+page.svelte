@@ -18,7 +18,7 @@
 	import { idpLoginError } from '#lib/idp.ts';
 	import { safeNext, serverPath, session } from '#lib/session.svelte.ts';
 	import { getAssertion, webauthnErrorMessage } from '#lib/webauthn.ts';
-	import { m } from '#lib/i18n.ts';
+	import { getLocale, m, setLocale } from '#lib/i18n.ts';
 
 	let username = $state('');
 	let password = $state('');
@@ -78,6 +78,10 @@
 
 	async function done() {
 		await session.refresh();
+		// The language chosen in the profile applies from the sign-in on.
+		const lang = session.me?.user.locale;
+		if ((lang === 'de' || lang === 'en') && lang !== getLocale())
+			setLocale(lang, { reload: false });
 		if (serverPath(next)) window.location.replace(next);
 		else await goto(next, { replace: true });
 	}
@@ -224,6 +228,14 @@
 			autocomplete="current-password"
 			required
 		/>
+		{#if session.status?.passwordReset && !directory}
+			<a
+				href="/forgot-password"
+				class="-mt-3 self-end text-xs font-medium text-brand-blue hover:underline"
+			>
+				{m.prof_forgot_link()}
+			</a>
+		{/if}
 		<button type="submit" class="btn btn-primary mt-2 w-full" disabled={busy || passkeyBusy}>
 			{busy ? m.login_busy() : m.login_submit()}
 		</button>

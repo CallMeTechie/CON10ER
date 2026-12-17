@@ -107,6 +107,11 @@
 						<div class="text-[13px] text-ink-muted">
 							{user.username}{tenantName ? ' · ' + m.fe_tenant_of({ name: tenantName }) : ''}
 						</div>
+						{#if user.email}
+							<div class="text-[13px] text-ink-muted">
+								{user.email}{user.emailVerified ? '' : ' · ' + m.prof_email_unverified()}
+							</div>
+						{/if}
 					</div>
 					<span
 						class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-[.04em] uppercase {user.disabled

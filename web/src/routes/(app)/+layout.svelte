@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import HelpPanel from '#lib/components/HelpPanel.svelte';
 	import AssistantOffBanner from '#lib/components/AssistantOffBanner.svelte';
+	import EmailMissingBanner from '#lib/components/EmailMissingBanner.svelte';
 	import LicenseBanner from '#lib/components/LicenseBanner.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import Sidebar from '#lib/components/Sidebar.svelte';
@@ -113,6 +114,7 @@
 			{/if}
 			<AssistantOffBanner />
 			<LicenseBanner />
+			<EmailMissingBanner />
 			<!-- The sidebar's host switcher restarts host-bound pages with the new host. -->
 			{#key environmentSelection.version}
 				{@render children()}

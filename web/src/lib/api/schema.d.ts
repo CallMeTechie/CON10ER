@@ -5996,6 +5996,219 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/auth/me/profile': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Profile of the signed-in user */
+		get: operations['getMyProfile'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		/** Change display name, language, time zone or e-mail notifications */
+		patch: operations['updateMyProfile'];
+		trace?: never;
+	};
+	'/auth/me/email': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * Change the own e-mail address
+		 * @description The new address gets a confirmation link (valid 24 hours); until it is confirmed the old
+		 *     address stays in force, and the old address gets a notice. An empty address removes it.
+		 *     Local accounts confirm the change with their current password. Not available for accounts
+		 *     whose address comes from an identity provider, and only while the system e-mail is set up
+		 *     (removing works always).
+		 */
+		put: operations['changeMyEmail'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/me/email/resend': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Send the confirmation link again (pending or unconfirmed address) */
+		post: operations['resendMyEmailConfirmation'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/me/email/pending': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Withdraw a pending address change */
+		delete: operations['cancelMyEmailChange'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/email/confirm': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Confirm an e-mail address with the token from the confirmation link
+		 * @description The token works once and for 24 hours.
+		 */
+		post: operations['confirmEmail'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/me/avatar': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * Upload a profile picture (PNG, JPEG or WebP, at most 256 KB)
+		 * @description The server decodes the picture and stores it again as PNG of at most 256 × 256 pixels.
+		 */
+		put: operations['setMyAvatar'];
+		post?: never;
+		/** Remove the profile picture (initials are shown again) */
+		delete: operations['deleteMyAvatar'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/users/{userId}/avatar': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		/** Profile picture of a user (signed-in users) */
+		get: operations['getUserAvatar'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/password/forgot': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Request a link to set a new password
+		 * @description Always answers 202 with the same body, whether an account exists or not. A link (valid
+		 *     one hour, usable once) is sent only to local accounts with a confirmed address while the
+		 *     system e-mail is set up. Rate-limited per address and per account.
+		 */
+		post: operations['forgotPassword'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/password/reset': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Set a new password with the token from the reset link
+		 * @description Ends every session of the account. A second factor stays required at the next sign-in.
+		 */
+		post: operations['resetPassword'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/settings/system-email': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Which e-mail channel sends the system e-mail */
+		get: operations['getSystemEmail'];
+		/** Choose the e-mail channel for system e-mail (empty = none) */
+		put: operations['setSystemEmail'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/settings/system-email/test': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Send a test message to the own confirmed address */
+		post: operations['testSystemEmail'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6034,12 +6247,19 @@ export interface components {
 		AuthStatus: {
 			setupRequired: boolean;
 			authenticated: boolean;
+			/**
+			 * @description "Passwort vergessen" is available: the system e-mail is set up (see
+			 *     `/settings/system-email`). Only local accounts with a confirmed address can use it.
+			 */
+			passwordReset?: boolean;
 		};
 		SetupRequest: {
 			setupToken: string;
 			username: string;
 			displayName?: string;
 			password: string;
+			/** @description Optional e-mail address (confirmed later, once the system e-mail is set up) */
+			email?: string;
 		};
 		LoginRequest: {
 			username: string;
@@ -6078,6 +6298,21 @@ export interface components {
 			canApprove?: boolean;
 			/** @description Linked external accounts (only in `GET /users`) */
 			identities?: components['schemas']['IdentityRef'][];
+			/** @description E-mail address in force (not shown to the AI assistant for other users than itself). */
+			email?: string;
+			/** @description The address in force was confirmed */
+			emailVerified?: boolean;
+			/** @description New address that waits for confirmation; until then `email` stays in force */
+			pendingEmail?: string;
+			/** @description Preferred language (de, en; empty = browser) */
+			locale?: string;
+			/** @description IANA time zone (empty = browser) */
+			timezone?: string;
+			/**
+			 * Format: date-time
+			 * @description Time of the last avatar upload (absent = initials); see `GET /users/{userId}/avatar`
+			 */
+			avatarAt?: string;
 		};
 		Me: {
 			user: components['schemas']['User'];
@@ -6196,6 +6431,13 @@ export interface components {
 			role: components['schemas']['Role'];
 			/** @description Home tenant (platform administrators; default is the active tenant) */
 			tenantId?: string;
+			/** @description Optional e-mail address */
+			email?: string;
+			/**
+			 * @description Treat the address as confirmed at once. Otherwise the user gets a confirmation
+			 *     e-mail (when the system e-mail is set up).
+			 */
+			emailVerified?: boolean;
 		};
 		UpdateUserRequest: {
 			displayName?: string;
@@ -6206,6 +6448,13 @@ export interface components {
 			resetMfa?: boolean;
 			/** @description May grant four-eyes approvals (needs `approval:manage`); nobody approves their own request */
 			canApprove?: boolean;
+			/**
+			 * @description New e-mail address ("" removes it). Not for accounts whose address comes from an
+			 *     identity provider.
+			 */
+			email?: string;
+			/** @description With `email`, treat the address as confirmed at once; otherwise a confirmation e-mail is sent */
+			emailVerified?: boolean;
 		};
 		Session: {
 			id: string;
@@ -7358,7 +7607,16 @@ export interface components {
 			id: string;
 			name: string;
 			/** @enum {string} */
-			kind: 'discord' | 'email' | 'gotify' | 'matrix' | 'ntfy' | 'slack' | 'teams' | 'webhook';
+			kind:
+				| 'discord'
+				| 'email'
+				| 'gotify'
+				| 'matrix'
+				| 'ntfy'
+				| 'slack'
+				| 'teams'
+				| 'user_email'
+				| 'webhook';
 			/** @description Configuration without secret fields */
 			config: {
 				[key: string]: unknown;
@@ -7385,7 +7643,16 @@ export interface components {
 			 * @description Cannot be changed on update
 			 * @enum {string}
 			 */
-			kind: 'discord' | 'email' | 'gotify' | 'matrix' | 'ntfy' | 'slack' | 'teams' | 'webhook';
+			kind:
+				| 'discord'
+				| 'email'
+				| 'gotify'
+				| 'matrix'
+				| 'ntfy'
+				| 'slack'
+				| 'teams'
+				| 'user_email'
+				| 'webhook';
 			/** @description Full configuration including secret fields */
 			config: {
 				[key: string]: unknown;
@@ -12063,6 +12330,85 @@ export interface components {
 			rows: components['schemas']['DnsCheckRow'][];
 			/** @description Single checks: dns_server, delegation, update (rfc2136 test update), visible, cleanup */
 			items: components['schemas']['DnsCheckItem'][];
+		};
+		Profile: {
+			user: components['schemas']['User'];
+			notifications: components['schemas']['NotificationPrefs'];
+			/** @description The system e-mail is set up; functions that send e-mail work */
+			mailAvailable: boolean;
+			/** @description The address comes from an identity provider and cannot be changed here */
+			emailManaged: boolean;
+			/** @description The account has a local password (change, forgotten password) */
+			passwordLocal: boolean;
+		};
+		/**
+		 * @description E-mail notifications of a user; only sent to a confirmed address. Security notices
+		 *     (sign-in from an unknown device, second factor changed, API token created, password or
+		 *     address changed) are always sent.
+		 */
+		NotificationPrefs: {
+			/** @description Four-eyes requests I may decide */
+			approvals: boolean;
+			/** @description Outcome of my own requests */
+			ownRequests: boolean;
+			/** @description Monitoring alarms and other messages of channels "E-Mail an Benutzer" that name me */
+			alerts: boolean;
+			/** @description Certificates that expire soon (with permission to manage domains) */
+			certificates: boolean;
+		};
+		UpdateProfileRequest: {
+			displayName?: string;
+			/** @enum {string} */
+			locale?: '' | 'de' | 'en';
+			/** @description IANA time zone, e.g. Europe/Berlin ("" = browser) */
+			timezone?: string;
+			notifications?: components['schemas']['NotificationPrefs'];
+		};
+		ChangeEmailRequest: {
+			email: string;
+			/** @description Required for local accounts */
+			currentPassword?: string;
+		};
+		TokenRequest: {
+			token: string;
+		};
+		EmailConfirmed: {
+			email: string;
+		};
+		AvatarUpload: {
+			/**
+			 * Format: byte
+			 * @description The picture, base64-encoded (PNG, JPEG or WebP, at most 256 KB)
+			 */
+			image: string;
+		};
+		ForgotPasswordRequest: {
+			/** @description Username or e-mail address */
+			login: string;
+		};
+		ResetPasswordRequest: {
+			token: string;
+			newPassword: string;
+		};
+		SystemEmailSettings: {
+			/** @description E-mail channel used for system e-mail (SMTP server and sender address) */
+			channelId?: string;
+			/** @description A usable channel is chosen */
+			configured: boolean;
+			/** @description Sender address of the chosen channel */
+			sender?: string;
+			/** @description E-mail channels that can be chosen */
+			channels: components['schemas']['SystemEmailChannel'][];
+		};
+		SystemEmailChannel: {
+			id: string;
+			name: string;
+			sender: string;
+			enabled: boolean;
+		};
+		SystemEmailRequest: {
+			/** @description Empty switches system e-mail off */
+			channelId: string;
 		};
 	};
 	responses: {
@@ -21907,6 +22253,308 @@ export interface operations {
 				content: {
 					'application/json': components['schemas']['EdgeWildcard'];
 				};
+			};
+		};
+	};
+	getMyProfile: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Profile */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Profile'];
+				};
+			};
+		};
+	};
+	updateMyProfile: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['UpdateProfileRequest'];
+			};
+		};
+		responses: {
+			/** @description Profile */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Profile'];
+				};
+			};
+		};
+	};
+	changeMyEmail: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ChangeEmailRequest'];
+			};
+		};
+		responses: {
+			/** @description Profile with the pending address */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Profile'];
+				};
+			};
+		};
+	};
+	resendMyEmailConfirmation: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Sent */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	cancelMyEmailChange: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Profile */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Profile'];
+				};
+			};
+		};
+	};
+	confirmEmail: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TokenRequest'];
+			};
+		};
+		responses: {
+			/** @description Address confirmed */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['EmailConfirmed'];
+				};
+			};
+		};
+	};
+	setMyAvatar: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AvatarUpload'];
+			};
+		};
+		responses: {
+			/** @description Profile */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Profile'];
+				};
+			};
+		};
+	};
+	deleteMyAvatar: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Profile */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Profile'];
+				};
+			};
+		};
+	};
+	getUserAvatar: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Picture */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'image/png': string;
+				};
+			};
+		};
+	};
+	forgotPassword: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ForgotPasswordRequest'];
+			};
+		};
+		responses: {
+			/** @description Accepted */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	resetPassword: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ResetPasswordRequest'];
+			};
+		};
+		responses: {
+			/** @description Password set */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	getSystemEmail: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SystemEmailSettings'];
+				};
+			};
+		};
+	};
+	setSystemEmail: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SystemEmailRequest'];
+			};
+		};
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SystemEmailSettings'];
+				};
+			};
+		};
+	};
+	testSystemEmail: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Sent */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};

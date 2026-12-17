@@ -25,10 +25,14 @@
 	let role = $state<Role>('viewer');
 	let disabled = $state(false);
 	let password = $state('');
+	let email = $state('');
+	let emailVerified = $state(false);
 	let busy = $state(false);
 	let failure = $state('');
 
 	const editing = $derived(!!user);
+	const managed = $derived(user?.authSource === 'external');
+	const emailChanged = $derived(email.trim() !== (user?.email ?? ''));
 	const isSelf = $derived(user?.id === session.user?.id);
 	const passwordError = $derived(
 		password.length > 0 && password.length < MIN_PASSWORD_LENGTH
@@ -43,6 +47,8 @@
 		role = user?.role ?? 'viewer';
 		disabled = user?.disabled ?? false;
 		password = '';
+		email = user?.email ?? '';
+		emailVerified = false;
 		failure = '';
 	});
 
@@ -60,7 +66,10 @@
 							displayName: displayName.trim(),
 							role,
 							disabled,
-							password: password || undefined
+							password: password || undefined,
+							...(!managed && (emailChanged || (emailVerified && !user.emailVerified))
+								? { email: email.trim(), emailVerified }
+								: {})
 						}
 					})
 				);
@@ -73,7 +82,9 @@
 							username: username.trim(),
 							displayName: displayName.trim() || undefined,
 							role,
-							password
+							password,
+							email: email.trim() || undefined,
+							emailVerified: email.trim() ? emailVerified : undefined
 						}
 					})
 				);
@@ -111,6 +122,35 @@
 			bind:value={displayName}
 			autocomplete="off"
 		/>
+		{#if managed}
+			<div class="flex flex-col gap-1.5">
+				<span class="text-sm font-medium">{m.prof_field_email()}</span>
+				<p class="input flex items-center bg-line-soft text-ink-muted">{user?.email || '–'}</p>
+				<p class="text-xs text-ink-faint">{m.prof_email_managed()}</p>
+			</div>
+		{:else}
+			<Field
+				label={m.prof_field_email()}
+				hint={m.field_optional()}
+				bind:value={email}
+				type="email"
+				autocomplete="off"
+				spellcheck={false}
+			/>
+			{#if email.trim() && (emailChanged || !user?.emailVerified)}
+				<label class="-mt-2 flex items-start gap-3 text-sm">
+					<input
+						type="checkbox"
+						class="mt-0.5 size-4 accent-brand-blue"
+						bind:checked={emailVerified}
+					/>
+					<span>
+						<span class="font-medium">{m.prof_admin_verified()}</span>
+						<span class="block text-ink-muted">{m.prof_admin_verified_hint()}</span>
+					</span>
+				</label>
+			{/if}
+		{/if}
 		{#if isSelf}
 			<p class="text-sm text-ink-muted">{m.users_self_role_note()}</p>
 		{:else}

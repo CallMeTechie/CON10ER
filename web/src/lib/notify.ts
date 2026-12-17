@@ -22,7 +22,8 @@ export const CHANNEL_KINDS: ChannelKind[] = [
 	'discord',
 	'teams',
 	'matrix',
-	'email'
+	'email',
+	'user_email'
 ];
 
 export const NOTIFY_SEVERITIES: NotificationSeverity[] = ['info', 'warning', 'error', 'critical'];
@@ -200,6 +201,15 @@ export const CHANNEL_FIELDS: Record<ChannelKind, FieldDef[]> = {
 			required: true,
 			hint: m.notify_f_to_hint
 		}
+	],
+	user_email: [
+		{
+			key: 'users',
+			type: 'list',
+			label: m.prof_channel_users,
+			required: true,
+			hint: m.prof_channel_users_hint
+		}
 	]
 };
 
@@ -221,6 +231,8 @@ export function channelKindLabel(k: string): string {
 			return 'Matrix';
 		case 'email':
 			return m.notify_kind_email();
+		case 'user_email':
+			return m.prof_kind_user_email();
 	}
 	return k;
 }

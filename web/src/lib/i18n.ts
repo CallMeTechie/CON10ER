@@ -12,11 +12,29 @@ function tag(): string {
 	return getLocale() === 'en' ? 'en-GB' : 'de-DE';
 }
 
+/** Time zone chosen in the profile; undefined follows the browser. */
+let timeZone: string | undefined;
+
+/** Applies the time zone of the profile ("" or an unknown name: the browser's). */
+export function setTimeZone(tz: string | undefined | null) {
+	try {
+		timeZone = tz
+			? new Intl.DateTimeFormat('en', { timeZone: tz }).resolvedOptions().timeZone
+			: undefined;
+	} catch {
+		timeZone = undefined;
+	}
+}
+
 export function formatDateTime(value: string | undefined | null): string {
 	if (!value) return '–';
 	const d = new Date(value);
 	if (Number.isNaN(d.getTime()) || d.getFullYear() < 1971) return '–';
-	return new Intl.DateTimeFormat(tag(), { dateStyle: 'medium', timeStyle: 'medium' }).format(d);
+	return new Intl.DateTimeFormat(tag(), {
+		dateStyle: 'medium',
+		timeStyle: 'medium',
+		timeZone
+	}).format(d);
 }
 
 export function formatRelative(value: string | undefined | null): string {

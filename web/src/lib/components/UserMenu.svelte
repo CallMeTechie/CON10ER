@@ -1,4 +1,5 @@
 <script lang="ts">
+	import UserAvatar from './UserAvatar.svelte';
 	import {
 		ChevronDown,
 		KeyRound,
@@ -23,12 +24,6 @@
 
 	const user = $derived(session.user);
 	const name = $derived(user?.displayName || user?.username || '?');
-	// "Admin" → "AD", "Anna Berg" → "AB".
-	const initials = $derived.by(() => {
-		const words = name.split(/\s+/).filter(Boolean);
-		const raw = words.length > 1 ? words.map((p) => p[0]).join('') : (words[0] ?? '?');
-		return raw.slice(0, 2).toUpperCase();
-	});
 
 	const pages: MenuEntry[] = $derived(
 		sidebar
@@ -73,12 +68,7 @@
 			triggerClass="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-2 text-left hover:bg-nav-raised"
 		>
 			{#snippet trigger()}
-				<span
-					class="grid size-8 shrink-0 place-items-center rounded-full bg-brand-blue text-xs font-semibold text-white"
-					aria-hidden="true"
-				>
-					{initials}
-				</span>
+				<UserAvatar {user} size="sm" />
 				<span class="flex min-w-0 flex-col text-[13px]">
 					<span class="truncate font-medium text-brand-light">{name}</span>
 					<span class="truncate text-xs text-nav-muted">{roleLabel(user.role)}</span>
@@ -92,12 +82,7 @@
 			triggerClass="flex items-center gap-2.5 rounded-lg py-1 pr-2 pl-1 hover:bg-line-soft"
 		>
 			{#snippet trigger()}
-				<span
-					class="grid size-8 place-items-center rounded-full bg-brand-blue text-xs font-semibold text-white"
-					aria-hidden="true"
-				>
-					{initials}
-				</span>
+				<UserAvatar {user} size="sm" />
 				<span class="hidden flex-col text-left leading-tight sm:flex">
 					<span class="text-[13px] font-medium">{name}</span>
 					<span class="text-xs text-ink-faint">{roleLabel(user.role)}</span>
