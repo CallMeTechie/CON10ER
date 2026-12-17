@@ -6487,5 +6487,9 @@
 	"wc_ai_q_own": "Do I have to enter anything at the provider?",
 	"wc_ai_a_own": "No. The zone lives in CON10ER DNS; I set _acme-challenge myself and renew 30 days before expiry.",
 	"wc_ai_q_rfc": "Which rights does the TSIG key need?",
-	"wc_ai_a_rfc": "Only TXT at _acme-challenge.{domain}, in BIND an update-policy with “grant acme-con10er name _acme-challenge.{domain}. TXT”. I test it with an update afterwards."
+	"wc_ai_a_rfc": "Only TXT at _acme-challenge.{domain}, in BIND an update-policy with “grant acme-con10er name _acme-challenge.{domain}. TXT”. I test it with an update afterwards.",
+	"dom4e_held_toast": "Domain {domain} prepared – deploy waits for approval",
+	"dom4e_held_detail": "Four eyes apply to this host: routes and the new revision are saved, the deploy runs once a second person approves.",
+	"dom4e_held_banner": "The deploy after the domain change waits for a four-eyes approval.",
+	"dom4e_held_open": "View request"
 }

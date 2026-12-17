@@ -268,8 +268,12 @@ func run(cfg config.Server, log *slog.Logger, restart *atomic.Bool) error {
 		log.Warn("writing audit event failed", "error", err)
 	}
 
-	tlsMgr := tlsserve.New(tlsserve.Options{Listen: cfg.ListenAddr, Env: tlsFromEnv(cfg), DB: db, Box: box, Log: log,
-		ACMEClient: acmeHTTP})
+	tlsOpts := tlsserve.Options{Listen: cfg.ListenAddr, Env: tlsFromEnv(cfg), DB: db, Box: box, Log: log, ACMEClient: acmeHTTP}
+	if cfg.TLSPortsSet {
+		// Without CON10ER_TLS_MODE the ports are the defaults of the web interface.
+		tlsOpts.DefaultHTTPSPort, tlsOpts.DefaultHTTPPort = cfg.TLSPort, cfg.TLSHTTPPort
+	}
+	tlsMgr := tlsserve.New(tlsOpts)
 	handler := server.New(server.Options{
 		Logger:         log,
 		DB:             db,

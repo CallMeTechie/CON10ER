@@ -49,6 +49,10 @@ type Options struct {
 	DB  *store.DB
 	Box *secrets.Box
 	Log *slog.Logger
+	// DefaultHTTPSPort and DefaultHTTPPort replace the defaults (8443, 80)
+	// of settings that are not stored yet (0: keep the default).
+	DefaultHTTPSPort int
+	DefaultHTTPPort  int
 	// ACMEClient is used to talk to the ACME server (extra roots for a
 	// private CA or Pebble); nil: default client.
 	ACMEClient *http.Client
@@ -111,7 +115,7 @@ func (m *Manager) LoadSettings(ctx context.Context) (Settings, error) {
 		s.Normalize()
 		return s, nil
 	}
-	s := Defaults()
+	s := m.defaults()
 	if m.o.DB == nil {
 		return s, nil
 	}
@@ -123,10 +127,22 @@ func (m *Manager) LoadSettings(ctx context.Context) (Settings, error) {
 		return s, err
 	}
 	if err := json.Unmarshal([]byte(raw), &s); err != nil {
-		return Defaults(), fmt.Errorf("TLS-Einstellungen unlesbar: %w", err)
+		return m.defaults(), fmt.Errorf("TLS-Einstellungen unlesbar: %w", err)
 	}
 	s.Normalize()
 	return s, nil
+}
+
+// defaults are the settings before anything is stored.
+func (m *Manager) defaults() Settings {
+	s := Defaults()
+	if m.o.DefaultHTTPSPort > 0 {
+		s.HTTPSPort = m.o.DefaultHTTPSPort
+	}
+	if m.o.DefaultHTTPPort > 0 {
+		s.HTTPPort = m.o.DefaultHTTPPort
+	}
+	return s
 }
 
 // SaveSettings validates, stores and applies settings.

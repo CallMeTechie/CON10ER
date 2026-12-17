@@ -6487,5 +6487,9 @@
 	"wc_ai_q_own": "Muss ich beim Anbieter etwas eintragen?",
 	"wc_ai_a_own": "Nein. Die Zone liegt im CON10ER-DNS, ich setze _acme-challenge selbst und erneuere 30 Tage vor Ablauf.",
 	"wc_ai_q_rfc": "Welche Rechte braucht der TSIG-Schlüssel?",
-	"wc_ai_a_rfc": "Nur TXT unter _acme-challenge.{domain}, in BIND per update-policy mit „grant acme-con10er name _acme-challenge.{domain}. TXT“. Ich teste danach mit einem Update."
+	"wc_ai_a_rfc": "Nur TXT unter _acme-challenge.{domain}, in BIND per update-policy mit „grant acme-con10er name _acme-challenge.{domain}. TXT“. Ich teste danach mit einem Update.",
+	"dom4e_held_toast": "Domain {domain} vorbereitet – Deploy wartet auf Freigabe",
+	"dom4e_held_detail": "Für diesen Host gilt Vier-Augen: Routen und neue Revision sind gespeichert, das Deploy läuft nach der Freigabe einer zweiten Person.",
+	"dom4e_held_banner": "Das Deploy nach der Domain-Änderung wartet auf eine Vier-Augen-Freigabe.",
+	"dom4e_held_open": "Antrag ansehen"
 }

@@ -102,19 +102,25 @@ func errFourEyes(approvalID string) error {
 // fileFourEyes turns a guarded request into a four-eyes request with one
 // step and returns the error that tells the caller.
 func (h *handlers) fileFourEyes(ctx context.Context, title, toolName string, args any) error {
-	p, err := require(ctx, "")
-	if err != nil {
-		return err
-	}
-	raw, err := json.Marshal(args)
-	if err != nil {
-		return err
-	}
-	a, err := h.proposePlan(ctx, p, planInput{title: title, connection: connAPI, steps: []stepInput{{tool: toolName, args: raw}}})
+	a, err := h.fourEyesRequest(ctx, title, toolName, args)
 	if err != nil {
 		return err
 	}
 	return errFourEyes(a.Id)
+}
+
+// fourEyesRequest files a four-eyes request with one step in the name of
+// the principal of ctx.
+func (h *handlers) fourEyesRequest(ctx context.Context, title, toolName string, args any) (api.ApprovalRequest, error) {
+	p, err := require(ctx, "")
+	if err != nil {
+		return api.ApprovalRequest{}, err
+	}
+	raw, err := json.Marshal(args)
+	if err != nil {
+		return api.ApprovalRequest{}, err
+	}
+	return h.proposePlan(ctx, p, planInput{title: title, connection: connAPI, steps: []stepInput{{tool: toolName, args: raw}}})
 }
 
 // planFourEyes decides whether a new plan needs four eyes and under which rule.
@@ -123,7 +129,10 @@ func (h *handlers) planFourEyes(ctx context.Context, kind, level string, cfg ass
 		switch s.Tool {
 		case toolHostTerminal:
 			return true, store.RuleHostTerminal
-		case toolFourEyesDeploy, toolFourEyesAction, "stack_deploy", "stack_redeploy":
+		case toolFourEyesDeploy, toolFourEyesAction, "stack_deploy", "stack_redeploy", toolDomainsApply, toolDomainsCompose, toolDomainsVerify:
+			if !stepDeploys(s) {
+				continue
+			}
 			if _, on := h.fourEyesRule(ctx, store.RuleDeploy, s.EnvironmentID); on {
 				return true, store.RuleDeploy
 			}
@@ -137,6 +146,25 @@ func (h *handlers) planFourEyes(ctx context.Context, kind, level string, cfg ass
 		return true, store.RuleAssistantCritical
 	}
 	return false, ""
+}
+
+// stepDeploys reports whether a step of the deploy rule deploys a stack:
+// domains_apply unless "deploy": false, domains_verify only when it rolls
+// back on a failed test.
+func stepDeploys(s planStep) bool {
+	var a struct {
+		Deploy           *bool `json:"deploy"`
+		RollbackRevision int64 `json:"rollbackRevision"`
+	}
+	switch s.Tool {
+	case toolDomainsApply:
+		_ = json.Unmarshal(s.Arguments, &a)
+		return a.Deploy == nil || *a.Deploy
+	case toolDomainsVerify:
+		_ = json.Unmarshal(s.Arguments, &a)
+		return a.RollbackRevision > 0
+	}
+	return true
 }
 
 // fourEyesRequired is the number of approvals a four-eyes request needs:
@@ -307,6 +335,10 @@ type fourEyesDeployArgs struct {
 	// GitCommit marks a deploy of a Git commit (synced draft); it is
 	// recorded as deployed commit.
 	GitCommit string `json:"gitCommit,omitempty"`
+	// Domain marks the deploy of a domain change (routes and revision are
+	// prepared); Backup backs the stack up first.
+	Domain string `json:"domain,omitempty"`
+	Backup bool   `json:"backup,omitempty"`
 }
 
 type fourEyesActionArgs struct {
@@ -332,7 +364,7 @@ type hostTerminalArgs struct {
 func fourEyesTools() []toolDef {
 	return []toolDef{
 		tool(toolDef{name: toolFourEyesDeploy, title: "Deploy nach Vier-Augen-Freigabe", category: catChange, perm: auth.PermStackDeploy,
-			description: "Deploy oder Rollback, den eine Vier-Augen-Regel zurückgehalten hat; läuft nach der Freigabe.",
+			description: "Deploy oder Rollback, den eine Vier-Augen-Regel zurückgehalten hat (auch nach einer Domain-Änderung); läuft nach der Freigabe.",
 			schema:      objSchema(map[string]any{"stackId": strProp("ID des Stacks")}, "stackId")},
 			func(ctx context.Context, h *handlers, a *fourEyesDeployArgs) (toolPrep, error) {
 				s, err := h.stackEnv(ctx, auth.PermStackDeploy, a.StackID)
@@ -342,6 +374,13 @@ func fourEyesTools() []toolDef {
 				sum := fmt.Sprintf("Deploy **%s** auf %s (Entwurf Version %d)", s.Name, h.envName(ctx, s.EnvironmentID), s.DraftVersion)
 				if a.GitCommit != "" {
 					sum = fmt.Sprintf("Deploy **%s** auf %s (Git %s)", s.Name, h.envName(ctx, s.EnvironmentID), shortSHA(a.GitCommit))
+				}
+				if a.Domain != "" {
+					sum = fmt.Sprintf("Deploy **%s** auf %s nach Domain %s (Entwurf Version %d)", s.Name, h.envName(ctx, s.EnvironmentID),
+						a.Domain, s.DraftVersion)
+					if a.Backup {
+						sum += ", vorher Backup"
+					}
 				}
 				if a.Revision > 0 {
 					sum = fmt.Sprintf("Deploy **%s** Revision %d auf %s (Rollback)", s.Name, a.Revision, h.envName(ctx, s.EnvironmentID))
@@ -363,6 +402,9 @@ func fourEyesTools() []toolDef {
 				}
 				if a.GitCommit != "" {
 					return h.gitDeploy(ctx, a.StackID, a.GitCommit, a.Pull, "four_eyes")
+				}
+				if a.Domain != "" {
+					return h.deployDomainApproved(ctx, a)
 				}
 				body := &api.DeployStackJSONRequestBody{Pull: ptr(a.Pull), Comment: nonEmpty(a.Comment)}
 				if a.Revision > 0 {
