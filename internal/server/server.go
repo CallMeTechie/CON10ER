@@ -170,6 +170,13 @@ type Options struct {
 	// AssistantHTTP replaces the provider HTTP client and AssistantPolicy
 	// (tests).
 	AssistantHTTP *http.Client
+	// OAuthPolicy limits where Client ID Metadata Documents of OAuth
+	// clients may be fetched from (default: public addresses only).
+	// OAuthResolver and OAuthRootCAs replace the name lookup and the
+	// trusted CAs (tests).
+	OAuthPolicy   netguard.Policy
+	OAuthResolver netguard.Resolver
+	OAuthRootCAs  *x509.CertPool
 	// MCPRateLimit is the number of MCP requests per minute and token
 	// (default 120).
 	MCPRateLimit int
@@ -257,6 +264,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.tools = assistantTools()
 	h.assistant = &assistantState{busy: map[string]bool{}, limiters: map[string]*tokenLimiter{}}
 	h.startApprovals()
+	h.initOAuth()
 	h.oidcCache = &oidc.Cache{}
 	h.idpClient = (&netguard.Dialer{Policy: o.IDPPolicy, Timeout: 10 * time.Second}).Client(idpTimeout)
 	h.startJobSystem()
@@ -281,6 +289,19 @@ func newServer(o Options) (*handlers, http.Handler) {
 	r.With(h.requestInfo).Post("/hooks/git/{stackId}", h.gitWebhook)
 	// MCP (Streamable HTTP) authenticates with API tokens of service accounts.
 	r.With(h.requestInfo).HandleFunc("/mcp", h.serveMCP)
+	// OAuth 2.1 for MCP clients (0.4.1): metadata, authorization, token and
+	// revocation endpoints; the consent page is part of the web interface.
+	for _, p := range []string{"/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"} {
+		r.With(h.requestInfo).Get(p, h.oauthResourceMetadata)
+		r.With(h.requestInfo).Options(p, h.oauthResourceMetadata)
+	}
+	r.With(h.requestInfo).Get("/.well-known/oauth-authorization-server", h.oauthServerMetadata)
+	r.With(h.requestInfo).Options("/.well-known/oauth-authorization-server", h.oauthServerMetadata)
+	r.With(h.requestInfo).Get("/oauth/authorize", h.oauthAuthorize)
+	r.With(h.requestInfo).Post("/oauth/token", h.oauthToken)
+	r.With(h.requestInfo).Options("/oauth/token", h.oauthToken)
+	r.With(h.requestInfo).Post("/oauth/revoke", h.oauthRevoke)
+	r.With(h.requestInfo).Options("/oauth/revoke", h.oauthRevoke)
 	r.Route("/api/v1", func(ar chi.Router) {
 		ar.Use(h.requestInfo)
 		ar.Use(h.authenticate)
@@ -360,6 +381,7 @@ type handlers struct {
 	loops     sync.WaitGroup // background loops of the job system
 
 	assistant *assistantState
+	oauth     *oauthState
 	// apiRouter serves API tools in-process (see internalAPI).
 	apiOnce   sync.Once
 	apiRouter http.Handler

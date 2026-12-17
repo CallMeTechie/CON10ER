@@ -14,6 +14,7 @@ import (
 
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/mcp"
+	"github.com/callmetechie/con10er/internal/oauth"
 	"github.com/callmetechie/con10er/internal/store"
 	"github.com/callmetechie/con10er/internal/version"
 )
@@ -108,7 +109,9 @@ func (h *handlers) sameOrigin(r *http.Request) bool {
 }
 
 // serveMCP is the MCP endpoint (Streamable HTTP). Only API tokens of
-// service accounts are accepted; their permissions apply to every tool.
+// service accounts and OAuth access tokens issued for this endpoint (which
+// work through an API token of a service account) are accepted; the
+// permissions of the account apply to every tool.
 func (h *handlers) serveMCP(w http.ResponseWriter, r *http.Request) {
 	if h.opts.Store == nil || h.opts.Auth == nil {
 		mcp.WriteError(w, http.StatusServiceUnavailable, mcp.CodeInternalError, "not available")
@@ -119,24 +122,38 @@ func (h *handlers) serveMCP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	scheme, raw, _ := strings.Cut(r.Header.Get("Authorization"), " ")
-	if !strings.EqualFold(scheme, "Bearer") || strings.TrimSpace(raw) == "" {
-		w.Header().Set("WWW-Authenticate", `Bearer realm="con10er"`)
-		mcp.WriteError(w, http.StatusUnauthorized, mcp.CodeInvalidRequest, "API token of a service account required (Authorization: Bearer c10t_…)")
+	raw = strings.TrimSpace(raw)
+	if !strings.EqualFold(scheme, "Bearer") || raw == "" {
+		w.Header().Set("WWW-Authenticate", h.mcpChallenge(r.Context(), ""))
+		mcp.WriteError(w, http.StatusUnauthorized, mcp.CodeInvalidRequest,
+			"sign in with OAuth or send an API token of a service account (Authorization: Bearer c10t_…)")
 		return
 	}
 	ctx := r.Context()
-	u, tok, err := h.opts.Auth.AuthenticateToken(ctx, strings.TrimSpace(raw), reqFrom(ctx).meta.IP)
+	var (
+		u      store.User
+		tok    store.APIToken
+		client string
+		err    error
+	)
+	if strings.HasPrefix(raw, oauth.AccessPrefix) {
+		var g store.OAuthGrant
+		u, tok, g, err = h.authenticateOAuth(ctx, raw, reqFrom(ctx).meta.IP)
+		client = g.ClientID
+	} else {
+		u, tok, err = h.opts.Auth.AuthenticateToken(ctx, raw, reqFrom(ctx).meta.IP)
+	}
 	if err != nil {
 		if errors.Is(err, auth.ErrInvalidToken) {
-			w.Header().Set("WWW-Authenticate", `Bearer realm="con10er", error="invalid_token"`)
-			mcp.WriteError(w, http.StatusUnauthorized, mcp.CodeInvalidRequest, "API token invalid, expired or revoked")
+			w.Header().Set("WWW-Authenticate", h.mcpChallenge(ctx, "invalid_token"))
+			mcp.WriteError(w, http.StatusUnauthorized, mcp.CodeInvalidRequest, "token invalid, expired or revoked")
 			return
 		}
 		h.log.ErrorContext(ctx, "token lookup failed", "error", err)
 		mcp.WriteError(w, http.StatusInternalServerError, mcp.CodeInternalError, "internal server error")
 		return
 	}
-	p := &principal{User: u, Token: &tok}
+	p := &principal{User: u, Token: &tok, OAuthClient: client}
 	actx := withAssistant(context.WithValue(ctx, ctxPrincipal, p), assistantCtx{Assistant: true, Connection: connMCP})
 	if u.Kind != store.UserKindService {
 		h.audit(actx, auditEntry{Action: "assistant.mcp.connect", ResourceType: "mcp", Outcome: outcomeDenied,

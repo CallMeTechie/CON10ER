@@ -816,6 +816,11 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	// Credentials and the definition of rights: kept with people.
 	"listAllTokens":             "Token-Verwaltung bleibt Menschen vorbehalten",
 	"revokeToken":               "Token-Verwaltung bleibt Menschen vorbehalten",
+	"getOAuthRequest":           "OAuth-Zustimmung ist ein Schritt der Weboberfläche für Menschen",
+	"approveOAuthRequest":       "OAuth-Zustimmung bleibt Menschen vorbehalten",
+	"denyOAuthRequest":          "OAuth-Zustimmung bleibt Menschen vorbehalten",
+	"listOAuthGrants":           "Verbundene OAuth-Clients sind Zugänge: nur Menschen verwalten sie",
+	"revokeOAuthGrant":          "Verbundene OAuth-Clients sind Zugänge: nur Menschen verwalten sie",
 	"createServiceAccount":      "Dienstkonten sind Zugänge: nur Menschen legen sie an",
 	"updateServiceAccount":      "Rolle und Sperre von Dienstkonten (auch dem des Assistenten): nur Menschen",
 	"deleteServiceAccount":      "Dienstkonten: nur Menschen",

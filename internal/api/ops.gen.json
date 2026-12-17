@@ -368,6 +368,39 @@
   }
  },
  {
+  "id": "approveOAuthRequest",
+  "method": "POST",
+  "path": "/oauth/requests/{requestId}/approve",
+  "summary": "Allow an MCP client to work as a service account (permission token:manage, session only), audited",
+  "tags": [
+   "tokens"
+  ],
+  "params": [
+   {
+    "name": "requestId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "newServiceAccountName": {
+     "description": "Create a new service account with the role Assistant under this name instead",
+     "type": "string"
+    },
+    "serviceAccountId": {
+     "description": "Existing service account with the role Assistant",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "assignTenantHost",
   "method": "PUT",
   "path": "/tenants/{tenantId}/hosts/{envId}",
@@ -4508,6 +4541,25 @@
   ]
  },
  {
+  "id": "denyOAuthRequest",
+  "method": "POST",
+  "path": "/oauth/requests/{requestId}/deny",
+  "summary": "Refuse an OAuth authorization request (signed-in session), audited",
+  "tags": [
+   "tokens"
+  ],
+  "params": [
+   {
+    "name": "requestId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "deployStack",
   "method": "POST",
   "path": "/stacks/{stackId}/deploy",
@@ -5570,6 +5622,25 @@
   "params": [
    {
     "name": "channelId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getOAuthRequest",
+  "method": "GET",
+  "path": "/oauth/requests/{requestId}",
+  "summary": "Pending OAuth authorization request of an MCP client (consent page, signed-in session)",
+  "tags": [
+   "tokens"
+  ],
+  "params": [
+   {
+    "name": "requestId",
     "in": "path",
     "required": true,
     "schema": {
@@ -7485,6 +7556,15 @@
      "type": "string"
     }
    }
+  ]
+ },
+ {
+  "id": "listOAuthGrants",
+  "method": "GET",
+  "path": "/oauth/grants",
+  "summary": "Connected OAuth clients of the MCP server (permission token:manage)",
+  "tags": [
+   "tokens"
   ]
  },
  {
@@ -9816,6 +9896,25 @@
    },
    {
     "name": "name",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "revokeOAuthGrant",
+  "method": "DELETE",
+  "path": "/oauth/grants/{grantId}",
+  "summary": "Disconnect an OAuth client (permission token:manage), audited",
+  "tags": [
+   "tokens"
+  ],
+  "params": [
+   {
+    "name": "grantId",
     "in": "path",
     "required": true,
     "schema": {

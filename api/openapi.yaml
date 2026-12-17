@@ -7495,6 +7495,103 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EdgeWildcard"
+  /oauth/requests/{requestId}:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getOAuthRequest
+      tags: [tokens]
+      summary: Pending OAuth authorization request of an MCP client (consent page, signed-in session)
+      description: |
+        Only in the browser that started the request at `/oauth/authorize` (cookie `c10_oauth`). Shows the
+        client from its Client ID Metadata Document, the redirect host and the service accounts with the role
+        Assistant the client can work as. `canConsent` needs the permission `token:manage`.
+      responses:
+        "200":
+          description: Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthConsentRequest"
+  /oauth/requests/{requestId}/approve:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: approveOAuthRequest
+      tags: [tokens]
+      summary: Allow an MCP client to work as a service account (permission token:manage, session only), audited
+      description: |
+        Issues an authorization code for the client and returns the address to send the browser to. The client
+        then works with exactly the rights of an API token of the chosen service account (role Assistant). With
+        `newServiceAccountName` a new service account with the role Assistant is created first.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OAuthApproveRequest"
+      responses:
+        "200":
+          description: Where to send the browser
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthRedirect"
+  /oauth/requests/{requestId}/deny:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: denyOAuthRequest
+      tags: [tokens]
+      summary: Refuse an OAuth authorization request (signed-in session), audited
+      responses:
+        "200":
+          description: Where to send the browser (error access_denied for the client)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthRedirect"
+  /oauth/grants:
+    get:
+      operationId: listOAuthGrants
+      tags: [tokens]
+      summary: Connected OAuth clients of the MCP server (permission token:manage)
+      responses:
+        "200":
+          description: Grants, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OAuthGrant"
+  /oauth/grants/{grantId}:
+    parameters:
+      - name: grantId
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      operationId: revokeOAuthGrant
+      tags: [tokens]
+      summary: Disconnect an OAuth client (permission token:manage), audited
+      description: Deletes the grant, its access and refresh tokens and the API token it works through.
+      responses:
+        "204":
+          description: Revoked
 components:
   securitySchemes:
     sessionCookie:
@@ -18504,3 +18601,105 @@ components:
           description: "Single checks: dns_server, delegation, update (rfc2136 test update), visible, cleanup"
           items:
             $ref: "#/components/schemas/DnsCheckItem"
+    OAuthClientInfo:
+      type: object
+      required: [clientId, host, name]
+      properties:
+        clientId:
+          type: string
+          description: Client ID (https URL of the Client ID Metadata Document)
+        host:
+          type: string
+          description: Host of the client ID; the identity users should check
+        name:
+          type: string
+          description: client_name from the document (asserted by the client)
+        uri:
+          type: string
+          description: client_uri (https only)
+        logo:
+          type: string
+          description: Logo prefetched by the server as data URL (png, jpeg, gif or webp)
+    OAuthConsentRequest:
+      type: object
+      required: [id, client, redirectUri, redirectHost, loopbackOnly, expiresAt, assistantEnabled, canConsent,
+        serviceAccounts, signedInAs, accessTokenMinutes, refreshDays]
+      properties:
+        id:
+          type: string
+        client:
+          $ref: "#/components/schemas/OAuthClientInfo"
+        redirectUri:
+          type: string
+        redirectHost:
+          type: string
+          description: Host the browser is sent to after the decision
+        loopbackOnly:
+          type: boolean
+          description: The redirect goes to this device (localhost); any local program could pose as the client
+        expiresAt:
+          type: string
+          format: date-time
+        assistantEnabled:
+          type: boolean
+          description: false while the kill switch is active; consent is refused then
+        canConsent:
+          type: boolean
+          description: The signed-in user holds token:manage
+        serviceAccounts:
+          type: array
+          description: Service accounts with the role Assistant (empty without token:manage)
+          items:
+            $ref: "#/components/schemas/User"
+        tenantName:
+          type: string
+          description: Tenant the client will work in
+        signedInAs:
+          type: string
+        accessTokenMinutes:
+          type: integer
+        refreshDays:
+          type: integer
+    OAuthApproveRequest:
+      type: object
+      properties:
+        serviceAccountId:
+          type: string
+          description: Existing service account with the role Assistant
+        newServiceAccountName:
+          type: string
+          description: Create a new service account with the role Assistant under this name instead
+    OAuthRedirect:
+      type: object
+      required: [redirectUrl]
+      properties:
+        redirectUrl:
+          type: string
+    OAuthGrant:
+      type: object
+      required: [id, client, serviceAccountId, serviceAccountName, approvedBy, redirectHost, createdAt, expiresAt]
+      properties:
+        id:
+          type: string
+        client:
+          $ref: "#/components/schemas/OAuthClientInfo"
+        serviceAccountId:
+          type: string
+        serviceAccountName:
+          type: string
+        approvedBy:
+          type: string
+        redirectHost:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+        lastUsedIp:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+          description: End of the grant unless the client refreshes its tokens (sliding)

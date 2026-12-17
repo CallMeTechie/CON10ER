@@ -581,6 +581,11 @@ also genau die der API.
 | `revokeOwnToken` | `DELETE /auth/tokens/{tokenId}` | – | ausgeschlossen | – | Tokens für sich selbst: nie durch den Assistenten |
 | `listOwnTokens` | `GET /auth/tokens` | – | ausgeschlossen | – | Tokens für sich selbst: nie durch den Assistenten |
 | `createOwnToken` | `POST /auth/tokens` | – | ausgeschlossen | – | Tokens für sich selbst: nie durch den Assistenten (das Token wäre ein Secret für das Modell) |
+| `revokeOAuthGrant` | `DELETE /oauth/grants/{grantId}` | – | ausgeschlossen | – | Verbundene OAuth-Clients sind Zugänge: nur Menschen verwalten sie |
+| `listOAuthGrants` | `GET /oauth/grants` | – | ausgeschlossen | – | Verbundene OAuth-Clients sind Zugänge: nur Menschen verwalten sie |
+| `approveOAuthRequest` | `POST /oauth/requests/{requestId}/approve` | – | ausgeschlossen | – | OAuth-Zustimmung bleibt Menschen vorbehalten |
+| `denyOAuthRequest` | `POST /oauth/requests/{requestId}/deny` | – | ausgeschlossen | – | OAuth-Zustimmung bleibt Menschen vorbehalten |
+| `getOAuthRequest` | `GET /oauth/requests/{requestId}` | – | ausgeschlossen | – | OAuth-Zustimmung ist ein Schritt der Weboberfläche für Menschen |
 | `revokeServiceAccountToken` | `DELETE /service-accounts/{userId}/tokens/{tokenId}` | – | ausgeschlossen | – | Token-Verwaltung bleibt Menschen vorbehalten |
 | `listServiceAccountTokens` | `GET /service-accounts/{userId}/tokens` | – | ausgeschlossen | – | Token-Verwaltung bleibt Menschen vorbehalten |
 | `createServiceAccountToken` | `POST /service-accounts/{userId}/tokens` | – | ausgeschlossen | – | Ein neues Token wäre ein Secret für das Modell |
@@ -622,4 +627,4 @@ also genau die der API.
 
 ## Summe
 
-417 Operationen: 295 mit Werkzeug, 122 ausgeschlossen. 316 Werkzeuge.
+422 Operationen: 295 mit Werkzeug, 127 ausgeschlossen. 316 Werkzeuge.

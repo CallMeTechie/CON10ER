@@ -10376,6 +10376,83 @@ type NotificationTestResult struct {
 	Ok    bool    `json:"ok"`
 }
 
+// OAuthApproveRequest defines model for OAuthApproveRequest.
+type OAuthApproveRequest struct {
+	// NewServiceAccountName Create a new service account with the role Assistant under this name instead
+	NewServiceAccountName *string `json:"newServiceAccountName,omitempty"`
+
+	// ServiceAccountId Existing service account with the role Assistant
+	ServiceAccountId *string `json:"serviceAccountId,omitempty"`
+}
+
+// OAuthClientInfo defines model for OAuthClientInfo.
+type OAuthClientInfo struct {
+	// ClientId Client ID (https URL of the Client ID Metadata Document)
+	ClientId string `json:"clientId"`
+
+	// Host Host of the client ID; the identity users should check
+	Host string `json:"host"`
+
+	// Logo Logo prefetched by the server as data URL (png, jpeg, gif or webp)
+	Logo *string `json:"logo,omitempty"`
+
+	// Name client_name from the document (asserted by the client)
+	Name string `json:"name"`
+
+	// Uri client_uri (https only)
+	Uri *string `json:"uri,omitempty"`
+}
+
+// OAuthConsentRequest defines model for OAuthConsentRequest.
+type OAuthConsentRequest struct {
+	AccessTokenMinutes int `json:"accessTokenMinutes"`
+
+	// AssistantEnabled false while the kill switch is active; consent is refused then
+	AssistantEnabled bool `json:"assistantEnabled"`
+
+	// CanConsent The signed-in user holds token:manage
+	CanConsent bool            `json:"canConsent"`
+	Client     OAuthClientInfo `json:"client"`
+	ExpiresAt  time.Time       `json:"expiresAt"`
+	Id         string          `json:"id"`
+
+	// LoopbackOnly The redirect goes to this device (localhost); any local program could pose as the client
+	LoopbackOnly bool `json:"loopbackOnly"`
+
+	// RedirectHost Host the browser is sent to after the decision
+	RedirectHost string `json:"redirectHost"`
+	RedirectUri  string `json:"redirectUri"`
+	RefreshDays  int    `json:"refreshDays"`
+
+	// ServiceAccounts Service accounts with the role Assistant (empty without token:manage)
+	ServiceAccounts []User `json:"serviceAccounts"`
+	SignedInAs      string `json:"signedInAs"`
+
+	// TenantName Tenant the client will work in
+	TenantName *string `json:"tenantName,omitempty"`
+}
+
+// OAuthGrant defines model for OAuthGrant.
+type OAuthGrant struct {
+	ApprovedBy string          `json:"approvedBy"`
+	Client     OAuthClientInfo `json:"client"`
+	CreatedAt  time.Time       `json:"createdAt"`
+
+	// ExpiresAt End of the grant unless the client refreshes its tokens (sliding)
+	ExpiresAt          time.Time  `json:"expiresAt"`
+	Id                 string     `json:"id"`
+	LastUsedAt         *time.Time `json:"lastUsedAt,omitempty"`
+	LastUsedIp         *string    `json:"lastUsedIp,omitempty"`
+	RedirectHost       string     `json:"redirectHost"`
+	ServiceAccountId   string     `json:"serviceAccountId"`
+	ServiceAccountName string     `json:"serviceAccountName"`
+}
+
+// OAuthRedirect defines model for OAuthRedirect.
+type OAuthRedirect struct {
+	RedirectUrl string `json:"redirectUrl"`
+}
+
 // OidcConfig defines model for OidcConfig.
 type OidcConfig struct {
 	// AllowInsecureHttp Allow a plain http issuer (development only)
@@ -14328,6 +14405,9 @@ type CreateNotificationRuleJSONRequestBody = NotificationRuleRequest
 // UpdateNotificationRuleJSONRequestBody defines body for UpdateNotificationRule for application/json ContentType.
 type UpdateNotificationRuleJSONRequestBody = NotificationRuleRequest
 
+// ApproveOAuthRequestJSONRequestBody defines body for ApproveOAuthRequest for application/json ContentType.
+type ApproveOAuthRequestJSONRequestBody = OAuthApproveRequest
+
 // CreateProxyRouteJSONRequestBody defines body for CreateProxyRoute for application/json ContentType.
 type CreateProxyRouteJSONRequestBody = ProxyRouteInput
 
@@ -15365,6 +15445,21 @@ type ServerInterface interface {
 	// UpdateNotificationRule Change a rule
 	// (PUT /notification-rules/{ruleId})
 	UpdateNotificationRule(w http.ResponseWriter, r *http.Request, ruleId RuleId)
+	// ListOAuthGrants Connected OAuth clients of the MCP server (permission token:manage)
+	// (GET /oauth/grants)
+	ListOAuthGrants(w http.ResponseWriter, r *http.Request)
+	// RevokeOAuthGrant Disconnect an OAuth client (permission token:manage), audited
+	// (DELETE /oauth/grants/{grantId})
+	RevokeOAuthGrant(w http.ResponseWriter, r *http.Request, grantId string)
+	// GetOAuthRequest Pending OAuth authorization request of an MCP client (consent page, signed-in session)
+	// (GET /oauth/requests/{requestId})
+	GetOAuthRequest(w http.ResponseWriter, r *http.Request, requestId string)
+	// ApproveOAuthRequest Allow an MCP client to work as a service account (permission token:manage, session only), audited
+	// (POST /oauth/requests/{requestId}/approve)
+	ApproveOAuthRequest(w http.ResponseWriter, r *http.Request, requestId string)
+	// DenyOAuthRequest Refuse an OAuth authorization request (signed-in session), audited
+	// (POST /oauth/requests/{requestId}/deny)
+	DenyOAuthRequest(w http.ResponseWriter, r *http.Request, requestId string)
 	// ListPermissions Every permission the server knows, with description and scope
 	// (GET /permissions)
 	ListPermissions(w http.ResponseWriter, r *http.Request)
@@ -17509,6 +17604,36 @@ func (_ Unimplemented) DeleteNotificationRule(w http.ResponseWriter, r *http.Req
 // UpdateNotificationRule Change a rule
 // (PUT /notification-rules/{ruleId})
 func (_ Unimplemented) UpdateNotificationRule(w http.ResponseWriter, r *http.Request, ruleId RuleId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListOAuthGrants Connected OAuth clients of the MCP server (permission token:manage)
+// (GET /oauth/grants)
+func (_ Unimplemented) ListOAuthGrants(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RevokeOAuthGrant Disconnect an OAuth client (permission token:manage), audited
+// (DELETE /oauth/grants/{grantId})
+func (_ Unimplemented) RevokeOAuthGrant(w http.ResponseWriter, r *http.Request, grantId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetOAuthRequest Pending OAuth authorization request of an MCP client (consent page, signed-in session)
+// (GET /oauth/requests/{requestId})
+func (_ Unimplemented) GetOAuthRequest(w http.ResponseWriter, r *http.Request, requestId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApproveOAuthRequest Allow an MCP client to work as a service account (permission token:manage, session only), audited
+// (POST /oauth/requests/{requestId}/approve)
+func (_ Unimplemented) ApproveOAuthRequest(w http.ResponseWriter, r *http.Request, requestId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DenyOAuthRequest Refuse an OAuth authorization request (signed-in session), audited
+// (POST /oauth/requests/{requestId}/deny)
+func (_ Unimplemented) DenyOAuthRequest(w http.ResponseWriter, r *http.Request, requestId string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -26374,6 +26499,124 @@ func (siw *ServerInterfaceWrapper) UpdateNotificationRule(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// ListOAuthGrants operation middleware
+func (siw *ServerInterfaceWrapper) ListOAuthGrants(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListOAuthGrants(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevokeOAuthGrant operation middleware
+func (siw *ServerInterfaceWrapper) RevokeOAuthGrant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "grantId" -------------
+	var grantId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "grantId", chi.URLParam(r, "grantId"), &grantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "grantId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevokeOAuthGrant(w, r, grantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetOAuthRequest operation middleware
+func (siw *ServerInterfaceWrapper) GetOAuthRequest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "requestId" -------------
+	var requestId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "requestId", chi.URLParam(r, "requestId"), &requestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "requestId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetOAuthRequest(w, r, requestId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApproveOAuthRequest operation middleware
+func (siw *ServerInterfaceWrapper) ApproveOAuthRequest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "requestId" -------------
+	var requestId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "requestId", chi.URLParam(r, "requestId"), &requestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "requestId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApproveOAuthRequest(w, r, requestId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DenyOAuthRequest operation middleware
+func (siw *ServerInterfaceWrapper) DenyOAuthRequest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "requestId" -------------
+	var requestId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "requestId", chi.URLParam(r, "requestId"), &requestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "requestId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DenyOAuthRequest(w, r, requestId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPermissions operation middleware
 func (siw *ServerInterfaceWrapper) ListPermissions(w http.ResponseWriter, r *http.Request) {
 
@@ -30815,6 +31058,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/edge/wildcards/{wildcardId}/issue", wrapper.IssueEdgeWildcard)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/oauth/requests/{requestId}", wrapper.GetOAuthRequest)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/oauth/requests/{requestId}/approve", wrapper.ApproveOAuthRequest)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/oauth/requests/{requestId}/deny", wrapper.DenyOAuthRequest)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/oauth/grants", wrapper.ListOAuthGrants)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/oauth/grants/{grantId}", wrapper.RevokeOAuthGrant)
 	})
 
 	return r
@@ -37265,6 +37523,110 @@ func (response UpdateNotificationRule200JSONResponse) VisitUpdateNotificationRul
 	return err
 }
 
+type ListOAuthGrantsRequestObject struct {
+}
+
+type ListOAuthGrantsResponseObject interface {
+	VisitListOAuthGrantsResponse(w http.ResponseWriter) error
+}
+
+type ListOAuthGrants200JSONResponse []OAuthGrant
+
+func (response ListOAuthGrants200JSONResponse) VisitListOAuthGrantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeOAuthGrantRequestObject struct {
+	GrantId string `json:"grantId"`
+}
+
+type RevokeOAuthGrantResponseObject interface {
+	VisitRevokeOAuthGrantResponse(w http.ResponseWriter) error
+}
+
+type RevokeOAuthGrant204Response struct {
+}
+
+func (response RevokeOAuthGrant204Response) VisitRevokeOAuthGrantResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetOAuthRequestRequestObject struct {
+	RequestId string `json:"requestId"`
+}
+
+type GetOAuthRequestResponseObject interface {
+	VisitGetOAuthRequestResponse(w http.ResponseWriter) error
+}
+
+type GetOAuthRequest200JSONResponse OAuthConsentRequest
+
+func (response GetOAuthRequest200JSONResponse) VisitGetOAuthRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveOAuthRequestRequestObject struct {
+	RequestId string `json:"requestId"`
+	Body      *ApproveOAuthRequestJSONRequestBody
+}
+
+type ApproveOAuthRequestResponseObject interface {
+	VisitApproveOAuthRequestResponse(w http.ResponseWriter) error
+}
+
+type ApproveOAuthRequest200JSONResponse OAuthRedirect
+
+func (response ApproveOAuthRequest200JSONResponse) VisitApproveOAuthRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DenyOAuthRequestRequestObject struct {
+	RequestId string `json:"requestId"`
+}
+
+type DenyOAuthRequestResponseObject interface {
+	VisitDenyOAuthRequestResponse(w http.ResponseWriter) error
+}
+
+type DenyOAuthRequest200JSONResponse OAuthRedirect
+
+func (response DenyOAuthRequest200JSONResponse) VisitDenyOAuthRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListPermissionsRequestObject struct {
 }
 
@@ -40741,6 +41103,21 @@ type StrictServerInterface interface {
 	// UpdateNotificationRule Change a rule
 	// (PUT /notification-rules/{ruleId})
 	UpdateNotificationRule(ctx context.Context, request UpdateNotificationRuleRequestObject) (UpdateNotificationRuleResponseObject, error)
+	// ListOAuthGrants Connected OAuth clients of the MCP server (permission token:manage)
+	// (GET /oauth/grants)
+	ListOAuthGrants(ctx context.Context, request ListOAuthGrantsRequestObject) (ListOAuthGrantsResponseObject, error)
+	// RevokeOAuthGrant Disconnect an OAuth client (permission token:manage), audited
+	// (DELETE /oauth/grants/{grantId})
+	RevokeOAuthGrant(ctx context.Context, request RevokeOAuthGrantRequestObject) (RevokeOAuthGrantResponseObject, error)
+	// GetOAuthRequest Pending OAuth authorization request of an MCP client (consent page, signed-in session)
+	// (GET /oauth/requests/{requestId})
+	GetOAuthRequest(ctx context.Context, request GetOAuthRequestRequestObject) (GetOAuthRequestResponseObject, error)
+	// ApproveOAuthRequest Allow an MCP client to work as a service account (permission token:manage, session only), audited
+	// (POST /oauth/requests/{requestId}/approve)
+	ApproveOAuthRequest(ctx context.Context, request ApproveOAuthRequestRequestObject) (ApproveOAuthRequestResponseObject, error)
+	// DenyOAuthRequest Refuse an OAuth authorization request (signed-in session), audited
+	// (POST /oauth/requests/{requestId}/deny)
+	DenyOAuthRequest(ctx context.Context, request DenyOAuthRequestRequestObject) (DenyOAuthRequestResponseObject, error)
 	// ListPermissions Every permission the server knows, with description and scope
 	// (GET /permissions)
 	ListPermissions(ctx context.Context, request ListPermissionsRequestObject) (ListPermissionsResponseObject, error)
@@ -49570,6 +49947,141 @@ func (sh *strictHandler) UpdateNotificationRule(w http.ResponseWriter, r *http.R
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateNotificationRuleResponseObject); ok {
 		if err := validResponse.VisitUpdateNotificationRuleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListOAuthGrants operation middleware
+func (sh *strictHandler) ListOAuthGrants(w http.ResponseWriter, r *http.Request) {
+	var request ListOAuthGrantsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListOAuthGrants(ctx, request.(ListOAuthGrantsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListOAuthGrants")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListOAuthGrantsResponseObject); ok {
+		if err := validResponse.VisitListOAuthGrantsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeOAuthGrant operation middleware
+func (sh *strictHandler) RevokeOAuthGrant(w http.ResponseWriter, r *http.Request, grantId string) {
+	var request RevokeOAuthGrantRequestObject
+
+	request.GrantId = grantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RevokeOAuthGrant(ctx, request.(RevokeOAuthGrantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeOAuthGrant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevokeOAuthGrantResponseObject); ok {
+		if err := validResponse.VisitRevokeOAuthGrantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetOAuthRequest operation middleware
+func (sh *strictHandler) GetOAuthRequest(w http.ResponseWriter, r *http.Request, requestId string) {
+	var request GetOAuthRequestRequestObject
+
+	request.RequestId = requestId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetOAuthRequest(ctx, request.(GetOAuthRequestRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetOAuthRequest")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetOAuthRequestResponseObject); ok {
+		if err := validResponse.VisitGetOAuthRequestResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApproveOAuthRequest operation middleware
+func (sh *strictHandler) ApproveOAuthRequest(w http.ResponseWriter, r *http.Request, requestId string) {
+	var request ApproveOAuthRequestRequestObject
+
+	request.RequestId = requestId
+
+	var body ApproveOAuthRequestJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ApproveOAuthRequest(ctx, request.(ApproveOAuthRequestRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApproveOAuthRequest")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApproveOAuthRequestResponseObject); ok {
+		if err := validResponse.VisitApproveOAuthRequestResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DenyOAuthRequest operation middleware
+func (sh *strictHandler) DenyOAuthRequest(w http.ResponseWriter, r *http.Request, requestId string) {
+	var request DenyOAuthRequestRequestObject
+
+	request.RequestId = requestId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DenyOAuthRequest(ctx, request.(DenyOAuthRequestRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DenyOAuthRequest")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DenyOAuthRequestResponseObject); ok {
+		if err := validResponse.VisitDenyOAuthRequestResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
