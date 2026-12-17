@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -26,6 +25,10 @@ import (
 type LicenseOptions struct {
 	// BaseURL of ACTIV.8 (default https://activ8.dev, CON10ER_LICENSE_URL).
 	BaseURL string
+	// ShopURL is the shop for buying and managing licences (default
+	// https://con10er.com, CON10ER_SHOP_URL). CON10ER only links there; it
+	// knows no shop or payment secret and never calls the admin API of ACTIV.8.
+	ShopURL string
 	// HTTP replaces the client for ACTIV.8 (tests).
 	HTTP *http.Client
 	// Limits replaces the licence (tests, development); nil uses the
@@ -38,13 +41,8 @@ type LicenseOptions struct {
 	Tick time.Duration
 }
 
-const (
-	licenseSettingsKey = "license.settings"
-	// defaultLicenseShopURL is the customer area of ACTIV.8, where the vendor's
-	// licences are bought, renewed and released.
-	defaultLicenseShopURL = "https://activ8.dev/konto"
-	licenseCustomerURL    = "https://activ8.dev/konto"
-)
+// defaultShopURL is the shop of CON10ER.
+const defaultShopURL = "https://con10er.com"
 
 func init() {
 	notificationEvents = append(notificationEvents,
@@ -53,10 +51,6 @@ func init() {
 		eventInfo{license.EventExpired, "Die Kulanzzeit ist vorbei: Pro-Funktionen gesperrt, CON10ER läuft als Community weiter", sevError},
 		eventInfo{license.EventInvalid, "ACTIV.8 meldet die Lizenz als ungültig: Pro-Funktionen gesperrt", sevError},
 	)
-}
-
-type licenseSettings struct {
-	ShopURL string `json:"shopUrl,omitempty"`
 }
 
 func (h *handlers) startLicense() {
@@ -170,12 +164,34 @@ func (h *handlers) checkHostLimit(ctx context.Context) error {
 			"Für weitere Hosts brauchst du eine passende Lizenz (Einstellungen › Lizenz).", edition, n, len(envs)))
 }
 
-func (h *handlers) loadLicenseSettings(ctx context.Context) licenseSettings {
-	var s licenseSettings
-	if raw, ok, err := h.opts.Store.LookupSetting(ctx, licenseSettingsKey); err == nil && ok {
-		_ = json.Unmarshal([]byte(raw), &s)
+// shopOffers are the plans the licence page links to, in the plan slugs and
+// intervals of the shop's /kaufen URL. The internal operator plan is never
+// offered.
+var shopOffers = []struct{ plan, interval string }{
+	{"pro", "month"}, {"pro", "year"}, {"pro", "lifetime"}, {"provider", "year"}, {"provider-unlimited", "year"},
+}
+
+// shopLinks returns the shop base, the customer area and the upgrade links,
+// each with the return link to the licence page (?license=return).
+func (h *handlers) shopLinks() (base, account string, offers []api.LicenseOffer) {
+	base = strings.TrimRight(h.opts.License.ShopURL, "/")
+	if base == "" {
+		base = defaultShopURL
 	}
-	return s
+	ret := strings.TrimRight(h.opts.PublicURL, "/") + "/settings?tab=license&license=return"
+	link := func(path string, q url.Values) string {
+		if h.opts.PublicURL != "" {
+			q.Set("return", ret)
+		}
+		return base + path + "?" + q.Encode()
+	}
+	account = link("/konto", url.Values{})
+	offers = []api.LicenseOffer{}
+	for _, o := range shopOffers {
+		offers = append(offers, api.LicenseOffer{Plan: api.LicenseOfferPlan(o.plan), Interval: api.LicenseOfferInterval(o.interval),
+			Url: link("/kaufen", url.Values{"plan": {o.plan}, "interval": {o.interval}})})
+	}
+	return base, account, offers
 }
 
 func optTime(t time.Time) *time.Time {
@@ -192,22 +208,26 @@ func (h *handlers) licenseStatus(ctx context.Context) (api.LicenseStatus, error)
 	if err != nil {
 		return api.LicenseStatus{}, err
 	}
-	settings := h.loadLicenseSettings(ctx)
-	shop := settings.ShopURL
-	if shop == "" {
-		shop = defaultLicenseShopURL
-	}
+	shop, account, offers := h.shopLinks()
 	out := api.LicenseStatus{
 		State: api.LicenseStatusState(s.State), Edition: api.LicenseEdition(s.Edition), LicensedEdition: api.LicenseEdition(s.LicensedEdition),
 		HasKey: s.HasKey, Offline: s.Offline, InstallationId: fp, GraceDays: int(license.GracePeriod / (24 * time.Hour)),
 		CheckIntervalHours: int(license.CheckInterval / time.Hour), Features: []api.LicenseFeature{},
-		ShopUrl: shop, CustomerUrl: licenseCustomerURL,
+		ShopUrl: shop, CustomerUrl: account, Offers: offers, ActivatedAt: optTime(s.ActivatedAt),
+		Keys:       api.LicenseKeys{Source: api.LicenseKeysSource(s.Keys.Source), KeyIds: s.Keys.Kids, UpdatedAt: optTime(s.Keys.UpdatedAt)},
 		ValidUntil: optTime(s.ValidUntil), TokenExpiresAt: optTime(s.TokenExpires), LastCheckAt: optTime(s.LastCheckAt),
 		LastCheckOk: optTime(s.LastCheckOK), GraceUntil: optTime(s.GraceUntil),
 		MaxActivations: s.MaxActivations, ActiveActivations: s.ActiveActivations,
 	}
+	if out.Keys.KeyIds == nil {
+		out.Keys.KeyIds = []string{}
+	}
 	if s.HasKey && !s.Offline {
 		out.NextCheckAt = optTime(s.NextCheckAt)
+	}
+	if e := s.EOL; e != nil {
+		out.Eol = &api.LicenseEOL{Message: api.AppText{De: e.Message["de"], En: e.Message["en"]}, Source: api.LicenseEOLSource(e.Source),
+			At: optTime(e.At), Lifetime: e.Lifetime}
 	}
 	str := func(v string) *string {
 		if v == "" {
@@ -264,6 +284,9 @@ func (h *handlers) GetLicenseSummary(ctx context.Context, _ api.GetLicenseSummar
 		State: api.LicenseSummaryState(s.State), GraceUntil: optTime(s.GraceUntil), Values: map[string]int{}}
 	if s.Reason != "" {
 		out.Reason = ptr(api.LicenseSummaryReason(s.Reason))
+	}
+	if s.EOL != nil {
+		out.Eol = &api.AppText{De: s.EOL.Message["de"], En: s.EOL.Message["en"]}
 	}
 	limits := h.licenseLimits()
 	for _, k := range license.Keys {
@@ -369,7 +392,7 @@ func (h *handlers) ImportLicenseFile(ctx context.Context, req api.ImportLicenseF
 	return api.ImportLicenseFile200JSONResponse(out), nil
 }
 
-func (h *handlers) CheckLicense(ctx context.Context, _ api.CheckLicenseRequestObject) (api.CheckLicenseResponseObject, error) {
+func (h *handlers) CheckLicense(ctx context.Context, req api.CheckLicenseRequestObject) (api.CheckLicenseResponseObject, error) {
 	if _, err := require(ctx, auth.PermSettingsManage); err != nil {
 		return nil, err
 	}
@@ -380,6 +403,9 @@ func (h *handlers) CheckLicense(ctx context.Context, _ api.CheckLicenseRequestOb
 		return nil, err
 	}
 	details := licenseAuditDetails(out)
+	if req.Params.Trigger != nil && *req.Params.Trigger == api.CheckLicenseParamsTriggerReturn {
+		details["trigger"] = "shop_return"
+	}
 	outcome := outcomeSuccess
 	if cerr != nil {
 		details["error"], outcome = cerr.Error(), outcomeFailure
@@ -396,26 +422,49 @@ func ptrOr(s *string) string {
 	return *s
 }
 
-func (h *handlers) UpdateLicenseSettings(ctx context.Context, req api.UpdateLicenseSettingsRequestObject) (api.UpdateLicenseSettingsResponseObject, error) {
+// licenseFileAudit is the audit entry of an uploaded file.
+func (h *handlers) licenseFileAudit(ctx context.Context, action string, err error, details map[string]any) {
+	outcome := outcomeSuccess
+	if err != nil {
+		outcome = outcomeFailure
+		details = map[string]any{"error": err.Error()}
+	}
+	h.audit(ctx, auditEntry{Action: action, ResourceType: "license", ResourceName: "activ8", Outcome: outcome, Details: details})
+}
+
+func (h *handlers) ImportLicenseKeysFile(ctx context.Context, req api.ImportLicenseKeysFileRequestObject) (api.ImportLicenseKeysFileResponseObject, error) {
 	if _, err := require(ctx, auth.PermSettingsManage); err != nil {
 		return nil, err
 	}
-	shop := strings.TrimSpace(req.Body.ShopUrl)
-	if shop != "" {
-		u, err := url.Parse(shop)
-		if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
-			return nil, badRequest("Die Shop-Adresse muss mit https:// beginnen")
-		}
+	kids, _, err := h.lic.ImportKeys(ctx, []byte(req.Body.Content))
+	if err != nil {
+		h.licenseFileAudit(ctx, "license.keys_import", err, nil)
+		return nil, licenseActivationError(err)
 	}
-	raw, _ := json.Marshal(licenseSettings{ShopURL: shop})
-	if err := h.opts.Store.SetSetting(ctx, licenseSettingsKey, string(raw)); err != nil {
-		return nil, err
-	}
-	h.audit(ctx, auditEntry{Action: "license.settings", ResourceType: "license", ResourceName: "settings", Outcome: outcomeSuccess,
-		Details: map[string]any{"shopUrl": shop}})
 	out, err := h.licenseStatus(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return api.UpdateLicenseSettings200JSONResponse(out), nil
+	h.licenseFileAudit(ctx, "license.keys_import", nil, map[string]any{"keyIds": kids, "state": out.State})
+	return api.ImportLicenseKeysFile200JSONResponse(out), nil
+}
+
+func (h *handlers) ImportLicenseEolFile(ctx context.Context, req api.ImportLicenseEolFileRequestObject) (api.ImportLicenseEolFileResponseObject, error) {
+	if _, err := require(ctx, auth.PermSettingsManage); err != nil {
+		return nil, err
+	}
+	if _, err := h.lic.ImportEOL(ctx, []byte(req.Body.Content)); err != nil {
+		h.licenseFileAudit(ctx, "license.eol_import", err, nil)
+		return nil, licenseActivationError(err)
+	}
+	out, err := h.licenseStatus(ctx)
+	if err != nil {
+		return nil, err
+	}
+	d := map[string]any{"state": out.State}
+	if out.Eol != nil {
+		d["lifetime"] = out.Eol.Lifetime
+	}
+	h.licenseFileAudit(ctx, "license.eol_import", nil, d)
+	return api.ImportLicenseEolFile200JSONResponse(out), nil
 }

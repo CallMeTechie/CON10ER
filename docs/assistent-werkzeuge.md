@@ -338,10 +338,11 @@ also genau die der API.
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
 | `checkLicense` | `POST /license/check` | `license_check` | lesen (automatisch) | – | Lizenz jetzt online prüfen |
+| `importLicenseEolFile` | `POST /license/eol-file` | – | ausgeschlossen | – | EOL-Datei von ACTIV.8: lädt ein Mensch im Browser hoch (Einstellungen › Lizenz) |
 | `importLicenseFile` | `POST /license/file` | – | ausgeschlossen | – | Offline-Lizenzdatei: lädt ein Mensch im Browser hoch (Einstellungen › Lizenz) |
 | `removeLicenseKey` | `DELETE /license/key` | `license_remove` | Freigabe (kritisch) | hoch | Lizenz entfernen |
 | `setLicenseKey` | `PUT /license/key` | `license_set` | Freigabe | mittel | Lizenzschlüssel eintragen |
-| `updateLicenseSettings` | `PUT /license/settings` | `license_settings` | Freigabe | niedrig | Shop-Adresse der Lizenz |
+| `importLicenseKeysFile` | `POST /license/keys-file` | – | ausgeschlossen | – | Öffentliche Schlüssel von ACTIV.8: lädt ein Mensch im Browser hoch (Einstellungen › Lizenz) |
 | `getLicenseSummary` | `GET /license/summary` | – | ausgeschlossen | – | Kurzfassung der Lizenz für Kennzeichnungen der Oberfläche; license_status enthält alles |
 | `getLicense` | `GET /license` | `license_status` | lesen (automatisch) | – | Lizenz und Edition |
 
@@ -607,4 +608,4 @@ also genau die der API.
 
 ## Summe
 
-402 Operationen: 282 mit Werkzeug, 120 ausgeschlossen. 302 Werkzeuge.
+403 Operationen: 281 mit Werkzeug, 122 ausgeschlossen. 301 Werkzeuge.

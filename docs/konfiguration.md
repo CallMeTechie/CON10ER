@@ -89,6 +89,20 @@ Signatur des Images (Sigstore-Bundle als OCI-Referrer), Binary-Installationen `S
 Erreichbar sein müssen dafür `api.github.com`, `raw.githubusercontent.com`, `github.com` (Binaries), `ghcr.io`
 (Images) und `tuf-repo-cdn.sigstore.dev` (Sigstore-Vertrauensanker).
 
+### Lizenz und Shop
+
+Die Lizenz prüft CON10ER bei ACTIV.8 (Schlüssel, signiertes Token, öffentliche Schlüssel als JWKS, EOL-Datei). Kaufen,
+Wechseln und Kündigen laufen im Shop; die Lizenzseite verlinkt nur dorthin. CON10ER kennt weder Zahlungs- noch
+Shop-Schlüssel und ruft nie die Admin-API von ACTIV.8 auf. Ablauf: Handbuch, Kapitel „Lizenz und Editionen“.
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `CON10ER_LICENSE_URL` | `https://activ8.dev` | Basisadresse von ACTIV.8 für Prüfung, öffentliche Schlüssel und EOL-Datei. |
+| `CON10ER_SHOP_URL` | `https://con10er.com` | Basisadresse des Shops. „Upgrade“ öffnet `<Shop>/kaufen?plan=<Plan>&interval=<month\|year\|lifetime>&return=<Lizenzseite>`, „Abo verwalten“ `<Shop>/konto?return=<Lizenzseite>`. Der Rücksprung (`CON10ER_PUBLIC_URL` + `/settings?tab=license&license=return`) löst sofort eine Online-Prüfung aus. |
+
+Erreichbar sein muss `activ8.dev`. Server ohne Internet spielen Lizenzdatei, öffentliche Schlüssel und EOL-Datei unter
+**Einstellungen → Lizenz → Server ohne Internet** ein.
+
 ### Docker, Agenten und Stacks
 
 | Variable | Standard | Bedeutung |

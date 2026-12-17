@@ -41,6 +41,9 @@ const (
 // Settings keys.
 const (
 	stateKey = "license.state"
+	// filesKey keeps the EOL file and when public keys were uploaded; it
+	// survives removing the licence.
+	filesKey = "license.files"
 	keyKey   = "license.key"
 	keyAAD   = "license-key"
 )
@@ -115,6 +118,22 @@ type persisted struct {
 	Notified       map[string]string `json:"notified,omitempty"`
 }
 
+// filesState is stored as JSON under license.files.
+type filesState struct {
+	EOLToken       string    `json:"eolToken,omitempty"`
+	EOLSource      string    `json:"eolSource,omitempty"` // online or upload
+	EOLAt          time.Time `json:"eolAt,omitzero"`
+	EOLLastFetch   time.Time `json:"eolLastFetch,omitzero"`
+	EOLNextFetch   time.Time `json:"eolNextFetch,omitzero"`
+	KeysUploadedAt time.Time `json:"keysUploadedAt,omitzero"`
+}
+
+// EOL sources.
+const (
+	EOLSourceOnline = "online"
+	EOLSourceUpload = "upload"
+)
+
 // Manager keeps the licence of this installation.
 type Manager struct {
 	cfg    Config
@@ -126,6 +145,8 @@ type Manager struct {
 	st       persisted
 	hasKey   bool
 	claims   *Claims // authentic claims of st.Token (nil: none or not verified)
+	files    filesState
+	eol      *EOLClaims // verified claims of files.EOLToken
 	checking bool
 }
 
@@ -184,14 +205,37 @@ func (m *Manager) loadLocked(ctx context.Context) error {
 		_ = json.Unmarshal([]byte(raw), &m.st)
 	}
 	_, m.hasKey, _ = m.cfg.Store.LookupSetting(ctx, keyKey)
+	m.files = filesState{}
+	if raw, ok, err := m.cfg.Store.LookupSetting(ctx, filesKey); err == nil && ok && raw != "" {
+		_ = json.Unmarshal([]byte(raw), &m.files)
+	}
 	m.loaded = true
 	m.verifyStoredLocked(ctx)
 	return nil
 }
 
+func (m *Manager) saveFilesLocked(ctx context.Context) error {
+	if m.cfg.Store == nil {
+		return nil
+	}
+	raw, err := json.Marshal(m.files)
+	if err != nil {
+		return err
+	}
+	return m.cfg.Store.SetSetting(context.WithoutCancel(ctx), filesKey, string(raw))
+}
+
 // verifyStoredLocked sets m.claims from the stored token.
 func (m *Manager) verifyStoredLocked(ctx context.Context) {
 	m.claims = nil
+	m.eol = nil
+	if m.files.EOLToken != "" {
+		if c, err := m.ver.VerifyEOL(ctx, m.files.EOLToken); err == nil {
+			m.eol = c
+		} else {
+			m.cfg.Logger.Warn("stored EOL file not verified", "error", err)
+		}
+	}
 	if m.st.Token == "" {
 		return
 	}
@@ -285,6 +329,29 @@ type Status struct {
 	Licensed          map[string]int
 	MaxActivations    *int
 	ActiveActivations *int
+	// ActivatedAt is when the key or the offline file was stored.
+	ActivatedAt time.Time
+	// EOL: verified end-of-life notice of the vendor (nil: none).
+	EOL *EOLStatus
+	// Keys describes the public keys of ACTIV.8 in use.
+	Keys KeyStatus
+}
+
+// EOLStatus is a verified EOL notice.
+type EOLStatus struct {
+	Message map[string]string
+	Source  string
+	At      time.Time
+	// Lifetime reports that this licence is a lifetime licence that keeps
+	// running without ACTIV.8.
+	Lifetime bool
+}
+
+// KeyStatus describes the public keys of ACTIV.8.
+type KeyStatus struct {
+	Source    string // none, fetched, uploaded
+	Kids      []string
+	UpdatedAt time.Time
 }
 
 // Status returns the current state.
@@ -309,7 +376,24 @@ func (m *Manager) statusLocked() Status {
 	now := m.now()
 	s := Status{State: StateNone, Edition: EditionCommunity, LicensedEdition: EditionCommunity, HasKey: m.hasKey,
 		KeyMasked: m.st.KeyMasked, Offline: m.st.Offline, LastCheckAt: m.st.LastCheckAt, LastCheckOK: m.st.LastCheckOK,
-		NextCheckAt: m.st.NextCheckAt, LastError: m.st.LastError, Values: communityValues()}
+		NextCheckAt: m.st.NextCheckAt, LastError: m.st.LastError, Values: communityValues(), ActivatedAt: m.st.ActivatedAt}
+	ki := m.ver.Info()
+	s.Keys = KeyStatus{Source: KeySourceNone, Kids: ki.Kids}
+	if len(ki.Kids) > 0 {
+		// Uploaded keys count until ACTIV.8 answers again; keys from the
+		// disk cache without upload were fetched.
+		switch up := m.files.KeysUploadedAt; {
+		case !up.IsZero() && ki.FetchedAt.Before(up):
+			s.Keys.Source, s.Keys.UpdatedAt = KeySourceUploaded, up
+		case !ki.FetchedAt.IsZero():
+			s.Keys.Source, s.Keys.UpdatedAt = KeySourceFetched, ki.FetchedAt
+		default:
+			s.Keys.Source, s.Keys.UpdatedAt = KeySourceFetched, ki.FileAt
+		}
+	}
+	if m.eol != nil {
+		s.EOL = &EOLStatus{Message: m.eol.Message, Source: m.files.EOLSource, At: m.files.EOLAt}
+	}
 	if info := m.st.Info; info != nil {
 		s.PlanType = info.PlanType
 		s.MaxActivations, s.ActiveActivations = info.MaxActivations, info.ActiveActivation
@@ -345,7 +429,13 @@ func (m *Manager) statusLocked() Status {
 		return s
 	}
 	licenceOver := !s.ValidUntil.IsZero() && !s.ValidUntil.After(now)
-	if !licenceOver && s.TokenExpires.After(now) {
+	// After a verified EOL a lifetime licence runs without ACTIV.8: no
+	// online check is needed and a missing check never lets it lapse.
+	eolLifetime := m.eol != nil && c.Lat == 0 && s.PlanType == "lifetime"
+	if s.EOL != nil {
+		s.EOL.Lifetime = eolLifetime
+	}
+	if !licenceOver && (s.TokenExpires.After(now) || eolLifetime) {
 		s.State, s.Edition, s.Values = StateValid, s.LicensedEdition, s.Licensed
 		return s
 	}
@@ -784,6 +874,11 @@ func (m *Manager) Run(ctx context.Context, tick time.Duration) {
 		if m.Due(ctx) {
 			if _, err := m.Check(ctx); err != nil {
 				m.cfg.Logger.Info("licence check", "error", err)
+			}
+		}
+		if m.eolDue(ctx) {
+			if err := m.RefreshEOL(ctx); err != nil {
+				m.cfg.Logger.Info("EOL check", "error", err)
 			}
 		}
 		m.Notifications(ctx)

@@ -470,7 +470,10 @@ func apiToolCatalog() []toolDef {
 			withDesc("Edition (Community, Pro, Provider, Betreiber), Zustand (gültig, Kulanz, abgelaufen, ungültig), gültig bis, "+
 				"letzte und nächste Online-Prüfung bei ACTIV.8, Kulanzzeit, Lizenzwerte mit Verbrauch (Hosts, Mandanten) und die "+
 				"Installations-ID. Ohne Lizenz gilt Community (3 Hosts, keine Pro-Funktionen). Ohne gültige Lizenz sperrt CON10ER nur "+
-				"Pro-Funktionen, nie Container oder Daten; 14 Tage ohne erfolgreiche Prüfung bleiben die Funktionen erhalten.")),
+				"Pro-Funktionen, nie Container oder Daten; 14 Tage ohne erfolgreiche Prüfung bleiben die Funktionen erhalten. "+
+				"Dazu die Links in den Shop (offers: Upgrade mit vorgewähltem Plan, customerUrl: Abo verwalten), woher die "+
+				"öffentlichen Schlüssel von ACTIV.8 stammen (keys) und ein angekündigtes Ende der Unterstützung (eol); nach einem "+
+				"geprüften EOL laufen Lifetime-Lizenzen ohne ACTIV.8 weiter. Kaufen und Bezahlen geht nur im Shop.")),
 		licenseSetTool(),
 		readTool("license_check", "checkLicense", auth.PermSettingsManage, "Lizenz jetzt online prüfen",
 			withDesc("Prüft die Lizenz sofort bei ACTIV.8. Netzwerkfehler ändern nichts an den Funktionen.")),
@@ -478,8 +481,6 @@ func apiToolCatalog() []toolDef {
 			"Lizenz entfernen und Installation bei ACTIV.8 freigeben (danach Community)", withRisk(high),
 			withDesc("Gibt die Installation bei ACTIV.8 frei und löscht Schlüssel und Token; danach gilt Community. Container laufen "+
 				"weiter, Daten bleiben, Pro-Funktionen werden gesperrt.")),
-		changeTool("license_settings", "updateLicenseSettings", auth.PermSettingsManage, "Shop-Adresse der Lizenz",
-			"Shop-Adresse für Kaufen und Testen auf {shopUrl} setzen", withRisk(low)),
 		readTool("get_updates", "getUpdates", auth.PermSystemUpdate, "Updates"),
 		readTool("check_updates", "checkUpdates", auth.PermSystemUpdate, "Nach Updates suchen",
 			withDesc("Sucht jetzt nach einer neuen Version und prüft ihre Signatur (installiert nichts).")),
@@ -742,6 +743,8 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"getAuthStatus":              "Anmeldung und Sitzung: nur im Browser eines Menschen",
 	"getLicenseSummary":          "Kurzfassung der Lizenz für Kennzeichnungen der Oberfläche; license_status enthält alles",
 	"importLicenseFile":          "Offline-Lizenzdatei: lädt ein Mensch im Browser hoch (Einstellungen › Lizenz)",
+	"importLicenseKeysFile":      "Öffentliche Schlüssel von ACTIV.8: lädt ein Mensch im Browser hoch (Einstellungen › Lizenz)",
+	"importLicenseEolFile":       "EOL-Datei von ACTIV.8: lädt ein Mensch im Browser hoch (Einstellungen › Lizenz)",
 	"setup":                      "Ersteinrichtung: nur ein Mensch",
 	"login":                      "Anmeldung: nur Menschen",
 	"completeLogin":              "Anmeldung (zweiter Faktor): nur Menschen",
