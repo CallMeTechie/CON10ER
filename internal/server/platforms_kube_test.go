@@ -257,12 +257,13 @@ func TestPlatformsKubernetes(t *testing.T) {
 	ec := newEdgeClient(t, "127.0.0.1", httpPort, nil)
 	deadline := time.Now().Add(15 * time.Second)
 	for {
-		code, body, _ := ec.get("http://dms.kanzlei.test/")
-		if code == 200 && body == "dms-ok" {
+		// The Edge listener comes up asynchronously after the switch.
+		code, body, err := ec.tryGet("http://dms.kanzlei.test/")
+		if err == nil && code == 200 && body == "dms-ok" {
 			break
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("through the cluster: %d %q", code, body)
+			t.Fatalf("through the cluster: %d %q %v", code, body, err)
 		}
 		time.Sleep(200 * time.Millisecond)
 	}

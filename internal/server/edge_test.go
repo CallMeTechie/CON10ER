@@ -187,6 +187,18 @@ func newEdgeClient(t *testing.T, local string, port int, jar http.CookieJar) edg
 		}}}}
 }
 
+// tryGet is get for polling loops: a refused or reset connection (the listener
+// is not up yet) is returned as an error instead of failing the test.
+func (c edgeClient) tryGet(u string) (int, string, error) {
+	res, err := c.c.Get(u)
+	if err != nil {
+		return 0, "", err
+	}
+	defer func() { _ = res.Body.Close() }()
+	b, _ := io.ReadAll(res.Body)
+	return res.StatusCode, string(b), nil
+}
+
 func (c edgeClient) get(u string, hdr ...string) (int, string, http.Header) {
 	c.t.Helper()
 	req, _ := http.NewRequest(http.MethodGet, u, nil)
