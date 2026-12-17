@@ -9783,6 +9783,10 @@ export interface components {
 			port?: number;
 		};
 		ProxyRouteInput: {
+			/** @description More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl. */
+			aliases?: string[];
+			/** @description Aliases answer with a permanent redirect (301) to the hostname of the route */
+			redirectAliases?: boolean;
 			/** @description Host of the target; GateControl reaches it through the gateway of this host */
 			environmentId: string;
 			/** @enum {string} */
@@ -9830,6 +9834,10 @@ export interface components {
 			source?: string;
 		};
 		ProxyRoute: {
+			/** @description More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl. */
+			aliases?: string[];
+			/** @description Aliases answer with a permanent redirect (301) to the hostname of the route */
+			redirectAliases?: boolean;
 			id: string;
 			environmentId: string;
 			environmentName: string;
@@ -10228,6 +10236,10 @@ export interface components {
 			found: string[];
 		};
 		StackDomainChoice: {
+			/** @description More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl. */
+			aliases?: string[];
+			/** @description Aliases answer with a permanent redirect (301) to the hostname of the route */
+			redirectAliases?: boolean;
 			service: string;
 			/** @enum {string} */
 			mode: 'main' | 'subdomain' | 'path' | 'internal' | 'tcp';
@@ -10248,6 +10260,10 @@ export interface components {
 			ipAllow?: string[];
 		};
 		StackDomainService: {
+			/** @description More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl. */
+			aliases?: string[];
+			/** @description Aliases answer with a permanent redirect (301) to the hostname of the route */
+			redirectAliases?: boolean;
 			service: string;
 			image: string;
 			/** @description web, api, admin, database, cache, queue, search, mqtt, mail, game, worker or other */
@@ -10309,6 +10325,11 @@ export interface components {
 			draftDiffers?: boolean;
 		};
 		StackDomainProposal: {
+			/**
+			 * @description Entrance that serves the routes (gatecontrol, CON10ER Edge or none yet)
+			 * @enum {string}
+			 */
+			ingress?: 'gatecontrol' | 'edge' | 'none';
 			stackId: string;
 			stackName: string;
 			environmentId: string;

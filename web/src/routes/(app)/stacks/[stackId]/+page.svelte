@@ -14,6 +14,7 @@
 	import DeleteStackDialog from '#lib/components/DeleteStackDialog.svelte';
 	import StackAppNotice from '#lib/components/apps/StackAppNotice.svelte';
 	import StackDomainsPanel from '#lib/components/domains/StackDomainsPanel.svelte';
+	import DomainWizard from '#lib/components/domains/DomainWizard.svelte';
 	import GitWritebackDialog from '#lib/components/GitWritebackDialog.svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -255,8 +256,18 @@
 		if (stack) stack = { ...stack, busy: true };
 	}
 
+	// After the first deploy of a stack without a domain: offer "Domains einrichten" (0.4.1).
+	let offerDomains = $state(false);
+	let domainWizardOpen = $state(false);
+
 	function finished(op: StackOperation) {
 		activeOp = op;
+		offerDomains =
+			op.status === 'succeeded' &&
+			op.kind === 'deploy' &&
+			op.revision === 1 &&
+			!stack?.domain &&
+			canDomainsManage;
 		const kind = operationKindLabel(op.kind);
 		if (op.status === 'succeeded')
 			toasts.success(m.op_succeeded({ kind, name: stack?.name ?? '' }));
@@ -590,6 +601,27 @@
 			}}
 		/>
 
+		{#if offerDomains && activeOp?.status === 'succeeded'}
+			<Notice kind="info" title={m.v041_offer_domains_title()}>
+				<p>{m.v041_offer_domains_text()}</p>
+				<div class="mt-3 flex flex-wrap gap-2">
+					<button
+						type="button"
+						class="btn btn-primary btn-sm"
+						onclick={() => {
+							domainWizardOpen = true;
+							offerDomains = false;
+						}}
+					>
+						{m.v041_offer_domains_button()}
+					</button>
+					<button type="button" class="btn btn-ghost btn-sm" onclick={() => (offerDomains = false)}>
+						{m.v041_offer_domains_later()}
+					</button>
+				</div>
+			</Notice>
+		{/if}
+
 		{#if activeOp}
 			<OperationView
 				{stackId}
@@ -727,6 +759,19 @@
 			</div>
 		{/if}
 	</div>
+
+	{#if canDomainsManage && stack.id}
+		<DomainWizard
+			bind:open={domainWizardOpen}
+			stackId={stack.id}
+			stackName={stack.name}
+			hostName={environment?.name ?? stack.environmentId}
+			onapplied={() => {
+				historyKey++;
+				void refresh();
+			}}
+		/>
+	{/if}
 
 	<StackDeployDialog
 		bind:open={deployOpen}

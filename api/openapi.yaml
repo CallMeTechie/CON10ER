@@ -14361,6 +14361,16 @@ components:
       type: object
       required: [environmentId, kind, hostname, target]
       properties:
+        aliases:
+          type: array
+          description: >-
+            More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with
+            the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.
+          items:
+            type: string
+        redirectAliases:
+          type: boolean
+          description: Aliases answer with a permanent redirect (301) to the hostname of the route
         environmentId:
           type: string
           description: Host of the target; GateControl reaches it through the gateway of this host
@@ -14436,6 +14446,16 @@ components:
       required: [id, environmentId, environmentName, kind, hostname, pathPrefix, stripPrefix, target, tls, enabled, ipAllow, routeLogin,
         source, certificate, sync, createdAt, updatedAt]
       properties:
+        aliases:
+          type: array
+          description: >-
+            More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with
+            the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.
+          items:
+            type: string
+        redirectAliases:
+          type: boolean
+          description: Aliases answer with a permanent redirect (301) to the hostname of the route
         id:
           type: string
         environmentId:
@@ -15160,6 +15180,16 @@ components:
       type: object
       required: [service, mode]
       properties:
+        aliases:
+          type: array
+          description: >-
+            More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with
+            the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.
+          items:
+            type: string
+        redirectAliases:
+          type: boolean
+          description: Aliases answer with a permanent redirect (301) to the hostname of the route
         service:
           type: string
         mode:
@@ -15198,6 +15228,16 @@ components:
       type: object
       required: [service, image, kind, mode, proposedMode, reason, hostPorts, httpPorts, routeLogin, ipAllow, tls, backendHttps]
       properties:
+        aliases:
+          type: array
+          description: >-
+            More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with
+            the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.
+          items:
+            type: string
+        redirectAliases:
+          type: boolean
+          description: Aliases answer with a permanent redirect (301) to the hostname of the route
         service:
           type: string
         image:
@@ -15320,6 +15360,10 @@ components:
       required: [stackId, stackName, environmentId, environmentName, domain, configured, stale, newServices, removedServices,
         addresses, certificate, services, dnsRecords, preview, backup, supported, gatecontrolConnected]
       properties:
+        ingress:
+          type: string
+          enum: [gatecontrol, edge, none]
+          description: Entrance that serves the routes (gatecontrol, CON10ER Edge or none yet)
         stackId:
           type: string
         stackName:

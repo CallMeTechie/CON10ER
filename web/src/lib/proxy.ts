@@ -2,6 +2,7 @@
  * Domains, GateControl with one gateway per host and certificates (M25, M27, M29): types and
  * display helpers shared by the pages under /domains.
  */
+import { itext } from '#lib/ingress.svelte.ts';
 import type { components } from './api/schema';
 import { getLocale, m } from '#lib/i18n.ts';
 
@@ -68,20 +69,22 @@ export function certView(r: ProxyRoute): { tone: DotTone; label: string; detail:
 			return {
 				tone: 'ok',
 				label: m.px_cert_valid(),
-				detail: m.gc_cert_until({ date: date(c.notAfter) })
+				detail: itext('gc_cert_until', { date: date(c.notAfter) })
 			};
 		case 'expiring':
 			return {
 				tone: 'warn',
 				label: m.px_cert_expiring({ days: daysLeft(c.notAfter) }),
-				detail: c.error ? m.px_cert_renew_failed() : m.gc_cert_until({ date: date(c.notAfter) })
+				detail: c.error
+					? m.px_cert_renew_failed()
+					: itext('gc_cert_until', { date: date(c.notAfter) })
 			};
 		case 'failed':
 			return { tone: 'error', label: m.px_cert_failed(), detail: c.error ?? '' };
 		case 'paused':
 			return { tone: 'warn', label: m.gc_cert_paused(), detail: c.error ?? '' };
 		default:
-			return { tone: 'info', label: m.gc_cert_pending(), detail: m.gc_cert_pending_detail() };
+			return { tone: 'info', label: m.gc_cert_pending(), detail: itext('gc_cert_pending_detail') };
 	}
 }
 
@@ -129,27 +132,32 @@ export function routeHint(
 			managed: false,
 			lead: m.gc_hint_conflict_lead(),
 			text:
-				r.sync.code === 'conflict_port' ? m.gc_hint_conflict_port() : m.gc_hint_conflict_domain()
+				r.sync.code === 'conflict_port'
+					? itext('gc_hint_conflict_port')
+					: itext('gc_hint_conflict_domain')
 		};
 	if (r.problem) return { managed: false, text: r.problem };
 	if (r.sync.status === 'error' && r.sync.message) return { managed: false, text: r.sync.message };
 	if (r.gateway?.state === 'offline')
 		return {
 			managed: false,
-			text: since ? m.gc_hint_offline_since({ since: sinceText(since) }) : m.gc_hint_offline()
+			text: since
+				? itext('gc_hint_offline_since', { since: sinceText(since) })
+				: itext('gc_hint_offline')
 		};
-	if (r.gateway && !r.gateway.configured) return { managed: false, text: m.gc_hint_no_gateway() };
+	if (r.gateway && !r.gateway.configured)
+		return { managed: false, text: itext('gc_hint_no_gateway') };
 	if (r.certificate.status === 'failed' && r.certificate.error)
 		return { managed: true, text: r.certificate.error };
 	if (!r.enabled) return { managed: false, text: m.px_hint_disabled() };
 	if (r.sync.status === 'skipped' || r.sync.status === 'pending')
-		return { managed: false, text: r.sync.message ?? m.gc_hint_internal() };
+		return { managed: false, text: r.sync.message ?? itext('gc_hint_internal') };
 	const parts: string[] = [];
 	if (r.reachable === false) parts.push(m.px_hint_unreachable());
 	if (r.dns?.status === 'mismatch') parts.push(m.dom_hint_dns_elsewhere());
 	else if (r.dns?.status === 'missing') parts.push(m.dom_hint_dns_missing());
 	if (r.pathPrefix) parts.push(m.gc_hint_path());
-	if (r.routeLogin) parts.push(m.gcb_route_login());
+	if (r.routeLogin) parts.push(itext('gcb_route_login'));
 	if (r.ipAllow.length === 1) parts.push(m.px_hint_ip_allow_one({ range: r.ipAllow[0] ?? '' }));
 	else if (r.ipAllow.length) parts.push(m.px_hint_ip_allow());
 	if (r.gateway?.mode === 'tunnel') parts.push(m.gc_hint_tunnel());

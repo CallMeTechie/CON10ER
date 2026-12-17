@@ -95,6 +95,9 @@ func (h *handlers) toAPIRoute(r store.ProxyRoute, env store.Environment, certs [
 	if pr.Options.BackendHTTPS {
 		out.BackendHttps = ptr(true)
 	}
+	if len(pr.Options.Aliases) > 0 {
+		out.Aliases, out.RedirectAliases = ptr(append([]string{}, pr.Options.Aliases...)), ptr(pr.Options.RedirectAliases)
+	}
 	if r.Note != "" {
 		out.Note = ptr(r.Note)
 	}
@@ -111,6 +114,8 @@ func (h *handlers) toAPIRoute(r store.ProxyRoute, env store.Environment, certs [
 		out.Problem = ptr(problem)
 	case !gw.Configured && h.lastIngress() != IngressEdge:
 		out.Problem = ptr("Der Host hat kein Gateway: die Route ist nur gespeichert")
+	case len(pr.Options.Aliases) > 0 && h.lastIngress() != IngressEdge:
+		out.Problem = ptr("Zusatznamen bedient nur CON10ER Edge: mit GateControl antwortet nur der Hostname")
 	}
 	out.Reachable = reachable
 	return out
@@ -246,6 +251,12 @@ func (h *handlers) routeFromInput(ctx context.Context, in api.ProxyRouteInput, e
 			opts.IPAllow = append(opts.IPAllow, c)
 		}
 	}
+	for _, a := range deref(in.Aliases) {
+		if a = strings.ToLower(strings.TrimSuffix(strings.TrimSpace(a), ".")); a != "" && !slices.Contains(opts.Aliases, a) {
+			opts.Aliases = append(opts.Aliases, a)
+		}
+	}
+	opts.RedirectAliases = deref(in.RedirectAliases) && len(opts.Aliases) > 0
 	raw, _ := json.Marshal(opts)
 	r.Options = string(raw)
 	mode := h.ingressMode(store.Unscoped(ctx))
@@ -257,6 +268,25 @@ func (h *handlers) routeFromInput(ctx context.Context, in api.ProxyRouteInput, e
 	}
 	if r.TargetKind == routes.TargetUI && env.Kind != store.EnvironmentLocal && h.opts.Gateway.UIUpstream == "" && mode != IngressEdge {
 		return badRequest("Die CON10ER-Oberfläche kann nur das Gateway auf dem Host von CON10ER selbst erreichen (oder CON10ER_PROXY_UI_UPSTREAM setzen)")
+	}
+	if r.Kind == routes.KindHTTP {
+		// An alias is a hostname of its own: no other route may use it.
+		others, err := h.opts.Store.ListProxyRoutes(store.Unscoped(ctx), "")
+		if err != nil {
+			return err
+		}
+		for _, o := range others {
+			if o.ID == r.ID || o.Kind != routes.KindHTTP {
+				continue
+			}
+			taken := slices.Contains(opts.Aliases, o.Hostname) || slices.Contains(toRoute(o).Options.Aliases, r.Hostname)
+			for _, a := range toRoute(o).Options.Aliases {
+				taken = taken || slices.Contains(opts.Aliases, a)
+			}
+			if taken {
+				return errStatus(http.StatusConflict, "conflict", "Ein Zusatzname von "+r.Hostname+" ist schon Hostname oder Zusatzname der Route "+o.Hostname)
+			}
+		}
 	}
 	if r.PathPrefix != "" {
 		// The route without path of the hostname must be on the same host.

@@ -4097,6 +4097,27 @@ func (e StackDomainProposalDnsZoneMode) Valid() bool {
 	}
 }
 
+// Defines values for StackDomainProposalIngress.
+const (
+	StackDomainProposalIngressEdge        StackDomainProposalIngress = "edge"
+	StackDomainProposalIngressGatecontrol StackDomainProposalIngress = "gatecontrol"
+	StackDomainProposalIngressNone        StackDomainProposalIngress = "none"
+)
+
+// Valid indicates whether the value is a known member of the StackDomainProposalIngress enum.
+func (e StackDomainProposalIngress) Valid() bool {
+	switch e {
+	case StackDomainProposalIngressEdge:
+		return true
+	case StackDomainProposalIngressGatecontrol:
+		return true
+	case StackDomainProposalIngressNone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StackDomainRouteChangeKind.
 const (
 	StackDomainRouteChangeKindHttp StackDomainRouteChangeKind = "http"
@@ -10657,6 +10678,8 @@ type ProxyDefaults struct {
 
 // ProxyRoute defines model for ProxyRoute.
 type ProxyRoute struct {
+	// Aliases More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.
+	Aliases         *[]string             `json:"aliases,omitempty"`
 	BackendHttps    *bool                 `json:"backendHttps,omitempty"`
 	Certificate     ProxyRouteCertificate `json:"certificate"`
 	CreatedAt       time.Time             `json:"createdAt"`
@@ -10689,10 +10712,13 @@ type ProxyRoute struct {
 	RateLimit  *int                  `json:"rateLimit,omitempty"`
 
 	// Reachable The target container was found on the host at the last sync
-	Reachable     *bool  `json:"reachable,omitempty"`
-	RedirectHttps *bool  `json:"redirectHttps,omitempty"`
-	RouteLogin    bool   `json:"routeLogin"`
-	Source        string `json:"source"`
+	Reachable *bool `json:"reachable,omitempty"`
+
+	// RedirectAliases Aliases answer with a permanent redirect (301) to the hostname of the route
+	RedirectAliases *bool  `json:"redirectAliases,omitempty"`
+	RedirectHttps   *bool  `json:"redirectHttps,omitempty"`
+	RouteLogin      bool   `json:"routeLogin"`
+	Source          string `json:"source"`
 
 	// StackId Stack the route belongs to (source stack)
 	StackId *string `json:"stackId,omitempty"`
@@ -10736,8 +10762,10 @@ type ProxyRouteCertificateStatus string
 
 // ProxyRouteInput defines model for ProxyRouteInput.
 type ProxyRouteInput struct {
-	BackendHttps *bool `json:"backendHttps,omitempty"`
-	Enabled      *bool `json:"enabled,omitempty"`
+	// Aliases More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.
+	Aliases      *[]string `json:"aliases,omitempty"`
+	BackendHttps *bool     `json:"backendHttps,omitempty"`
+	Enabled      *bool     `json:"enabled,omitempty"`
 
 	// EntryPort Public port of a TCP route on GateControl (unique over all hosts; 22, 80, 443 and 51820 are taken)
 	EntryPort *int `json:"entryPort,omitempty"`
@@ -10767,6 +10795,9 @@ type ProxyRouteInput struct {
 
 	// RateLimit Requests per minute and client address with CON10ER Edge (0 = default of the entrance, -1 = none)
 	RateLimit *int `json:"rateLimit,omitempty"`
+
+	// RedirectAliases Aliases answer with a permanent redirect (301) to the hostname of the route
+	RedirectAliases *bool `json:"redirectAliases,omitempty"`
 
 	// RedirectHttps Overrides the default
 	RedirectHttps *bool `json:"redirectHttps,omitempty"`
@@ -11735,6 +11766,9 @@ type StackDomainApplyResult struct {
 
 // StackDomainChoice defines model for StackDomainChoice.
 type StackDomainChoice struct {
+	// Aliases More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.
+	Aliases *[]string `json:"aliases,omitempty"`
+
 	// EntryPort Public port on GateControl for TCP routes (unique over all hosts)
 	EntryPort *int      `json:"entryPort,omitempty"`
 	IpAllow   *[]string `json:"ipAllow,omitempty"`
@@ -11748,6 +11782,9 @@ type StackDomainChoice struct {
 
 	// Port Port in the container the gateway forwards to
 	Port *int `json:"port,omitempty"`
+
+	// RedirectAliases Aliases answer with a permanent redirect (301) to the hostname of the route
+	RedirectAliases *bool `json:"redirectAliases,omitempty"`
 
 	// RouteLogin Route login of GateControl on (the login method is set in GateControl)
 	RouteLogin *bool  `json:"routeLogin,omitempty"`
@@ -11877,13 +11914,16 @@ type StackDomainProposal struct {
 	GatecontrolUrl       *string `json:"gatecontrolUrl,omitempty"`
 
 	// Gateway The gateway of the host of a route or stack
-	Gateway         *GatewayRef          `json:"gateway,omitempty"`
-	NewServices     []string             `json:"newServices"`
-	Preview         StackDomainPreview   `json:"preview"`
-	RemovedServices []string             `json:"removedServices"`
-	Services        []StackDomainService `json:"services"`
-	StackId         string               `json:"stackId"`
-	StackName       string               `json:"stackName"`
+	Gateway *GatewayRef `json:"gateway,omitempty"`
+
+	// Ingress Entrance that serves the routes (gatecontrol, CON10ER Edge or none yet)
+	Ingress         *StackDomainProposalIngress `json:"ingress,omitempty"`
+	NewServices     []string                    `json:"newServices"`
+	Preview         StackDomainPreview          `json:"preview"`
+	RemovedServices []string                    `json:"removedServices"`
+	Services        []StackDomainService        `json:"services"`
+	StackId         string                      `json:"stackId"`
+	StackName       string                      `json:"stackName"`
 
 	// Stale Services were added or removed since the domain was applied (propose again)
 	Stale bool `json:"stale"`
@@ -11906,6 +11946,9 @@ type StackDomainProposalCertificateMode string
 // StackDomainProposalDnsZoneMode defines model for StackDomainProposal.DnsZoneMode.
 type StackDomainProposalDnsZoneMode string
 
+// StackDomainProposalIngress Entrance that serves the routes (gatecontrol, CON10ER Edge or none yet)
+type StackDomainProposalIngress string
+
 // StackDomainRouteChange defines model for StackDomainRouteChange.
 type StackDomainRouteChange struct {
 	EntryPort *int `json:"entryPort,omitempty"`
@@ -11925,7 +11968,10 @@ type StackDomainRouteChangeKind string
 // StackDomainService defines model for StackDomainService.
 type StackDomainService struct {
 	// Address How the service is reached (https://…, host:port) or empty when internal
-	Address      *string                        `json:"address,omitempty"`
+	Address *string `json:"address,omitempty"`
+
+	// Aliases More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.
+	Aliases      *[]string                      `json:"aliases,omitempty"`
 	Alternative  *StackDomainServiceAlternative `json:"alternative,omitempty"`
 	BackendHttps bool                           `json:"backendHttps"`
 	Certificate  *ProxyRouteCertificate         `json:"certificate,omitempty"`
@@ -11954,9 +12000,12 @@ type StackDomainService struct {
 	// ProposedMode What CON10ER proposes; differs from mode when someone changed it
 	ProposedMode StackDomainServiceProposedMode `json:"proposedMode"`
 	Reason       DomainReason                   `json:"reason"`
-	RouteId      *string                        `json:"routeId,omitempty"`
-	RouteLogin   bool                           `json:"routeLogin"`
-	Service      string                         `json:"service"`
+
+	// RedirectAliases Aliases answer with a permanent redirect (301) to the hostname of the route
+	RedirectAliases *bool   `json:"redirectAliases,omitempty"`
+	RouteId         *string `json:"routeId,omitempty"`
+	RouteLogin      bool    `json:"routeLogin"`
+	Service         string  `json:"service"`
 
 	// StripPrefix Path routes: GateControl removes the path prefix before forwarding (/api/x arrives as /x); default false
 	StripPrefix *bool `json:"stripPrefix,omitempty"`

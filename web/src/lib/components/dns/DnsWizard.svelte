@@ -18,6 +18,7 @@
 </script>
 
 <script lang="ts">
+	import { itext } from '#lib/ingress.svelte.ts';
 	import { Check, Info, LoaderCircle, X } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -1016,11 +1017,11 @@
 						<div class="flex flex-col gap-1.5 rounded-xl border border-line p-3.5">
 							<b class="text-sm">{m.dns_certs_title()}</b>
 							<p class="text-[13px] leading-[1.55] text-[#1f2937]">
-								{m.gcb_certs_text()}
+								{itext('gcb_certs_text')}
 							</p>
 							<span class="flex items-center gap-1.5 text-xs font-semibold text-brand-blue">
 								<span class="size-[7px] rounded-full bg-brand-blue" aria-hidden="true"
-								></span>{m.gcb_cert_by_gc()}
+								></span>{itext('gcb_cert_by_gc')}
 							</span>
 						</div>
 					</div>

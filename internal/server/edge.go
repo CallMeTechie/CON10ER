@@ -615,6 +615,9 @@ func (h *handlers) buildEdgeConfig(ctx context.Context, s edgeSettings) (edge.Co
 				mb = *rr.Options.MaxUploadMB
 			}
 			er.MaxBodyBytes = int64(mb) << 20
+			if r.PathPrefix == "" {
+				er.Aliases, er.RedirectAliases = rr.Options.Aliases, rr.Options.RedirectAliases
+			}
 			if r.RouteLogin {
 				er.Login = edge.Login{Method: edge.LoginCON10ER, Groups: r.LoginGroups, MFA: r.LoginMFA}
 				if r.LoginMethod == edge.LoginUsers {
