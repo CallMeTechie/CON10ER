@@ -25,6 +25,7 @@ import (
 	"github.com/callmetechie/con10er/internal/config"
 	"github.com/callmetechie/con10er/internal/docker"
 	"github.com/callmetechie/con10er/internal/hoststats"
+	"github.com/callmetechie/con10er/internal/license"
 	"github.com/callmetechie/con10er/internal/pki"
 	"github.com/callmetechie/con10er/internal/store"
 )
@@ -82,6 +83,8 @@ func newEnvWith(t *testing.T, mod func(*Options)) *env {
 	o := Options{Logger: log, DB: db, DBDriver: "sqlite", Store: db, Auth: svc, Docker: reg, CookieSecure: "auto", StartedAt: time.Now(),
 		Hub: hub, Compose: testCompose(t), Secrets: box, SocketDir: t.TempDir(), TerminalRecordingDir: filepath.Join(t.TempDir(), "rec"), LocalStats: hoststats.NewSampler("/proc", t.TempDir())}
 	o.JobPollInterval, o.ScheduleTick = 200*time.Millisecond, time.Second
+	// Tests run unrestricted unless they test the licence (license_test.go).
+	o.License = LicenseOptions{Limits: license.Unrestricted(), NoLoop: true}
 	if mod != nil {
 		mod(&o)
 	}

@@ -16,37 +16,19 @@ import (
 
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/license"
 	"github.com/callmetechie/con10er/internal/store"
 )
 
-// LicenseLimits answers the limits of the licence (M34). Limit returns -1
-// for unlimited; Has tells whether a feature is licensed. The real
-// implementation (internal/license, ACTIV.8) is plugged in through
-// Options.License; without it everything is unlimited.
-type LicenseLimits interface {
-	Limit(key string) int
-	Has(key string) bool
-}
-
-// Licence keys used by tenants and four-eyes approvals.
+// Licence keys used by tenants and four-eyes approvals; the limits come
+// from the licence of the installation (internal/license, h.licenseLimits).
 const (
-	licMaxTenants = "max_tenants"
-	licTenantIPs  = "tenant_ips"
-	licFourEyes   = "four_eyes"
+	licMaxTenants = license.MaxTenants
+	licTenantIPs  = license.TenantIPs
+	licFourEyes   = license.FourEyes
 )
 
-// unlimitedLicense is the default: no limits, every feature.
-type unlimitedLicense struct{}
-
-func (unlimitedLicense) Limit(string) int { return -1 }
-func (unlimitedLicense) Has(string) bool  { return true }
-
-func (h *handlers) license() LicenseLimits {
-	if h.opts.License != nil {
-		return h.opts.License
-	}
-	return unlimitedLicense{}
-}
+func (h *handlers) license() license.LicenseLimits { return h.licenseLimits() }
 
 // requirePlatform returns the principal if it is a platform administrator
 // (tenant:manage through a global binding).

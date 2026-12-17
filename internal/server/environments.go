@@ -212,6 +212,9 @@ func (h *handlers) CreateEnvironment(ctx context.Context, req api.CreateEnvironm
 	if err != nil {
 		return nil, err
 	}
+	if err := h.checkHostLimit(ctx); err != nil {
+		return nil, err
+	}
 	// A new host belongs to the active tenant, or to the one named (M35).
 	if t := strings.TrimSpace(deref(req.Body.TenantId)); t != "" {
 		p, _ := principalFrom(ctx)

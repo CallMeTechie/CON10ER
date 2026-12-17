@@ -28,6 +28,7 @@ const (
 	toolFourEyesDeploy  = "four_eyes_deploy"
 	toolFourEyesRestore = "four_eyes_restore"
 	toolHostTerminal    = "host_terminal_unlock"
+	toolFourEyesAction  = "four_eyes_stack_action"
 )
 
 // hostTerminalGrant is how long an approved host terminal may be opened.
@@ -36,7 +37,9 @@ const hostTerminalGrant = time.Hour
 // fourEyesRule returns the rule of area in the tenant of ctx (or of the
 // host) when it is on and covers the host.
 func (h *handlers) fourEyesRule(ctx context.Context, area, envID string) (store.ApprovalRule, bool) {
-	if h.opts.Store == nil || !h.license().Has(licFourEyes) {
+	// Rules that are on keep applying when the licence lapses (a safety
+	// control never switches itself off); the licence only gates switching on.
+	if h.opts.Store == nil {
 		return store.ApprovalRule{}, false
 	}
 	tenant, ok := store.TenantFrom(ctx)
@@ -120,7 +123,7 @@ func (h *handlers) planFourEyes(ctx context.Context, kind, level string, cfg ass
 		switch s.Tool {
 		case toolHostTerminal:
 			return true, store.RuleHostTerminal
-		case toolFourEyesDeploy, "stack_deploy", "stack_redeploy":
+		case toolFourEyesDeploy, toolFourEyesAction, "stack_deploy", "stack_redeploy":
 			if _, on := h.fourEyesRule(ctx, store.RuleDeploy, s.EnvironmentID); on {
 				return true, store.RuleDeploy
 			}
@@ -130,7 +133,7 @@ func (h *handlers) planFourEyes(ctx context.Context, kind, level string, cfg ass
 			}
 		}
 	}
-	if kind == "assistant" && cfg.Levels[level] == modeFourEyes && h.license().Has(licFourEyes) {
+	if kind == "assistant" && cfg.Levels[level] == modeFourEyes {
 		return true, store.RuleAssistantCritical
 	}
 	return false, ""
@@ -301,6 +304,17 @@ type fourEyesDeployArgs struct {
 	Comment      string `json:"comment,omitempty"`
 	Revision     int    `json:"revision,omitempty"`
 	DraftVersion int64  `json:"draftVersion,omitempty"`
+	// GitCommit marks a deploy of a Git commit (synced draft); it is
+	// recorded as deployed commit.
+	GitCommit string `json:"gitCommit,omitempty"`
+}
+
+type fourEyesActionArgs struct {
+	StackID  string   `json:"stackId"`
+	Action   string   `json:"action"`
+	Services []string `json:"services,omitempty"`
+	Volumes  bool     `json:"volumes,omitempty"`
+	Pull     bool     `json:"pull,omitempty"`
 }
 
 type fourEyesRestoreArgs struct {
@@ -326,6 +340,9 @@ func fourEyesTools() []toolDef {
 					return toolPrep{}, err
 				}
 				sum := fmt.Sprintf("Deploy **%s** auf %s (Entwurf Version %d)", s.Name, h.envName(ctx, s.EnvironmentID), s.DraftVersion)
+				if a.GitCommit != "" {
+					sum = fmt.Sprintf("Deploy **%s** auf %s (Git %s)", s.Name, h.envName(ctx, s.EnvironmentID), shortSHA(a.GitCommit))
+				}
 				if a.Revision > 0 {
 					sum = fmt.Sprintf("Deploy **%s** Revision %d auf %s (Rollback)", s.Name, a.Revision, h.envName(ctx, s.EnvironmentID))
 				} else {
@@ -343,6 +360,9 @@ func fourEyesTools() []toolDef {
 						return nil, errStatus(http.StatusConflict, "draft_changed",
 							fmt.Sprintf("Der Entwurf wurde nach dem Antrag geändert (Version %d statt %d) – bitte neu beantragen", s.DraftVersion, a.DraftVersion))
 					}
+				}
+				if a.GitCommit != "" {
+					return h.gitDeploy(ctx, a.StackID, a.GitCommit, a.Pull, "four_eyes")
 				}
 				body := &api.DeployStackJSONRequestBody{Pull: ptr(a.Pull), Comment: nonEmpty(a.Comment)}
 				if a.Revision > 0 {
@@ -369,6 +389,24 @@ func fourEyesTools() []toolDef {
 				body := a.Body
 				return h.RestoreBackupSnapshot(ctx, api.RestoreBackupSnapshotRequestObject{RepositoryId: a.RepositoryID,
 					SnapshotId: a.SnapshotID, Body: &body})
+			}),
+		tool(toolDef{name: toolFourEyesAction, title: "Stack-Aktion nach Vier-Augen-Freigabe", category: catChange, perm: auth.PermStackDeploy,
+			description: "Neustart, Stopp, Start oder Entfernen eines Stacks, den eine Vier-Augen-Regel zurückgehalten hat.",
+			schema:      objSchema(map[string]any{"stackId": strProp("ID des Stacks"), "action": strProp("Aktion")}, "stackId", "action")},
+			func(ctx context.Context, h *handlers, a *fourEyesActionArgs) (toolPrep, error) {
+				s, err := h.stackEnv(ctx, auth.PermStackDeploy, a.StackID)
+				if err != nil {
+					return toolPrep{}, err
+				}
+				return toolPrep{envID: s.EnvironmentID, stackID: s.ID,
+					summary: fmt.Sprintf("Stack **%s** auf %s: %s", s.Name, h.envName(ctx, s.EnvironmentID), a.Action)}, nil
+			},
+			func(ctx context.Context, h *handlers, a *fourEyesActionArgs) (any, error) {
+				body := &api.StackActionJSONRequestBody{Pull: ptr(a.Pull), Volumes: ptr(a.Volumes)}
+				if len(a.Services) > 0 {
+					body.Services = &a.Services
+				}
+				return h.StackAction(ctx, api.StackActionRequestObject{StackId: a.StackID, Action: api.StackAction(a.Action), Body: body})
 			}),
 		tool(toolDef{name: toolHostTerminal, title: "Host-Terminal freigeben", category: catChange, perm: auth.PermHostShell,
 			description: "Erlaubt dem Antragsteller nach der Vier-Augen-Freigabe eine Stunde lang, das Terminal des Hosts zu öffnen.",
@@ -406,6 +444,46 @@ func fourEyesTools() []toolDef {
 				return map[string]any{"environmentId": a.EnvironmentID, "until": g.ExpiresAt}, nil
 			}),
 	}
+}
+
+// fileAutoDeploy turns an automatic deploy (Git webhook or polling, image
+// auto-update) on a host under the deploy rule into a four-eyes request in
+// the name of the person responsible (who set up Git or the job). The
+// request is announced like any other (bell, notifications). A pending
+// request with the same title is not filed twice.
+func (h *handlers) fileAutoDeploy(ctx context.Context, s store.Stack, username, title string, args fourEyesDeployArgs) error {
+	uctx := store.Unscoped(ctx)
+	e, err := h.opts.Store.GetEnvironment(uctx, s.EnvironmentID)
+	if err != nil {
+		return err
+	}
+	tctx := store.WithTenant(uctx, e.TenantID)
+	pending, err := h.opts.Store.ListApprovals(tctx, store.ApprovalFilter{Statuses: []string{store.ApprovalPending}, Limit: 200})
+	if err != nil {
+		return err
+	}
+	for _, r := range pending {
+		if r.Title == title {
+			return nil
+		}
+	}
+	u, err := h.opts.Store.GetUserByUsername(uctx, username)
+	if err != nil || u.Disabled {
+		return fmt.Errorf("niemand, der den Antrag stellen kann (%s)", username)
+	}
+	g, err := h.opts.Auth.GrantsIn(uctx, u, nil, e.TenantID)
+	if err != nil {
+		return err
+	}
+	pctx := context.WithValue(tctx, ctxPrincipal, &principal{User: u, Grants: g})
+	raw, err := json.Marshal(args)
+	if err != nil {
+		return err
+	}
+	_, err = h.proposePlan(pctx, &principal{User: u, Grants: g},
+		planInput{title: title, reason: "Automatisches Deploy: die Vier-Augen-Regel des Hosts verlangt eine Freigabe", connection: connAPI,
+			steps: []stepInput{{tool: toolFourEyesDeploy, args: raw}}})
+	return err
 }
 
 // hostTerminalAllowed checks the four-eyes rule of the host terminal: with

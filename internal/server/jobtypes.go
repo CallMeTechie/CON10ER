@@ -519,6 +519,17 @@ func (h *handlers) runStackUpdate(ctx context.Context, run *jobs.Run) (any, erro
 	if err != nil {
 		return nil, err
 	}
+	// Under the deploy rule of four eyes the update becomes a request.
+	if _, on := h.fourEyesRule(ctx, store.RuleDeploy, e.ID); on {
+		title := fmt.Sprintf("Auto-Update %s (Revision %d)", s.Name, rev.Revision)
+		if err := h.fileAutoDeploy(ctx, s, run.Job.CreatedBy, title, fourEyesDeployArgs{StackID: s.ID, Revision: int(rev.Revision), Pull: true,
+			Comment: fmt.Sprintf("Auto-Update (Revision %d mit aktuellen Images)", rev.Revision)}); err != nil {
+			return nil, jobs.Permanent(fmt.Errorf("vier-Augen-Antrag: %w", err))
+		}
+		run.Logf("Vier-Augen-Regel: Antrag „%s“ angelegt statt direkt zu deployen", title)
+		result["fourEyes"] = true
+		return result, nil
+	}
 	op, live, err := h.deploy(ctx, s, e, deployment{kind: "deploy", compose: rev.Compose, env: rev.Env, pull: true,
 		comment: fmt.Sprintf("Auto-Update (Revision %d mit aktuellen Images)", rev.Revision)})
 	if err != nil {

@@ -661,6 +661,15 @@
   }
  },
  {
+  "id": "checkLicense",
+  "method": "POST",
+  "path": "/license/check",
+  "summary": "Check the licence online at ACTIV.8 now (needs `settings:manage`), audited",
+  "tags": [
+   "license"
+  ]
+ },
+ {
   "id": "checkServerTLSPort",
   "method": "POST",
   "path": "/system/tls/check-port",
@@ -4771,6 +4780,24 @@
   ]
  },
  {
+  "id": "getLicense",
+  "method": "GET",
+  "path": "/license",
+  "summary": "Edition, licence values with usage, online check and grace period (needs `settings:manage`)",
+  "tags": [
+   "license"
+  ]
+ },
+ {
+  "id": "getLicenseSummary",
+  "method": "GET",
+  "path": "/license/summary",
+  "summary": "Effective edition and feature values for every signed-in account (badges, banner)",
+  "tags": [
+   "license"
+  ]
+ },
+ {
   "id": "getMe",
   "method": "GET",
   "path": "/auth/me",
@@ -5370,6 +5397,29 @@
     }
    }
   ]
+ },
+ {
+  "id": "importLicenseFile",
+  "method": "POST",
+  "path": "/license/file",
+  "summary": "Upload a signed offline licence file of ACTIV.8 (needs `settings:manage`), audited",
+  "tags": [
+   "license"
+  ],
+  "body": {
+   "properties": {
+    "content": {
+     "description": "Content of the .license file (JSON)",
+     "maxLength": 65536,
+     "type": "string"
+    }
+   },
+   "required": [
+    "content"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "initBackupRepository",
@@ -7933,6 +7983,15 @@
   ]
  },
  {
+  "id": "removeLicenseKey",
+  "method": "DELETE",
+  "path": "/license/key",
+  "summary": "Remove the licence (needs `settings:manage`), audited",
+  "tags": [
+   "license"
+  ]
+ },
+ {
   "id": "removeNetwork",
   "method": "DELETE",
   "path": "/environments/{envId}/networks/{networkId}",
@@ -8937,6 +8996,29 @@
    },
    "required": [
     "enabled"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "setLicenseKey",
+  "method": "PUT",
+  "path": "/license/key",
+  "summary": "Enter or replace the licence key (needs `settings:manage`), audited",
+  "tags": [
+   "license"
+  ],
+  "body": {
+   "properties": {
+    "key": {
+     "description": "Licence key CNTR-XXXX-XXXX-XXXX-XXXX",
+     "maxLength": 64,
+     "type": "string"
+    }
+   },
+   "required": [
+    "key"
    ],
    "type": "object"
   },
@@ -10910,6 +10992,29 @@
    "required": [
     "name",
     "kind"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateLicenseSettings",
+  "method": "PUT",
+  "path": "/license/settings",
+  "summary": "Shop and customer area links of the plan comparison (needs `settings:manage`), audited",
+  "tags": [
+   "license"
+  ],
+  "body": {
+   "properties": {
+    "shopUrl": {
+     "description": "Where \"Buy\" and \"Try\" lead (https; empty restores the default)",
+     "maxLength": 512,
+     "type": "string"
+    }
+   },
+   "required": [
+    "shopUrl"
    ],
    "type": "object"
   },

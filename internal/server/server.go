@@ -25,6 +25,7 @@ import (
 	"github.com/callmetechie/con10er/internal/jobs"
 	"github.com/callmetechie/con10er/internal/kube"
 	"github.com/callmetechie/con10er/internal/ldapauth"
+	"github.com/callmetechie/con10er/internal/license"
 	"github.com/callmetechie/con10er/internal/netguard"
 	"github.com/callmetechie/con10er/internal/oidc"
 	"github.com/callmetechie/con10er/internal/restic"
@@ -55,9 +56,6 @@ type Options struct {
 	Auth   *auth.Service
 	Docker *docker.Registry
 
-	// License answers the limits of the licence (M34: max_tenants,
-	// tenant_ips, four_eyes, …). Nil means unlimited.
-	License LicenseLimits
 	// InterfaceAddrs lists the addresses of the server's interfaces (for
 	// tests; nil reads net.Interfaces).
 	InterfaceAddrs func() ([]InterfaceAddr, error)
@@ -190,6 +188,8 @@ type Options struct {
 	Gateway GatewayOptions
 	// DNS configures the DNS zones and the built-in DNS server (M28).
 	DNS DNSOptions
+	// License configures the licence check with ACTIV.8 (M34).
+	License LicenseOptions
 
 	// HostLoadInterval is how often the CPU and memory usage of the hosts
 	// is recorded for the dashboard (default 1 minute; negative disables).
@@ -245,6 +245,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.startJobSystem()
 	h.startHostLoadSampler()
 	h.startUpdates()
+	h.startLicense()
 	h.startGatewayLoop()
 	h.wireDNSGateControl()
 	h.startDNS()
@@ -348,6 +349,8 @@ type handlers struct {
 	gc  *gcState    // GateControl, gateways and route sync (M25–M29)
 	dns *dnsState   // DNS zones and server (M28)
 	dom domainState // domains per project (M26)
+
+	lic *license.Manager // edition and licence (M34)
 
 	kubeOnce sync.Once
 	kube     *kube.Registry // Kubernetes clients (M22), see kubeRegistry

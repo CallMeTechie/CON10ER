@@ -388,6 +388,21 @@ func apiToolCatalog() []toolDef {
 		changeTool("server_tls_renew", "renewServerTLS", auth.PermSettingsManage, "Zertifikat erneuern",
 			"ACME-Zertifikat jetzt erneuern", withRisk(low)),
 		readTool("check_server_tls_port", "checkServerTLSPort", auth.PermSettingsManage, "Port 80 prüfen"),
+		// Edition and licence (M34).
+		readTool("license_status", "getLicense", auth.PermSettingsManage, "Lizenz und Edition",
+			withDesc("Edition (Community, Pro, Provider, Betreiber), Zustand (gültig, Kulanz, abgelaufen, ungültig), gültig bis, "+
+				"letzte und nächste Online-Prüfung bei ACTIV.8, Kulanzzeit, Lizenzwerte mit Verbrauch (Hosts, Mandanten) und die "+
+				"Installations-ID. Ohne Lizenz gilt Community (3 Hosts, keine Pro-Funktionen). Ohne gültige Lizenz sperrt CON10ER nur "+
+				"Pro-Funktionen, nie Container oder Daten; 14 Tage ohne erfolgreiche Prüfung bleiben die Funktionen erhalten.")),
+		licenseSetTool(),
+		readTool("license_check", "checkLicense", auth.PermSettingsManage, "Lizenz jetzt online prüfen",
+			withDesc("Prüft die Lizenz sofort bei ACTIV.8. Netzwerkfehler ändern nichts an den Funktionen.")),
+		criticalTool("license_remove", "removeLicenseKey", auth.PermSettingsManage, "Lizenz entfernen",
+			"Lizenz entfernen und Installation bei ACTIV.8 freigeben (danach Community)", withRisk(high),
+			withDesc("Gibt die Installation bei ACTIV.8 frei und löscht Schlüssel und Token; danach gilt Community. Container laufen "+
+				"weiter, Daten bleiben, Pro-Funktionen werden gesperrt.")),
+		changeTool("license_settings", "updateLicenseSettings", auth.PermSettingsManage, "Shop-Adresse der Lizenz",
+			"Shop-Adresse für Kaufen und Testen auf {shopUrl} setzen", withRisk(low)),
 		readTool("get_updates", "getUpdates", auth.PermSystemUpdate, "Updates"),
 		readTool("check_updates", "checkUpdates", auth.PermSystemUpdate, "Nach Updates suchen",
 			withDesc("Sucht jetzt nach einer neuen Version und prüft ihre Signatur (installiert nichts).")),
@@ -570,6 +585,39 @@ func backupTargetCreateTool() toolDef {
 	})
 }
 
+// licenseSetTool enters the licence key. The key never goes through the
+// chat: a person types it in a step of the plan ("Lizenzschlüssel
+// eintragen", kind secret) right before.
+func licenseSetTool() toolDef {
+	return apiTool(apiToolSpec{name: "license_set", op: "setLicenseKey", title: "Lizenzschlüssel eintragen", category: catChange,
+		perm: auth.PermSettingsManage, risk: medium, secrets: []string{"key"},
+		summary: "Lizenzschlüssel eintragen und bei ACTIV.8 an diese Installation binden",
+		description: "Trägt einen Lizenzschlüssel (CNTR-…) ein, prüft ihn bei ACTIV.8 und bindet ihn an die Installations-ID; ein " +
+			"vorher eingetragener anderer Schlüssel wird freigegeben. Den Schlüssel gibst du nie an: lass key weg, dann plant " +
+			"CON10ER davor einen Schritt, in dem ein Mensch ihn einträgt (DU, kind secret). Ohne Internet geht es nur mit einer " +
+			"signierten Lizenzdatei unter Einstellungen › Lizenz.",
+		prepare: func(_ context.Context, _ *handlers, args map[string]any, p *toolPrep) error {
+			switch v := args["key"].(type) {
+			case nil:
+				ref := newRef()
+				p.humanBefore = append(p.humanBefore, humanArgs{Kind: humanSecret, Label: "Lizenzschlüssel", Ref: ref,
+					Instruction: "Lizenzschlüssel eintragen",
+					Detail: "Den Schlüssel (CNTR-…) findest du in der E-Mail nach dem Kauf und im Kundenkonto bei ACTIV.8. " +
+						"Er wird an diese Installation gebunden.",
+					Link: "/settings?tab=license", LinkLabel: "Lizenz öffnen", Perms: []string{auth.PermSettingsManage}})
+				args["key"] = secretRefPrefix + ref
+			case string:
+				if !strings.HasPrefix(v, secretRefPrefix) {
+					return badRequest("key: den Lizenzschlüssel trägt ein Mensch ein (key weglassen)")
+				}
+			default:
+				return badRequest("key: den Lizenzschlüssel trägt ein Mensch ein, nie über den Chat (key weglassen)")
+			}
+			return nil
+		},
+	})
+}
+
 // environmentCreateTool adds a host. An agent host needs a person to run
 // the enrollment command on it; the plan waits until the agent connects.
 func environmentCreateTool() toolDef {
@@ -615,6 +663,8 @@ func newRef() string { return uuid.NewString() }
 var excludedOperations = map[string]string{ //nolint:gosec // reasons, not credentials
 	// Signing in, sessions and the own account: only people, in their browser.
 	"getAuthStatus":              "Anmeldung und Sitzung: nur im Browser eines Menschen",
+	"getLicenseSummary":          "Kurzfassung der Lizenz für Kennzeichnungen der Oberfläche; license_status enthält alles",
+	"importLicenseFile":          "Offline-Lizenzdatei: lädt ein Mensch im Browser hoch (Einstellungen › Lizenz)",
 	"setup":                      "Ersteinrichtung: nur ein Mensch",
 	"login":                      "Anmeldung: nur Menschen",
 	"completeLogin":              "Anmeldung (zweiter Faktor): nur Menschen",

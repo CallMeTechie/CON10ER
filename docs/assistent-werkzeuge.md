@@ -316,6 +316,18 @@ also genau die der API.
 | `listKubeconfigContexts` | `POST /kubernetes-kubeconfig-contexts` | – | ausgeschlossen | – | Gehört zur Seite Host hinzufügen (die Kubeconfig enthält Secrets) |
 | `listKubernetesNamespaces` | `POST /kubernetes-namespace-lists` | – | ausgeschlossen | – | Gehört zur Seite Host hinzufügen (mit eingegebenen Zugangsdaten) |
 
+### license
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `checkLicense` | `POST /license/check` | `license_check` | lesen (automatisch) | – | Lizenz jetzt online prüfen |
+| `importLicenseFile` | `POST /license/file` | – | ausgeschlossen | – | Offline-Lizenzdatei: lädt ein Mensch im Browser hoch (Einstellungen › Lizenz) |
+| `removeLicenseKey` | `DELETE /license/key` | `license_remove` | Freigabe (kritisch) | hoch | Lizenz entfernen |
+| `setLicenseKey` | `PUT /license/key` | `license_set` | Freigabe | mittel | Lizenzschlüssel eintragen |
+| `updateLicenseSettings` | `PUT /license/settings` | `license_settings` | Freigabe | niedrig | Shop-Adresse der Lizenz |
+| `getLicenseSummary` | `GET /license/summary` | – | ausgeschlossen | – | Kurzfassung der Lizenz für Kennzeichnungen der Oberfläche; license_status enthält alles |
+| `getLicense` | `GET /license` | `license_status` | lesen (automatisch) | – | Lizenz und Edition |
+
 ### notifications
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
@@ -541,6 +553,7 @@ also genau die der API.
 - `domains_verify` – Adressen einer Domain testen
 - `four_eyes_deploy` – Deploy nach Vier-Augen-Freigabe
 - `four_eyes_restore` – Wiederherstellung nach Vier-Augen-Freigabe
+- `four_eyes_stack_action` – Stack-Aktion nach Vier-Augen-Freigabe
 - `host_terminal_unlock` – Host-Terminal freigeben
 - `human_step` – Schritt für einen Menschen
 - `k8s_get_pod_logs` – Pod-Logs
@@ -549,4 +562,4 @@ also genau die der API.
 
 ## Summe
 
-360 Operationen: 245 mit Werkzeug, 115 ausgeschlossen. 264 Werkzeuge.
+367 Operationen: 250 mit Werkzeug, 117 ausgeschlossen. 270 Werkzeuge.

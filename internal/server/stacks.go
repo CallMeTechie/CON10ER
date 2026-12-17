@@ -831,6 +831,14 @@ func (h *handlers) StackAction(ctx context.Context, req api.StackActionRequestOb
 		return nil, badRequest("Unbekannte Aktion")
 	}
 	args = append(args, services...)
+	// Restarting, stopping or removing a stack changes what runs: the deploy
+	// rule of four eyes applies (pulling images does not).
+	if req.Action != api.StackActionPull {
+		if _, on := h.fourEyesRule(ctx, store.RuleDeploy, e.ID); on && !approvedByFourEyes(ctx) {
+			a := fourEyesActionArgs{StackID: s.ID, Action: string(req.Action), Services: services, Volumes: volumes, Pull: pull}
+			return nil, h.fileFourEyes(ctx, fmt.Sprintf("Stack %s: %s auf %s", s.Name, req.Action, e.Name), toolFourEyesAction, a)
+		}
+	}
 	op, _, err := h.startOperation(ctx, s, string(req.Action), s.ActiveRevision, func(bctx context.Context, log *liveOp) (*int64, error) {
 		_, _ = fmt.Fprintf(log, "$ docker compose %s\n", strings.Join(args, " "))
 		return nil, h.opts.Compose.Run(bctx, host, proj, log, args...)

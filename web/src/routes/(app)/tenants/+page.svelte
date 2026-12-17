@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Plus } from '@lucide/svelte';
+	import EditionBadge from '#lib/components/EditionBadge.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
@@ -13,6 +14,7 @@
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { formatBytes, formatNumber, m } from '#lib/i18n.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
+	import { editionName, licenseInfo } from '#lib/license.svelte.ts';
 	import { isPlatformAdmin, type ServerAddress, type TenantList } from '#lib/tenants.ts';
 
 	// Mandanten (M35): the platform view over all tenants with quotas, usage and own IPs.
@@ -33,6 +35,11 @@
 		}
 	}
 	usePolling(load, 30_000);
+	$effect(() => {
+		void licenseInfo.refresh();
+	});
+	const edition = $derived(licenseInfo.edition);
+	const plan = $derived(m.ten_plan({ name: editionName(edition) }));
 
 	const tenants = $derived(list?.tenants ?? []);
 	const max = $derived(list?.limits.maxTenants ?? -1);
@@ -53,7 +60,11 @@
 <svelte:head><title>{m.ten_nav()} · CON10ER</title></svelte:head>
 
 <div class="flex flex-col gap-5">
-	<PageHeader title={m.ten_nav()} subtitle={`${m.ten_platform_view()} · ${countText}`}>
+	<PageHeader title={m.ten_nav()}>
+		<p class="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm text-ink-muted">
+			{m.ten_platform_view()} · {plan} · {countText}
+			<EditionBadge {edition} />
+		</p>
 		{#snippet actions()}
 			{#if isPlatformAdmin()}
 				<button type="button" class="btn btn-primary" onclick={() => (createOpen = true)}>
@@ -72,7 +83,9 @@
 			</span>
 			<span class="font-display text-[22px] font-bold">{formatNumber(tenants.length)}</span>
 			<span class="text-xs font-semibold text-ink-muted">
-				{max >= 0 ? m.ten_stat_of({ max }) : m.ten_stat_unlimited()}
+				{(max >= 0 ? m.ten_stat_of({ max }) : m.ten_stat_unlimited()) +
+					' · ' +
+					editionName(edition)}
 			</span>
 		</div>
 		<div class="card flex flex-col gap-1 px-4 py-3.5">

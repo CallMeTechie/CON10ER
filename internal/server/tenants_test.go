@@ -6,6 +6,7 @@ import (
 	"net/netip"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -499,7 +500,9 @@ func TestTenantPlatformView(t *testing.T) {
 
 // TestTenantLicense checks the licence limits through LicenseLimits.
 func TestTenantLicense(t *testing.T) {
-	e := newEnvWith(t, func(o *Options) { o.License = fakeLicense{limits: map[string]int{"max_tenants": 2}} })
+	e := newEnvWith(t, func(o *Options) {
+		o.License = LicenseOptions{Limits: fakeLicense{limits: map[string]int{"max_tenants": 2}}, NoLoop: true}
+	})
 	admin := e.admin()
 	if code := admin.do("POST", "/tenants", api.TenantInput{Name: "Eins"}, nil); code != 201 {
 		t.Fatalf("first tenant: %d", code)
@@ -658,3 +661,130 @@ func TestTenantAssistant(t *testing.T) {
 		t.Fatalf("plan on B's host: %d %s", code, r.Result)
 	}
 }
+
+// TestFourEyesGitAndActions: with the deploy rule, applying Git, automatic
+// Git deploys and stack actions become four-eyes requests.
+func TestFourEyesGitAndActions(t *testing.T) {
+	e := newGitEnv(t)
+	admin := e.admin()
+	ctx := context.Background()
+	now := time.Now().UTC()
+	if err := e.db.CreateStack(ctx, store.Stack{ID: "st-git", EnvironmentID: e.envID, Name: "c10-fe-git", CreatedAt: now, CreatedBy: "admin",
+		DraftCompose: "services: {}\n"}); err != nil {
+		t.Fatal(err)
+	}
+	repo := newTestRepo(t)
+	c1 := repo.commit("first", map[string]string{"compose.yaml": "services:\n  app:\n    image: busybox:1.37\n"})
+	if code := admin.do("PUT", "/stacks/st-git/git", api.PutStackGitRequest{RepoUrl: repo.url()}, nil); code != 200 {
+		t.Fatalf("connect: %d", code)
+	}
+	if code := admin.do("PUT", "/approval-rules/deploy", api.ApprovalRuleInput{Enabled: true}, nil); code != 200 {
+		t.Fatalf("rule: %d", code)
+	}
+	pending := func() []api.ApprovalRequest {
+		var list []api.ApprovalRequest
+		admin.do("GET", "/approvals?status=pending", nil, &list)
+		return list
+	}
+	var er api.Error
+	if code := admin.do("POST", "/stacks/st-git/git/apply", api.GitApplyRequest{}, &er); code != 409 || er.Code != "four_eyes_required" {
+		t.Fatalf("apply: %d %+v", code, er)
+	}
+	list := pending()
+	if len(list) != 1 || !deref(list[0].FourEyes) || list[0].Steps[0].Tool != toolFourEyesDeploy ||
+		list[0].Steps[0].Arguments["gitCommit"] != c1 {
+		t.Fatalf("apply request: %+v", list)
+	}
+	for _, action := range []string{"stop", "restart", "down"} {
+		if code := admin.do("POST", "/stacks/st-git/actions/"+action, api.StackActionRequest{}, &er); code != 409 || er.Code != "four_eyes_required" {
+			t.Fatalf("%s: %d %+v", action, code, er)
+		}
+	}
+	if list = pending(); len(list) != 4 || list[0].Steps[0].Tool != toolFourEyesAction || deref(list[0].Rule) != "deploy" {
+		t.Fatalf("action requests: %+v", list)
+	}
+	// Automatic deploy (polling/webhook): a request instead of a deploy, filed once.
+	if code := admin.do("PUT", "/stacks/st-git/git", api.PutStackGitRequest{RepoUrl: repo.url(), AutoDeploy: ptr(true)}, nil); code != 200 {
+		t.Fatalf("auto deploy: %d", code)
+	}
+	c2 := repo.commit("second", map[string]string{"compose.yaml": "services:\n  app:\n    image: busybox:1.36\n"})
+	for range 2 {
+		e.h.gitAutomatic(ctx, "st-git", "poll")
+	}
+	var auto []api.ApprovalRequest
+	for _, a := range pending() {
+		if strings.HasPrefix(a.Title, "Git-Deploy c10-fe-git ("+c2[:12]) {
+			auto = append(auto, a)
+		}
+	}
+	if len(auto) != 1 || auto[0].RequestedBy != "admin" || !deref(auto[0].FourEyes) {
+		t.Fatalf("automatic request: %+v", auto)
+	}
+	if s, _ := e.db.GetStack(ctx, "st-git"); s.ActiveRevision != nil {
+		t.Fatal("deployed without four eyes")
+	}
+}
+
+// TestLicenceLapseKeepsData: without the features nothing is deleted;
+// rules that are on keep applying, only new tenants, IPs and switching on
+// are refused.
+func TestLicenceLapseKeepsData(t *testing.T) {
+	lic := &switchLicense{fixed: map[string]int{"max_tenants": -1, "tenant_ips": 1, "four_eyes": 1}}
+	e := newEnvWith(t, func(o *Options) { o.License = LicenseOptions{Limits: lic, NoLoop: true} })
+	admin := e.admin()
+	var tn api.Tenant
+	if code := admin.do("POST", "/tenants", api.TenantInput{Name: "Kanzlei"}, &tn); code != 201 {
+		t.Fatalf("tenant: %d", code)
+	}
+	if code := admin.do("POST", "/tenant-addresses", api.TenantAddressInput{TenantId: tn.Id, Ip: "203.0.113.21"}, nil); code != 201 {
+		t.Fatalf("address: %d", code)
+	}
+	if code := admin.do("PUT", "/approval-rules/deploy", api.ApprovalRuleInput{Enabled: true}, nil); code != 200 {
+		t.Fatalf("rule: %d", code)
+	}
+	lic.set(map[string]int{"max_tenants": 1})
+	var list api.TenantList
+	admin.do("GET", "/tenants", nil, &list)
+	if len(list.Tenants) != 2 || len(list.Tenants[0].Addresses) != 1 {
+		t.Fatalf("data after lapse: %+v", list.Tenants)
+	}
+	var er api.Error
+	for _, c := range []struct {
+		path, code string
+		body       any
+	}{
+		{"/tenants", "tenant_limit", api.TenantInput{Name: "Neu"}},
+		{"/tenant-addresses", "tenant_ips_not_licensed", api.TenantAddressInput{TenantId: tn.Id, Ip: "203.0.113.22"}},
+	} {
+		if code := admin.do("POST", c.path, c.body, &er); code < 400 || er.Code != c.code {
+			t.Fatalf("%s after lapse: %d %+v", c.path, code, er)
+		}
+	}
+	if code := admin.do("PUT", "/approval-rules/backup_restore", api.ApprovalRuleInput{Enabled: true}, &er); code != 403 {
+		t.Fatalf("switch on after lapse: %d", code)
+	}
+	var rl api.ApprovalRuleList
+	admin.do("GET", "/approval-rules", nil, &rl)
+	if rl.Licensed || !rl.Rules[1].Enabled {
+		t.Fatalf("rules after lapse: %+v", rl)
+	}
+	if _, on := e.h.fourEyesRule(store.WithTenant(context.Background(), store.DefaultTenantID), store.RuleDeploy, e.envID); !on {
+		t.Fatal("deploy rule stopped applying after the lapse")
+	}
+}
+
+type switchLicense struct {
+	mu    sync.Mutex
+	fixed map[string]int
+}
+
+func (l *switchLicense) set(m map[string]int) { l.mu.Lock(); l.fixed = m; l.mu.Unlock() }
+func (l *switchLicense) Limit(k string) int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if v, ok := l.fixed[k]; ok {
+		return v
+	}
+	return 0
+}
+func (l *switchLicense) Has(k string) bool { return l.Limit(k) != 0 }
