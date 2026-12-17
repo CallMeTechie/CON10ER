@@ -352,7 +352,7 @@ func (h *handlers) publicStatus(ctx context.Context, slug string, now time.Time)
 			}
 			out.Incidents = append(out.Incidents, api.PublicStatusIncident{Service: labels[i.CheckID], Kind: kind,
 				Title: publicIncidentTitle(labels[i.CheckID], i.Kind),
-				Text: publicIncidentText(i.Kind, i, now), StartedAt: i.StartedAt, EndedAt: i.EndedAt})
+				Text:  publicIncidentText(i.Kind, i, now), StartedAt: i.StartedAt, EndedAt: i.EndedAt})
 		}
 	}
 	return out, nil
