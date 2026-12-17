@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+## [0.4.1] – 2026-12-17
+
 ### Hinzugefügt
 
 - **Stack-Editor: fehlende Variablen direkt eintragen.** CON10ER analysiert die Interpolation der `compose.yaml`
@@ -305,7 +307,9 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/CallMeTechie/CON10ER/releases/tag/v0.1.0
