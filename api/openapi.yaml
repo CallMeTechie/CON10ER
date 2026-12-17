@@ -7386,6 +7386,113 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LicenseStatus"
+  /edge/wildcards:
+    get:
+      operationId: listEdgeWildcards
+      tags: [dns]
+      summary: Wildcard certificates of CON10ER Edge (DNS-01, M36) of the tenant (needs `dns:read`)
+      responses:
+        "200":
+          description: Wildcard certificates, whether the edition includes them and the entrance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EdgeWildcardList"
+    post:
+      operationId: createEdgeWildcard
+      tags: [dns]
+      summary: Set up a wildcard certificate for *.domain and domain (needs `dns:manage` and the licence value `wildcard_certs`), audited
+      description: |
+        The way says where CON10ER writes the DNS-01 record: `con10er_dns` (the domain lies in a zone of the built-in DNS
+        server), `rfc2136` (a DNS server of the customer, dynamic update signed with TSIG) or `cname`
+        (`_acme-challenge.<domain>` is a CNAME at the provider into a zone of the built-in DNS server). With `enabled` false
+        the way is being set up (live check, no certificate yet).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdgeWildcardInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EdgeWildcard"
+  /edge/wildcards/{wildcardId}:
+    parameters:
+      - name: wildcardId
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      operationId: updateEdgeWildcard
+      tags: [dns]
+      summary: Change the way of a wildcard certificate or switch it on (needs `dns:manage` and `wildcard_certs`), audited
+      description: The domain cannot be changed. An empty TSIG secret keeps the stored one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdgeWildcardInput"
+      responses:
+        "200":
+          description: Wildcard certificate
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EdgeWildcard"
+    delete:
+      operationId: deleteEdgeWildcard
+      tags: [dns]
+      summary: Remove a wildcard certificate (needs `dns:manage`; routes get certificates of their own again), audited
+      responses:
+        "204":
+          description: Deleted
+  /edge/wildcards/{wildcardId}/check:
+    parameters:
+      - name: wildcardId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: checkEdgeWildcard
+      tags: [dns]
+      summary: Live check of the way of a wildcard certificate (needs `dns:read`)
+      description: |
+        cname: is the CNAME visible at public resolvers and the name servers of the domain, and does a test TXT
+        record reach them through the delegation. con10er_dns: DNS server, delegation of the zone and a test TXT record.
+        rfc2136: a test update (add, read, remove) with the TSIG key. Writes only short-lived test records.
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EdgeWildcardCheck"
+  /edge/wildcards/{wildcardId}/issue:
+    parameters:
+      - name: wildcardId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: issueEdgeWildcard
+      tags: [dns]
+      summary: Switch the wildcard certificate on and obtain it now (needs `dns:manage` and `wildcard_certs`), audited
+      description: Only while CON10ER Edge is the entrance. Waiting times after failures are cleared.
+      responses:
+        "200":
+          description: Wildcard certificate
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EdgeWildcard"
 components:
   securitySchemes:
     sessionCookie:
@@ -18155,3 +18262,166 @@ components:
         lifetime:
           type: boolean
           description: This lifetime licence keeps running without ACTIV.8
+    EdgeWildcardMethod:
+      type: string
+      enum: [con10er_dns, rfc2136, cname]
+      description: |
+        Where the DNS-01 record is written: con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the
+        customer (dynamic update with TSIG), cname = CNAME _acme-challenge at the provider into a zone of the built-in DNS server
+    EdgeWildcardRfc2136:
+      type: object
+      required: [server, keyName, algorithm, hasSecret]
+      properties:
+        server:
+          type: string
+          description: host or host:port of the DNS server
+        zone:
+          type: string
+          description: Zone to update (empty = asked from the server)
+        keyName:
+          type: string
+        algorithm:
+          type: string
+          enum: [hmac-sha256, hmac-sha384, hmac-sha512]
+        hasSecret:
+          type: boolean
+    EdgeWildcardRfc2136Input:
+      type: object
+      required: [server, keyName]
+      properties:
+        server:
+          type: string
+        zone:
+          type: string
+        keyName:
+          type: string
+        algorithm:
+          type: string
+          enum: [hmac-sha256, hmac-sha384, hmac-sha512]
+        secret:
+          type: string
+          description: TSIG secret (base64); empty keeps the stored one
+    EdgeWildcardCertificate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [none, pending, valid, expiring, failed]
+        notAfter:
+          type: string
+          format: date-time
+        issuer:
+          type: string
+        error:
+          type: string
+          description: Last error, or why it is not ready yet (e.g. the CNAME is missing)
+        lastAttempt:
+          type: string
+          format: date-time
+    EdgeWildcard:
+      type: object
+      required: [id, domain, method, enabled, state, challengeName, certificate, createdBy, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        domain:
+          type: string
+          description: The certificate covers *.domain and domain
+        method:
+          $ref: "#/components/schemas/EdgeWildcardMethod"
+        zoneId:
+          type: string
+          description: Zone of the built-in DNS server (con10er_dns, cname)
+        zoneName:
+          type: string
+        enabled:
+          type: boolean
+          description: false while the way is being set up
+        state:
+          type: string
+          enum: [setup, pending, valid, expiring, failed]
+        challengeName:
+          type: string
+          description: _acme-challenge.<domain>
+        cnameTarget:
+          type: string
+          description: "cname: the target of the CNAME to enter at the provider"
+        provider:
+          type: string
+          description: DNS provider of the domain (from its name servers), e.g. INWX
+        rfc2136:
+          $ref: "#/components/schemas/EdgeWildcardRfc2136"
+        certificate:
+          $ref: "#/components/schemas/EdgeWildcardCertificate"
+        lastCheck:
+          $ref: "#/components/schemas/EdgeWildcardCheck"
+        routes:
+          type: integer
+          description: Routes of CON10ER Edge the certificate covers
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    EdgeWildcardList:
+      type: object
+      required: [licensed, ingress, dnsServerRunning, items]
+      properties:
+        licensed:
+          type: boolean
+          description: The edition includes wildcard certificates (licence value wildcard_certs)
+        ingress:
+          type: string
+          enum: [gatecontrol, edge, none]
+          description: Wildcard certificates are obtained only while CON10ER Edge is the entrance
+        dnsServerRunning:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/EdgeWildcard"
+    EdgeWildcardInput:
+      type: object
+      required: [method]
+      properties:
+        domain:
+          type: string
+          description: Domain (only when creating), e.g. example.de for *.example.de
+        method:
+          $ref: "#/components/schemas/EdgeWildcardMethod"
+        zoneId:
+          type: string
+          description: "con10er_dns: zone the domain lies in (default: found by name); cname: zone the CNAME points into (default: the first zone of the built-in DNS server)"
+        rfc2136:
+          $ref: "#/components/schemas/EdgeWildcardRfc2136Input"
+        enabled:
+          type: boolean
+          description: Obtain and renew the certificate automatically (default false = still being set up)
+    EdgeWildcardCheck:
+      type: object
+      required: [checkedAt, ok, servers, rows, items]
+      properties:
+        checkedAt:
+          type: string
+          format: date-time
+        ok:
+          type: boolean
+        message:
+          type: string
+        servers:
+          type: array
+          items:
+            $ref: "#/components/schemas/DnsCheckServer"
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/DnsCheckRow"
+        items:
+          type: array
+          description: "Single checks: dns_server, delegation, update (rfc2136 test update), visible, cleanup"
+          items:
+            $ref: "#/components/schemas/DnsCheckItem"

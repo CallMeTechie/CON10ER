@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net"
 	"net/netip"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -53,6 +54,9 @@ type Server struct {
 	rl    *rateLimiter
 	extra sync.Map // FQDN -> ephemeral
 
+	chMu       sync.Mutex
+	challenges map[string]map[string]time.Time // FQDN -> TXT value -> expiry (DNS-01)
+
 	mu      sync.Mutex
 	running bool
 	lastErr error
@@ -78,7 +82,7 @@ func New(o Options) *Server {
 	if o.RateLimit <= 0 {
 		o.RateLimit = 50
 	}
-	s := &Server{opts: o, log: o.Log, keys: &keyring{}, rl: newRateLimiter(o.RateLimit)}
+	s := &Server{opts: o, log: o.Log, keys: &keyring{}, rl: newRateLimiter(o.RateLimit), challenges: map[string]map[string]time.Time{}}
 	s.data.Store(&snapshot{zones: map[string]*zoneData{}})
 	return s
 }
@@ -119,6 +123,62 @@ func (s *Server) AddEphemeral(name string, txt []string, ttl time.Duration) {
 		cut = append(cut, chunk(t)...)
 	}
 	s.extra.Store(Fqdn(name), ephemeral{txt: cut, expires: time.Now().Add(ttl)})
+}
+
+// ChallengeTTL is the TTL of answered DNS-01 challenge records.
+const ChallengeTTL = 10
+
+// SetChallenge serves the TXT value at name (an ACME DNS-01 challenge such
+// as _acme-challenge.example.de or the target of a CNAME delegation) until
+// ClearChallenge or until ttl has passed. Several values may live at one
+// name at the same time (a wildcard and its apex are validated with two
+// values at the same name). name must lie in a served zone.
+func (s *Server) SetChallenge(name, value string, ttl time.Duration) {
+	name = Fqdn(name)
+	s.chMu.Lock()
+	defer s.chMu.Unlock()
+	set := s.challenges[name]
+	if set == nil {
+		set = map[string]time.Time{}
+		s.challenges[name] = set
+	}
+	set[value] = time.Now().Add(ttl)
+}
+
+// ClearChallenge removes a value set with SetChallenge.
+func (s *Server) ClearChallenge(name, value string) {
+	name = Fqdn(name)
+	s.chMu.Lock()
+	defer s.chMu.Unlock()
+	delete(s.challenges[name], value)
+	if len(s.challenges[name]) == 0 {
+		delete(s.challenges, name)
+	}
+}
+
+// challengeValues returns the current values at name (sorted), dropping
+// expired ones.
+func (s *Server) challengeValues(name string) []string {
+	s.chMu.Lock()
+	defer s.chMu.Unlock()
+	set := s.challenges[name]
+	if len(set) == 0 {
+		return nil
+	}
+	now := time.Now()
+	var out []string
+	for v, exp := range set {
+		if now.After(exp) {
+			delete(set, v)
+			continue
+		}
+		out = append(out, v)
+	}
+	if len(set) == 0 {
+		delete(s.challenges, name)
+	}
+	slices.Sort(out)
+	return out
 }
 
 // Start listens on UDP and TCP. It returns the bind error (e.g. port in use
@@ -330,6 +390,17 @@ func (s *Server) query(w dns.ResponseWriter, r *dns.Msg, udp bool) {
 
 // answer fills m with the authoritative answer for name/qtype in z.
 func (s *Server) answer(m *dns.Msg, z *zoneData, name string, qtype uint16) {
+	if vals := s.challengeValues(name); len(vals) > 0 {
+		if qtype == dns.TypeTXT || qtype == dns.TypeANY {
+			for _, v := range vals {
+				m.Answer = append(m.Answer, &dns.TXT{Hdr: dns.RR_Header{Name: name, Rrtype: dns.TypeTXT, Class: dns.ClassINET,
+					Ttl: ChallengeTTL}, Txt: []string{v}})
+			}
+		} else {
+			m.Ns = append(m.Ns, negSOA(z))
+		}
+		return
+	}
 	if v, ok := s.extra.Load(name); ok {
 		e := v.(ephemeral)
 		if time.Now().Before(e.expires) {
