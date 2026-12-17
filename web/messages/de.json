@@ -6564,5 +6564,6 @@
 	"rel040_range_in_7d": "7 Tagen",
 	"rel040_range_in_30d": "30 Tagen",
 	"rel040_rate_default_off": "Standard (aus)",
-	"rel040_netplan_new": "neu"
+	"rel040_netplan_new": "neu",
+	"rel040_audit_verb_first": "no"
 }

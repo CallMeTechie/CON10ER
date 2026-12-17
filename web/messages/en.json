@@ -5493,7 +5493,7 @@
 	"ten_audit_unassigned": "handed over",
 	"ten_audit_created": "created",
 	"ten_audit_updated": "changed",
-	"ten_audit_user_created": "created as user",
+	"ten_audit_user_created": "created the user",
 	"ten_audit_did": "({action})",
 	"ten_platform_suffix": "(platform)",
 	"ten_detail_help": "Here you manage a tenant as platform administrator. “View as tenant” shows what the tenant sees.",
@@ -6434,7 +6434,7 @@
 	"plat_help_b2": "Swarm: overlay networks must be attachable.",
 	"plat_help_b3": "Podman rootful and rootless are tested.",
 	"plat_help_link": "In the handbook: Platforms",
-	"plat_ai_q_none": "Why has {name} no entrance?",
+	"plat_ai_q_none": "Why does {name} have no entrance?",
 	"plat_ai_a_tcp": "{name} is connected through Docker TCP only. Install the agent, then traffic goes through it. Shall I show you the command?",
 	"plat_ai_a_rootless": "{name} runs rootless; only a container of the same user reaches its containers. Install the agent there, then traffic goes through it. Shall I show you the command?",
 	"plat_ai_q_swarm": "Why does Edge not reach the services in {network}?",
@@ -6564,5 +6564,6 @@
 	"rel040_range_in_7d": "7 days",
 	"rel040_range_in_30d": "30 days",
 	"rel040_rate_default_off": "Default (off)",
-	"rel040_netplan_new": "new"
+	"rel040_netplan_new": "new",
+	"rel040_audit_verb_first": "yes"
 }

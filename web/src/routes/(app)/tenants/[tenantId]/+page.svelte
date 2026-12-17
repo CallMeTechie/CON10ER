@@ -381,8 +381,12 @@
 							<span class="w-14 shrink-0 font-mono text-xs text-ink-muted">{time(a.at)}</span>
 							<span>
 								{a.actorName}{a.platform ? ' ' + m.ten_platform_suffix() : ''}
-								{m.ten_audit_has()} <b>{a.resourceName || '–'}</b>
-								{verb(a.action)}
+								{#if m.rel040_audit_verb_first() === 'yes'}
+									{verb(a.action)} <b>{a.resourceName || '–'}</b>
+								{:else}
+									{m.ten_audit_has()} <b>{a.resourceName || '–'}</b>
+									{verb(a.action)}
+								{/if}
 							</span>
 						</div>
 					{/each}
