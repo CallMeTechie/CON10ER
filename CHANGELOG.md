@@ -6,6 +6,26 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **OAuth-Anmeldung für den MCP-Server – Claude (claude.ai) ohne Token verbinden.** `/mcp` ist jetzt auch ein
+  OAuth-2.1-Autorisierungsserver nach der MCP-Spezifikation (Revision 2026-07-28): Protected Resource Metadata
+  (RFC 9728, `/.well-known/oauth-protected-resource/mcp`), Server-Metadaten (RFC 8414,
+  `/.well-known/oauth-authorization-server`), `401` mit `WWW-Authenticate: Bearer resource_metadata="…"`, Clients mit
+  Client ID Metadata Document (`client_id_metadata_document_supported`), PKCE nur mit S256, Ressourcenbindung an
+  `<CON10ER_PUBLIC_URL>/mcp` (RFC 8707), `iss` in der Antwort (RFC 9207), Widerruf (RFC 7009). In Claude genügt ein
+  benutzerdefinierter Konnektor mit der Adresse, Anmeldemethode OAuth und „OAuth-Client von Claude (CIMD)“; danach
+  meldest du dich wie gewohnt bei CON10ER an (Passwort, zweiter Faktor, OIDC) und stimmst auf einer neuen
+  Zustimmungsseite zu: Client mit Adresse und Logo, Rücksprung-Host (Warnung bei localhost), Dienstkonto mit der Rolle
+  Assistent (vorhandenes oder neues). Zustimmen darf nur, wer `token:manage` hat. Der Client arbeitet genau wie ein
+  API-Token dieses Dienstkontos (gleiche Rechte, Mandant, Freigabepflicht; Audit mit dem OAuth-Client).
+  Zugriffstokens gelten 1 Stunde, Refresh-Tokens rotieren und gelten 30 Tage gleitend; ein wiederverwendetes
+  Refresh-Token oder ein zweimal eingelöster Code widerruft den ganzen Zugriff. Neu unter Einstellungen › KI-Assistent:
+  **Verbundene Clients** (Client, Dienstkonto, Zustimmung, zuletzt benutzt, Widerrufen). Der Not-Aus sperrt auch
+  OAuth-Clients. Der Abruf der Client-Dokumente ist gegen SSRF geschützt (keine internen Adressen, keine
+  Weiterleitungen, höchstens 16 KiB, Cache); neue Variable `CON10ER_OAUTH_ALLOW_HOSTS` für Ausnahmen. Der bisherige Weg
+  mit `Authorization: Bearer c10t_…` bleibt unverändert. Neue Migration 00052.
+
 ### Behoben
 
 - **Installationsskript: Weboberfläche nicht mehr ungewollt öffentlich (unverschlüsselt) erreichbar.** Docker

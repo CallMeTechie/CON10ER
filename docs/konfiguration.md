@@ -170,11 +170,25 @@ Private, Loopback- und Link-Local-Adressen sind gesperrt, solange sie nicht ausd
 |---|---|---|
 | `CON10ER_ASSISTANT_ALLOW_PRIVATE` | `false` | Modellanbieter in privaten Netzen erlauben (z. B. ein lokales Gateway). |
 | `CON10ER_ASSISTANT_ALLOW_HOSTS` | – | Immer erlaubte Modellanbieter (Liste). |
-| `CON10ER_MCP_RATE_LIMIT` | `120` | MCP-Anfragen pro Minute und API-Token (mindestens 1). |
+| `CON10ER_MCP_RATE_LIMIT` | `120` | MCP-Anfragen pro Minute und API-Token (mindestens 1; OAuth-Clients zählen über das API-Token ihres Dienstkontos). |
+| `CON10ER_OAUTH_ALLOW_HOSTS` | – | Hosts, deren Client ID Metadata Documents (OAuth-Clients des MCP-Servers) auch an internen Adressen abgerufen werden dürfen (Liste). Ohne Eintrag nur öffentliche Adressen. |
 | `CON10ER_ASSISTANT_RETENTION_DAYS` | `90` | Chat-Unterhaltungen werden nach so vielen Tagen ohne Änderung gelöscht (`0` behält sie). |
 
 Anbieter-URL, Modell und API-Schlüssel werden in der Oberfläche unter Einstellungen → KI-Assistent eingetragen, nicht
 über Umgebungsvariablen.
+
+**OAuth für MCP-Clients (0.4.1).** Der MCP-Server `/mcp` ist zugleich ein OAuth-2.1-Autorisierungsserver nach der
+MCP-Spezifikation (Revision 2026-07-28): Protected Resource Metadata unter
+`/.well-known/oauth-protected-resource/mcp` (und `/.well-known/oauth-protected-resource`), Server-Metadaten unter
+`/.well-known/oauth-authorization-server`, Endpunkte `/oauth/authorize`, `/oauth/token` und `/oauth/revoke`. Issuer
+ist `CON10ER_PUBLIC_URL`, die Ressource `<CON10ER_PUBLIC_URL>/mcp`; ohne `CON10ER_PUBLIC_URL` gilt die Adresse der
+Anfrage, für Claude & Co. muss es aber die öffentliche HTTPS-Adresse sein. Clients melden sich mit einem Client ID
+Metadata Document an (Client-ID = HTTPS-URL; nur öffentliche Clients, PKCE mit S256 ist Pflicht, keine dynamische
+Registrierung). Zugriffstokens gelten 1 Stunde und nur für `/mcp`, Refresh-Tokens rotieren bei jeder Nutzung und
+gelten 30 Tage gleitend; ein zweites Mal vorgelegtes Refresh-Token widerruft den ganzen Zugriff. Jede Zustimmung
+arbeitet über ein API-Token des gewählten Dienstkontos (Rolle Assistent). Der Server ruft die Dokumente der Clients
+ausgehend per HTTPS ab, ohne Proxy, nie an internen Adressen (außer `CON10ER_OAUTH_ALLOW_HOSTS`), höchstens 16 KiB, ohne
+Weiterleitungen, und speichert sie zwischen (Cache-Control, 1 Minute bis 24 Stunden).
 
 ### Kommandozeile
 
