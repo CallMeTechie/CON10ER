@@ -168,6 +168,8 @@ class ShellData {
 	swarmByEnv = $state<Record<string, { services: number; stacks: number }>>({});
 	/** Hostnames of proxy routes per host id. */
 	domainsByEnv = $state<Record<string, number>>({});
+	/** Alert rules that fire now (M32; red dot on "Monitoring"). */
+	firingAlerts = $state<number | undefined>();
 
 	/** Hosts the current selection covers. */
 	scope(): Environment[] {
@@ -217,6 +219,14 @@ class ShellData {
 			session.can('proxy:read') ||
 			Object.values(session.me.environmentPermissions ?? {}).some((p) => p.includes('proxy:read'));
 		await Promise.all([
+			(async () => {
+				if (!session.can('monitoring:read')) return;
+				try {
+					this.firingAlerts = (await call(api.GET('/monitoring/overview'))).firingAlerts;
+				} catch {
+					// The dot is optional.
+				}
+			})(),
 			(async () => {
 				if (!proxyRead) return;
 				try {

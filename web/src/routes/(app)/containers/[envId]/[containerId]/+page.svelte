@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { Lock, TerminalSquare } from '@lucide/svelte';
 	import ContainerStats from '#lib/components/ContainerStats.svelte';
+	import ContainerHistory from '#lib/components/monitoring/ContainerHistory.svelte';
 	import ContainerTerminal from '#lib/components/ContainerTerminal.svelte';
 	import ContainerActionsMenu from '#lib/components/ContainerActionsMenu.svelte';
 	import ContainerInspect from '#lib/components/ContainerInspect.svelte';
@@ -118,6 +119,7 @@
 	const canLogs = $derived(session.can('container:logs'));
 	const canExec = $derived(session.can('container:exec'));
 	const canFiles = $derived(session.canEnv('file:read', envId));
+	const canHistory = $derived(session.canEnv('container:read', envId));
 	const tabs: TabItem[] = $derived([
 		{ id: 'overview', label: m.tab_overview() },
 		{
@@ -132,6 +134,12 @@
 			disabled: !canFiles,
 			note: canFiles ? undefined : m.tab_no_permission()
 		},
+		{
+			id: 'history',
+			label: m.mon_tab_history(),
+			disabled: !canHistory,
+			note: canHistory ? undefined : m.tab_no_permission()
+		},
 		{ id: 'env', label: m.ctr_tab_env() },
 		{ id: 'network', label: m.ctr_tab_network() },
 		{ id: 'stats', label: m.tab_stats() },
@@ -144,6 +152,7 @@
 		(initialTab === 'logs' && (session.can('container:logs') || session.can('container:exec'))) ||
 			(initialTab === 'files' && session.canEnv('file:read', page.params.envId ?? '')) ||
 			initialTab === 'stats' ||
+			initialTab === 'history' ||
 			initialTab === 'env' ||
 			initialTab === 'network' ||
 			initialTab === 'inspect'
@@ -378,7 +387,7 @@
 
 		<Tabs items={tabs} bind:value={tab} prefix="ct" label={m.detail_sections()} onchange={onTab} />
 
-		{#if tab !== 'stats'}
+		{#if tab !== 'stats' && tab !== 'history'}
 			<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 				{@render kpi(m.stats_cpu(), last ? pct(last.cpu) : '–')}
 				{@render kpi(
@@ -437,6 +446,11 @@
 					initialPath={page.url.searchParams.get('path') ?? '/'}
 					onpathchange={onFilesPath}
 				/>
+			</div>
+		{:else if tab === 'history'}
+			{@const ids = tabIds('ct', 'history')}
+			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="0">
+				<ContainerHistory {envId} name={container.name} />
 			</div>
 		{:else if tab === 'env' || tab === 'network'}
 			{@const ids = tabIds('ct', tab)}

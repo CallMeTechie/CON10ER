@@ -328,6 +328,34 @@ also genau die der API.
 | `getLicenseSummary` | `GET /license/summary` | – | ausgeschlossen | – | Kurzfassung der Lizenz für Kennzeichnungen der Oberfläche; license_status enthält alles |
 | `getLicense` | `GET /license` | `license_status` | lesen (automatisch) | – | Lizenz und Edition |
 
+### monitoring
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `testAlertRule` | `POST /monitoring/alert-rules/{ruleId}/test` | `alert_rule_test` | Freigabe | niedrig | Testalarm senden |
+| `deleteAlertRule` | `DELETE /monitoring/alert-rules/{ruleId}` | `alert_rule_delete` | Freigabe | mittel | Alarmregel löschen |
+| `updateAlertRule` | `PATCH /monitoring/alert-rules/{ruleId}` | `alert_rule_update` | Freigabe | niedrig | Alarmregel ändern |
+| `listAlertRules` | `GET /monitoring/alert-rules` | `alert_rule_list` | lesen (automatisch) | – | Alarmregeln |
+| `createAlertRule` | `POST /monitoring/alert-rules` | `alert_rule_create` | Freigabe | niedrig | Alarmregel anlegen |
+| `acknowledgeMonitoringIncident` | `POST /monitoring/incidents/{incidentId}/acknowledge` | `incident_acknowledge` | Freigabe | niedrig | Vorfall bestätigen |
+| `listMonitoringIncidents` | `GET /monitoring/incidents` | `incident_list` | lesen (automatisch) | – | Vorfälle |
+| `getMonitoringOverview` | `GET /monitoring/overview` | `monitoring_overview` | lesen (automatisch) | – | Monitoring-Überblick |
+| `getPrometheusSettings` | `GET /monitoring/prometheus` | – | ausgeschlossen | – | Prometheus-Export richtet ein Mensch ein (Einstellung der Plattform) |
+| `updatePrometheusSettings` | `PUT /monitoring/prometheus` | – | ausgeschlossen | – | Der Token des Prometheus-Exports ist ein Geheimnis: ein Mensch erzeugt ihn |
+| `queryMonitoring` | `GET /monitoring/query` | `monitoring_query` | lesen (automatisch) | – | Monitoring-Verlauf |
+| `deleteStatusPage` | `DELETE /monitoring/status-pages/{pageId}` | `status_page_delete` | Freigabe | mittel | Statusseite löschen |
+| `updateStatusPage` | `PATCH /monitoring/status-pages/{pageId}` | `status_page_update` | Freigabe | mittel | Statusseite ändern |
+| `listStatusPages` | `GET /monitoring/status-pages` | `status_page_list` | lesen (automatisch) | – | Statusseiten |
+| `createStatusPage` | `POST /monitoring/status-pages` | `status_page_create` | Freigabe | mittel | Statusseite anlegen |
+| `runUptimeCheck` | `POST /monitoring/uptime-checks/{checkId}/run` | `uptime_run` | lesen (automatisch) | – | Uptime-Check jetzt prüfen |
+| `deleteUptimeCheck` | `DELETE /monitoring/uptime-checks/{checkId}` | `uptime_delete` | Freigabe | mittel | Uptime-Check löschen |
+| `getUptimeCheck` | `GET /monitoring/uptime-checks/{checkId}` | `uptime_get` | lesen (automatisch) | – | Uptime-Check |
+| `updateUptimeCheck` | `PATCH /monitoring/uptime-checks/{checkId}` | `uptime_update` | Freigabe | niedrig | Uptime-Check ändern |
+| `listUptimeChecks` | `GET /monitoring/uptime-checks` | `uptime_list` | lesen (automatisch) | – | Uptime-Checks |
+| `createUptimeCheck` | `POST /monitoring/uptime-checks` | `uptime_create` | Freigabe | niedrig | Uptime-Check anlegen |
+| `listUptimeSuggestions` | `GET /monitoring/uptime-suggestions` | `uptime_suggestions` | lesen (automatisch) | – | Uptime-Vorschläge |
+| `getPublicStatusPage` | `GET /public/status/{slug}` | – | ausgeschlossen | – | Öffentliche Ansicht ohne Anmeldung; status_page_list und uptime_list liefern dieselben Daten |
+
 ### notifications
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
@@ -562,4 +590,4 @@ also genau die der API.
 
 ## Summe
 
-367 Operationen: 250 mit Werkzeug, 117 ausgeschlossen. 270 Werkzeuge.
+390 Operationen: 270 mit Werkzeug, 120 ausgeschlossen. 290 Werkzeuge.

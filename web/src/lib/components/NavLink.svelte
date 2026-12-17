@@ -73,7 +73,9 @@
 		{/if}
 		{#if dot}
 			<span
-				class="size-2 shrink-0 rounded-full bg-status-warning"
+				class="size-2 shrink-0 rounded-full {item.dotTone === 'danger'
+					? 'bg-status-danger'
+					: 'bg-status-warning'}"
 				role="img"
 				aria-label={item.dotLabel?.()}
 			></span>

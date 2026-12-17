@@ -136,6 +136,8 @@ tags:
     description: Tenants (Mandanten) – organisations on one instance, their hosts, quotas and own IP addresses
   - name: license
     description: Edition and licence of this installation (ACTIV.8)
+  - name: monitoring
+    description: History of hosts and containers, uptime checks, alert rules, status pages (M32)
 security:
   - sessionCookie: []
   - bearerToken: []
@@ -6608,6 +6610,379 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LicenseStatus"
+  /monitoring/overview:
+    get:
+      operationId: getMonitoringOverview
+      tags: [monitoring]
+      summary: Counters of monitoring for the sidebar and the page head (firing alerts, open incidents, checks)
+      description: Needs `monitoring:read`; counts only the tenant of the caller.
+      responses:
+        "200":
+          description: Overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonitoringOverview"
+  /monitoring/query:
+    get:
+      operationId: queryMonitoring
+      tags: [monitoring]
+      summary: History of a host or a container (CPU, memory, disk, network, restarts) with the top consumers of the host
+      description: |
+        Reads the history the server keeps in its database: one point per minute for 48 hours, per 15 minutes
+        for 30 days and per hour for one year. Without `container` the answer describes the host and lists its
+        containers ranked by CPU (`containers`, the top consumers: answers "why is the host slow?"), with
+        `container` one container with its restarts and events. Needs `environment:read` for the host and
+        `container:read` for containers.
+      parameters:
+        - name: environmentId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: container
+          in: query
+          description: Container name (empty for the host)
+          schema:
+            type: string
+        - name: range
+          in: query
+          schema:
+            type: string
+            enum: [1h, 24h, 7d, 30d, 1y]
+            default: 24h
+      responses:
+        "200":
+          description: History
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonitoringQueryResult"
+  /monitoring/uptime-checks:
+    get:
+      operationId: listUptimeChecks
+      tags: [monitoring]
+      summary: Uptime checks of the tenant with status, response times of the last 24 hours and availability over 30 days
+      responses:
+        "200":
+          description: Checks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UptimeCheck"
+    post:
+      operationId: createUptimeCheck
+      tags: [monitoring]
+      summary: Create an uptime check (needs `monitoring:manage`), audited
+      description: |
+        Targets in private, loopback or metadata networks are refused (`internal_target`) unless a platform
+        administrator sets `allowInternal` for this check. The check is also refused at run time when a name
+        resolves into such a network.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UptimeCheckInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UptimeCheck"
+  /monitoring/uptime-checks/{checkId}:
+    parameters:
+      - $ref: "#/components/parameters/UptimeCheckId"
+    get:
+      operationId: getUptimeCheck
+      tags: [monitoring]
+      summary: One uptime check with its probes and recent incidents
+      responses:
+        "200":
+          description: Check
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UptimeCheck"
+    patch:
+      operationId: updateUptimeCheck
+      tags: [monitoring]
+      summary: Change an uptime check (needs `monitoring:manage`), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UptimeCheckPatch"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UptimeCheck"
+    delete:
+      operationId: deleteUptimeCheck
+      tags: [monitoring]
+      summary: Delete an uptime check with its history (needs `monitoring:manage`), audited
+      responses:
+        "204":
+          description: Deleted
+  /monitoring/uptime-checks/{checkId}/run:
+    parameters:
+      - $ref: "#/components/parameters/UptimeCheckId"
+    post:
+      operationId: runUptimeCheck
+      tags: [monitoring]
+      summary: Run an uptime check now from every probe (needs `monitoring:read`)
+      responses:
+        "200":
+          description: Check after the run
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UptimeCheck"
+  /monitoring/uptime-suggestions:
+    get:
+      operationId: listUptimeSuggestions
+      tags: [monitoring]
+      summary: Domains of the routes that have no uptime check yet (HTTP and TLS expiry)
+      responses:
+        "200":
+          description: Suggestions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UptimeSuggestion"
+  /monitoring/incidents:
+    get:
+      operationId: listMonitoringIncidents
+      tags: [monitoring]
+      summary: Incidents of uptime checks and alert rules, newest first
+      parameters:
+        - name: open
+          in: query
+          description: Only incidents that still last
+          schema:
+            type: boolean
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 50
+      responses:
+        "200":
+          description: Incidents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MonitoringIncident"
+  /monitoring/incidents/{incidentId}/acknowledge:
+    parameters:
+      - $ref: "#/components/parameters/IncidentId"
+    post:
+      operationId: acknowledgeMonitoringIncident
+      tags: [monitoring]
+      summary: Acknowledge an incident; the next escalation step is not sent (needs `monitoring:manage`), audited
+      responses:
+        "200":
+          description: Acknowledged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonitoringIncident"
+  /monitoring/alert-rules:
+    get:
+      operationId: listAlertRules
+      tags: [monitoring]
+      summary: Alert rules of the tenant with their state and how often they fired in 30 days
+      responses:
+        "200":
+          description: Rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AlertRule"
+    post:
+      operationId: createAlertRule
+      tags: [monitoring]
+      summary: Create an alert rule (needs `monitoring:manage`), audited
+      description: |
+        Rules send through the notification channels of the tenant. Quiet hours and more than one escalation
+        step need the licence value `monitoring_alerts` (Pro); without it they are refused with `license_required`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertRuleInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertRule"
+  /monitoring/alert-rules/{ruleId}:
+    parameters:
+      - $ref: "#/components/parameters/AlertRuleId"
+    patch:
+      operationId: updateAlertRule
+      tags: [monitoring]
+      summary: Change an alert rule (needs `monitoring:manage`), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertRulePatch"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertRule"
+    delete:
+      operationId: deleteAlertRule
+      tags: [monitoring]
+      summary: Delete an alert rule (needs `monitoring:manage`), audited
+      responses:
+        "204":
+          description: Deleted
+  /monitoring/alert-rules/{ruleId}/test:
+    parameters:
+      - $ref: "#/components/parameters/AlertRuleId"
+    post:
+      operationId: testAlertRule
+      tags: [monitoring]
+      summary: Send a test alert through every channel of the rule's escalation (needs `monitoring:manage`), audited
+      responses:
+        "200":
+          description: Result per channel
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertRuleTestResult"
+  /monitoring/status-pages:
+    get:
+      operationId: listStatusPages
+      tags: [monitoring]
+      summary: Status pages of the tenant
+      responses:
+        "200":
+          description: Status pages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StatusPage"
+    post:
+      operationId: createStatusPage
+      tags: [monitoring]
+      summary: Create a public status page (needs `monitoring:manage`), audited
+      description: The page is reachable without login at `/status/<slug>`; the slug ends in a random part.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusPageInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusPage"
+  /monitoring/status-pages/{pageId}:
+    parameters:
+      - $ref: "#/components/parameters/StatusPageId"
+    patch:
+      operationId: updateStatusPage
+      tags: [monitoring]
+      summary: Change a status page (needs `monitoring:manage`), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusPageInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusPage"
+    delete:
+      operationId: deleteStatusPage
+      tags: [monitoring]
+      summary: Delete a status page (needs `monitoring:manage`), audited
+      responses:
+        "204":
+          description: Deleted
+  /monitoring/prometheus:
+    get:
+      operationId: getPrometheusSettings
+      tags: [monitoring]
+      summary: Whether the Prometheus export at /metrics is on (needs `settings:manage`)
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrometheusSettings"
+    put:
+      operationId: updatePrometheusSettings
+      tags: [monitoring]
+      summary: Switch the Prometheus export on or off, or issue a new token (needs `settings:manage`), audited
+      description: The token is returned once, when it is created; the server keeps only its hash.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrometheusSettingsInput"
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrometheusSettings"
+  /public/status/{slug}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getPublicStatusPage
+      tags: [monitoring]
+      security: []
+      summary: Public view of a status page (no login; only labels, availability and incidents, no internal details)
+      responses:
+        "200":
+          description: Status page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicStatusPage"
 components:
   securitySchemes:
     sessionCookie:
@@ -6619,6 +6994,30 @@ components:
       scheme: bearer
       description: API token (`c10t_…`) of a user or service account
   parameters:
+    UptimeCheckId:
+      name: checkId
+      in: path
+      required: true
+      schema:
+        type: string
+    IncidentId:
+      name: incidentId
+      in: path
+      required: true
+      schema:
+        type: string
+    AlertRuleId:
+      name: ruleId
+      in: path
+      required: true
+      schema:
+        type: string
+    StatusPageId:
+      name: pageId
+      in: path
+      required: true
+      schema:
+        type: string
     TenantId:
       name: tenantId
       in: path
@@ -15543,3 +15942,796 @@ components:
           type: string
           maxLength: 512
           description: Where "Buy" and "Try" lead (https; empty restores the default)
+    MonitoringOverview:
+      type: object
+      required: [firingAlerts, openIncidents, checks, checksFailing, retention, prometheusEnabled]
+      properties:
+        firingAlerts:
+          type: integer
+          description: Alert rules that fire now (any subject)
+        openIncidents:
+          type: integer
+        checks:
+          type: integer
+        checksFailing:
+          type: integer
+          description: Checks that are down, partly down, slow or whose certificate expires soon
+        retention:
+          type: string
+          description: How the history is kept, e.g. "1 min für 48 h, 15 min für 30 Tage, 1 h für 1 Jahr"
+        prometheusEnabled:
+          type: boolean
+    MonitoringPoint:
+      type: object
+      required: [at, cpuPercent, cpuMaxPercent, memoryBytes, memoryMaxBytes, memoryLimitBytes, diskBytes, diskTotalBytes,
+        netRxBytesPerSecond, netTxBytesPerSecond, ioReadBytesPerSecond, ioWriteBytesPerSecond, restarts]
+      properties:
+        at:
+          type: string
+          format: date-time
+          description: Start of the bucket
+        cpuPercent:
+          type: number
+          description: Mean CPU use (host - share of the host; container - percent of one CPU)
+        cpuMaxPercent:
+          type: number
+        memoryBytes:
+          type: number
+        memoryMaxBytes:
+          type: number
+        memoryLimitBytes:
+          type: number
+          description: Host - total memory; container - limit (0 without limit)
+        diskBytes:
+          type: number
+          description: Host - used bytes of the measured file system (0 for containers)
+        diskTotalBytes:
+          type: number
+        netRxBytesPerSecond:
+          type: number
+        netTxBytesPerSecond:
+          type: number
+        ioReadBytesPerSecond:
+          type: number
+        ioWriteBytesPerSecond:
+          type: number
+        restarts:
+          type: integer
+    MonitoringSummary:
+      type: object
+      required: [cpuAvgPercent, cpuMaxPercent, memoryAvgBytes, memoryLimitBytes, diskBytes, diskTotalBytes, netRxAvgBytesPerSecond,
+        netTxAvgBytesPerSecond, netMaxBytesPerSecond, restarts]
+      properties:
+        cpuAvgPercent:
+          type: number
+        cpuMaxPercent:
+          type: number
+        cpuMaxAt:
+          type: string
+          format: date-time
+        memoryAvgBytes:
+          type: number
+        memoryLimitBytes:
+          type: number
+        diskBytes:
+          type: number
+        diskTotalBytes:
+          type: number
+        diskGrowthBytesPerDay:
+          type: number
+          description: Trend of the disk use over the range
+        diskFullInDays:
+          type: number
+          description: Estimated days until the disk is full (missing when the use does not grow)
+        netRxAvgBytesPerSecond:
+          type: number
+        netTxAvgBytesPerSecond:
+          type: number
+        netMaxBytesPerSecond:
+          type: number
+        restarts:
+          type: integer
+    MonitoringContainerRank:
+      type: object
+      required: [container, stack, cpuPercent, memoryBytes, netBytesPerSecond, restarts, cpuSpark]
+      properties:
+        container:
+          type: string
+        stack:
+          type: string
+        cpuPercent:
+          type: number
+          description: Mean over the range
+        memoryBytes:
+          type: number
+        netBytesPerSecond:
+          type: number
+          description: Mean of received plus sent
+        restarts:
+          type: integer
+        cpuSpark:
+          type: array
+          description: CPU over the range in up to 30 steps
+          items:
+            type: number
+    MonitoringEvent:
+      type: object
+      required: [at, kind, message]
+      properties:
+        at:
+          type: string
+          format: date-time
+        kind:
+          type: string
+          enum: [restart, oom, deploy, alert]
+        message:
+          type: string
+        container:
+          type: string
+    MonitoringThreshold:
+      type: object
+      required: [ruleId, ruleName, metric, operator, threshold, durationSeconds]
+      properties:
+        ruleId:
+          type: string
+        ruleName:
+          type: string
+        metric:
+          type: string
+        operator:
+          type: string
+        threshold:
+          type: number
+        durationSeconds:
+          type: integer
+    MonitoringQueryResult:
+      type: object
+      required: [environmentId, environmentName, range, from, to, stepSeconds, resolutionSeconds, points, summary, containers, events,
+        thresholds]
+      properties:
+        environmentId:
+          type: string
+        environmentName:
+          type: string
+        container:
+          type: string
+        stack:
+          type: string
+        range:
+          type: string
+          enum: [1h, 24h, 7d, 30d, 1y]
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        stepSeconds:
+          type: integer
+        resolutionSeconds:
+          type: integer
+          description: Resolution of the stored points that were read (60, 900 or 3600)
+        current:
+          $ref: "#/components/schemas/MonitoringPoint"
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonitoringPoint"
+        summary:
+          $ref: "#/components/schemas/MonitoringSummary"
+        containers:
+          type: array
+          description: Containers of the host ranked by mean CPU over the range (empty for a container query)
+          items:
+            $ref: "#/components/schemas/MonitoringContainerRank"
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonitoringEvent"
+        thresholds:
+          type: array
+          description: Alert rules that watch this host or container (for dashed lines)
+          items:
+            $ref: "#/components/schemas/MonitoringThreshold"
+    UptimeProbe:
+      type: object
+      required: [probe, name, ok]
+      properties:
+        probe:
+          type: string
+          description: '"server" for CON10ER itself, else the host ID of the second probe'
+        name:
+          type: string
+        ok:
+          type: boolean
+        latencyMs:
+          type: integer
+          format: int64
+        error:
+          type: string
+        at:
+          type: string
+          format: date-time
+    MonitoringIncident:
+      type: object
+      required: [id, kind, title, detail, startedAt]
+      properties:
+        id:
+          type: string
+        checkId:
+          type: string
+        ruleId:
+          type: string
+        subject:
+          type: string
+        kind:
+          type: string
+          enum: [down, partial, slow, expiring, alert]
+        title:
+          type: string
+        detail:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: string
+          format: date-time
+        acknowledgedBy:
+          type: string
+        acknowledgedAt:
+          type: string
+          format: date-time
+    UptimeCheck:
+      type: object
+      required: [id, name, kind, target, expectStatus, expectBody, intervalSeconds, timeoutSeconds, slowMs, tlsWarnDays,
+        secondEnvironmentId, allowInternal, enabled, status, latency24h, probes]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        kind:
+          type: string
+          enum: [http, tcp, tls]
+        target:
+          type: string
+        expectStatus:
+          type: string
+        expectBody:
+          type: string
+        intervalSeconds:
+          type: integer
+        timeoutSeconds:
+          type: integer
+        slowMs:
+          type: integer
+        tlsWarnDays:
+          type: integer
+        secondEnvironmentId:
+          type: string
+        secondEnvironmentName:
+          type: string
+        allowInternal:
+          type: boolean
+        enabled:
+          type: boolean
+        status:
+          type: string
+          enum: [unknown, ok, slow, partial, down, expiring]
+        statusSince:
+          type: string
+          format: date-time
+        lastCheckedAt:
+          type: string
+          format: date-time
+        lastLatencyMs:
+          type: integer
+          format: int64
+        lastError:
+          type: string
+        tlsExpiresAt:
+          type: string
+          format: date-time
+        tlsDaysLeft:
+          type: integer
+        availability30d:
+          type: number
+          description: Share of successful runs in percent over 30 days (missing without runs)
+        latency24h:
+          type: array
+          description: Mean response time in ms over the last 24 hours in up to 48 steps (0 for steps without run)
+          items:
+            type: integer
+        probes:
+          type: array
+          items:
+            $ref: "#/components/schemas/UptimeProbe"
+        lastIncident:
+          $ref: "#/components/schemas/MonitoringIncident"
+    UptimeCheckInput:
+      type: object
+      required: [name, kind, target]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        kind:
+          type: string
+          enum: [http, tcp, tls]
+        target:
+          type: string
+          maxLength: 2048
+          description: http(s) URL for HTTP, host:port for TCP and TLS (TLS defaults to port 443)
+        expectStatus:
+          type: string
+          maxLength: 64
+          description: Expected HTTP status, e.g. "200" or "200-299,401" (empty - 200 to 399)
+        expectBody:
+          type: string
+          maxLength: 256
+          description: Text the HTTP answer must contain (optional)
+        intervalSeconds:
+          type: integer
+          minimum: 30
+          maximum: 3600
+          default: 60
+        timeoutSeconds:
+          type: integer
+          minimum: 1
+          maximum: 60
+          default: 10
+        slowMs:
+          type: integer
+          minimum: 50
+          maximum: 60000
+          default: 1000
+          description: Response time above which the check counts as slow
+        tlsWarnDays:
+          type: integer
+          minimum: 1
+          maximum: 90
+          default: 14
+        secondEnvironmentId:
+          type: string
+          description: Host whose agent runs the check a second time (optional)
+        allowInternal:
+          type: boolean
+          description: Allow private, loopback and metadata addresses (platform administrators only)
+        enabled:
+          type: boolean
+          default: true
+    UptimeCheckPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        kind:
+          type: string
+          enum: [http, tcp, tls]
+        target:
+          type: string
+          maxLength: 2048
+        expectStatus:
+          type: string
+          maxLength: 64
+        expectBody:
+          type: string
+          maxLength: 256
+        intervalSeconds:
+          type: integer
+          minimum: 30
+          maximum: 3600
+        timeoutSeconds:
+          type: integer
+          minimum: 1
+          maximum: 60
+        slowMs:
+          type: integer
+          minimum: 50
+          maximum: 60000
+        tlsWarnDays:
+          type: integer
+          minimum: 1
+          maximum: 90
+        secondEnvironmentId:
+          type: string
+        allowInternal:
+          type: boolean
+        enabled:
+          type: boolean
+    UptimeSuggestion:
+      type: object
+      required: [name, kind, target, hostname]
+      properties:
+        name:
+          type: string
+        kind:
+          type: string
+          enum: [http, tcp, tls]
+        target:
+          type: string
+        hostname:
+          type: string
+        stackName:
+          type: string
+        environmentId:
+          type: string
+    AlertQuiet:
+      type: object
+      properties:
+        weekdays:
+          type: array
+          description: Days the window starts on, 1 (Monday) to 7 (Sunday)
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+        from:
+          type: string
+          description: Start HH:MM
+        to:
+          type: string
+          description: End HH:MM (before the start - over midnight)
+        weekend:
+          type: boolean
+          description: Saturday and Sunday quiet all day
+        uptimeAlways:
+          type: boolean
+          description: Outages of uptime checks are reported anyway
+    AlertStep:
+      type: object
+      required: [afterMinutes, channelId]
+      properties:
+        afterMinutes:
+          type: integer
+          minimum: 0
+          maximum: 1440
+          description: Minutes after the alert started firing (0 for the first step)
+        channelId:
+          type: string
+          description: Notification channel
+        channelName:
+          type: string
+          readOnly: true
+        channelKind:
+          type: string
+          readOnly: true
+    AlertRule:
+      type: object
+      required: [id, name, metric, operator, threshold, durationSeconds, environments, stacks, checks, steps, enabled, status,
+        firing, triggered30d, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        metric:
+          $ref: "#/components/schemas/AlertMetric"
+        operator:
+          type: string
+          enum: [gt, lt]
+        threshold:
+          type: number
+        durationSeconds:
+          type: integer
+        environments:
+          type: array
+          items:
+            type: string
+        stacks:
+          type: array
+          items:
+            type: string
+        checks:
+          type: array
+          items:
+            type: string
+        quiet:
+          $ref: "#/components/schemas/AlertQuiet"
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/AlertStep"
+        enabled:
+          type: boolean
+        status:
+          type: string
+          enum: [ok, pending, firing, disabled]
+        firing:
+          type: integer
+          description: Subjects (hosts, containers, checks) for which the rule fires now
+        firingSince:
+          type: string
+          format: date-time
+        triggered30d:
+          type: integer
+          description: How often the rule fired in the last 30 days
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    AlertMetric:
+      type: string
+      description: |
+        host_cpu, host_memory, host_disk (percent), host_disk_days (days until the disk is full), host_network
+        (Mbit/s in plus out), container_cpu (percent of one CPU), container_memory (percent of the limit),
+        container_restarts (restarts in the last hour), uptime_down (1 when every probe fails), uptime_slow (response
+        time in ms), tls_expiry (days until the certificate expires)
+      enum: [host_cpu, host_memory, host_disk, host_disk_days, host_network, container_cpu, container_memory, container_restarts,
+        uptime_down, uptime_slow, tls_expiry]
+    AlertRuleInput:
+      type: object
+      required: [name, metric, threshold]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        metric:
+          $ref: "#/components/schemas/AlertMetric"
+        operator:
+          type: string
+          enum: [gt, lt]
+          description: Default gt (lt for host_disk_days and tls_expiry)
+        threshold:
+          type: number
+        durationSeconds:
+          type: integer
+          minimum: 0
+          maximum: 86400
+          default: 300
+        environments:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+        stacks:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+        checks:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+        quiet:
+          $ref: "#/components/schemas/AlertQuiet"
+        steps:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/AlertStep"
+        enabled:
+          type: boolean
+          default: true
+    AlertRulePatch:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        metric:
+          $ref: "#/components/schemas/AlertMetric"
+        operator:
+          type: string
+          enum: [gt, lt]
+        threshold:
+          type: number
+        durationSeconds:
+          type: integer
+          minimum: 0
+          maximum: 86400
+        environments:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+        stacks:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+        checks:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+        quiet:
+          $ref: "#/components/schemas/AlertQuiet"
+        clearQuiet:
+          type: boolean
+          description: Remove the quiet hours
+        steps:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/AlertStep"
+        enabled:
+          type: boolean
+    AlertRuleTestResult:
+      type: object
+      required: [sent, failed]
+      properties:
+        sent:
+          type: integer
+        failed:
+          type: array
+          items:
+            type: string
+    StatusPageEntry:
+      type: object
+      required: [checkId, label]
+      properties:
+        checkId:
+          type: string
+        label:
+          type: string
+          maxLength: 100
+          description: Public name of the service
+        description:
+          type: string
+          maxLength: 200
+          description: Public text below the name
+    StatusPage:
+      type: object
+      required: [id, title, description, stackId, slug, path, domain, entries, enabled, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        stackId:
+          type: string
+        stackName:
+          type: string
+        slug:
+          type: string
+        path:
+          type: string
+          description: Public path on this server, e.g. /status/kanzlei-weber-7xk2m9q4
+        url:
+          type: string
+          description: Public address (CON10ER_PUBLIC_URL plus path)
+        domain:
+          type: string
+          description: Own domain for the page (served through the ingress later)
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusPageEntry"
+        enabled:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    StatusPageInput:
+      type: object
+      required: [title, entries]
+      properties:
+        title:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 200
+        stackId:
+          type: string
+          description: Project (stack) the page belongs to (optional)
+        domain:
+          type: string
+          maxLength: 253
+        entries:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/StatusPageEntry"
+        enabled:
+          type: boolean
+          default: true
+    PublicStatusDay:
+      type: object
+      required: [day, status]
+      properties:
+        day:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [ok, degraded, outage, none]
+    PublicStatusService:
+      type: object
+      required: [label, description, status, days]
+      properties:
+        label:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [operational, degraded, outage, unknown]
+        availability90d:
+          type: number
+        days:
+          type: array
+          description: The last 90 days, oldest first
+          items:
+            $ref: "#/components/schemas/PublicStatusDay"
+    PublicStatusIncident:
+      type: object
+      required: [service, kind, title, text, startedAt]
+      properties:
+        service:
+          type: string
+          description: Public name of the affected service
+        kind:
+          type: string
+          enum: [down, slow, partial]
+        title:
+          type: string
+          description: Title in German (the web page builds its own in the reader's language)
+        text:
+          type: string
+          description: Text in German
+        startedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: string
+          format: date-time
+    PublicStatusPage:
+      type: object
+      required: [title, description, status, services, incidents, generatedAt]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [operational, degraded, outage]
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicStatusService"
+        incidents:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicStatusIncident"
+        generatedAt:
+          type: string
+          format: date-time
+    PrometheusSettings:
+      type: object
+      required: [enabled, hasToken, path]
+      properties:
+        enabled:
+          type: boolean
+        hasToken:
+          type: boolean
+        tokenCreatedAt:
+          type: string
+          format: date-time
+        token:
+          type: string
+          description: Only in the answer that created it
+        path:
+          type: string
+          description: Path of the export, /metrics
+    PrometheusSettingsInput:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+        rotateToken:
+          type: boolean
+          description: Issue a new token (the old one stops working)

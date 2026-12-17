@@ -19,14 +19,18 @@ import (
 
 // Stats is one sample.
 type Stats struct {
-	CPUPercent       float64   `json:"cpuPercent"`
-	MemoryTotalBytes uint64    `json:"memoryTotalBytes"`
-	MemoryUsedBytes  uint64    `json:"memoryUsedBytes"`
-	DiskTotalBytes   uint64    `json:"diskTotalBytes"`
-	DiskUsedBytes    uint64    `json:"diskUsedBytes"`
-	Load1            float64   `json:"load1"`
-	UptimeSeconds    uint64    `json:"uptimeSeconds"`
-	SampledAt        time.Time `json:"sampledAt"`
+	CPUPercent       float64 `json:"cpuPercent"`
+	MemoryTotalBytes uint64  `json:"memoryTotalBytes"`
+	MemoryUsedBytes  uint64  `json:"memoryUsedBytes"`
+	DiskTotalBytes   uint64  `json:"diskTotalBytes"`
+	DiskUsedBytes    uint64  `json:"diskUsedBytes"`
+	Load1            float64 `json:"load1"`
+	UptimeSeconds    uint64  `json:"uptimeSeconds"`
+	// NetRxBytes and NetTxBytes are the bytes received and sent by all
+	// interfaces except loopback since boot (counters; 0 when unknown).
+	NetRxBytes uint64    `json:"netRxBytes,omitempty"`
+	NetTxBytes uint64    `json:"netTxBytes,omitempty"`
+	SampledAt  time.Time `json:"sampledAt"`
 }
 
 // Sampler keeps the latest sample up to date.
@@ -90,6 +94,14 @@ func (s *Sampler) Sample() error {
 	}
 	if u, err := readFirstFloat(s.ProcDir + "/uptime"); err == nil {
 		st.UptimeSeconds = uint64(u)
+	}
+	// The network of the host: PID 1 of a mounted host /proc lives in the
+	// host's network namespace; /proc/net describes the own namespace.
+	for _, p := range []string{s.ProcDir + "/1/net/dev", s.ProcDir + "/net/dev"} {
+		if rx, tx, err := readNet(p); err == nil {
+			st.NetRxBytes, st.NetTxBytes = rx, tx
+			break
+		}
 	}
 	var fs syscall.Statfs_t
 	if s.DiskPath != "" && syscall.Statfs(s.DiskPath, &fs) == nil {
@@ -166,6 +178,35 @@ func readMem(path string, st *Stats) error {
 		st.MemoryUsedBytes = total - avail
 	}
 	return sc.Err()
+}
+
+// readNet sums the received and sent bytes of all interfaces except lo.
+func readNet(path string) (rx, tx uint64, err error) {
+	b, err := os.ReadFile(path) //nolint:gosec // G304: fixed proc path
+	if err != nil {
+		return 0, 0, err
+	}
+	found := false
+	for line := range strings.Lines(string(b)) {
+		name, rest, ok := strings.Cut(line, ":")
+		if !ok || strings.TrimSpace(name) == "lo" {
+			continue
+		}
+		f := strings.Fields(rest)
+		if len(f) < 9 {
+			continue
+		}
+		r, err1 := strconv.ParseUint(f[0], 10, 64)
+		t, err2 := strconv.ParseUint(f[8], 10, 64)
+		if err1 != nil || err2 != nil {
+			continue
+		}
+		rx, tx, found = rx+r, tx+t, true
+	}
+	if !found {
+		return 0, 0, errors.New("no interfaces")
+	}
+	return rx, tx, nil
 }
 
 func readFirstFloat(path string) (float64, error) {
