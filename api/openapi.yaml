@@ -7495,6 +7495,25 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EdgeWildcard"
+  /stacks/{stackId}/variables:
+    get:
+      operationId: getStackVariables
+      tags: [stacks]
+      summary: Variables the saved Compose file expects, with status (never values)
+      description: >-
+        Analyses ${NAME}, ${NAME:-default}, ${NAME:?} and ${NAME?} in the saved draft against its .env and
+        the secret names. Values of .env entries and secrets are never returned.
+      parameters:
+        - $ref: "#/components/parameters/StackId"
+      responses:
+        "200":
+          description: Variables, sorted by name
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StackVariable"
 components:
   securitySchemes:
     sessionCookie:
@@ -8416,6 +8435,11 @@ components:
           type: string
         managed:
           type: boolean
+        self:
+          type: boolean
+          description: >-
+            Unmanaged Compose project of CON10ER itself (a container carries the label io.con10er.role, e.g. the
+            server started by install.sh); it is updated under Settings › Updates or with install.sh, not adopted
         status:
           $ref: "#/components/schemas/StackStatus"
         services:
@@ -8545,8 +8569,14 @@ components:
             type: string
         missingVariables:
           type: array
+          description: Variables without value; includes required ones (${NAME:?}, ${NAME?}) without value
           items:
             type: string
+        variables:
+          type: array
+          description: All variables of the Compose file with status (from the given content and the secret names)
+          items:
+            $ref: "#/components/schemas/StackVariable"
     StackPlan:
       type: object
       required: [valid, output, activeCompose, draftCompose]
@@ -14331,6 +14361,16 @@ components:
       type: object
       required: [environmentId, kind, hostname, target]
       properties:
+        aliases:
+          type: array
+          description: >-
+            More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with
+            the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.
+          items:
+            type: string
+        redirectAliases:
+          type: boolean
+          description: Aliases answer with a permanent redirect (301) to the hostname of the route
         environmentId:
           type: string
           description: Host of the target; GateControl reaches it through the gateway of this host
@@ -14406,6 +14446,16 @@ components:
       required: [id, environmentId, environmentName, kind, hostname, pathPrefix, stripPrefix, target, tls, enabled, ipAllow, routeLogin,
         source, certificate, sync, createdAt, updatedAt]
       properties:
+        aliases:
+          type: array
+          description: >-
+            More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with
+            the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.
+          items:
+            type: string
+        redirectAliases:
+          type: boolean
+          description: Aliases answer with a permanent redirect (301) to the hostname of the route
         id:
           type: string
         environmentId:
@@ -15130,6 +15180,16 @@ components:
       type: object
       required: [service, mode]
       properties:
+        aliases:
+          type: array
+          description: >-
+            More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with
+            the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.
+          items:
+            type: string
+        redirectAliases:
+          type: boolean
+          description: Aliases answer with a permanent redirect (301) to the hostname of the route
         service:
           type: string
         mode:
@@ -15168,6 +15228,16 @@ components:
       type: object
       required: [service, image, kind, mode, proposedMode, reason, hostPorts, httpPorts, routeLogin, ipAllow, tls, backendHttps]
       properties:
+        aliases:
+          type: array
+          description: >-
+            More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with
+            the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.
+          items:
+            type: string
+        redirectAliases:
+          type: boolean
+          description: Aliases answer with a permanent redirect (301) to the hostname of the route
         service:
           type: string
         image:
@@ -15290,6 +15360,10 @@ components:
       required: [stackId, stackName, environmentId, environmentName, domain, configured, stale, newServices, removedServices,
         addresses, certificate, services, dnsRecords, preview, backup, supported, gatecontrolConnected]
       properties:
+        ingress:
+          type: string
+          enum: [gatecontrol, edge, none]
+          description: Entrance that serves the routes (gatecontrol, CON10ER Edge or none yet)
         stackId:
           type: string
         stackName:
@@ -18504,3 +18578,28 @@ components:
           description: "Single checks: dns_server, delegation, update (rfc2136 test update), visible, cleanup"
           items:
             $ref: "#/components/schemas/DnsCheckItem"
+    StackVariable:
+      type: object
+      description: A variable the Compose file refers to (${NAME} or $NAME); its value is never included
+      required: [name, status, required, hasDefault, suggest, line]
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+          enum: [env, secret, default, missing]
+          description: >-
+            env: set in .env; secret: set as secret; default: unset but every use has a default or is optional;
+            missing: unset and used without default
+        required:
+          type: boolean
+          description: Used as ${NAME:?} or ${NAME?}; Compose refuses to start while it has no value
+        hasDefault:
+          type: boolean
+        suggest:
+          type: string
+          enum: [secret, env]
+          description: Where a value belongs by its name (heuristic, see the handbook)
+        line:
+          type: integer
+          description: Line of the first use in compose.yaml

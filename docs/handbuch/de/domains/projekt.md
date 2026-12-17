@@ -5,8 +5,8 @@ order: 5
 related: [gatecontrol/anbinden, gatecontrol/gateway, gatecontrol/zertifikate, gatecontrol/probleme, stacks/deploy-und-rollback]
 open_in: /stacks
 open_in_label: Stacks
-keywords: [domain, projekt, stack, dienst, subdomain, hauptdomain, pfad, tcp, nur intern, host-port, ports, datenbank, wildcard, dns, a-eintrag, aaaa, vorschlag, domain zuweisen, mqtt, nextcloud, adminer, routen-login, gateway, gatecontrol]
-updated: 0.3.0
+keywords: [zusatzname, alias, www, weiterleitung, 301, edge, domain, projekt, stack, dienst, subdomain, hauptdomain, pfad, tcp, nur intern, host-port, ports, datenbank, wildcard, dns, a-eintrag, aaaa, vorschlag, domain zuweisen, mqtt, nextcloud, adminer, routen-login, gateway, gatecontrol]
+updated: 0.4.1
 questions: Wie gebe ich meinem Projekt eine Domain? | Welche Dienste werden öffentlich, welche bleiben intern? | Warum ist meine Datenbank nicht von außen erreichbar? | Pfad oder Subdomain? | Welche DNS-Einträge brauche ich?
 ---
 
@@ -91,6 +91,21 @@ Weil zwei Namen unter `shop.example.de` liegen, schlägt CON10ER einen **Wildcar
 ### MQTT-Broker {#mqtt}
 
 `mqtt` (eclipse-mosquitto) bekommt einen TCP-Port: `mqtt.shop.example.de:8883`. Geräte verbinden sich per MQTT über TLS direkt mit dem Broker; GateControl reicht die Verbindung durch. Ein TCP-Port gilt für alle Hosts zusammen; ist 8883 schon vergeben, wählst du mit **anpassen** einen anderen Port.
+
+## Eingang: GateControl oder CON10ER Edge {#eingang}
+
+Was der Assistent anzeigt, hängt vom Eingang ab (Domains › Eingang). Mit **CON10ER Edge** zeigen die DNS-Einträge auf die IP dieses Servers (bzw. die eigene IP des Mandanten), es gibt kein Gateway-Feld, sondern nur den **Host**, und die Zertifikate holt CON10ER Edge selbst: „Zertifikate: CON10ER Edge (HTTP-01 pro Hostname, Wildcard per DNS-01 mit Pro)“. Mit **GateControl** zeigt alles auf GateControl und das Gateway des Hosts. Ist noch **kein Eingang** eingerichtet, werden die Routen nur gespeichert; die Dienste bleiben intern, bis du einen Eingang wählst.
+
+Nach dem **ersten Deploy** eines Stacks ohne Domain bietet CON10ER im Stack direkt **Domains einrichten** an; das öffnet diesen Assistenten.
+
+## Zusatznamen und Weiterleitung {#zusatznamen}
+
+Ein Dienst mit Hauptdomain oder Subdomain kann weitere Hostnamen bekommen, etwa `www.con10er.com` und `con10er.de` neben `con10er.com`. Trag sie im Assistenten im Schritt **Dienste** unter **Zusatznamen** ein (durch Komma getrennt) oder in der Route unter **Zusatznamen**.
+
+- Mit **auf … weiterleiten (301)** (Standard) antworten die Zusatznamen mit einer dauerhaften Weiterleitung auf den Hauptnamen, Pfad und Parameter bleiben erhalten (`https://www.con10er.com/preise` → `https://con10er.com/preise`).
+- Ohne Weiterleitung zeigen die Zusatznamen dasselbe wie der Hauptname, Pfad-Routen eingeschlossen.
+
+Jeder Zusatzname bekommt ein eigenes Zertifikat (HTTP-01) und braucht einen eigenen DNS-Eintrag auf denselben Server; der Assistent listet die Einträge mit auf. Ein Zusatzname darf nicht schon Hostname oder Zusatzname einer anderen Route sein. Zusatznamen bedient nur **CON10ER Edge**; mit GateControl antwortet nur der Hauptname (die Route zeigt dann einen Hinweis).
 
 ## Pfad oder Subdomain? {#pfad-oder-subdomain}
 

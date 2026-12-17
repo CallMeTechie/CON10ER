@@ -534,3 +534,38 @@ func TestEdgePathRoutesKeepTheirTarget(t *testing.T) {
 		t.Fatal("target keys must differ per service and fit a DNS label")
 	}
 }
+
+func TestEdgeAliases(t *testing.T) {
+	web, api := backend(t, "web"), backend(t, "api")
+	cfg := Config{Routes: []Route{
+		{ID: "main", TenantID: "default", Kind: KindHTTP, Hostname: "con10er.com", Aliases: []string{"www.con10er.com", "con10er.de"},
+			RedirectAliases: true, Target: target("web", web.Listener.Addr().String())},
+		{ID: "same", TenantID: "default", Kind: KindHTTP, Hostname: "shop.example.de", Aliases: []string{"laden.example.de"},
+			Target: target("web", web.Listener.Addr().String())},
+		{ID: "same-api", TenantID: "default", Kind: KindHTTP, Hostname: "shop.example.de", PathPrefix: "/api",
+			Target: target("api", api.Listener.Addr().String())},
+		{ID: "taken", TenantID: "default", Kind: KindHTTP, Hostname: "other.example.de", Aliases: []string{"shop.example.de"},
+			Target: target("web", web.Listener.Addr().String())},
+	}}
+	tb := Compile(cfg, nil)
+	if tb.Problems["taken"] == "" || tb.Problems["main"] != "" {
+		t.Fatalf("problems: %v", tb.Problems)
+	}
+	e := startEdge(t, cfg, nil)
+	c := e.client("127.0.0.1", false, nil)
+	code, _, h := get(t, c, "http://www.con10er.com/preise?x=1")
+	if code != http.StatusMovedPermanently || h.Get("Location") != "http://con10er.com:"+strconv.Itoa(e.httpPort)+"/preise?x=1" {
+		t.Fatalf("alias redirect: %d %s", code, h.Get("Location"))
+	}
+	if code, _, h := get(t, c, "http://con10er.de/"); code != http.StatusMovedPermanently ||
+		h.Get("Location") != "http://con10er.com:"+strconv.Itoa(e.httpPort)+"/" {
+		t.Fatalf("second alias: %d %s", code, h.Get("Location"))
+	}
+	// Without redirect the alias answers like the main hostname, path routes included.
+	if code, body, _ := get(t, c, "http://laden.example.de/x"); code != 200 || body != "web /x laden.example.de http" {
+		t.Fatalf("alias: %d %q", code, body)
+	}
+	if code, body, _ := get(t, c, "http://laden.example.de/api/y"); code != 200 || !strings.HasPrefix(body, "api /api/y") {
+		t.Fatalf("alias path: %d %q", code, body)
+	}
+}

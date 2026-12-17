@@ -6,7 +6,9 @@
 	import Modal from './Modal.svelte';
 	import Notice from './Notice.svelte';
 	import Spinner from './Spinner.svelte';
+	import StackExpectedVars from './StackExpectedVars.svelte';
 	import { api, call, errorMessage, type StackSecret } from '#lib/api/client.ts';
+	import type { StackVariable, VarPlace } from '#lib/stackvars.ts';
 	import { SECRET_NAME_RE } from '#lib/stacks.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { formatDateTime, formatRelative, m } from '#lib/i18n.ts';
@@ -15,14 +17,42 @@
 		stackId,
 		canWrite,
 		canReveal,
+		expected = [],
+		onswitchvar,
 		onchanged
 	}: {
 		stackId: string;
 		canWrite: boolean;
 		canReveal: boolean;
+		/** Variables of the Compose file without value whose value belongs in a secret. */
+		expected?: StackVariable[];
+		/** Move an expected variable to the .env tab. */
+		onswitchvar?: (name: string, to: VarPlace) => void;
 		/** Secrets changed: the stack's validation may change too. */
 		onchanged?: () => void;
 	} = $props();
+
+	/** Saves the values filled in the "expected by the Compose file" box. */
+	async function saveExpected(values: { name: string; value: string }[]) {
+		const saved: string[] = [];
+		try {
+			for (const { name, value } of values) {
+				await call(
+					api.PUT('/stacks/{stackId}/secrets/{name}', {
+						params: { path: { stackId, name } },
+						body: { value }
+					})
+				);
+				saved.push(name);
+			}
+		} finally {
+			if (saved.length) {
+				toasts.success(m.v041_secrets_saved({ names: saved.join(', ') }));
+				await load();
+				onchanged?.();
+			}
+		}
+	}
 
 	const usageExample = 'environment:\n  DB_PASSWORD: ${DB_PASSWORD}';
 
@@ -174,6 +204,14 @@
 	{#if failure}
 		<Notice kind="error" title={m.secrets_load_failed()}>{failure}</Notice>
 	{/if}
+
+	<StackExpectedVars
+		kind="secret"
+		vars={expected}
+		{canWrite}
+		onswitch={(name, to) => onswitchvar?.(name, to)}
+		onsave={saveExpected}
+	/>
 
 	<div class="card overflow-x-auto">
 		{#if !secrets}

@@ -5996,6 +5996,26 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/stacks/{stackId}/variables': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Variables the saved Compose file expects, with status (never values)
+		 * @description Analyses ${NAME}, ${NAME:-default}, ${NAME:?} and ${NAME?} in the saved draft against its .env and the secret names. Values of .env entries and secrets are never returned.
+		 */
+		get: operations['getStackVariables'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6395,6 +6415,8 @@ export interface components {
 			name: string;
 			environmentId: string;
 			managed: boolean;
+			/** @description Unmanaged Compose project of CON10ER itself (a container carries the label io.con10er.role, e.g. the server started by install.sh); it is updated under Settings › Updates or with install.sh, not adopted */
+			self?: boolean;
 			status: components['schemas']['StackStatus'];
 			services: components['schemas']['ContainerCounts'];
 			activeRevision?: number;
@@ -6458,7 +6480,10 @@ export interface components {
 			valid: boolean;
 			issues: components['schemas']['ValidationIssue'][];
 			services: string[];
+			/** @description Variables without value; includes required ones (${NAME:?}, ${NAME?}) without value */
 			missingVariables?: string[];
+			/** @description All variables of the Compose file with status (from the given content and the secret names) */
+			variables?: components['schemas']['StackVariable'][];
 		};
 		StackPlan: {
 			valid: boolean;
@@ -9758,6 +9783,10 @@ export interface components {
 			port?: number;
 		};
 		ProxyRouteInput: {
+			/** @description More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl. */
+			aliases?: string[];
+			/** @description Aliases answer with a permanent redirect (301) to the hostname of the route */
+			redirectAliases?: boolean;
 			/** @description Host of the target; GateControl reaches it through the gateway of this host */
 			environmentId: string;
 			/** @enum {string} */
@@ -9805,6 +9834,10 @@ export interface components {
 			source?: string;
 		};
 		ProxyRoute: {
+			/** @description More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl. */
+			aliases?: string[];
+			/** @description Aliases answer with a permanent redirect (301) to the hostname of the route */
+			redirectAliases?: boolean;
 			id: string;
 			environmentId: string;
 			environmentName: string;
@@ -10203,6 +10236,10 @@ export interface components {
 			found: string[];
 		};
 		StackDomainChoice: {
+			/** @description More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl. */
+			aliases?: string[];
+			/** @description Aliases answer with a permanent redirect (301) to the hostname of the route */
+			redirectAliases?: boolean;
 			service: string;
 			/** @enum {string} */
 			mode: 'main' | 'subdomain' | 'path' | 'internal' | 'tcp';
@@ -10223,6 +10260,10 @@ export interface components {
 			ipAllow?: string[];
 		};
 		StackDomainService: {
+			/** @description More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl. */
+			aliases?: string[];
+			/** @description Aliases answer with a permanent redirect (301) to the hostname of the route */
+			redirectAliases?: boolean;
 			service: string;
 			image: string;
 			/** @description web, api, admin, database, cache, queue, search, mqtt, mail, game, worker or other */
@@ -10284,6 +10325,11 @@ export interface components {
 			draftDiffers?: boolean;
 		};
 		StackDomainProposal: {
+			/**
+			 * @description Entrance that serves the routes (gatecontrol, CON10ER Edge or none yet)
+			 * @enum {string}
+			 */
+			ingress?: 'gatecontrol' | 'edge' | 'none';
 			stackId: string;
 			stackName: string;
 			environmentId: string;
@@ -12063,6 +12109,25 @@ export interface components {
 			rows: components['schemas']['DnsCheckRow'][];
 			/** @description Single checks: dns_server, delegation, update (rfc2136 test update), visible, cleanup */
 			items: components['schemas']['DnsCheckItem'][];
+		};
+		/** @description A variable the Compose file refers to (${NAME} or $NAME); its value is never included */
+		StackVariable: {
+			name: string;
+			/**
+			 * @description env: set in .env; secret: set as secret; default: unset but every use has a default or is optional; missing: unset and used without default
+			 * @enum {string}
+			 */
+			status: 'env' | 'secret' | 'default' | 'missing';
+			/** @description Used as ${NAME:?} or ${NAME?}; Compose refuses to start while it has no value */
+			required: boolean;
+			hasDefault: boolean;
+			/**
+			 * @description Where a value belongs by its name (heuristic, see the handbook)
+			 * @enum {string}
+			 */
+			suggest: 'secret' | 'env';
+			/** @description Line of the first use in compose.yaml */
+			line: number;
 		};
 	};
 	responses: {
@@ -21906,6 +21971,28 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['EdgeWildcard'];
+				};
+			};
+		};
+	};
+	getStackVariables: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Variables, sorted by name */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackVariable'][];
 				};
 			};
 		};

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { itext } from '#lib/ingress.svelte.ts';
 	import { Trash2, TriangleAlert, X } from '@lucide/svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import Toggle from '#lib/components/Toggle.svelte';
@@ -333,7 +334,7 @@
 			<div
 				class="flex items-center justify-between gap-2 border-b border-line bg-brand-light px-3.5 py-2.5 text-xs font-semibold text-ink-muted"
 			>
-				<span>{m.dns_wildcard_head({ target: target || '–' })}</span>
+				<span>{itext('dns_wildcard_head', { target: target || '–' })}</span>
 				<span class="flex gap-3">
 					{#if canManage && hasApi(zone.provider) && zone.tokenOk && wildcardCheck && !wildcardCheck.ok}
 						<button type="button" class="text-brand-blue" disabled={busy} onclick={applyWildcard}>
@@ -387,21 +388,21 @@
 			class="flex items-start gap-3 rounded-[10px] border border-line-soft bg-brand-light px-3 py-2.5 text-[13px] leading-normal"
 		>
 			<span class="mt-px flex-none"><GcBadge label="GateControl" /></span>
-			<span>{m.gc_dns_cert_note()}</span>
+			<span>{itext('gc_dns_cert_note')}</span>
 		</div>
 
 		<div class="flex flex-col gap-3">
 			<div class="flex items-start gap-3">
 				<Toggle
 					checked={zone.dyndns}
-					label={m.dns_toggle_dyndns()}
+					label={itext('dns_toggle_dyndns')}
 					disabled={!canManage || busy || !hasApi(zone.provider) || !zone.hasToken}
 					onchange={(v) => patch({ dyndns: v })}
 				/>
 				<div class="text-[13px]">
-					<b>{m.dns_toggle_dyndns()}</b>
+					<b>{itext('dns_toggle_dyndns')}</b>
 					<p class="text-ink-muted">
-						{m.dns_toggle_dyndns_hint()}
+						{itext('dns_toggle_dyndns_hint')}
 						{#if zone.dyndnsState?.error}<span class="text-danger-ink">
 								{zone.dyndnsState.error}
 							</span>{/if}

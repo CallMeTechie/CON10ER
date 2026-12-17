@@ -206,6 +206,13 @@
      "description": "Decision per service; omitted services get the proposal",
      "items": {
       "properties": {
+       "aliases": {
+        "description": "More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.",
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
        "entryPort": {
         "description": "Public port on GateControl for TCP routes (unique over all hosts)",
         "maximum": 65535,
@@ -241,6 +248,10 @@
         "maximum": 65535,
         "minimum": 1,
         "type": "integer"
+       },
+       "redirectAliases": {
+        "description": "Aliases answer with a permanent redirect (301) to the hostname of the route",
+        "type": "boolean"
        },
        "routeLogin": {
         "description": "Route login of GateControl on (the login method is set in GateControl)",
@@ -2514,6 +2525,13 @@
   ],
   "body": {
    "properties": {
+    "aliases": {
+     "description": "More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
     "backendHttps": {
      "type": "boolean"
     },
@@ -2584,6 +2602,10 @@
      "maximum": 100000,
      "minimum": -1,
      "type": "integer"
+    },
+    "redirectAliases": {
+     "description": "Aliases answer with a permanent redirect (301) to the hostname of the route",
+     "type": "boolean"
     },
     "redirectHttps": {
      "description": "Overrides the default",
@@ -5979,6 +6001,25 @@
   ]
  },
  {
+  "id": "getStackVariables",
+  "method": "GET",
+  "path": "/stacks/{stackId}/variables",
+  "summary": "Variables the saved Compose file expects, with status (never values)",
+  "tags": [
+   "stacks"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "getSwarmInfo",
   "method": "GET",
   "path": "/environments/{envId}/swarm",
@@ -8508,6 +8549,13 @@
      "description": "Decision per service; omitted services get the proposal",
      "items": {
       "properties": {
+       "aliases": {
+        "description": "More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.",
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
        "entryPort": {
         "description": "Public port on GateControl for TCP routes (unique over all hosts)",
         "maximum": 65535,
@@ -8543,6 +8591,10 @@
         "maximum": 65535,
         "minimum": 1,
         "type": "integer"
+       },
+       "redirectAliases": {
+        "description": "Aliases answer with a permanent redirect (301) to the hostname of the route",
+        "type": "boolean"
        },
        "routeLogin": {
         "description": "Route login of GateControl on (the login method is set in GateControl)",
@@ -10311,6 +10363,13 @@
      "description": "Decision per service; omitted services get the proposal",
      "items": {
       "properties": {
+       "aliases": {
+        "description": "More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.",
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
        "entryPort": {
         "description": "Public port on GateControl for TCP routes (unique over all hosts)",
         "maximum": 65535,
@@ -10346,6 +10405,10 @@
         "maximum": 65535,
         "minimum": 1,
         "type": "integer"
+       },
+       "redirectAliases": {
+        "description": "Aliases answer with a permanent redirect (301) to the hostname of the route",
+        "type": "boolean"
        },
        "routeLogin": {
         "description": "Route login of GateControl on (the login method is set in GateControl)",
@@ -12864,6 +12927,13 @@
   ],
   "body": {
    "properties": {
+    "aliases": {
+     "description": "More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
     "backendHttps": {
      "type": "boolean"
     },
@@ -12934,6 +13004,10 @@
      "maximum": 100000,
      "minimum": -1,
      "type": "integer"
+    },
+    "redirectAliases": {
+     "description": "Aliases answer with a permanent redirect (301) to the hostname of the route",
+     "type": "boolean"
     },
     "redirectHttps": {
      "description": "Overrides the default",

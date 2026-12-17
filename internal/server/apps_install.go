@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"regexp"
 	"slices"
@@ -243,10 +244,11 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 		pv.Compose, pv.Env = p.rendered.Compose, p.rendered.Env
 		pv.Services = previewServices(p.rendered)
 		if h.opts.Compose != nil {
+			sec := placeholderSecrets(t)
 			v, verr := h.opts.Compose.Validate(ctx, compose.Project{Name: safeProject(p.stackName), Compose: p.rendered.Compose,
-				Env: p.rendered.Env, Secrets: placeholderSecrets(t)})
+				Env: p.rendered.Env, Secrets: sec})
 			if verr == nil {
-				av := toAPIValidation(v)
+				av := toAPIValidation(v, compose.Variables(p.rendered.Compose, p.rendered.Env, slices.Sorted(maps.Keys(sec))))
 				pv.Validation = &av
 				if !v.Valid {
 					msg := "Die Compose-Datei ist ungültig"

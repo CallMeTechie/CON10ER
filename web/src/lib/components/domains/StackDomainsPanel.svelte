@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ingress, itext } from '#lib/ingress.svelte.ts';
 	import { ChevronDown, Pencil } from '@lucide/svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import DotLabel from '#lib/components/domains/DotLabel.svelte';
@@ -227,10 +228,25 @@
 	const gcHost = $derived(
 		proposal?.gatecontrolUrl ? proposal.gatecontrolUrl.replace(/^https?:\/\//, '') : ''
 	);
+	// Entrance of the installation: GateControl (gateway per host), CON10ER Edge or none.
+	const ingressMode = $derived(proposal?.ingress ?? ingress.value?.mode);
+	const viaGC = $derived(ingressMode === 'gatecontrol' || ingressMode == null);
 	const gatewayText = $derived(
-		proposal?.gateway?.configured
+		viaGC && proposal?.gateway?.configured
 			? `${hostName} · ${gatewayModeLabel(proposal.gateway.mode)}`
-			: `${hostName} · ${m.gc_sd_no_gateway()}`
+			: ingressMode === 'edge'
+				? hostName
+				: `${hostName} · ${itext('gc_sd_no_gateway')}`
+	);
+	const entranceName = $derived(
+		viaGC ? 'GateControl' : ingressMode === 'edge' ? m.v041_flow_edge() : m.v041_flow_none()
+	);
+	const entranceHost = $derived(
+		viaGC
+			? gcHost || itext('gc_sd_not_connected')
+			: ingressMode === 'edge'
+				? proposal?.addresses.ipv4 || proposal?.addresses.ipv6 || itext('gc_sd_not_connected')
+				: itext('gc_sd_not_connected')
 	);
 	let editing = $state<Record<string, boolean>>({});
 	function list(names: string[]): string {
@@ -312,14 +328,14 @@
 						/>
 					</label>
 					<label class="flex flex-col gap-1.5">
-						<span class="text-xs font-semibold text-ink-muted">{m.dom_proxy_host()}</span>
+						<span class="text-xs font-semibold text-ink-muted">{itext('dom_proxy_host')}</span>
 						<span class="host-select">
 							<select disabled aria-describedby="{uid}-hosthint">
 								<option>{gatewayText}</option>
 							</select>
 							<ChevronDown class="size-3 text-ink-muted" aria-hidden="true" />
 						</span>
-						<span id="{uid}-hosthint" class="sr-only">{m.dom_proxy_host_hint()}</span>
+						<span id="{uid}-hosthint" class="sr-only">{itext('dom_proxy_host_hint')}</span>
 					</label>
 				</div>
 				<div class="info group/ip">
@@ -361,7 +377,7 @@
 					<span class="text-ink-muted">{m.dom_cert()}</span>
 					<span>
 						{#if proposal.certificate.mode === 'single'}
-							{m.dom_cert_single({ how: 'HTTP-01' })}
+							{itext('dom_cert_single', { how: 'HTTP-01' })}
 						{:else}
 							<span class="text-ink-muted">{m.dom_cert_none()}</span>
 						{/if}
@@ -369,7 +385,7 @@
 					<span class="text-ink-muted">{m.dom_target_ip()}</span>
 					<span class="flex flex-wrap items-center gap-1.5">
 						{#if proposal.addresses.ipv4 || proposal.addresses.ipv6}
-							GateControl
+							{viaGC ? 'GateControl' : m.v041_ip_target_edge()}
 							<span class="font-mono text-xs">
 								{[proposal.addresses.ipv4, proposal.addresses.ipv6].filter(Boolean).join(' · ')}
 							</span>
@@ -401,15 +417,15 @@
 						<path d="M18 1l7 5-7 5z" fill="#64748B" />
 					</svg>
 					<div class="node node-gc">
-						<b>GateControl</b>
-						<span>{gcHost || m.gc_sd_not_connected()} · {gcPorts}</span>
+						<b>{entranceName}</b>
+						<span>{entranceHost} · {gcPorts}</span>
 					</div>
 					<svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true" class="flex-none">
 						<path d="M0 6h20" stroke="#64748B" stroke-width="2" />
 						<path d="M18 1l7 5-7 5z" fill="#64748B" />
 					</svg>
 					<div class="node node-proxy">
-						<b>{m.dom_flow_proxy()}</b>
+						<b>{itext('dom_flow_proxy')}</b>
 						<span>{gatewayText}</span>
 					</div>
 					<svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true" class="flex-none">
@@ -559,7 +575,7 @@
 													<input
 														class="mini w-16"
 														type="number"
-														aria-label={m.dom_entry_for({ service: s.service })}
+														aria-label={itext('dom_entry_for', { service: s.service })}
 														value={s.entryPort ?? ''}
 														onchange={(e) =>
 															setDetail(s, { entryPort: Number(e.currentTarget.value) })}
@@ -572,7 +588,7 @@
 												{#if s.mode === 'path' && s.stripPrefix}<span class="opt">
 														{m.gc_strip_prefix_chip()}
 													</span>{/if}
-												{#if s.routeLogin}<span class="opt">{m.gcb_route_login()}</span>{/if}
+												{#if s.routeLogin}<span class="opt">{itext('gcb_route_login')}</span>{/if}
 												{#each s.ipAllow as ip (ip)}
 													<span class="opt">IP: {ip}</span>
 												{/each}
@@ -646,11 +662,11 @@
 								<b class="plus">+</b>
 								<span>
 									{httpRoutes.length === 1
-										? m.dom_pv_http_one({
+										? itext('dom_pv_http_one', {
 												names: routeName(httpRoutes[0]?.hostname ?? '', httpRoutes[0]?.path),
 												host: hostName
 											})
-										: m.dom_pv_http({
+										: itext('dom_pv_http', {
 												count: httpRoutes.length,
 												names: httpRoutes.map((r) => routeName(r.hostname, r.path)).join(', '),
 												host: hostName
@@ -671,8 +687,8 @@
 							<li class="flex gap-2">
 								<b class="plus">+</b><span>
 									{pv.certificates.length === 1
-										? m.dom_pv_cert({ name: pv.certificates[0] ?? '' })
-										: m.gc_sd_certs({ names: list(pv.certificates) })}
+										? itext('dom_pv_cert', { name: pv.certificates[0] ?? '' })
+										: itext('gc_sd_certs', { names: list(pv.certificates) })}
 								</span>
 							</li>
 						{/if}
@@ -685,9 +701,9 @@
 						{m.dom_pv_no_revision()}
 					{/if}
 					{#if pv.network}
-						{m.dom_pv_network_pre({ host: hostName })}
+						{itext('dom_pv_network_pre', { host: hostName })}
 						<span class="font-mono text-xs">{pv.network}</span>
-						{m.dom_pv_network_post()}
+						{itext('dom_pv_network_post')}
 					{/if}
 					{#if pv.composeChanged}
 						{pv.recreated.length

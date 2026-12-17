@@ -123,6 +123,13 @@ type Route struct {
 	RateLimit int
 	Login     Login
 	Target    Target
+	// Aliases are more hostnames of a route without path: they answer with
+	// the routes of Hostname, or with RedirectAliases a 301 to Hostname.
+	Aliases         []string
+	RedirectAliases bool
+	// RedirectTo is set on the entries of redirecting aliases: the
+	// hostname requests are sent to (permanent redirect, same path).
+	RedirectTo string
 }
 
 // Config is everything Edge serves; Apply replaces it as a whole.
@@ -238,11 +245,58 @@ func Compile(c Config, reserved []int) *Table {
 			}
 		}
 	}
+	t.addAliases(hosts)
 	for h := range hosts {
 		t.Hosts = append(t.Hosts, h)
 	}
 	sort.Strings(t.Hosts)
 	return t
+}
+
+// addAliases registers the aliases of routes without path: a redirect entry
+// or copies of all routes of the main hostname (path routes included). An
+// alias that is a hostname of its own or another alias is left out.
+func (t *Table) addAliases(hosts map[string]bool) {
+	type alias struct {
+		group, host string
+		main        *Route
+	}
+	var list []alias
+	for g, m := range t.http {
+		for h, rs := range m {
+			main := rs[len(rs)-1]
+			if main.PathPrefix != "" || len(main.Aliases) == 0 || main.Hostname != h && strings.ToLower(main.Hostname) != h {
+				continue
+			}
+			for _, a := range main.Aliases {
+				list = append(list, alias{group: g, host: strings.ToLower(a), main: main})
+			}
+		}
+	}
+	sort.Slice(list, func(i, j int) bool { return list[i].main.ID+list[i].host < list[j].main.ID+list[j].host })
+	for _, a := range list {
+		if t.hostGroup(a.host) != "-" {
+			t.Problems[a.main.ID] = "Der Zusatzname " + a.host + " ist schon vergeben"
+			continue
+		}
+		mainHost := strings.ToLower(a.main.Hostname)
+		var entries []*Route
+		if a.main.RedirectAliases {
+			r := *a.main
+			r.Aliases, r.RedirectTo, r.Login, r.IPAllow = nil, mainHost, Login{}, nil
+			entries = []*Route{&r}
+		} else {
+			for _, src := range t.http[a.group][mainHost] {
+				r := *src
+				r.Aliases = nil
+				entries = append(entries, &r)
+			}
+		}
+		t.http[a.group][a.host] = entries
+		if a.main.TLS {
+			hosts[a.host] = true
+		}
+	}
 }
 
 // hostGroup returns the group a hostname is served in ("-" for none).

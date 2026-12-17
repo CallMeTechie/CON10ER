@@ -6,7 +6,51 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **Stack-Editor: fehlende Variablen direkt eintragen.** CON10ER analysiert die Interpolation der `compose.yaml`
+  (`${VAR}`, `$VAR`, `${VAR:-…}`, `${VAR-…}`, `${VAR:?}`, `${VAR?}`, `${VAR:+…}`, verschachtelt, `$$`) und zeigt pro
+  Variable den Stand (in `.env`, als Secret, Standardwert, fehlt; Pflicht bei `:?`/`?`). Fehlende Variablen stehen
+  in den Tabs **Secrets** bzw. **.env** im Kasten „Von der Compose-Datei erwartet“ mit vorbelegtem Namen – nur
+  noch den Wert eintragen (Secrets maskiert mit Anzeigen-Knopf) und „Alle speichern“; `.env`-Werte kommen ans Ende
+  der `.env` (leere `NAME=`-Zeilen werden ersetzt). Vorschlag Secret oder `.env` nach dokumentierter
+  Namensheuristik (`SECRET`, `PASSWORD`, `TOKEN`, `KEY` …; `…_FILE`/`…_PATH`/`PUBLIC` nicht; `CLIENT_ID` nur mit
+  passendem `…_SECRET`), pro Zeile umstellbar. Tab-Zähler „Secrets 0 · 5 fehlen“, das Prüfungs-Panel verlinkt
+  jede fehlende Variable auf ihr Feld. Neuer Endpunkt `GET /api/v1/stacks/{id}/variables`, `variables` im
+  Ergebnis von `validate` und Assistent-/MCP-Werkzeug `stack_variables` (nur Namen und Stand, nie Werte).
+- **Domains: Zusatznamen mit Weiterleitung.** Eine Route ohne Pfad (und im Assistenten „Domain zuweisen“ jeder
+  Dienst mit Haupt- oder Subdomain) bekommt weitere Hostnamen, z. B. `www.con10er.com` und `con10er.de`; wahlweise
+  mit dauerhafter Weiterleitung (301, Pfad bleibt) auf den Hauptnamen oder mit demselben Ziel (Pfad-Routen
+  eingeschlossen). CON10ER Edge holt für jeden Zusatznamen ein Zertifikat (HTTP-01), der Assistent nennt die
+  nötigen DNS-Einträge (auch außerhalb der Domain). API: `aliases`/`redirectAliases` an Routen und
+  Domain-Entscheidungen; Zusatznamen dürfen nicht Hostname einer anderen Route sein. Mit GateControl antwortet nur
+  der Hauptname (Hinweis an der Route).
+- **Nach dem ersten Deploy** eines Stacks ohne Domain bietet der Stack direkt „Domains einrichten“ an (öffnet den
+  Domain-Assistenten).
+- **Stackliste: CON10ER selbst** (das per `install.sh` gestartete Compose-Projekt, erkannt am Label
+  `io.con10er.role` bzw. am eigenen Container) ist als „CON10ER selbst“ gekennzeichnet, ohne „Übernehmen“, mit
+  Verweis auf Einstellungen › Updates; das Übernehmen lehnt auch die API ab.
+
 ### Behoben
+
+- **Stack-Prüfung meldete „Alle Variablen gesetzt“, obwohl Pflichtvariablen fehlten** (`${VAR:?}` ohne Wert, z. B.
+  fünf fehlende Stripe-Secrets): Compose bricht bei der ersten fehlenden Pflichtvariable ab und meldet nicht
+  gesetzte Variablen nur als Warnung. Grün erscheint jetzt nur, wenn wirklich keine Variable fehlt; sonst listet
+  die Prüfung alle fehlenden (Pflicht rot) mit Link zum Eingabefeld.
+- **Dashboard „Letzte Aktivität“** zeigte Aktionen wie `tls.update · tls` als Rohcode. Alle Audit-Aktionen des
+  Servers haben jetzt eine Phrase (DE/EN, z. B. „hat die HTTPS-Einstellungen geändert“, Versuche „wollte …“); die
+  Liste der Aktionscodes ermittelt ein Go-Test aus dem Quelltext, `npm test` prüft die Phrasen.
+- **Stack-Zählung uneinheitlich:** Seitenleiste „Stacks 1“, Dashboard „0 Stacks“. Beide zählen jetzt verwaltete
+  Stacks; nicht verwaltete Compose-Projekte stehen separat („+1 nicht verwaltet“, Tooltip in der Seitenleiste).
+- **Domains mit CON10ER Edge zeigten GateControl-Texte:** Domain-Assistent („Wir prüfen zuerst, ob die Domain auf
+  GateControl zeigt“, Hinweis „nicht mit GateControl verbunden“, „Zertifikate: durch GateControl“, Feld
+  „Gateway“), Routen-Dialog („HTTPS mit Zertifikat von GateControl“, „Host (Gateway)“), Stack-Tab Domains („So
+  fließt der Verkehr“, „gültig · GateControl“, „kein Gateway“), Domain-Übersicht und DNS-Karten. Alle Texte
+  richten sich nach dem Eingang: mit Edge Ziel-IP des Servers bzw. Mandanten, „Zertifikate: CON10ER Edge (HTTP-01
+  pro Hostname, Wildcard per DNS-01 mit Pro)“, „HTTPS mit Let’s-Encrypt-Zertifikat (CON10ER Edge)“ bzw.
+  „Wildcard-Zertifikat *.domain“, Feld „Host“; ohne Eingang ein Hinweis, dass Routen nur gespeichert werden.
+  `npm test` prüft, dass diese Ansichten bei Edge keine GateControl-Texte liefern; ein Server-Test prüft, dass
+  „Domain zuweisen“ bei Edge aktive Edge-Routen erzeugt.
 
 - **Installationsskript: Weboberfläche nicht mehr ungewollt öffentlich (unverschlüsselt) erreichbar.** Docker
   veröffentlicht Ports an der Firewall des Hosts vorbei; mit `--edge` und Domain lag Port 8080 bisher bis zum

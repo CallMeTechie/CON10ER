@@ -18,6 +18,7 @@
 	} from '#lib/api/client.ts';
 	import type { EditorIssue } from '#lib/codemirror.ts';
 	import { FormatError, formatYaml, referencedVariables } from '#lib/compose-outline.ts';
+	import { missingVariables, placeOf, type VarPlace } from '#lib/stackvars.ts';
 	import type { StackGit } from '#lib/git.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
@@ -38,6 +39,8 @@
 		validation = $bindable(),
 		onsaved,
 		onshowsecrets,
+		onshowvar,
+		chosenPlaces = {},
 		onshowhistory,
 		onrollback,
 		git,
@@ -64,6 +67,10 @@
 		validation?: ValidationResult;
 		onsaved: (draft: StackDraft) => void;
 		onshowsecrets: () => void;
+		/** Show the input for a missing variable in the secrets or .env tab. */
+		onshowvar?: (name: string, place: VarPlace) => void;
+		/** Where the user moved missing variables (default: the server's suggestion). */
+		chosenPlaces?: Record<string, VarPlace>;
 		onshowhistory: () => void;
 		onrollback: (revision: StackRevision) => void;
 		/** Git source of the stack, if connected. */
@@ -189,6 +196,13 @@
 		if (compose !== text) onComposeChange(text);
 	}
 
+	/** Replaces the .env text (one undoable change), e.g. with values for missing variables. */
+	export function replaceEnv(text: string) {
+		if (!canWrite || text === env) return;
+		envEditor?.replaceDoc(text);
+		if (env !== text) onEnvChange(text);
+	}
+
 	/** Validates and predicts the deploy now. */
 	export function check() {
 		void validate();
@@ -272,10 +286,10 @@
 
 	$effect(() => () => clearTimeout(validateTimer));
 
-	// First check once the panel is shown.
+	// First check right away: the secrets and .env tabs also show what the Compose file expects.
 	let checkedOnce = false;
 	$effect(() => {
-		if (visible && !checkedOnce) {
+		if (!checkedOnce) {
 			checkedOnce = true;
 			scheduleValidate(0);
 		}
@@ -362,12 +376,26 @@
 		`/assistant?prompt=${encodeURIComponent(m.stk_assistant_prompt({ name: stack.name }))}`
 	);
 
-	const errors = $derived(validation?.issues.filter((i) => i.severity === 'error') ?? []);
+	const varList = $derived(validation?.variables);
+	/** Missing variables: from the analysis, else (older servers) what Compose reported. */
+	const missingVars = $derived(missingVariables(varList));
+	const missing = $derived(
+		varList ? missingVars.map((v) => v.name) : (validation?.missingVariables ?? [])
+	);
+	const missingRequired = $derived(missingVars.filter((v) => v.required));
+	/** "required variable X is missing a value": listed with the missing variables instead. */
+	const requiredRe = /required variable (\w+) is missing a value/;
+	const errors = $derived(
+		validation?.issues.filter((i) => {
+			if (i.severity !== 'error') return false;
+			const name = requiredRe.exec(i.message)?.[1];
+			return !(name && missing.includes(name));
+		}) ?? []
+	);
 	const warnings = $derived(
 		validation?.issues.filter((i) => i.severity === 'warning' && i.service) ?? []
 	);
-	const variables = $derived(referencedVariables(compose));
-	const missing = $derived(validation?.missingVariables ?? []);
+	const variables = $derived(varList ? varList.map((v) => v.name) : referencedVariables(compose));
 
 	/** "privileged: true gibt …" → code part and the rest. */
 	function splitMessage(msg: string): [string, string] {
@@ -452,7 +480,9 @@
 						<span class="text-danger-ink">
 							{errors[0]?.line != null
 								? m.stk_invalid_line({ line: errors[0].line })
-								: m.editor_invalid()}
+								: !errors.length && missingRequired.length
+									? m.v041_header_missing({ count: missingRequired.length })
+									: m.editor_invalid()}
 						</span>
 					{:else if validation}
 						<Check class="size-3.5 text-success-ink" strokeWidth={2.4} aria-hidden="true" />
@@ -561,7 +591,7 @@
 										{m.stk_check_vars_set({ names: variables.join(', ') })}
 									</span>
 								</div>
-							{:else}
+							{:else if !varList}
 								<div class="flex items-start gap-2.5">
 									{@render dot('bg-status-warning')}
 									<span class="min-w-0 break-words">
@@ -574,6 +604,44 @@
 											{m.editor_to_secrets()}
 										</button>
 									</span>
+								</div>
+							{:else}
+								<div
+									class="flex flex-col gap-1.5 rounded-lg border p-2.5 {missingRequired.length
+										? 'border-status-danger/40 bg-chip-error'
+										: 'border-[#f6ddb0] bg-[#fffaf0]'}"
+								>
+									<div class="flex items-start gap-2.5">
+										{@render dot(missingRequired.length ? 'bg-status-danger' : 'bg-status-warning')}
+										<span class="min-w-0 font-semibold break-words">
+											{missingRequired.length && missingRequired.length === missing.length
+												? m.v041_check_missing_all_required({ count: missing.length })
+												: missingRequired.length
+													? m.v041_check_missing_required({
+															count: missingRequired.length,
+															total: missing.length
+														})
+													: m.v041_check_missing_optional({ count: missing.length })}
+										</span>
+									</div>
+									<ul class="flex flex-col gap-1 pl-[18px]">
+										{#each missingVars as v (v.name)}
+											{@const place = placeOf(v, chosenPlaces)}
+											<li class="flex flex-wrap items-baseline gap-x-2">
+												<button
+													type="button"
+													class="font-mono text-[12.5px] font-semibold text-brand-blue hover:underline"
+													onclick={() => onshowvar?.(v.name, place)}
+												>
+													{v.name}
+												</button>
+												<span class="text-xs text-ink-muted">
+													{v.required ? m.v041_required() : m.v041_stays_empty()} ·
+													{place === 'secret' ? m.v041_goes_secret() : m.v041_goes_env()}
+												</span>
+											</li>
+										{/each}
+									</ul>
 								</div>
 							{/if}
 						{/if}
