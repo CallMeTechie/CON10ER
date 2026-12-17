@@ -137,8 +137,10 @@ func TestPlatformsSwarm(t *testing.T) {
 		if h.EnvironmentId != env.ID {
 			continue
 		}
-		if h.State != "gatecontrol" || h.Nodes == nil || *h.Nodes != 1 || h.Networks == nil || len(*h.Networks) != 1 ||
-			(*h.Networks)[0].Network != closed || (*h.Networks)[0].ComposeName != "kasse" {
+		// Other stacks on the swarm may add hints of their own.
+		if h.State != "gatecontrol" || h.Nodes == nil || *h.Nodes < 1 || h.Networks == nil ||
+			!slices.ContainsFunc(*h.Networks, func(n api.IngressNetworkHint) bool { return n.Network == closed && n.ComposeName == "kasse" }) ||
+			slices.ContainsFunc(*h.Networks, func(n api.IngressNetworkHint) bool { return n.Network == att }) {
 			t.Fatalf("host %+v", h)
 		}
 		return

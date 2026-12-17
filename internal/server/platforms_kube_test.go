@@ -230,7 +230,7 @@ func TestPlatformsKubernetes(t *testing.T) {
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		sec, ok := f.objects["/api/v1/namespaces/con10er-system/secrets/con10er-agent"]
-		if !ok {
+		if _, np := f.objects["/apis/networking.k8s.io/v1/namespaces/con10er-system/networkpolicies/con10er-agent"]; !ok || !np {
 			return false
 		}
 		tokenSeen, _ = sec["stringData"].(map[string]any)["token"].(string)
