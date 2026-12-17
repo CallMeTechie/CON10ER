@@ -1,0 +1,2 @@
+# Katalogdateien sind signiert (SHA-256 über die Bytes im Repo): keine Zeilenende-Umwandlung
+catalog/** -text

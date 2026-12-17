@@ -8,7 +8,7 @@ import "crypto/ed25519"
 // docs/app-vorlagen.md). A new key is added here before catalogs are
 // signed with it; old keys stay until no supported release needs them.
 var OfficialKeys = []string{
-	"ed25519:UWrqT08DBdlw3Og3jPNX7qJ3aBAa4ykFir79n9Qky1A=", // 2ce6ef6a86d69e4b, vorläufig (siehe docs/app-vorlagen.md)
+	"ed25519:VnHNi9kHW184z4Si8EovfH/x2Ni6YF+sRufrmWRoHbg=", // 028c256f66ffb75d
 }
 
 // Official returns the parsed official keys.
