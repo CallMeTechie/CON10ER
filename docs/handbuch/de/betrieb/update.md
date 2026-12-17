@@ -47,6 +47,8 @@ docker compose up -d
 
 Die Datenbank wird beim Start automatisch migriert. Im Log siehst du `applied migration` und `database ready`. Damit ein späteres `docker compose up` nach einem Update aus der Oberfläche nicht die alte Version startet, passe auch dann `CON10ER_VERSION` an.
 
+Hast du mit dem [Installationsskript](hb:erste-schritte/installation#skript) installiert, erledigt ein erneuter Aufruf Schritt 3: `curl -fsSL https://con10er.com/install.sh | sh` zeigt installierte und neue Version und aktualisiert nach deiner Bestätigung (`--yes` ohne Rückfrage, `--version vX.Y.Z` für eine bestimmte Version). Es prüft die Prüfsumme der neuen `compose.yaml`, behält die alte als `compose.yaml.bak` und setzt `CON10ER_VERSION` auch nach einem Update aus der Oberfläche richtig. Hast du `compose.yaml` von Hand geändert, bleibt sie unverändert und die neue Fassung liegt als `compose.yaml.new` daneben.
+
 ## Agenten nachziehen {#agenten}
 
 Server und Agenten sollten dieselbe Version haben. Unter **Einstellungen › Updates** aktualisierst du einzelne Agenten oder mit **Alle Agenten aktualisieren** alle auf die Version des Servers; die Signatur wird auch hier geprüft. Offline-Agenten folgen, sobald sie sich verbinden. Ältere Agenten (vor 0.2.0) und Agenten ohne Container startest du auf dem Host von Hand mit dem neuen Image neu. Volume und Einstellungen bleiben, ein neues Token ist nicht nötig.
