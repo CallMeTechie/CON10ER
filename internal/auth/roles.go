@@ -74,6 +74,8 @@ const (
 	PermProxyManage        = "proxy:manage"
 	PermDNSRead            = "dns:read"
 	PermDNSManage          = "dns:manage"
+	PermTenantManage       = "tenant:manage"
+	PermApprovalManage     = "approval:manage"
 )
 
 // Permission scopes.
@@ -84,6 +86,9 @@ const (
 	ScopeEnvironment = "environment"
 	// ScopeEnvironmentOnly permissions only take effect in environment-scoped bindings.
 	ScopeEnvironmentOnly = "environmentOnly"
+	// ScopePlatform permissions only take effect in global bindings (no
+	// tenant): they act on the whole instance, across tenants (M35).
+	ScopePlatform = "platform"
 )
 
 // PermissionInfo describes a permission for the API.
@@ -96,7 +101,7 @@ type PermissionInfo struct {
 // Catalog lists every permission known to the server.
 var Catalog = []PermissionInfo{
 	{PermEnvironmentRead, "Umgebungen und Host-Statistiken sehen", ScopeEnvironment},
-	{PermEnvironmentManage, "Umgebungen anlegen, umbenennen, registrieren und entfernen", ScopeGlobal},
+	{PermEnvironmentManage, "Umgebungen (Hosts) anlegen, umbenennen, registrieren und entfernen (Plattform: Hosts gehören genau einem Mandanten)", ScopePlatform},
 	{PermContainerRead, "Container und ihre Statistiken sehen", ScopeEnvironment},
 	{PermContainerLogs, "Container-Logs lesen und herunterladen", ScopeEnvironment},
 	{PermContainerStart, "Container starten", ScopeEnvironment},
@@ -118,9 +123,9 @@ var Catalog = []PermissionInfo{
 	{PermJobManage, "Jobs starten und abbrechen, Zeitpläne verwalten (zusätzlich zum Recht der jeweiligen Aktion)", ScopeEnvironment},
 	{PermScanRead, "Schwachstellen-Scans und Befunde sehen", ScopeEnvironment},
 	{PermScanRun, "Schwachstellen-Scans starten und löschen", ScopeEnvironment},
-	{PermScanPolicy, "Scan-Richtlinien für Deploys und Ausnahmen verwalten", ScopeGlobal},
+	{PermScanPolicy, "Scan-Richtlinien für Deploys und Ausnahmen verwalten (Plattform)", ScopePlatform},
 	{PermScanOverride, "Deploy trotz blockierender Scan-Richtlinie ausführen (mit Begründung im Audit-Log)", ScopeEnvironment},
-	{PermRegistryManage, "Zugangsdaten für Registries verwalten und testen", ScopeGlobal},
+	{PermRegistryManage, "Zugangsdaten für Registries verwalten und testen (Plattform)", ScopePlatform},
 	{PermBackupRead, "Backup-Richtlinien, Snapshots und Backup-Ziele (ohne Secrets) sehen, Snapshots durchsuchen", ScopeEnvironment},
 	{PermBackupRun, "Sicherungen, Prüfungen und Aufräumläufe von Backup-Zielen starten", ScopeEnvironment},
 	{PermBackupManage, "Backup-Richtlinien verwalten; global: Backup-Ziele (Repositories) verwalten", ScopeEnvironment},
@@ -145,9 +150,11 @@ var Catalog = []PermissionInfo{
 	{PermTokenManage, "Dienstkonten und alle API-Tokens verwalten", ScopeGlobal},
 	{PermApprovalDecide, "Freigabe-Anfragen (Pläne) freigeben oder ablehnen; zusätzlich nötig sind die Rechte jedes Schritts", ScopeEnvironment},
 	{PermAssistantUse, "Den eingebauten KI-Chat benutzen (der Assistent erhält höchstens die Rechte des Benutzers und der Rolle Assistent)", ScopeGlobal},
-	{PermAssistantManage, "KI-Assistent einstellen: Not-Aus, Modellanbieter, Freigabestufen", ScopeGlobal},
-	{PermSettingsManage, "Sicherheitseinstellungen ändern, z. B. Host-Terminal freischalten oder HTTPS im Server einrichten", ScopeGlobal},
-	{PermSystemUpdate, "Nach Updates suchen, CON10ER-Server und Agenten aktualisieren", ScopeGlobal},
+	{PermAssistantManage, "KI-Assistent einstellen: Not-Aus, Modellanbieter, Freigabestufen (Plattform)", ScopePlatform},
+	{PermSettingsManage, "Sicherheitseinstellungen ändern, z. B. Host-Terminal freischalten, Anmeldung oder HTTPS im Server einrichten (Plattform)", ScopePlatform},
+	{PermSystemUpdate, "Nach Updates suchen, CON10ER-Server und Agenten aktualisieren (Plattform)", ScopePlatform},
+	{PermApprovalManage, "Vier-Augen-Regeln des Mandanten festlegen und Freigebende im Benutzerprofil bestimmen", ScopeGlobal},
+	{PermTenantManage, "Mandanten anlegen, ändern und sperren, Kontingente, Hosts zuweisen, eigene IPs (Plattform-Administrator)", ScopePlatform},
 	{PermHostShell, "Shell direkt auf dem Docker-Host öffnen (nur pro Umgebung bindbar)", ScopeEnvironmentOnly},
 }
 
@@ -237,10 +244,17 @@ var roleNameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
 // ValidRoleName reports whether n can name a role.
 func ValidRoleName(n string) bool { return roleNameRE.MatchString(n) }
 
-// Grants are the effective permissions of a principal.
+// Grants are the effective permissions of a principal in its active tenant.
 type Grants struct {
 	global map[string]bool
 	env    map[string]map[string]bool
+	// tenant is the active tenant ("" for the platform view or legacy grants).
+	tenant string
+	// envs are the hosts of the active tenant; nil allows every host
+	// (platform view, legacy grants).
+	envs map[string]bool
+	// platformAdmin is set when a global binding grants tenant:manage.
+	platformAdmin bool
 	// RequireMFA is set when any role of the user requires a second factor.
 	RequireMFA bool
 	// MFASetupRequired is set when RequireMFA holds but the user has no second factor yet.
@@ -256,19 +270,76 @@ type RoleData struct {
 	RequireMFA  bool
 }
 
-// Binding is a role granted globally (EnvironmentID "") or for one environment.
+// Binding is a role granted globally (Global), in a tenant (TenantID) or
+// for one environment.
 type Binding struct {
 	Role          string
 	EnvironmentID string
+	TenantID      string
+	Global        bool
 }
 
-// ComputeGrants combines the global role and bindings of a user. Permissions
-// with ScopeEnvironmentOnly never apply globally, ScopeGlobal permissions
-// never apply per environment.
+// ComputeGrants combines a role and bindings without tenants: the role and
+// every binding without environment count as global (platform) bindings.
+// It serves fixed role sets such as the assistant role.
 func ComputeGrants(roles RoleSet, globalRole string, bindings []Binding) *Grants {
-	g := &Grants{global: map[string]bool{}, env: map[string]map[string]bool{}}
-	all := append([]Binding{{Role: globalRole}}, bindings...)
+	all := []Binding{{Role: globalRole, Global: true}}
+	for _, b := range bindings {
+		b.Global = b.EnvironmentID == ""
+		all = append(all, b)
+	}
+	return computeGrants(roles, all, "", nil)
+}
+
+// TenantGrantInput describes a principal for ComputeTenantGrants.
+type TenantGrantInput struct {
+	// HomeRole is users.role: the role of the user in HomeTenant.
+	HomeRole   string
+	HomeTenant string
+	Bindings   []Binding
+	// ActiveTenant is the tenant the request works in; "" is the platform
+	// view (only meaningful for platform administrators).
+	ActiveTenant string
+	// EnvTenants maps every host to its tenant.
+	EnvTenants map[string]string
+}
+
+// ComputeTenantGrants computes the permissions of a principal in its
+// active tenant (M35): global bindings apply in every tenant, the home role
+// and tenant bindings only in their tenant, environment bindings only for
+// hosts of the active tenant. Platform permissions only come from global
+// bindings. In a tenant, only hosts of that tenant are reachable.
+func ComputeTenantGrants(roles RoleSet, in TenantGrantInput) *Grants {
+	all := []Binding{{Role: in.HomeRole, TenantID: in.HomeTenant}}
+	all = append(all, in.Bindings...)
+	var active []Binding
 	for _, b := range all {
+		switch {
+		case b.Global:
+			active = append(active, b)
+		case b.EnvironmentID != "":
+			if in.ActiveTenant == "" || in.EnvTenants[b.EnvironmentID] == in.ActiveTenant {
+				active = append(active, b)
+			}
+		case b.TenantID != "" && b.TenantID == in.ActiveTenant:
+			active = append(active, b)
+		}
+	}
+	var envs map[string]bool
+	if in.ActiveTenant != "" {
+		envs = map[string]bool{}
+		for id, t := range in.EnvTenants {
+			if t == in.ActiveTenant {
+				envs[id] = true
+			}
+		}
+	}
+	return computeGrants(roles, active, in.ActiveTenant, envs)
+}
+
+func computeGrants(roles RoleSet, bindings []Binding, tenant string, envs map[string]bool) *Grants {
+	g := &Grants{global: map[string]bool{}, env: map[string]map[string]bool{}, tenant: tenant, envs: envs}
+	for _, b := range bindings {
 		r, ok := roles[b.Role]
 		if !ok {
 			continue
@@ -277,9 +348,19 @@ func ComputeGrants(roles RoleSet, globalRole string, bindings []Binding) *Grants
 		for _, p := range r.Permissions {
 			scope := PermissionScope(p)
 			switch {
+			case b.EnvironmentID == "" && scope == ScopePlatform:
+				if b.Global {
+					g.global[p] = true
+					if p == PermTenantManage {
+						g.platformAdmin = true
+					}
+				}
 			case b.EnvironmentID == "" && (scope == ScopeGlobal || scope == ScopeEnvironment):
 				g.global[p] = true
 			case b.EnvironmentID != "" && (scope == ScopeEnvironment || scope == ScopeEnvironmentOnly):
+				if envs != nil && !envs[b.EnvironmentID] {
+					continue
+				}
 				if g.env[b.EnvironmentID] == nil {
 					g.env[b.EnvironmentID] = map[string]bool{}
 				}
@@ -307,19 +388,42 @@ func (g *Grants) Restrict(perms []string) {
 	for _, m := range g.env {
 		keep(m)
 	}
+	if !g.global[PermTenantManage] {
+		g.platformAdmin = false
+	}
 }
 
 // Has reports whether perm is granted globally.
 func (g *Grants) Has(perm string) bool { return g != nil && g.global[perm] }
 
 // HasEnv reports whether perm is granted for an environment, globally or by
-// an environment-scoped binding.
+// an environment-scoped binding. Hosts of other tenants never pass.
 func (g *Grants) HasEnv(perm, envID string) bool {
 	if g == nil {
 		return false
 	}
+	if envID != "" && !g.AllowsEnv(envID) {
+		return false
+	}
 	return g.global[perm] || g.env[envID][perm]
 }
+
+// AllowsEnv reports whether a host belongs to the active tenant (always
+// true in the platform view).
+func (g *Grants) AllowsEnv(envID string) bool {
+	return g != nil && (g.envs == nil || g.envs[envID])
+}
+
+// Tenant returns the active tenant ("" in the platform view).
+func (g *Grants) Tenant() string {
+	if g == nil {
+		return ""
+	}
+	return g.tenant
+}
+
+// PlatformAdmin reports whether a global binding grants tenant:manage.
+func (g *Grants) PlatformAdmin() bool { return g != nil && g.platformAdmin }
 
 // Global returns the sorted global permissions.
 func (g *Grants) Global() []string {
@@ -342,8 +446,18 @@ func (g *Grants) Environments() map[string][]string {
 // globally. It stops users from handing out rights they do not hold.
 // host:shell is never global and is ignored here.
 func (g *Grants) Covers(perms []string) bool {
+	return g.CoversIn(perms, true)
+}
+
+// CoversIn is Covers for a binding scope: platform permissions only count
+// for global bindings (in a tenant binding they have no effect).
+func (g *Grants) CoversIn(perms []string, global bool) bool {
 	for _, p := range perms {
-		if PermissionScope(p) != ScopeEnvironmentOnly && !g.Has(p) {
+		scope := PermissionScope(p)
+		if scope == ScopeEnvironmentOnly || (scope == ScopePlatform && !global) {
+			continue
+		}
+		if !g.Has(p) {
 			return false
 		}
 	}
@@ -360,6 +474,11 @@ func (g *Grants) Intersect(o *Grants) *Grants {
 		return out
 	}
 	out.RequireMFA, out.MFASetupRequired = g.RequireMFA, g.MFASetupRequired
+	out.tenant, out.envs = g.tenant, g.envs
+	if o.envs != nil {
+		out.tenant, out.envs = o.tenant, o.envs
+	}
+	out.platformAdmin = g.platformAdmin && o.platformAdmin
 	for p := range g.global {
 		if o.global[p] {
 			out.global[p] = true

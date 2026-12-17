@@ -62,12 +62,14 @@ func (d *DB) CreateSchedule(ctx context.Context, s Schedule) error {
 
 // GetSchedule returns one schedule.
 func (d *DB) GetSchedule(ctx context.Context, id string) (Schedule, error) {
-	return scanSchedule(d.QueryRowContext(ctx, d.q(`SELECT `+scheduleColumns+` FROM schedules WHERE id = ?`), id))
+	cond, args := tenantCond(ctx, "tenant_id")
+	return scanSchedule(d.QueryRowContext(ctx, d.q(`SELECT `+scheduleColumns+` FROM schedules WHERE id = ?`+cond), append([]any{id}, args...)...))
 }
 
 // ListSchedules returns all schedules ordered by name.
 func (d *DB) ListSchedules(ctx context.Context) ([]Schedule, error) {
-	return d.listSchedules(ctx, `SELECT `+scheduleColumns+` FROM schedules ORDER BY name, id`)
+	cond, args := tenantCond(ctx, "tenant_id")
+	return d.listSchedules(ctx, d.q(`SELECT `+scheduleColumns+` FROM schedules WHERE 1 = 1`+cond+` ORDER BY name, id`), args...)
 }
 
 // ListDueSchedules returns enabled schedules whose next run is at or before now.

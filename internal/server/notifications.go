@@ -136,6 +136,18 @@ func ruleMatches(r store.NotificationRule, event, envID string, sev notify.Sever
 }
 
 func (h *handlers) dispatch(ctx context.Context, envID string, m message) {
+	// Only channels of the tenant the event belongs to are notified (M35):
+	// the tenant of the host, else of the request, else the default tenant.
+	tenant, ok := store.TenantFrom(ctx)
+	if envID != "" {
+		if e, err := h.opts.Store.GetEnvironment(store.Unscoped(ctx), envID); err == nil {
+			tenant, ok = e.TenantID, true
+		}
+	}
+	if !ok {
+		tenant = store.DefaultTenantID
+	}
+	ctx = store.WithTenant(ctx, tenant)
 	rules, err := h.opts.Store.ListNotificationRules(ctx, "")
 	if err != nil {
 		h.log.ErrorContext(ctx, "load notification rules", "error", err)

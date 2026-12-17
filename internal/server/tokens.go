@@ -20,7 +20,7 @@ func toAPIToken(t store.APIToken, now time.Time) api.ApiToken {
 	return api.ApiToken{Id: t.ID, Name: t.Name, Prefix: t.Prefix, OwnerId: t.UserID, OwnerName: t.OwnerName,
 		OwnerKind: api.UserKind(t.OwnerKind), Permissions: perms, ExpiresAt: t.ExpiresAt,
 		Expired: t.ExpiresAt != nil && !now.Before(*t.ExpiresAt), CreatedAt: t.CreatedAt, CreatedBy: t.CreatedBy,
-		LastUsedAt: t.LastUsedAt, LastUsedIp: nonEmpty(t.LastUsedIP)}
+		LastUsedAt: t.LastUsedAt, LastUsedIp: nonEmpty(t.LastUsedIP), TenantId: nonEmpty(t.TenantID)}
 }
 
 func toAPITokens(list []store.APIToken) []api.ApiToken {
@@ -48,6 +48,9 @@ func (h *handlers) issueToken(ctx context.Context, p *principal, owner store.Use
 			return api.ApiTokenCreated{}, badRequest(msg)
 		}
 		return api.ApiTokenCreated{}, err
+	}
+	if stored, err := h.opts.Store.GetAPIToken(store.Unscoped(ctx), t.ID); err == nil {
+		t = stored // with the tenant the store bound it to
 	}
 	h.audit(ctx, auditEntry{Action: "token.create", ResourceType: "api_token", ResourceID: t.ID, ResourceName: t.Name, Outcome: outcomeSuccess,
 		Details: map[string]any{"owner": owner.Username, "ownerKind": owner.Kind, "permissions": t.Permissions, "expiresAt": t.ExpiresAt}})
@@ -149,7 +152,7 @@ func (h *handlers) checkRoleGrant(ctx context.Context, p *principal, role string
 	if err != nil {
 		return err
 	}
-	if !p.Grants.Covers(r.Permissions) {
+	if !p.Grants.CoversIn(r.Permissions, false) {
 		return errStatus(http.StatusForbidden, "escalation", "Du kannst keine Berechtigungen vergeben, die du selbst nicht hast")
 	}
 	return nil

@@ -93,16 +93,32 @@ func (h *handlers) authenticate(next http.Handler) http.Handler {
 	})
 }
 
-// serveAs computes the grants of p and continues with p as principal.
+// serveAs computes the grants of p in its active tenant (M35) and
+// continues with p as principal. The active tenant comes from the session
+// (platform administrators switch it, "" is their platform view) or is the
+// tenant an API token is bound to. The request context is scoped to that
+// tenant, so the store only returns its rows.
 func (h *handlers) serveAs(w http.ResponseWriter, r *http.Request, next http.Handler, p *principal, restrict []string) {
-	g, err := h.opts.Auth.Grants(r.Context(), p.User, restrict)
+	want := p.Session.TenantID
+	if p.Token != nil {
+		want = p.Token.TenantID
+	}
+	g, err := h.opts.Auth.GrantsIn(r.Context(), p.User, restrict, want)
 	if err != nil {
 		h.log.ErrorContext(r.Context(), "permission lookup failed", "error", err)
 		writeError(w, r, http.StatusInternalServerError, "internal", "internal server error")
 		return
 	}
 	p.Grants = g
-	next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxPrincipal, p)))
+	if t := g.Tenant(); t != "" && !g.PlatformAdmin() {
+		tn, err := h.opts.Store.GetTenant(r.Context(), t)
+		if err == nil && tn.Status == store.TenantSuspended {
+			writeError(w, r, http.StatusForbidden, "tenant_suspended", "Dieser Mandant ist gesperrt. Wende dich an den Betreiber.")
+			return
+		}
+	}
+	ctx := store.WithTenant(context.WithValue(r.Context(), ctxPrincipal, p), g.Tenant())
+	next.ServeHTTP(w, r.WithContext(ctx))
 }
 
 func (h *handlers) setCookie(ri *reqInfo, token string) {
@@ -130,6 +146,7 @@ func toAPIUser(u store.User) api.User {
 	out := api.User{
 		Id: u.ID, Username: u.Username, DisplayName: u.DisplayName, Role: u.Role, Kind: api.UserKind(u.Kind),
 		Disabled: u.Disabled, LastLoginAt: u.LastLoginAt, CreatedAt: u.CreatedAt, AuthSource: api.AuthSourceLocal,
+		TenantId: nonEmpty(u.TenantID), CanApprove: ptr(u.CanApprove),
 	}
 	if u.AuthSource == store.AuthSourceExternal {
 		out.AuthSource = api.AuthSourceExternal
@@ -269,6 +286,7 @@ func (h *handlers) GetMe(ctx context.Context, _ api.GetMeRequestObject) (api.Get
 		me.Mfa = &api.MeMfa{Enabled: has, Required: p.Grants.RequireMFA, SetupRequired: p.Grants.MFASetupRequired,
 			VerifiedAt: p.Session.MFAAt}
 	}
+	me.Tenant = h.meTenant(ctx, p)
 	return api.GetMe200JSONResponse(me), nil
 }
 

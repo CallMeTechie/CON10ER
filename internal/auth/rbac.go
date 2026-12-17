@@ -59,9 +59,18 @@ func (s *Service) RoleSet(ctx context.Context) (RoleSet, error) {
 	return set, nil
 }
 
-// Grants computes the effective permissions of a user. A non-empty restrict
-// list (an API token's scope) limits them further.
+// Grants computes the effective permissions of a user in their home
+// tenant. A non-empty restrict list (an API token's scope) limits them further.
 func (s *Service) Grants(ctx context.Context, u store.User, restrict []string) (*Grants, error) {
+	return s.GrantsIn(ctx, u, restrict, u.TenantID)
+}
+
+// GrantsIn computes the effective permissions of a user in the tenant they
+// want to work in. Only platform administrators may work in another
+// tenant than their home tenant or in the platform view (tenant ""); for
+// everybody else the home tenant applies.
+func (s *Service) GrantsIn(ctx context.Context, u store.User, restrict []string, tenant string) (*Grants, error) {
+	ctx = store.Unscoped(ctx)
 	set, err := s.RoleSet(ctx)
 	if err != nil {
 		return nil, err
@@ -71,10 +80,26 @@ func (s *Service) Grants(ctx context.Context, u store.User, restrict []string) (
 		return nil, err
 	}
 	bindings := make([]Binding, 0, len(bs))
+	platform := false
 	for _, b := range bs {
-		bindings = append(bindings, Binding{Role: b.Role, EnvironmentID: b.EnvironmentID})
+		bindings = append(bindings, Binding{Role: b.Role, EnvironmentID: b.EnvironmentID, TenantID: b.TenantID, Global: b.Global})
+		if b.Global && slices.Contains(set[b.Role].Permissions, PermTenantManage) && (len(restrict) == 0 || slices.Contains(restrict, PermTenantManage)) {
+			platform = true
+		}
 	}
-	g := ComputeGrants(set, u.Role, bindings)
+	home := u.TenantID
+	if home == "" {
+		home = store.DefaultTenantID
+	}
+	if !platform || (tenant == "" && u.Kind == store.UserKindService) {
+		tenant = home
+	}
+	envTenants, err := s.db.EnvironmentTenants(ctx)
+	if err != nil {
+		return nil, err
+	}
+	g := ComputeTenantGrants(set, TenantGrantInput{HomeRole: u.Role, HomeTenant: home, Bindings: bindings,
+		ActiveTenant: tenant, EnvTenants: envTenants})
 	g.Restrict(restrict)
 	policy, err := s.MFAPolicy(ctx)
 	if err != nil {

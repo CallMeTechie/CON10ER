@@ -196,7 +196,12 @@ func TestIDPAdmin(t *testing.T) {
 	if code := admin.do("POST", "/roles", api.CreateRoleRequest{Name: "idp-admin", Permissions: []string{auth.PermSettingsManage}}, nil); code != 201 {
 		t.Fatalf("create role: %d", code)
 	}
-	sm := e.userWithRole(admin, "sam", "idp-admin")
+	// settings:manage is a platform permission (M35): a global binding.
+	sm := e.userWithRole(admin, "sam", auth.RoleViewer)
+	if code := admin.do("POST", "/role-bindings", api.CreateRoleBindingRequest{SubjectType: api.SubjectTypeUser, SubjectId: userID(t, admin, "sam"),
+		Role: "idp-admin", Scope: ptr(api.CreateRoleBindingRequestScopeGlobal)}, nil); code != 201 {
+		t.Fatalf("global binding: %d", code)
+	}
 	escalate := api.IdentityProviderRequest{Name: "Esc", Kind: api.IdentityProviderKindOidc, JitProvisioning: ptr(true),
 		DefaultRole: ptr(auth.RoleAdministrator), Oidc: &api.OidcConfig{Issuer: e.idpSrv.URL, ClientId: "c"}}
 	if st, code := errCode(t, sm, "POST", "/identity-providers", escalate); st != 403 || code != "escalation" {

@@ -96,7 +96,8 @@ func (d *DB) CreateStack(ctx context.Context, s Stack) error {
 
 // GetStack returns one stack.
 func (d *DB) GetStack(ctx context.Context, id string) (Stack, error) {
-	return scanStack(d.QueryRowContext(ctx, d.q(`SELECT `+stackColumns+` FROM stacks WHERE id = ?`), id))
+	cond, args := tenantCond(ctx, "tenant_id")
+	return scanStack(d.QueryRowContext(ctx, d.q(`SELECT `+stackColumns+` FROM stacks WHERE id = ?`+cond), append([]any{id}, args...)...))
 }
 
 // ListStacks returns the stacks of an environment.

@@ -174,12 +174,13 @@ func (h *handlers) chooseSchedule(ctx context.Context, r store.ApprovalRequest, 
 	if err != nil {
 		return r, err
 	}
-	cfg, err := h.assistantConfig(ctx)
-	if err != nil {
-		return r, err
-	}
+	// Four eyes were decided when the request was made (rule and actor);
+	// a schedule outside the usual window asks for a second person.
 	required := 1
-	if cfg.Levels[level] == modeFourEyes || rs.needsSecond {
+	if r.FourEyes {
+		required = max(r.Required, 1)
+	}
+	if rs.needsSecond {
 		required = 2
 	}
 	selJSON := ""
@@ -246,10 +247,9 @@ func (h *handlers) finalizeApproval(ctx context.Context, r store.ApprovalRequest
 		planJSON, _ := json.Marshal(approved)
 		envJSON, _ := json.Marshal(envs)
 		restLevel, restEnvs := planLevel(rest)
-		cfg, _ := h.assistantConfig(ctx)
 		required := 1
-		if cfg.Levels[restLevel] == modeFourEyes {
-			required = 2
+		if r.FourEyes {
+			required = fourEyesRequired(r.ActorKind, r.Connection)
 		}
 		due := now
 		if r.ScheduledAt != nil && r.ScheduledAt.After(due) {
@@ -260,7 +260,7 @@ func (h *handlers) finalizeApproval(ctx context.Context, r store.ApprovalRequest
 		child := store.ApprovalRequest{ID: uuid.NewString(), RequestedByID: r.RequestedByID, RequestedBy: r.RequestedBy, ActorKind: r.ActorKind,
 			Connection: r.Connection, TokenID: r.TokenID, ConversationID: r.ConversationID, Title: r.Title, Reason: r.Reason,
 			Plan: string(restPlan), Environments: string(restEnvJSON), Level: restLevel, Required: required, Status: store.ApprovalPending,
-			CreatedAt: now, ExpiresAt: due.Add(restExpiry), ParentID: r.ID}
+			CreatedAt: now, ExpiresAt: due.Add(restExpiry), ParentID: r.ID, TenantID: r.TenantID, FourEyes: r.FourEyes, Rule: r.Rule}
 		if err := h.opts.Store.SplitApproval(ctx, r.ID, string(planJSON), string(envJSON), level, &child); err != nil {
 			return err
 		}

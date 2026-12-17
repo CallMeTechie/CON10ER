@@ -57,6 +57,9 @@ type assistantCtx struct {
 	Approvers    []string
 	// Scheduled marks a plan started by the scheduler at its time.
 	Scheduled bool
+	// FourEyes marks a plan that four eyes approved (people allowed to
+	// grant four-eyes approvals, not the requester).
+	FourEyes bool
 }
 
 const ctxAssistant ctxKey = 100
@@ -79,7 +82,9 @@ type assistantConfig struct {
 }
 
 func defaultAssistantConfig() assistantConfig {
-	return assistantConfig{Levels: map[string]string{catChange: modeApproval, catCritical: modeFourEyes}, ExpiryMinutes: 30,
+	// Four eyes are off by default (0.4.0): critical plans need one approval
+	// unless the rule assistant_critical of the tenant is switched on.
+	return assistantConfig{Levels: map[string]string{catChange: modeApproval, catCritical: modeApproval}, ExpiryMinutes: 30,
 		ProviderURL: assistant.DefaultBaseURL}
 }
 
@@ -98,11 +103,17 @@ func (h *handlers) assistantConfig(ctx context.Context) (assistantConfig, error)
 		return c, nil
 	}
 	v, ok, err := h.opts.Store.LookupSetting(ctx, settingAssistantConfig)
-	if err != nil || !ok {
+	if err != nil {
 		return c, err
 	}
+	if !ok {
+		h.applyCriticalRule(ctx, &c)
+		return c, nil
+	}
 	if err := json.Unmarshal([]byte(v), &c); err != nil {
-		return defaultAssistantConfig(), nil
+		c = defaultAssistantConfig()
+		h.applyCriticalRule(ctx, &c)
+		return c, nil
 	}
 	def := defaultAssistantConfig()
 	for k, m := range def.Levels {
@@ -119,7 +130,21 @@ func (h *handlers) assistantConfig(ctx context.Context) (assistantConfig, error)
 	if c.Model == "" {
 		c.Model = def.Model
 	}
+	h.applyCriticalRule(ctx, &c)
 	return c, nil
+}
+
+// applyCriticalRule takes the level of critical plans from the four-eyes
+// rule assistant_critical of the tenant (0.4.0): four eyes only when an
+// administrator switched the rule on and the licence has four_eyes.
+func (h *handlers) applyCriticalRule(ctx context.Context, c *assistantConfig) {
+	if c.Levels == nil {
+		c.Levels = map[string]string{}
+	}
+	c.Levels[catCritical] = modeApproval
+	if _, on := h.fourEyesRule(ctx, store.RuleAssistantCritical, ""); on {
+		c.Levels[catCritical] = modeFourEyes
+	}
 }
 
 // assistantEnabled reports whether the kill switch is off (default: on,
@@ -295,6 +320,25 @@ func (h *handlers) UpdateAssistantSettings(ctx context.Context, req api.UpdateAs
 	if b.Levels != nil {
 		if !validLevel(b.Levels.Change) || !validLevel(b.Levels.Critical) {
 			return nil, badRequest("Stufe: approval oder four_eyes")
+		}
+		if (b.Levels.Critical == api.LevelModeFourEyes) != (cfg.Levels[catCritical] == modeFourEyes) {
+			// The level of critical plans is the four-eyes rule of the tenant.
+			if b.Levels.Critical == api.LevelModeFourEyes && !h.license().Has(licFourEyes) {
+				return nil, errStatus(http.StatusForbidden, "four_eyes_not_licensed", "Vier-Augen-Freigaben gehören zur Edition Pro")
+			}
+			p, _ := principalFrom(ctx)
+			tenant := p.Grants.Tenant()
+			if tenant == "" {
+				tenant = store.DefaultTenantID
+			}
+			r, err := h.opts.Store.GetApprovalRule(ctx, tenant, store.RuleAssistantCritical)
+			if err != nil {
+				return nil, err
+			}
+			r.Enabled, r.UpdatedBy, r.UpdatedAt = b.Levels.Critical == api.LevelModeFourEyes, p.User.Username, time.Now().UTC()
+			if err := h.opts.Store.PutApprovalRule(ctx, r); err != nil {
+				return nil, err
+			}
 		}
 		cfg.Levels = map[string]string{catChange: string(b.Levels.Change), catCritical: string(b.Levels.Critical)}
 		changed = append(changed, "levels")

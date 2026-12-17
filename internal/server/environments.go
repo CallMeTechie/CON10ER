@@ -40,22 +40,35 @@ func DefaultAgentImage() string {
 	return AgentImageRepo + ":" + v
 }
 
-func (h *handlers) ListEnvironments(ctx context.Context, _ api.ListEnvironmentsRequestObject) (api.ListEnvironmentsResponseObject, error) {
+func (h *handlers) ListEnvironments(ctx context.Context, req api.ListEnvironmentsRequestObject) (api.ListEnvironmentsResponseObject, error) {
 	p, err := require(ctx, "")
 	if err != nil {
 		return nil, err
 	}
-	all, err := h.opts.Store.ListEnvironments(ctx)
+	lctx, other := ctx, false
+	if t := deref(req.Params.Tenant); t != "" && p.Grants.PlatformAdmin() {
+		// Platform administrators look across tenants (assigning hosts, M35).
+		lctx, other = store.WithTenant(ctx, t), true
+		if t == "all" {
+			lctx = store.Unscoped(ctx)
+		}
+	}
+	all, err := h.opts.Store.ListEnvironments(lctx)
 	if err != nil {
 		return nil, err
 	}
 	// Only environments the caller may read.
-	envs := slices.DeleteFunc(all, func(e store.Environment) bool { return !p.Grants.HasEnv(auth.PermEnvironmentRead, e.ID) })
+	envs := slices.DeleteFunc(all, func(e store.Environment) bool {
+		if other {
+			return !p.Grants.Has(auth.PermEnvironmentRead)
+		}
+		return !p.Grants.HasEnv(auth.PermEnvironmentRead, e.ID)
+	})
 	out := make(api.ListEnvironments200JSONResponse, len(envs))
 	done := make(chan struct{})
 	for i, e := range envs {
 		go func() {
-			out[i] = h.describeEnvironment(ctx, e)
+			out[i] = h.describeEnvironment(lctx, e)
 			done <- struct{}{}
 		}()
 	}
@@ -87,7 +100,12 @@ func (h *handlers) describeEnvironment(ctx context.Context, e store.Environment)
 	out = api.Environment{Id: e.ID, Name: e.Name, Kind: api.EnvironmentKind(e.Kind), Status: api.EnvironmentStatusOffline,
 		LastSeenAt: e.LastSeenAt, CertificateExpiresAt: e.AgentCertExpiry,
 		Scanner: ptr(api.EnvironmentScanner(h.scannerFor("", e))), ScanAfterDeploy: ptr(e.ScanAfterDeploy),
-		Primary: ptr(e.Kind == store.EnvironmentLocal)}
+		Primary: ptr(e.Kind == store.EnvironmentLocal), TenantId: nonEmpty(e.TenantID)}
+	if e.TenantID != "" && h.opts.Store != nil {
+		if t, err := h.opts.Store.GetTenant(store.Unscoped(ctx), e.TenantID); err == nil {
+			out.TenantName = ptr(t.Name)
+		}
+	}
 	defer func() {
 		// Runtime fields last: detection below may update them.
 		rt := e.Runtime
@@ -193,6 +211,27 @@ func (h *handlers) CreateEnvironment(ctx context.Context, req api.CreateEnvironm
 	name, err := validEnvName(req.Body.Name)
 	if err != nil {
 		return nil, err
+	}
+	// A new host belongs to the active tenant, or to the one named (M35).
+	if t := strings.TrimSpace(deref(req.Body.TenantId)); t != "" {
+		p, _ := principalFrom(ctx)
+		if t != p.Grants.Tenant() && !p.Grants.PlatformAdmin() {
+			return nil, errForbidden
+		}
+		tn, err := h.opts.Store.GetTenant(store.Unscoped(ctx), t)
+		if err != nil {
+			return nil, tenantNotFound(err)
+		}
+		if err := h.checkHostQuota(ctx, tn, 1); err != nil {
+			return nil, err
+		}
+		ctx = store.WithTenant(ctx, t)
+	} else if t, ok := store.TenantFrom(ctx); ok {
+		if tn, err := h.opts.Store.GetTenant(store.Unscoped(ctx), t); err == nil {
+			if err := h.checkHostQuota(ctx, tn, 1); err != nil {
+				return nil, err
+			}
+		}
 	}
 	conn := api.CreateEnvironmentRequestConnectionAgent
 	if req.Body.Connection != nil {

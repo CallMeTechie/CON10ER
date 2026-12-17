@@ -279,19 +279,27 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 	resolveRefMarks(steps)
 	level, envs := planLevel(steps)
 	required := 1
-	if cfg.Levels[level] == modeFourEyes {
-		required = 2
+	conn := in.connection
+	if conn == "" {
+		conn = connAPI
+	}
+	fourEyes, rule := h.planFourEyes(ctx, kind, level, cfg, steps)
+	expiry := time.Duration(cfg.ExpiryMinutes) * time.Minute
+	if fourEyes {
+		required = fourEyesRequired(kind, conn)
+		if rule != store.RuleAssistantCritical {
+			if ar, ok := h.fourEyesRuleAny(ctx, rule, first(envs)); ok {
+				expiry = time.Duration(ar.ExpiryMinutes) * time.Minute
+			}
+		}
 	}
 	planJSON, _ := json.Marshal(steps)
 	envJSON, _ := json.Marshal(envs)
 	now := time.Now().UTC()
 	r := store.ApprovalRequest{ID: uuid.NewString(), RequestedByID: p.User.ID, RequestedBy: p.User.Username, ActorKind: kind,
-		Connection: in.connection, ConversationID: in.conversationID, Title: title, Reason: strings.TrimSpace(in.reason),
+		Connection: conn, ConversationID: in.conversationID, Title: title, Reason: strings.TrimSpace(in.reason),
 		Plan: string(planJSON), Environments: string(envJSON), Level: level, Required: required, Status: store.ApprovalPending,
-		CreatedAt: now, ExpiresAt: now.Add(time.Duration(cfg.ExpiryMinutes) * time.Minute)}
-	if r.Connection == "" {
-		r.Connection = connAPI
-	}
+		CreatedAt: now, ExpiresAt: now.Add(expiry), FourEyes: fourEyes, Rule: rule}
 	if p.Token != nil {
 		r.TokenID = p.Token.ID
 	}
@@ -304,9 +312,18 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 	}
 	h.audit(ctx, auditEntry{Action: "approval.request", ResourceType: "approval", ResourceID: r.ID, ResourceName: r.Title,
 		EnvironmentID: first(envs), Outcome: outcomeSuccess, Details: map[string]any{"tools": tools, "level": level,
-			"required": required, "expiresAt": r.ExpiresAt, "connection": r.Connection, "actorKind": kind}})
+			"required": required, "expiresAt": r.ExpiresAt, "connection": r.Connection, "actorKind": kind, "fourEyes": fourEyes, "rule": rule}})
 	var body strings.Builder
-	fmt.Fprintf(&body, "%s beantragt (%s, %s):\n", r.RequestedBy, kind, map[int]string{1: "eine Freigabe", 2: "Vier-Augen-Prinzip"}[required])
+	how := "eine Freigabe"
+	switch {
+	case fourEyes && required > 1:
+		how = "Vier-Augen-Prinzip, zwei Personen"
+	case fourEyes:
+		how = "Vier-Augen-Prinzip"
+	case required > 1:
+		how = "zwei Freigaben"
+	}
+	fmt.Fprintf(&body, "%s beantragt (%s, %s):\n", r.RequestedBy, kind, how)
 	for i, s := range steps {
 		fmt.Fprintf(&body, "%d. %s\n", i+1, plainText(s.Summary))
 	}
@@ -385,8 +402,10 @@ func canDecide(ctx context.Context, p *principal, r store.ApprovalRequest, steps
 		return false, "service_account"
 	case p.Token != nil:
 		return false, "session_required"
-	case r.RequestedByID == p.User.ID && (!selfChat || r.Connection != "chat"):
+	case r.RequestedByID == p.User.ID && (r.FourEyes || !selfChat || r.Connection != "chat"):
 		return false, "own_request"
+	case r.FourEyes && !p.User.CanApprove:
+		return false, "not_approver"
 	case slices.ContainsFunc(decisions, func(d store.ApprovalDecision) bool { return d.UserID == p.User.ID }):
 		return false, "already_decided"
 	}
@@ -399,9 +418,15 @@ func canDecide(ctx context.Context, p *principal, r store.ApprovalRequest, steps
 	return true, ""
 }
 
+// canManageApprovals reports whether p manages the requests of others in
+// its tenant: assistant:manage (platform) or approval:manage (tenant).
+func canManageApprovals(p *principal) bool {
+	return p.Grants.Has(auth.PermAssistantManage) || p.Grants.Has(auth.PermApprovalManage)
+}
+
 // visibleApproval reports whether p may see r.
 func visibleApproval(p *principal, r store.ApprovalRequest) bool {
-	return r.RequestedByID == p.User.ID || p.Grants.HasAnyEnv(auth.PermApprovalDecide) || p.Grants.Has(auth.PermAssistantManage)
+	return r.RequestedByID == p.User.ID || p.Grants.HasAnyEnv(auth.PermApprovalDecide) || canManageApprovals(p)
 }
 
 func (h *handlers) toAPIApproval(ctx context.Context, p *principal, r store.ApprovalRequest) (api.ApprovalRequest, error) {
@@ -469,7 +494,8 @@ func (h *handlers) toAPIApproval(ctx context.Context, p *principal, r store.Appr
 	if !ok {
 		out.CannotDecideReason = ptr(why)
 	}
-	out.CanCancel = status == store.ApprovalPending && (r.RequestedByID == p.User.ID || p.Grants.Has(auth.PermAssistantManage))
+	out.FourEyes, out.Rule = ptr(r.FourEyes), nonEmpty(r.Rule)
+	out.CanCancel = status == store.ApprovalPending && (r.RequestedByID == p.User.ID || canManageApprovals(p))
 	out.Actions = ptr(planActions(steps))
 	if r.ScheduleMode != "" {
 		out.ScheduleMode = ptr(api.ApprovalRequestScheduleMode(r.ScheduleMode))
@@ -650,6 +676,8 @@ var decideErrors = map[string]error{
 	"session_required": errSessionRequired,
 	"own_request":      errStatus(http.StatusForbidden, "own_request", "Eigene Anfragen kann niemand selbst freigeben"),
 	"already_decided":  errStatus(http.StatusConflict, "already_decided", "Du hast über diese Anfrage schon entschieden"),
+	"not_approver": errStatus(http.StatusForbidden, "not_approver",
+		"Vier-Augen-Anträge geben nur Personen frei, die im Benutzerprofil dafür eingetragen sind"),
 	"forbidden": errStatus(http.StatusForbidden, "forbidden",
 		"Für die Entscheidung brauchst du approval:decide und die Rechte jedes Schritts in dessen Umgebung"),
 }
@@ -806,7 +834,7 @@ func (h *handlers) CancelApproval(ctx context.Context, req api.CancelApprovalReq
 	case store.ApprovalWaiting:
 		steps := decodePlan(r)
 		w := waitingStep(steps)
-		if r.RequestedByID != p.User.ID && !p.Grants.Has(auth.PermAssistantManage) && (w < 0 || !canCompleteHuman(ctx, p, r, steps[w])) {
+		if r.RequestedByID != p.User.ID && !canManageApprovals(p) && (w < 0 || !canCompleteHuman(ctx, p, r, steps[w])) {
 			return nil, errForbidden
 		}
 		for j := range steps {
@@ -829,7 +857,7 @@ func (h *handlers) CancelApproval(ctx context.Context, req api.CancelApprovalReq
 			return nil, decideErrors["not_pending"]
 		}
 	default:
-		if r.RequestedByID != p.User.ID && !p.Grants.Has(auth.PermAssistantManage) {
+		if r.RequestedByID != p.User.ID && !canManageApprovals(p) {
 			return nil, errForbidden
 		}
 		ok, err := h.opts.Store.TransitionApproval(ctx, r.ID, store.ApprovalPending, store.ApprovalCancelled, time.Now().UTC(),
@@ -859,7 +887,7 @@ func (h *handlers) CancelApproval(ctx context.Context, req api.CancelApprovalReq
 // with the permissions they hold now – limited by the token they used, or
 // for the chat by the assistant role.
 func (h *handlers) requesterPrincipal(ctx context.Context, r store.ApprovalRequest) (*principal, error) {
-	u, err := h.opts.Store.GetUser(ctx, r.RequestedByID)
+	u, err := h.opts.Store.GetUser(store.Unscoped(ctx), r.RequestedByID)
 	if err != nil {
 		return nil, errStatus(http.StatusConflict, "requester_invalid", "Antragsteller nicht gefunden")
 	}
@@ -878,7 +906,11 @@ func (h *handlers) requesterPrincipal(ctx context.Context, r store.ApprovalReque
 		}
 		p.Token, restrict = &tok, tok.Permissions
 	}
-	g, err := h.opts.Auth.Grants(ctx, u, restrict)
+	tenant := r.TenantID
+	if tenant == "" {
+		tenant = u.TenantID
+	}
+	g, err := h.opts.Auth.GrantsIn(ctx, u, restrict, tenant)
 	if err != nil {
 		return nil, err
 	}
@@ -915,6 +947,8 @@ func (h *handlers) executePlan(id string, scheduled bool) {
 		h.log.ErrorContext(ctx, "load approved plan", "error", err, "approval", id)
 		return
 	}
+	// The plan runs in the tenant it was requested in (M35).
+	ctx = store.WithTenant(ctx, r.TenantID)
 	steps := decodePlan(r)
 	decisions, _ := h.opts.Store.ListApprovalDecisions(ctx, r.ID)
 	save := func() {
@@ -952,7 +986,7 @@ func (h *handlers) executePlan(id string, scheduled bool) {
 	}
 	pctx := context.WithValue(ctx, ctxPrincipal, p)
 	pctx = withAssistant(pctx, assistantCtx{Assistant: r.ActorKind == "assistant", Connection: r.Connection,
-		Conversation: r.ConversationID, ApprovalID: r.ID, Approvers: approverNames(decisions), Scheduled: scheduled})
+		Conversation: r.ConversationID, ApprovalID: r.ID, Approvers: approverNames(decisions), Scheduled: scheduled, FourEyes: r.FourEyes})
 	for i := range steps {
 		if steps[i].Status == stepSucceeded {
 			continue // done before the plan waited for a person

@@ -60,9 +60,9 @@ func jsonList[T any](v []T) string {
 
 // CreateNotificationChannel inserts a channel.
 func (d *DB) CreateNotificationChannel(ctx context.Context, c NotificationChannel) error {
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO notification_channels (`+channelColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+	_, err := d.ExecContext(ctx, d.q(`INSERT INTO notification_channels (`+channelColumns+`, tenant_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 		c.ID, c.Name, c.Kind, c.Config, c.Secrets, jsonList(c.SecretFields), c.Enabled, nullMicros(c.LastDeliveryAt), c.LastError,
-		c.CreatedBy, micros(c.CreatedAt), c.UpdatedBy, micros(c.UpdatedAt))
+		c.CreatedBy, micros(c.CreatedAt), c.UpdatedBy, micros(c.UpdatedAt), tenantOf(ctx))
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -71,12 +71,14 @@ func (d *DB) CreateNotificationChannel(ctx context.Context, c NotificationChanne
 
 // GetNotificationChannel returns one channel.
 func (d *DB) GetNotificationChannel(ctx context.Context, id string) (NotificationChannel, error) {
-	return scanChannel(d.QueryRowContext(ctx, d.q(`SELECT `+channelColumns+` FROM notification_channels WHERE id = ?`), id))
+	cond, args := tenantCond(ctx, "tenant_id")
+	return scanChannel(d.QueryRowContext(ctx, d.q(`SELECT `+channelColumns+` FROM notification_channels WHERE id = ?`+cond), append([]any{id}, args...)...))
 }
 
 // ListNotificationChannels returns all channels ordered by name.
 func (d *DB) ListNotificationChannels(ctx context.Context) ([]NotificationChannel, error) {
-	rows, err := d.QueryContext(ctx, `SELECT `+channelColumns+` FROM notification_channels ORDER BY name`)
+	cond, args := tenantCond(ctx, "tenant_id")
+	rows, err := d.QueryContext(ctx, d.q(`SELECT `+channelColumns+` FROM notification_channels WHERE 1 = 1`+cond+` ORDER BY name`), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -159,23 +161,27 @@ func scanRule(row interface{ Scan(...any) error }) (NotificationRule, error) {
 
 // CreateNotificationRule inserts a rule.
 func (d *DB) CreateNotificationRule(ctx context.Context, r NotificationRule) error {
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO notification_rules (`+ruleColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+	_, err := d.ExecContext(ctx, d.q(`INSERT INTO notification_rules (`+ruleColumns+`, tenant_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?,
+		COALESCE((SELECT tenant_id FROM notification_channels WHERE id = ?), ?))`),
 		r.ID, r.ChannelID, jsonList(r.Events), jsonList(r.Environments), r.MinSeverity, r.Enabled, r.CreatedBy, micros(r.CreatedAt),
-		micros(r.UpdatedAt))
+		micros(r.UpdatedAt), r.ChannelID, tenantOf(ctx))
 	return err
 }
 
 // GetNotificationRule returns one rule.
 func (d *DB) GetNotificationRule(ctx context.Context, id string) (NotificationRule, error) {
-	return scanRule(d.QueryRowContext(ctx, d.q(`SELECT `+ruleColumns+` FROM notification_rules WHERE id = ?`), id))
+	cond, args := tenantCond(ctx, "tenant_id")
+	return scanRule(d.QueryRowContext(ctx, d.q(`SELECT `+ruleColumns+` FROM notification_rules WHERE id = ?`+cond), append([]any{id}, args...)...))
 }
 
 // ListNotificationRules returns the rules of a channel ("" = all), oldest first.
 func (d *DB) ListNotificationRules(ctx context.Context, channelID string) ([]NotificationRule, error) {
-	q, args := `SELECT `+ruleColumns+` FROM notification_rules ORDER BY created_at, id`, []any{}
+	cond, args := tenantCond(ctx, "tenant_id")
+	q := `SELECT ` + ruleColumns + ` FROM notification_rules WHERE 1 = 1` + cond
 	if channelID != "" {
-		q, args = `SELECT `+ruleColumns+` FROM notification_rules WHERE channel_id = ? ORDER BY created_at, id`, []any{channelID}
+		q, args = q+` AND channel_id = ?`, append(args, channelID)
 	}
+	q += ` ORDER BY created_at, id`
 	rows, err := d.QueryContext(ctx, d.q(q), args...)
 	if err != nil {
 		return nil, err

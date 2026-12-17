@@ -303,7 +303,8 @@ func (r *recording) close() {
 }
 
 func (h *handlers) ListTerminalSessions(ctx context.Context, req api.ListTerminalSessionsRequestObject) (api.ListTerminalSessionsResponseObject, error) {
-	if _, err := require(ctx, auth.PermAuditRead); err != nil {
+	p, err := require(ctx, auth.PermAuditRead)
+	if err != nil {
 		return nil, err
 	}
 	limit := 100
@@ -316,6 +317,9 @@ func (h *handlers) ListTerminalSessions(ctx context.Context, req api.ListTermina
 	}
 	out := make(api.ListTerminalSessions200JSONResponse, 0, len(list))
 	for _, t := range list {
+		if !p.Grants.AllowsEnv(t.EnvironmentID) {
+			continue // sessions on hosts of other tenants
+		}
 		out = append(out, api.TerminalSession{Id: t.ID, Kind: api.TerminalSessionKind(t.Kind), Username: t.Username, EnvironmentId: t.EnvironmentID, ContainerId: t.ContainerID,
 			ContainerName: t.ContainerName, Command: t.Command, StartedAt: t.StartedAt, EndedAt: t.EndedAt, ExitCode: t.ExitCode,
 			HasRecording: t.Recording != ""})
@@ -324,11 +328,12 @@ func (h *handlers) ListTerminalSessions(ctx context.Context, req api.ListTermina
 }
 
 func (h *handlers) GetTerminalRecording(ctx context.Context, req api.GetTerminalRecordingRequestObject) (api.GetTerminalRecordingResponseObject, error) {
-	if _, err := require(ctx, auth.PermAuditRead); err != nil {
+	p, err := require(ctx, auth.PermAuditRead)
+	if err != nil {
 		return nil, err
 	}
 	t, err := h.opts.Store.GetTerminalSession(ctx, req.SessionId)
-	if err != nil || t.Recording == "" {
+	if err != nil || t.Recording == "" || !p.Grants.AllowsEnv(t.EnvironmentID) {
 		return nil, errStatus(http.StatusNotFound, "not_found", "Aufzeichnung nicht gefunden")
 	}
 	f, err := os.Open(t.Recording)

@@ -85,6 +85,11 @@ func (d *DB) CreateJob(ctx context.Context, j Job) error {
 		j.ID, j.Type, j.EnvironmentID, j.Target, j.Status, j.Attempts, j.MaxAttempts, micros(j.RunAfter), j.LockKey, j.Result, j.Error,
 		nullString(j.ScheduleID), j.CreatedBy, j.ActorType, micros(j.CreatedAt), nullMicros(j.StartedAt), nullMicros(j.FinishedAt),
 		j.CancelRequested)
+	if err == nil {
+		// A job on a host belongs to the host's tenant, any other to the tenant of ctx.
+		_, err = d.ExecContext(ctx, d.q(`UPDATE jobs SET tenant_id = COALESCE((SELECT tenant_id FROM environments WHERE id = ?), ?) WHERE id = ?`),
+			j.EnvironmentID, tenantOf(ctx), j.ID)
+	}
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -93,7 +98,8 @@ func (d *DB) CreateJob(ctx context.Context, j Job) error {
 
 // GetJob returns one job.
 func (d *DB) GetJob(ctx context.Context, id string) (Job, error) {
-	return scanJob(d.QueryRowContext(ctx, d.q(`SELECT `+jobColumns+` FROM jobs WHERE id = ?`), id))
+	cond, args := tenantCond(ctx, "tenant_id")
+	return scanJob(d.QueryRowContext(ctx, d.q(`SELECT `+jobColumns+` FROM jobs WHERE id = ?`+cond), append([]any{id}, args...)...))
 }
 
 // JobFilter selects jobs for ListJobs. Empty fields match everything.
@@ -127,6 +133,9 @@ func (d *DB) ListJobs(ctx context.Context, f JobFilter) ([]Job, error) {
 		for _, id := range f.EnvironmentIDs {
 			args = append(args, id)
 		}
+	}
+	if id, ok := TenantFrom(ctx); ok {
+		where, args = append(where, `tenant_id = ?`), append(args, id)
 	}
 	if f.Type != "" {
 		where, args = append(where, `type = ?`), append(args, f.Type)

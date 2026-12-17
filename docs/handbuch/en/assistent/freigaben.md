@@ -30,7 +30,7 @@ Every tool belongs to a level:
 |---|---|---|
 | Read | look at containers, logs, stacks, scans, handbook | automatic |
 | Change | start, stop, edit Compose, deploy, start backups | approval by 1 person |
-| Critical | remove containers or volumes, restore, server update, users and role bindings | approval by 2 people |
+| Critical | remove containers or volumes, restore, server update, users and role bindings | approval by 1 person; with the four-eyes rule by people allowed to grant four-eyes approvals |
 | Blocked | terminals, files, secret values, tokens, role definitions, sign-in, kill switch | never allowed |
 
 You set the levels under **Settings › AI assistant › Approval levels**, as well as after how many minutes open approvals expire.
@@ -40,7 +40,7 @@ You set the levels under **Settings › AI assistant › Approval levels**, as w
 - Nobody approves their own request.
 - Service accounts and API tokens never approve.
 - Whoever approves needs `approval:decide` and the permissions of every step.
-- Four eyes means: two different people.
+- Four eyes are off by default; where they apply and who may approve is described under [Four-eyes approvals](hb:zugriff/vier-augen).
 
 ## Steps only for people {#menschen}
 

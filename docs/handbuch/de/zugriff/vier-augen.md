@@ -1,0 +1,43 @@
+---
+title: Vier-Augen-Freigaben
+summary: Wo eine zweite Person zustimmen muss, legst du selbst fest – standardmäßig ist Vier-Augen überall aus.
+order: 65
+related: [assistent/freigaben, zugriff/host-terminal, zugriff/benutzer-und-rollen]
+open_in: /settings?tab=approvals
+open_in_label: Einstellungen › Freigaben
+keywords: [vier-augen, four eyes, freigabe, zweite person, antrag, genehmigung, deploy, restore, host-terminal]
+updated: 0.4.0
+---
+
+**Vier-Augen** heißt: Bevor etwas passiert, muss eine zweite Person zustimmen. Das ist **standardmäßig überall aus**. Ein Administrator schaltet es nur dort ein, wo es wirklich schützt.
+
+## Regeln {#regeln}
+
+Unter **Einstellungen › Freigaben** gibt es pro Mandant vier Schalter:
+
+| Regel | Was sie zurückhält |
+|---|---|
+| Host-Terminal | eine Shell auf einem Host öffnen |
+| Deploy auf bestimmte Hosts oder Tags | Stacks deployen oder zurückrollen, auf allen Hosts oder nur auf Hosts mit bestimmten Labels (z. B. `env=prod`) |
+| Kritische Pläne des KI-Assistenten | Pläne mit Schritten der Stufe kritisch |
+| Backup wiederherstellen | Restore in place oder in ein neues Volume |
+
+Pro Regel stellst du ein, wann ein Antrag verfällt (Standard 24 Stunden).
+
+## Wer freigeben darf {#wer}
+
+Wer Vier-Augen-Freigaben erteilen darf, legt ein Administrator im **Benutzerprofil** fest: **Darf Vier-Augen-Freigaben erteilen**. Nur diese Personen geben frei, und **niemand gibt den eigenen Antrag frei**. Wer freigibt, braucht außerdem die Rechte jedes Schritts.
+
+## So läuft ein Antrag {#ablauf}
+
+Greift eine Regel, passiert nichts sofort. CON10ER legt einen **Antrag** an; er erscheint unter **Freigaben**, in der Glocke und über die Benachrichtigungen. Nach der Freigabe führt CON10ER die Aktion mit den Rechten der Person aus, die sie beantragt hat. Beim Host-Terminal öffnet die Freigabe das Terminal des Hosts für eine Stunde.
+
+Für Pläne, die der Assistent selbst stellt (MCP, API), braucht es zwei freigebende Personen; für Anträge einer Person (auch aus dem Chat) eine weitere Person.
+
+## Edition {#edition}
+
+Vier-Augen-Freigaben gehören zur Edition **Pro**. Ohne sie bleiben die Schalter sichtbar, lassen sich aber nicht einschalten.
+
+## Bestehende Installationen {#update}
+
+Bis 0.3.0 brauchten kritische Pläne des Assistenten zwei Personen. Wo das galt, startet die Regel **Kritische Pläne des KI-Assistenten** nach dem Update eingeschaltet, und alle, die bisher Pläne freigeben durften, dürfen auch Vier-Augen-Freigaben erteilen. Alle anderen Regeln starten ausgeschaltet.

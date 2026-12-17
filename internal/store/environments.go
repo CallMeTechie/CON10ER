@@ -38,6 +38,9 @@ type Environment struct {
 	RuntimeVersion string
 	// TLS is the sealed TLS bundle of a direct TCP connection (nil otherwise).
 	TLS []byte
+	// TenantID is the tenant the host belongs to; AssignedAt when it was assigned last.
+	TenantID   string
+	AssignedAt *time.Time
 }
 
 // Environment kinds.
@@ -56,17 +59,18 @@ const (
 
 const envColumns = `id, name, kind, docker_host, created_at, agent_cert_serial, agent_cert_expires_at,
 	enroll_token_hash IS NOT NULL, enroll_expires_at, last_seen_at, agent_version, hostname, host_shell_enabled,
-	scanner, scan_after_deploy, runtime, connection, runtime_version, tls`
+	scanner, scan_after_deploy, runtime, connection, runtime_version, tls, tenant_id, assigned_at`
 
 func scanEnvironment(row interface{ Scan(...any) error }) (Environment, error) {
 	var (
 		e                        Environment
 		created                  int64
 		certExp, enrollExp, seen sql.NullInt64
+		assigned                 sql.NullInt64
 	)
 	err := row.Scan(&e.ID, &e.Name, &e.Kind, &e.DockerHost, &created, &e.AgentCertSerial, &certExp,
 		&e.EnrollPending, &enrollExp, &seen, &e.AgentVersion, &e.Hostname, &e.HostShellEnabled, &e.Scanner, &e.ScanAfterDeploy,
-		&e.Runtime, &e.Connection, &e.RuntimeVersion, &e.TLS)
+		&e.Runtime, &e.Connection, &e.RuntimeVersion, &e.TLS, &e.TenantID, &assigned)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Environment{}, ErrNotFound
 	}
@@ -75,12 +79,14 @@ func scanEnvironment(row interface{ Scan(...any) error }) (Environment, error) {
 	}
 	e.CreatedAt = fromMicros(created)
 	e.AgentCertExpiry, e.EnrollExpiresAt, e.LastSeenAt = fromNullMicros(certExp), fromNullMicros(enrollExp), fromNullMicros(seen)
+	e.AssignedAt = fromNullMicros(assigned)
 	return e, nil
 }
 
-// ListEnvironments returns all environments ordered by name.
+// ListEnvironments returns all environments (in a tenant scope those of the tenant) ordered by name.
 func (d *DB) ListEnvironments(ctx context.Context) ([]Environment, error) {
-	rows, err := d.QueryContext(ctx, `SELECT `+envColumns+` FROM environments ORDER BY name`)
+	cond, args := tenantCond(ctx, "tenant_id")
+	rows, err := d.QueryContext(ctx, d.q(`SELECT `+envColumns+` FROM environments WHERE 1 = 1`+cond+` ORDER BY name`), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +104,8 @@ func (d *DB) ListEnvironments(ctx context.Context) ([]Environment, error) {
 
 // GetEnvironment returns one environment.
 func (d *DB) GetEnvironment(ctx context.Context, id string) (Environment, error) {
-	return scanEnvironment(d.QueryRowContext(ctx, d.q(`SELECT `+envColumns+` FROM environments WHERE id = ?`), id))
+	cond, args := tenantCond(ctx, "tenant_id")
+	return scanEnvironment(d.QueryRowContext(ctx, d.q(`SELECT `+envColumns+` FROM environments WHERE id = ?`+cond), append([]any{id}, args...)...))
 }
 
 // GetLocalEnvironment returns the environment of kind "local", if any.
@@ -115,9 +122,12 @@ func (d *DB) CreateEnvironment(ctx context.Context, e Environment) error {
 	if e.Connection == "" {
 		e.Connection = map[string]string{EnvironmentLocal: "socket", EnvironmentSocket: "socket", EnvironmentAgent: "agent", EnvironmentTCP: "tcp-tls"}[e.Kind]
 	}
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO environments (id, name, kind, docker_host, created_at, runtime, connection, runtime_version, tls)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`),
-		e.ID, e.Name, e.Kind, e.DockerHost, micros(e.CreatedAt), e.Runtime, e.Connection, e.RuntimeVersion, e.TLS)
+	if e.TenantID == "" {
+		e.TenantID = tenantOf(ctx)
+	}
+	_, err := d.ExecContext(ctx, d.q(`INSERT INTO environments (id, name, kind, docker_host, created_at, runtime, connection, runtime_version, tls,
+		tenant_id, assigned_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		e.ID, e.Name, e.Kind, e.DockerHost, micros(e.CreatedAt), e.Runtime, e.Connection, e.RuntimeVersion, e.TLS, e.TenantID, micros(e.CreatedAt))
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}

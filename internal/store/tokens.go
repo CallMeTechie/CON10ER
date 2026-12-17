@@ -21,6 +21,9 @@ type APIToken struct {
 	CreatedBy   string
 	LastUsedAt  *time.Time
 	LastUsedIP  string
+	// TenantID is the tenant the token works in ("" when created: the
+	// tenant of ctx, else the owner's home tenant).
+	TenantID string
 
 	// Filled by queries that join the owner.
 	OwnerName string
@@ -31,7 +34,7 @@ type APIToken struct {
 //
 //nolint:gosec // G101: column names only
 const tokenColumns = `t.id, t.user_id, t.name, t.prefix, t.token_hash, t.permissions, t.expires_at, t.created_at,
-	t.created_by, t.last_used_at, t.last_used_ip, u.username, u.kind`
+	t.created_by, t.last_used_at, t.last_used_ip, u.username, u.kind, t.tenant_id`
 
 func scanToken(row interface{ Scan(...any) error }) (APIToken, error) {
 	var (
@@ -41,7 +44,7 @@ func scanToken(row interface{ Scan(...any) error }) (APIToken, error) {
 		created       int64
 	)
 	err := row.Scan(&t.ID, &t.UserID, &t.Name, &t.Prefix, &t.TokenHash, &perms, &expires, &created,
-		&t.CreatedBy, &used, &t.LastUsedIP, &t.OwnerName, &t.OwnerKind)
+		&t.CreatedBy, &used, &t.LastUsedIP, &t.OwnerName, &t.OwnerKind, &t.TenantID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return APIToken{}, ErrNotFound
 	}
@@ -55,10 +58,15 @@ func scanToken(row interface{ Scan(...any) error }) (APIToken, error) {
 
 // CreateAPIToken stores a token.
 func (d *DB) CreateAPIToken(ctx context.Context, t APIToken) error {
+	tenant := t.TenantID
+	if tenant == "" {
+		tenant, _ = TenantFrom(ctx)
+	}
 	_, err := d.ExecContext(ctx, d.q(`INSERT INTO api_tokens (id, user_id, name, prefix, token_hash, permissions, expires_at,
-		created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		created_at, created_by, tenant_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?,
+		COALESCE(NULLIF(?, ''), (SELECT tenant_id FROM users WHERE id = ?), 'default'))`),
 		t.ID, t.UserID, t.Name, t.Prefix, t.TokenHash, strings.Join(t.Permissions, " "), nullMicros(t.ExpiresAt),
-		micros(t.CreatedAt), t.CreatedBy)
+		micros(t.CreatedAt), t.CreatedBy, tenant, t.UserID)
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -73,8 +81,9 @@ func (d *DB) GetAPITokenByHash(ctx context.Context, hash string) (APIToken, erro
 
 // ListAPITokens returns the tokens of a user ("" for all), newest first.
 func (d *DB) ListAPITokens(ctx context.Context, userID string) ([]APIToken, error) {
+	cond, args := tenantCond(ctx, "t.tenant_id")
 	rows, err := d.QueryContext(ctx, d.q(`SELECT `+tokenColumns+` FROM api_tokens t JOIN users u ON u.id = t.user_id
-		WHERE t.user_id = ? OR ? = '' ORDER BY t.created_at DESC, t.id`), userID, userID)
+		WHERE (t.user_id = ? OR ? = '')`+cond+` ORDER BY t.created_at DESC, t.id`), append([]any{userID, userID}, args...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -92,13 +101,15 @@ func (d *DB) ListAPITokens(ctx context.Context, userID string) ([]APIToken, erro
 
 // GetAPIToken returns one token.
 func (d *DB) GetAPIToken(ctx context.Context, id string) (APIToken, error) {
+	cond, args := tenantCond(ctx, "t.tenant_id")
 	return scanToken(d.QueryRowContext(ctx, d.q(`SELECT `+tokenColumns+` FROM api_tokens t JOIN users u ON u.id = t.user_id
-		WHERE t.id = ?`), id))
+		WHERE t.id = ?`+cond), append([]any{id}, args...)...))
 }
 
 // DeleteAPIToken removes a token.
 func (d *DB) DeleteAPIToken(ctx context.Context, id string) error {
-	res, err := d.ExecContext(ctx, d.q(`DELETE FROM api_tokens WHERE id = ?`), id)
+	cond, args := tenantCond(ctx, "tenant_id")
+	res, err := d.ExecContext(ctx, d.q(`DELETE FROM api_tokens WHERE id = ?`+cond), append([]any{id}, args...)...)
 	if err != nil {
 		return err
 	}

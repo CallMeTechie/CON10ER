@@ -55,6 +55,13 @@ type Options struct {
 	Auth   *auth.Service
 	Docker *docker.Registry
 
+	// License answers the limits of the licence (M34: max_tenants,
+	// tenant_ips, four_eyes, …). Nil means unlimited.
+	License LicenseLimits
+	// InterfaceAddrs lists the addresses of the server's interfaces (for
+	// tests; nil reads net.Interfaces).
+	InterfaceAddrs func() ([]ServerAddr, error)
+
 	// CookieSecure is "auto", "true" or "false".
 	CookieSecure string
 	// TrustedProxies may set X-Forwarded-For and X-Forwarded-Proto.

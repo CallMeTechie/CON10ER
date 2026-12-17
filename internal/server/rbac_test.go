@@ -234,3 +234,29 @@ func TestCustomRoleAndGroups(t *testing.T) {
 		t.Fatalf("group bindings survived: %+v", bindings)
 	}
 }
+
+// platformAdmin creates an administrator with a global binding (a platform
+// administrator, M35).
+func (e *env) platformAdmin(admin *cl, name string) *cl {
+	e.t.Helper()
+	c := e.userWithRole(admin, name, auth.RoleAdministrator)
+	if code := admin.do("POST", "/role-bindings", api.CreateRoleBindingRequest{SubjectType: api.SubjectTypeUser,
+		SubjectId: userID(e.t, admin, name), Role: auth.RoleAdministrator, Scope: ptr(api.CreateRoleBindingRequestScopeGlobal)}, nil); code != 201 {
+		e.t.Fatalf("global binding for %s: %d", name, code)
+	}
+	return c
+}
+
+// userID returns the ID of a user by name.
+func userID(t *testing.T, admin *cl, name string) string {
+	t.Helper()
+	var users []api.User
+	admin.do("GET", "/users", nil, &users)
+	for _, u := range users {
+		if u.Username == name {
+			return u.Id
+		}
+	}
+	t.Fatalf("user %s not found", name)
+	return ""
+}

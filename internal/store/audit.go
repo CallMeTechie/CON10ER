@@ -37,6 +37,9 @@ type AuditEvent struct {
 	RequestID     string    `json:"requestId"`
 	PrevHash      string    `json:"prevHash"`
 	Hash          string    `json:"-"`
+	// TenantID is the tenant the event belongs to. It is not part of the
+	// chain hash (events from before 0.4.0 were hashed without it).
+	TenantID string `json:"-"`
 }
 
 // computeHash returns the chain hash of e. Every field except Seq and Hash
@@ -48,13 +51,13 @@ func (e *AuditEvent) computeHash() string {
 }
 
 const auditColumns = `seq, id, at, actor_type, actor_id, actor_name, source_ip, user_agent, action,
-	resource_type, resource_id, resource_name, environment_id, outcome, details, request_id, prev_hash, hash`
+	resource_type, resource_id, resource_name, environment_id, outcome, details, request_id, prev_hash, hash, tenant_id`
 
 func scanAudit(row interface{ Scan(...any) error }) (AuditEvent, error) {
 	var e AuditEvent
 	err := row.Scan(&e.Seq, &e.ID, &e.AtMicros, &e.ActorType, &e.ActorID, &e.ActorName, &e.SourceIP, &e.UserAgent,
 		&e.Action, &e.ResourceType, &e.ResourceID, &e.ResourceName, &e.EnvironmentID, &e.Outcome, &e.Details,
-		&e.RequestID, &e.PrevHash, &e.Hash)
+		&e.RequestID, &e.PrevHash, &e.Hash, &e.TenantID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return AuditEvent{}, ErrNotFound
 	}
@@ -73,6 +76,12 @@ func (d *DB) AppendAudit(ctx context.Context, e AuditEvent) (AuditEvent, error) 
 	}
 	e.AtMicros = micros(e.At)
 	e.At = fromMicros(e.AtMicros)
+	if e.TenantID == "" && e.EnvironmentID != "" {
+		_ = d.QueryRowContext(Unscoped(ctx), d.q(`SELECT tenant_id FROM environments WHERE id = ?`), e.EnvironmentID).Scan(&e.TenantID)
+	}
+	if e.TenantID == "" {
+		e.TenantID = tenantOf(ctx)
+	}
 
 	err := retryBusy(ctx, func() error { return d.appendAudit(ctx, &e) })
 	return e, err
@@ -95,9 +104,9 @@ func (d *DB) appendAudit(ctx context.Context, e *AuditEvent) error {
 		e.Hash = e.computeHash()
 		return tx.QueryRowContext(ctx, d.q(`INSERT INTO audit_events (id, at, actor_type, actor_id, actor_name,
 			source_ip, user_agent, action, resource_type, resource_id, resource_name, environment_id, outcome,
-			details, request_id, prev_hash, hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING seq`),
+			details, request_id, prev_hash, hash, tenant_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING seq`),
 			e.ID, e.AtMicros, e.ActorType, e.ActorID, e.ActorName, e.SourceIP, e.UserAgent, e.Action, e.ResourceType,
-			e.ResourceID, e.ResourceName, e.EnvironmentID, e.Outcome, e.Details, e.RequestID, e.PrevHash, e.Hash).Scan(&e.Seq)
+			e.ResourceID, e.ResourceName, e.EnvironmentID, e.Outcome, e.Details, e.RequestID, e.PrevHash, e.Hash, e.TenantID).Scan(&e.Seq)
 	})
 }
 
@@ -107,6 +116,8 @@ type AuditFilter struct {
 	BeforeSeq    int64
 	ActionPrefix string
 	Actor        string
+	// TenantID narrows the platform view to one tenant.
+	TenantID string
 }
 
 // ListAudit returns events newest first.
@@ -126,6 +137,14 @@ func (d *DB) ListAudit(ctx context.Context, f AuditFilter) ([]AuditEvent, error)
 	if f.Actor != "" {
 		where = append(where, "actor_name = ?")
 		args = append(args, f.Actor)
+	}
+	tenant, scoped := TenantFrom(ctx)
+	if !scoped {
+		tenant = f.TenantID
+	}
+	if tenant != "" {
+		where = append(where, "tenant_id = ?")
+		args = append(args, tenant)
 	}
 	query := `SELECT ` + auditColumns + ` FROM audit_events`
 	if len(where) > 0 {

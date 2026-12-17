@@ -771,7 +771,11 @@ func assistantTools() []toolDef {
 }
 
 // internalTools run inside plans but are never offered to the model.
-var internalTools = []toolDef{assistantBackupTool()}
+var internalTools []toolDef
+
+// The four-eyes tools call handlers that look tools up: set at init to
+// avoid an initialisation cycle.
+func init() { internalTools = append([]toolDef{assistantBackupTool()}, fourEyesTools()...) }
 
 // planStepArgs is one step of propose_plan.
 type planStepArgs struct {

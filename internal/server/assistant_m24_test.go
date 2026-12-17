@@ -204,6 +204,11 @@ func TestToolSecretsSealedAndOwnPrivileges(t *testing.T) {
 	e := newEnv(t)
 	admin := e.admin()
 	sa, token := e.assistantBot(admin, "codex", auth.RoleAdministrator)
+	// Platform tools (hosts, registries, updates) need a global binding (M35).
+	if code := admin.do("POST", "/role-bindings", api.CreateRoleBindingRequest{SubjectType: api.SubjectTypeUser, SubjectId: sa.Id,
+		Role: auth.RoleAdministrator, Scope: ptr(api.CreateRoleBindingRequestScopeGlobal)}, nil); code != 201 {
+		t.Fatalf("global binding: %d", code)
+	}
 
 	// MCP: tools/list carries the new tools with their schema.
 	_, r := e.mcpCall(token, "tools/list", map[string]any{}, 2)
@@ -251,7 +256,7 @@ func TestToolSecretsSealedAndOwnPrivileges(t *testing.T) {
 		!strings.Contains(a.Steps[0].Summary, "registry.example.com") {
 		t.Fatalf("plan: %s", raw)
 	}
-	other := e.userWithRole(admin, "approver", auth.RoleAdministrator)
+	other := e.platformAdmin(admin, "approver")
 	if code := other.do("POST", "/approvals/"+a.Id+"/approve", api.ApprovalDecisionRequest{}, nil); code != 200 {
 		t.Fatalf("approve: %d", code)
 	}

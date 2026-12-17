@@ -224,7 +224,7 @@ func (h *handlers) checkGrantableRole(ctx context.Context, p *principal, role st
 	if slices.ContainsFunc(r.Permissions, func(perm string) bool { return auth.PermissionScope(perm) == auth.ScopeEnvironmentOnly }) {
 		return errStatus(http.StatusBadRequest, "global_not_allowed", "Rollen mit host:shell können nur für einzelne Umgebungen gebunden werden")
 	}
-	if !p.Grants.Covers(r.Permissions) {
+	if !p.Grants.CoversIn(r.Permissions, false) {
 		return errEscalation
 	}
 	return nil

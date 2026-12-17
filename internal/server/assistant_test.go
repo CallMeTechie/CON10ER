@@ -437,13 +437,34 @@ func TestApprovalRules(t *testing.T) {
 		t.Fatalf("cancel own: %d", code)
 	}
 
-	// Four eyes for critical tools: two distinct people.
+	// Four eyes are off by default (0.4.0): a critical plan needs one approval.
 	res := e.mcpTool(token, "container_remove", map[string]any{"environmentId": e.envID, "containerId": "c10-missing"})
 	var created struct {
 		ApprovalID string `json:"approvalId"`
 	}
 	_ = json.Unmarshal([]byte(res.Content[0].Text), &created)
 	var f api.ApprovalRequest
+	admin.do("GET", "/approvals/"+created.ApprovalID, nil, &f)
+	if f.RequiredApprovals != 1 || f.FourEyes == nil || *f.FourEyes {
+		t.Fatalf("default without four eyes: %+v", f)
+	}
+	admin.do("POST", "/approvals/"+created.ApprovalID+"/cancel", nil, nil)
+
+	// Switched on: two people allowed to grant four-eyes approvals (MCP plan).
+	if code := admin.do("PUT", "/approval-rules/assistant_critical", api.ApprovalRuleInput{Enabled: true}, nil); code != 200 {
+		t.Fatalf("rule on: %d", code)
+	}
+	res = e.mcpTool(token, "container_remove", map[string]any{"environmentId": e.envID, "containerId": "c10-missing"})
+	_ = json.Unmarshal([]byte(res.Content[0].Text), &created)
+	if code := admin2.do("POST", "/approvals/"+created.ApprovalID+"/approve", api.ApprovalDecisionRequest{}, nil); code != 403 {
+		t.Fatalf("approve without the four-eyes flag: %d", code)
+	}
+	for _, n := range []string{"admin2", "admin3"} {
+		if code := admin.do("PATCH", "/users/"+userID(t, admin, n), api.UpdateUserRequest{CanApprove: ptr(true)}, nil); code != 200 {
+			t.Fatalf("flag %s: %d", n, code)
+		}
+	}
+
 	if code := admin2.do("POST", "/approvals/"+created.ApprovalID+"/approve", api.ApprovalDecisionRequest{}, &f); code != 200 ||
 		f.Status != api.ApprovalStatusPending || f.ApprovalCount != 1 || f.RequiredApprovals != 2 || f.Level != api.ApprovalLevelCritical {
 		t.Fatalf("first eye: %d %+v", code, f)

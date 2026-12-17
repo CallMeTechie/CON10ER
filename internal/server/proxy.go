@@ -473,7 +473,11 @@ func (h *handlers) GetProxySettings(ctx context.Context, _ api.GetProxySettingsR
 }
 
 func (h *handlers) UpdateProxySettings(ctx context.Context, req api.UpdateProxySettingsRequestObject) (api.UpdateProxySettingsResponseObject, error) {
+	// The GateControl connection and route defaults are instance-wide (M35).
 	if _, err := require(ctx, auth.PermProxyManage); err != nil {
+		return nil, err
+	}
+	if _, err := requirePlatform(ctx); err != nil {
 		return nil, err
 	}
 	d := req.Body.Defaults

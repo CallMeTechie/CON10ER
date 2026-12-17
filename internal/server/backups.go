@@ -987,6 +987,10 @@ func (h *handlers) RestoreBackupSnapshot(ctx context.Context, req api.RestoreBac
 	if err != nil {
 		return nil, err
 	}
+	if _, on := h.fourEyesRule(ctx, store.RuleBackupRestore, envID); on && !approvedByFourEyes(ctx) {
+		return nil, h.fileFourEyes(ctx, "Wiederherstellung aus Snapshot "+truncate(snap.ID, 12)+" auf "+h.envName(ctx, envID),
+			toolFourEyesRestore, fourEyesRestoreArgs{RepositoryID: r.ID, SnapshotID: snap.ID, Body: *b, EnvironmentID: envID})
+	}
 	t := restoreTarget{RepositoryID: r.ID, SnapshotID: snap.ID, SourcePath: b.SourcePath, TargetVolume: strings.TrimSpace(deref(b.TargetVolume)),
 		InPlace: deref(b.InPlace), Confirm: deref(b.Confirm), StopContainers: deref(b.StopContainers), Includes: deref(b.Includes)}
 	j, err := h.enqueueAs(ctx, p, jobBackupRestore, envID, marshalTarget(t), 1, "")

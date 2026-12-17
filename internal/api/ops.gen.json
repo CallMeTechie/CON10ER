@@ -349,6 +349,33 @@
   }
  },
  {
+  "id": "assignTenantHost",
+  "method": "PUT",
+  "path": "/tenants/{tenantId}/hosts/{envId}",
+  "summary": "Assign a host to a tenant (needs `tenant:manage`), audited",
+  "tags": [
+   "tenants"
+  ],
+  "params": [
+   {
+    "name": "tenantId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "beginLoginWebAuthn",
   "method": "POST",
   "path": "/auth/login/webauthn/options",
@@ -690,6 +717,15 @@
    },
    "type": "object"
   }
+ },
+ {
+  "id": "checkTenantAddresses",
+  "method": "POST",
+  "path": "/tenant-addresses/check",
+  "summary": "Check again which addresses are on an interface of the server (needs `tenant:manage`)",
+  "tags": [
+   "tenants"
+  ]
  },
  {
   "id": "checkUpdates",
@@ -1546,6 +1582,10 @@
      "description": "Socket path for connection socket, e.g. /run/podman/podman.sock",
      "type": "string"
     },
+    "tenantId": {
+     "description": "Tenant the new host belongs to (default the active tenant, or the default tenant in the platform view)",
+     "type": "string"
+    },
     "tls": {
      "description": "PEM material of a Docker TCP connection with mutual TLS. Stored encrypted and never\nreturned. On update, leave out the whole object to keep the stored material.\n",
      "properties": {
@@ -2375,10 +2415,18 @@
   "body": {
    "properties": {
     "environmentId": {
-     "description": "Scope the binding to this environment; omit for a global binding",
+     "description": "Scope the binding to this environment; omit for a binding in the whole active tenant",
      "type": "string"
     },
     "role": {
+     "type": "string"
+    },
+    "scope": {
+     "description": "global creates a platform-wide binding (only platform administrators); ignored with environmentId",
+     "enum": [
+      "tenant",
+      "global"
+     ],
      "type": "string"
     },
     "subjectId": {
@@ -2936,6 +2984,129 @@
   "bodyRequired": true
  },
  {
+  "id": "createTenant",
+  "method": "POST",
+  "path": "/tenants",
+  "summary": "Create a tenant (needs `tenant:manage`), audited",
+  "tags": [
+   "tenants"
+  ],
+  "body": {
+   "properties": {
+    "contactEmail": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "quota": {
+     "properties": {
+      "hosts": {
+       "description": "Hosts the tenant may have; 0 is unlimited",
+       "type": "integer"
+      },
+      "stacks": {
+       "description": "Stacks the tenant may have; 0 is unlimited",
+       "type": "integer"
+      },
+      "storageBytes": {
+       "description": "Backup storage of the tenant; 0 is unlimited",
+       "format": "int64",
+       "type": "integer"
+      }
+     },
+     "required": [
+      "hosts",
+      "stacks",
+      "storageBytes"
+     ],
+     "type": "object"
+    },
+    "slug": {
+     "description": "Derived from the name when empty",
+     "type": "string"
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "createTenantAddress",
+  "method": "POST",
+  "path": "/tenant-addresses",
+  "summary": "Give a tenant its own public IP address (needs `tenant:manage`), audited",
+  "tags": [
+   "tenants"
+  ],
+  "body": {
+   "properties": {
+    "ip": {
+     "type": "string"
+    },
+    "tenantId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "tenantId",
+    "ip"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "createTenantUser",
+  "method": "POST",
+  "path": "/tenants/{tenantId}/users",
+  "summary": "Create a user (e.g. the administrator) in a tenant (needs `tenant:manage`), audited",
+  "tags": [
+   "tenants"
+  ],
+  "params": [
+   {
+    "name": "tenantId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "displayName": {
+     "type": "string"
+    },
+    "password": {
+     "type": "string"
+    },
+    "role": {
+     "description": "Name of a role (see `GET /roles`). Built-in: administrator, operator, deployer,\nviewer, auditor, assistant; custom roles are possible.\n",
+     "type": "string"
+    },
+    "tenantId": {
+     "description": "Home tenant (platform administrators; default is the active tenant)",
+     "type": "string"
+    },
+    "username": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "username",
+    "password",
+    "role"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "createUser",
   "method": "POST",
   "path": "/users",
@@ -2953,6 +3124,10 @@
     },
     "role": {
      "description": "Name of a role (see `GET /roles`). Built-in: administrator, operator, deployer,\nviewer, auditor, assistant; custom roles are possible.\n",
+     "type": "string"
+    },
+    "tenantId": {
+     "description": "Home tenant (platform administrators; default is the active tenant)",
      "type": "string"
     },
     "username": {
@@ -3557,6 +3732,44 @@
    },
    {
     "name": "name",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "deleteTenant",
+  "method": "DELETE",
+  "path": "/tenants/{tenantId}",
+  "summary": "Delete an empty tenant (no hosts, no users; needs `tenant:manage`), audited",
+  "tags": [
+   "tenants"
+  ],
+  "params": [
+   {
+    "name": "tenantId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "deleteTenantAddress",
+  "method": "DELETE",
+  "path": "/tenant-addresses/{addressId}",
+  "summary": "Remove an address from its tenant (needs `tenant:manage`), audited",
+  "tags": [
+   "tenants"
+  ],
+  "params": [
+   {
+    "name": "addressId",
     "in": "path",
     "required": true,
     "schema": {
@@ -5093,6 +5306,25 @@
   ]
  },
  {
+  "id": "getTenant",
+  "method": "GET",
+  "path": "/tenants/{tenantId}",
+  "summary": "One tenant with hosts, addresses, domains, users and recent audit events (needs `tenant:manage`)",
+  "tags": [
+   "tenants"
+  ],
+  "params": [
+   {
+    "name": "tenantId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "getTerminalRecording",
   "method": "GET",
   "path": "/terminal-sessions/{sessionId}/recording",
@@ -5277,6 +5509,15 @@
   ]
  },
  {
+  "id": "listApprovalRules",
+  "method": "GET",
+  "path": "/approval-rules",
+  "summary": "Where four eyes apply in the active tenant, and who may approve (signed in)",
+  "tags": [
+   "assistant"
+  ]
+ },
+ {
   "id": "listApprovals",
   "method": "GET",
   "path": "/approvals",
@@ -5397,6 +5638,14 @@
      "type": "string"
     },
     "description": "Only events of this actor name"
+   },
+   {
+    "name": "tenantId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Only events of this tenant (platform view; in a tenant only its events are listed)"
    }
   ]
  },
@@ -5652,6 +5901,16 @@
   "summary": "Docker hosts with their current status",
   "tags": [
    "environments"
+  ],
+  "params": [
+   {
+    "name": "tenant",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Platform administrators only: \"all\" lists the hosts of every tenant, a tenant ID the hosts of that\ntenant (default: the active tenant). Others always get the hosts of their tenant.\n"
+   }
   ]
  },
  {
@@ -6588,6 +6847,43 @@
   ]
  },
  {
+  "id": "listTenantAddresses",
+  "method": "GET",
+  "path": "/tenant-addresses",
+  "summary": "Public IP addresses of the tenants and the addresses found on the server (needs `tenant:manage`)",
+  "tags": [
+   "tenants"
+  ]
+ },
+ {
+  "id": "listTenantUsers",
+  "method": "GET",
+  "path": "/tenants/{tenantId}/users",
+  "summary": "Users and administrators of a tenant (needs `tenant:manage`)",
+  "tags": [
+   "tenants"
+  ],
+  "params": [
+   {
+    "name": "tenantId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "listTenants",
+  "method": "GET",
+  "path": "/tenants",
+  "summary": "Tenants with quotas and usage (needs `tenant:manage`; others get their own tenant)",
+  "tags": [
+   "tenants"
+  ]
+ },
+ {
   "id": "listTerminalSessions",
   "method": "GET",
   "path": "/terminal-sessions",
@@ -6604,6 +6900,25 @@
      "maximum": 500,
      "minimum": 1,
      "type": "integer"
+    }
+   }
+  ]
+ },
+ {
+  "id": "listUserApprovalDecisions",
+  "method": "GET",
+  "path": "/users/{userId}/approvals",
+  "summary": "The last approvals and rejections of a person (needs `user:manage`)",
+  "tags": [
+   "users"
+  ],
+  "params": [
+   {
+    "name": "userId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
     }
    }
   ]
@@ -9147,6 +9462,28 @@
   "bodyRequired": true
  },
  {
+  "id": "switchTenant",
+  "method": "PUT",
+  "path": "/auth/me/tenant",
+  "summary": "Switch the active tenant of the session (platform administrators; \"\" is the platform view \"Alle Mandanten\")",
+  "tags": [
+   "tenants"
+  ],
+  "body": {
+   "properties": {
+    "tenantId": {
+     "description": "Tenant to work in; \"\" for the platform view",
+     "type": "string"
+    }
+   },
+   "required": [
+    "tenantId"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "syncGateControl",
   "method": "POST",
   "path": "/gatecontrol/sync",
@@ -9608,6 +9945,60 @@
      "type": "array"
     }
    },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateApprovalRule",
+  "method": "PUT",
+  "path": "/approval-rules/{rule}",
+  "summary": "Switch a four-eyes rule of the active tenant on or off (needs `approval:manage`), audited",
+  "tags": [
+   "assistant"
+  ],
+  "params": [
+   {
+    "name": "rule",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "enum": [
+      "host_terminal",
+      "deploy",
+      "assistant_critical",
+      "backup_restore"
+     ],
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "enabled": {
+     "type": "boolean"
+    },
+    "expiryMinutes": {
+     "maximum": 10080,
+     "minimum": 5,
+     "type": "integer"
+    },
+    "hosts": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "tags": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "enabled"
+   ],
    "type": "object"
   },
   "bodyRequired": true
@@ -11388,6 +11779,98 @@
   "bodyRequired": true
  },
  {
+  "id": "updateTenant",
+  "method": "PATCH",
+  "path": "/tenants/{tenantId}",
+  "summary": "Rename, change quotas or suspend a tenant (needs `tenant:manage`), audited",
+  "tags": [
+   "tenants"
+  ],
+  "params": [
+   {
+    "name": "tenantId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "contactEmail": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "quota": {
+     "properties": {
+      "hosts": {
+       "description": "Hosts the tenant may have; 0 is unlimited",
+       "type": "integer"
+      },
+      "stacks": {
+       "description": "Stacks the tenant may have; 0 is unlimited",
+       "type": "integer"
+      },
+      "storageBytes": {
+       "description": "Backup storage of the tenant; 0 is unlimited",
+       "format": "int64",
+       "type": "integer"
+      }
+     },
+     "required": [
+      "hosts",
+      "stacks",
+      "storageBytes"
+     ],
+     "type": "object"
+    },
+    "status": {
+     "enum": [
+      "active",
+      "suspended"
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateTenantAddress",
+  "method": "PATCH",
+  "path": "/tenant-addresses/{addressId}",
+  "summary": "Assign an address to another tenant (needs `tenant:manage`), audited",
+  "tags": [
+   "tenants"
+  ],
+  "params": [
+   {
+    "name": "addressId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "tenantId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "tenantId"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "updateUpdateSettings",
   "method": "PUT",
   "path": "/system/updates/settings",
@@ -11440,6 +11923,10 @@
   ],
   "body": {
    "properties": {
+    "canApprove": {
+     "description": "May grant four-eyes approvals (needs `approval:manage`); nobody approves their own request",
+     "type": "boolean"
+    },
     "disabled": {
      "type": "boolean"
     },

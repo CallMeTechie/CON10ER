@@ -354,6 +354,9 @@ func (h *handlers) CreateStack(ctx context.Context, req api.CreateStackRequestOb
 	if err := checkStackContent(b.Compose, env); err != nil {
 		return nil, err
 	}
+	if err := h.checkStackQuota(ctx, e.ID); err != nil {
+		return nil, err
+	}
 	if !deref(b.Adopt) {
 		if cs, err := h.projectContainers(ctx, e.ID, b.Name); err == nil && len(cs) > 0 {
 			return nil, errStatus(http.StatusConflict, "project_exists",
@@ -613,6 +616,15 @@ func (h *handlers) DeployStack(ctx context.Context, req api.DeployStackRequestOb
 	s, e, err := h.loadStack(ctx, auth.PermStackDeploy, req.StackId)
 	if err != nil {
 		return nil, err
+	}
+	if _, on := h.fourEyesRule(ctx, store.RuleDeploy, e.ID); on && !approvedByFourEyes(ctx) {
+		args := fourEyesDeployArgs{StackID: s.ID, Pull: deref(req.Body.Pull), Comment: strings.TrimSpace(deref(req.Body.Comment))}
+		title := "Deploy " + s.Name
+		if req.Body.Revision != nil {
+			args.Revision = *req.Body.Revision
+			title = fmt.Sprintf("Deploy %s Revision %d", s.Name, *req.Body.Revision)
+		}
+		return nil, h.fileFourEyes(ctx, title+" auf "+e.Name, toolFourEyesDeploy, args)
 	}
 	d := deployment{kind: "deploy", compose: s.DraftCompose, env: s.DraftEnv, comment: strings.TrimSpace(deref(req.Body.Comment)),
 		pull: deref(req.Body.Pull), override: strings.TrimSpace(deref(req.Body.OverrideReason))}

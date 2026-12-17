@@ -27,6 +27,9 @@ type auditEntry struct {
 	EnvironmentID string
 	Outcome       string
 	Details       map[string]any
+	// TenantID files the event under a tenant other than the one of the
+	// request or host (tenant management by platform administrators).
+	TenantID string
 }
 
 // audit records an event with actor and source taken from the request context.
@@ -40,13 +43,20 @@ func (h *handlers) audit(ctx context.Context, e auditEntry) {
 		ID: uuid.NewString(), At: time.Now(), ActorType: "anonymous", SourceIP: ri.meta.IP,
 		UserAgent: truncate(ri.meta.UserAgent, 256), Action: e.Action, ResourceType: e.ResourceType,
 		ResourceID: e.ResourceID, ResourceName: e.ResourceName, EnvironmentID: e.EnvironmentID,
-		Outcome: e.Outcome, RequestID: middleware.GetReqID(ctx),
+		Outcome: e.Outcome, RequestID: middleware.GetReqID(ctx), TenantID: e.TenantID,
 	}
 	if a, ok := ctx.Value(ctxActor).(actor); ok {
 		ev.ActorType, ev.ActorName = a.Type, a.Name
 	}
 	if p, ok := principalFrom(ctx); ok {
 		ev.ActorType, ev.ActorID, ev.ActorName = "user", p.User.ID, p.User.Username
+		if p.Grants.PlatformAdmin() {
+			// Marks actions of platform administrators in the audit log of a tenant.
+			if e.Details == nil {
+				e.Details = map[string]any{}
+			}
+			e.Details["platform"] = true
+		}
 		if p.Token != nil {
 			ev.ActorType = "token"
 			if p.User.Kind == store.UserKindService {
@@ -126,7 +136,7 @@ func toAPIAudit(e store.AuditEvent) api.AuditEvent {
 		Action: e.Action, ResourceType: e.ResourceType, Outcome: api.AuditEventOutcome(e.Outcome),
 		ActorId: nonEmpty(e.ActorID), SourceIp: nonEmpty(e.SourceIP), UserAgent: nonEmpty(e.UserAgent),
 		ResourceId: nonEmpty(e.ResourceID), ResourceName: nonEmpty(e.ResourceName),
-		EnvironmentId: nonEmpty(e.EnvironmentID), RequestId: nonEmpty(e.RequestID),
+		EnvironmentId: nonEmpty(e.EnvironmentID), RequestId: nonEmpty(e.RequestID), TenantId: nonEmpty(e.TenantID),
 	}
 	if e.Details != "" && e.Details != "{}" {
 		var d map[string]any
@@ -154,6 +164,7 @@ func (h *handlers) ListAuditEvents(ctx context.Context, req api.ListAuditEventsR
 	}
 	events, err := h.opts.Store.ListAudit(ctx, store.AuditFilter{
 		Limit: limit, BeforeSeq: deref(req.Params.Before), ActionPrefix: deref(req.Params.Action), Actor: deref(req.Params.Actor),
+		TenantID: deref(req.Params.TenantId),
 	})
 	if err != nil {
 		return nil, err

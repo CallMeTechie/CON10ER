@@ -84,6 +84,9 @@ func (h *handlers) checkHostShell(ctx context.Context, envID string) (*principal
 	if !h.opts.Auth.MFAFresh(p.Session, StepUpWindow) {
 		return deny(p, e, "second factor not fresh", errStepUpRequired)
 	}
+	if err := h.hostTerminalAllowed(ctx, p, e.ID); err != nil {
+		return deny(p, e, "four eyes required", err)
+	}
 	if h.opts.Hub == nil || !h.opts.Hub.Online(e.ID) {
 		return nil, store.Environment{}, errStatus(http.StatusConflict, "agent_offline", "Der Agent ist nicht verbunden")
 	}

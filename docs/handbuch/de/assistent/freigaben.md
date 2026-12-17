@@ -30,7 +30,7 @@ Jedes Werkzeug gehört zu einer Stufe:
 |---|---|---|
 | Lesen | Container, Logs, Stacks, Scans, Handbuch ansehen | automatisch |
 | Ändern | Starten, Stoppen, Compose bearbeiten, deployen, Backups starten | Freigabe durch 1 Person |
-| Kritisch | Container oder Volumes entfernen, wiederherstellen, Server-Update, Benutzer und Rollen-Zuweisungen | Freigabe von 2 Personen |
+| Kritisch | Container oder Volumes entfernen, wiederherstellen, Server-Update, Benutzer und Rollen-Zuweisungen | Freigabe durch 1 Person; mit der Vier-Augen-Regel durch Personen, die Vier-Augen-Freigaben erteilen dürfen |
 | Gesperrt | Terminals, Dateien, Secret-Werte, Tokens, Rollen-Definitionen, Anmeldung, Not-Aus | nie erlaubt |
 
 Die Stufen stellst du unter **Einstellungen › KI-Assistent › Freigabe-Stufen** ein, ebenso nach wie vielen Minuten offene Freigaben verfallen.
@@ -40,7 +40,7 @@ Die Stufen stellst du unter **Einstellungen › KI-Assistent › Freigabe-Stufen
 - Niemand gibt seine eigene Anfrage frei.
 - Dienstkonten und API-Tokens geben nie frei.
 - Wer freigibt, braucht `approval:decide` und die Rechte jedes Schritts.
-- Vier-Augen-Prinzip heißt: zwei verschiedene Personen.
+- Vier-Augen ist standardmäßig aus; wo es gilt und wer freigeben darf, steht unter [Vier-Augen-Freigaben](hb:zugriff/vier-augen).
 
 ## Schritte nur für Menschen {#menschen}
 

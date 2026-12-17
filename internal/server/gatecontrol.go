@@ -108,7 +108,11 @@ func (h *handlers) GetGateControl(ctx context.Context, req api.GetGateControlReq
 }
 
 func (h *handlers) ConnectGateControl(ctx context.Context, req api.ConnectGateControlRequestObject) (api.ConnectGateControlResponseObject, error) {
+	// The GateControl connection and route defaults are instance-wide (M35).
 	if _, err := require(ctx, auth.PermProxyManage); err != nil {
+		return nil, err
+	}
+	if _, err := requirePlatform(ctx); err != nil {
 		return nil, err
 	}
 	if h.opts.Secrets == nil {
@@ -179,7 +183,11 @@ func (h *handlers) ConnectGateControl(ctx context.Context, req api.ConnectGateCo
 }
 
 func (h *handlers) DisconnectGateControl(ctx context.Context, req api.DisconnectGateControlRequestObject) (api.DisconnectGateControlResponseObject, error) {
+	// The GateControl connection and route defaults are instance-wide (M35).
 	if _, err := require(ctx, auth.PermProxyManage); err != nil {
+		return nil, err
+	}
+	if _, err := requirePlatform(ctx); err != nil {
 		return nil, err
 	}
 	cleanup := req.Params.Cleanup == nil || *req.Params.Cleanup
@@ -247,7 +255,11 @@ func (h *handlers) DisconnectGateControl(ctx context.Context, req api.Disconnect
 }
 
 func (h *handlers) TestGateControl(ctx context.Context, req api.TestGateControlRequestObject) (api.TestGateControlResponseObject, error) {
+	// The GateControl connection and route defaults are instance-wide (M35).
 	if _, err := require(ctx, auth.PermProxyManage); err != nil {
+		return nil, err
+	}
+	if _, err := requirePlatform(ctx); err != nil {
 		return nil, err
 	}
 	var cl *gatecontrol.Client

@@ -79,10 +79,10 @@ func scanProxyRoute(row interface{ Scan(...any) error }) (ProxyRoute, error) {
 // ListProxyRoutes returns the routes of an environment ("" for all),
 // ordered by hostname.
 func (d *DB) ListProxyRoutes(ctx context.Context, envID string) ([]ProxyRoute, error) {
-	q := `SELECT ` + proxyRouteColumns + `, ` + proxyRouteSyncColumns + ` FROM proxy_routes`
-	var args []any
+	cond, args := tenantCond(ctx, "tenant_id")
+	q := `SELECT ` + proxyRouteColumns + `, ` + proxyRouteSyncColumns + ` FROM proxy_routes WHERE 1 = 1` + cond
 	if envID != "" {
-		q += ` WHERE environment_id = ?`
+		q += ` AND environment_id = ?`
 		args = append(args, envID)
 	}
 	rows, err := d.QueryContext(ctx, d.q(q+` ORDER BY hostname, path_prefix, entry_port`), args...)
@@ -103,7 +103,9 @@ func (d *DB) ListProxyRoutes(ctx context.Context, envID string) ([]ProxyRoute, e
 
 // GetProxyRoute returns one route.
 func (d *DB) GetProxyRoute(ctx context.Context, id string) (ProxyRoute, error) {
-	return scanProxyRoute(d.QueryRowContext(ctx, d.q(`SELECT `+proxyRouteColumns+`, `+proxyRouteSyncColumns+` FROM proxy_routes WHERE id = ?`), id))
+	cond, args := tenantCond(ctx, "tenant_id")
+	return scanProxyRoute(d.QueryRowContext(ctx, d.q(`SELECT `+proxyRouteColumns+`, `+proxyRouteSyncColumns+` FROM proxy_routes WHERE id = ?`+cond),
+		append([]any{id}, args...)...))
 }
 
 // CreateProxyRoute inserts a route; ErrConflict when the hostname and path

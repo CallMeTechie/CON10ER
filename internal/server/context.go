@@ -146,6 +146,10 @@ func requireEnv(ctx context.Context, perm, envID string) (*principal, error) {
 	if err != nil {
 		return nil, err
 	}
+	if !p.Grants.AllowsEnv(envID) {
+		// Hosts of other tenants do not exist for the caller (M35).
+		return nil, errStatus(http.StatusNotFound, "not_found", "Umgebung nicht gefunden")
+	}
 	if !p.Grants.HasEnv(perm, envID) {
 		return nil, errForbidden
 	}
