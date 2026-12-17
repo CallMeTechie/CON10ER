@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { WILDCARD_HANDBOOK } from '#lib/wildcards.ts';
 	import { Info } from '@lucide/svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
@@ -131,6 +132,19 @@
 			{m.gc_optional_text()}
 			<a href={handbookHref(gcHandbook.connect)} class="font-semibold text-brand-blue">
 				{m.gc_optional_link()}
+			</a>
+		</span>
+	</div>
+
+	<div
+		class="flex items-start gap-2.5 rounded-[10px] border border-line bg-white px-3.5 py-3 text-[13px] leading-[1.55]"
+	>
+		<Info class="mt-0.5 size-4 flex-none text-ink-muted" aria-hidden="true" />
+		<span>
+			<b>{m.wc_gc_hint_title()}</b>
+			{m.wc_gc_hint_text()}
+			<a href={handbookHref(WILDCARD_HANDBOOK)} class="font-semibold text-brand-blue">
+				{m.wc_gc_hint_link()}
 			</a>
 		</span>
 	</div>

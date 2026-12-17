@@ -15,6 +15,7 @@ import (
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/backup"
+	"github.com/callmetechie/con10er/internal/dnsserver"
 	"github.com/callmetechie/con10er/internal/routes"
 	"github.com/callmetechie/con10er/internal/store"
 )
@@ -42,7 +43,7 @@ const (
 // action done. "{id}" in its fields is the ID in the result of the step
 // the human step belongs to (e.g. a host created just before).
 type humanCheck struct {
-	Kind          string `json:"kind"` // environment_connected, stack_secret, backup_host_key, dns_delegation
+	Kind          string `json:"kind"` // environment_connected, stack_secret, backup_host_key, dns_delegation, wildcard_cname
 	EnvironmentID string `json:"environmentId,omitempty"`
 	ZoneID        string `json:"zoneId,omitempty"`
 	StackID       string `json:"stackId,omitempty"`
@@ -161,6 +162,10 @@ func (h *handlers) prepareHuman(ctx context.Context, a *humanArgs) (toolPrep, er
 	if c := a.Check; c != nil {
 		switch c.Kind {
 		case "environment_connected", "stack_secret", "backup_host_key", "dns_delegation":
+		case humanCheckWildcardCNAME:
+			if dnsserver.ValidZoneName(c.Name) != nil || c.ZoneID == "" {
+				return toolPrep{}, badRequest("check: wildcard_cname braucht name (Domain) und zoneId (Zone im CON10ER-DNS)")
+			}
 		case humanCheckDNS:
 			if len(c.Records) == 0 || len(c.Records) > 20 {
 				return toolPrep{}, badRequest("check.records: 1 bis 20 DNS-Einträge")
@@ -171,7 +176,7 @@ func (h *handlers) prepareHuman(ctx context.Context, a *humanArgs) (toolPrep, er
 				}
 			}
 		default:
-			return toolPrep{}, badRequest("check.kind: environment_connected, stack_secret, backup_host_key oder dns_delegation")
+			return toolPrep{}, badRequest("check.kind: environment_connected, stack_secret, backup_host_key, dns_delegation oder wildcard_cname")
 		}
 	}
 	return toolPrep{envID: a.EnvironmentID, summary: a.Instruction, perms: a.Perms}, nil
@@ -196,10 +201,12 @@ func humanStepTool() toolDef {
 			"environmentId": strProp("host_key: Host, von dem aus der Schlüssel abgerufen wird (Standard: wie das Backup)"),
 			"label":         strProp("secret: Name des Werts, z. B. \"restic-Passwort\""),
 			"check": objSchema(map[string]any{
-				"kind": map[string]any{"type": "string", "enum": []string{"environment_connected", "stack_secret", "backup_host_key", "dns_delegation"},
-					"description": "Woran CON10ER erkennt, dass der Schritt erledigt ist"},
-				"environmentId": strProp("environment_connected"), "stackId": strProp("stack_secret"), "name": strProp("stack_secret: Name"),
-				"repositoryId": strProp("backup_host_key"), "zoneId": strProp("dns_delegation: Zone, deren Delegation sichtbar sein muss")}, "kind"),
+				"kind": map[string]any{"type": "string", "enum": []string{"environment_connected", "stack_secret", "backup_host_key", "dns_delegation",
+					humanCheckWildcardCNAME}, "description": "Woran CON10ER erkennt, dass der Schritt erledigt ist"},
+				"environmentId": strProp("environment_connected"), "stackId": strProp("stack_secret"),
+				"name":         strProp("stack_secret: Name; wildcard_cname: Domain des Wildcard-Zertifikats"),
+				"repositoryId": strProp("backup_host_key"),
+				"zoneId":       strProp("dns_delegation: Zone, deren Delegation sichtbar sein muss; wildcard_cname: Zone im CON10ER-DNS, auf die der CNAME zeigt")}, "kind"),
 		}), "instruction")},
 		func(ctx context.Context, h *handlers, a *humanArgs) (toolPrep, error) { return h.prepareHuman(ctx, a) },
 		func(context.Context, *handlers, *humanArgs) (any, error) {
@@ -317,6 +324,12 @@ func (h *handlers) humanDone(ctx context.Context, s planStep) bool {
 		}
 		_ = json.Unmarshal([]byte(r.Config), &cfg)
 		return cfg.HostKey != "" && r.HostKeyChangedAt == nil
+	case humanCheckWildcardCNAME:
+		z, err := h.loadDNSZone(ctx, auth.PermDNSRead, c.ZoneID)
+		if err != nil || z.Mode != store.DNSModeAuthoritative {
+			return false
+		}
+		return h.checkCNAME(ctx, c.Name, wildcardTarget(c.Name, z.Name)) == nil
 	case "dns_delegation":
 		z, err := h.loadDNSZone(ctx, auth.PermDNSRead, c.ZoneID)
 		if err != nil || z.Mode != store.DNSModeAuthoritative {

@@ -15,6 +15,7 @@ import (
 
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/edge"
 	"github.com/callmetechie/con10er/internal/gatecontrol"
 	"github.com/callmetechie/con10er/internal/routes"
 	"github.com/callmetechie/con10er/internal/store"
@@ -33,6 +34,17 @@ func routeCertificate(r store.ProxyRoute, certs []store.ProxyCertificate, now ti
 	}
 	for _, c := range certs {
 		if c.Name == r.Hostname {
+			out := api.ProxyRouteCertificate{Status: api.ProxyRouteCertificateStatus(certStatus(c, now)), Name: ptr(c.Name),
+				NotAfter: c.NotAfter, Issuer: nonEmpty(c.Issuer)}
+			if c.LastError != "" {
+				out.Error = ptr(c.LastError)
+			}
+			return out
+		}
+	}
+	// A wildcard certificate of CON10ER Edge (M36) covers the hostname.
+	for _, c := range certs {
+		if d, ok := strings.CutPrefix(c.Name, "*."); ok && edge.Covers(d, r.Hostname) && c.Status != "pending" {
 			out := api.ProxyRouteCertificate{Status: api.ProxyRouteCertificateStatus(certStatus(c, now)), Name: ptr(c.Name),
 				NotAfter: c.NotAfter, Issuer: nonEmpty(c.Issuer)}
 			if c.LastError != "" {

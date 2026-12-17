@@ -41,7 +41,7 @@ Edge und Agent verbinden sich nur mit Container-Adressen in Projektnetzen – ni
 
 ## Zertifikate {#zertifikate}
 
-Edge holt pro Hostname ein Zertifikat bei Let’s Encrypt (ACME HTTP-01) und erneuert es, wenn weniger als 30 Tage übrig sind. Die Zertifikate liegen verschlüsselt in der Datenbank; Status und Ablauf stehen unter **Domains › DNS & Zertifikate**, Warnungen kommen über die Benachrichtigungen. Das ACME-Konto (E-Mail) und die Staging-CA stellst du unter Domains › Eingang › Ändern ein; `CON10ER_EDGE_ACME_DIRECTORY` legt das Verzeichnis fest (z. B. Pebble für Tests). Wildcard-Zertifikate (DNS-01) folgen.
+Edge holt pro Hostname ein Zertifikat bei Let’s Encrypt (ACME HTTP-01) und erneuert es, wenn weniger als 30 Tage übrig sind. Die Zertifikate liegen verschlüsselt in der Datenbank; Status und Ablauf stehen unter **Domains › DNS & Zertifikate**, Warnungen kommen über die Benachrichtigungen. Das ACME-Konto (E-Mail) und die Staging-CA stellst du unter Domains › Eingang › Ändern ein; `CON10ER_EDGE_ACME_DIRECTORY` legt das Verzeichnis fest (z. B. Pebble für Tests). Wildcard-Zertifikate per DNS-01: siehe [Wildcard-Zertifikate](hb:domains/wildcard-zertifikate).
 
 ## Schutz und Zugriffslog {#schutz}
 

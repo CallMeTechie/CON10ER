@@ -298,6 +298,7 @@ func (h *handlers) startEdge(ui http.Handler) {
 	http01 := edge.NewHTTP01()
 	st.certs = edge.NewCertManager(edgeCertStore{h}, h.log, http01)
 	st.certs.OnStatus = func(cs edge.CertStatus) { h.edgeCertStatus(ctx, cs) }
+	st.certs.OnRemove = func(name string) { h.edgeCertRemoved(ctx, name) }
 	o := edge.Options{HTTPAddr: h.opts.Edge.HTTPAddr, HTTPSAddr: h.opts.Edge.HTTPSAddr, ServerAddrs: h.edgeServerAddrs,
 		Dialer: edgeDialer{h}, UI: ui, Auth: edgeAuth{h}, Certs: st.certs, HTTP01: http01, CookieKey: h.edgeCookieKey(ctx),
 		ProbeID: st.probeID, AccessLog: h.edgeAccess, Log: h.log, ReservedPorts: []int{portOf(h.opts.Gateway.ListenAddr), 53}}
@@ -421,6 +422,7 @@ func (h *handlers) edgeRound(ctx context.Context) {
 		st.mu.Unlock()
 		if was {
 			st.srv.Stop()
+			st.certs.SetWildcards(uctx, nil)
 			st.certs.SetHosts(uctx, nil)
 			h.clearProxyCertificates(uctx)
 		}
@@ -444,6 +446,9 @@ func (h *handlers) edgeRound(ctx context.Context) {
 	if first {
 		h.clearProxyCertificates(uctx)
 	}
+	// Wildcards before the hosts: their certificates decide which hosts
+	// need one of their own.
+	st.certs.SetWildcards(uctx, h.edgeWildcards(uctx))
 	status := st.srv.Apply(uctx, cfg)
 	for id, p := range status.Problems {
 		problems[id] = p
@@ -935,6 +940,9 @@ func (h *handlers) edgeCertStatus(ctx context.Context, cs edge.CertStatus) {
 	if note, msg := certNotification(k, time.Now()); note != "" && note != k.Notified {
 		k.Notified = note
 		msg.body = strings.Replace(msg.body, "GateControl", "CON10ER Edge", 1)
+		if d, ok := strings.CutPrefix(cs.Name, "*."); ok {
+			msg.link = "/domains/dns/wildcard?domain=" + url.QueryEscape(d)
+		}
 		h.notify(uctx, h.routeEnv(uctx, cs.Name), msg)
 	}
 	_ = h.opts.Store.PutProxyCertificate(uctx, k)

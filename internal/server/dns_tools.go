@@ -7,6 +7,7 @@ import (
 
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/dnsserver"
+	"github.com/callmetechie/con10er/internal/store"
 )
 
 // Assistant tools of M28: the same wizard as in the web interface, via chat,
@@ -57,7 +58,83 @@ func dnsTools() []toolDef {
 			"Eintrag {name} {type} {value} in {zone} anlegen", withRisk(low)),
 		changeTool("dns_record_delete", "deleteDNSRecord", auth.PermDNSManage, "DNS-Eintrag löschen",
 			"Eintrag {recordId} aus {zone} löschen", withRisk(medium)),
+
+		// Wildcard certificates of CON10ER Edge (M36).
+		readTool("wildcard_list", "listEdgeWildcards", auth.PermDNSRead, "Wildcard-Zertifikate",
+			withDesc("Wildcard-Zertifikate (*.domain und domain) von CON10ER Edge mit Weg (con10er_dns = Zone im CON10ER-DNS, "+
+				"rfc2136 = DNS-Server des Kunden mit TSIG, cname = CNAME _acme-challenge beim Anbieter auf die CON10ER-Zone), "+
+				"Ziel des CNAME (cnameTarget), Anbieter, Zustand (setup = wird eingerichtet), Zertifikat (gültig bis, letzter Fehler), "+
+				"abgedeckte Routen und letzte Live-Prüfung; dazu, ob die Edition Wildcards enthält (licensed) und der Eingang.")),
+		readTool("wildcard_check", "checkEdgeWildcard", auth.PermDNSRead, "Wildcard-Weg live prüfen",
+			withDesc("Live-Prüfung des Wegs: cname fragt 1.1.1.1, 8.8.8.8, 9.9.9.9, OpenDNS und den Nameserver des Anbieters nach dem "+
+				"CNAME und schickt einen Test-TXT über die Delegation; con10er_dns prüft DNS-Server, Delegation und einen Test-TXT; "+
+				"rfc2136 macht ein Test-Update (anlegen, lesen, löschen) mit dem TSIG-Schlüssel. Schreibt nur kurzlebige Testeinträge.")),
+		wildcardCreateTool(),
+		criticalTool("wildcard_update", "updateEdgeWildcard", auth.PermDNSManage, "Wildcard-Zertifikat ändern",
+			"Weg des Wildcard-Zertifikats {wildcardId} ändern ({method})", withRisk(high), withSecrets("rfc2136.secret"),
+			withDesc("Ändert den Weg (method, zoneId, rfc2136) oder schaltet das automatische Holen ein (enabled). Ein leeres "+
+				"TSIG-Secret behält das gespeicherte; ein neues gibt ein Mensch ein (human_step kind secret, \"$step:N\").")),
+		changeTool("wildcard_issue", "issueEdgeWildcard", auth.PermDNSManage, "Wildcard-Zertifikat holen",
+			"Wildcard-Zertifikat {wildcardId} jetzt holen", withRisk(medium),
+			withDesc("Schaltet das Wildcard-Zertifikat ein und holt es sofort (nur mit CON10ER Edge als Eingang). Prüfe vorher mit "+
+				"wildcard_check; ein fehlender CNAME hält das Zertifikat im Zustand „wartet“, ohne Fehlversuch bei Let’s Encrypt.")),
+		criticalTool("wildcard_delete", "deleteEdgeWildcard", auth.PermDNSManage, "Wildcard-Zertifikat entfernen",
+			"Wildcard-Zertifikat {wildcardId} entfernen (Routen bekommen wieder eigene Zertifikate)", withRisk(medium)),
 	}
+}
+
+// humanCheckWildcardCNAME completes when the CNAME of a delegated wildcard is visible.
+const humanCheckWildcardCNAME = "wildcard_cname"
+
+func wildcardCreateTool() toolDef {
+	return apiTool(apiToolSpec{name: "wildcard_create", op: "createEdgeWildcard", title: "Wildcard-Zertifikat einrichten",
+		category: catCritical, perm: auth.PermDNSManage, risk: high, secrets: []string{"rfc2136.secret"},
+		summary: "Wildcard-Zertifikat für *.{domain} einrichten ({method})",
+		description: "Richtet ein Wildcard-Zertifikat für *.domain und domain ein (Pro-Funktion, nur mit CON10ER Edge). " +
+			"method con10er_dns: domain liegt in einer Zone des CON10ER-DNS. method cname: die Zone bleibt beim Anbieter; " +
+			"ein Mensch trägt dort einmal den CNAME _acme-challenge.<domain> auf <domain mit Bindestrichen>.acme.<CON10ER-Zone> " +
+			"ein (CON10ER plant diesen Schritt und macht weiter, sobald der CNAME sichtbar ist). method rfc2136: DNS-Server des " +
+			"Kunden mit TSIG-Schlüssel (server, keyName, algorithm, secret; das Secret gibt ein Mensch ein: human_step kind secret, " +
+			"\"$step:N\"). enabled true holt das Zertifikat automatisch, sobald der Weg funktioniert.",
+		prepare: func(ctx context.Context, h *handlers, args map[string]any, p *toolPrep) error {
+			method, _ := args["method"].(string)
+			domain, _ := args["domain"].(string)
+			domain = strings.TrimPrefix(strings.TrimSuffix(strings.ToLower(strings.TrimSpace(domain)), "."), "*.")
+			if err := dnsserver.ValidZoneName(domain); err != nil {
+				return badRequest("domain: " + err.Error())
+			}
+			if method != "cname" {
+				return nil
+			}
+			zones, err := h.opts.Store.ListDNSZones(ctx)
+			if err != nil {
+				return err
+			}
+			zoneID, _ := args["zoneId"].(string)
+			var z store.DNSZone
+			for _, x := range zones {
+				if x.Mode == store.DNSModeAuthoritative && (zoneID == "" || x.ID == zoneID) {
+					z = x
+					break
+				}
+			}
+			if z.ID == "" {
+				return badRequest("Für die CNAME-Delegation braucht CON10ER eine eigene Zone (dns_zone_create mit mode authoritative)")
+			}
+			target := wildcardTarget(domain, z.Name)
+			where := "beim DNS-Anbieter"
+			if prov := h.wildcardProvider(ctx, domain, zones); prov != "" {
+				where = "bei " + prov
+			}
+			p.humanAfter = append(p.humanAfter, humanArgs{Kind: humanManual,
+				Instruction: "CNAME für " + domain + " " + where + " eintragen: _acme-challenge." + domain + ". CNAME " + target + ".",
+				Detail: "Einmalig, TTL 300. Das Token des Anbieters bleibt bei dir. CON10ER prüft über öffentliche Resolver und " +
+					"macht weiter, sobald der CNAME sichtbar ist.",
+				Link: "/domains/dns/wildcard?domain=" + domain, LinkLabel: "Wildcard-Zertifikat und Live-Prüfung",
+				Check: &humanCheck{Kind: humanCheckWildcardCNAME, Name: domain, ZoneID: z.ID}, Perms: []string{auth.PermDNSRead}})
+			return nil
+		},
+	})
 }
 
 // delegationStep is the step for a person: enter NS and glue at the

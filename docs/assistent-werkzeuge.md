@@ -213,6 +213,12 @@ also genau die der API.
 | `updateDNSZone` | `PATCH /dns/zones/{zoneId}` | `dns_zone_update` | Freigabe | mittel | DNS-Zone ändern |
 | `listDNSZones` | `GET /dns/zones` | `dns_zone_list` | lesen (automatisch) | – | DNS-Zonen auflisten |
 | `createDNSZone` | `POST /dns/zones` | `dns_zone_create` | Freigabe | mittel | DNS-Zone einrichten |
+| `checkEdgeWildcard` | `POST /edge/wildcards/{wildcardId}/check` | `wildcard_check` | lesen (automatisch) | – | Wildcard-Weg live prüfen |
+| `issueEdgeWildcard` | `POST /edge/wildcards/{wildcardId}/issue` | `wildcard_issue` | Freigabe | mittel | Wildcard-Zertifikat holen |
+| `deleteEdgeWildcard` | `DELETE /edge/wildcards/{wildcardId}` | `wildcard_delete` | Freigabe (kritisch) | mittel | Wildcard-Zertifikat entfernen |
+| `updateEdgeWildcard` | `PUT /edge/wildcards/{wildcardId}` | `wildcard_update` | Freigabe (kritisch) | hoch | Wildcard-Zertifikat ändern |
+| `listEdgeWildcards` | `GET /edge/wildcards` | `wildcard_list` | lesen (automatisch) | – | Wildcard-Zertifikate |
+| `createEdgeWildcard` | `POST /edge/wildcards` | `wildcard_create` | Freigabe (kritisch) | hoch | Wildcard-Zertifikat einrichten |
 
 ### domains
 
@@ -616,4 +622,4 @@ also genau die der API.
 
 ## Summe
 
-411 Operationen: 289 mit Werkzeug, 122 ausgeschlossen. 310 Werkzeuge.
+417 Operationen: 295 mit Werkzeug, 122 ausgeschlossen. 316 Werkzeuge.

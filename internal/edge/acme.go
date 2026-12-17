@@ -56,6 +56,58 @@ type Solver interface {
 	CleanUp(ctx context.Context, domain, token, keyAuth string) error
 }
 
+// Waiter is implemented by solvers whose record needs time to become
+// visible (e.g. a DNS server updated by RFC 2136): Wait returns once the
+// CA can see the challenge.
+type Waiter interface {
+	Wait(ctx context.Context, domain, keyAuth string) error
+}
+
+// Preparer is implemented by solvers that can tell before an order whether
+// the challenge can work at all (e.g. the CNAME of a delegation is in
+// place). An error of Ready is shown as "not ready yet": the certificate
+// stays pending and the manager asks again after NotReadyWait, without a
+// failed validation at the CA and without counting as failure.
+type Preparer interface {
+	Ready(ctx context.Context, domain string) error
+}
+
+// NotReadyWait is how long the manager waits after Ready failed.
+const NotReadyWait = 2 * time.Minute
+
+// CoverMargin is how long a wildcard certificate must still be valid to
+// stand in for the hostnames below it; with less left they get their own
+// certificates again (e.g. when renewing fails or the licence ended).
+const CoverMargin = 7 * 24 * time.Hour
+
+// Wildcard is a certificate for *.Domain and Domain, obtained with DNS-01
+// (M36). Routes directly below Domain (and Domain itself) use it instead of
+// a certificate of their own.
+type Wildcard struct {
+	// Domain without "*.", e.g. example.de.
+	Domain string
+	// Solver answers the dns-01 challenges.
+	Solver Solver
+	// NoRenew keeps a stored certificate in use until it expires but never
+	// obtains or renews one (the edition no longer includes wildcards).
+	NoRenew bool
+}
+
+// WildcardName is the name a wildcard certificate is known by ("*.example.de").
+func WildcardName(domain string) string {
+	return "*." + strings.ToLower(strings.TrimSuffix(domain, "."))
+}
+
+// Covers reports whether a certificate for *.domain (with apex) is valid for host.
+func Covers(domain, host string) bool {
+	domain, host = strings.ToLower(strings.TrimSuffix(domain, ".")), strings.ToLower(strings.TrimSuffix(host, "."))
+	if host == domain {
+		return true
+	}
+	_, parent, ok := strings.Cut(host, ".")
+	return ok && parent == domain
+}
+
 // HTTP01 answers HTTP-01 challenges on the HTTP listeners of Edge.
 type HTTP01 struct {
 	mu     sync.Mutex
@@ -133,11 +185,16 @@ type CertManager struct {
 	certs    map[string]*tls.Certificate
 	status   map[string]CertStatus
 	want     map[string]bool
+	hosts    []string            // hostnames of the routes (SetHosts)
+	wild     map[string]Wildcard // by WildcardName (SetWildcards)
 	backoff  map[string]time.Time
 	failures map[string]int
 	kick     chan struct{}
 	// OnStatus is called after a state changed (outside the lock).
 	OnStatus func(CertStatus)
+	// OnRemove is called when a name no longer needs a certificate (its
+	// route was removed or a wildcard covers it now).
+	OnRemove func(name string)
 }
 
 // NewCertManager returns a manager with the given solvers (the first one
@@ -147,8 +204,8 @@ func NewCertManager(store CertStore, log *slog.Logger, solvers ...Solver) *CertM
 		log = slog.Default()
 	}
 	return &CertManager{store: store, log: log, now: time.Now, solvers: solvers, certs: map[string]*tls.Certificate{},
-		status: map[string]CertStatus{}, want: map[string]bool{}, backoff: map[string]time.Time{}, failures: map[string]int{},
-		kick: make(chan struct{}, 1)}
+		status: map[string]CertStatus{}, want: map[string]bool{}, wild: map[string]Wildcard{}, backoff: map[string]time.Time{},
+		failures: map[string]int{}, kick: make(chan struct{}, 1)}
 }
 
 // Configure sets the ACME server; a new directory loads its certificates
@@ -163,13 +220,9 @@ func (m *CertManager) Configure(ctx context.Context, cfg ACMEConfig) {
 	if changed {
 		m.certs, m.status, m.backoff, m.failures = map[string]*tls.Certificate{}, map[string]CertStatus{}, map[string]time.Time{}, map[string]int{}
 	}
-	hosts := make([]string, 0, len(m.want))
-	for h := range m.want {
-		hosts = append(hosts, h)
-	}
 	m.mu.Unlock()
 	if changed {
-		m.SetHosts(ctx, hosts)
+		m.apply(ctx)
 	}
 }
 
@@ -179,42 +232,151 @@ func (m *CertManager) prefix() string {
 }
 
 // SetHosts sets the hostnames that need a certificate; stored certificates
-// are loaded, the others obtained by Run.
+// are loaded, the others obtained by Run. Hostnames covered by a valid
+// wildcard certificate use that one instead.
 func (m *CertManager) SetHosts(ctx context.Context, hosts []string) {
 	m.mu.Lock()
-	m.want = map[string]bool{}
+	m.hosts = slices.Clone(hosts)
+	m.mu.Unlock()
+	m.apply(ctx)
+}
+
+// SetWildcards sets the wildcard certificates (DNS-01, M36).
+func (m *CertManager) SetWildcards(ctx context.Context, list []Wildcard) {
+	m.mu.Lock()
+	m.wild = map[string]Wildcard{}
+	for _, w := range list {
+		w.Domain = strings.ToLower(strings.TrimSuffix(w.Domain, "."))
+		m.wild[WildcardName(w.Domain)] = w
+	}
+	m.mu.Unlock()
+	m.apply(ctx)
+}
+
+// coveringLocked returns the wildcard certificate that stands in for host.
+func (m *CertManager) coveringLocked(host string) *tls.Certificate {
+	now := m.now()
+	for name, w := range m.wild {
+		if !Covers(w.Domain, host) {
+			continue
+		}
+		if c := m.certs[name]; c != nil && c.Leaf != nil && c.Leaf.NotAfter.Sub(now) > CoverMargin {
+			return c
+		}
+	}
+	return nil
+}
+
+// apply computes the wanted names, forgets the others and loads stored
+// certificates of new ones.
+func (m *CertManager) apply(ctx context.Context) {
+	// Stored wildcard certificates first: they decide which hostnames
+	// need no certificate of their own.
+	m.mu.Lock()
 	var load []string
-	for _, h := range hosts {
-		m.want[h] = true
-		if m.certs[h] == nil {
-			load = append(load, h)
+	for name := range m.wild {
+		if m.certs[name] == nil {
+			load = append(load, name)
 		}
 	}
-	for h := range m.status {
-		if !m.want[h] {
-			delete(m.status, h)
-			delete(m.certs, h)
+	m.mu.Unlock()
+	loaded := m.loadCerts(ctx, load)
+
+	m.mu.Lock()
+	want := map[string]bool{}
+	for name := range m.wild {
+		want[name] = true
+	}
+	for _, h := range m.hosts {
+		if h = strings.ToLower(h); m.coveringLocked(h) == nil {
+			want[h] = true
 		}
 	}
+	var removed []string
+	for name := range m.want {
+		if !want[name] {
+			removed = append(removed, name)
+		}
+	}
+	m.want = want
+	for name := range m.certs {
+		if !want[name] {
+			delete(m.certs, name)
+		}
+	}
+	for name := range m.status {
+		if !want[name] {
+			delete(m.status, name)
+		}
+	}
+	for name := range m.backoff {
+		if !want[name] {
+			delete(m.backoff, name)
+			delete(m.failures, name)
+		}
+	}
+	load = load[:0]
+	for name := range want {
+		if m.certs[name] == nil && m.wild[name].Domain == "" {
+			load = append(load, name)
+		}
+	}
+	fn := m.OnRemove
+	m.mu.Unlock()
+	loaded = append(loaded, m.loadCerts(ctx, load)...)
+
+	for _, name := range loaded {
+		m.mu.Lock()
+		c := m.certs[name]
+		m.mu.Unlock()
+		if c != nil {
+			m.setStatus(statusOf(name, c, nil))
+		}
+	}
+	m.mu.Lock()
+	var pending []string
+	for name := range want {
+		if _, ok := m.status[name]; !ok && m.certs[name] == nil {
+			pending = append(pending, name)
+		}
+	}
+	m.mu.Unlock()
+	slices.Sort(pending)
+	for _, name := range pending {
+		m.setStatus(CertStatus{Name: name, Status: CertPending})
+	}
+	if fn != nil {
+		slices.Sort(removed)
+		for _, name := range removed {
+			fn(name)
+		}
+	}
+	m.Kick()
+}
+
+// loadCerts loads the stored certificates of names (those found are returned).
+func (m *CertManager) loadCerts(ctx context.Context, names []string) []string {
+	m.mu.Lock()
 	prefix := m.prefix()
 	m.mu.Unlock()
-	for _, h := range load {
+	var out []string
+	for _, h := range names {
 		data, err := m.store.Get(ctx, prefix+"cert/"+h)
 		if err != nil {
-			m.setStatus(CertStatus{Name: h, Status: CertPending})
 			continue
 		}
 		c, err := tls.X509KeyPair(data, data)
 		if err != nil || c.Leaf == nil {
-			m.setStatus(CertStatus{Name: h, Status: CertPending})
 			continue
 		}
 		m.mu.Lock()
-		m.certs[h] = &c
+		if m.certs[h] == nil {
+			m.certs[h] = &c
+			out = append(out, h)
+		}
 		m.mu.Unlock()
-		m.setStatus(statusOf(h, &c, nil))
 	}
-	m.Kick()
+	return out
 }
 
 func statusOf(name string, c *tls.Certificate, attempt *time.Time) CertStatus {
@@ -244,11 +406,22 @@ func (m *CertManager) setStatus(st CertStatus) {
 	}
 }
 
-// Get returns the certificate of a hostname (nil when there is none yet).
+// Get returns the certificate of a hostname: its own or a wildcard
+// certificate that covers it (nil when there is none yet).
 func (m *CertManager) Get(host string) *tls.Certificate {
+	host = strings.ToLower(host)
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return m.certs[strings.ToLower(host)]
+	if c := m.certs[host]; c != nil {
+		return c
+	}
+	now := m.now()
+	for name, w := range m.wild {
+		if c := m.certs[name]; c != nil && c.Leaf != nil && now.Before(c.Leaf.NotAfter) && Covers(w.Domain, host) {
+			return c
+		}
+	}
+	return nil
 }
 
 // Status returns the states of all wanted hostnames.
@@ -305,6 +478,9 @@ func (m *CertManager) due() []string {
 		if until, ok := m.backoff[h]; ok && now.Before(until) {
 			continue
 		}
+		if w, ok := m.wild[h]; ok && w.NoRenew {
+			continue
+		}
 		c := m.certs[h]
 		if c == nil || c.Leaf == nil || c.Leaf.NotAfter.Sub(now) < RenewBefore {
 			out = append(out, h)
@@ -329,6 +505,19 @@ func (m *CertManager) obtain(ctx context.Context, host string) {
 	old := m.certs[host]
 	m.mu.Unlock()
 	c, err := m.issue(ctx, host)
+	var nr *NotReadyError
+	if errors.As(err, &nr) {
+		m.mu.Lock()
+		m.backoff[host] = now.Add(NotReadyWait)
+		m.mu.Unlock()
+		st := statusOf(host, old, &now)
+		st.Status, st.Error = CertPending, nr.Msg
+		if old != nil && old.Leaf != nil && old.Leaf.NotAfter.After(now) {
+			st.Status = CertValid
+		}
+		m.setStatus(st)
+		return
+	}
 	if err != nil {
 		m.mu.Lock()
 		m.failures[host]++
@@ -348,10 +537,19 @@ func (m *CertManager) obtain(ctx context.Context, host string) {
 	m.certs[host] = c
 	delete(m.backoff, host)
 	delete(m.failures, host)
+	_, isWild := m.wild[host]
 	m.mu.Unlock()
 	m.setStatus(statusOf(host, c, &now))
 	m.log.Info("edge certificate obtained", "host", host)
+	if isWild {
+		m.apply(ctx) // the hostnames below use it from now on
+	}
 }
+
+// NotReadyError says that a challenge cannot work yet (Preparer.Ready).
+type NotReadyError struct{ Msg string }
+
+func (e *NotReadyError) Error() string { return e.Msg }
 
 func (m *CertManager) client(ctx context.Context) (*acme.Client, error) {
 	m.mu.Lock()
@@ -390,8 +588,8 @@ func (m *CertManager) client(ctx context.Context) (*acme.Client, error) {
 	return c, nil
 }
 
-func (m *CertManager) solver(z *acme.Authorization) (Solver, *acme.Challenge) {
-	for _, s := range m.solvers {
+func pickSolver(solvers []Solver, z *acme.Authorization) (Solver, *acme.Challenge) {
+	for _, s := range solvers {
 		for _, ch := range z.Challenges {
 			if ch.Type == s.Type() {
 				return s, ch
@@ -401,15 +599,29 @@ func (m *CertManager) solver(z *acme.Authorization) (Solver, *acme.Challenge) {
 	return nil, nil
 }
 
-// issue obtains a certificate for one hostname.
+// issue obtains a certificate for one hostname or wildcard.
 func (m *CertManager) issue(ctx context.Context, host string) (*tls.Certificate, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
+	names := []string{host}
+	m.mu.Lock()
+	w, isWild := m.wild[host]
+	m.mu.Unlock()
+	solvers := m.solvers
+	if isWild {
+		names = []string{host, w.Domain}
+		solvers = []Solver{w.Solver}
+		if p, ok := w.Solver.(Preparer); ok {
+			if err := p.Ready(ctx, w.Domain); err != nil {
+				return nil, &NotReadyError{Msg: err.Error()}
+			}
+		}
+	}
 	c, err := m.client(ctx)
 	if err != nil {
 		return nil, err
 	}
-	order, err := c.AuthorizeOrder(ctx, acme.DomainIDs(host))
+	order, err := c.AuthorizeOrder(ctx, acme.DomainIDs(names...))
 	if err != nil {
 		return nil, err
 	}
@@ -421,7 +633,7 @@ func (m *CertManager) issue(ctx context.Context, host string) (*tls.Certificate,
 		if z.Status == acme.StatusValid {
 			continue
 		}
-		s, ch := m.solver(z)
+		s, ch := pickSolver(solvers, z)
 		if s == nil {
 			return nil, fmt.Errorf("die CA bietet für %s keinen passenden Nachweis an", z.Identifier.Value)
 		}
@@ -440,7 +652,12 @@ func (m *CertManager) issue(ctx context.Context, host string) (*tls.Certificate,
 		if err := s.Present(ctx, z.Identifier.Value, ch.Token, keyAuth); err != nil {
 			return nil, err
 		}
-		_, err = c.Accept(ctx, ch)
+		if wt, ok := s.(Waiter); ok {
+			err = wt.Wait(ctx, z.Identifier.Value, keyAuth)
+		}
+		if err == nil {
+			_, err = c.Accept(ctx, ch)
+		}
 		if err == nil {
 			_, err = c.WaitAuthorization(ctx, z.URI)
 		}
@@ -457,7 +674,7 @@ func (m *CertManager) issue(ctx context.Context, host string) (*tls.Certificate,
 	if err != nil {
 		return nil, err
 	}
-	csr, err := x509.CreateCertificateRequest(rand.Reader, &x509.CertificateRequest{DNSNames: []string{host}}, key)
+	csr, err := x509.CreateCertificateRequest(rand.Reader, &x509.CertificateRequest{DNSNames: names}, key)
 	if err != nil {
 		return nil, err
 	}
@@ -477,8 +694,10 @@ func (m *CertManager) issue(ctx context.Context, host string) (*tls.Certificate,
 	if err != nil {
 		return nil, err
 	}
-	if cert.Leaf == nil || !slices.Contains(cert.Leaf.DNSNames, host) {
-		return nil, errors.New("die CA lieferte ein unpassendes Zertifikat")
+	for _, n := range names {
+		if cert.Leaf == nil || !slices.Contains(cert.Leaf.DNSNames, n) {
+			return nil, errors.New("die CA lieferte ein unpassendes Zertifikat")
+		}
 	}
 	m.mu.Lock()
 	prefix := m.prefix()
@@ -502,6 +721,8 @@ func FriendlyACMEError(err error) string {
 	}
 	low := strings.ToLower(s)
 	switch {
+	case strings.Contains(low, "txt record"), strings.Contains(low, "_acme-challenge"):
+		return "TXT-Eintrag _acme-challenge nicht gefunden oder falsch (" + cut(s, 160) + ")"
 	case strings.Contains(low, "connection refused"), strings.Contains(low, "timeout during connect"),
 		strings.Contains(low, "fetching http"), strings.Contains(low, "connection reset"):
 		return "Port 80 nicht erreichbar (" + cut(s, 160) + ")"

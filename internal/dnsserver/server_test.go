@@ -160,6 +160,39 @@ func TestQueries(t *testing.T) {
 	}
 }
 
+func TestChallenges(t *testing.T) {
+	s, addr, _ := start(t)
+	name := "_acme-challenge.apps.example.de"
+	s.SetChallenge(name, "wild", time.Minute)
+	s.SetChallenge(name, "apex", time.Minute)
+	r := ask(t, addr, "udp", name, dns.TypeTXT, nil)
+	var got []string
+	for _, rr := range r.Answer {
+		got = append(got, rr.(*dns.TXT).Txt...)
+	}
+	if strings.Join(got, ",") != "apex,wild" || r.Answer[0].Header().Ttl != ChallengeTTL {
+		t.Fatalf("two values at one name: %v", r.Answer)
+	}
+	// The target of a CNAME delegation deeper in the zone.
+	s.SetChallenge("shop-example-de.acme.apps.example.de", "deleg", time.Minute)
+	if r := ask(t, addr, "udp", "shop-example-de.acme.apps.example.de", dns.TypeTXT, nil); len(r.Answer) != 1 {
+		t.Fatalf("delegation target: %v", r.Answer)
+	}
+	s.ClearChallenge(name, "wild")
+	if r := ask(t, addr, "udp", name, dns.TypeTXT, nil); len(r.Answer) != 1 || r.Answer[0].(*dns.TXT).Txt[0] != "apex" {
+		t.Fatalf("after clearing one: %v", r.Answer)
+	}
+	s.ClearChallenge(name, "apex")
+	if r := ask(t, addr, "udp", name, dns.TypeTXT, nil); len(r.Answer) != 0 || r.Rcode != dns.RcodeNameError {
+		t.Fatalf("after clearing all: rcode %d %v", r.Rcode, r.Answer)
+	}
+	// Expired values are not served.
+	s.SetChallenge(name, "old", -time.Second)
+	if r := ask(t, addr, "udp", name, dns.TypeTXT, nil); len(r.Answer) != 0 {
+		t.Fatalf("expired: %v", r.Answer)
+	}
+}
+
 func TestNoAmplification(t *testing.T) {
 	s, addr, _ := start(t)
 	// ANY gets the minimal RFC 8482 answer.
