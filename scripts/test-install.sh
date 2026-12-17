@@ -11,11 +11,16 @@
 #   - create the first administrator, second run (idempotent: nothing changes)
 #   - update to 0.3.0 (--update --yes): data stays, setup is still done
 #   - run after an update from the interface (.env still names the old version): .env follows
+#   - web interface address (CON10ER_BIND): all addresses by default; the old workaround
+#     CON10ER_PORT=127.0.0.1:<port> gives correct URLs and a working setup check, with a compose.yaml
+#     that knows CON10ER_BIND it is split into CON10ER_BIND/CON10ER_PORT (rest of .env unchanged,
+#     mode 600); --bind on an existing installation; invalid --bind is refused
 #   - wrong checksum (abort, nothing changes), downgrade (refused), fresh install with wrong checksum
 #   - --edge with a domain on high ports (CON10ER_TEST_EDGE_HTTP_PORT/_HTTPS_PORT): Edge listens in the
 #     container on :80/:443 as user 65532 without capabilities; the server's own HTTPS (port 443
 #     preset) answers the domain, first alone, then shared with CON10ER Edge as entrance; login over
-#     https://<domain> works
+#     https://<domain> works; with --edge the web interface is published on 127.0.0.1 only (SSH tunnel
+#     hint), --bind all on that installation warns with the command to go back (--local)
 #
 # Needs: docker with compose v2, curl, openssl, python3, setsid (no terminal for install.sh), root (data directory belongs to 65532).
 # Images: CON10ER_TEST_IMAGE_OLD (default ghcr.io/callmetechie/con10er:0.2.0) and
@@ -162,6 +167,10 @@ run_install() { # log-file args...
 }
 env_sum() { sha256sum "$INST/.env" | awk '{print $1}'; }
 api() { curl -fsS --noproxy '*' "http://127.0.0.1:$APP_PORT$1"; }
+# host_ips prints the host addresses on which a container publishes 8080/tcp ("" = all addresses).
+host_ips() {
+	docker inspect --format '{{range $p, $b := .HostConfig.PortBindings}}{{if eq $p "8080/tcp"}}{{range $b}}{{.HostIp}};{{end}}{{end}}{{end}}' "$1"
+}
 
 log "1. Neuinstallation 0.2.0"
 run_install "$WORK/run1.log" --port "$APP_PORT" --yes || { cat "$WORK/run1.log"; fail "Installation fehlgeschlagen"; }
@@ -181,6 +190,10 @@ api /api/v1/system/info | grep -q '"version":"0.2.0"' || fail "Version nicht 0.2
 ok "gesund, Version 0.2.0 auf Port $APP_PORT"
 [ -e "$INST/data/con10er.db" ] || fail "Datenbank nicht im Datenverzeichnis"
 ok "Datenbank im Datenverzeichnis"
+grep -q "^CON10ER_BIND=$" "$INST/.env" || fail "CON10ER_BIND ist nicht leer: $(grep CON10ER_BIND "$INST/.env")"
+[ "$(host_ips "$APP_NAME")" = ";" ] || fail "Port nicht auf allen Adressen veröffentlicht: $(host_ips "$APP_NAME")"
+grep -q "ssh -L" "$WORK/run1.log" && fail "SSH-Tunnel-Hinweis ohne lokale Bindung"
+ok "ohne --edge/--domain: Weboberfläche auf allen Adressen (IPv4 und IPv6), CON10ER_BIND leer"
 
 log "Ersten Administrator anlegen"
 token=$(docker logs "$APP_NAME" 2>&1 | sed -n 's/.*"setup_token":"\([^"]*\)".*/\1/p' | tail -n 1)
@@ -234,6 +247,57 @@ grep -q "^CON10ER_VERSION=0.3.0$" "$INST/.env" || fail "CON10ER_VERSION nicht an
 api /api/v1/system/info | grep -q '"version":"0.3.0"' || fail "alte Version gestartet"
 ok ".env an laufende Version angeglichen, kein Rückfall auf 0.2.0"
 
+log "4c. Alter Workaround CON10ER_PORT=127.0.0.1:<port> mit alter compose.yaml"
+cp "$INST/compose.yaml" "$WORK/compose.new"
+# compose.yaml before CON10ER_BIND: the port line without the address and no mention of CON10ER_BIND.
+# shellcheck disable=SC2016 # the compose interpolation is literal text here
+sed -e 's#"${CON10ER_BIND:+${CON10ER_BIND}:}#"#' -e '/CON10ER_BIND/d' "$WORK/compose.new" >"$INST/compose.yaml"
+grep -q 'CON10ER_BIND' "$INST/compose.yaml" && fail "alte compose.yaml enthält CON10ER_BIND"
+sed -i -e '/CON10ER_BIND/d' -e "s/^CON10ER_PORT=.*/CON10ER_PORT=127.0.0.1:$APP_PORT/" "$INST/.env"
+(cd "$INST" && docker compose up -d >/dev/null 2>&1) || fail "Workaround-Start fehlgeschlagen"
+[ "$(host_ips "$APP_NAME")" = "127.0.0.1;" ] || fail "Workaround bindet nicht 127.0.0.1: $(host_ips "$APP_NAME")"
+for _ in $(seq 1 60); do [ "$(api /healthz 2>/dev/null)" = ok ] && break; sleep 1; done
+before=$(env_sum)
+run_install "$WORK/run4c.log" --yes || { cat "$WORK/run4c.log"; fail "Lauf mit Workaround fehlgeschlagen"; }
+cat "$WORK/run4c.log"
+grep -q "127.0.0.1:127.0.0.1" "$WORK/run4c.log" && fail "kaputte URL mit doppelter Adresse"
+grep -qF "ssh -L $APP_PORT:127.0.0.1:$APP_PORT " "$WORK/run4c.log" || fail "kein SSH-Tunnel-Befehl"
+grep -qF "http://localhost:$APP_PORT" "$WORK/run4c.log" || fail "keine Adresse http://localhost:$APP_PORT"
+grep -q "Setup-Token" "$WORK/run4c.log" && fail "Setup-Prüfung schlägt fehl (Setup-Token-Hinweis trotz Admin)"
+[ "$(env_sum)" = "$before" ] || fail ".env geändert, obwohl compose.yaml CON10ER_BIND nicht kennt"
+ok "alte compose.yaml: URLs und Setup-Prüfung korrekt, .env unverändert"
+
+log "4d. Aufteilen in CON10ER_BIND und CON10ER_PORT"
+cp "$WORK/compose.new" "$INST/compose.yaml"
+grep -v -e '^CON10ER_PORT=' "$INST/.env" >"$WORK/env.rest.before"
+run_install "$WORK/run4d.log" --yes || { cat "$WORK/run4d.log"; fail "Lauf mit Aufteilung fehlgeschlagen"; }
+cat "$WORK/run4d.log"
+grep -q "aufgeteilt" "$WORK/run4d.log" || fail "keine Meldung zur Aufteilung"
+grep -q "^CON10ER_BIND=127.0.0.1$" "$INST/.env" || fail "CON10ER_BIND nicht 127.0.0.1"
+grep -q "^CON10ER_PORT=$APP_PORT$" "$INST/.env" || fail "CON10ER_PORT nicht $APP_PORT"
+[ "$(grep -c '^CON10ER_PORT=' "$INST/.env")" = 1 ] || fail "CON10ER_PORT mehrfach"
+grep -v -e '^CON10ER_PORT=' -e '^CON10ER_BIND=' "$INST/.env" | cmp -s - "$WORK/env.rest.before" || fail "übrige .env geändert"
+[ "$(stat -c %a "$INST/.env")" = 600 ] || fail ".env hat nach dem Aufteilen nicht die Rechte 600"
+[ "$(host_ips "$APP_NAME")" = "127.0.0.1;" ] || fail "nach dem Aufteilen nicht mehr 127.0.0.1: $(host_ips "$APP_NAME")"
+grep -q "127.0.0.1:127.0.0.1" "$WORK/run4d.log" && fail "kaputte URL nach dem Aufteilen"
+grep -q "Setup-Token" "$WORK/run4d.log" && fail "Setup-Prüfung nach dem Aufteilen fehlgeschlagen"
+[ "$(api /healthz)" = ok ] || fail "Server nach dem Aufteilen nicht gesund"
+before=$(env_sum)
+run_install "$WORK/run4d2.log" --yes || { cat "$WORK/run4d2.log"; fail "Lauf nach Aufteilung fehlgeschlagen"; }
+[ "$(env_sum)" = "$before" ] || fail ".env beim nächsten Lauf erneut geändert"
+ok "CON10ER_BIND=127.0.0.1, CON10ER_PORT=$APP_PORT, Rest der .env unverändert, Rechte 600, Adresse gleich"
+
+log "4e. --bind auf bestehender Installation"
+if run_install "$WORK/run4e0.log" --bind 999.1.1.1 --yes; then fail "ungültige Adresse angenommen"; fi
+grep -q "Ungültige Adresse für --bind" "$WORK/run4e0.log" || { cat "$WORK/run4e0.log"; fail "keine Meldung zu --bind"; }
+run_install "$WORK/run4e.log" --bind all --yes || { cat "$WORK/run4e.log"; fail "--bind all fehlgeschlagen"; }
+cat "$WORK/run4e.log"
+grep -q "^CON10ER_BIND=$" "$INST/.env" || fail "CON10ER_BIND nicht leer nach --bind all"
+[ "$(host_ips "$APP_NAME")" = ";" ] || fail "nach --bind all nicht auf allen Adressen: $(host_ips "$APP_NAME")"
+grep -q "von überall erreichbar" "$WORK/run4e.log" && fail "Edge-Warnung ohne Edge"
+[ "$(api /healthz)" = ok ] || fail "Server nach --bind all nicht gesund"
+ok "ungültige Adresse abgelehnt, --bind all veröffentlicht wieder auf allen Adressen"
+
 log "5. Downgrade wird abgelehnt"
 if run_install "$WORK/run5.log" --version v0.2.0 --yes; then
 	cat "$WORK/run5.log"
@@ -276,7 +340,14 @@ grep -q "^CON10ER_EDGE_HTTP_PORT=$EDGE_HTTP_PORT$" "$INST_EDGE/.env" || fail "CO
 grep -q "^CON10ER_EDGE_HTTPS_PORT=$EDGE_HTTPS_PORT$" "$INST_EDGE/.env" || fail "CON10ER_EDGE_HTTPS_PORT fehlt"
 grep -q "^CON10ER_PUBLIC_URL=https://$EDGE_DOMAIN$" "$INST_EDGE/.env" || fail "CON10ER_PUBLIC_URL fehlt"
 grep -q "Domains › Eingang auf CON10ER Edge" "$WORK/run8.log" || fail "kein Hinweis auf den Eingang"
-ok ".env mit Edge-Ports, Hinweis auf Domains › Eingang"
+grep -q "Einstellungen › Server & TLS: HTTPS für $EDGE_DOMAIN einschalten" "$WORK/run8.log" || fail "kein Hinweis auf HTTPS"
+ok ".env mit Edge-Ports, Hinweise auf Server & TLS und Domains › Eingang"
+grep -q "^CON10ER_BIND=127.0.0.1$" "$INST_EDGE/.env" || fail "CON10ER_BIND mit --edge nicht 127.0.0.1"
+[ "$(host_ips "$EDGE_NAME")" = "127.0.0.1;" ] || fail "Weboberfläche mit --edge nicht nur auf 127.0.0.1: $(host_ips "$EDGE_NAME")"
+grep -qF "ssh -L $EDGE_APP_PORT:127.0.0.1:$EDGE_APP_PORT " "$WORK/run8.log" || fail "kein SSH-Tunnel-Befehl (Edge)"
+grep -qF "http://localhost:$EDGE_APP_PORT" "$WORK/run8.log" || fail "keine Adresse http://localhost (Edge)"
+grep -q "von überall erreichbar" "$WORK/run8.log" && fail "Warnung trotz lokaler Bindung"
+ok "mit --edge: Weboberfläche nur auf 127.0.0.1, SSH-Tunnel-Hinweis"
 docker port "$EDGE_NAME" 80/tcp | grep -q ":$EDGE_HTTP_PORT$" || fail "Port 80 im Container nicht veröffentlicht: $(docker port "$EDGE_NAME")"
 docker port "$EDGE_NAME" 443/tcp | grep -q ":$EDGE_HTTPS_PORT$" || fail "Port 443 im Container nicht veröffentlicht: $(docker port "$EDGE_NAME")"
 [ "$(docker inspect --format '{{.Config.User}}' "$EDGE_NAME")" != "" ] || fail "Container läuft als root"
@@ -359,5 +430,22 @@ grep -q "ist aktuell" "$WORK/run9.log" || { cat "$WORK/run9.log"; fail "zweiter 
 grep -q "Ports $EDGE_HTTP_PORT (HTTP) und $EDGE_HTTPS_PORT (HTTPS)" "$WORK/run9.log" || { cat "$WORK/run9.log"; fail "Edge-Hinweis fehlt"; }
 [ "$(sha256sum "$INST_EDGE/.env" | awk '{print $1}')" = "$before" ] || fail ".env (Edge) wurde geändert"
 ok "nichts geändert, Edge-Ports aus der .env"
+
+log "10. --edge mit öffentlicher Weboberfläche warnt, --local stellt zurück"
+CON10ER_CONTAINER_NAME="$EDGE_NAME" setsid -w sh "$INSTALL_SH" --dir "$INST_EDGE" --version v0.4.0 --bind all --yes </dev/null >"$WORK/run10.log" 2>&1 ||
+	{ cat "$WORK/run10.log"; fail "--bind all (Edge) fehlgeschlagen"; }
+cat "$WORK/run10.log"
+[ "$(host_ips "$EDGE_NAME")" = ";" ] || fail "nach --bind all (Edge) nicht auf allen Adressen: $(host_ips "$EDGE_NAME")"
+grep -q "von überall erreichbar" "$WORK/run10.log" || fail "keine Warnung bei öffentlicher Weboberfläche mit Edge"
+grep -qF -- "--dir $INST_EDGE --update --local" "$WORK/run10.log" || fail "kein Befehl zum Umstellen in der Warnung"
+grep -q "Setup-Token" "$WORK/run10.log" && fail "Setup-Token-Hinweis trotz Admin (Port leitet auf HTTPS um)"
+CON10ER_CONTAINER_NAME="$EDGE_NAME" setsid -w sh "$INSTALL_SH" --dir "$INST_EDGE" --version v0.4.0 --update --local --yes </dev/null >"$WORK/run10b.log" 2>&1 ||
+	{ cat "$WORK/run10b.log"; fail "--local (Edge) fehlgeschlagen"; }
+grep -q "^CON10ER_BIND=127.0.0.1$" "$INST_EDGE/.env" || fail "CON10ER_BIND nach --local nicht 127.0.0.1"
+[ "$(host_ips "$EDGE_NAME")" = "127.0.0.1;" ] || fail "nach --local nicht 127.0.0.1: $(host_ips "$EDGE_NAME")"
+grep -q "von überall erreichbar" "$WORK/run10b.log" && fail "Warnung nach --local"
+grep -q "Setup-Token" "$WORK/run10b.log" && fail "Setup-Token-Hinweis trotz Admin nach --local"
+dom https "$EDGE_HTTPS_PORT" /api/v1/auth/status | grep -q '"setupRequired":false' || fail "https://$EDGE_DOMAIN nach --local nicht erreichbar"
+ok "Warnung mit Befehl, --local veröffentlicht wieder nur auf 127.0.0.1, HTTPS über Edge läuft weiter"
 
 printf '\nAlle %d Prüfungen bestanden.\n' "$PASS"

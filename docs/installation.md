@@ -31,10 +31,10 @@ Tags: `0.4.0` (genau diese Version), `0.4` (neueste Patch-Version), `latest` (ne
 Für einen Einzel-Host mit SQLite erledigt `scripts/install.sh` (POSIX `sh`) alle Schritte des nächsten Abschnitts:
 
 ```bash
-curl -fsSL https://con10er.com/install.sh | sh                 # fragt Port, Domain, Ports 80/443
+curl -fsSL https://con10er.com/install.sh | sh                 # fragt Port, Domain, Ports 80/443, nur lokal
 curl -fsSL https://con10er.com/install.sh | sh -s -- --yes     # ohne Rückfragen
-sh install.sh [--dir /opt/con10er] [--port 8080] [--domain con10er.example.com] [--edge] \
-              [--version vX.Y.Z] [--yes] [--update]
+sh install.sh [--dir /opt/con10er] [--port 8080] [--bind ADRESSE | --local] \
+              [--domain con10er.example.com] [--edge] [--version vX.Y.Z] [--yes] [--update]
 ```
 
 Das Skript vor dem Ausführen ansehen (`curl -fsSLO https://con10er.com/install.sh && less install.sh`). Es hängt an
@@ -50,7 +50,7 @@ Ablauf:
    `--version`), lädt `compose.yaml` und `SHA256SUMS` des Releases (nur HTTPS) und bricht bei falscher Prüfsumme ab,
    bevor etwas geändert wird.
 3. Neuinstallation: legt `<dir>` (Standard `/opt/con10er`) und `<dir>/data` (Eigentümer `65532`, Rechte `700`) an und
-   schreibt `<dir>/.env` (Rechte `600`) mit `CON10ER_VERSION`, `CON10ER_PORT`, `CON10ER_DATA`, `CON10ER_PUBLIC_URL`
+   schreibt `<dir>/.env` (Rechte `600`) mit `CON10ER_VERSION`, `CON10ER_BIND`, `CON10ER_PORT`, `CON10ER_DATA`, `CON10ER_PUBLIC_URL`
    (`https://<domain>` mit `--domain`), `DOCKER_GID`, `CON10ER_COMPOSE_SHA256` und einem neu erzeugten
    `CON10ER_SECRET_KEY`. Eine vorhandene `.env` oder vorhandene Daten ohne `.env` fasst es nicht an.
    `--edge` legt zusätzlich `compose.edge.yaml` an (`COMPOSE_FILE` in der `.env`): CON10ER Edge lauscht im Container
@@ -60,7 +60,15 @@ Ablauf:
    `CON10ER_TLS_MODE`) und teilt die Ports mit Edge. Der Container bleibt Benutzer 65532 ohne Capabilities; Ports unter
    1024 erlaubt `net.ipv4.ip_unprivileged_port_start=0` im Netz-Namespace des Containers (bei Docker Standard, in der
    Datei ausdrücklich gesetzt). Danach den Eingang unter **Domains → Eingang** auf CON10ER Edge stellen; das Skript
-   weist darauf hin. Sind die Ports belegt, warnt das Skript und lässt Edge weg.
+   weist darauf hin. Sind die Ports belegt, warnt das Skript und lässt Edge weg. Bis HTTPS bzw. der Eingang in der
+   Oberfläche eingeschaltet ist, lauscht CON10ER im Container nur auf `:8080` (HTTP); 80/443 antworten vorher nicht.
+   `CON10ER_BIND` ist die Host-Adresse, auf der Docker den Port der Weboberfläche veröffentlicht: ohne `--domain` und
+   `--edge` leer (alle Adressen, IPv4 und IPv6, wie bisher), mit `--domain` oder `--edge` `127.0.0.1`, damit Anmeldedaten
+   bis zum Einschalten von HTTPS nicht unverschlüsselt über das Internet gehen (Zugriff per
+   `ssh -L 8080:127.0.0.1:8080 <benutzer>@<server>` und `http://localhost:8080`; das Skript nennt den Befehl).
+   `--bind ADRESSE` (z. B. `192.168.1.10`, `::1`, `all` für alle) bzw. `--local` (= `127.0.0.1`) überschreiben den
+   Standard. Docker veröffentlicht Ports an `ufw`/`firewalld` vorbei (DNAT vor den Filterregeln des Hosts); die
+   Bind-Adresse ist deshalb die eigentliche Absicherung.
 4. `docker compose pull`, `docker compose up -d`, wartet bis `con10er-server -healthcheck` im Container erfolgreich ist
    (höchstens 3 Minuten) und gibt die Adresse und das Setup-Token aus (das Token nur auf einem Terminal, sonst den
    Befehl dafür). Den Hauptschlüssel gibt es nie aus.
@@ -68,11 +76,19 @@ Ablauf:
    (`con10er-server -version` im Container), zeigt sie und die neue Version und aktualisiert erst nach Bestätigung
    bzw. mit `--yes`: neue `compose.yaml` (alte als `compose.yaml.bak`; von Hand geänderte bleibt, die neue kommt als
    `compose.yaml.new`), `CON10ER_VERSION` setzen, `pull`, `up -d`, Gesundheit prüfen. Ein Downgrade lehnt es ab. Nach
-   einem Selbst-Update aus der Oberfläche gleicht es `CON10ER_VERSION` an die laufende Version an.
+   einem Selbst-Update aus der Oberfläche gleicht es `CON10ER_VERSION` an die laufende Version an. Die Bind-Adresse
+   ändert ein Update nicht; `--bind`/`--local` stellen sie ausdrücklich um (nur `CON10ER_BIND`/`CON10ER_PORT` in der
+   `.env`, Rechte bleiben `600`). Eine ältere `.env` mit `CON10ER_PORT=ADRESSE:PORT` (Workaround vor 0.4.1) teilt es in
+   `CON10ER_BIND` und `CON10ER_PORT` auf, sobald die `compose.yaml` `CON10ER_BIND` kennt; eine eigene oder von Hand
+   geänderte `compose.yaml` ohne `CON10ER_BIND` behält die Adresse in `CON10ER_PORT`. Läuft eine Installation mit
+   `--edge` auf allen Adressen, warnt das Skript bei jedem Aufruf und nennt den Befehl zum Umstellen
+   (`… | sh -s -- --update --local`).
 
 Ohne Terminal (Automatisierung) ist `--yes` Pflicht. Rootless Docker und PostgreSQL richtet das Skript nicht ein; dafür
 die folgenden Abschnitte. Getestet wird es mit `scripts/test-install.sh` (lokales Fake-Release über HTTPS und lokale
-Registry, Installation, zweiter Lauf, Update, falsche Prüfsumme, Downgrade und `--edge` mit Domain auf hohen Ports:
+Registry, Installation, zweiter Lauf, Update, falsche Prüfsumme, Downgrade, Bind-Adresse (Standard, Aufteilen von
+`CON10ER_PORT=127.0.0.1:<port>`, `--bind`, URLs beim Update) und `--edge` mit Domain auf hohen Ports (nur `127.0.0.1`,
+Warnung bei `--bind all`):
 eigenes HTTPS allein und geteilt mit CON10ER Edge, Weiterleitung und Anmeldung über `https://<domain>`; Ports per
 `CON10ER_TEST_EDGE_HTTP_PORT`/`_HTTPS_PORT`, Image per `CON10ER_TEST_IMAGE_EDGE`).
 
@@ -89,6 +105,7 @@ cat > .env <<EOF
 CON10ER_VERSION=0.4.0
 DOCKER_GID=$(stat -c %g /var/run/docker.sock)
 CON10ER_PUBLIC_URL=https://con10er.example.com
+CON10ER_BIND=127.0.0.1
 EOF
 docker compose up -d
 docker logs con10er 2>&1 | grep setup_token

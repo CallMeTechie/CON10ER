@@ -205,6 +205,22 @@ Anbieter-URL, Modell und API-Schlüssel werden in der Oberfläche unter Einstell
 
 Ungültige Bool-Werte beim Agenten gelten als `false`.
 
+## Compose-Datei und Installationsskript (`.env`)
+
+Diese Variablen liest nicht der Server, sondern `docker compose` aus der `.env` neben `compose.yaml`
+(`deploy/docker-compose.yml`); `scripts/install.sh` legt sie an (siehe [Installation](installation.md#installationsskript)).
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `CON10ER_VERSION` | Version des Releases | Image-Tag, z. B. `0.4.1`. |
+| `CON10ER_BIND` | leer (alle Adressen) | Host-Adresse, auf der Docker den Port der Weboberfläche veröffentlicht: leer = alle Adressen (IPv4 und IPv6), `127.0.0.1` = nur der Server selbst (Zugriff per SSH-Tunnel oder über einen Reverse-Proxy auf demselben Host), sonst eine Adresse des Hosts, IPv6 in eckigen Klammern (`[::1]`). `install.sh` setzt mit `--domain` oder `--edge` `127.0.0.1`, sonst leer; `--bind`/`--local` überschreiben das. `0.0.0.0` veröffentlicht nur auf IPv4. Docker veröffentlicht Ports an der Firewall des Hosts vorbei; bis HTTPS läuft, spricht der Port unverschlüsselt HTTP. |
+| `CON10ER_PORT` | `8080` | Host-Port der Weboberfläche (nur die Zahl; eine Adresse gehört in `CON10ER_BIND`). Ältere `.env` mit `CON10ER_PORT=127.0.0.1:8080` teilt `install.sh` beim nächsten Lauf auf. |
+| `CON10ER_DATA` | `con10er_data` | Docker-Volume oder Host-Verzeichnis (Eigentümer `65532`) für `/data`. |
+| `CON10ER_CONTAINER_NAME` | `con10er` | Name des Containers. |
+| `DOCKER_GID` | `999` | Gruppen-ID des Docker-Sockets (`stat -c %g /var/run/docker.sock`). |
+| `CON10ER_EDGE_HTTP_PORT`, `CON10ER_EDGE_HTTPS_PORT` | `80`, `443` | Nur mit `compose.edge.yaml` (`install.sh --edge`): Host-Ports für CON10ER Edge und das HTTPS des Servers. |
+| `CON10ER_COMPOSE_SHA256` | – | Prüfsumme der von `install.sh` geschriebenen `compose.yaml`; weicht die Datei ab, ersetzt das Skript sie beim Update nicht. |
+
 ## Nur für Tests
 
 Diese Variablen wertet nur die Testsuite aus (`go test`), nie der Server oder Agent:
