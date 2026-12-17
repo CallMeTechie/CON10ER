@@ -506,6 +506,11 @@ func (h *handlers) edgeTargetState(env store.Environment) (state, problem string
 	}
 	switch env.Kind {
 	case store.EnvironmentLocal, store.EnvironmentSocket:
+		if h.plat.isRootless(env.ID) && !selfInContainer() {
+			// The containers of a rootless engine live in the network
+			// namespace of its user; only a container there reaches them.
+			return "needs_agent", "Rootless: die Container-Adressen liegen im Netz-Namespace des Benutzers; installier den Agenten als Container dieses Benutzers, dann leitet CON10ER Edge über ihn weiter"
+		}
 		return "edge_direct", ""
 	case store.EnvironmentAgent:
 		if h.opts.Hub == nil || !h.opts.Hub.Online(env.ID) {

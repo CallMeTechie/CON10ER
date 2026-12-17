@@ -183,7 +183,8 @@ func (h *handlers) describeEnvironment(ctx context.Context, e store.Environment)
 	out.DockerVersion, out.Os, out.Architecture = ptr(i.ServerVersion), ptr(i.OperatingSystem), ptr(i.Architecture)
 	out.ApiVersion = ptr(c.ClientVersion())
 	out.Cpus, out.MemoryBytes = ptr(i.NCPU), ptr(i.MemTotal)
-	out.Rootless = ptr(slices.ContainsFunc(i.SecurityOptions, func(s string) bool { return strings.Contains(s, "name=rootless") }))
+	out.Rootless = ptr(rootlessInfo(i.SecurityOptions))
+	h.plat.setRootless(e.ID, *out.Rootless)
 	if out.Hostname == nil && i.Name != "" {
 		out.Hostname = ptr(i.Name)
 	}

@@ -52,6 +52,29 @@ type platformState struct {
 	mu   sync.Mutex
 	kube map[string]*kubeEdge
 	pods map[string]cachedPod
+	// rootless remembers engines that run rootless (from Info).
+	rootless map[string]bool
+}
+
+// setRootless remembers whether the engine of an environment runs rootless.
+func (s *platformState) setRootless(envID string, on bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.rootless == nil {
+		s.rootless = map[string]bool{}
+	}
+	s.rootless[envID] = on
+}
+
+func (s *platformState) isRootless(envID string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.rootless[envID]
+}
+
+// rootlessInfo reports whether Info describes a rootless engine.
+func rootlessInfo(opts []string) bool {
+	return slices.ContainsFunc(opts, func(s string) bool { return strings.Contains(s, "name=rootless") })
 }
 
 // kubeEdge is the state of the Edge agent in one cluster.
@@ -370,9 +393,9 @@ func (h *handlers) platformDetails(ctx context.Context, e store.Environment, ih 
 			cctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 			defer cancel()
 			if info, err := c.Info(cctx, client.InfoOptions{}); err == nil {
-				ih.Rootless = ptr(slices.ContainsFunc(info.Info.SecurityOptions, func(s string) bool {
-					return strings.Contains(s, "name=rootless")
-				}))
+				rl := rootlessInfo(info.Info.SecurityOptions)
+				h.plat.setRootless(e.ID, rl)
+				ih.Rootless = ptr(rl)
 				ih.RuntimeVersion = nonEmpty(e.RuntimeVersion)
 			}
 		}
