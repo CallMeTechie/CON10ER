@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -79,6 +80,33 @@ type assistantConfig struct {
 	ExpiryMinutes int               `json:"expiryMinutes"`
 	ProviderURL   string            `json:"providerUrl"`
 	Model         string            `json:"model"`
+	// Access is what the assistant may do: read, or propose (default).
+	Access string `json:"access,omitempty"`
+	// Environments limits the assistant to these hosts (empty = all).
+	Environments []string `json:"environments,omitempty"`
+}
+
+func (c assistantConfig) access() string {
+	if c.Access == string(api.AssistantAccessRead) {
+		return c.Access
+	}
+	return string(api.AssistantAccessPropose)
+}
+
+// limitAssistant applies „Was darf der Assistent?“ to the grants of an
+// assistant (chat, MCP, tokens of assistant accounts, execution of their
+// plans): read only drops every changing permission, a host list hides all
+// other hosts. Changes still need approval in any case.
+func (h *handlers) limitAssistant(ctx context.Context, g *auth.Grants) (*auth.Grants, error) {
+	cfg, err := h.assistantConfig(store.Unscoped(ctx))
+	if err != nil {
+		return nil, err
+	}
+	if cfg.access() == string(api.AssistantAccessRead) {
+		g.Restrict(auth.ReadOnlyPermissions())
+	}
+	g.LimitEnvironments(cfg.Environments)
+	return g, nil
 }
 
 func defaultAssistantConfig() assistantConfig {
@@ -287,8 +315,12 @@ func (h *handlers) toAPIAssistantSettings(ctx context.Context) (api.AssistantSet
 	if err != nil {
 		return api.AssistantSettings{}, err
 	}
+	envs := cfg.Environments
+	if envs == nil {
+		envs = []string{}
+	}
 	return api.AssistantSettings{Enabled: h.assistantEnabled(ctx), ExpiryMinutes: cfg.ExpiryMinutes, ProviderUrl: cfg.ProviderURL,
-		Model: cfg.Model, ApiKeySet: key != "", Levels: api.AssistantLevels{
+		Model: cfg.Model, ApiKeySet: key != "", Access: api.AssistantAccess(cfg.access()), EnvironmentIds: envs, Levels: api.AssistantLevels{
 			Change: api.LevelMode(cfg.Levels[catChange]), Critical: api.LevelMode(cfg.Levels[catCritical])}}, nil
 }
 
@@ -363,6 +395,26 @@ func (h *handlers) UpdateAssistantSettings(ctx context.Context, req api.UpdateAs
 		cfg.ProviderURL = u
 		changed = append(changed, "providerUrl")
 	}
+	if b.Access != nil {
+		if *b.Access != api.AssistantAccessRead && *b.Access != api.AssistantAccessPropose {
+			return nil, badRequest("Rechte: read oder propose")
+		}
+		cfg.Access = string(*b.Access)
+		changed = append(changed, "access")
+	}
+	if b.EnvironmentIds != nil {
+		ids := []string{}
+		for _, id := range *b.EnvironmentIds {
+			if _, err := h.opts.Store.GetEnvironment(store.Unscoped(ctx), id); err != nil {
+				return nil, badRequest("Unbekannter Host: " + id)
+			}
+			if !slices.Contains(ids, id) {
+				ids = append(ids, id)
+			}
+		}
+		cfg.Environments = ids
+		changed = append(changed, "environments")
+	}
 	if b.Model != nil {
 		m := strings.TrimSpace(*b.Model)
 		if len(m) > 200 {
@@ -394,7 +446,8 @@ func (h *handlers) UpdateAssistantSettings(ctx context.Context, req api.UpdateAs
 	}
 	h.audit(ctx, auditEntry{Action: "assistant.settings.update", ResourceType: "settings", ResourceID: "assistant",
 		ResourceName: "KI-Assistent", Outcome: outcomeSuccess, Details: map[string]any{"changed": changed,
-			"levels": cfg.Levels, "expiryMinutes": cfg.ExpiryMinutes, "providerUrl": cfg.ProviderURL, "model": cfg.Model}})
+			"levels": cfg.Levels, "expiryMinutes": cfg.ExpiryMinutes, "providerUrl": cfg.ProviderURL, "model": cfg.Model,
+			"access": cfg.access(), "environments": cfg.Environments}})
 	s, err := h.toAPIAssistantSettings(ctx)
 	if err != nil {
 		return nil, err

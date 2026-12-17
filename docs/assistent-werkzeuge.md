@@ -90,6 +90,8 @@ also genau die der API.
 |---|---|---|---|---|---|
 | `updateApprovalRule` | `PUT /approval-rules/{rule}` | – | ausgeschlossen | – | Vier-Augen-Regeln begrenzen auch den Assistenten: nur Menschen ändern sie |
 | `listApprovalRules` | `GET /approval-rules` | `list_approval_rules` | lesen (automatisch) | – | Vier-Augen-Regeln |
+| `listAssistantProgramAccess` | `GET /assistant/access` | – | ausgeschlossen | – | Zugänge des Assistenten verwalten nur Menschen |
+| `createAssistantProgramAccess` | `POST /assistant/access` | – | ausgeschlossen | – | Zugänge des Assistenten legen nur Menschen an |
 | `listAssistantActivity` | `GET /assistant/activity` | `list_assistant_activity` | lesen (automatisch) | – | Aktivität des Assistenten |
 | `sendChatMessage` | `POST /assistant/conversations/{conversationId}/messages` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
 | `deleteConversation` | `DELETE /assistant/conversations/{conversationId}` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
@@ -628,4 +630,4 @@ also genau die der API.
 
 ## Summe
 
-423 Operationen: 295 mit Werkzeug, 128 ausgeschlossen. 316 Werkzeuge.
+425 Operationen: 295 mit Werkzeug, 130 ausgeschlossen. 316 Werkzeuge.

@@ -7616,6 +7616,40 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AssistantModelList"
+  /assistant/access:
+    get:
+      operationId: listAssistantProgramAccess
+      tags: [assistant]
+      summary: Access tokens of programs created with „Zugang für ein Programm“ (permission token:manage)
+      responses:
+        "200":
+          description: Tokens, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AssistantProgramToken"
+    post:
+      operationId: createAssistantProgramAccess
+      tags: [assistant]
+      summary: Create access for a program (permission token:manage), audited
+      description: |
+        Creates (or reuses) the account of the program with the role Assistant and issues an API token valid for
+        90 days. The secret is returned once. A notification (`assistant.access.expiring`) reminds before expiry.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantProgramAccessRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantProgramAccess"
 components:
   securitySchemes:
     sessionCookie:
@@ -11191,10 +11225,17 @@ components:
       description: "approval: one person; four_eyes: two distinct people"
     AssistantSettings:
       type: object
-      required: [enabled, levels, expiryMinutes, providerUrl, model, apiKeySet]
+      required: [enabled, levels, expiryMinutes, providerUrl, model, apiKeySet, access, environmentIds]
       properties:
         enabled:
           type: boolean
+        access:
+          $ref: "#/components/schemas/AssistantAccess"
+        environmentIds:
+          type: array
+          description: Hosts the assistant may reach (chat, MCP, tokens of assistant accounts); empty = all
+          items:
+            type: string
         levels:
           $ref: "#/components/schemas/AssistantLevels"
         expiryMinutes:
@@ -11233,6 +11274,13 @@ components:
           description: Write-only; omitted or empty keeps the stored key
         clearApiKey:
           type: boolean
+        access:
+          $ref: "#/components/schemas/AssistantAccess"
+        environmentIds:
+          type: array
+          description: Limit the assistant to these hosts; empty list = all hosts
+          items:
+            type: string
     Conversation:
       type: object
       required: [id, title, createdAt, updatedAt]
@@ -18647,7 +18695,7 @@ components:
     OAuthConsentRequest:
       type: object
       required: [id, client, redirectUri, redirectHost, loopbackOnly, expiresAt, assistantEnabled, canConsent,
-        serviceAccounts, signedInAs, accessTokenMinutes, refreshDays]
+        serviceAccounts, signedInAs, accessTokenMinutes, refreshDays, access, autoAccount]
       properties:
         id:
           type: string
@@ -18684,8 +18732,14 @@ components:
           type: integer
         refreshDays:
           type: integer
+        access:
+          $ref: "#/components/schemas/AssistantAccess"
+        autoAccount:
+          type: string
+          description: Name of the account CON10ER uses (or creates) for this client when no other is chosen
     OAuthApproveRequest:
       type: object
+      description: Empty = the account of this client that CON10ER creates or reuses automatically
       properties:
         serviceAccountId:
           type: string
@@ -18763,3 +18817,55 @@ components:
           format: date-time
         cached:
           type: boolean
+    AssistantAccess:
+      type: string
+      enum: [read, propose]
+      description: "What the assistant may do: read only, or read and propose changes (approval needed)"
+    AssistantProgram:
+      type: string
+      enum: [claude-code, codex, cursor, other]
+    AssistantProgramAccessRequest:
+      type: object
+      required: [program]
+      properties:
+        program:
+          $ref: "#/components/schemas/AssistantProgram"
+    AssistantProgramAccess:
+      type: object
+      required: [program, secret, expiresAt, accountName, tokenId]
+      properties:
+        program:
+          $ref: "#/components/schemas/AssistantProgram"
+        secret:
+          type: string
+          description: Shown once
+        expiresAt:
+          type: string
+          format: date-time
+        accountName:
+          type: string
+        tokenId:
+          type: string
+    AssistantProgramToken:
+      type: object
+      required: [tokenId, program, accountName, name, createdAt, expired]
+      properties:
+        tokenId:
+          type: string
+        program:
+          $ref: "#/components/schemas/AssistantProgram"
+        accountName:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        expired:
+          type: boolean
+        lastUsedAt:
+          type: string
+          format: date-time

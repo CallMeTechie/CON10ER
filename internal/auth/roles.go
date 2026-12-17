@@ -530,3 +530,31 @@ func (g *Grants) HasAnyEnv(perm string) bool {
 	}
 	return false
 }
+
+// ReadOnlyPermissions are the permissions of a reading assistant: see
+// everything a viewer sees, including container logs and notifications,
+// but change nothing (not even as a plan).
+func ReadOnlyPermissions() []string {
+	return sorted(concat(readPerms, []string{PermContainerLogs, PermNotificationRead}))
+}
+
+// LimitEnvironments narrows g to the given environments: hosts outside the
+// list do not exist for g, like hosts of another tenant. An empty list
+// leaves g unchanged.
+func (g *Grants) LimitEnvironments(ids []string) {
+	if g == nil || len(ids) == 0 {
+		return
+	}
+	allowed := map[string]bool{}
+	for _, id := range ids {
+		if g.envs == nil || g.envs[id] {
+			allowed[id] = true
+		}
+	}
+	for id := range g.env {
+		if !allowed[id] {
+			delete(g.env, id)
+		}
+	}
+	g.envs = allowed
+}

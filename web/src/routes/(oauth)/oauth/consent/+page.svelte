@@ -54,7 +54,7 @@
 				api.GET('/oauth/requests/{requestId}', { params: { path: { requestId: id } } })
 			);
 			req = r;
-			choice = r.serviceAccounts[0]?.id ?? 'new';
+			choice = 'auto';
 			newName = suggestName(r.client.host);
 			failure = '';
 		} catch (err) {
@@ -69,7 +69,7 @@
 	async function decide(allow: boolean) {
 		if (!req || busy) return;
 		let body: OAuthApproveRequest = {};
-		if (allow) {
+		if (allow && choice !== 'auto') {
 			if (choice === 'new') {
 				if (!newName.trim()) {
 					nameError = m.oauth_name_required();
@@ -185,13 +185,14 @@
 			<ul
 				class="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[13px] leading-[1.55] text-ink-muted"
 			>
-				<li>
-					{m.oauth_what_account()}
-					{#if req.tenantName}<span class="text-ink">
-							{m.oauth_what_tenant({ tenant: req.tenantName })}
-						</span>{/if}
+				<li class="text-ink" data-testid="oauth-rights">
+					<strong>{m.oauth_rights_label()}:</strong>
+					{req.access === 'read'
+						? m.oauth_rights_read()
+						: m.oauth_rights_propose()}{#if req.tenantName}{' · '}{m.oauth_what_tenant({
+							tenant: req.tenantName
+						})}{/if}
 				</li>
-				<li>{m.oauth_what_approvals()}</li>
 				<li>
 					{m.oauth_what_expiry({ minutes: req.accessTokenMinutes, days: req.refreshDays })}
 				</li>
@@ -200,62 +201,81 @@
 		</section>
 
 		{#if canAllow}
-			<fieldset class="flex flex-col gap-2">
-				<legend class="mb-2 text-sm font-bold">{m.oauth_account_legend()}</legend>
-				{#if accounts.length === 0}
-					<p class="text-[13px] text-ink-muted">{m.oauth_account_none()}</p>
-				{/if}
-				{#each accounts as u (u.id)}
+			<details class="rounded-lg border border-line px-3 py-2" data-testid="oauth-advanced">
+				<summary class="cursor-pointer text-[13px] font-semibold text-ink-muted">
+					{m.oauth_advanced()}
+				</summary>
+				<fieldset class="mt-3 flex flex-col gap-2">
+					<legend class="mb-2 text-sm font-bold">{m.oauth_account_legend()}</legend>
 					<label
 						class="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 {choice ===
-						u.id
+						'auto'
 							? 'border-brand-blue bg-select'
 							: 'border-line hover:border-line-strong'}"
 					>
 						<input
 							type="radio"
 							name="oauth-account"
-							value={u.id}
+							value="auto"
 							bind:group={choice}
 							class="size-4 accent-brand-blue"
 						/>
-						<span class="min-w-0 flex-1">
-							<span class="block font-mono text-[13px] font-semibold">{u.username}</span>
-							{#if u.displayName && u.displayName !== u.username}
-								<span class="block text-xs text-ink-muted">{u.displayName}</span>
-							{/if}
+						<span class="text-[13px] font-semibold">
+							{m.oauth_account_auto({ name: req.autoAccount })}
 						</span>
-						<span class="text-xs text-ink-muted">{m.oauth_account_role()}</span>
 					</label>
-				{/each}
-				<label
-					class="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 {choice ===
-					'new'
-						? 'border-brand-blue bg-select'
-						: 'border-line hover:border-line-strong'}"
-				>
-					<input
-						type="radio"
-						name="oauth-account"
-						value="new"
-						bind:group={choice}
-						class="size-4 accent-brand-blue"
-					/>
-					<span class="text-[13px] font-semibold">{m.oauth_account_new()}</span>
-				</label>
-				{#if choice === 'new'}
-					<div class="pl-7">
-						<Field
-							label={m.oauth_account_new_name()}
-							bind:value={newName}
-							hint={m.oauth_account_new_hint()}
-							error={nameError}
-							autocomplete="off"
-							maxlength={64}
+					{#each accounts as u (u.id)}
+						<label
+							class="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 {choice ===
+							u.id
+								? 'border-brand-blue bg-select'
+								: 'border-line hover:border-line-strong'}"
+						>
+							<input
+								type="radio"
+								name="oauth-account"
+								value={u.id}
+								bind:group={choice}
+								class="size-4 accent-brand-blue"
+							/>
+							<span class="min-w-0 flex-1">
+								<span class="block font-mono text-[13px] font-semibold">{u.username}</span>
+								{#if u.displayName && u.displayName !== u.username}
+									<span class="block text-xs text-ink-muted">{u.displayName}</span>
+								{/if}
+							</span>
+							<span class="text-xs text-ink-muted">{m.oauth_account_role()}</span>
+						</label>
+					{/each}
+					<label
+						class="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 {choice ===
+						'new'
+							? 'border-brand-blue bg-select'
+							: 'border-line hover:border-line-strong'}"
+					>
+						<input
+							type="radio"
+							name="oauth-account"
+							value="new"
+							bind:group={choice}
+							class="size-4 accent-brand-blue"
 						/>
-					</div>
-				{/if}
-			</fieldset>
+						<span class="text-[13px] font-semibold">{m.oauth_account_new()}</span>
+					</label>
+					{#if choice === 'new'}
+						<div class="pl-7">
+							<Field
+								label={m.oauth_account_new_name()}
+								bind:value={newName}
+								hint={m.oauth_account_new_hint()}
+								error={nameError}
+								autocomplete="off"
+								maxlength={64}
+							/>
+						</div>
+					{/if}
+				</fieldset>
+			</details>
 		{/if}
 
 		{#if failure}<Notice kind="error" title={m.oauth_failed()}>{failure}</Notice>{/if}

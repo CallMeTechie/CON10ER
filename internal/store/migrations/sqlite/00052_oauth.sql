@@ -78,7 +78,23 @@ CREATE TABLE oauth_tokens (
 );
 CREATE INDEX oauth_tokens_grant ON oauth_tokens (grant_id);
 
+-- Accounts CON10ER created on its own for the assistant (0.4.1): one per
+-- OAuth client (client_key = client ID) and one per kind of program
+-- (client_key = claude-code, codex, cursor, other). They are reused when the
+-- same client connects again and removed after 30 days without a valid
+-- token. reminded_at notes the last expiry reminder of a program token.
+CREATE TABLE assistant_accounts (
+    user_id     TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    tenant_id   TEXT NOT NULL DEFAULT 'default',
+    kind        TEXT NOT NULL,
+    client_key  TEXT NOT NULL DEFAULT '',
+    created_at  INTEGER NOT NULL,
+    reminded_at INTEGER
+);
+CREATE INDEX assistant_accounts_client ON assistant_accounts (tenant_id, kind, client_key);
+
 -- +goose Down
+DROP TABLE assistant_accounts;
 DROP TABLE oauth_tokens;
 DROP TABLE oauth_grants;
 DROP TABLE oauth_codes;

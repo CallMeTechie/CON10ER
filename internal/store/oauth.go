@@ -426,3 +426,100 @@ func (d *DB) CleanupOAuth(ctx context.Context, now time.Time) error {
 		return nil
 	})
 }
+
+// Kinds of accounts CON10ER creates for the assistant.
+const (
+	AssistantAccountOAuth   = "oauth"
+	AssistantAccountProgram = "program"
+)
+
+// AssistantAccount is a service account CON10ER created on its own.
+type AssistantAccount struct {
+	UserID     string
+	TenantID   string
+	Kind       string
+	ClientKey  string
+	CreatedAt  time.Time
+	RemindedAt *time.Time
+
+	// Filled by ListAssistantAccounts.
+	UserName string
+	Disabled bool
+}
+
+// CreateAssistantAccount records an automatically created account.
+func (d *DB) CreateAssistantAccount(ctx context.Context, a AssistantAccount) error {
+	_, err := d.ExecContext(ctx, d.q(`INSERT INTO assistant_accounts (user_id, tenant_id, kind, client_key, created_at)
+		VALUES (?, ?, ?, ?, ?)`), a.UserID, a.TenantID, a.Kind, a.ClientKey, micros(a.CreatedAt))
+	return err
+}
+
+const assistantAccountColumns = `a.user_id, a.tenant_id, a.kind, a.client_key, a.created_at, a.reminded_at, u.username, u.disabled`
+
+func scanAssistantAccount(row interface{ Scan(...any) error }) (AssistantAccount, error) {
+	var a AssistantAccount
+	var created int64
+	var reminded sql.NullInt64
+	err := row.Scan(&a.UserID, &a.TenantID, &a.Kind, &a.ClientKey, &created, &reminded, &a.UserName, &a.Disabled)
+	if errors.Is(err, sql.ErrNoRows) {
+		return AssistantAccount{}, ErrNotFound
+	}
+	a.CreatedAt, a.RemindedAt = fromMicros(created), fromNullMicros(reminded)
+	return a, err
+}
+
+// FindAssistantAccount returns the automatic account of a client.
+func (d *DB) FindAssistantAccount(ctx context.Context, tenantID, kind, clientKey string) (AssistantAccount, error) {
+	return scanAssistantAccount(d.QueryRowContext(ctx, d.q(`SELECT `+assistantAccountColumns+` FROM assistant_accounts a
+		JOIN users u ON u.id = a.user_id WHERE a.tenant_id = ? AND a.kind = ? AND a.client_key = ? ORDER BY a.created_at LIMIT 1`),
+		tenantID, kind, clientKey))
+}
+
+// ListAssistantAccounts returns the automatic accounts (tenant-scoped).
+func (d *DB) ListAssistantAccounts(ctx context.Context) ([]AssistantAccount, error) {
+	cond, args := tenantCond(ctx, "a.tenant_id")
+	rows, err := d.QueryContext(ctx, d.q(`SELECT `+assistantAccountColumns+` FROM assistant_accounts a JOIN users u ON u.id = a.user_id
+		WHERE 1 = 1`+cond+` ORDER BY a.created_at, a.user_id`), args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	out := []AssistantAccount{}
+	for rows.Next() {
+		a, err := scanAssistantAccount(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+
+// SetAssistantReminded records that an expiry reminder was sent.
+func (d *DB) SetAssistantReminded(ctx context.Context, userID string, at time.Time) error {
+	_, err := d.ExecContext(ctx, d.q(`UPDATE assistant_accounts SET reminded_at = ? WHERE user_id = ?`), micros(at), userID)
+	return err
+}
+
+// StaleAssistantAccounts returns automatic accounts created before cutoff
+// that have no API token valid after cutoff (grants work through tokens,
+// so accounts with a connected client are never stale).
+func (d *DB) StaleAssistantAccounts(ctx context.Context, cutoff time.Time) ([]AssistantAccount, error) {
+	c := micros(cutoff)
+	rows, err := d.QueryContext(ctx, d.q(`SELECT `+assistantAccountColumns+` FROM assistant_accounts a JOIN users u ON u.id = a.user_id
+		WHERE a.created_at < ? AND NOT EXISTS (SELECT 1 FROM api_tokens t WHERE t.user_id = a.user_id
+		AND (t.expires_at IS NULL OR t.expires_at > ? OR COALESCE(t.last_used_at, 0) > ?))`), c, c, c)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	out := []AssistantAccount{}
+	for rows.Next() {
+		a, err := scanAssistantAccount(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}

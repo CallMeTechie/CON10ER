@@ -104,6 +104,9 @@ func (h *handlers) serveAs(w http.ResponseWriter, r *http.Request, next http.Han
 		want = p.Token.TenantID
 	}
 	g, err := h.opts.Auth.GrantsIn(r.Context(), p.User, restrict, want)
+	if err == nil && p.Token != nil && h.isAssistantAccount(r.Context(), p.User) {
+		g, err = h.limitAssistant(r.Context(), g)
+	}
 	if err != nil {
 		h.log.ErrorContext(r.Context(), "permission lookup failed", "error", err)
 		writeError(w, r, http.StatusInternalServerError, "internal", "internal server error")

@@ -386,6 +386,7 @@
    }
   ],
   "body": {
+   "description": "Empty = the account of this client that CON10ER creates or reuses automatically",
    "properties": {
     "newServiceAccountName": {
      "description": "Create a new service account with the role Assistant under this name instead",
@@ -1261,6 +1262,33 @@
    "required": [
     "title",
     "steps"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "createAssistantProgramAccess",
+  "method": "POST",
+  "path": "/assistant/access",
+  "summary": "Create access for a program (permission token:manage), audited",
+  "tags": [
+   "assistant"
+  ],
+  "body": {
+   "properties": {
+    "program": {
+     "enum": [
+      "claude-code",
+      "codex",
+      "cursor",
+      "other"
+     ],
+     "type": "string"
+    }
+   },
+   "required": [
+    "program"
    ],
    "type": "object"
   },
@@ -6742,6 +6770,15 @@
   "bodyRequired": true
  },
  {
+  "id": "listAssistantProgramAccess",
+  "method": "GET",
+  "path": "/assistant/access",
+  "summary": "Access tokens of programs created with „Zugang für ein Programm“ (permission token:manage)",
+  "tags": [
+   "assistant"
+  ]
+ },
+ {
   "id": "listAssistantTools",
   "method": "GET",
   "path": "/assistant/tools",
@@ -11736,12 +11773,27 @@
   ],
   "body": {
    "properties": {
+    "access": {
+     "description": "What the assistant may do: read only, or read and propose changes (approval needed)",
+     "enum": [
+      "read",
+      "propose"
+     ],
+     "type": "string"
+    },
     "apiKey": {
      "description": "Write-only; omitted or empty keeps the stored key",
      "type": "string"
     },
     "clearApiKey": {
      "type": "boolean"
+    },
+    "environmentIds": {
+     "description": "Limit the assistant to these hosts; empty list = all hosts",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
     },
     "expiryMinutes": {
      "maximum": 1440,

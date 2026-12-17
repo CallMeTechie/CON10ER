@@ -172,6 +172,9 @@ func (h *handlers) serveMCP(w http.ResponseWriter, r *http.Request) {
 	}
 	// The assistant stays in the tenant its token is bound to (M35).
 	g, err := h.opts.Auth.GrantsIn(ctx, u, tok.Permissions, tok.TenantID)
+	if err == nil && h.isAssistantAccount(ctx, u) {
+		g, err = h.limitAssistant(ctx, g)
+	}
 	if err != nil {
 		h.log.ErrorContext(ctx, "permission lookup failed", "error", err)
 		mcp.WriteError(w, http.StatusInternalServerError, mcp.CodeInternalError, "internal server error")

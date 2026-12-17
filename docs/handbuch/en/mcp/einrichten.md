@@ -15,7 +15,7 @@ Over **MCP** (Model Context Protocol), AI clients such as Claude Code, Claude De
 ## What you need {#voraussetzungen}
 
 - The address of the MCP server: `<CON10ER_PUBLIC_URL>/mcp`, for example `https://con10er.example.com/mcp`. It is also shown under **Settings › AI assistant › Connection**.
-- A **service account** with the **Assistant** role. Clients with OAuth sign-in (for example Claude on claude.ai) choose it while connecting; all others get an **API token** of it. The MCP server rejects personal tokens.
+- Nothing else: CON10ER creates the access for each client itself. What all clients may do, you set once under **Settings › AI assistant › What may the assistant do?**: **Read only** or **Read and propose changes** (default), optionally only for certain hosts.
 
 ## Claude (claude.ai) with OAuth {#oauth}
 
@@ -26,31 +26,33 @@ Claude on claude.ai, in the desktop app and on mobile connects with **OAuth**: y
 3. In the advanced settings choose **OAuth** as sign-in method and **Claude's OAuth client (CIMD)** as client. Leave client ID and client secret empty.
 4. Click **Add** and then **Connect**. Claude opens CON10ER in the browser.
 5. Sign in as usual: password with second factor, passkey or through your identity provider.
-6. On the consent page you check **who** asks (address of the client, for Claude `claude.ai`) and **where** you continue afterwards (for Claude also `claude.ai`). Choose the **service account** with the Assistant role that Claude should work as, or create a new one right there. Then click **Allow access**.
+6. On the consent page you check **who** asks (address of the client, for Claude `claude.ai`) and **where** you continue afterwards (for Claude also `claude.ai`). The page names the rights from “What may the assistant do?”. Click **Allow access**.
 7. The browser returns to Claude, and the connector is connected.
 
 Only people who may manage service accounts and tokens (permission `token:manage`) can consent. Everyone else sees the request but can only deny it.
 
 What applies:
 
-- Claude works **exactly like an API token of the chosen service account**: the same permissions and role bindings, the same tenant, the same approvals. Reading works right away; every change becomes an approval request. Among the tokens of the service account an entry “OAuth: Claude (claude.ai)” appears for it, and the audit log names the OAuth client for every action.
+- On the first connection Claude automatically gets its own access (internally a service account `claude` with the Assistant role); if you connect Claude again, CON10ER reuses it. Reading works right away; every change becomes an approval request. The audit log names the client for every action. If you want another account, choose it on the consent page under **Advanced**.
 - Access tokens are valid for one hour and only for `/mcp`, not for the REST API. Claude renews them itself. If access is not used for 30 days, it ends; then you connect again.
-- Under **Settings › AI assistant › Connected clients** you see all clients connected with OAuth, with service account, consent and last use. **Revoke** disconnects a client at once. The **kill switch** blocks OAuth clients, too.
+- Under **Settings › AI assistant**, **Connected clients** lists all connected programs with consent and last use. **Disconnect** ends access at once. The **kill switch** blocks OAuth clients, too.
 
 For this to work, `CON10ER_PUBLIC_URL` must be the public HTTPS address at which Claude reaches your server from the internet. While connecting, your server fetches the description of the client (Client ID Metadata Document) from claude.ai and needs outbound HTTPS for that.
 
 > [!NOTE]
 > Claude Code can sign in with OAuth as well: add the server without `--header` (`claude mcp add --transport http con10er https://con10er.example.com/mcp`) and start the sign-in in Claude Code with `/mcp`. The answer then goes to a program on your computer (localhost), so the consent page shows a warning. Only allow access if you started the sign-in yourself just now.
 
-## Create service account and token {#token}
+## Claude Code, Codex and Cursor: create access {#token}
 
-For clients without OAuth sign-in (or if you prefer a fixed token):
+Programs without OAuth sign-in get an access with a token. CON10ER creates that, too:
 
+1. Open **Settings › AI assistant** and pick your program under **Connect Claude, Codex & co.**: **Claude Code**, **Codex**, **Cursor** or **Other**.
+2. Click **Create access for a program**.
+3. Copy the ready command or configuration. Address and token are already filled in. The token is shown in plain text only this once.
 
-1. Open **Settings › AI assistant** and click **Create service account** under **Account and scope**. Or create it under **Access › Service accounts**.
-2. Choose the **Assistant** role.
-3. Create a token, ideally with an expiry date, and copy it.
-4. Optional: limit the account to certain hosts with role bindings.
+The access is valid for 90 days. Seven days before, CON10ER tells you through notifications (event `assistant.access.expiring`); then simply create a new one. Accounts CON10ER created on its own that have had no valid access for 30 days are removed quietly (audit log: `assistant.access.cleanup`).
+
+The manual way still works: under **Advanced** or **Access › Service accounts** you create a service account with the **Assistant** role, create a token and limit the account with role bindings if needed. The MCP server rejects personal tokens.
 
 > [!WARNING]
 > The token decides what the client may see and request. Never give a client a token with more permissions than needed, and don't put it into a repository.

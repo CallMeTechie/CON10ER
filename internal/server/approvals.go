@@ -921,6 +921,11 @@ func (h *handlers) requesterPrincipal(ctx context.Context, r store.ApprovalReque
 		}
 		g = g.Intersect(ag)
 	}
+	if r.ActorKind == "assistant" || r.Connection == connChat || r.Connection == connMCP || h.isAssistantAccount(ctx, u) {
+		if g, err = h.limitAssistant(ctx, g); err != nil {
+			return nil, err
+		}
+	}
 	p.Grants = g
 	return p, nil
 }

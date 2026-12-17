@@ -6126,6 +6126,28 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/assistant/access': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Access tokens of programs created with „Zugang für ein Programm“ (permission token:manage) */
+		get: operations['listAssistantProgramAccess'];
+		put?: never;
+		/**
+		 * Create access for a program (permission token:manage), audited
+		 * @description Creates (or reuses) the account of the program with the role Assistant and issues an API token valid for
+		 *     90 days. The secret is returned once. A notification (`assistant.access.expiring`) reminds before expiry.
+		 */
+		post: operations['createAssistantProgramAccess'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8080,6 +8102,9 @@ export interface components {
 		LevelMode: 'approval' | 'four_eyes';
 		AssistantSettings: {
 			enabled: boolean;
+			access: components['schemas']['AssistantAccess'];
+			/** @description Hosts the assistant may reach (chat, MCP, tokens of assistant accounts); empty = all */
+			environmentIds: string[];
 			levels: components['schemas']['AssistantLevels'];
 			expiryMinutes: number;
 			/** @description Base URL of an Anthropic-compatible Messages API */
@@ -8099,6 +8124,9 @@ export interface components {
 			/** @description Write-only; omitted or empty keeps the stored key */
 			apiKey?: string;
 			clearApiKey?: boolean;
+			access?: components['schemas']['AssistantAccess'];
+			/** @description Limit the assistant to these hosts; empty list = all hosts */
+			environmentIds?: string[];
 		};
 		Conversation: {
 			id: string;
@@ -12227,7 +12255,11 @@ export interface components {
 			signedInAs: string;
 			accessTokenMinutes: number;
 			refreshDays: number;
+			access: components['schemas']['AssistantAccess'];
+			/** @description Name of the account CON10ER uses (or creates) for this client when no other is chosen */
+			autoAccount: string;
 		};
+		/** @description Empty = the account of this client that CON10ER creates or reuses automatically */
 		OAuthApproveRequest: {
 			/** @description Existing service account with the role Assistant */
 			serviceAccountId?: string;
@@ -12274,6 +12306,38 @@ export interface components {
 			/** Format: date-time */
 			fetchedAt: string;
 			cached: boolean;
+		};
+		/**
+		 * @description What the assistant may do: read only, or read and propose changes (approval needed)
+		 * @enum {string}
+		 */
+		AssistantAccess: 'read' | 'propose';
+		/** @enum {string} */
+		AssistantProgram: 'claude-code' | 'codex' | 'cursor' | 'other';
+		AssistantProgramAccessRequest: {
+			program: components['schemas']['AssistantProgram'];
+		};
+		AssistantProgramAccess: {
+			program: components['schemas']['AssistantProgram'];
+			/** @description Shown once */
+			secret: string;
+			/** Format: date-time */
+			expiresAt: string;
+			accountName: string;
+			tokenId: string;
+		};
+		AssistantProgramToken: {
+			tokenId: string;
+			program: components['schemas']['AssistantProgram'];
+			accountName: string;
+			name: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			expiresAt?: string;
+			expired: boolean;
+			/** Format: date-time */
+			lastUsedAt?: string;
 		};
 	};
 	responses: {
@@ -22251,6 +22315,50 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['AssistantModelList'];
+				};
+			};
+		};
+	};
+	listAssistantProgramAccess: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Tokens, newest first */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantProgramToken'][];
+				};
+			};
+		};
+	};
+	createAssistantProgramAccess: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AssistantProgramAccessRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantProgramAccess'];
 				};
 			};
 		};

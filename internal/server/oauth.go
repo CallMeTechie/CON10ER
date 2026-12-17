@@ -74,6 +74,7 @@ func (h *handlers) initOAuth() {
 			if err := h.opts.Store.CleanupOAuth(h.bg, time.Now().UTC()); err != nil && h.bg.Err() == nil {
 				h.log.ErrorContext(h.bg, "oauth cleanup", "error", err)
 			}
+			h.assistantHousekeeping(h.bg, time.Now().UTC())
 		}
 	}()
 }
@@ -407,6 +408,10 @@ func (h *handlers) GetOAuthRequest(ctx context.Context, req api.GetOAuthRequestR
 			return nil, err
 		}
 	}
+	if cfg, err := h.assistantConfig(ctx); err == nil {
+		out.Access = api.AssistantAccess(cfg.access())
+	}
+	out.AutoAccount = h.autoAccountName(ctx, p, store.AssistantAccountOAuth, c.ClientID, c.Name)
 	if t, err := h.opts.Store.GetTenant(store.Unscoped(ctx), p.Grants.Tenant()); err == nil {
 		out.TenantName = nonEmpty(t.Name)
 	}
@@ -458,7 +463,16 @@ func (h *handlers) ApproveOAuthRequest(ctx context.Context, req api.ApproveOAuth
 		}
 		sa = u
 	default:
-		return nil, badRequest("Wähle ein Dienstkonto oder lege ein neues an")
+		// The usual way: the account of this client, created on first use.
+		name := redirectHost(r.ClientID)
+		if c, _ := h.clientLookup(ctx, r.ClientID); c != nil {
+			name = c.Name
+		}
+		u, err := h.ensureAssistantAccount(ctx, p, store.AssistantAccountOAuth, r.ClientID, name)
+		if err != nil {
+			return nil, err
+		}
+		sa = u
 	}
 	if r, err = h.opts.Store.TakeOAuthRequest(ctx, r.ID); err != nil {
 		if isStoreNotFound(err) {

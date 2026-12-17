@@ -27,3 +27,20 @@ func TestPolicyRequiresMFA(t *testing.T) {
 		t.Fatal("ValidMFAPolicy")
 	}
 }
+
+func TestLimitEnvironments(t *testing.T) {
+	roles := RoleSet{"r": {Permissions: []string{PermContainerRead, PermContainerRestart}}}
+	g := ComputeGrants(roles, "r", []Binding{{Role: "r", EnvironmentID: "e3"}})
+	g.LimitEnvironments([]string{"e1", "e3"})
+	if !g.HasEnv(PermContainerRead, "e1") || g.HasEnv(PermContainerRead, "e2") || !g.AllowsEnv("e3") || g.AllowsEnv("e2") {
+		t.Fatal("limit")
+	}
+	g.LimitEnvironments([]string{"e1", "e2"}) // e2 was already excluded
+	if g.AllowsEnv("e2") || g.AllowsEnv("e3") || !g.AllowsEnv("e1") {
+		t.Fatal("intersection")
+	}
+	g.Restrict(ReadOnlyPermissions())
+	if g.HasEnv(PermContainerRestart, "e1") || !g.HasEnv(PermContainerRead, "e1") {
+		t.Fatal("read only")
+	}
+}

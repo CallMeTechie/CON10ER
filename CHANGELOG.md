@@ -8,6 +8,18 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ### Hinzugefügt
 
+- **KI-Assistent ohne Dienstkonto-Verwaltung: Zugänge entstehen automatisch.** Einstellungen › KI-Assistent ist neu
+  gegliedert: „Chat in CON10ER“ (Anbieter, Schlüssel, Modell), „Was darf der Assistent?“ und „Mit Claude, Codex & Co.
+  verbinden“; Dienstkonten und Tokens von Hand stehen nur noch unter „Erweitert“. Claude per OAuth bekommt beim
+  Zustimmen automatisch einen eigenen Zugang (wird beim erneuten Verbinden wiederverwendet; anderes Konto nur unter
+  „Erweitert“). „Zugang für ein Programm erstellen“ (Claude Code, Codex, Cursor, Anderes) legt Konto und Token (90 Tage)
+  an und zeigt den fertigen Befehl bzw. die Konfiguration einmalig an; 7 Tage vor Ablauf erinnert die Benachrichtigung
+  `assistant.access.expiring`. Automatisch angelegte Konten ohne gültigen Zugang werden nach 30 Tagen still entfernt
+  (Audit `assistant.access.cleanup`). „Was darf der Assistent?“ wählt „Nur lesen“ oder „Lesen und Änderungen
+  vorschlagen“ (Standard) und optional bestimmte Hosts; das gilt für Chat, MCP, Tokens von Assistent-Konten und die
+  Ausführung ihrer Pläne. Der Chat braucht weiterhin kein Dienstkonto (er handelt mit den Rechten der Person, begrenzt
+  durch diese Einstellung). Bestehende Dienstkonten und Tokens funktionieren unverändert. Neue Endpunkte
+  `GET`/`POST /assistant/access`, neue Felder `access` und `environmentIds` in den Assistent-Einstellungen.
 - **KI-Assistent: Modell aus einer Liste wählen.** Unter Einstellungen › KI-Assistent fragt CON10ER nach Basis-URL
   und API-Schlüssel beim Anbieter `GET /v1/models` ab (Anthropic Models API mit Paginierung oder OpenAI-kompatible
   Liste; Knopf „Modelle laden“, neueste zuerst, Anzeige mit Name und ID, Cache 1 Stunde). Ohne neuen Schlüssel nutzt

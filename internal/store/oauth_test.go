@@ -129,3 +129,36 @@ func TestOAuthStore(t *testing.T) {
 		}
 	})
 }
+
+func TestAssistantAccounts(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *DB) {
+		ctx := context.Background()
+		now := time.Now().UTC().Truncate(time.Microsecond)
+		for _, id := range []string{"a1", "a2"} {
+			if err := db.CreateUser(ctx, User{ID: id, Username: "u" + id, Role: "assistant", Kind: UserKindService, CreatedAt: now, UpdatedAt: now}); err != nil {
+				t.Fatal(err)
+			}
+			if err := db.CreateAssistantAccount(ctx, AssistantAccount{UserID: id, TenantID: DefaultTenantID, Kind: AssistantAccountProgram,
+				ClientKey: "k" + id, CreatedAt: now.Add(-40 * 24 * time.Hour)}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		exp := now.Add(time.Hour)
+		if err := db.CreateAPIToken(ctx, APIToken{ID: "t", UserID: "a2", Name: "x", Prefix: "p", TokenHash: "h", ExpiresAt: &exp, CreatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+		if a, err := db.FindAssistantAccount(ctx, DefaultTenantID, AssistantAccountProgram, "ka1"); err != nil || a.UserName != "ua1" {
+			t.Fatalf("find: %+v %v", a, err)
+		}
+		if err := db.SetAssistantReminded(ctx, "a1", now); err != nil {
+			t.Fatal(err)
+		}
+		stale, err := db.StaleAssistantAccounts(ctx, now.Add(-30*24*time.Hour))
+		if err != nil || len(stale) != 1 || stale[0].UserID != "a1" || stale[0].RemindedAt == nil {
+			t.Fatalf("stale: %+v %v", stale, err)
+		}
+		if list, err := db.ListAssistantAccounts(WithTenant(ctx, "other")); err != nil || len(list) != 0 {
+			t.Fatalf("other tenant: %+v %v", list, err)
+		}
+	})
+}
