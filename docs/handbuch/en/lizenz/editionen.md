@@ -3,11 +3,11 @@ title: Editions and license
 summary: What Community does without a license, what Pro and Provider add and how to buy a license.
 order: 10
 related: [lizenz/eintragen, zugriff/oidc-ldap, hosts/agent]
-keywords: [license, licence, edition, community, pro, provider, operator, prices, buy, trial, activ8, hosts, tenants, subscription, lifetime]
+keywords: [license, licence, edition, community, pro, provider, operator, prices, buy, trial, activ8, hosts, tenants, subscription, lifetime, shop, upgrade, manage subscription, con10er.com]
 open_in: /settings?tab=license
 open_in_label: License
 updated: 0.4.0
-questions: What does CON10ER do without a license? | What does Pro cost? | How many hosts may I manage?
+questions: What does CON10ER do without a license? | What does Pro cost? | How many hosts may I manage? | How do I switch to Provider?
 ---
 
 CON10ER comes in editions. Without a license it runs as **Community**, with everything you need for operations. A license unlocks functions for teams and service providers. Licenses come from **ACTIV.8**, the vendor's licensing service.
@@ -25,17 +25,29 @@ Community is free and has no time limit. You manage up to **3 hosts** (the local
 | Provider | €790/year net | unlimited | everything in Pro, 25 tenants, own IP per tenant, custom branding, priority support |
 | Provider Unlimited | €1,990/year net | unlimited | like Provider, unlimited tenants |
 
-You can try Pro for 14 days for free. **Settings › License › Compare plans** shows all functions side by side. [Open in CON10ER: License](app:/settings?tab=license)
+You can try Pro for 14 days for free. **Settings › License** shows the plans side by side, with your current plan marked. [Open in CON10ER: License](app:/settings?tab=license)
 
 Functions that need a license carry the mark **PRO** or **PROVIDER** in the interface.
 
 ## Buying {#kaufen}
 
-1. Open **Settings › License** and click **Compare plans**.
-2. **Buy** or **Try 14 days for free** takes you to the shop, where purchase and invoice happen.
-3. The license key (`CNTR-…`) comes by e-mail and is in your customer account at ACTIV.8. Invoices, devices and offline license files are there as well.
+Buying, changing and cancelling happen in the shop on **con10er.com**. CON10ER only links there: it knows no payment or shop keys.
 
-Where **Buy** and **Try** lead is set at the bottom of **Compare plans**. Without a value it is the customer account at ACTIV.8.
+1. Open **Settings › License**. Under **Plans**, click **Upgrade** on the plan you want. For Pro, the links "€99 / year" and "€299 lifetime" pick another term.
+2. The shop opens in a new tab with the plan preselected. You pay there.
+3. The license key (`CNTR-…`) comes by e-mail and is in the customer area of the shop. Invoices, devices and offline files are there as well.
+
+**Manage subscription** opens the customer area: change term or plan, change the payment method, cancel. Your current plan carries the mark **CURRENT**; smaller plans show **Change**.
+
+Which shop is linked is set by the operator with `CON10ER_SHOP_URL` (default `https://con10er.com`).
+
+## Back from the shop {#rueckkehr}
+
+After the purchase the shop takes you back to the license page. CON10ER then checks the license at ACTIV.8 at once ("Checking the license again…") and shows the new plan, e.g. "Pro yearly is active. Billed until …". If functions were added, the notice names them; for Provider with a link to the tenants. If you return to the tab without the return link, CON10ER checks again too.
+
+- If the answer takes longer than 30 seconds, **Check again** appears. Your functions do not change in the meantime.
+- If you have not entered a key yet, enter the new key from the e-mail under **License key**.
+- With an offline license, download the new license file in the customer area and load it under **Server without internet**.
 
 ## What a license never does {#garantie}
 
