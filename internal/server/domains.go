@@ -217,7 +217,7 @@ func (h *handlers) loadDomainContext(ctx context.Context, s store.Stack, env sto
 	if dc.certs, err = h.opts.Store.ListProxyCertificates(ctx); err != nil {
 		return nil, err
 	}
-	dc.targets.IPv4, dc.targets.IPv6, _ = h.gcTargets(ctx)
+	dc.targets.IPv4, dc.targets.IPv6, _ = h.ingressTargets(ctx, env.TenantID)
 	return dc, nil
 }
 
@@ -1231,14 +1231,21 @@ func (h *handlers) routeStacks(ctx context.Context) map[string]string {
 
 // routesDNS adds the DNS state to routes (in parallel, answers are cached).
 func (h *handlers) routesDNS(ctx context.Context, rs []api.ProxyRoute) {
-	var t domains.Targets
-	t.IPv4, t.IPv6, _ = h.gcTargets(ctx)
+	targets := map[string]domains.Targets{}
+	for _, r := range rs {
+		tenant := deref(r.TenantId)
+		if _, ok := targets[tenant]; !ok {
+			var t domains.Targets
+			t.IPv4, t.IPv6, _ = h.ingressTargets(ctx, tenant)
+			targets[tenant] = t
+		}
+	}
 	results := map[string]api.DomainDnsStatus{}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, 16)
 	for _, r := range rs {
-		host := r.Hostname
+		host, t := r.Hostname, targets[deref(r.TenantId)]
 		mu.Lock()
 		_, seen := results[host]
 		if !seen {

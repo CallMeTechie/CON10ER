@@ -12,6 +12,7 @@ import (
 	"net/netip"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -125,9 +126,13 @@ func ValidPath(p string) bool {
 	return !slices.Contains(strings.Split(p, "/"), "..")
 }
 
-// Validate checks a route on its own (conflicts between routes are checked
-// by the database).
-func (r Route) Validate() error {
+// Validate checks a route on its own with the ports of GateControl
+// reserved (conflicts between routes are checked by the server).
+func (r Route) Validate() error { return r.ValidateWith(ReservedPorts) }
+
+// ValidateWith checks a route on its own; reserved are the ports a TCP route
+// cannot take (they belong to the entrance).
+func (r Route) ValidateWith(reserved []int) error {
 	var errs []string
 	switch r.Kind {
 	case KindHTTP:
@@ -143,8 +148,12 @@ func (r Route) Validate() error {
 	case KindTCP:
 		if r.EntryPort < 1 || r.EntryPort > 65535 {
 			errs = append(errs, "TCP-Routen brauchen einen Eingangsport (1–65535)")
-		} else if slices.Contains(ReservedPorts, r.EntryPort) {
-			errs = append(errs, fmt.Sprintf("Port %d gehört GateControl (gesperrt: 22, 80, 443, 51820)", r.EntryPort))
+		} else if slices.Contains(reserved, r.EntryPort) {
+			ps := make([]string, 0, len(reserved))
+			for _, p := range reserved {
+				ps = append(ps, strconv.Itoa(p))
+			}
+			errs = append(errs, fmt.Sprintf("Port %d gehört dem Eingang (gesperrt: %s)", r.EntryPort, strings.Join(ps, ", ")))
 		}
 		if r.PathPrefix != "" || r.StripPrefix {
 			errs = append(errs, "TCP-Routen haben keinen Pfad")
@@ -180,7 +189,7 @@ func (r Route) Validate() error {
 	switch r.TLS {
 	case TLSAuto, TLSNone:
 	default:
-		errs = append(errs, "TLS muss auto oder none sein (Zertifikate holt GateControl per HTTP-01 pro Hostname)")
+		errs = append(errs, "TLS muss auto oder none sein (Zertifikate holt der Eingang per HTTP-01 pro Hostname)")
 	}
 	for _, c := range r.Options.IPAllow {
 		if _, err := ParseCIDR(c); err != nil {

@@ -139,7 +139,8 @@ tags:
   - name: monitoring
     description: History of hosts and containers, uptime checks, alert rules, status pages (M32)
   - name: apps
-    description: App templates (M33) – the signed official catalog, catalogs from Git, installation as a stack and updates
+    description: History of hosts and containers, uptime checks, alert rules, status pages (M32)
+  - name: apps
 security:
   - sessionCookie: []
   - bearerToken: []
@@ -6603,6 +6604,146 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LicenseStatus"
+  /ingress:
+    get:
+      operationId: getIngress
+      tags: [proxy]
+      summary: Entrance of this installation (GateControl, CON10ER Edge or none), Edge settings and state (needs `proxy:read` somewhere)
+      responses:
+        "200":
+          description: Entrance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ingress"
+    put:
+      operationId: updateIngress
+      tags: [proxy]
+      summary: Choose the entrance and change the Edge settings (platform administrators with `proxy:manage`), audited
+      description: |
+        Routes, proposals and domains stay the same; only the backend of the sync changes. Switching to CON10ER Edge
+        obtains the certificates again (ACME HTTP-01 per hostname).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IngressInput"
+      responses:
+        "200":
+          description: Entrance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ingress"
+  /edge/status:
+    get:
+      operationId: getEdgeStatus
+      tags: [proxy]
+      summary: State of CON10ER Edge (listeners, routes, certificates, problems; needs `proxy:read` somewhere)
+      responses:
+        "200":
+          description: State
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EdgeStatus"
+  /edge/access-log:
+    get:
+      operationId: getEdgeAccessLog
+      tags: [proxy]
+      summary: Access log of CON10ER Edge, newest first (routes of the hosts the caller may read with `proxy:read`)
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 50
+        - name: routeId
+          in: query
+          schema:
+            type: string
+        - name: host
+          in: query
+          description: Only requests of this hostname
+          schema:
+            type: string
+        - name: since
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        "200":
+          description: Access log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProxyAccessLog"
+  /edge/route-users:
+    get:
+      operationId: listRouteUsers
+      tags: [proxy]
+      summary: Route users of the tenant (accounts that only open routes of CON10ER Edge; needs `proxy:read` somewhere)
+      responses:
+        "200":
+          description: Route users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RouteUser"
+    post:
+      operationId: createRouteUser
+      tags: [proxy]
+      summary: Create a route user (needs `proxy:manage` for the hosts of its routes), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RouteUserInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteUser"
+  /edge/route-users/{userId}:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+    patch:
+      operationId: updateRouteUser
+      tags: [proxy]
+      summary: Change a route user (note, password, routes, validity, disabled; needs `proxy:manage`), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RouteUserPatch"
+      responses:
+        "200":
+          description: Route user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteUser"
+    delete:
+      operationId: deleteRouteUser
+      tags: [proxy]
+      summary: Delete a route user (needs `proxy:manage`), audited
+      responses:
+        "204":
+          description: Deleted
   /apps:
     get:
       operationId: listApps
@@ -13997,7 +14138,7 @@ components:
           description: Service and port of the route (e.g. web:8443) or CON10ER
         note:
           type: string
-          description: "Reason for refusals: auth (route login of GateControl), ip_denied, offline (gateway not reachable)"
+          description: "Reason for refusals: auth (route login), ip_denied, offline (gateway or agent not reachable), rate_limited, no_route (CON10ER Edge)"
         durationMs:
           type: integer
         clientIp:
@@ -14123,6 +14264,23 @@ components:
         waf:
           type: boolean
           description: Overrides the WAF default (HTTP routes)
+        loginMethod:
+          type: string
+          enum: [con10er, users]
+          description: "Route login with CON10ER Edge: con10er (sign-in through CON10ER, default) or users (route users of the tenant)"
+        loginGroups:
+          type: array
+          items:
+            type: string
+          description: Group IDs whose members may pass the sign-in through CON10ER (empty = everybody of the tenant)
+        loginMfa:
+          type: boolean
+          description: The sign-in through CON10ER needs a second factor
+        rateLimit:
+          type: integer
+          minimum: -1
+          maximum: 100000
+          description: "Requests per minute and client address with CON10ER Edge (0 = default of the entrance, -1 = none)"
         enabled:
           type: boolean
           default: true
@@ -14175,6 +14333,19 @@ components:
           type: boolean
         waf:
           type: boolean
+        loginMethod:
+          type: string
+          enum: [con10er, users]
+        loginGroups:
+          type: array
+          items:
+            type: string
+        loginMfa:
+          type: boolean
+        rateLimit:
+          type: integer
+        tenantId:
+          type: string
         enabled:
           type: boolean
         source:
@@ -15959,6 +16130,12 @@ components:
         addressId:
           type: string
           description: Set when the address is assigned to a tenant
+        edgePorts:
+          type: string
+          enum: [ok, failed, unchecked, free]
+          description: "CON10ER Edge answers on port 80/443 of the address (checked from the server); free: no tenant, Edge does not listen there"
+        edgePortsError:
+          type: string
     TenantAddressList:
       type: object
       required: [addresses, server, checkedAt]
@@ -16225,6 +16402,259 @@ components:
           type: string
           maxLength: 65536
           description: Content of the .license file (JSON)
+    IngressMode:
+      type: string
+      enum: [gatecontrol, edge, none]
+      description: "gatecontrol: GateControl with a gateway per host; edge: CON10ER Edge in the server; none: no public routes"
+    EdgeSettings:
+      type: object
+      required: [hstsMaxAge, acmeEmail, acmeStaging, rateLimit, accessLog, accessLogDays, sessionHours]
+      properties:
+        hstsMaxAge:
+          type: integer
+          minimum: 0
+          maximum: 63072000
+          description: max-age of HSTS in seconds (default 6 months)
+        acmeEmail:
+          type: string
+          maxLength: 254
+          description: Contact of the ACME account (Let's Encrypt)
+        acmeStaging:
+          type: boolean
+          description: Use the staging CA of Let's Encrypt (test certificates, not trusted by browsers)
+        rateLimit:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          description: Requests per minute and client address for routes without an own limit (0 = none)
+        accessLog:
+          type: boolean
+        accessLogDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+        sessionHours:
+          type: integer
+          minimum: 1
+          maximum: 720
+          description: How long a route login lasts
+    EdgeListener:
+      type: object
+      required: [addr, kind]
+      properties:
+        addr:
+          type: string
+        kind:
+          type: string
+          enum: [http, https, tcp]
+        tenantId:
+          type: string
+          description: Tenant of an own address (missing for the server addresses)
+        tenantName:
+          type: string
+        error:
+          type: string
+    EdgeProblem:
+      type: object
+      required: [routeId, hostname, message]
+      properties:
+        routeId:
+          type: string
+        hostname:
+          type: string
+        message:
+          type: string
+    EdgeStatus:
+      type: object
+      required: [running, routes, certificates, certificatesValid, httpPort, httpsPort, listeners, problems]
+      properties:
+        running:
+          type: boolean
+        routes:
+          type: integer
+          description: Routes Edge serves
+        certificates:
+          type: integer
+          description: Hostnames that need a certificate
+        certificatesValid:
+          type: integer
+        httpPort:
+          type: integer
+        httpsPort:
+          type: integer
+        acmeDirectory:
+          type: string
+        listeners:
+          type: array
+          items:
+            $ref: "#/components/schemas/EdgeListener"
+        problems:
+          type: array
+          items:
+            $ref: "#/components/schemas/EdgeProblem"
+        serverAddress:
+          type: string
+          description: Public address of the server (target of DNS records of tenants without an own address)
+    IngressHost:
+      type: object
+      required: [environmentId, name, runtime, state]
+      properties:
+        environmentId:
+          type: string
+        name:
+          type: string
+        runtime:
+          type: string
+        connection:
+          type: string
+          description: local, agent or tcp
+        tenantId:
+          type: string
+        agentVersion:
+          type: string
+        state:
+          type: string
+          enum: [edge_direct, edge_agent, needs_agent, agent_update, agent_offline, unsupported, gatecontrol, none]
+          description: How the entrance reaches the host
+    Ingress:
+      type: object
+      required: [mode, edge, defaults, status, gatecontrolConnected, hosts, wafAvailable]
+      properties:
+        mode:
+          $ref: "#/components/schemas/IngressMode"
+        edge:
+          $ref: "#/components/schemas/EdgeSettings"
+        defaults:
+          $ref: "#/components/schemas/ProxyDefaults"
+        status:
+          $ref: "#/components/schemas/EdgeStatus"
+        gatecontrolConnected:
+          type: boolean
+        wafAvailable:
+          type: boolean
+          description: False with CON10ER Edge (it has no WAF)
+        acmeDirectoryFixed:
+          type: boolean
+          description: The ACME directory is set by CON10ER_EDGE_ACME_DIRECTORY
+        hosts:
+          type: array
+          items:
+            $ref: "#/components/schemas/IngressHost"
+        flow:
+          type: object
+          description: An example of the way of a request (first route with a target on a host)
+          required: [hostname, address, host, target]
+          properties:
+            hostname:
+              type: string
+            address:
+              type: string
+            tenantAddress:
+              type: boolean
+            host:
+              type: string
+            viaAgent:
+              type: boolean
+            target:
+              type: string
+    IngressInput:
+      type: object
+      required: [mode]
+      properties:
+        mode:
+          $ref: "#/components/schemas/IngressMode"
+        edge:
+          $ref: "#/components/schemas/EdgeSettings"
+        redirectHttps:
+          type: boolean
+        hsts:
+          type: boolean
+    RouteUserRoute:
+      type: object
+      required: [id, hostname]
+      properties:
+        id:
+          type: string
+        hostname:
+          type: string
+        pathPrefix:
+          type: string
+    RouteUser:
+      type: object
+      required: [id, tenantId, username, note, routes, disabled, active, createdAt]
+      properties:
+        id:
+          type: string
+        tenantId:
+          type: string
+        username:
+          type: string
+        note:
+          type: string
+        routes:
+          type: array
+          items:
+            $ref: "#/components/schemas/RouteUserRoute"
+        validUntil:
+          type: string
+          format: date-time
+        disabled:
+          type: boolean
+        active:
+          type: boolean
+          description: Not disabled and not expired
+        lastUsedAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    RouteUserInput:
+      type: object
+      required: [username, password, routeIds]
+      properties:
+        username:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9._-]{1,63}$"
+        note:
+          type: string
+          maxLength: 200
+        password:
+          type: string
+          minLength: 12
+          maxLength: 1024
+        routeIds:
+          type: array
+          items:
+            type: string
+        validUntil:
+          type: string
+          format: date-time
+    RouteUserPatch:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 200
+        password:
+          type: string
+          minLength: 12
+          maxLength: 1024
+        routeIds:
+          type: array
+          items:
+            type: string
+        validUntil:
+          type: string
+          format: date-time
+        unlimited:
+          type: boolean
+          description: Remove the end of validity
+        disabled:
+          type: boolean
+
     AppText:
       type: object
       required: [de, en]

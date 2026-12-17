@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -327,8 +328,10 @@ func run(cfg config.Server, log *slog.Logger, restart *atomic.Bool) error {
 		Updates:            updates,
 		Gateway:            server.GatewayOptions{Image: cfg.GatewayImage, UIUpstream: cfg.ProxyUIUpstream, ListenAddr: cfg.ListenAddr},
 		DNS:                server.DNSOptions{Disabled: cfg.DNSDisabled, Listen: cfg.DNSListen},
-		License:            server.LicenseOptions{BaseURL: cfg.LicenseURL, ShopURL: cfg.ShopURL},
-		Apps:               server.AppOptions{CatalogURL: cfg.AppCatalogURL},
+		Edge: server.EdgeOptions{HTTPAddr: cfg.EdgeHTTPAddr, HTTPSAddr: cfg.EdgeHTTPSAddr, ACMEDirectory: cfg.EdgeACMEDirectory,
+			ACMEClient: acmeHTTP, ServerIPs: parseAddrs(cfg.EdgeServerIPs, log)},
+		License: server.LicenseOptions{BaseURL: cfg.LicenseURL, ShopURL: cfg.ShopURL},
+		Apps:    server.AppOptions{CatalogURL: cfg.AppCatalogURL},
 	})
 	tlsMgr.SetHandler(handler)
 	if err := tlsMgr.Start(ctx); err != nil {
@@ -340,6 +343,20 @@ func run(cfg config.Server, log *slog.Logger, restart *atomic.Bool) error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	return tlsMgr.Shutdown(shutdownCtx)
+}
+
+// parseAddrs reads CON10ER_EDGE_SERVER_IPS; invalid entries are logged and skipped.
+func parseAddrs(list []string, log *slog.Logger) []netip.Addr {
+	var out []netip.Addr
+	for _, s := range list {
+		a, err := netip.ParseAddr(s)
+		if err != nil {
+			log.Warn("CON10ER_EDGE_SERVER_IPS: not an IP address", "value", s)
+			continue
+		}
+		out = append(out, a.Unmap())
+	}
+	return out
 }
 
 // makeSocketDir creates the private directory for the per-agent Docker

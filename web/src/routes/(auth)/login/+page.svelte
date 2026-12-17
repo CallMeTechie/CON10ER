@@ -16,7 +16,7 @@
 		type SecondFactorMethod
 	} from '#lib/api/client.ts';
 	import { idpLoginError } from '#lib/idp.ts';
-	import { safeNext, session } from '#lib/session.svelte.ts';
+	import { safeNext, serverPath, session } from '#lib/session.svelte.ts';
 	import { getAssertion, webauthnErrorMessage } from '#lib/webauthn.ts';
 	import { m } from '#lib/i18n.ts';
 
@@ -78,7 +78,8 @@
 
 	async function done() {
 		await session.refresh();
-		await goto(next, { replace: true });
+		if (serverPath(next)) window.location.replace(next);
+		else await goto(next, { replace: true });
 	}
 
 	async function submit(e: SubmitEvent) {

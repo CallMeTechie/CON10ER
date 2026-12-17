@@ -530,9 +530,13 @@ func (h *handlers) verifyDomain(ctx context.Context, a *domainApplyArgs) (any, e
 func (h *handlers) probeDomainRoutes(ctx context.Context, s store.Stack, env store.Environment) (map[string]string, []string) {
 	results := map[string]string{}
 	var failed []string
-	v4, v6, ok := h.gcTargets(ctx)
+	v4, v6, ok := h.ingressTargets(ctx, env.TenantID)
 	if !ok {
-		return results, []string{"keine Verbindung zu GateControl (oder seine öffentliche Adresse ist unbekannt)"}
+		return results, []string{"kein Eingang (oder seine öffentliche Adresse ist unbekannt)"}
+	}
+	httpPort, httpsPort := 80, 443
+	if h.lastIngress() == IngressEdge && h.edge != nil && h.edge.srv != nil {
+		httpPort, httpsPort = h.edge.srv.Ports()
 	}
 	addr := v4
 	if addr == "" {
@@ -559,9 +563,9 @@ func (h *handlers) probeDomainRoutes(ctx context.Context, s store.Stack, env sto
 			results[label] = "TCP ok"
 			continue
 		}
-		scheme, port := "https", 443
+		scheme, port := "https", httpsPort
 		if r.TLSMode == routes.TLSNone {
-			scheme, port = "http", 80
+			scheme, port = "http", httpPort
 		}
 		target := net.JoinHostPort(addr, strconv.Itoa(port))
 		tr := &http.Transport{
@@ -642,7 +646,7 @@ func (h *handlers) expandDomainsApply(ctx context.Context, raw json.RawMessage) 
 	}
 	public := slices.ContainsFunc(cs, func(c domains.Choice) bool { return c.Mode != domains.ModeInternal })
 	_, connected, _ := h.loadGCConnection(ctx)
-	if public && connected {
+	if public && connected && h.ingressMode(store.Unscoped(ctx)) == IngressGateControl {
 		// The host needs a gateway first: set it up in the proposed mode.
 		if _, err := h.opts.Store.GetGatewayHost(ctx, dc.env.ID); isStoreNotFound(err) {
 			v4, v6 := h.hostPublicAddresses(ctx, dc.env)

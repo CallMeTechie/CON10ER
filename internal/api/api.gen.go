@@ -1490,6 +1490,27 @@ func (e DomainDnsStatusZoneMode) Valid() bool {
 	}
 }
 
+// Defines values for EdgeListenerKind.
+const (
+	EdgeListenerKindHttp  EdgeListenerKind = "http"
+	EdgeListenerKindHttps EdgeListenerKind = "https"
+	EdgeListenerKindTcp   EdgeListenerKind = "tcp"
+)
+
+// Valid indicates whether the value is a known member of the EdgeListenerKind enum.
+func (e EdgeListenerKind) Valid() bool {
+	switch e {
+	case EdgeListenerKindHttp:
+		return true
+	case EdgeListenerKindHttps:
+		return true
+	case EdgeListenerKindTcp:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EnvironmentKind.
 const (
 	EnvironmentKindAgent      EnvironmentKind = "agent"
@@ -2261,6 +2282,63 @@ func (e ImageUpdateStatus) Valid() bool {
 	case ImageUpdateStatusUpToDate:
 		return true
 	case ImageUpdateStatusUpdateAvailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IngressHostState.
+const (
+	IngressHostStateAgentOffline IngressHostState = "agent_offline"
+	IngressHostStateAgentUpdate  IngressHostState = "agent_update"
+	IngressHostStateEdgeAgent    IngressHostState = "edge_agent"
+	IngressHostStateEdgeDirect   IngressHostState = "edge_direct"
+	IngressHostStateGatecontrol  IngressHostState = "gatecontrol"
+	IngressHostStateNeedsAgent   IngressHostState = "needs_agent"
+	IngressHostStateNone         IngressHostState = "none"
+	IngressHostStateUnsupported  IngressHostState = "unsupported"
+)
+
+// Valid indicates whether the value is a known member of the IngressHostState enum.
+func (e IngressHostState) Valid() bool {
+	switch e {
+	case IngressHostStateAgentOffline:
+		return true
+	case IngressHostStateAgentUpdate:
+		return true
+	case IngressHostStateEdgeAgent:
+		return true
+	case IngressHostStateEdgeDirect:
+		return true
+	case IngressHostStateGatecontrol:
+		return true
+	case IngressHostStateNeedsAgent:
+		return true
+	case IngressHostStateNone:
+		return true
+	case IngressHostStateUnsupported:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IngressMode.
+const (
+	IngressModeEdge        IngressMode = "edge"
+	IngressModeGatecontrol IngressMode = "gatecontrol"
+	IngressModeNone        IngressMode = "none"
+)
+
+// Valid indicates whether the value is a known member of the IngressMode enum.
+func (e IngressMode) Valid() bool {
+	switch e {
+	case IngressModeEdge:
+		return true
+	case IngressModeGatecontrol:
+		return true
+	case IngressModeNone:
 		return true
 	default:
 		return false
@@ -3059,6 +3137,24 @@ func (e ProxyRouteKind) Valid() bool {
 	}
 }
 
+// Defines values for ProxyRouteLoginMethod.
+const (
+	ProxyRouteLoginMethodCon10er ProxyRouteLoginMethod = "con10er"
+	ProxyRouteLoginMethodUsers   ProxyRouteLoginMethod = "users"
+)
+
+// Valid indicates whether the value is a known member of the ProxyRouteLoginMethod enum.
+func (e ProxyRouteLoginMethod) Valid() bool {
+	switch e {
+	case ProxyRouteLoginMethodCon10er:
+		return true
+	case ProxyRouteLoginMethodUsers:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProxyRouteTls.
 const (
 	ProxyRouteTlsAuto ProxyRouteTls = "auto"
@@ -3119,6 +3215,24 @@ func (e ProxyRouteInputKind) Valid() bool {
 	case ProxyRouteInputKindHttp:
 		return true
 	case ProxyRouteInputKindTcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProxyRouteInputLoginMethod.
+const (
+	ProxyRouteInputLoginMethodCon10er ProxyRouteInputLoginMethod = "con10er"
+	ProxyRouteInputLoginMethodUsers   ProxyRouteInputLoginMethod = "users"
+)
+
+// Valid indicates whether the value is a known member of the ProxyRouteInputLoginMethod enum.
+func (e ProxyRouteInputLoginMethod) Valid() bool {
+	switch e {
+	case ProxyRouteInputLoginMethodCon10er:
+		return true
+	case ProxyRouteInputLoginMethodUsers:
 		return true
 	default:
 		return false
@@ -3497,6 +3611,30 @@ func (e SecondFactorMethod) Valid() bool {
 	case SecondFactorMethodTotp:
 		return true
 	case SecondFactorMethodWebauthn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServerAddressEdgePorts.
+const (
+	ServerAddressEdgePortsFailed    ServerAddressEdgePorts = "failed"
+	ServerAddressEdgePortsFree      ServerAddressEdgePorts = "free"
+	ServerAddressEdgePortsOk        ServerAddressEdgePorts = "ok"
+	ServerAddressEdgePortsUnchecked ServerAddressEdgePorts = "unchecked"
+)
+
+// Valid indicates whether the value is a known member of the ServerAddressEdgePorts enum.
+func (e ServerAddressEdgePorts) Valid() bool {
+	switch e {
+	case ServerAddressEdgePortsFailed:
+		return true
+	case ServerAddressEdgePortsFree:
+		return true
+	case ServerAddressEdgePortsOk:
+		return true
+	case ServerAddressEdgePortsUnchecked:
 		return true
 	default:
 		return false
@@ -7626,6 +7764,68 @@ type DomainReason struct {
 	Text string `json:"text"`
 }
 
+// EdgeListener defines model for EdgeListener.
+type EdgeListener struct {
+	Addr  string           `json:"addr"`
+	Error *string          `json:"error,omitempty"`
+	Kind  EdgeListenerKind `json:"kind"`
+
+	// TenantId Tenant of an own address (missing for the server addresses)
+	TenantId   *string `json:"tenantId,omitempty"`
+	TenantName *string `json:"tenantName,omitempty"`
+}
+
+// EdgeListenerKind defines model for EdgeListener.Kind.
+type EdgeListenerKind string
+
+// EdgeProblem defines model for EdgeProblem.
+type EdgeProblem struct {
+	Hostname string `json:"hostname"`
+	Message  string `json:"message"`
+	RouteId  string `json:"routeId"`
+}
+
+// EdgeSettings defines model for EdgeSettings.
+type EdgeSettings struct {
+	AccessLog     bool `json:"accessLog"`
+	AccessLogDays int  `json:"accessLogDays"`
+
+	// AcmeEmail Contact of the ACME account (Let's Encrypt)
+	AcmeEmail string `json:"acmeEmail"`
+
+	// AcmeStaging Use the staging CA of Let's Encrypt (test certificates, not trusted by browsers)
+	AcmeStaging bool `json:"acmeStaging"`
+
+	// HstsMaxAge max-age of HSTS in seconds (default 6 months)
+	HstsMaxAge int `json:"hstsMaxAge"`
+
+	// RateLimit Requests per minute and client address for routes without an own limit (0 = none)
+	RateLimit int `json:"rateLimit"`
+
+	// SessionHours How long a route login lasts
+	SessionHours int `json:"sessionHours"`
+}
+
+// EdgeStatus defines model for EdgeStatus.
+type EdgeStatus struct {
+	AcmeDirectory *string `json:"acmeDirectory,omitempty"`
+
+	// Certificates Hostnames that need a certificate
+	Certificates      int            `json:"certificates"`
+	CertificatesValid int            `json:"certificatesValid"`
+	HttpPort          int            `json:"httpPort"`
+	HttpsPort         int            `json:"httpsPort"`
+	Listeners         []EdgeListener `json:"listeners"`
+	Problems          []EdgeProblem  `json:"problems"`
+
+	// Routes Routes Edge serves
+	Routes  int  `json:"routes"`
+	Running bool `json:"running"`
+
+	// ServerAddress Public address of the server (target of DNS records of tenants without an own address)
+	ServerAddress *string `json:"serverAddress,omitempty"`
+}
+
 // Enrollment defines model for Enrollment.
 type Enrollment struct {
 	CaFingerprint string `json:"caFingerprint"`
@@ -8830,6 +9030,64 @@ type ImageUpdateCheckRequest struct {
 	StackId *string `json:"stackId,omitempty"`
 }
 
+// Ingress defines model for Ingress.
+type Ingress struct {
+	// AcmeDirectoryFixed The ACME directory is set by CON10ER_EDGE_ACME_DIRECTORY
+	AcmeDirectoryFixed *bool         `json:"acmeDirectoryFixed,omitempty"`
+	Defaults           ProxyDefaults `json:"defaults"`
+	Edge               EdgeSettings  `json:"edge"`
+
+	// Flow An example of the way of a request (first route with a target on a host)
+	Flow *struct {
+		Address       string `json:"address"`
+		Host          string `json:"host"`
+		Hostname      string `json:"hostname"`
+		Target        string `json:"target"`
+		TenantAddress *bool  `json:"tenantAddress,omitempty"`
+		ViaAgent      *bool  `json:"viaAgent,omitempty"`
+	} `json:"flow,omitempty"`
+	GatecontrolConnected bool          `json:"gatecontrolConnected"`
+	Hosts                []IngressHost `json:"hosts"`
+
+	// Mode gatecontrol: GateControl with a gateway per host; edge: CON10ER Edge in the server; none: no public routes
+	Mode   IngressMode `json:"mode"`
+	Status EdgeStatus  `json:"status"`
+
+	// WafAvailable False with CON10ER Edge (it has no WAF)
+	WafAvailable bool `json:"wafAvailable"`
+}
+
+// IngressHost defines model for IngressHost.
+type IngressHost struct {
+	AgentVersion *string `json:"agentVersion,omitempty"`
+
+	// Connection local, agent or tcp
+	Connection    *string `json:"connection,omitempty"`
+	EnvironmentId string  `json:"environmentId"`
+	Name          string  `json:"name"`
+	Runtime       string  `json:"runtime"`
+
+	// State How the entrance reaches the host
+	State    IngressHostState `json:"state"`
+	TenantId *string          `json:"tenantId,omitempty"`
+}
+
+// IngressHostState How the entrance reaches the host
+type IngressHostState string
+
+// IngressInput defines model for IngressInput.
+type IngressInput struct {
+	Edge *EdgeSettings `json:"edge,omitempty"`
+	Hsts *bool         `json:"hsts,omitempty"`
+
+	// Mode gatecontrol: GateControl with a gateway per host; edge: CON10ER Edge in the server; none: no public routes
+	Mode          IngressMode `json:"mode"`
+	RedirectHttps *bool       `json:"redirectHttps,omitempty"`
+}
+
+// IngressMode gatecontrol: GateControl with a gateway per host; edge: CON10ER Edge in the server; none: no public routes
+type IngressMode string
+
 // Job defines model for Job.
 type Job struct {
 	// ActorType user, token, service, assistant or system
@@ -9951,7 +10209,7 @@ type ProxyAccessEntry struct {
 	Host            string  `json:"host"`
 	Method          string  `json:"method"`
 
-	// Note Reason for refusals: auth (route login of GateControl), ip_denied, offline (gateway not reachable)
+	// Note Reason for refusals: auth (route login), ip_denied, offline (gateway or agent not reachable), rate_limited, no_route (CON10ER Edge)
 	Note    *string `json:"note,omitempty"`
 	Path    string  `json:"path"`
 	Project *string `json:"project,omitempty"`
@@ -10020,21 +10278,25 @@ type ProxyRoute struct {
 	EnvironmentName string                `json:"environmentName"`
 
 	// Gateway The gateway of the host of a route or stack
-	Gateway     *GatewayRef    `json:"gateway,omitempty"`
-	Hostname    string         `json:"hostname"`
-	Hsts        *bool          `json:"hsts,omitempty"`
-	Id          string         `json:"id"`
-	IpAllow     []string       `json:"ipAllow"`
-	Kind        ProxyRouteKind `json:"kind"`
-	MaxUploadMb *int           `json:"maxUploadMb,omitempty"`
-	Note        *string        `json:"note,omitempty"`
-	PathPrefix  string         `json:"pathPrefix"`
+	Gateway     *GatewayRef            `json:"gateway,omitempty"`
+	Hostname    string                 `json:"hostname"`
+	Hsts        *bool                  `json:"hsts,omitempty"`
+	Id          string                 `json:"id"`
+	IpAllow     []string               `json:"ipAllow"`
+	Kind        ProxyRouteKind         `json:"kind"`
+	LoginGroups *[]string              `json:"loginGroups,omitempty"`
+	LoginMethod *ProxyRouteLoginMethod `json:"loginMethod,omitempty"`
+	LoginMfa    *bool                  `json:"loginMfa,omitempty"`
+	MaxUploadMb *int                   `json:"maxUploadMb,omitempty"`
+	Note        *string                `json:"note,omitempty"`
+	PathPrefix  string                 `json:"pathPrefix"`
 
 	// Problem Why the route cannot work as asked (e.g. the host has no gateway, a path route without a route without path)
 	Problem *string `json:"problem,omitempty"`
 
 	// Protection Protection GateControl applies to the route (owned by GateControl, read only)
 	Protection *ProxyRouteProtection `json:"protection,omitempty"`
+	RateLimit  *int                  `json:"rateLimit,omitempty"`
 
 	// Reachable The target container was found on the host at the last sync
 	Reachable     *bool  `json:"reachable,omitempty"`
@@ -10051,6 +10313,7 @@ type ProxyRoute struct {
 	// Sync Result of the last sync of the route with GateControl
 	Sync      ProxyRouteSync   `json:"sync"`
 	Target    ProxyRouteTarget `json:"target"`
+	TenantId  *string          `json:"tenantId,omitempty"`
 	Tls       ProxyRouteTls    `json:"tls"`
 	UpdatedAt time.Time        `json:"updatedAt"`
 	Waf       *bool            `json:"waf,omitempty"`
@@ -10058,6 +10321,9 @@ type ProxyRoute struct {
 
 // ProxyRouteKind defines model for ProxyRoute.Kind.
 type ProxyRouteKind string
+
+// ProxyRouteLoginMethod defines model for ProxyRoute.LoginMethod.
+type ProxyRouteLoginMethod string
 
 // ProxyRouteTls defines model for ProxyRoute.Tls.
 type ProxyRouteTls string
@@ -10092,13 +10358,25 @@ type ProxyRouteInput struct {
 	Hsts          *bool  `json:"hsts,omitempty"`
 
 	// IpAllow IP addresses or networks (CIDR) that may connect; empty allows all
-	IpAllow     *[]string           `json:"ipAllow,omitempty"`
-	Kind        ProxyRouteInputKind `json:"kind"`
-	MaxUploadMb *int                `json:"maxUploadMb,omitempty"`
-	Note        *string             `json:"note,omitempty"`
+	IpAllow *[]string           `json:"ipAllow,omitempty"`
+	Kind    ProxyRouteInputKind `json:"kind"`
+
+	// LoginGroups Group IDs whose members may pass the sign-in through CON10ER (empty = everybody of the tenant)
+	LoginGroups *[]string `json:"loginGroups,omitempty"`
+
+	// LoginMethod Route login with CON10ER Edge: con10er (sign-in through CON10ER, default) or users (route users of the tenant)
+	LoginMethod *ProxyRouteInputLoginMethod `json:"loginMethod,omitempty"`
+
+	// LoginMfa The sign-in through CON10ER needs a second factor
+	LoginMfa    *bool   `json:"loginMfa,omitempty"`
+	MaxUploadMb *int    `json:"maxUploadMb,omitempty"`
+	Note        *string `json:"note,omitempty"`
 
 	// PathPrefix Path route (e.g. /api); needs a route without path for the same hostname on the same host
 	PathPrefix *string `json:"pathPrefix,omitempty"`
+
+	// RateLimit Requests per minute and client address with CON10ER Edge (0 = default of the entrance, -1 = none)
+	RateLimit *int `json:"rateLimit,omitempty"`
 
 	// RedirectHttps Overrides the default
 	RedirectHttps *bool `json:"redirectHttps,omitempty"`
@@ -10122,6 +10400,9 @@ type ProxyRouteInput struct {
 
 // ProxyRouteInputKind defines model for ProxyRouteInput.Kind.
 type ProxyRouteInputKind string
+
+// ProxyRouteInputLoginMethod Route login with CON10ER Edge: con10er (sign-in through CON10ER, default) or users (route users of the tenant)
+type ProxyRouteInputLoginMethod string
 
 // ProxyRouteInputTls auto: GateControl gets a certificate for the hostname; for TCP routes auto means TLS by GateControl (terminate, needs con10er-v0.2), none forwards TCP as it is (default for TCP)
 type ProxyRouteInputTls string
@@ -10438,6 +10719,50 @@ type RoleDefinition struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
+// RouteUser defines model for RouteUser.
+type RouteUser struct {
+	// Active Not disabled and not expired
+	Active     bool             `json:"active"`
+	CreatedAt  time.Time        `json:"createdAt"`
+	CreatedBy  *string          `json:"createdBy,omitempty"`
+	Disabled   bool             `json:"disabled"`
+	Id         string           `json:"id"`
+	LastUsedAt *time.Time       `json:"lastUsedAt,omitempty"`
+	Note       string           `json:"note"`
+	Routes     []RouteUserRoute `json:"routes"`
+	TenantId   string           `json:"tenantId"`
+	Username   string           `json:"username"`
+	ValidUntil *time.Time       `json:"validUntil,omitempty"`
+}
+
+// RouteUserInput defines model for RouteUserInput.
+type RouteUserInput struct {
+	Note       *string    `json:"note,omitempty"`
+	Password   string     `json:"password"`
+	RouteIds   []string   `json:"routeIds"`
+	Username   string     `json:"username"`
+	ValidUntil *time.Time `json:"validUntil,omitempty"`
+}
+
+// RouteUserPatch defines model for RouteUserPatch.
+type RouteUserPatch struct {
+	Disabled *bool     `json:"disabled,omitempty"`
+	Note     *string   `json:"note,omitempty"`
+	Password *string   `json:"password,omitempty"`
+	RouteIds *[]string `json:"routeIds,omitempty"`
+
+	// Unlimited Remove the end of validity
+	Unlimited  *bool      `json:"unlimited,omitempty"`
+	ValidUntil *time.Time `json:"validUntil,omitempty"`
+}
+
+// RouteUserRoute defines model for RouteUserRoute.
+type RouteUserRoute struct {
+	Hostname   string  `json:"hostname"`
+	Id         string  `json:"id"`
+	PathPrefix *string `json:"pathPrefix,omitempty"`
+}
+
 // SaveDraftRequest defines model for SaveDraftRequest.
 type SaveDraftRequest struct {
 	Compose string  `json:"compose"`
@@ -10736,10 +11061,14 @@ type SecretValue struct {
 // ServerAddress defines model for ServerAddress.
 type ServerAddress struct {
 	// AddressId Set when the address is assigned to a tenant
-	AddressId *string             `json:"addressId,omitempty"`
-	Family    ServerAddressFamily `json:"family"`
-	Interface string              `json:"interface"`
-	Ip        string              `json:"ip"`
+	AddressId *string `json:"addressId,omitempty"`
+
+	// EdgePorts CON10ER Edge answers on port 80/443 of the address (checked from the server); free: no tenant, Edge does not listen there
+	EdgePorts      *ServerAddressEdgePorts `json:"edgePorts,omitempty"`
+	EdgePortsError *string                 `json:"edgePortsError,omitempty"`
+	Family         ServerAddressFamily     `json:"family"`
+	Interface      string                  `json:"interface"`
+	Ip             string                  `json:"ip"`
 
 	// Prefix Prefix length on the interface
 	Prefix *int `json:"prefix,omitempty"`
@@ -10747,6 +11076,9 @@ type ServerAddress struct {
 	// Primary First global address of its family on the interface
 	Primary bool `json:"primary"`
 }
+
+// ServerAddressEdgePorts CON10ER Edge answers on port 80/443 of the address (checked from the server); free: no tenant, Edge does not listen there
+type ServerAddressEdgePorts string
 
 // ServerAddressFamily defines model for ServerAddress.Family.
 type ServerAddressFamily string
@@ -12894,6 +13226,16 @@ type GetHostLoadHistoryParams struct {
 // GetHostLoadHistoryParamsRange defines parameters for GetHostLoadHistory.
 type GetHostLoadHistoryParamsRange string
 
+// GetEdgeAccessLogParams defines parameters for GetEdgeAccessLog.
+type GetEdgeAccessLogParams struct {
+	Limit   *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	RouteId *string `form:"routeId,omitempty" json:"routeId,omitempty"`
+
+	// Host Only requests of this hostname
+	Host  *string    `form:"host,omitempty" json:"host,omitempty"`
+	Since *time.Time `form:"since,omitempty" json:"since,omitempty"`
+}
+
 // ListEnvironmentsParams defines parameters for ListEnvironments.
 type ListEnvironmentsParams struct {
 	// Tenant Platform administrators only: "all" lists the hosts of every tenant, a tenant ID the hosts of that
@@ -13436,6 +13778,12 @@ type CreateDNSRecordJSONRequestBody = DnsRecordInput
 // RevealDNSTsigKeyJSONRequestBody defines body for RevealDNSTsigKey for application/json ContentType.
 type RevealDNSTsigKeyJSONRequestBody = DnsTsigKeyRequest
 
+// CreateRouteUserJSONRequestBody defines body for CreateRouteUser for application/json ContentType.
+type CreateRouteUserJSONRequestBody = RouteUserInput
+
+// UpdateRouteUserJSONRequestBody defines body for UpdateRouteUser for application/json ContentType.
+type UpdateRouteUserJSONRequestBody = RouteUserPatch
+
 // TestEnvironmentConnectionJSONRequestBody defines body for TestEnvironmentConnection for application/json ContentType.
 type TestEnvironmentConnectionJSONRequestBody = EnvironmentConnectionTest
 
@@ -13549,6 +13897,9 @@ type ReplaceGroupMappingsJSONRequestBody = ReplaceGroupMappingsRequest
 
 // TestIdentityProviderJSONRequestBody defines body for TestIdentityProvider for application/json ContentType.
 type TestIdentityProviderJSONRequestBody = IdentityProviderTestRequest
+
+// UpdateIngressJSONRequestBody defines body for UpdateIngress for application/json ContentType.
+type UpdateIngressJSONRequestBody = IngressInput
 
 // CreateJobJSONRequestBody defines body for CreateJob for application/json ContentType.
 type CreateJobJSONRequestBody = CreateJobRequest
@@ -14113,6 +14464,24 @@ type ServerInterface interface {
 	// ApplyDNSWildcard Set the wildcard A/AAAA records at the provider via its API ("Per API eintragen", needs `dns:manage`)
 	// (POST /dns/zones/{zoneId}/wildcard-apply)
 	ApplyDNSWildcard(w http.ResponseWriter, r *http.Request, zoneId DnsZoneId)
+	// GetEdgeAccessLog Access log of CON10ER Edge, newest first (routes of the hosts the caller may read with `proxy:read`)
+	// (GET /edge/access-log)
+	GetEdgeAccessLog(w http.ResponseWriter, r *http.Request, params GetEdgeAccessLogParams)
+	// ListRouteUsers Route users of the tenant (accounts that only open routes of CON10ER Edge; needs `proxy:read` somewhere)
+	// (GET /edge/route-users)
+	ListRouteUsers(w http.ResponseWriter, r *http.Request)
+	// CreateRouteUser Create a route user (needs `proxy:manage` for the hosts of its routes), audited
+	// (POST /edge/route-users)
+	CreateRouteUser(w http.ResponseWriter, r *http.Request)
+	// DeleteRouteUser Delete a route user (needs `proxy:manage`), audited
+	// (DELETE /edge/route-users/{userId})
+	DeleteRouteUser(w http.ResponseWriter, r *http.Request, userId string)
+	// UpdateRouteUser Change a route user (note, password, routes, validity, disabled; needs `proxy:manage`), audited
+	// (PATCH /edge/route-users/{userId})
+	UpdateRouteUser(w http.ResponseWriter, r *http.Request, userId string)
+	// GetEdgeStatus State of CON10ER Edge (listeners, routes, certificates, problems; needs `proxy:read` somewhere)
+	// (GET /edge/status)
+	GetEdgeStatus(w http.ResponseWriter, r *http.Request)
 	// TestEnvironmentConnection Test a socket or Docker TCP connection before adding or changing a host (needs `environment:manage`)
 	// (POST /environment-connection-tests)
 	TestEnvironmentConnection(w http.ResponseWriter, r *http.Request)
@@ -14455,6 +14824,12 @@ type ServerInterface interface {
 	// TestIdentityProvider Check the stored configuration of a provider (also when disabled)
 	// (POST /identity-providers/{providerId}/test)
 	TestIdentityProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId)
+	// GetIngress Entrance of this installation (GateControl, CON10ER Edge or none), Edge settings and state (needs `proxy:read` somewhere)
+	// (GET /ingress)
+	GetIngress(w http.ResponseWriter, r *http.Request)
+	// UpdateIngress Choose the entrance and change the Edge settings (platform administrators with `proxy:manage`), audited
+	// (PUT /ingress)
+	UpdateIngress(w http.ResponseWriter, r *http.Request)
 	// ListJobTypes Job types the server can run, with the permissions needed to start them
 	// (GET /job-types)
 	ListJobTypes(w http.ResponseWriter, r *http.Request)
@@ -15684,6 +16059,42 @@ func (_ Unimplemented) ApplyDNSWildcard(w http.ResponseWriter, r *http.Request, 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetEdgeAccessLog Access log of CON10ER Edge, newest first (routes of the hosts the caller may read with `proxy:read`)
+// (GET /edge/access-log)
+func (_ Unimplemented) GetEdgeAccessLog(w http.ResponseWriter, r *http.Request, params GetEdgeAccessLogParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListRouteUsers Route users of the tenant (accounts that only open routes of CON10ER Edge; needs `proxy:read` somewhere)
+// (GET /edge/route-users)
+func (_ Unimplemented) ListRouteUsers(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateRouteUser Create a route user (needs `proxy:manage` for the hosts of its routes), audited
+// (POST /edge/route-users)
+func (_ Unimplemented) CreateRouteUser(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteRouteUser Delete a route user (needs `proxy:manage`), audited
+// (DELETE /edge/route-users/{userId})
+func (_ Unimplemented) DeleteRouteUser(w http.ResponseWriter, r *http.Request, userId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateRouteUser Change a route user (note, password, routes, validity, disabled; needs `proxy:manage`), audited
+// (PATCH /edge/route-users/{userId})
+func (_ Unimplemented) UpdateRouteUser(w http.ResponseWriter, r *http.Request, userId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetEdgeStatus State of CON10ER Edge (listeners, routes, certificates, problems; needs `proxy:read` somewhere)
+// (GET /edge/status)
+func (_ Unimplemented) GetEdgeStatus(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // TestEnvironmentConnection Test a socket or Docker TCP connection before adding or changing a host (needs `environment:manage`)
 // (POST /environment-connection-tests)
 func (_ Unimplemented) TestEnvironmentConnection(w http.ResponseWriter, r *http.Request) {
@@ -16365,6 +16776,18 @@ func (_ Unimplemented) ReplaceGroupMappings(w http.ResponseWriter, r *http.Reque
 // TestIdentityProvider Check the stored configuration of a provider (also when disabled)
 // (POST /identity-providers/{providerId}/test)
 func (_ Unimplemented) TestIdentityProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetIngress Entrance of this installation (GateControl, CON10ER Edge or none), Edge settings and state (needs `proxy:read` somewhere)
+// (GET /ingress)
+func (_ Unimplemented) GetIngress(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateIngress Choose the entrance and change the Edge settings (platform administrators with `proxy:manage`), audited
+// (PUT /ingress)
+func (_ Unimplemented) UpdateIngress(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -20290,6 +20713,172 @@ func (siw *ServerInterfaceWrapper) ApplyDNSWildcard(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// GetEdgeAccessLog operation middleware
+func (siw *ServerInterfaceWrapper) GetEdgeAccessLog(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetEdgeAccessLogParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "routeId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "routeId", r.URL.Query(), &params.RouteId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "routeId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "routeId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "host" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "host", r.URL.Query(), &params.Host, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "host"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "host", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "since" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "since", r.URL.Query(), &params.Since, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "since"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "since", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetEdgeAccessLog(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListRouteUsers operation middleware
+func (siw *ServerInterfaceWrapper) ListRouteUsers(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListRouteUsers(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateRouteUser operation middleware
+func (siw *ServerInterfaceWrapper) CreateRouteUser(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateRouteUser(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteRouteUser operation middleware
+func (siw *ServerInterfaceWrapper) DeleteRouteUser(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "userId" -------------
+	var userId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", chi.URLParam(r, "userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteRouteUser(w, r, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateRouteUser operation middleware
+func (siw *ServerInterfaceWrapper) UpdateRouteUser(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "userId" -------------
+	var userId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", chi.URLParam(r, "userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateRouteUser(w, r, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetEdgeStatus operation middleware
+func (siw *ServerInterfaceWrapper) GetEdgeStatus(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetEdgeStatus(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // TestEnvironmentConnection operation middleware
 func (siw *ServerInterfaceWrapper) TestEnvironmentConnection(w http.ResponseWriter, r *http.Request) {
 
@@ -24080,6 +24669,34 @@ func (siw *ServerInterfaceWrapper) TestIdentityProvider(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.TestIdentityProvider(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetIngress operation middleware
+func (siw *ServerInterfaceWrapper) GetIngress(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetIngress(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateIngress operation middleware
+func (siw *ServerInterfaceWrapper) UpdateIngress(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateIngress(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -29494,6 +30111,30 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/license/check", wrapper.CheckLicense)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/ingress", wrapper.GetIngress)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/ingress", wrapper.UpdateIngress)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/edge/status", wrapper.GetEdgeStatus)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/edge/access-log", wrapper.GetEdgeAccessLog)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/edge/route-users", wrapper.ListRouteUsers)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/edge/route-users", wrapper.CreateRouteUser)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/edge/route-users/{userId}", wrapper.DeleteRouteUser)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/edge/route-users/{userId}", wrapper.UpdateRouteUser)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/apps", wrapper.ListApps)
 	})
 	r.Group(func(r chi.Router) {
@@ -32178,6 +32819,131 @@ func (response ApplyDNSWildcard200JSONResponse) VisitApplyDNSWildcardResponse(w 
 	return err
 }
 
+type GetEdgeAccessLogRequestObject struct {
+	Params GetEdgeAccessLogParams
+}
+
+type GetEdgeAccessLogResponseObject interface {
+	VisitGetEdgeAccessLogResponse(w http.ResponseWriter) error
+}
+
+type GetEdgeAccessLog200JSONResponse ProxyAccessLog
+
+func (response GetEdgeAccessLog200JSONResponse) VisitGetEdgeAccessLogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRouteUsersRequestObject struct {
+}
+
+type ListRouteUsersResponseObject interface {
+	VisitListRouteUsersResponse(w http.ResponseWriter) error
+}
+
+type ListRouteUsers200JSONResponse []RouteUser
+
+func (response ListRouteUsers200JSONResponse) VisitListRouteUsersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRouteUserRequestObject struct {
+	Body *CreateRouteUserJSONRequestBody
+}
+
+type CreateRouteUserResponseObject interface {
+	VisitCreateRouteUserResponse(w http.ResponseWriter) error
+}
+
+type CreateRouteUser201JSONResponse RouteUser
+
+func (response CreateRouteUser201JSONResponse) VisitCreateRouteUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRouteUserRequestObject struct {
+	UserId string `json:"userId"`
+}
+
+type DeleteRouteUserResponseObject interface {
+	VisitDeleteRouteUserResponse(w http.ResponseWriter) error
+}
+
+type DeleteRouteUser204Response struct {
+}
+
+func (response DeleteRouteUser204Response) VisitDeleteRouteUserResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateRouteUserRequestObject struct {
+	UserId string `json:"userId"`
+	Body   *UpdateRouteUserJSONRequestBody
+}
+
+type UpdateRouteUserResponseObject interface {
+	VisitUpdateRouteUserResponse(w http.ResponseWriter) error
+}
+
+type UpdateRouteUser200JSONResponse RouteUser
+
+func (response UpdateRouteUser200JSONResponse) VisitUpdateRouteUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEdgeStatusRequestObject struct {
+}
+
+type GetEdgeStatusResponseObject interface {
+	VisitGetEdgeStatusResponse(w http.ResponseWriter) error
+}
+
+type GetEdgeStatus200JSONResponse EdgeStatus
+
+func (response GetEdgeStatus200JSONResponse) VisitGetEdgeStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type TestEnvironmentConnectionRequestObject struct {
 	Body *TestEnvironmentConnectionJSONRequestBody
 }
@@ -34678,6 +35444,49 @@ type TestIdentityProviderResponseObject interface {
 type TestIdentityProvider200JSONResponse IdentityProviderTestResult
 
 func (response TestIdentityProvider200JSONResponse) VisitTestIdentityProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetIngressRequestObject struct {
+}
+
+type GetIngressResponseObject interface {
+	VisitGetIngressResponse(w http.ResponseWriter) error
+}
+
+type GetIngress200JSONResponse Ingress
+
+func (response GetIngress200JSONResponse) VisitGetIngressResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateIngressRequestObject struct {
+	Body *UpdateIngressJSONRequestBody
+}
+
+type UpdateIngressResponseObject interface {
+	VisitUpdateIngressResponse(w http.ResponseWriter) error
+}
+
+type UpdateIngress200JSONResponse Ingress
+
+func (response UpdateIngress200JSONResponse) VisitUpdateIngressResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -38701,6 +39510,24 @@ type StrictServerInterface interface {
 	// ApplyDNSWildcard Set the wildcard A/AAAA records at the provider via its API ("Per API eintragen", needs `dns:manage`)
 	// (POST /dns/zones/{zoneId}/wildcard-apply)
 	ApplyDNSWildcard(ctx context.Context, request ApplyDNSWildcardRequestObject) (ApplyDNSWildcardResponseObject, error)
+	// GetEdgeAccessLog Access log of CON10ER Edge, newest first (routes of the hosts the caller may read with `proxy:read`)
+	// (GET /edge/access-log)
+	GetEdgeAccessLog(ctx context.Context, request GetEdgeAccessLogRequestObject) (GetEdgeAccessLogResponseObject, error)
+	// ListRouteUsers Route users of the tenant (accounts that only open routes of CON10ER Edge; needs `proxy:read` somewhere)
+	// (GET /edge/route-users)
+	ListRouteUsers(ctx context.Context, request ListRouteUsersRequestObject) (ListRouteUsersResponseObject, error)
+	// CreateRouteUser Create a route user (needs `proxy:manage` for the hosts of its routes), audited
+	// (POST /edge/route-users)
+	CreateRouteUser(ctx context.Context, request CreateRouteUserRequestObject) (CreateRouteUserResponseObject, error)
+	// DeleteRouteUser Delete a route user (needs `proxy:manage`), audited
+	// (DELETE /edge/route-users/{userId})
+	DeleteRouteUser(ctx context.Context, request DeleteRouteUserRequestObject) (DeleteRouteUserResponseObject, error)
+	// UpdateRouteUser Change a route user (note, password, routes, validity, disabled; needs `proxy:manage`), audited
+	// (PATCH /edge/route-users/{userId})
+	UpdateRouteUser(ctx context.Context, request UpdateRouteUserRequestObject) (UpdateRouteUserResponseObject, error)
+	// GetEdgeStatus State of CON10ER Edge (listeners, routes, certificates, problems; needs `proxy:read` somewhere)
+	// (GET /edge/status)
+	GetEdgeStatus(ctx context.Context, request GetEdgeStatusRequestObject) (GetEdgeStatusResponseObject, error)
 	// TestEnvironmentConnection Test a socket or Docker TCP connection before adding or changing a host (needs `environment:manage`)
 	// (POST /environment-connection-tests)
 	TestEnvironmentConnection(ctx context.Context, request TestEnvironmentConnectionRequestObject) (TestEnvironmentConnectionResponseObject, error)
@@ -39043,6 +39870,12 @@ type StrictServerInterface interface {
 	// TestIdentityProvider Check the stored configuration of a provider (also when disabled)
 	// (POST /identity-providers/{providerId}/test)
 	TestIdentityProvider(ctx context.Context, request TestIdentityProviderRequestObject) (TestIdentityProviderResponseObject, error)
+	// GetIngress Entrance of this installation (GateControl, CON10ER Edge or none), Edge settings and state (needs `proxy:read` somewhere)
+	// (GET /ingress)
+	GetIngress(ctx context.Context, request GetIngressRequestObject) (GetIngressResponseObject, error)
+	// UpdateIngress Choose the entrance and change the Edge settings (platform administrators with `proxy:manage`), audited
+	// (PUT /ingress)
+	UpdateIngress(ctx context.Context, request UpdateIngressRequestObject) (UpdateIngressResponseObject, error)
 	// ListJobTypes Job types the server can run, with the permissions needed to start them
 	// (GET /job-types)
 	ListJobTypes(ctx context.Context, request ListJobTypesRequestObject) (ListJobTypesResponseObject, error)
@@ -42973,6 +43806,170 @@ func (sh *strictHandler) ApplyDNSWildcard(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// GetEdgeAccessLog operation middleware
+func (sh *strictHandler) GetEdgeAccessLog(w http.ResponseWriter, r *http.Request, params GetEdgeAccessLogParams) {
+	var request GetEdgeAccessLogRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetEdgeAccessLog(ctx, request.(GetEdgeAccessLogRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetEdgeAccessLog")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetEdgeAccessLogResponseObject); ok {
+		if err := validResponse.VisitGetEdgeAccessLogResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListRouteUsers operation middleware
+func (sh *strictHandler) ListRouteUsers(w http.ResponseWriter, r *http.Request) {
+	var request ListRouteUsersRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListRouteUsers(ctx, request.(ListRouteUsersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListRouteUsers")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListRouteUsersResponseObject); ok {
+		if err := validResponse.VisitListRouteUsersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateRouteUser operation middleware
+func (sh *strictHandler) CreateRouteUser(w http.ResponseWriter, r *http.Request) {
+	var request CreateRouteUserRequestObject
+
+	var body CreateRouteUserJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateRouteUser(ctx, request.(CreateRouteUserRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateRouteUser")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateRouteUserResponseObject); ok {
+		if err := validResponse.VisitCreateRouteUserResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteRouteUser operation middleware
+func (sh *strictHandler) DeleteRouteUser(w http.ResponseWriter, r *http.Request, userId string) {
+	var request DeleteRouteUserRequestObject
+
+	request.UserId = userId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteRouteUser(ctx, request.(DeleteRouteUserRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteRouteUser")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteRouteUserResponseObject); ok {
+		if err := validResponse.VisitDeleteRouteUserResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateRouteUser operation middleware
+func (sh *strictHandler) UpdateRouteUser(w http.ResponseWriter, r *http.Request, userId string) {
+	var request UpdateRouteUserRequestObject
+
+	request.UserId = userId
+
+	var body UpdateRouteUserJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateRouteUser(ctx, request.(UpdateRouteUserRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateRouteUser")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateRouteUserResponseObject); ok {
+		if err := validResponse.VisitUpdateRouteUserResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetEdgeStatus operation middleware
+func (sh *strictHandler) GetEdgeStatus(w http.ResponseWriter, r *http.Request) {
+	var request GetEdgeStatusRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetEdgeStatus(ctx, request.(GetEdgeStatusRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetEdgeStatus")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetEdgeStatusResponseObject); ok {
+		if err := validResponse.VisitGetEdgeStatusResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // TestEnvironmentConnection operation middleware
 func (sh *strictHandler) TestEnvironmentConnection(w http.ResponseWriter, r *http.Request) {
 	var request TestEnvironmentConnectionRequestObject
@@ -46251,6 +47248,61 @@ func (sh *strictHandler) TestIdentityProvider(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(TestIdentityProviderResponseObject); ok {
 		if err := validResponse.VisitTestIdentityProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetIngress operation middleware
+func (sh *strictHandler) GetIngress(w http.ResponseWriter, r *http.Request) {
+	var request GetIngressRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetIngress(ctx, request.(GetIngressRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetIngress")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetIngressResponseObject); ok {
+		if err := validResponse.VisitGetIngressResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateIngress operation middleware
+func (sh *strictHandler) UpdateIngress(w http.ResponseWriter, r *http.Request) {
+	var request UpdateIngressRequestObject
+
+	var body UpdateIngressJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateIngress(ctx, request.(UpdateIngressRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateIngress")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateIngressResponseObject); ok {
+		if err := validResponse.VisitUpdateIngressResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

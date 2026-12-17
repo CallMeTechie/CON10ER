@@ -65,9 +65,21 @@ jobs:
       - name: Test
         env:
           CON10ER_TEST_POSTGRES_DSN: postgres://con10er:con10er@localhost:5432/con10er_test?sslmode=disable
-        run: go test -race -coverprofile=coverage.out ./...
+        run: go test -race -timeout 25m -coverprofile=coverage.out ./...
       - name: Build
         run: make build
+
+  shell:
+    name: Shell scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # shellcheck is preinstalled on the GitHub runners. install.sh must stay POSIX sh (curl | sh).
+      - name: shellcheck
+        run: |
+          shellcheck --version
+          shellcheck scripts/*.sh
+          shellcheck --shell=sh scripts/install.sh
 
   web:
     name: Web
@@ -149,7 +161,7 @@ jobs:
             -v con10er-smoke:/data -e CON10ER_DATA_DIR=/data \
             -e CON10ER_PUBLIC_URL=http://127.0.0.1:18080 \
             con10er:smoke
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:18080/healthz; then break; fi
             sleep 1
           done

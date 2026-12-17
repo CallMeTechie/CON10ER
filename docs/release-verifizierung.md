@@ -12,6 +12,8 @@ veröffentlicht. Dabei entstehen:
   Repository öffentlich ist (siehe [Build-Provenienz](#build-provenienz))
 - Binaries `con10er-server_<version>_linux_<arch>` und `con10er-agent_<version>_linux_<arch>` mit `SHA256SUMS`,
   Signatur-Bundles (`*.sigstore.json`) und, bei öffentlichem Repository, Provenienz
+- `install.sh` (Installationsskript) und `compose.yaml` mit Signatur-Bundles; ihre Prüfsummen stehen ebenfalls in
+  `SHA256SUMS` (siehe [Installationsskript prüfen](#installationsskript-prüfen))
 
 Benötigt werden [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) 3 (geprüft mit 3.1.6) und für
 die Provenienz die GitHub CLI (`gh`).
@@ -91,6 +93,23 @@ gh attestation verify "$F" --repo CallMeTechie/con10er   # nur bei Releases mit 
 
 `-version` zeigt Version, Commit und Build-Datum; sie werden beim Bau per `-ldflags` in
 `internal/version` gesetzt und erscheinen auch in `GET /api/v1/system/info` und im Start-Log.
+
+## Installationsskript prüfen
+
+`install.sh` prüft `compose.yaml` selbst gegen `SHA256SUMS` des Releases. Wer zusätzlich das Skript und
+`SHA256SUMS` gegen die Signatur des Release-Workflows prüfen will, bevor er es ausführt:
+
+```bash
+VERSION=0.4.0
+gh release download "v$VERSION" --repo CallMeTechie/con10er -p install.sh -p SHA256SUMS -p SHA256SUMS.sigstore.json
+cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity "https://github.com/CallMeTechie/CON10ER/.github/workflows/release.yml@refs/tags/v$VERSION" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+sha256sum --check --ignore-missing SHA256SUMS
+sh install.sh --version "v$VERSION"
+```
+
+`https://con10er.com/install.sh` leitet auf das Asset `install.sh` des neuesten Releases weiter.
 
 ## Richtlinie in Kubernetes oder Registries
 

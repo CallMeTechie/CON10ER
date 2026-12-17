@@ -394,12 +394,18 @@ also genau die der API.
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
+| `getEdgeAccessLog` | `GET /edge/access-log` | `edge_access_log` | lesen (automatisch) | – | Zugriffslog von CON10ER Edge |
+| `deleteRouteUser` | `DELETE /edge/route-users/{userId}` | `route_user_delete` | Freigabe | mittel | Routen-Benutzer löschen |
+| `updateRouteUser` | `PATCH /edge/route-users/{userId}` | `route_user_change` | Freigabe | mittel | Routen-Benutzer ändern |
+| `listRouteUsers` | `GET /edge/route-users` | `route_user_list` | lesen (automatisch) | – | Routen-Benutzer |
+| `createRouteUser` | `POST /edge/route-users` | `route_user_create` | Freigabe | mittel | Routen-Benutzer anlegen |
+| `getEdgeStatus` | `GET /edge/status` | `edge_status` | lesen (automatisch) | – | Zustand von CON10ER Edge |
 | `checkGateway` | `POST /environments/{envId}/gateway/check` | `gateway_check` | lesen (automatisch) | – | Verbindungstest eines Gateways |
 | `suggestGatewayMode` | `GET /environments/{envId}/gateway/suggestion` | `gateway_suggest` | lesen (automatisch) | – | Modus-Vorschlag für ein Gateway |
 | `removeGateway` | `DELETE /environments/{envId}/gateway` | `gateway_remove` | Freigabe (kritisch) | hoch | Gateway entfernen |
 | `getGateway` | `GET /environments/{envId}/gateway` | `gateway_get` | lesen (automatisch) | – | Gateway eines Hosts |
 | `setupGateway` | `PUT /environments/{envId}/gateway` | `gateway_setup` | Freigabe | mittel | Gateway einrichten |
-| `getGateControlAccessLog` | `GET /gatecontrol/access-log` | `proxy_access_log` | lesen (automatisch) | – | Zugriffslog aus GateControl |
+| `getGateControlAccessLog` | `GET /gatecontrol/access-log` | `proxy_access_log` | lesen (automatisch) | – | Zugriffslog des Eingangs |
 | `listGateControlConflicts` | `GET /gatecontrol/conflicts` | `gatecontrol_conflicts` | lesen (automatisch) | – | Konflikte in GateControl |
 | `connectGateControl` | `POST /gatecontrol/connect` | `gatecontrol_connect` | Freigabe | mittel | Mit GateControl verbinden |
 | `listGateways` | `GET /gatecontrol/gateways` | `gateway_status` | lesen (automatisch) | – | Gateways der Hosts |
@@ -407,6 +413,8 @@ also genau die der API.
 | `testGateControl` | `POST /gatecontrol/test` | `gatecontrol_test` | lesen (automatisch) | – | GateControl-Verbindung testen |
 | `disconnectGateControl` | `DELETE /gatecontrol` | `gatecontrol_disconnect` | Freigabe (kritisch) | hoch | Von GateControl trennen |
 | `getGateControl` | `GET /gatecontrol` | `gatecontrol_status` | lesen (automatisch) | – | GateControl-Verbindung |
+| `getIngress` | `GET /ingress` | `ingress_get` | lesen (automatisch) | – | Eingang |
+| `updateIngress` | `PUT /ingress` | `ingress_set` | Freigabe (kritisch) | hoch | Eingang wählen |
 | `retryProxyCertificate` | `POST /proxy/certificates/{name}/retry` | `certificate_renew` | Freigabe | mittel | Zertifikat neu anfordern |
 | `listProxyCertificates` | `GET /proxy/certificates` | `certificate_list` | lesen (automatisch) | – | Zertifikate |
 | `deleteProxyRoute` | `DELETE /proxy/routes/{routeId}` | `route_delete` | Freigabe | hoch | Route löschen |
@@ -608,4 +616,4 @@ also genau die der API.
 
 ## Summe
 
-403 Operationen: 281 mit Werkzeug, 122 ausgeschlossen. 301 Werkzeuge.
+411 Operationen: 289 mit Werkzeug, 122 ausgeschlossen. 309 Werkzeuge.

@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/netip"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -189,6 +190,8 @@ type Options struct {
 	Gateway GatewayOptions
 	// DNS configures the DNS zones and the built-in DNS server (M28).
 	DNS DNSOptions
+	// Edge configures CON10ER Edge, the built-in entrance (M30).
+	Edge EdgeOptions
 	// License configures the licence check with ACTIV.8 (M34).
 	License LicenseOptions
 	// Apps configures the app catalogs (M33).
@@ -309,7 +312,10 @@ func newServer(o Options) (*handlers, http.Handler) {
 	r.Get("/metrics", h.serveMetrics)
 	r.With(h.requestInfo).Get("/status/{slug}/feed.atom", h.statusFeed)
 	r.Handle("/handbook-assets/*", handbookAssets())
+	// Sign-in through CON10ER for routes of CON10ER Edge (M30).
+	r.With(h.requestInfo).Get("/edge/sso", h.edgeSSO)
 	r.Handle("/*", spaHandler(o.WebUI))
+	h.startEdge(r)
 	return h, r
 }
 
@@ -367,9 +373,12 @@ type handlers struct {
 
 	upd *updateState // self-update (M19)
 
-	gc  *gcState    // GateControl, gateways and route sync (M25–M29)
-	dns *dnsState   // DNS zones and server (M28)
-	dom domainState // domains per project (M26)
+	gc   *gcState   // GateControl, gateways and route sync (M25–M29)
+	edge *edgeState // CON10ER Edge (M30)
+	// ingressSeen is the entrance read last (see lastIngress).
+	ingressSeen atomic.Pointer[string]
+	dns         *dnsState   // DNS zones and server (M28)
+	dom         domainState // domains per project (M26)
 
 	lic *license.Manager // edition and licence (M34)
 
