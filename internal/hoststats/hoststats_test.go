@@ -19,6 +19,11 @@ func TestSampler(t *testing.T) {
 	write(t, dir, "loadavg", "0.50 0.40 0.30 1/200 1234\n")
 	write(t, dir, "uptime", "3600.12 7000.00\n")
 	write(t, dir, "stat", "cpu  100 0 100 800 0 0 0 0 0 0\ncpu0 1 1 1 1\n")
+	if err := os.MkdirAll(filepath.Join(dir, "net"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	write(t, dir, "net/dev", "Inter-|   Receive |  Transmit\n face |bytes packets errs drop fifo frame compressed multicast|bytes\n"+
+		"    lo: 999 1 0 0 0 0 0 0 999 1 0 0 0 0 0 0\n  eth0: 1000 10 0 0 0 0 0 0 400 5 0 0 0 0 0 0\n  eth1: 24 1 0 0 0 0 0 0 100 1 0 0 0 0 0 0\n")
 	s := NewSampler(dir, dir)
 	if err := s.Sample(); err != nil {
 		t.Fatal(err)
@@ -29,7 +34,7 @@ func TestSampler(t *testing.T) {
 	}
 	st, ok := s.Latest()
 	if !ok || st.CPUPercent != 50 || st.MemoryTotalBytes != 16000000*1024 || st.MemoryUsedBytes != 12000000*1024 ||
-		st.Load1 != 0.5 || st.UptimeSeconds != 3600 || st.DiskTotalBytes == 0 {
+		st.Load1 != 0.5 || st.UptimeSeconds != 3600 || st.DiskTotalBytes == 0 || st.NetRxBytes != 1024 || st.NetTxBytes != 500 {
 		t.Fatalf("unexpected sample: %+v", st)
 	}
 }

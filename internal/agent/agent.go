@@ -23,6 +23,7 @@ import (
 	"github.com/hashicorp/yamux"
 
 	"github.com/callmetechie/con10er/internal/hoststats"
+	"github.com/callmetechie/con10er/internal/monitoring"
 	"github.com/callmetechie/con10er/internal/pki"
 	"github.com/callmetechie/con10er/internal/tunnel"
 	"github.com/callmetechie/con10er/internal/version"
@@ -41,6 +42,9 @@ const (
 	InfoPath  = "/_agent/info"
 	StatsPath = "/_agent/stats"
 	RenewPath = "/_server/renew"
+	// ProbePath runs an uptime check from the agent's host (M32: second
+	// probe). The same protection against internal targets applies.
+	ProbePath = "/_agent/probe"
 )
 
 // EnrollRequest is sent to tunnel.EnrollPath.
@@ -335,6 +339,14 @@ func (a *Agent) handler() http.Handler {
 			st, _ = a.sampler.Latest()
 		}
 		writeJSON(w, st)
+	})
+	mux.HandleFunc("POST "+ProbePath, func(w http.ResponseWriter, r *http.Request) {
+		var req monitoring.ProbeRequest
+		if err := json.NewDecoder(io.LimitReader(r.Body, 64<<10)).Decode(&req); err != nil {
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+		writeJSON(w, monitoring.Prober{}.Probe(r.Context(), req))
 	})
 	mux.HandleFunc("GET "+HostShellPath, a.serveHostShell)
 	mux.HandleFunc("POST "+UpdatePath, a.serveUpdate)
