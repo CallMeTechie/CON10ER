@@ -60,6 +60,12 @@
 		untrack(fill);
 	});
 
+	// The hosts may arrive after the dialog opened: pick the first usable one
+	// then, without touching anything the user already chose.
+	$effect(() => {
+		if (open && !envId && usable.length) envId = usable[0].environmentId;
+	});
+
 	function fill() {
 		const r = route;
 		envId = r?.environmentId ?? preset?.environmentId ?? usable[0]?.environmentId ?? '';
