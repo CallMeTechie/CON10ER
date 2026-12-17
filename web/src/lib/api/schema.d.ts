@@ -6187,6 +6187,8 @@ export interface components {
 			/** @description Tenant the host belongs to */
 			tenantId?: string;
 			tenantName?: string;
+			/** @description Docker or Podman runs rootless (Info SecurityOptions name=rootless; M31) */
+			rootless?: boolean;
 		};
 		CreateEnvironmentRequest: {
 			name: string;
@@ -10963,18 +10965,33 @@ export interface components {
 			tenantId?: string;
 			agentVersion?: string;
 			/**
-			 * @description How the entrance reaches the host
+			 * @description How the entrance reaches the host: edge_direct (CON10ER itself), edge_agent (the agent),
+			 *     edge_agent_manager (the agent on a manager of a swarm, M31), edge_kubernetes (the Edge agent
+			 *     deployment in con10er-system through the Kubernetes API, M31)
 			 * @enum {string}
 			 */
 			state:
 				| 'edge_direct'
 				| 'edge_agent'
+				| 'edge_agent_manager'
+				| 'edge_kubernetes'
 				| 'needs_agent'
 				| 'agent_update'
 				| 'agent_offline'
 				| 'unsupported'
 				| 'gatecontrol'
 				| 'none';
+			/** @description Why the entrance does not reach the host (German) */
+			message?: string;
+			/** @description Engine or Kubernetes version */
+			runtimeVersion?: string;
+			/** @description Docker or Podman runs rootless (M31) */
+			rootless?: boolean;
+			/** @description Nodes of a swarm */
+			nodes?: number;
+			/** @description Overlay networks of stacks on a swarm that are not attachable (routes into them stay off) */
+			networks?: components['schemas']['IngressNetworkHint'][];
+			kubernetes?: components['schemas']['IngressKubernetes'];
 		};
 		Ingress: {
 			mode: components['schemas']['IngressMode'];
@@ -11821,6 +11838,28 @@ export interface components {
 			at?: string;
 			/** @description This lifetime licence keeps running without ACTIV.8 */
 			lifetime: boolean;
+		};
+		/** @description An overlay network of a stack that is not attachable (M31) */
+		IngressNetworkHint: {
+			network: string;
+			stack: string;
+			/** @description Name of the network in the compose file of the stack */
+			composeName: string;
+		};
+		/** @description The Edge agent of CON10ER in a cluster (M31) */
+		IngressKubernetes: {
+			namespace: string;
+			deployment: string;
+			/** @description Port of the agent in its pod (reached through a port forward of the API server) */
+			port: number;
+			targetPattern: string;
+			deployed?: boolean;
+			ready?: number;
+			desired?: number;
+			networkPolicy?: boolean;
+			/** @description Services the NetworkPolicy lets the agent reach */
+			policyTargets?: number;
+			message?: string;
 		};
 	};
 	responses: {

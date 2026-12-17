@@ -2,6 +2,9 @@
 	import KubeHeader from '#lib/components/KubeHeader.svelte';
 	import KubeYamlDialog from '#lib/components/KubeYamlDialog.svelte';
 	import Notice from '#lib/components/Notice.svelte';
+	import RouteDialog from '#lib/components/domains/RouteDialog.svelte';
+	import type { Gateway, ProxyRoute } from '#lib/proxy.ts';
+	import { session } from '#lib/session.svelte.ts';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
@@ -38,7 +41,53 @@
 		}
 	}
 
-	const refresh = usePolling(load, 15_000);
+	// Domains of the Services (M31): routes of CON10ER Edge to <service>.<namespace>.svc.
+	let routes = $state<ProxyRoute[]>([]);
+	let hosts = $state<Gateway[]>([]);
+	let routeOpen = $state(false);
+	let preset = $state<
+		{ environmentId: string; project: string; service: string; port?: number } | undefined
+	>();
+	const canRoutes = $derived(!!kube.envId && session.canEnv('proxy:read', kube.envId));
+	const canAssign = $derived(!!kube.envId && session.canEnv('proxy:manage', kube.envId));
+
+	async function loadRoutes() {
+		if (!canRoutes) return;
+		try {
+			routes = await call(
+				api.GET('/proxy/routes', { params: { query: { environmentId: kube.envId } } })
+			);
+			if (canAssign) hosts = await call(api.GET('/gatecontrol/gateways'));
+		} catch {
+			routes = [];
+		}
+	}
+
+	function domainsOf(s: KubeService): ProxyRoute[] {
+		return routes.filter(
+			(r) =>
+				r.environmentId === kube.envId &&
+				r.target.kind === 'service' &&
+				r.target.project === s.namespace &&
+				r.target.service === s.name
+		);
+	}
+
+	function assign(s: KubeService) {
+		const first = /^(\d+)/.exec(s.ports[0] ?? '');
+		preset = {
+			environmentId: kube.envId,
+			project: s.namespace,
+			service: s.name,
+			port: first ? Number(first[1]) : undefined
+		};
+		routeOpen = true;
+	}
+
+	const refresh = usePolling(async () => {
+		await load();
+		await loadRoutes();
+	}, 15_000);
 	$effect(() => {
 		void [kube.namespace, kube.envId];
 		void refresh();
@@ -75,6 +124,7 @@
 							<th scope="col">{m.k8s_col_ports()}</th>
 							<th scope="col">{m.k8s_col_external()}</th>
 							<th scope="col">{m.k8s_col_age()}</th>
+							{#if canRoutes}<th scope="col">{m.plat_svc_domains()}</th>{/if}
 						</tr>
 					</thead>
 					<tbody>
@@ -97,9 +147,33 @@
 								<td>
 									<span class="text-xs whitespace-nowrap text-ink-muted">{age(s.createdAt)}</span>
 								</td>
+								{#if canRoutes}
+									<td>
+										<span class="flex flex-col items-start gap-1">
+											{#each domainsOf(s) as r (r.id)}
+												<a
+													href="/domains?host={encodeURIComponent(kube.envId)}"
+													class="font-mono text-xs text-brand-blue hover:underline"
+												>
+													{r.hostname}{r.pathPrefix}
+												</a>
+											{/each}
+											{#if canAssign && s.type !== 'ExternalName'}
+												<button
+													type="button"
+													class="text-xs font-semibold text-brand-blue hover:underline"
+													aria-label={m.plat_svc_add_domain_for({ name: s.name })}
+													onclick={() => assign(s)}
+												>
+													+ {m.plat_svc_add_domain()}
+												</button>
+											{/if}
+										</span>
+									</td>
+								{/if}
 							</tr>
 						{:else}
-							<tr><td colspan="6" class="text-center text-ink-muted">{m.k8s_no_services()}</td></tr>
+							<tr><td colspan="7" class="text-center text-ink-muted">{m.k8s_no_services()}</td></tr>
 						{/each}
 					</tbody>
 				</table>
@@ -172,4 +246,8 @@
 		namespace={yaml.namespace}
 		name={yaml.name}
 	/>
+{/if}
+
+{#if canAssign}
+	<RouteDialog bind:open={routeOpen} {preset} {hosts} onsaved={loadRoutes} />
 {/if}
