@@ -13,6 +13,10 @@
 #
 # Dokumentation: docs/installation.md bzw. Handbuch › Erste Schritte › Installation.
 #
+# --edge: CON10ER Edge (und das HTTPS des Servers) lauscht im Container auf :80 und :443; der Host
+# veröffentlicht CON10ER_EDGE_HTTP_PORT (Standard 80) und CON10ER_EDGE_HTTPS_PORT (Standard 443) dorthin.
+# Beide Variablen übernimmt das Skript bei der Installation in die .env (z. B. für Tests auf hohen Ports).
+#
 # Nur für Tests (scripts/test-install.sh): CON10ER_INSTALL_API (URL von releases/latest),
 # CON10ER_INSTALL_BASE (Basis der Release-Downloads), CON10ER_CONTAINER_NAME. Auch dort nur https.
 
@@ -28,6 +32,8 @@ DOCS_URL="https://github.com/${REPO}/blob/main/docs/handbuch/de/erste-schritte/i
 DOCKER_DOCS_URL="https://docs.docker.com/engine/install/"
 DEFAULT_DIR="/opt/con10er"
 DEFAULT_PORT="8080"
+EDGE_HTTP_PORT="${CON10ER_EDGE_HTTP_PORT:-80}"
+EDGE_HTTPS_PORT="${CON10ER_EDGE_HTTPS_PORT:-443}"
 DATA_UID="65532" # user nonroot of the distroless image
 MIN_DOCKER_MAJOR=24
 
@@ -65,7 +71,7 @@ Optionen:
   --dir PFAD        Installationsverzeichnis (Standard: /opt/con10er)
   --port PORT       Port der Weboberfläche auf dem Host (Standard: 8080)
   --domain NAME     Domain, unter der CON10ER erreichbar sein soll (z. B. con10er.example.com)
-  --edge            Ports 80 und 443 für HTTPS im Server bzw. CON10ER Edge veröffentlichen
+  --edge            Ports 80 und 443 für CON10ER Edge und das HTTPS des Servers veröffentlichen
   --version vX.Y.Z  Diese Version statt der neuesten installieren
   --update          Bestehende Installation aktualisieren
   -y, --yes         Ohne Rückfragen (Standardwerte bzw. Optionen verwenden)
@@ -387,11 +393,20 @@ setup_required() {
 print_access() {
 	port="$1"
 	domain="$2"
+	edge="${3:-0}"
 	say ""
 	say "CON10ER läuft."
 	say "  Weboberfläche: http://$(host_address):$port"
-	if [ -n "$domain" ]; then
+	if [ -n "$domain" ] && [ "$edge" = 1 ]; then
+		say "  Später unter:  https://$domain (HTTPS unter Einstellungen › Server & TLS einschalten; Port 443 ist vorbelegt)"
+	elif [ -n "$domain" ]; then
 		say "  Später unter:  https://$domain (Reverse-Proxy mit TLS oder HTTPS unter Einstellungen › Server & TLS)"
+	fi
+	if [ "$edge" = 1 ]; then
+		say ""
+		say "CON10ER Edge: Die Ports $EDGE_HTTP_PORT (HTTP) und $EDGE_HTTPS_PORT (HTTPS) zeigen auf CON10ER."
+		say "  Eingang unter Domains › Eingang auf CON10ER Edge stellen, damit Edge die Routen deiner Projekte bedient."
+		say "  Das HTTPS des Servers teilt sich die Ports mit Edge; gib $EDGE_HTTP_PORT und $EDGE_HTTPS_PORT in der Firewall frei."
 	fi
 	if setup_required "$port"; then
 		token=$(dk logs "$CONTAINER" 2>&1 | sed -n 's/.*"setup_token":"\([^"]*\)".*/\1/p' | tail -n 1)
@@ -440,7 +455,7 @@ install_fresh() {
 			say "    Ungültige Domain: $domain"
 			domain=""
 		done
-		if [ "$edge" = 0 ] && confirm "Ports 80 und 443 für HTTPS im Server bzw. CON10ER Edge freigeben?" n; then
+		if [ "$edge" = 0 ] && confirm "Ports 80 und 443 für CON10ER Edge und das HTTPS des Servers freigeben?" n; then
 			edge=1
 		fi
 	fi
@@ -452,8 +467,14 @@ install_fresh() {
 		die "Port $port ist schon belegt. Wähle einen anderen mit --port."
 	fi
 	if [ "$edge" = 1 ]; then
+		if ! valid_port "$EDGE_HTTP_PORT" || ! valid_port "$EDGE_HTTPS_PORT" || [ "$EDGE_HTTP_PORT" = "$EDGE_HTTPS_PORT" ]; then
+			die "Ungültige Edge-Ports: CON10ER_EDGE_HTTP_PORT=$EDGE_HTTP_PORT, CON10ER_EDGE_HTTPS_PORT=$EDGE_HTTPS_PORT"
+		fi
+		if [ "$EDGE_HTTP_PORT" = "$port" ] || [ "$EDGE_HTTPS_PORT" = "$port" ]; then
+			die "Port $port ist schon für CON10ER Edge vorgesehen. Wähle mit --port einen anderen Port für die Weboberfläche."
+		fi
 		busy=""
-		for p in 80 443; do
+		for p in "$EDGE_HTTP_PORT" "$EDGE_HTTPS_PORT"; do
 			if port_in_use "$p"; then busy="$busy $p"; fi
 		done
 		if [ -n "$busy" ]; then
@@ -476,7 +497,7 @@ install_fresh() {
 	say "  Verzeichnis:  $INSTALL_DIR (Daten in $data_dir)"
 	say "  Port:         $port"
 	[ -z "$domain" ] || say "  Domain:       $domain"
-	[ "$edge" = 0 ] || say "  Ports 80/443: HTTPS im Server bzw. CON10ER Edge"
+	[ "$edge" = 0 ] || say "  Edge:         Ports $EDGE_HTTP_PORT/$EDGE_HTTPS_PORT für CON10ER Edge und das HTTPS des Servers"
 	if [ "$OPT_YES" = 0 ]; then
 		confirm "Jetzt installieren?" j || die "Abgebrochen, nichts wurde geändert."
 	fi
@@ -500,12 +521,29 @@ install_fresh() {
 	asroot chmod 644 "$INSTALL_DIR/compose.yaml"
 	if [ "$edge" = 1 ]; then
 		cat >"$TMP_DIR/compose.edge.yaml" <<'EOF'
-# Angelegt von install.sh (--edge): Ports 80 und 443 für HTTPS im Server bzw. CON10ER Edge.
+# Angelegt von install.sh (--edge): CON10ER Edge und das HTTPS des Servers auf den Ports 80 und 443.
+#
+# Edge lauscht im Container auf :80 und :443 (CON10ER_EDGE_HTTP_ADDR/_HTTPS_ADDR), der Host
+# veröffentlicht CON10ER_EDGE_HTTP_PORT/_HTTPS_PORT aus der .env (Standard 80 und 443) dorthin.
+# Das HTTPS des Servers (Einstellungen › Server & TLS) ist mit denselben Ports vorbelegt
+# (CON10ER_TLS_PORT/_HTTP_PORT) und teilt sie mit Edge: Edge beantwortet die Hostnamen seiner
+# Routen, alle anderen gehen an CON10ER selbst. Den Eingang stellst du unter Domains › Eingang
+# auf CON10ER Edge.
+#
+# Der Container läuft weiter als Benutzer 65532 ohne Capabilities: Ports unter 1024 im eigenen
+# Netz-Namespace erlaubt die Einstellung unten (bei Docker ohnehin Standard).
 services:
   con10er:
     ports:
-      - "80:80"
-      - "443:8443"
+      - "${CON10ER_EDGE_HTTP_PORT:-80}:80"
+      - "${CON10ER_EDGE_HTTPS_PORT:-443}:443"
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: "0"
+    environment:
+      CON10ER_EDGE_HTTP_ADDR: ":80"
+      CON10ER_EDGE_HTTPS_ADDR: ":443"
+      CON10ER_TLS_PORT: "443"
+      CON10ER_TLS_HTTP_PORT: "80"
 EOF
 		asroot cp "$TMP_DIR/compose.edge.yaml" "$INSTALL_DIR/compose.edge.yaml"
 		asroot chmod 644 "$INSTALL_DIR/compose.edge.yaml"
@@ -525,7 +563,11 @@ EOF
 		say "CON10ER_PUBLIC_URL=$public_url"
 		say "DOCKER_GID=$gid"
 		[ "$CONTAINER" = con10er ] || say "CON10ER_CONTAINER_NAME=$CONTAINER"
-		[ "$edge" = 0 ] || say "COMPOSE_FILE=compose.yaml:compose.edge.yaml"
+		if [ "$edge" = 1 ]; then
+			say "COMPOSE_FILE=compose.yaml:compose.edge.yaml"
+			say "CON10ER_EDGE_HTTP_PORT=$EDGE_HTTP_PORT"
+			say "CON10ER_EDGE_HTTPS_PORT=$EDGE_HTTPS_PORT"
+		fi
 		say "CON10ER_COMPOSE_SHA256=$(sha256_of "$TMP_DIR/compose.yaml")"
 		say "CON10ER_SECRET_KEY=$secret"
 	} >"$TMP_DIR/env"
@@ -539,7 +581,7 @@ EOF
 	say "    .env mit neuem Hauptschlüssel angelegt (Rechte 600)."
 
 	start_and_wait
-	print_access "$port" "$domain"
+	print_access "$port" "$domain" "$edge"
 }
 
 # --- update -----------------------------------------------------------------------------------
@@ -553,6 +595,16 @@ update_existing() {
 	domain=${domain#https://}
 	domain=${domain#http://}
 	domain=${domain%%/*}
+	edge=0
+	case "$(env_get COMPOSE_FILE)" in
+	*compose.edge.yaml*)
+		edge=1
+		v=$(env_get CON10ER_EDGE_HTTP_PORT)
+		[ -z "$v" ] || EDGE_HTTP_PORT="$v"
+		v=$(env_get CON10ER_EDGE_HTTPS_PORT)
+		[ -z "$v" ] || EDGE_HTTPS_PORT="$v"
+		;;
+	esac
 
 	say "Bestehende Installation in $INSTALL_DIR gefunden."
 	if [ -n "$OPT_PORT$OPT_DOMAIN" ] || [ "$OPT_EDGE" = 1 ]; then
@@ -581,7 +633,7 @@ update_existing() {
 			step "Stelle sicher, dass CON10ER läuft"
 			compose up -d
 			start_wait_only
-			print_access "$port" "$domain"
+			print_access "$port" "$domain" "$edge"
 			return 0
 		fi
 		if [ "$c" = -1 ]; then
@@ -620,7 +672,7 @@ update_existing() {
 	fi
 	say ""
 	say "CON10ER ist auf ${now:-$target} aktualisiert."
-	print_access "$port" "$domain"
+	print_access "$port" "$domain" "$edge"
 }
 
 start_wait_only() {

@@ -185,3 +185,14 @@ func TestIDPOptions(t *testing.T) {
 		t.Fatal("bad bool accepted")
 	}
 }
+
+func TestTLSPortsSet(t *testing.T) {
+	c, err := loadServer(env(nil))
+	if err != nil || c.TLSPortsSet || c.TLSPort != 8443 {
+		t.Fatalf("default: %v %+v", err, c.TLSPortsSet)
+	}
+	c, err = loadServer(env(map[string]string{"CON10ER_TLS_PORT": "443"}))
+	if err != nil || !c.TLSPortsSet || c.TLSPort != 443 || c.TLSHTTPPort != 80 {
+		t.Fatalf("set: %v %v %d %d", err, c.TLSPortsSet, c.TLSPort, c.TLSHTTPPort)
+	}
+}

@@ -20,9 +20,9 @@ CON10ER Edge is a reverse proxy inside the CON10ER server. It accepts HTTP and H
 | 443/TCP | HTTPS with one certificate per hostname |
 | Entry ports of TCP routes | e.g. 2222 for Git over SSH |
 
-Open these ports in the server firewall and at your provider. You set the ports with `CON10ER_EDGE_HTTP_ADDR` (default `:80`) and `CON10ER_EDGE_HTTPS_ADDR` (default `:443`). When CON10ER does not run as root, the process needs the permission for ports below 1024 (`CAP_NET_BIND_SERVICE`, in a container `--cap-add NET_BIND_SERVICE`).
+Open these ports in the server firewall and at your provider. You set the ports with `CON10ER_EDGE_HTTP_ADDR` (default `:80`) and `CON10ER_EDGE_HTTPS_ADDR` (default `:443`). In the container (user 65532) Docker allows ports below 1024 in the container's network anyway (`net.ipv4.ip_unprivileged_port_start=0`); with `install.sh --edge` Edge listens on 80/443 inside the container and the server publishes its ports 80/443 there, see [Installation](hb:erste-schritte/installation#edge). When CON10ER runs as a program without root, the process needs the permission for ports below 1024 (`CAP_NET_BIND_SERVICE`, e.g. `AmbientCapabilities=CAP_NET_BIND_SERVICE` in systemd).
 
-When CON10ER's own HTTPS (port 8443) uses the same port 80, both share it: Edge answers the hostnames of its routes, all other requests go to CON10ER itself. The interface can also be an Edge route (target "CON10ER interface").
+When CON10ER's own HTTPS uses the same ports (with `install.sh --edge` 443 and 80 are preset), both share them: Edge answers the hostnames of its routes, all other requests go to CON10ER itself. The interface can also be an Edge route (target "CON10ER interface").
 
 ## IP addresses and tenants {#ips}
 

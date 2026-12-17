@@ -302,3 +302,19 @@ func TestProbe(t *testing.T) {
 		t.Fatalf("other server accepted: %v", err)
 	}
 }
+
+// TestDefaultPorts: CON10ER_TLS_PORT/_HTTP_PORT without CON10ER_TLS_MODE
+// become the defaults of the interface (install.sh --edge: 443 and 80).
+func TestDefaultPorts(t *testing.T) {
+	m := New(Options{DefaultHTTPSPort: 443, DefaultHTTPPort: 80})
+	s, err := m.LoadSettings(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.HTTPSPort != 443 || s.HTTPPort != 80 || s.Mode != ModeOff {
+		t.Fatalf("defaults %+v", s)
+	}
+	if s, _ := New(Options{}).LoadSettings(context.Background()); s.HTTPSPort != 8443 {
+		t.Fatalf("plain defaults %+v", s)
+	}
+}
