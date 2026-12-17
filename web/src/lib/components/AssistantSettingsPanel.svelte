@@ -10,6 +10,7 @@
 	import CopyButton from './CopyButton.svelte';
 	import Field from './Field.svelte';
 	import Notice from './Notice.svelte';
+	import OAuthClientsPanel from './OAuthClientsPanel.svelte';
 	import ServiceAccountDialog from './ServiceAccountDialog.svelte';
 	import ServiceAccountTokensDialog from './ServiceAccountTokensDialog.svelte';
 	import Spinner from './Spinner.svelte';
@@ -57,9 +58,10 @@
 	let tokensOpen = $state(false);
 	let tokensCreate = $state(false);
 
-	type Sub = 'connection' | 'levels' | 'rules' | 'tools' | 'kill';
+	type Sub = 'connection' | 'clients' | 'levels' | 'rules' | 'tools' | 'kill';
 	const subs: { id: Sub; label: () => string; crumb: () => string }[] = [
 		{ id: 'connection', label: m.asst2_sub_connection, crumb: m.asst2_sub_connection },
+		{ id: 'clients', label: m.oauth_sub_clients, crumb: m.oauth_sub_clients },
 		{ id: 'levels', label: m.asst2_sub_levels, crumb: m.asst2_sub_levels },
 		{ id: 'rules', label: m.asst2_sub_rules, crumb: m.asst2_crumb_rules },
 		{ id: 'tools', label: m.asst2_sub_tools, crumb: m.asst2_sub_tools },
@@ -500,6 +502,7 @@
 						{m.asst_set_clients_title()}
 					</h3>
 					<p class="text-[13px] text-ink-muted">{m.ai_mcp_text()}</p>
+					<p class="text-[13px]" data-testid="mcp-claude-ai">{m.oauth_mcp_claude_ai()}</p>
 					<div class="flex items-center justify-between gap-2">
 						<p class="text-sm font-medium">{m.ai_mcp_claude_code()}</p>
 						<CopyButton text={claudeCodeCmd} />
@@ -688,6 +691,8 @@
 					</section>
 				</div>
 			</div>
+		{:else if sub === 'clients'}
+			<OAuthClientsPanel mcpUrl={status.mcpUrl} />
 		{:else if sub === 'levels'}
 			<div class="max-w-[960px]">
 				<form class="card p-5" onsubmit={saveRules} aria-labelledby="asst-rules">

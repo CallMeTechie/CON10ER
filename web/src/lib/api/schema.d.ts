@@ -5996,6 +5996,112 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/oauth/requests/{requestId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				requestId: string;
+			};
+			cookie?: never;
+		};
+		/**
+		 * Pending OAuth authorization request of an MCP client (consent page, signed-in session)
+		 * @description Only in the browser that started the request at `/oauth/authorize` (cookie `c10_oauth`). Shows the
+		 *     client from its Client ID Metadata Document, the redirect host and the service accounts with the role
+		 *     Assistant the client can work as. `canConsent` needs the permission `token:manage`.
+		 */
+		get: operations['getOAuthRequest'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/oauth/requests/{requestId}/approve': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				requestId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Allow an MCP client to work as a service account (permission token:manage, session only), audited
+		 * @description Issues an authorization code for the client and returns the address to send the browser to. The client
+		 *     then works with exactly the rights of an API token of the chosen service account (role Assistant). With
+		 *     `newServiceAccountName` a new service account with the role Assistant is created first.
+		 */
+		post: operations['approveOAuthRequest'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/oauth/requests/{requestId}/deny': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				requestId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Refuse an OAuth authorization request (signed-in session), audited */
+		post: operations['denyOAuthRequest'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/oauth/grants': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Connected OAuth clients of the MCP server (permission token:manage) */
+		get: operations['listOAuthGrants'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/oauth/grants/{grantId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				grantId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/**
+		 * Disconnect an OAuth client (permission token:manage), audited
+		 * @description Deletes the grant, its access and refresh tokens and the API token it works through.
+		 */
+		delete: operations['revokeOAuthGrant'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -12063,6 +12169,67 @@ export interface components {
 			rows: components['schemas']['DnsCheckRow'][];
 			/** @description Single checks: dns_server, delegation, update (rfc2136 test update), visible, cleanup */
 			items: components['schemas']['DnsCheckItem'][];
+		};
+		OAuthClientInfo: {
+			/** @description Client ID (https URL of the Client ID Metadata Document) */
+			clientId: string;
+			/** @description Host of the client ID; the identity users should check */
+			host: string;
+			/** @description client_name from the document (asserted by the client) */
+			name: string;
+			/** @description client_uri (https only) */
+			uri?: string;
+			/** @description Logo prefetched by the server as data URL (png, jpeg, gif or webp) */
+			logo?: string;
+		};
+		OAuthConsentRequest: {
+			id: string;
+			client: components['schemas']['OAuthClientInfo'];
+			redirectUri: string;
+			/** @description Host the browser is sent to after the decision */
+			redirectHost: string;
+			/** @description The redirect goes to this device (localhost); any local program could pose as the client */
+			loopbackOnly: boolean;
+			/** Format: date-time */
+			expiresAt: string;
+			/** @description false while the kill switch is active; consent is refused then */
+			assistantEnabled: boolean;
+			/** @description The signed-in user holds token:manage */
+			canConsent: boolean;
+			/** @description Service accounts with the role Assistant (empty without token:manage) */
+			serviceAccounts: components['schemas']['User'][];
+			/** @description Tenant the client will work in */
+			tenantName?: string;
+			signedInAs: string;
+			accessTokenMinutes: number;
+			refreshDays: number;
+		};
+		OAuthApproveRequest: {
+			/** @description Existing service account with the role Assistant */
+			serviceAccountId?: string;
+			/** @description Create a new service account with the role Assistant under this name instead */
+			newServiceAccountName?: string;
+		};
+		OAuthRedirect: {
+			redirectUrl: string;
+		};
+		OAuthGrant: {
+			id: string;
+			client: components['schemas']['OAuthClientInfo'];
+			serviceAccountId: string;
+			serviceAccountName: string;
+			approvedBy: string;
+			redirectHost: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			lastUsedAt?: string;
+			lastUsedIp?: string;
+			/**
+			 * Format: date-time
+			 * @description End of the grant unless the client refreshes its tokens (sliding)
+			 */
+			expiresAt: string;
 		};
 	};
 	responses: {
@@ -21907,6 +22074,116 @@ export interface operations {
 				content: {
 					'application/json': components['schemas']['EdgeWildcard'];
 				};
+			};
+		};
+	};
+	getOAuthRequest: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				requestId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Request */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['OAuthConsentRequest'];
+				};
+			};
+		};
+	};
+	approveOAuthRequest: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				requestId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['OAuthApproveRequest'];
+			};
+		};
+		responses: {
+			/** @description Where to send the browser */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['OAuthRedirect'];
+				};
+			};
+		};
+	};
+	denyOAuthRequest: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				requestId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Where to send the browser (error access_denied for the client) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['OAuthRedirect'];
+				};
+			};
+		};
+	};
+	listOAuthGrants: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Grants, newest first */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['OAuthGrant'][];
+				};
+			};
+		};
+	};
+	revokeOAuthGrant: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				grantId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Revoked */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};
