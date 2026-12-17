@@ -140,6 +140,10 @@ type Server struct {
 	// IDPAllowHosts are always-allowed identity provider hosts
 	// (CON10ER_IDP_ALLOW_HOSTS, comma separated hosts, IPs or CIDRs).
 	IDPAllowHosts []string
+	// OAuthAllowHosts are hosts whose Client ID Metadata Documents may be
+	// fetched even on internal addresses (CON10ER_OAUTH_ALLOW_HOSTS, comma
+	// separated hosts, IPs or CIDRs). Without it only public addresses.
+	OAuthAllowHosts []string
 	// ResticImage is the restic image started on the hosts for backups
 	// (CON10ER_RESTIC_IMAGE, default restic/restic:0.18.1).
 	ResticImage string
@@ -349,6 +353,7 @@ func loadServer(getenv func(string) string) (Server, error) {
 		errs = append(errs, fmt.Errorf("CON10ER_IDP_ALLOW_PRIVATE: %w", err))
 	}
 	c.IDPAllowHosts = splitList(get("CON10ER_IDP_ALLOW_HOSTS", ""))
+	c.OAuthAllowHosts = splitList(get("CON10ER_OAUTH_ALLOW_HOSTS", ""))
 	c.ResticImage = get("CON10ER_RESTIC_IMAGE", "restic/restic:0.18.1")
 	c.PGDumpImage = get("CON10ER_PG_DUMP_IMAGE", "")
 	if c.BackupAllowPrivate, err = strconv.ParseBool(get("CON10ER_BACKUP_ALLOW_PRIVATE", "false")); err != nil {

@@ -4,7 +4,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
+	ACTIVITY_PARTS,
 	activityKey,
+	activityParts,
 	outcomeKind,
 	reasonId,
 	TENANT_VERBS,
@@ -59,6 +61,22 @@ for (const [, k] of src.matchAll(/'((?:dash|k8s)_act_\w+)'/g)) {
 	need(k);
 	need('rel040_try_' + k);
 }
+// Every action the server writes to the audit log (src/lib/auditactions.json,
+// kept current by the Go test TestAuditActions) has a dashboard phrase.
+const actions: string[] = JSON.parse(
+	readFileSync(new URL('../src/lib/auditactions.json', import.meta.url), 'utf8')
+);
+const unphrased = actions.filter((a) => !activityKey(a) && !activityParts(a));
+assert.deepEqual(unphrased, [], 'audit actions without a phrase in src/lib/auditoutcome.ts');
+for (const a of Object.keys(ACTIVITY_PARTS))
+	assert.ok(actions.includes(a), `phrase for unknown audit action ${a}`);
+for (const [object, verb] of Object.values(ACTIVITY_PARTS)) {
+	need('v041_obj_' + object);
+	need('v041_verb_' + verb);
+	need('v041_try_' + verb);
+}
+assert.equal(activityParts('tls.update')?.object, 'tls');
+assert.match(de.v041_verb_changed, /\{obj\}/);
 assert.deepEqual(missing, [], 'missing messages');
 // The German attempt says "wollte", never the past participle of done work.
 assert.match(de.rel040_try_dash_act_stack_deploy, /^wollte /);

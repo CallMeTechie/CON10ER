@@ -91,6 +91,11 @@ type Choice struct {
 	// UDP is true when the service only publishes UDP ports: those cannot be
 	// routed and stay published.
 	UDP bool
+	// Aliases are more hostnames of a main or subdomain route (e.g.
+	// www.example.de, example.com); RedirectAliases sends them with 301 to
+	// the hostname of the service.
+	Aliases         []string
+	RedirectAliases bool
 }
 
 // Options of a proposal.
@@ -709,6 +714,9 @@ func Check(domain string, choices []Choice) error {
 	entries := map[int]string{}
 	mains := 0
 	for _, c := range choices {
+		if len(c.Aliases) > 0 && c.Mode != ModeSubdomain && c.Mode != ModeMain {
+			return fmt.Errorf("%s: Zusatznamen gibt es nur für die Hauptdomain und Subdomains", c.Service)
+		}
 		switch c.Mode {
 		case ModeInternal:
 			continue
@@ -745,7 +753,7 @@ func Check(domain string, choices []Choice) error {
 			entries[c.EntryPort] = c.Service
 			continue
 		}
-		if c.Mode == ModeSubdomain {
+		if c.Mode == ModeSubdomain || c.Mode == ModeMain {
 			h := Hostname(domain, c)
 			if o, ok := hosts[h]; ok {
 				return fmt.Errorf("%s und %s nutzen beide %s", o, c.Service, h)
@@ -753,8 +761,36 @@ func Check(domain string, choices []Choice) error {
 			hosts[h] = c.Service
 		}
 	}
+	// Aliases are checked after all hostnames are known.
+	for _, c := range choices {
+		if c.Mode != ModeSubdomain && c.Mode != ModeMain {
+			continue
+		}
+		for _, a := range c.Aliases {
+			if !validHost(a) {
+				return fmt.Errorf("%s: ungültiger Zusatzname %q (z. B. www.%s)", c.Service, a, domain)
+			}
+			if o, ok := hosts[a]; ok {
+				return fmt.Errorf("%s und %s nutzen beide %s", o, c.Service, a)
+			}
+			hosts[a] = c.Service
+		}
+	}
 	if mains > 1 {
 		return fmt.Errorf("nur ein Dienst kann die Hauptdomain bekommen")
 	}
 	return nil
+}
+
+// validHost reports whether h is a lower-case DNS name with two or more labels.
+func validHost(h string) bool {
+	if len(h) > 253 || !strings.Contains(h, ".") {
+		return false
+	}
+	for _, l := range strings.Split(h, ".") {
+		if !ValidLabel(l) {
+			return false
+		}
+	}
+	return true
 }

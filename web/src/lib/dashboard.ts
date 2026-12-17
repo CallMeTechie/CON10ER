@@ -185,7 +185,10 @@ export function containerCounts(hosts: HostData[]): ContainerCounts {
 }
 
 export interface StackCounts {
+	/** Managed stacks. */
 	total: number;
+	/** Compose projects CON10ER does not manage (e.g. CON10ER itself), counted apart. */
+	unmanaged: number;
 	updates: number;
 	lastDeploy?: { name: string; at: string };
 }
@@ -193,11 +196,14 @@ export interface StackCounts {
 /** Managed stacks of all hosts with pending updates (Git or newer images). */
 export function stackCounts(hosts: HostData[], updates: StackUpdate[]): StackCounts | undefined {
 	if (!hosts.some((h) => h.stacks)) return undefined;
-	const out: StackCounts = { total: 0, updates: 0 };
+	const out: StackCounts = { total: 0, unmanaged: 0, updates: 0 };
 	const withUpdate = new Set(updates.map((u) => u.stackId));
 	for (const h of hosts) {
 		for (const s of h.stacks ?? []) {
-			if (!s.managed) continue;
+			if (!s.managed) {
+				out.unmanaged++;
+				continue;
+			}
 			out.total++;
 			if (s.id && withUpdate.has(s.id)) out.updates++;
 			if (s.deployedAt && (!out.lastDeploy || s.deployedAt > out.lastDeploy.at)) {

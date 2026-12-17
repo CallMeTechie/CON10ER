@@ -284,6 +284,20 @@ func effectiveChoices(proposal []domains.Choice, saved, input []savedChoice) ([]
 			if in.RouteLogin != nil {
 				c.RouteLogin = *in.RouteLogin
 			}
+			if in.Aliases != nil {
+				c.Aliases = nil
+				for _, a := range *in.Aliases {
+					if a = strings.ToLower(strings.TrimSuffix(strings.TrimSpace(a), ".")); a != "" && !slices.Contains(c.Aliases, a) {
+						c.Aliases = append(c.Aliases, a)
+					}
+				}
+			}
+			if in.RedirectAliases != nil {
+				c.RedirectAliases = *in.RedirectAliases
+			}
+			if mode != domains.ModeMain && mode != domains.ModeSubdomain {
+				c.Aliases, c.RedirectAliases = nil, false
+			}
 			if in.IpAllow != nil {
 				c.IPAllow = nil
 				for _, a := range *in.IpAllow {
@@ -329,6 +343,9 @@ func toSavedChoices(cs []domains.Choice) []savedChoice {
 			sc.Tls, sc.RouteLogin, sc.IpAllow = ptr(c.TLS), ptr(c.RouteLogin), ptr(append([]string{}, c.IPAllow...))
 			if c.Mode == domains.ModePath {
 				sc.StripPrefix = ptr(c.StripPrefix)
+			}
+			if len(c.Aliases) > 0 {
+				sc.Aliases, sc.RedirectAliases = ptr(append([]string{}, c.Aliases...)), ptr(c.RedirectAliases)
 			}
 		}
 		out = append(out, sc)
@@ -517,6 +534,7 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 	if c, ok, _ := h.loadGCConnection(ctx); ok {
 		out.GatecontrolConnected, out.GatecontrolUrl = true, ptr(c.URL)
 	}
+	out.Ingress = (*api.StackDomainProposalIngress)(ptr(h.ingressMode(store.Unscoped(ctx))))
 	gw := gatewayRefFor(h.gatewayRefs(ctx), dc.env)
 	out.Gateway = &gw
 	if dc.saved != nil {
@@ -586,8 +604,10 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 	dnsByHost := map[string]api.DomainDnsStatus{}
 	var hosts []string
 	for _, p := range planned {
-		if !slices.Contains(hosts, p.route.Hostname) {
-			hosts = append(hosts, p.route.Hostname)
+		for _, n := range append([]string{p.route.Hostname}, p.choice.Aliases...) {
+			if !slices.Contains(hosts, n) {
+				hosts = append(hosts, n)
+			}
 		}
 	}
 	var mu sync.Mutex
@@ -616,6 +636,9 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 			IpAllow: append([]string{}, c.IPAllow...), Tls: c.TLS, BackendHttps: c.BackendHTTPS}
 		if c.Mode == domains.ModePath {
 			s.StripPrefix = ptr(c.StripPrefix)
+		}
+		if len(c.Aliases) > 0 {
+			s.Aliases, s.RedirectAliases = ptr(append([]string{}, c.Aliases...)), ptr(c.RedirectAliases)
 		}
 		if c.Alternative != "" {
 			s.Alternative = (*api.StackDomainServiceAlternative)(ptr(string(c.Alternative)))
@@ -691,6 +714,11 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 		name := p.route.Hostname
 		if st := routeCertificate(p.route, dc.certs, now); st.Status != "valid" && st.Status != "expiring" && !slices.Contains(pv.Certificates, name) {
 			pv.Certificates = append(pv.Certificates, name)
+		}
+		for _, a := range p.choice.Aliases {
+			if !slices.Contains(pv.Certificates, a) {
+				pv.Certificates = append(pv.Certificates, a)
+			}
 		}
 	}
 	for _, r := range removedRoutes(dc, planned) {
@@ -894,6 +922,9 @@ func (h *handlers) applyDomainRoutes(ctx context.Context, dc *domainContext, in 
 			Note: ptr("Domain " + in.domain + " von Stack " + dc.stack.Name)}
 		if r.Kind == routes.KindHTTP {
 			input.IpAllow, input.BackendHttps = ptr(append([]string{}, p.choice.IPAllow...)), ptr(p.choice.BackendHTTPS)
+			if len(p.choice.Aliases) > 0 {
+				input.Aliases, input.RedirectAliases = ptr(append([]string{}, p.choice.Aliases...)), ptr(p.choice.RedirectAliases)
+			}
 		} else if len(p.choice.IPAllow) > 0 {
 			input.IpAllow = ptr(append([]string{}, p.choice.IPAllow...))
 		}

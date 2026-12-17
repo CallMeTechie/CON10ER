@@ -319,6 +319,7 @@ func run(cfg config.Server, log *slog.Logger, restart *atomic.Bool) error {
 		NotifyPolicy:       netguard.Policy{AllowPrivate: cfg.NotifyAllowPrivate, AllowHosts: cfg.NotifyAllowHosts},
 		RegistryPolicy:     netguard.Policy{AllowPrivate: cfg.RegistryAllowPrivate, AllowHosts: cfg.RegistryAllowHosts},
 		IDPPolicy:          netguard.Policy{AllowPrivate: cfg.IDPAllowPrivate, AllowHosts: cfg.IDPAllowHosts},
+		OAuthPolicy:        netguard.Policy{AllowHosts: cfg.OAuthAllowHosts},
 		RegistryPlainHTTP:  cfg.RegistryPlainHTTP,
 		BackupImage:        cfg.ResticImage,
 		DataDir:            cfg.DataDir,

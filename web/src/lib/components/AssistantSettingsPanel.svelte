@@ -3,18 +3,27 @@
 	import PageHelpButton from './PageHelpButton.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { ChevronDown, Save } from '@lucide/svelte';
+	import { ChevronDown, RefreshCw, Save } from '@lucide/svelte';
 	import { untrack } from 'svelte';
 	import AssistantRulesPanel from './AssistantRulesPanel.svelte';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import CopyButton from './CopyButton.svelte';
 	import Field from './Field.svelte';
 	import Notice from './Notice.svelte';
+	import AssistantConnectPanel from './AssistantConnectPanel.svelte';
+	import AssistantRightsPanel from './AssistantRightsPanel.svelte';
 	import ServiceAccountDialog from './ServiceAccountDialog.svelte';
 	import ServiceAccountTokensDialog from './ServiceAccountTokensDialog.svelte';
 	import Spinner from './Spinner.svelte';
 	import StatusChip from './StatusChip.svelte';
-	import { api, call, errorMessage, type ApiToken, type User } from '#lib/api/client.ts';
+	import {
+		api,
+		call,
+		errorMessage,
+		type ApiToken,
+		type AssistantModel,
+		type User
+	} from '#lib/api/client.ts';
 	import type { components } from '../api/schema';
 	import {
 		approvalSummary,
@@ -48,6 +57,14 @@
 	let apiKey = $state('');
 	let clearKey = $state(false);
 	let modelError = $state<string | undefined>();
+	// Model list of the provider (dropdown); free text stays as fallback.
+	const OTHER_MODEL = '__other__';
+	let models = $state<AssistantModel[] | undefined>();
+	let modelsBusy = $state(false);
+	let modelsError = $state('');
+	let modelsInfo = $state('');
+	let customModel = $state(false);
+	let modelsAuto = false;
 
 	// Service accounts with the assistant role and their tokens
 	let accounts = $state<User[] | undefined>();
@@ -101,7 +118,49 @@
 		apiKey = '';
 		clearKey = false;
 		modelError = undefined;
+		if (s.apiKeySet && !modelsAuto) {
+			modelsAuto = true;
+			void loadModels(false);
+		}
 	}
+
+	async function loadModels(refresh: boolean) {
+		modelsBusy = true;
+		modelsError = '';
+		try {
+			const res = await call(
+				api.POST('/assistant/models', {
+					body: {
+						providerUrl: providerUrl.trim() || undefined,
+						apiKey: apiKey.trim() || undefined,
+						refresh: refresh || undefined
+					}
+				})
+			);
+			models = res.models;
+			customModel = !!model && !res.models.some((x) => x.id === model);
+			modelsInfo = m.asst_models_loaded({
+				count: res.models.length,
+				at: formatDateTime(res.fetchedAt)
+			});
+		} catch (err) {
+			modelsError = errorMessage(err);
+			models = undefined;
+			customModel = true;
+		} finally {
+			modelsBusy = false;
+		}
+	}
+
+	function pickModel(v: string) {
+		if (v === OTHER_MODEL) {
+			customModel = true;
+			model = '';
+		} else model = v;
+	}
+
+	const modelLabel = (x: AssistantModel) =>
+		x.displayName && x.displayName !== x.id ? `${x.displayName} (${x.id})` : x.id;
 
 	async function loadAccounts() {
 		if (!canTokens) return;
@@ -391,132 +450,7 @@
 				</Notice>
 			{/if}
 
-			<div class="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-4">
-				<section
-					class="flex flex-col gap-2.5 rounded-xl border-2 border-brand-blue bg-card p-[18px]"
-					aria-labelledby="asst-mcp"
-				>
-					<div class="flex items-center justify-between gap-2">
-						<h3 id="asst-mcp" class="flex items-center gap-1.5 text-[15px] font-bold">
-							{m.asst_set_mcp_title()}
-							<HelpButton id="assistant.settings.mcp" label={m.asst_set_mcp_title()} />
-						</h3>
-						{#if !status.enabled}
-							{@render connState('error', m.asst_set_state_locked())}
-						{:else if accounts && allActive.length === 0}
-							{@render connState('neutral', m.asst_set_state_no_token())}
-						{:else}
-							{@render connState('ok', m.asst_set_state_ready())}
-						{/if}
-					</div>
-					<p class="text-[13px] leading-[1.55] text-ink-muted">{m.asst_set_mcp_text()}</p>
-					<div
-						class="on-dark flex items-center gap-2 rounded-lg bg-brand-anthracite py-1.5 pr-1.5 pl-3 font-mono text-xs text-[#e2e8f0]"
-					>
-						<span class="min-w-0 flex-1 truncate" data-testid="mcp-url">{status.mcpUrl}</span>
-						<CopyButton
-							text={status.mcpUrl}
-							label={m.asst_set_copy()}
-							class="btn btn-sm h-7 shrink-0 bg-white/10 px-2 text-xs text-white hover:bg-white/20"
-						/>
-					</div>
-					<button
-						type="button"
-						class="self-start text-[13px] font-semibold text-brand-blue hover:underline"
-						aria-expanded={showClients}
-						aria-controls="asst-clients"
-						onclick={() => (showClients = !showClients)}
-					>
-						{showClients ? m.asst_set_clients_hide() : m.asst_set_clients_show()}
-					</button>
-				</section>
-
-				<section
-					class="flex flex-col gap-2.5 rounded-xl border border-line bg-card p-[18px]"
-					aria-labelledby="asst-chat"
-				>
-					<div class="flex items-center justify-between gap-2">
-						<h3 id="asst-chat" class="text-[15px] font-bold">{m.asst_set_chat_title()}</h3>
-						{#if status.chatConfigured}
-							{@render connState('ok', m.asst_set_state_connected())}
-						{:else}
-							{@render connState('neutral', m.asst_set_state_not_set_up())}
-						{/if}
-					</div>
-					<p class="text-[13px] leading-[1.55] text-ink-muted">{m.asst_set_chat_text()}</p>
-					<div class="flex flex-wrap gap-2 text-[13px]">
-						<span class="rounded-md bg-page px-2.5 py-1.5">{m.asst_set_chat_kind_api()}</span>
-						<span class="rounded-md bg-page px-2.5 py-1.5">{m.asst_set_chat_kind_local()}</span>
-					</div>
-					{#if canManage}
-						<a
-							href="#asst-provider"
-							class="self-start text-[13px] font-semibold text-brand-blue hover:underline"
-						>
-							{m.asst_set_chat_configure()}
-						</a>
-					{/if}
-				</section>
-
-				<section
-					class="flex flex-col gap-2.5 rounded-xl border border-line bg-card p-[18px]"
-					aria-labelledby="asst-rest"
-				>
-					<div class="flex items-center justify-between gap-2">
-						<h3 id="asst-rest" class="text-[15px] font-bold">{m.asst_set_rest_title()}</h3>
-						{#if accounts && allActive.length}
-							{@render connState(
-								'ok',
-								allActive.length === 1
-									? m.asst_set_state_token_one()
-									: m.asst_set_state_tokens({ count: allActive.length })
-							)}
-						{:else if accounts}
-							{@render connState('neutral', m.asst_set_state_not_set_up())}
-						{/if}
-					</div>
-					<p class="text-[13px] leading-[1.55] text-ink-muted">{m.asst_set_rest_text()}</p>
-					{#if canTokens}
-						<button
-							type="button"
-							class="self-start text-[13px] font-semibold text-brand-blue hover:underline"
-							onclick={() => openTokens(true)}
-						>
-							{m.asst_set_token_create()}
-						</button>
-					{:else}
-						<p class="text-xs text-ink-muted">{m.asst_set_token_no_permission()}</p>
-					{/if}
-				</section>
-			</div>
-
-			{#if showClients}
-				<section
-					id="asst-clients"
-					class="card flex flex-col gap-3 p-5"
-					aria-labelledby="asst-clients-title"
-				>
-					<h3 id="asst-clients-title" class="font-display text-base font-bold">
-						{m.asst_set_clients_title()}
-					</h3>
-					<p class="text-[13px] text-ink-muted">{m.ai_mcp_text()}</p>
-					<div class="flex items-center justify-between gap-2">
-						<p class="text-sm font-medium">{m.ai_mcp_claude_code()}</p>
-						<CopyButton text={claudeCodeCmd} />
-					</div>
-					<pre
-						class="overflow-auto rounded-lg border border-line bg-page px-3 py-2 font-mono text-[12.5px]">{claudeCodeCmd}</pre>
-					<div class="flex items-center justify-between gap-2">
-						<p class="text-sm font-medium">{m.ai_mcp_json()}</p>
-						<CopyButton text={desktopJson} />
-					</div>
-					<pre
-						class="overflow-auto rounded-lg border border-line bg-page px-3 py-2 font-mono text-[12.5px]">{desktopJson}</pre>
-					<p class="text-xs text-ink-muted">{m.asst_set_clients_hint()}</p>
-				</section>
-			{/if}
-
-			<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
+			<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
 				<div class="flex flex-col gap-4">
 					{#if canManage && settings}
 						<form
@@ -538,6 +472,9 @@
 									/>
 								</h3>
 								<p class="mt-1 text-[13px] text-ink-muted">{m.ai_provider_text()}</p>
+								<p class="mt-2 text-[13px]" data-testid="asst-chat-info">
+									{m.asst_auto_chat_info()}
+								</p>
 							</div>
 							<div class="grid gap-4 md:grid-cols-2">
 								<Field
@@ -545,14 +482,70 @@
 									bind:value={providerUrl}
 									hint={m.ai_provider_url_hint()}
 								/>
-								<Field
-									label={m.asst_set_model_label()}
-									bind:value={model}
-									required
-									aria-required="true"
-									error={modelError}
-									hint={m.asst_set_model_hint()}
-								/>
+								<div class="flex flex-col gap-1.5" data-testid="asst-model">
+									<div class="flex items-end justify-between gap-2">
+										<label for="asst-model-input" class="text-sm font-medium">
+											{m.asst_set_model_label()}
+										</label>
+										<button
+											type="button"
+											class="inline-flex items-center gap-1 text-[13px] font-semibold text-brand-blue hover:underline disabled:opacity-60"
+											disabled={modelsBusy}
+											onclick={() => loadModels(!!models)}
+										>
+											<RefreshCw
+												class="size-3.5 {modelsBusy ? 'animate-spin' : ''}"
+												aria-hidden="true"
+											/>{models ? m.asst_models_reload() : m.asst_models_load()}
+										</button>
+									</div>
+									{#if models && models.length && !customModel}
+										<select
+											id="asst-model-input"
+											class="input"
+											value={model}
+											aria-required="true"
+											aria-invalid={modelError ? 'true' : undefined}
+											onchange={(e) => pickModel(e.currentTarget.value)}
+										>
+											{#if !model}<option value="" disabled>{m.asst_models_choose()}</option>{/if}
+											{#each models as x (x.id)}
+												<option value={x.id}>{modelLabel(x)}</option>
+											{/each}
+											<option value={OTHER_MODEL}>{m.asst_models_other()}</option>
+										</select>
+									{:else}
+										<input
+											id="asst-model-input"
+											class="input"
+											bind:value={model}
+											required
+											aria-required="true"
+											aria-invalid={modelError ? 'true' : undefined}
+											autocomplete="off"
+										/>
+										{#if models && models.length}
+											<button
+												type="button"
+												class="self-start text-xs font-semibold text-brand-blue hover:underline"
+												onclick={() => (customModel = false)}
+											>
+												{m.asst_models_from_list()}
+											</button>
+										{/if}
+									{/if}
+									<p class="text-xs text-ink-faint">
+										{modelsInfo && models ? modelsInfo : m.asst_set_model_hint()}
+									</p>
+									{#if modelsError}
+										<p class="text-xs font-medium text-warning-ink" role="status">
+											{m.asst_models_failed({ reason: modelsError })}
+										</p>
+									{/if}
+									{#if modelError}
+										<p class="text-xs font-medium text-danger-ink">{modelError}</p>
+									{/if}
+								</div>
 								<Field
 									label={m.ai_provider_key()}
 									type="password"
@@ -580,9 +573,158 @@
 								</button>
 							</div>
 						</form>
+					{:else}
+						<section class="card flex flex-col gap-2 p-5" aria-labelledby="asst-chat-ro">
+							<h3 id="asst-chat-ro" class="font-display text-base font-bold">
+								{m.asst_set_provider_title()}
+							</h3>
+							<p class="text-[13px] text-ink-muted">
+								{status.chatConfigured
+									? m.asst_set_state_connected()
+									: m.asst_set_state_not_set_up()}
+							</p>
+							<p class="text-[13px]">{m.asst_auto_chat_info()}</p>
+						</section>
 					{/if}
 				</div>
 				<div class="flex flex-col gap-4">
+					<AssistantRightsPanel />
+				</div>
+			</div>
+			<AssistantConnectPanel mcpUrl={status.mcpUrl} />
+
+			<details class="card p-5" data-testid="asst-advanced">
+				<summary class="cursor-pointer font-display text-base font-bold">
+					{m.asst_advanced()}
+				</summary>
+				<p class="mt-1 max-w-[760px] text-[13px] text-ink-muted">{m.asst_advanced_text()}</p>
+				<div class="mt-4 flex flex-col gap-4">
+					<div class="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-4">
+						<section
+							class="flex flex-col gap-2.5 rounded-xl border-2 border-brand-blue bg-card p-[18px]"
+							aria-labelledby="asst-mcp"
+						>
+							<div class="flex items-center justify-between gap-2">
+								<h3 id="asst-mcp" class="flex items-center gap-1.5 text-[15px] font-bold">
+									{m.asst_set_mcp_title()}
+									<HelpButton id="assistant.settings.mcp" label={m.asst_set_mcp_title()} />
+								</h3>
+								{#if !status.enabled}
+									{@render connState('error', m.asst_set_state_locked())}
+								{:else if accounts && allActive.length === 0}
+									{@render connState('neutral', m.asst_set_state_no_token())}
+								{:else}
+									{@render connState('ok', m.asst_set_state_ready())}
+								{/if}
+							</div>
+							<p class="text-[13px] leading-[1.55] text-ink-muted">{m.asst_set_mcp_text()}</p>
+							<div
+								class="on-dark flex items-center gap-2 rounded-lg bg-brand-anthracite py-1.5 pr-1.5 pl-3 font-mono text-xs text-[#e2e8f0]"
+							>
+								<span class="min-w-0 flex-1 truncate" data-testid="mcp-url">{status.mcpUrl}</span>
+								<CopyButton
+									text={status.mcpUrl}
+									label={m.asst_set_copy()}
+									class="btn btn-sm h-7 shrink-0 bg-white/10 px-2 text-xs text-white hover:bg-white/20"
+								/>
+							</div>
+							<button
+								type="button"
+								class="self-start text-[13px] font-semibold text-brand-blue hover:underline"
+								aria-expanded={showClients}
+								aria-controls="asst-clients"
+								onclick={() => (showClients = !showClients)}
+							>
+								{showClients ? m.asst_set_clients_hide() : m.asst_set_clients_show()}
+							</button>
+						</section>
+
+						<section
+							class="flex flex-col gap-2.5 rounded-xl border border-line bg-card p-[18px]"
+							aria-labelledby="asst-chat"
+						>
+							<div class="flex items-center justify-between gap-2">
+								<h3 id="asst-chat" class="text-[15px] font-bold">{m.asst_set_chat_title()}</h3>
+								{#if status.chatConfigured}
+									{@render connState('ok', m.asst_set_state_connected())}
+								{:else}
+									{@render connState('neutral', m.asst_set_state_not_set_up())}
+								{/if}
+							</div>
+							<p class="text-[13px] leading-[1.55] text-ink-muted">{m.asst_set_chat_text()}</p>
+							<div class="flex flex-wrap gap-2 text-[13px]">
+								<span class="rounded-md bg-page px-2.5 py-1.5">{m.asst_set_chat_kind_api()}</span>
+								<span class="rounded-md bg-page px-2.5 py-1.5">{m.asst_set_chat_kind_local()}</span>
+							</div>
+							{#if canManage}
+								<a
+									href="#asst-provider"
+									class="self-start text-[13px] font-semibold text-brand-blue hover:underline"
+								>
+									{m.asst_set_chat_configure()}
+								</a>
+							{/if}
+						</section>
+
+						<section
+							class="flex flex-col gap-2.5 rounded-xl border border-line bg-card p-[18px]"
+							aria-labelledby="asst-rest"
+						>
+							<div class="flex items-center justify-between gap-2">
+								<h3 id="asst-rest" class="text-[15px] font-bold">{m.asst_set_rest_title()}</h3>
+								{#if accounts && allActive.length}
+									{@render connState(
+										'ok',
+										allActive.length === 1
+											? m.asst_set_state_token_one()
+											: m.asst_set_state_tokens({ count: allActive.length })
+									)}
+								{:else if accounts}
+									{@render connState('neutral', m.asst_set_state_not_set_up())}
+								{/if}
+							</div>
+							<p class="text-[13px] leading-[1.55] text-ink-muted">{m.asst_set_rest_text()}</p>
+							{#if canTokens}
+								<button
+									type="button"
+									class="self-start text-[13px] font-semibold text-brand-blue hover:underline"
+									onclick={() => openTokens(true)}
+								>
+									{m.asst_set_token_create()}
+								</button>
+							{:else}
+								<p class="text-xs text-ink-muted">{m.asst_set_token_no_permission()}</p>
+							{/if}
+						</section>
+					</div>
+
+					{#if showClients}
+						<section
+							id="asst-clients"
+							class="card flex flex-col gap-3 p-5"
+							aria-labelledby="asst-clients-title"
+						>
+							<h3 id="asst-clients-title" class="font-display text-base font-bold">
+								{m.asst_set_clients_title()}
+							</h3>
+							<p class="text-[13px] text-ink-muted">{m.ai_mcp_text()}</p>
+							<p class="text-[13px]" data-testid="mcp-claude-ai">{m.oauth_mcp_claude_ai()}</p>
+							<div class="flex items-center justify-between gap-2">
+								<p class="text-sm font-medium">{m.ai_mcp_claude_code()}</p>
+								<CopyButton text={claudeCodeCmd} />
+							</div>
+							<pre
+								class="overflow-auto rounded-lg border border-line bg-page px-3 py-2 font-mono text-[12.5px]">{claudeCodeCmd}</pre>
+							<div class="flex items-center justify-between gap-2">
+								<p class="text-sm font-medium">{m.ai_mcp_json()}</p>
+								<CopyButton text={desktopJson} />
+							</div>
+							<pre
+								class="overflow-auto rounded-lg border border-line bg-page px-3 py-2 font-mono text-[12.5px]">{desktopJson}</pre>
+							<p class="text-xs text-ink-muted">{m.asst_set_clients_hint()}</p>
+						</section>
+					{/if}
+
 					<section class="card flex flex-col gap-3.5 p-5" aria-labelledby="asst-account">
 						<h3 id="asst-account" class="font-display text-base font-bold">
 							{m.asst_set_account_title()}
@@ -687,7 +829,7 @@
 						{/if}
 					</section>
 				</div>
-			</div>
+			</details>
 		{:else if sub === 'levels'}
 			<div class="max-w-[960px]">
 				<form class="card p-5" onsubmit={saveRules} aria-labelledby="asst-rules">

@@ -5,8 +5,8 @@ order: 5
 related: [gatecontrol/anbinden, gatecontrol/gateway, gatecontrol/zertifikate, gatecontrol/probleme, stacks/deploy-und-rollback]
 open_in: /stacks
 open_in_label: Stacks
-keywords: [domain, project, stack, service, subdomain, main domain, path, tcp, internal only, host port, ports, database, wildcard, dns, a record, aaaa, proposal, assign domain, mqtt, nextcloud, adminer, route login, gateway, gatecontrol]
-updated: 0.3.0
+keywords: [additional name, alias, www, redirect, 301, edge, domain, project, stack, service, subdomain, main domain, path, tcp, internal only, host port, ports, database, wildcard, dns, a record, aaaa, proposal, assign domain, mqtt, nextcloud, adminer, route login, gateway, gatecontrol]
+updated: 0.4.1
 questions: How do I give my project a domain? | Which services become public and which stay internal? | Why is my database not reachable from outside? | Path or subdomain? | Which DNS records do I need?
 ---
 
@@ -91,6 +91,21 @@ Because two names are below `shop.example.de`, CON10ER proposes a **wildcard rec
 ### MQTT broker {#mqtt}
 
 `mqtt` (eclipse-mosquitto) gets a TCP port: `mqtt.shop.example.de:8883`. Devices connect with MQTT over TLS directly to the broker; GateControl passes the connection through. A TCP port counts for all hosts together; if 8883 is taken, pick another port with **adjust**.
+
+## Entrance: GateControl or CON10ER Edge {#eingang}
+
+What the wizard shows depends on the entrance (Domains › Entrance). With **CON10ER Edge** the DNS records point to the IP of this server (or the tenant's own IP), there is no gateway field, only the **Host**, and CON10ER Edge gets the certificates itself: “Certificates: CON10ER Edge (HTTP-01 per hostname, wildcard by DNS-01 with Pro)”. With **GateControl** everything points to GateControl and the gateway of the host. With **no entrance** set up yet the routes are only stored; the services stay internal until you choose an entrance.
+
+After the **first deploy** of a stack without a domain, CON10ER offers **Set up domains** right in the stack; it opens this wizard.
+
+## Additional names and redirect {#zusatznamen}
+
+A service with the main domain or a subdomain can get more hostnames, e.g. `www.con10er.com` and `con10er.de` next to `con10er.com`. Enter them in the wizard in the **Services** step under **Additional names** (separated by commas) or in the route under **Additional names**.
+
+- With **redirect to … (301)** (the default) the additional names answer with a permanent redirect to the main name; path and parameters are kept (`https://www.con10er.com/pricing` → `https://con10er.com/pricing`).
+- Without redirect the additional names serve the same as the main name, path routes included.
+
+Every additional name gets its own certificate (HTTP-01) and needs its own DNS record pointing to the same server; the wizard lists those records too. An additional name must not already be the hostname or an additional name of another route. Only **CON10ER Edge** serves additional names; with GateControl only the main name answers (the route then shows a hint).
 
 ## Path or subdomain? {#pfad-oder-subdomain}
 

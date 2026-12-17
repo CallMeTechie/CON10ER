@@ -5,6 +5,7 @@
 import type { components } from './api/schema';
 import { api, call } from '#lib/api/client.ts';
 import { m } from '#lib/i18n.ts';
+import { ingressKey } from '#lib/ingresstexts.ts';
 
 export type Ingress = components['schemas']['Ingress'];
 export type IngressHost = components['schemas']['IngressHost'];
@@ -65,4 +66,18 @@ export function hstsAge(seconds: number): string {
 	if (days >= 30 && days % 30 === 0) return m.edge_months({ n: days / 30 });
 	if (days >= 180 && days < 186) return m.edge_months({ n: 6 });
 	return m.edge_days({ n: days });
+}
+
+type Msg = (args?: Record<string, string | number>) => string;
+const msgs = m as unknown as Record<string, Msg | undefined>;
+
+/**
+ * A text of the domain views that depends on the entrance: GateControl texts
+ * become Edge texts with CON10ER Edge (see ingresstexts.ts). Loads the
+ * entrance on first use.
+ */
+export function itext(key: string, args?: Record<string, string | number>): string {
+	if (!current) void ingress.load();
+	const f = msgs[ingressKey(key, current?.mode)] ?? msgs[key];
+	return f ? f(args) : key;
 }

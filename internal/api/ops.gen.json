@@ -206,6 +206,13 @@
      "description": "Decision per service; omitted services get the proposal",
      "items": {
       "properties": {
+       "aliases": {
+        "description": "More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.",
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
        "entryPort": {
         "description": "Public port on GateControl for TCP routes (unique over all hosts)",
         "maximum": 65535,
@@ -241,6 +248,10 @@
         "maximum": 65535,
         "minimum": 1,
         "type": "integer"
+       },
+       "redirectAliases": {
+        "description": "Aliases answer with a permanent redirect (301) to the hostname of the route",
+        "type": "boolean"
        },
        "routeLogin": {
         "description": "Route login of GateControl on (the login method is set in GateControl)",
@@ -366,6 +377,40 @@
    },
    "type": "object"
   }
+ },
+ {
+  "id": "approveOAuthRequest",
+  "method": "POST",
+  "path": "/oauth/requests/{requestId}/approve",
+  "summary": "Allow an MCP client to work as a service account (permission token:manage, session only), audited",
+  "tags": [
+   "tokens"
+  ],
+  "params": [
+   {
+    "name": "requestId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "description": "Empty = the account of this client that CON10ER creates or reuses automatically",
+   "properties": {
+    "newServiceAccountName": {
+     "description": "Create a new service account with the role Assistant under this name instead",
+     "type": "string"
+    },
+    "serviceAccountId": {
+     "description": "Existing service account with the role Assistant",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "assignTenantHost",
@@ -1284,6 +1329,33 @@
    "required": [
     "title",
     "steps"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "createAssistantProgramAccess",
+  "method": "POST",
+  "path": "/assistant/access",
+  "summary": "Create access for a program (permission token:manage), audited",
+  "tags": [
+   "assistant"
+  ],
+  "body": {
+   "properties": {
+    "program": {
+     "enum": [
+      "claude-code",
+      "codex",
+      "cursor",
+      "other"
+     ],
+     "type": "string"
+    }
+   },
+   "required": [
+    "program"
    ],
    "type": "object"
   },
@@ -2571,6 +2643,13 @@
   ],
   "body": {
    "properties": {
+    "aliases": {
+     "description": "More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
     "backendHttps": {
      "type": "boolean"
     },
@@ -2641,6 +2720,10 @@
      "maximum": 100000,
      "minimum": -1,
      "type": "integer"
+    },
+    "redirectAliases": {
+     "description": "Aliases answer with a permanent redirect (301) to the hostname of the route",
+     "type": "boolean"
     },
     "redirectHttps": {
      "description": "Overrides the default",
@@ -4590,6 +4673,25 @@
   ]
  },
  {
+  "id": "denyOAuthRequest",
+  "method": "POST",
+  "path": "/oauth/requests/{requestId}/deny",
+  "summary": "Refuse an OAuth authorization request (signed-in session), audited",
+  "tags": [
+   "tokens"
+  ],
+  "params": [
+   {
+    "name": "requestId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "deployStack",
   "method": "POST",
   "path": "/stacks/{stackId}/deploy",
@@ -5692,6 +5794,25 @@
   ]
  },
  {
+  "id": "getOAuthRequest",
+  "method": "GET",
+  "path": "/oauth/requests/{requestId}",
+  "summary": "Pending OAuth authorization request of an MCP client (consent page, signed-in session)",
+  "tags": [
+   "tokens"
+  ],
+  "params": [
+   {
+    "name": "requestId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "getPendingLogin",
   "method": "GET",
   "path": "/auth/login/pending",
@@ -6087,6 +6208,25 @@
     "required": true,
     "schema": {
      "type": "integer"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getStackVariables",
+  "method": "GET",
+  "path": "/stacks/{stackId}/variables",
+  "summary": "Variables the saved Compose file expects, with status (never values)",
+  "tags": [
+   "stacks"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
     }
    }
   ]
@@ -6782,6 +6922,42 @@
      "type": "integer"
     }
    }
+  ]
+ },
+ {
+  "id": "listAssistantModels",
+  "method": "POST",
+  "path": "/assistant/models",
+  "summary": "Models the chat provider offers (permission assistant:manage)",
+  "tags": [
+   "assistant"
+  ],
+  "body": {
+   "properties": {
+    "apiKey": {
+     "description": "Key to use (default the stored key); never stored by this call",
+     "type": "string"
+    },
+    "providerUrl": {
+     "description": "Base URL to ask (default the stored one)",
+     "type": "string"
+    },
+    "refresh": {
+     "description": "Ignore the cache",
+     "type": "boolean"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "listAssistantProgramAccess",
+  "method": "GET",
+  "path": "/assistant/access",
+  "summary": "Access tokens of programs created with „Zugang für ein Programm“ (permission token:manage)",
+  "tags": [
+   "assistant"
   ]
  },
  {
@@ -7626,6 +7802,15 @@
      "type": "string"
     }
    }
+  ]
+ },
+ {
+  "id": "listOAuthGrants",
+  "method": "GET",
+  "path": "/oauth/grants",
+  "summary": "Connected OAuth clients of the MCP server (permission token:manage)",
+  "tags": [
+   "tokens"
   ]
  },
  {
@@ -8649,6 +8834,13 @@
      "description": "Decision per service; omitted services get the proposal",
      "items": {
       "properties": {
+       "aliases": {
+        "description": "More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.",
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
        "entryPort": {
         "description": "Public port on GateControl for TCP routes (unique over all hosts)",
         "maximum": 65535,
@@ -8684,6 +8876,10 @@
         "maximum": 65535,
         "minimum": 1,
         "type": "integer"
+       },
+       "redirectAliases": {
+        "description": "Aliases answer with a permanent redirect (301) to the hostname of the route",
+        "type": "boolean"
        },
        "routeLogin": {
         "description": "Route login of GateControl on (the login method is set in GateControl)",
@@ -10000,6 +10196,25 @@
   ]
  },
  {
+  "id": "revokeOAuthGrant",
+  "method": "DELETE",
+  "path": "/oauth/grants/{grantId}",
+  "summary": "Disconnect an OAuth client (permission token:manage), audited",
+  "tags": [
+   "tokens"
+  ],
+  "params": [
+   {
+    "name": "grantId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "revokeOwnSession",
   "method": "DELETE",
   "path": "/auth/sessions/{sessionId}",
@@ -10509,6 +10724,13 @@
      "description": "Decision per service; omitted services get the proposal",
      "items": {
       "properties": {
+       "aliases": {
+        "description": "More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.",
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
        "entryPort": {
         "description": "Public port on GateControl for TCP routes (unique over all hosts)",
         "maximum": 65535,
@@ -10544,6 +10766,10 @@
         "maximum": 65535,
         "minimum": 1,
         "type": "integer"
+       },
+       "redirectAliases": {
+        "description": "Aliases answer with a permanent redirect (301) to the hostname of the route",
+        "type": "boolean"
        },
        "routeLogin": {
         "description": "Route login of GateControl on (the login method is set in GateControl)",
@@ -11843,12 +12069,27 @@
   ],
   "body": {
    "properties": {
+    "access": {
+     "description": "What the assistant may do: read only, or read and propose changes (approval needed)",
+     "enum": [
+      "read",
+      "propose"
+     ],
+     "type": "string"
+    },
     "apiKey": {
      "description": "Write-only; omitted or empty keeps the stored key",
      "type": "string"
     },
     "clearApiKey": {
      "type": "boolean"
+    },
+    "environmentIds": {
+     "description": "Limit the assistant to these hosts; empty list = all hosts",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
     },
     "expiryMinutes": {
      "maximum": 1440,
@@ -13158,6 +13399,13 @@
   ],
   "body": {
    "properties": {
+    "aliases": {
+     "description": "More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
     "backendHttps": {
      "type": "boolean"
     },
@@ -13228,6 +13476,10 @@
      "maximum": 100000,
      "minimum": -1,
      "type": "integer"
+    },
+    "redirectAliases": {
+     "description": "Aliases answer with a permanent redirect (301) to the hostname of the route",
+     "type": "boolean"
     },
     "redirectHttps": {
      "description": "Overrides the default",

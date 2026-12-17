@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CON10ER API
-  version: 0.4.0
+  version: 0.4.1
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
 
@@ -139,8 +139,8 @@ tags:
   - name: monitoring
     description: History of hosts and containers, uptime checks, alert rules, status pages (M32)
   - name: apps
-    description: Edition and licence of this installation (ACTIV.8)
-  - name: monitoring
+    description: History of hosts and containers, uptime checks, alert rules, status pages (M32)
+  - name: apps
 security:
   - sessionCookie: []
   - bearerToken: []
@@ -7706,6 +7706,180 @@ paths:
       responses:
         "204":
           description: Sent
+  /oauth/requests/{requestId}:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getOAuthRequest
+      tags: [tokens]
+      summary: Pending OAuth authorization request of an MCP client (consent page, signed-in session)
+      description: |
+        Only in the browser that started the request at `/oauth/authorize` (cookie `c10_oauth`). Shows the
+        client from its Client ID Metadata Document, the redirect host and the service accounts with the role
+        Assistant the client can work as. `canConsent` needs the permission `token:manage`.
+      responses:
+        "200":
+          description: Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthConsentRequest"
+  /oauth/requests/{requestId}/approve:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: approveOAuthRequest
+      tags: [tokens]
+      summary: Allow an MCP client to work as a service account (permission token:manage, session only), audited
+      description: |
+        Issues an authorization code for the client and returns the address to send the browser to. The client
+        then works with exactly the rights of an API token of the chosen service account (role Assistant). With
+        `newServiceAccountName` a new service account with the role Assistant is created first.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OAuthApproveRequest"
+      responses:
+        "200":
+          description: Where to send the browser
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthRedirect"
+  /oauth/requests/{requestId}/deny:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: denyOAuthRequest
+      tags: [tokens]
+      summary: Refuse an OAuth authorization request (signed-in session), audited
+      responses:
+        "200":
+          description: Where to send the browser (error access_denied for the client)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthRedirect"
+  /oauth/grants:
+    get:
+      operationId: listOAuthGrants
+      tags: [tokens]
+      summary: Connected OAuth clients of the MCP server (permission token:manage)
+      responses:
+        "200":
+          description: Grants, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OAuthGrant"
+  /oauth/grants/{grantId}:
+    parameters:
+      - name: grantId
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      operationId: revokeOAuthGrant
+      tags: [tokens]
+      summary: Disconnect an OAuth client (permission token:manage), audited
+      description: Deletes the grant, its access and refresh tokens and the API token it works through.
+      responses:
+        "204":
+          description: Revoked
+  /assistant/models:
+    post:
+      operationId: listAssistantModels
+      tags: [assistant]
+      summary: Models the chat provider offers (permission assistant:manage)
+      description: |
+        Asks the provider for its models: `GET {providerUrl}/v1/models` (Anthropic Models API with pagination, or an
+        OpenAI-compatible list). Without `apiKey` the stored key is used; the key is never returned. The connection
+        follows the same rules as the chat (private addresses only with `CON10ER_ASSISTANT_ALLOW_PRIVATE` or
+        `CON10ER_ASSISTANT_ALLOW_HOSTS`). Results are cached for one hour per address and key (`refresh` bypasses
+        the cache). Newest models first.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantModelsRequest"
+      responses:
+        "200":
+          description: Models
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantModelList"
+  /assistant/access:
+    get:
+      operationId: listAssistantProgramAccess
+      tags: [assistant]
+      summary: Access tokens of programs created with „Zugang für ein Programm“ (permission token:manage)
+      responses:
+        "200":
+          description: Tokens, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AssistantProgramToken"
+    post:
+      operationId: createAssistantProgramAccess
+      tags: [assistant]
+      summary: Create access for a program (permission token:manage), audited
+      description: |
+        Creates (or reuses) the account of the program with the role Assistant and issues an API token valid for
+        90 days. The secret is returned once. A notification (`assistant.access.expiring`) reminds before expiry.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantProgramAccessRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantProgramAccess"
+  /stacks/{stackId}/variables:
+    get:
+      operationId: getStackVariables
+      tags: [stacks]
+      summary: Variables the saved Compose file expects, with status (never values)
+      description: >-
+        Analyses ${NAME}, ${NAME:-default}, ${NAME:?} and ${NAME?} in the saved draft against its .env and
+        the secret names. Values of .env entries and secrets are never returned.
+      parameters:
+        - $ref: "#/components/parameters/StackId"
+      responses:
+        "200":
+          description: Variables, sorted by name
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StackVariable"
 components:
   securitySchemes:
     sessionCookie:
@@ -8671,6 +8845,11 @@ components:
           type: string
         managed:
           type: boolean
+        self:
+          type: boolean
+          description: >-
+            Unmanaged Compose project of CON10ER itself (a container carries the label io.con10er.role, e.g. the
+            server started by install.sh); it is updated under Settings › Updates or with install.sh, not adopted
         status:
           $ref: "#/components/schemas/StackStatus"
         services:
@@ -8800,8 +8979,14 @@ components:
             type: string
         missingVariables:
           type: array
+          description: Variables without value; includes required ones (${NAME:?}, ${NAME?}) without value
           items:
             type: string
+        variables:
+          type: array
+          description: All variables of the Compose file with status (from the given content and the secret names)
+          items:
+            $ref: "#/components/schemas/StackVariable"
     StackPlan:
       type: object
       required: [valid, output, activeCompose, draftCompose]
@@ -11325,10 +11510,17 @@ components:
       description: "approval: one person; four_eyes: two distinct people"
     AssistantSettings:
       type: object
-      required: [enabled, levels, expiryMinutes, providerUrl, model, apiKeySet]
+      required: [enabled, levels, expiryMinutes, providerUrl, model, apiKeySet, access, environmentIds]
       properties:
         enabled:
           type: boolean
+        access:
+          $ref: "#/components/schemas/AssistantAccess"
+        environmentIds:
+          type: array
+          description: Hosts the assistant may reach (chat, MCP, tokens of assistant accounts); empty = all
+          items:
+            type: string
         levels:
           $ref: "#/components/schemas/AssistantLevels"
         expiryMinutes:
@@ -11367,6 +11559,13 @@ components:
           description: Write-only; omitted or empty keeps the stored key
         clearApiKey:
           type: boolean
+        access:
+          $ref: "#/components/schemas/AssistantAccess"
+        environmentIds:
+          type: array
+          description: Limit the assistant to these hosts; empty list = all hosts
+          items:
+            type: string
     Conversation:
       type: object
       required: [id, title, createdAt, updatedAt]
@@ -14586,6 +14785,16 @@ components:
       type: object
       required: [environmentId, kind, hostname, target]
       properties:
+        aliases:
+          type: array
+          description: >-
+            More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with
+            the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.
+          items:
+            type: string
+        redirectAliases:
+          type: boolean
+          description: Aliases answer with a permanent redirect (301) to the hostname of the route
         environmentId:
           type: string
           description: Host of the target; GateControl reaches it through the gateway of this host
@@ -14661,6 +14870,16 @@ components:
       required: [id, environmentId, environmentName, kind, hostname, pathPrefix, stripPrefix, target, tls, enabled, ipAllow, routeLogin,
         source, certificate, sync, createdAt, updatedAt]
       properties:
+        aliases:
+          type: array
+          description: >-
+            More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with
+            the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.
+          items:
+            type: string
+        redirectAliases:
+          type: boolean
+          description: Aliases answer with a permanent redirect (301) to the hostname of the route
         id:
           type: string
         environmentId:
@@ -15385,6 +15604,16 @@ components:
       type: object
       required: [service, mode]
       properties:
+        aliases:
+          type: array
+          description: >-
+            More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with
+            the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.
+          items:
+            type: string
+        redirectAliases:
+          type: boolean
+          description: Aliases answer with a permanent redirect (301) to the hostname of the route
         service:
           type: string
         mode:
@@ -15423,6 +15652,16 @@ components:
       type: object
       required: [service, image, kind, mode, proposedMode, reason, hostPorts, httpPorts, routeLogin, ipAllow, tls, backendHttps]
       properties:
+        aliases:
+          type: array
+          description: >-
+            More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with
+            the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.
+          items:
+            type: string
+        redirectAliases:
+          type: boolean
+          description: Aliases answer with a permanent redirect (301) to the hostname of the route
         service:
           type: string
         image:
@@ -15545,6 +15784,10 @@ components:
       required: [stackId, stackName, environmentId, environmentName, domain, configured, stale, newServices, removedServices,
         addresses, certificate, services, dnsRecords, preview, backup, supported, gatecontrolConnected]
       properties:
+        ingress:
+          type: string
+          enum: [gatecontrol, edge, none]
+          description: Entrance that serves the routes (gatecontrol, CON10ER Edge or none yet)
         stackId:
           type: string
         stackName:
@@ -18893,3 +19136,226 @@ components:
         channelId:
           type: string
           description: Empty switches system e-mail off
+
+    OAuthClientInfo:
+      type: object
+      required: [clientId, host, name]
+      properties:
+        clientId:
+          type: string
+          description: Client ID (https URL of the Client ID Metadata Document)
+        host:
+          type: string
+          description: Host of the client ID; the identity users should check
+        name:
+          type: string
+          description: client_name from the document (asserted by the client)
+        uri:
+          type: string
+          description: client_uri (https only)
+        logo:
+          type: string
+          description: Logo prefetched by the server as data URL (png, jpeg, gif or webp)
+    OAuthConsentRequest:
+      type: object
+      required: [id, client, redirectUri, redirectHost, loopbackOnly, expiresAt, assistantEnabled, canConsent,
+        serviceAccounts, signedInAs, accessTokenMinutes, refreshDays, access, autoAccount]
+      properties:
+        id:
+          type: string
+        client:
+          $ref: "#/components/schemas/OAuthClientInfo"
+        redirectUri:
+          type: string
+        redirectHost:
+          type: string
+          description: Host the browser is sent to after the decision
+        loopbackOnly:
+          type: boolean
+          description: The redirect goes to this device (localhost); any local program could pose as the client
+        expiresAt:
+          type: string
+          format: date-time
+        assistantEnabled:
+          type: boolean
+          description: false while the kill switch is active; consent is refused then
+        canConsent:
+          type: boolean
+          description: The signed-in user holds token:manage
+        serviceAccounts:
+          type: array
+          description: Service accounts with the role Assistant (empty without token:manage)
+          items:
+            $ref: "#/components/schemas/User"
+        tenantName:
+          type: string
+          description: Tenant the client will work in
+        signedInAs:
+          type: string
+        accessTokenMinutes:
+          type: integer
+        refreshDays:
+          type: integer
+        access:
+          $ref: "#/components/schemas/AssistantAccess"
+        autoAccount:
+          type: string
+          description: Name of the account CON10ER uses (or creates) for this client when no other is chosen
+    OAuthApproveRequest:
+      type: object
+      description: Empty = the account of this client that CON10ER creates or reuses automatically
+      properties:
+        serviceAccountId:
+          type: string
+          description: Existing service account with the role Assistant
+        newServiceAccountName:
+          type: string
+          description: Create a new service account with the role Assistant under this name instead
+    OAuthRedirect:
+      type: object
+      required: [redirectUrl]
+      properties:
+        redirectUrl:
+          type: string
+    OAuthGrant:
+      type: object
+      required: [id, client, serviceAccountId, serviceAccountName, approvedBy, redirectHost, createdAt, expiresAt]
+      properties:
+        id:
+          type: string
+        client:
+          $ref: "#/components/schemas/OAuthClientInfo"
+        serviceAccountId:
+          type: string
+        serviceAccountName:
+          type: string
+        approvedBy:
+          type: string
+        redirectHost:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+        lastUsedIp:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+          description: End of the grant unless the client refreshes its tokens (sliding)
+    AssistantModelsRequest:
+      type: object
+      properties:
+        providerUrl:
+          type: string
+          description: Base URL to ask (default the stored one)
+        apiKey:
+          type: string
+          description: Key to use (default the stored key); never stored by this call
+        refresh:
+          type: boolean
+          description: Ignore the cache
+    AssistantModel:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    AssistantModelList:
+      type: object
+      required: [models, fetchedAt, cached]
+      properties:
+        models:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssistantModel"
+        fetchedAt:
+          type: string
+          format: date-time
+        cached:
+          type: boolean
+    AssistantAccess:
+      type: string
+      enum: [read, propose]
+      description: "What the assistant may do: read only, or read and propose changes (approval needed)"
+    AssistantProgram:
+      type: string
+      enum: [claude-code, codex, cursor, other]
+    AssistantProgramAccessRequest:
+      type: object
+      required: [program]
+      properties:
+        program:
+          $ref: "#/components/schemas/AssistantProgram"
+    AssistantProgramAccess:
+      type: object
+      required: [program, secret, expiresAt, accountName, tokenId]
+      properties:
+        program:
+          $ref: "#/components/schemas/AssistantProgram"
+        secret:
+          type: string
+          description: Shown once
+        expiresAt:
+          type: string
+          format: date-time
+        accountName:
+          type: string
+        tokenId:
+          type: string
+    AssistantProgramToken:
+      type: object
+      required: [tokenId, program, accountName, name, createdAt, expired]
+      properties:
+        tokenId:
+          type: string
+        program:
+          $ref: "#/components/schemas/AssistantProgram"
+        accountName:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        expired:
+          type: boolean
+        lastUsedAt:
+          type: string
+          format: date-time
+
+    StackVariable:
+      type: object
+      description: A variable the Compose file refers to (${NAME} or $NAME); its value is never included
+      required: [name, status, required, hasDefault, suggest, line]
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+          enum: [env, secret, default, missing]
+          description: >-
+            env: set in .env; secret: set as secret; default: unset but every use has a default or is optional;
+            missing: unset and used without default
+        required:
+          type: boolean
+          description: Used as ${NAME:?} or ${NAME?}; Compose refuses to start while it has no value
+        hasDefault:
+          type: boolean
+        suggest:
+          type: string
+          enum: [secret, env]
+          description: Where a value belongs by its name (heuristic, see the handbook)
+        line:
+          type: integer
+          description: Line of the first use in compose.yaml
