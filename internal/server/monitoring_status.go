@@ -254,6 +254,18 @@ func publicIncidentTitle(label, kind string) string {
 
 // publicIncidentText is generated from the kind and times only.
 func publicIncidentText(kind string, i store.Incident, now time.Time) string {
+	if i.EndedAt == nil {
+		var what string
+		switch kind {
+		case statusDown:
+			what = "Der Dienst ist nicht erreichbar"
+		case statusSlow:
+			what = "Der Dienst antwortet langsamer als üblich"
+		default:
+			what = "Der Dienst ist von einem Teil der Prüfpunkte nicht erreichbar"
+		}
+		return what + ". Wir prüfen die Ursache. Seit " + humanDuration(now.Sub(i.StartedAt)) + "."
+	}
 	var what string
 	switch kind {
 	case statusDown:
@@ -262,9 +274,6 @@ func publicIncidentText(kind string, i store.Incident, now time.Time) string {
 		what = "Der Dienst hat langsamer geantwortet als üblich"
 	default:
 		what = "Der Dienst war von einem Teil der Prüfpunkte nicht erreichbar"
-	}
-	if i.EndedAt == nil {
-		return strings.Replace(what, "war", "ist", 1) + ". Wir prüfen die Ursache. Seit " + humanDuration(now.Sub(i.StartedAt)) + "."
 	}
 	return what + ", " + humanDuration(i.EndedAt.Sub(i.StartedAt)) + ". Behoben."
 }
@@ -337,7 +346,12 @@ func (h *handlers) publicStatus(ctx context.Context, slug string, now time.Time)
 			if i.Kind == statusExpiring || len(out.Incidents) == 10 {
 				continue // certificates are an internal matter
 			}
-			out.Incidents = append(out.Incidents, api.PublicStatusIncident{Title: publicIncidentTitle(labels[i.CheckID], i.Kind),
+			kind := api.PublicStatusIncidentKind(i.Kind)
+			if kind != api.PublicStatusIncidentKindDown && kind != api.PublicStatusIncidentKindSlow {
+				kind = api.PublicStatusIncidentKindPartial
+			}
+			out.Incidents = append(out.Incidents, api.PublicStatusIncident{Service: labels[i.CheckID], Kind: kind,
+				Title: publicIncidentTitle(labels[i.CheckID], i.Kind),
 				Text: publicIncidentText(i.Kind, i, now), StartedAt: i.StartedAt, EndedAt: i.EndedAt})
 		}
 	}

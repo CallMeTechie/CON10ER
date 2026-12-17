@@ -153,6 +153,9 @@ func (h *handlers) loadAlertData(ctx context.Context, now time.Time) (alertData,
 		total[a.SeriesID] = a.DiskTotal
 	}
 	for id := range ts {
+		if t := ts[id]; t[len(t)-1].Sub(t[0]) < monitoring.MinTrendSpan {
+			continue // too little history: no value
+		}
 		days := monitoring.DaysUntilFull(ts[id], used[id], total[id])
 		if days < 0 {
 			days = 9999 // does not grow
@@ -186,7 +189,7 @@ func (d alertData) subjects(r store.AlertRule, now time.Time) []alertSubject {
 				case "host_disk":
 					s.value, s.ok = pct(a.Disk, a.DiskTotal)
 				case "host_disk_days":
-					s.value, s.ok = d.diskDays[id]
+					s.value, s.ok = d.diskDays[id] // missing with too little history
 				case "host_network":
 					s.value = (a.Rx + a.Tx) * 8 / 1e6
 				}

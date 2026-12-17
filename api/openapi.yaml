@@ -16667,12 +16667,20 @@ components:
             $ref: "#/components/schemas/PublicStatusDay"
     PublicStatusIncident:
       type: object
-      required: [title, text, startedAt]
+      required: [service, kind, title, text, startedAt]
       properties:
+        service:
+          type: string
+          description: Public name of the affected service
+        kind:
+          type: string
+          enum: [down, slow, partial]
         title:
           type: string
+          description: Title in German (the web page builds its own in the reader's language)
         text:
           type: string
+          description: Text in German
         startedAt:
           type: string
           format: date-time

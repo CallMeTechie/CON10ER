@@ -2966,6 +2966,27 @@ func (e PublicStatusDayStatus) Valid() bool {
 	}
 }
 
+// Defines values for PublicStatusIncidentKind.
+const (
+	PublicStatusIncidentKindDown    PublicStatusIncidentKind = "down"
+	PublicStatusIncidentKindPartial PublicStatusIncidentKind = "partial"
+	PublicStatusIncidentKindSlow    PublicStatusIncidentKind = "slow"
+)
+
+// Valid indicates whether the value is a known member of the PublicStatusIncidentKind enum.
+func (e PublicStatusIncidentKind) Valid() bool {
+	switch e {
+	case PublicStatusIncidentKindDown:
+		return true
+	case PublicStatusIncidentKindPartial:
+		return true
+	case PublicStatusIncidentKindSlow:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PublicStatusPageStatus.
 const (
 	PublicStatusPageStatusDegraded    PublicStatusPageStatus = "degraded"
@@ -9500,11 +9521,22 @@ type PublicStatusDayStatus string
 
 // PublicStatusIncident defines model for PublicStatusIncident.
 type PublicStatusIncident struct {
-	EndedAt   *time.Time `json:"endedAt,omitempty"`
-	StartedAt time.Time  `json:"startedAt"`
-	Text      string     `json:"text"`
-	Title     string     `json:"title"`
+	EndedAt *time.Time               `json:"endedAt,omitempty"`
+	Kind    PublicStatusIncidentKind `json:"kind"`
+
+	// Service Public name of the affected service
+	Service   string    `json:"service"`
+	StartedAt time.Time `json:"startedAt"`
+
+	// Text Text in German
+	Text string `json:"text"`
+
+	// Title Title in German (the web page builds its own in the reader's language)
+	Title string `json:"title"`
 }
+
+// PublicStatusIncidentKind defines model for PublicStatusIncident.Kind.
+type PublicStatusIncidentKind string
 
 // PublicStatusPage defines model for PublicStatusPage.
 type PublicStatusPage struct {

@@ -120,9 +120,17 @@ func Trend(ts []time.Time, vs []float64) (perSecond float64, ok bool) {
 	return (n*sxy - sx*sy) / den, true
 }
 
+// MinTrendSpan is the shortest history a disk trend is computed from;
+// over a few minutes the use jitters too much to extrapolate.
+const MinTrendSpan = 6 * time.Hour
+
 // DaysUntilFull estimates when a disk runs full from its use over time.
-// It returns -1 when the use does not grow.
+// It returns -1 when the use does not grow or the history is shorter than
+// MinTrendSpan.
 func DaysUntilFull(ts []time.Time, used []float64, total float64) float64 {
+	if len(ts) < 2 || ts[len(ts)-1].Sub(ts[0]) < MinTrendSpan {
+		return -1
+	}
 	slope, ok := Trend(ts, used)
 	if !ok || slope <= 0 || total <= 0 || len(used) == 0 {
 		return -1

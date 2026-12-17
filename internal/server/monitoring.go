@@ -530,7 +530,7 @@ func summarize(aggs []store.MetricAgg) api.MonitoringSummary {
 	s.CpuAvgPercent, s.MemoryAvgBytes = float32(cpu/n), float32(mem/n)
 	s.NetRxAvgBytesPerSecond, s.NetTxAvgBytesPerSecond = float32(rx/n), float32(tx/n)
 	s.MemoryLimitBytes, s.DiskBytes, s.DiskTotalBytes = float32(last.MemLimit), float32(last.Disk), float32(last.DiskTotal)
-	if slope, ok := monitoring.Trend(ts, disk); ok {
+	if slope, ok := monitoring.Trend(ts, disk); ok && ts[len(ts)-1].Sub(ts[0]) >= monitoring.MinTrendSpan {
 		s.DiskGrowthBytesPerDay = ptr(float32(slope * 86400))
 		if d := monitoring.DaysUntilFull(ts, disk, last.DiskTotal); d >= 0 {
 			s.DiskFullInDays = ptr(float32(d))
