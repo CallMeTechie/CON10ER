@@ -18,7 +18,7 @@ Unter **Einstellungen › Freigaben** gibt es pro Mandant vier Schalter:
 | Regel | Was sie zurückhält |
 |---|---|
 | Host-Terminal | eine Shell auf einem Host öffnen |
-| Deploy auf bestimmte Hosts oder Tags | Stacks deployen, aus Git übernehmen, zurückrollen, starten, stoppen, neu starten oder entfernen – auf allen Hosts oder nur auf Hosts mit bestimmten Labels (z. B. `env=prod`) |
+| Deploy auf bestimmte Hosts oder Tags | Stacks deployen, aus Git übernehmen, zurückrollen, starten, stoppen, neu starten oder entfernen, auch das Deploy nach einer Domain-Änderung – auf allen Hosts oder nur auf Hosts mit bestimmten Labels (z. B. `env=prod`) |
 | Kritische Pläne des KI-Assistenten | Pläne mit Schritten der Stufe kritisch |
 | Backup wiederherstellen | Restore in place oder in ein neues Volume |
 
@@ -31,6 +31,8 @@ Wer Vier-Augen-Freigaben erteilen darf, legt ein Administrator im **Benutzerprof
 ## So läuft ein Antrag {#ablauf}
 
 Greift eine Regel, passiert nichts sofort. CON10ER legt einen **Antrag** an; er erscheint unter **Freigaben**, in der Glocke und über die Benachrichtigungen. Nach der Freigabe führt CON10ER die Aktion mit den Rechten der Person aus, die sie beantragt hat. Beim Host-Terminal öffnet die Freigabe das Terminal des Hosts für eine Stunde. Automatische Deploys (Git-Webhook, Git-Abfrage, Auto-Update von Images) deployen unter der Regel nicht selbst: CON10ER stellt einen Antrag im Namen der Person, die Git bzw. den Job eingerichtet hat, und benachrichtigt.
+
+Gibst du einem Stack eine Domain ([Domain-Assistent](hb:domains/projekt) oder Werkzeug `domains_apply`), speichert CON10ER Routen und neue Revision sofort; nur das Deploy wartet auf die Freigabe. Der Tab **Domains** des Stacks zeigt dann „wartet auf Freigabe“ mit einem Link zum Antrag. Ein Plan des Assistenten mit diesem Deploy braucht von vornherein eine Vier-Augen-Freigabe.
 
 Für Pläne, die der Assistent selbst stellt (MCP, API), braucht es zwei freigebende Personen; für Anträge einer Person (auch aus dem Chat) eine weitere Person.
 

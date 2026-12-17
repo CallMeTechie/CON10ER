@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -310,5 +311,154 @@ func TestDomainsAPI(t *testing.T) {
 			t.Log(ev.Action, ev.Outcome)
 		}
 		t.Fatalf("audit events %d", len(events))
+	}
+}
+
+// TestFourEyesDomainDeploy: under the deploy rule a domain change prepares
+// routes and revision, but the deploy waits for a four-eyes approval – when
+// applied directly, as a plan and in the step domains_compose.
+func TestFourEyesDomainDeploy(t *testing.T) {
+	e := newEnvWith(t, func(o *Options) { o.Gateway.Interval = -1 })
+	ctx := context.Background()
+	if err := e.db.CreateEnvironment(ctx, store.Environment{ID: "env-fe", Name: "srv-fe", Kind: store.EnvironmentAgent,
+		CreatedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.db.CreateStack(ctx, store.Stack{ID: "st-fe", EnvironmentID: "env-fe", Name: "shop-fe", CreatedAt: time.Now(),
+		CreatedBy: "admin", DraftCompose: domainsTestCompose}); err != nil {
+		t.Fatal(err)
+	}
+	e.h.registerDNSResolver(&fakeDNS{m: map[string]domains.Answer{}})
+	admin := e.admin()
+	pending := func() []api.ApprovalRequest {
+		var list []api.ApprovalRequest
+		admin.do("GET", "/approvals?status=pending", nil, &list)
+		return list
+	}
+
+	// Rule off (default): no request; deploy: false never files one either.
+	var res api.StackDomainApplyResult
+	if code := admin.do("POST", "/stacks/st-fe/domains", map[string]any{"domain": "fe.example.de", "deploy": false}, &res); code != 202 ||
+		res.Approval != nil || deref(res.DeployAwaitsApproval) {
+		t.Fatalf("rule off: %d %+v", code, res)
+	}
+	if _, err := e.db.SaveStackDraft(ctx, "st-fe", domainsTestCompose, "", 2, "admin", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if code := admin.do("PUT", "/approval-rules/deploy", api.ApprovalRuleInput{Enabled: true}, nil); code != 200 {
+		t.Fatalf("rule: %d", code)
+	}
+	if code := admin.do("POST", "/stacks/st-fe/domains", map[string]any{"domain": "fe.example.de", "deploy": false}, &res); code != 202 ||
+		res.Approval != nil || len(pending()) != 0 {
+		t.Fatalf("deploy false: %d %+v", code, res)
+	}
+	if _, err := e.db.SaveStackDraft(ctx, "st-fe", domainsTestCompose, "", 4, "admin", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+
+	// Directly: routes and revision are saved, the deploy waits.
+	res = api.StackDomainApplyResult{}
+	if code := admin.do("POST", "/stacks/st-fe/domains", map[string]any{"domain": "fe.example.de"}, &res); code != 202 {
+		var er api.Error
+		admin.do("POST", "/stacks/st-fe/domains", map[string]any{"domain": "fe.example.de"}, &er)
+		t.Fatalf("apply: %d %+v", code, er)
+	}
+	if !deref(res.DeployAwaitsApproval) || res.Approval == nil || res.Operation != nil || !res.ComposeChanged || len(res.Routes) != 4 {
+		t.Fatalf("result %+v", res)
+	}
+	a := *res.Approval
+	if !deref(a.FourEyes) || deref(a.Rule) != store.RuleDeploy || len(a.Steps) != 1 || a.Steps[0].Tool != toolFourEyesDeploy ||
+		a.Steps[0].Arguments["domain"] != "fe.example.de" || !strings.Contains(a.Steps[0].Summary, "nach Domain fe.example.de") ||
+		!strings.Contains(a.Title, "Deploy shop-fe nach Domain fe.example.de auf srv-fe") {
+		t.Fatalf("request %+v", a)
+	}
+	st, _ := e.db.GetStack(ctx, "st-fe")
+	if st.ActiveRevision != nil || strings.Contains(st.DraftCompose, "443:8443") || st.DraftVersion != 6 ||
+		a.Steps[0].Arguments["draftVersion"] != float64(6) {
+		t.Fatalf("stack: active %v draft %d args %v", st.ActiveRevision, st.DraftVersion, a.Steps[0].Arguments)
+	}
+	if list := pending(); len(list) != 1 || list[0].Id != a.Id {
+		t.Fatalf("pending %+v", list)
+	}
+	var audit api.AuditPage
+	admin.do("GET", "/audit?action=stack.domain.deploy_held", nil, &audit)
+	if len(audit.Items) != 1 || audit.Items[0].ResourceId == nil || *audit.Items[0].ResourceId != "st-fe" {
+		t.Fatalf("audit: %+v", audit.Items)
+	}
+	// The requester cannot approve the own request; a flagged second person
+	// can, and then the domain deploy runs (here it fails: the host has no
+	// connection – but neither the rule nor the draft check stops it).
+	if st, code := errCode(t, admin, "POST", "/approvals/"+a.Id+"/approve", api.ApprovalDecisionRequest{}); st != 403 || code != "own_request" {
+		t.Fatalf("own approval: %d %s", st, code)
+	}
+	e.userWithRole(admin, "vera", auth.RoleAdministrator)
+	if code := admin.do("PATCH", "/users/"+userID(t, admin, "vera"), api.UpdateUserRequest{CanApprove: ptr(true)}, nil); code != 200 {
+		t.Fatalf("flag: %d", code)
+	}
+	vera := e.client()
+	vera.do("POST", "/auth/login", api.LoginRequest{Username: "vera", Password: "user password 12"}, nil)
+	if code := vera.do("POST", "/approvals/"+a.Id+"/approve", api.ApprovalDecisionRequest{}, nil); code != 200 {
+		t.Fatalf("approve: %d", code)
+	}
+	var done api.ApprovalRequest
+	for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); time.Sleep(100 * time.Millisecond) {
+		admin.do("GET", "/approvals/"+a.Id, nil, &done)
+		if done.Steps[0].Status != "pending" && done.Steps[0].Status != "running" {
+			break
+		}
+	}
+	if msg := deref(done.Steps[0].Error); done.Steps[0].Status != "failed" || strings.Contains(msg, "Vier-Augen") || strings.Contains(msg, "Entwurf") {
+		t.Fatalf("approved deploy: %s %q", done.Steps[0].Status, msg)
+	}
+
+	// As a plan: the step domains_compose deploys, so the plan needs four eyes.
+	if _, err := e.db.SaveStackDraft(ctx, "st-fe", domainsTestCompose, "", 6, "admin", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	res = api.StackDomainApplyResult{}
+	if code := admin.do("POST", "/stacks/st-fe/domains", map[string]any{"domain": "other.example.de", "apply": "plan"}, &res); code != 202 ||
+		res.Approval == nil {
+		t.Fatalf("plan: %d %+v", code, res)
+	}
+	if !deref(res.Approval.FourEyes) || deref(res.Approval.Rule) != store.RuleDeploy || deref(res.DeployAwaitsApproval) {
+		t.Fatalf("plan request %+v", res.Approval)
+	}
+
+	// domains_compose outside a four-eyes plan (rule switched on later)
+	// files its own request instead of deploying.
+	r, err := e.db.GetApproval(ctx, a.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pr, err := e.h.requesterPrincipal(ctx, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pctx := store.WithTenant(context.WithValue(ctx, ctxPrincipal, pr), store.DefaultTenantID)
+	_, err = e.h.runDomainsCompose(pctx, &domainApplyArgs{StackID: "st-fe", StackDomainInput: api.StackDomainInput{Domain: "fe.example.de"}})
+	var he *httpError
+	if !errors.As(err, &he) || he.Code != "four_eyes_required" {
+		t.Fatalf("domains_compose: %v", err)
+	}
+	if list := pending(); len(list) != 2 {
+		t.Fatalf("pending after domains_compose: %d", len(list))
+	}
+	if st, _ := e.db.GetStack(ctx, "st-fe"); st.ActiveRevision != nil {
+		t.Fatal("deployed without four eyes")
+	}
+	// The plan's steps: domains_compose and a rollback in domains_verify deploy.
+	for _, c := range []struct {
+		step planStep
+		want bool
+	}{
+		{planStep{Tool: toolDomainsCompose}, true},
+		{planStep{Tool: toolDomainsApply, Arguments: json.RawMessage(`{"deploy":false}`)}, false},
+		{planStep{Tool: toolDomainsApply, Arguments: json.RawMessage(`{}`)}, true},
+		{planStep{Tool: toolDomainsVerify, Arguments: json.RawMessage(`{}`)}, false},
+		{planStep{Tool: toolDomainsVerify, Arguments: json.RawMessage(`{"rollbackRevision":3}`)}, true},
+	} {
+		if got := stepDeploys(c.step); got != c.want {
+			t.Errorf("stepDeploys(%s %s) = %v", c.step.Tool, c.step.Arguments, got)
+		}
 	}
 }

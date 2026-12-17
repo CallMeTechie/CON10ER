@@ -1066,12 +1066,46 @@ func (h *handlers) applyDomainNow(ctx context.Context, stackID string, in domain
 	}
 	s := dc.stack
 	s.DraftCompose, s.DraftVersion = newCompose, v
-	d := deployment{kind: "deploy", compose: newCompose, env: s.DraftEnv,
-		comment: fmt.Sprintf("Domain %s: Host-Ports entfernt (%s)", in.domain, strings.Join(ports, ", "))}
+	comment := domainDeployComment(in.domain, ports)
+	if _, on := h.fourEyesRule(ctx, store.RuleDeploy, dc.env.ID); on && !approvedByFourEyes(ctx) {
+		// The routes and the new revision are prepared; the deploy waits
+		// for a four-eyes approval like any other deploy on this host.
+		a, err := h.fourEyesRequest(ctx, fmt.Sprintf("Deploy %s nach Domain %s auf %s", s.Name, in.domain, dc.env.Name), toolFourEyesDeploy,
+			fourEyesDeployArgs{StackID: s.ID, Comment: comment, DraftVersion: v, Domain: in.domain, Backup: in.backup})
+		if err != nil {
+			return out, nil, err
+		}
+		h.audit(ctx, auditEntry{Action: "stack.domain.deploy_held", ResourceType: "stack", ResourceID: s.ID, ResourceName: s.Name,
+			EnvironmentID: dc.env.ID, Outcome: outcomeSuccess, Details: map[string]any{"domain": in.domain, "approvalId": a.Id,
+				"version": v, "rule": store.RuleDeploy}})
+		out.Approval, out.DeployAwaitsApproval = &a, ptr(true)
+		return out, nil, nil
+	}
+	var backupRepo *store.BackupRepository
 	if in.backup {
+		backupRepo = &repo
+	}
+	op, live, err := h.deploy(ctx, s, dc.env, h.domainDeployment(s, dc.env.ID, comment, backupRepo, p.User.Username))
+	if err != nil {
+		return out, nil, err
+	}
+	out.Operation = &op
+	return out, live, nil
+}
+
+func domainDeployComment(domain string, ports []string) string {
+	return fmt.Sprintf("Domain %s: Host-Ports entfernt (%s)", domain, strings.Join(ports, ", "))
+}
+
+// domainDeployment deploys the draft of a stack after its domain changed:
+// optionally a backup first, the routes are synced afterwards.
+func (h *handlers) domainDeployment(s store.Stack, envID, comment string, repo *store.BackupRepository, by string) deployment {
+	d := deployment{kind: "deploy", compose: s.DraftCompose, env: s.DraftEnv, comment: comment}
+	if repo != nil {
+		r := *repo
 		d.before = func(bctx context.Context, log io.Writer) error {
-			_, _ = fmt.Fprintf(log, "Backup vor der Änderung nach %s …\n", repo.Name)
-			snap, err := h.backupStackNow(bctx, repo.ID, dc.env.ID, s.ID, p.User.Username)
+			_, _ = fmt.Fprintf(log, "Backup vor der Änderung nach %s …\n", r.Name)
+			snap, err := h.backupStackNow(bctx, r.ID, envID, s.ID, by)
 			if err != nil {
 				return err
 			}
@@ -1079,14 +1113,41 @@ func (h *handlers) applyDomainNow(ctx context.Context, stackID string, in domain
 			return nil
 		}
 	}
-	envID := dc.env.ID
 	d.after = func(context.Context) { h.kickRoutes(envID) }
-	op, live, err := h.deploy(ctx, s, dc.env, d)
+	return d
+}
+
+// deployDomainApproved runs the deploy of a domain change that a four-eyes
+// rule held back (tool four_eyes_deploy with a domain).
+func (h *handlers) deployDomainApproved(ctx context.Context, a *fourEyesDeployArgs) (any, error) {
+	p, err := require(ctx, "")
 	if err != nil {
-		return out, nil, err
+		return nil, err
 	}
-	out.Operation = &op
-	return out, live, nil
+	s, e, err := h.loadStack(ctx, auth.PermStackDeploy, a.StackID)
+	if err != nil {
+		return nil, err
+	}
+	var repo *store.BackupRepository
+	if a.Backup {
+		r, ok := h.domainBackupRepo(ctx, e.ID)
+		if !ok {
+			return nil, errStatus(http.StatusConflict, "backup_target", "Für ein Backup vorher fehlt ein Backup-Ziel, das dieser Host erreicht")
+		}
+		if _, err := requireEnv(ctx, auth.PermBackupRun, e.ID); err != nil {
+			return nil, err
+		}
+		repo = &r
+	}
+	comment := a.Comment
+	if comment == "" {
+		comment = "Domain " + a.Domain
+	}
+	op, _, err := h.deploy(ctx, s, e, h.domainDeployment(s, e.ID, comment, repo, p.User.Username))
+	if err != nil {
+		return nil, err
+	}
+	return api.DeployStack202JSONResponse(op), nil
 }
 
 // backupStackNow backs up a stack (volumes and compose files) as a job and
