@@ -53,9 +53,14 @@ Ablauf:
    schreibt `<dir>/.env` (Rechte `600`) mit `CON10ER_VERSION`, `CON10ER_PORT`, `CON10ER_DATA`, `CON10ER_PUBLIC_URL`
    (`https://<domain>` mit `--domain`), `DOCKER_GID`, `CON10ER_COMPOSE_SHA256` und einem neu erzeugten
    `CON10ER_SECRET_KEY`. Eine vorhandene `.env` oder vorhandene Daten ohne `.env` fasst es nicht an.
-   `--edge` veröffentlicht zusätzlich die Ports 80 und 443 (→ 8443 im Container) über `compose.edge.yaml`
-   (`COMPOSE_FILE` in der `.env`), für HTTPS im Server (**Einstellungen → Server & TLS**) bzw. CON10ER Edge; sind 80
-   oder 443 belegt, warnt das Skript und lässt sie weg.
+   `--edge` legt zusätzlich `compose.edge.yaml` an (`COMPOSE_FILE` in der `.env`): CON10ER Edge lauscht im Container
+   auf `:80`/`:443` (`CON10ER_EDGE_HTTP_ADDR`/`_HTTPS_ADDR`), der Host veröffentlicht `CON10ER_EDGE_HTTP_PORT` und
+   `CON10ER_EDGE_HTTPS_PORT` (Standard 80 und 443, beim Installieren aus der Umgebung übernommen) dorthin. Das HTTPS im
+   Server (**Einstellungen → Server & TLS**) ist mit Port 443/80 vorbelegt (`CON10ER_TLS_PORT`/`_HTTP_PORT` ohne
+   `CON10ER_TLS_MODE`) und teilt die Ports mit Edge. Der Container bleibt Benutzer 65532 ohne Capabilities; Ports unter
+   1024 erlaubt `net.ipv4.ip_unprivileged_port_start=0` im Netz-Namespace des Containers (bei Docker Standard, in der
+   Datei ausdrücklich gesetzt). Danach den Eingang unter **Domains → Eingang** auf CON10ER Edge stellen; das Skript
+   weist darauf hin. Sind die Ports belegt, warnt das Skript und lässt Edge weg.
 4. `docker compose pull`, `docker compose up -d`, wartet bis `con10er-server -healthcheck` im Container erfolgreich ist
    (höchstens 3 Minuten) und gibt die Adresse und das Setup-Token aus (das Token nur auf einem Terminal, sonst den
    Befehl dafür). Den Hauptschlüssel gibt es nie aus.
@@ -67,7 +72,9 @@ Ablauf:
 
 Ohne Terminal (Automatisierung) ist `--yes` Pflicht. Rootless Docker und PostgreSQL richtet das Skript nicht ein; dafür
 die folgenden Abschnitte. Getestet wird es mit `scripts/test-install.sh` (lokales Fake-Release über HTTPS und lokale
-Registry, Installation, zweiter Lauf, Update, falsche Prüfsumme, Downgrade).
+Registry, Installation, zweiter Lauf, Update, falsche Prüfsumme, Downgrade und `--edge` mit Domain auf hohen Ports:
+eigenes HTTPS allein und geteilt mit CON10ER Edge, Weiterleitung und Anmeldung über `https://<domain>`; Ports per
+`CON10ER_TEST_EDGE_HTTP_PORT`/`_HTTPS_PORT`, Image per `CON10ER_TEST_IMAGE_EDGE`).
 
 ## Einzel-Host (SQLite)
 

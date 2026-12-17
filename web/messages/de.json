@@ -6380,5 +6380,9 @@
 	"lics_help_b3": "Meldet ACTIV.8 den Schlüssel als ungültig, sperrt CON10ER Pro sofort. Die {days} Tage Kulanz gelten bei Ablauf und Verbindungsproblemen.",
 	"lics_help_b4": "Ohne Lizenz melden sich per OIDC oder LDAP nur Administratoren an.",
 	"lics_banner_eol_title": "Ende der Unterstützung angekündigt",
-	"lics_manage_short": "Abo verwalten"
+	"lics_manage_short": "Abo verwalten",
+	"dom4e_held_toast": "Domain {domain} vorbereitet – Deploy wartet auf Freigabe",
+	"dom4e_held_detail": "Für diesen Host gilt Vier-Augen: Routen und neue Revision sind gespeichert, das Deploy läuft nach der Freigabe einer zweiten Person.",
+	"dom4e_held_banner": "Das Deploy nach der Domain-Änderung wartet auf eine Vier-Augen-Freigabe.",
+	"dom4e_held_open": "Antrag ansehen"
 }

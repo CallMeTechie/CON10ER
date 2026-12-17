@@ -10,6 +10,7 @@
 		type StackDetail,
 		type StackOperation
 	} from '#lib/api/client.ts';
+	import { approvalHref, type ApprovalRequest } from '#lib/approvals.svelte.ts';
 	import { modeLabel as gatewayModeLabel } from '#lib/gatecontrol.ts';
 	import { m } from '#lib/i18n.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
@@ -55,8 +56,32 @@
 	let edits = $state<Record<string, StackDomainChoice>>({});
 	let proposing = $state(false);
 	let applying = $state(false);
+	// Deploy of a domain change that waits for a four-eyes approval.
+	let held = $state<ApprovalRequest | undefined>();
+
+	function heldDeploy(list: ApprovalRequest[]): ApprovalRequest | undefined {
+		return list.find((a) =>
+			a.steps.some(
+				(s) =>
+					s.tool === 'four_eyes_deploy' &&
+					s.arguments?.stackId === stackId &&
+					typeof s.arguments?.domain === 'string'
+			)
+		);
+	}
+
+	async function loadHeld() {
+		try {
+			held = heldDeploy(
+				await call(api.GET('/approvals', { params: { query: { status: 'pending' } } }))
+			);
+		} catch {
+			held = undefined;
+		}
+	}
 
 	async function load(refresh = false) {
+		void loadHeld();
 		try {
 			const p = await call(
 				api.GET('/stacks/{stackId}/domains', {
@@ -168,7 +193,12 @@
 			);
 			edits = {};
 			if (res.operation) onstarted(res.operation);
-			toasts.success(m.dom_applied({ domain: res.domain }));
+			if (res.deployAwaitsApproval && res.approval) {
+				held = res.approval;
+				toasts.push('info', m.dom4e_held_toast({ domain: res.domain }), m.dom4e_held_detail());
+			} else {
+				toasts.success(m.dom_applied({ domain: res.domain }));
+			}
 			await load();
 		} catch (err) {
 			toasts.error(m.dom_apply_failed(), errorMessage(err));
@@ -243,6 +273,12 @@
 						{m.dom_repropose()}
 					</button>
 				{/if}
+			</div>
+		{/if}
+		{#if held}
+			<div class="banner" role="status">
+				<span>{m.dom4e_held_banner()}</span>
+				<a class="btn btn-secondary btn-sm" href={approvalHref(held.id)}>{m.dom4e_held_open()}</a>
 			</div>
 		{/if}
 		{#if !proposal.supported}

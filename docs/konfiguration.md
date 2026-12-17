@@ -46,7 +46,7 @@ Oberfläche zeigt sie dann schreibgeschützt an.
 | Variable | Standard | Bedeutung |
 |---|---|---|
 | `CON10ER_TLS_MODE` | – | `off`, `custom` (eigenes Zertifikat aus Dateien) oder `acme` (Let’s Encrypt oder eine andere ACME-CA, HTTP-01). |
-| `CON10ER_TLS_PORT` | `8443` | HTTPS-Port. Die Adresse (Host) kommt aus `CON10ER_LISTEN`. |
+| `CON10ER_TLS_PORT` | `8443` | HTTPS-Port. Die Adresse (Host) kommt aus `CON10ER_LISTEN`. Ohne `CON10ER_TLS_MODE` ist er (wie `CON10ER_TLS_HTTP_PORT`) nur die Vorbelegung unter **Einstellungen → Server & TLS**, z. B. `443` mit `install.sh --edge`. |
 | `CON10ER_TLS_HTTP_PORT` | `80` | Port für die Weiterleitung auf HTTPS und die ACME-Challenge (`0` = keiner). Ist er gleich dem Port von `CON10ER_LISTEN`, übernimmt dieser Listener beides. HTTP-01 prüft die CA immer auf Port 80 von außen; ein anderer Port braucht eine Port-Weiterleitung 80 → Port. |
 | `CON10ER_TLS_REDIRECT` | `true` | Klartext-Anfragen mit `308` auf HTTPS umleiten. Ausgenommen: `/healthz`, `/readyz`, `/agent/*` (Agenten-Tunnel), `/.well-known/acme-challenge/*` und Anfragen, die ein Proxy schon mit `X-Forwarded-Proto: https` weiterreicht. |
 | `CON10ER_TLS_HSTS` | `false` | `Strict-Transport-Security: max-age=31536000` senden. Erst einschalten, wenn HTTPS dauerhaft funktioniert. |

@@ -28,7 +28,7 @@ Auf einem Linux-Server mit Docker genügt eine Zeile:
 curl -fsSL https://con10er.com/install.sh | sh
 ```
 
-Das Skript fragt nach dem Port (Standard `8080`), einer optionalen Domain und ob die Ports 80 und 443 für HTTPS freigegeben werden sollen. Danach zeigt es die Adresse der Weboberfläche und das **Setup-Token** für deinen Admin.
+Das Skript fragt nach dem Port (Standard `8080`), einer optionalen Domain und ob die Ports 80 und 443 für [CON10ER Edge](hb:domains/edge) und das HTTPS des Servers freigegeben werden sollen. Danach zeigt es die Adresse der Weboberfläche und das **Setup-Token** für deinen Admin.
 
 > [!TIPP]
 > Sieh dir ein Skript an, bevor du es mit root-Rechten ausführst: `curl -fsSLO https://con10er.com/install.sh`, dann `less install.sh` und `sh install.sh`. Dieselbe Datei hängt an jedem Release auf GitHub, ihre Prüfsumme steht im signierten `SHA256SUMS`.
@@ -51,7 +51,7 @@ curl -fsSL https://con10er.com/install.sh | sh -s -- --yes --port 8443 --domain 
 | `--dir PFAD` | Installationsverzeichnis, Standard `/opt/con10er` |
 | `--port PORT` | Port der Weboberfläche, Standard `8080` |
 | `--domain NAME` | Domain, unter der CON10ER später per HTTPS erreichbar ist |
-| `--edge` | Ports 80 und 443 für HTTPS im Server bzw. CON10ER Edge veröffentlichen; sind sie belegt, warnt das Skript und lässt sie weg |
+| `--edge` | Ports 80 und 443 für CON10ER Edge und das HTTPS des Servers veröffentlichen, siehe [unten](#edge); sind sie belegt, warnt das Skript und lässt sie weg |
 | `--version vX.Y.Z` | Diese Version statt der neuesten |
 | `--update` | Bestehende Installation aktualisieren |
 | `--yes` | Ohne Rückfragen |
@@ -60,6 +60,27 @@ Führst du das Skript erneut aus, erkennt es die Installation, zeigt installiert
 
 > [!ACHTUNG]
 > Die `.env` enthält den Hauptschlüssel. Ohne ihn sind gesicherte Daten unbrauchbar: Sichere sie zusammen mit dem Datenverzeichnis, siehe [CON10ER sichern](hb:betrieb/sicherung).
+
+## Mit CON10ER Edge auf 80 und 443 {#edge}
+
+Soll alles direkt auf diesem Server ankommen, installierst du mit `--edge` und deiner Domain:
+
+```bash Terminal
+curl -fsSL https://con10er.com/install.sh | sh -s -- --yes --domain con10er.example.com --edge
+```
+
+Das Skript legt neben `compose.yaml` die Datei `compose.edge.yaml` an. Darin lauscht [CON10ER Edge](hb:domains/edge) im Container auf den Ports 80 und 443, und der Server veröffentlicht seine Ports 80 und 443 dorthin. Der Container läuft weiter als normaler Benutzer ohne zusätzliche Rechte; Ports unter 1024 erlaubt Docker im Netz des Containers ohnehin.
+
+Danach in drei Schritten zu HTTPS über deine Domain:
+
+1. Lass die Domain per A- bzw. AAAA-Eintrag auf den Server zeigen und gib die Ports 80 und 443 in der Firewall frei.
+2. Öffne die Weboberfläche über `http://<server>:8080` und lege mit dem Setup-Token deinen Admin an.
+3. Stell unter **Domains › Eingang** den Eingang auf **CON10ER Edge** und schalte unter **Einstellungen › Server & TLS** HTTPS mit Let’s Encrypt für deine Domain ein. Der HTTPS-Port ist mit `443` schon vorbelegt.
+
+Ab dann erreichst du CON10ER unter `https://con10er.example.com`. Das HTTPS des Servers und Edge teilen sich die Ports: Edge beantwortet die Hostnamen der Routen deiner Projekte, alle anderen Anfragen gehen an CON10ER selbst. Anfragen an Port 8080 leitet CON10ER dann auf HTTPS weiter.
+
+> [!HINWEIS]
+> Andere Host-Ports wählst du vor der Installation mit den Variablen `CON10ER_EDGE_HTTP_PORT` und `CON10ER_EDGE_HTTPS_PORT`; das Skript schreibt sie in die `.env`. Let’s Encrypt prüft aber immer über Port 80 von außen.
 
 ## Von Hand mit Docker Compose {#schritte}
 
@@ -94,3 +115,5 @@ Alles, was CON10ER sich merkt, liegt unter `/data` im Container: mit dem Install
 - **Skript meldet „Prüfsumme stimmt nicht“:** Die geladene Datei ist nicht die des Releases. Das Skript hat nichts geändert; versuche es später erneut oder installiere von Hand.
 - **Skript meldet „compose.yaml konnte nicht geladen werden“:** Ältere Releases liefern die Datei nicht mit. Wähle mit `--version` eine neuere Version oder installiere von Hand.
 - **Seite nicht erreichbar:** Prüfe mit `docker ps`, ob der Container läuft und Port 8080 frei ist.
+- **Skript meldet „Port(s) 80 443 sind belegt“:** Ein anderer Webserver oder Reverse-Proxy nutzt die Ports. Das Skript installiert ohne Edge; gib die Ports frei und installiere neu oder richte Edge später ein.
+- **`https://<domain>` antwortet nicht:** Prüfe, ob der Eingang unter **Domains › Eingang** auf CON10ER Edge steht, HTTPS unter **Einstellungen › Server & TLS** mit Port `443` eingeschaltet ist und die Domain auf den Server zeigt.
