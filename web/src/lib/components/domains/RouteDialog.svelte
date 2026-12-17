@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { ingress, itext } from '#lib/ingress.svelte.ts';
 	import { ExternalLink } from '@lucide/svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -53,9 +54,22 @@
 	let error = $state('');
 	let busy = $state(false);
 
-	// Fill the form whenever the dialog opens.
+	// Fill the form whenever the dialog opens. Only `open` is tracked: the
+	// parent page refreshes hosts and routes every few seconds, and tracking
+	// them reset what the user had typed (project, service, port).
 	$effect(() => {
 		if (!open) return;
+		untrack(fill);
+	});
+
+	// The hosts may arrive after the dialog opened: pick the first usable one
+	// then, without touching anything the user already chose.
+	$effect(() => {
+		const first = usable[0];
+		if (open && !envId && first) envId = first.environmentId;
+	});
+
+	function fill() {
 		const r = route;
 		envId = r?.environmentId ?? preset?.environmentId ?? usable[0]?.environmentId ?? '';
 		kind = r?.kind ?? 'http';
@@ -87,7 +101,7 @@
 				if (!r) waf = !!s.defaults.waf && !!s.wafLicensed && !!s.wafSupported;
 			})
 			.catch(() => (settings = undefined));
-	});
+	}
 
 	// CON10ER Edge (M30) has no WAF but terminates TLS for TCP itself.
 	const edgeMode = $derived(ingress.value?.mode === 'edge');
