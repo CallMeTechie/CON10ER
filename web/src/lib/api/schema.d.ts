@@ -10803,6 +10803,13 @@ export interface components {
 			resourceName?: string;
 			/** @description Done by a platform administrator */
 			platform?: boolean;
+			/**
+			 * @description Result as stored in the audit log; failure and denied are attempts
+			 * @enum {string}
+			 */
+			outcome?: 'success' | 'failure' | 'denied';
+			/** @description Why an attempt was refused (`reason` of the audit details, e.g. tenant_limit) */
+			reason?: string;
 		};
 		TenantDetail: components['schemas']['Tenant'] & {
 			hosts: components['schemas']['TenantHost'][];

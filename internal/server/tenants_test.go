@@ -540,6 +540,23 @@ func TestTenantLicense(t *testing.T) {
 	if code := admin.do("POST", "/tenants", api.TenantInput{Name: "Zwei"}, &er); code != 409 || er.Code != "tenant_limit" {
 		t.Fatalf("second tenant: %d %+v", code, er)
 	}
+	// The tenant page shows the refused attempt as such, not as done work.
+	var dt api.TenantDetail
+	admin.do("GET", "/tenants/"+store.DefaultTenantID, nil, &dt)
+	found := map[string]api.TenantAuditEntry{}
+	for _, a := range dt.Audit {
+		if a.Action == "tenant.create" {
+			found[deref(a.ResourceName)] = a
+		}
+	}
+	if a := found["Zwei"]; a.Outcome == nil || *a.Outcome != api.TenantAuditEntryOutcomeDenied || deref(a.Reason) != "tenant_limit" {
+		t.Fatalf("refused attempt in the audit box: %+v", dt.Audit)
+	}
+	for _, a := range dt.Audit {
+		if a.Action == "auth.setup" && (a.Outcome == nil || *a.Outcome != api.TenantAuditEntryOutcomeSuccess || a.Reason != nil) {
+			t.Fatalf("successful entry: %+v", a)
+		}
+	}
 	var list api.TenantList
 	admin.do("GET", "/tenants", nil, &list)
 	if list.Limits.MaxTenants != 2 || list.Limits.TenantIps || list.Limits.FourEyes {

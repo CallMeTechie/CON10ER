@@ -3,99 +3,21 @@
 	import type { AuditEvent } from '#lib/api/client.ts';
 	import { formatWhen } from '#lib/dashboard.ts';
 	import { m } from '#lib/i18n.ts';
+	import { activityKey, outcomeKind } from '#lib/auditoutcome.ts';
+	import { attemptStatus, msg } from '#lib/auditphrases.ts';
 
 	let { events }: { events: AuditEvent[] } = $props();
 
 	const MARK = '\u0000';
 
-	/** Phrase for an action; `{name}` becomes MARK so the name can be set in bold. */
+	/**
+	 * Phrase for an action; `{name}` becomes MARK so the name can be set in bold.
+	 * Refused or failed attempts read "wollte … deployen" instead of "hat … deployt".
+	 */
 	function phrase(e: AuditEvent): string | undefined {
-		const name = MARK;
-		const [kind, ...rest] = e.action.split('.');
-		const sub = rest.join('.');
-		if (kind === 'stack' || kind === 'container') {
-			switch (sub) {
-				case 'deploy':
-					return m.dash_act_stack_deploy({ name });
-				case 'rollback':
-					return m.dash_act_stack_rollback({ name });
-				case 'down':
-					return m.dash_act_stack_down({ name });
-				case 'pull':
-					return m.dash_act_stack_pull({ name });
-				case 'create':
-					return m.dash_act_stack_create({ name });
-				case 'delete':
-					return m.dash_act_stack_delete({ name });
-				case 'draft.save':
-					return m.dash_act_stack_draft({ name });
-				case 'start':
-					return m.dash_act_start({ name });
-				case 'stop':
-					return m.dash_act_stop({ name });
-				case 'restart':
-					return m.dash_act_restart({ name });
-				case 'kill':
-					return m.dash_act_kill({ name });
-				case 'pause':
-					return m.dash_act_pause({ name });
-				case 'unpause':
-					return m.dash_act_unpause({ name });
-				case 'remove':
-					return m.dash_act_remove({ name });
-			}
-			return undefined;
-		}
-		switch (e.action) {
-			case 'auth.login':
-				return m.dash_act_login();
-			case 'auth.logout':
-				return m.dash_act_logout();
-			case 'auth.setup':
-				return m.dash_act_setup();
-			case 'system.start':
-				return m.dash_act_system_start();
-			case 'git.sync':
-				return m.dash_act_git_sync({ name });
-			case 'git.deploy':
-				return m.dash_act_git_deploy({ name });
-			case 'image.pull':
-				return m.dash_act_image_pull({ name });
-			case 'image.remove':
-				return m.dash_act_image_remove({ name });
-			case 'job.create':
-				return m.dash_act_job_create({ name });
-			case 'job.finish':
-				return m.dash_act_job_finish({ name });
-			case 'schedule.fire':
-				return m.dash_act_schedule_fire({ name });
-			case 'approval.request':
-				return m.dash_act_approval_request({ name });
-			case 'approval.approved':
-			case 'approval.approve':
-				return m.dash_act_approval_approved({ name });
-			case 'approval.reject':
-				return m.dash_act_approval_reject({ name });
-			case 'approval.execute':
-				return m.dash_act_approval_execute({ name });
-			case 'environment.create':
-				return m.dash_act_env_create({ name });
-			case 'kubernetes.pod.exec':
-				return m.k8s_act_exec({ name });
-			case 'kubernetes.workload.restart':
-				return m.k8s_act_restart({ name });
-			case 'kubernetes.workload.scale':
-				return m.k8s_act_scale({ name });
-			case 'kubernetes.manifest.apply':
-				return m.k8s_act_apply({ name });
-			case 'environment.delete':
-				return m.dash_act_env_delete({ name });
-			case 'backup.restore':
-				return m.dash_act_backup_restore({ name });
-			case 'user.create':
-				return m.dash_act_user_create({ name });
-		}
-		return undefined;
+		const key = activityKey(e.action);
+		if (!key) return undefined;
+		return msg(outcomeKind(e.outcome) === 'ok' ? key : 'rel040_try_' + key, { name: MARK });
 	}
 
 	interface Row {
@@ -128,9 +50,14 @@
 		return e.actorName;
 	}
 
-	function outcome(e: AuditEvent): { label: string; cls: string } {
-		if (e.outcome === 'failure') return { label: m.dash_outcome_failure(), cls: 'text-danger-ink' };
-		if (e.outcome === 'denied') return { label: m.dash_outcome_denied(), cls: 'text-warning-ink' };
+	function outcome(e: AuditEvent): { label: string; title?: string; cls: string } {
+		const st = attemptStatus(e.outcome, e.details?.reason);
+		if (st)
+			return {
+				label: st.status,
+				title: st.text,
+				cls: st.tone === 'warn' ? 'text-warning-ink' : 'text-danger-ink'
+			};
 		if (e.action === 'approval.request')
 			return { label: m.dash_outcome_waiting(), cls: 'text-brand-blue' };
 		return { label: m.dash_outcome_success(), cls: 'text-success-ink' };
@@ -162,6 +89,7 @@
 						{r.before}{#if r.name}<b class="font-semibold">{r.name}</b>{/if}{r.after}
 					{/if}
 					{#if r.revision != null}{' '}{m.dash_act_revision({ rev: r.revision })}{/if}
+					{#if o.title && o.title !== o.label}<span class="text-ink-muted"> – {o.title}</span>{/if}
 				</span>
 				<span
 					class="row-start-1 text-xs font-semibold uppercase {o.cls} col-start-3 md:col-start-auto md:row-start-auto"

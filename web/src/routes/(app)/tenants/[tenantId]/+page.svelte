@@ -2,6 +2,9 @@
 	import { page } from '$app/state';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import { session } from '#lib/session.svelte.ts';
+	import StatusChip from '#lib/components/StatusChip.svelte';
+	import { tenantVerb } from '#lib/auditoutcome.ts';
+	import { attemptStatus, tenantVerbInf, tenantVerbText } from '#lib/auditphrases.ts';
 	import Notice from '#lib/components/Notice.svelte';
 	import RuntimeBadge from '#lib/components/RuntimeBadge.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
@@ -113,31 +116,28 @@
 		}
 	}
 
-	function verb(action: string): string {
-		switch (action) {
-			case 'stack.deploy':
-				return m.ten_audit_deployed();
-			case 'tenant.host.assign':
-				return m.ten_audit_assigned();
-			case 'tenant.host.unassign':
-				return m.ten_audit_unassigned();
-			case 'tenant.create':
-				return m.ten_audit_created();
-			case 'tenant.update':
-				return m.ten_audit_updated();
-			case 'user.create':
-				return m.ten_audit_user_created();
-			default:
-				if (action.endsWith('.create')) return m.ten_audit_created();
-				if (action.endsWith('.update')) return m.ten_audit_updated();
-				if (action.endsWith('.delete')) return m.ten_audit_deleted();
-				if (action.endsWith('.approve') || action.endsWith('.approved'))
-					return m.ten_audit_approved();
-				if (action.endsWith('.reject')) return m.ten_audit_rejected();
-				if (action.endsWith('.execute')) return m.ten_audit_executed();
-				if (action.endsWith('.request')) return m.ten_audit_requested();
-				return m.ten_audit_did({ action });
+	const MARK = '\u0000';
+	/** Audit line: done work ("hat … angelegt") or a refused/failed attempt ("wollte … anlegen"). */
+	function auditLine(a: TenantDetail['audit'][number]) {
+		const v = tenantVerb(a.action);
+		const name = a.resourceName || '–';
+		const st = attemptStatus(a.outcome, a.reason);
+		if (st) {
+			const [before = '', after = ''] = m
+				.rel040_ten_try({ name: MARK, verb: tenantVerbInf(v, a.action) })
+				.split(MARK);
+			return { before, name, after, status: st };
 		}
+		if (m.rel040_audit_verb_first() === 'yes' && v === 'did')
+			return { before: '', name, after: ' ' + tenantVerbText(v, a.action), status: undefined };
+		if (m.rel040_audit_verb_first() === 'yes')
+			return { before: tenantVerbText(v, a.action) + ' ', name, after: '', status: undefined };
+		return {
+			before: m.ten_audit_has() + ' ',
+			name,
+			after: ' ' + tenantVerbText(v, a.action),
+			status: undefined
+		};
 	}
 	const asEnv = (h: TenantDetail['hosts'][number]) =>
 		({ runtime: h.runtime, connection: undefined, kind: 'agent' }) as unknown as Pick<
@@ -411,15 +411,16 @@
 							{m.ten_audit_empty()}
 						</p>{/if}
 					{#each t.audit as a, i (i)}
+						{@const l = auditLine(a)}
 						<div class="flex gap-3 text-[13px]">
 							<span class="w-14 shrink-0 font-mono text-xs text-ink-muted">{time(a.at)}</span>
 							<span>
 								{a.actorName}{a.platform ? ' ' + m.ten_platform_suffix() : ''}
-								{#if m.rel040_audit_verb_first() === 'yes'}
-									{verb(a.action)} <b>{a.resourceName || '–'}</b>
-								{:else}
-									{m.ten_audit_has()} <b>{a.resourceName || '–'}</b>
-									{verb(a.action)}
+								{l.before}<b>{l.name}</b>{l.after}
+								{#if l.status}
+									<span class="ml-1 inline-block align-middle">
+										<StatusChip small tone={l.status.tone} label={l.status.text} />
+									</span>
 								{/if}
 							</span>
 						</div>

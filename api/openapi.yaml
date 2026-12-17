@@ -16174,6 +16174,13 @@ components:
         platform:
           type: boolean
           description: Done by a platform administrator
+        outcome:
+          type: string
+          enum: [success, failure, denied]
+          description: Result as stored in the audit log; failure and denied are attempts
+        reason:
+          type: string
+          description: Why an attempt was refused (`reason` of the audit details, e.g. tenant_limit)
     TenantDetail:
       allOf:
         - $ref: "#/components/schemas/Tenant"

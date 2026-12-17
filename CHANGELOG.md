@@ -21,7 +21,10 @@ vergeben); vorher ein Backup anlegen. Hinweise zum Update stehen unten unter „
   Bindungen mit Geltungsbereich global, Mandant oder Umgebung; Kontingente für Hosts, Stacks und Speicher; Seiten
   „Mandanten“ und „Mandant“ (Hosts zuweisen, Benutzer einladen und entfernen, Sperren, „Als Mandant ansehen“);
   Plattform-Administratoren bearbeiten, sperren und löschen Benutzer jedes Mandanten auch aus „Alle Mandanten“
-  über `/users/{id}` (Audit im Mandanten), Mandanten-Admins sehen weiterhin nur ihren Mandanten. **Eigene
+  über `/users/{id}` (Audit im Mandanten), Mandanten-Admins sehen weiterhin nur ihren Mandanten.
+  Abgelehnte oder fehlgeschlagene Versuche heißen im Audit-Kasten des Mandanten und in „Letzte Aktivität“ auf dem
+  Dashboard „wollte … anlegen“ mit Kennzeichen „abgelehnt (Lizenzgrenze)“ bzw. „fehlgeschlagen“, nicht mehr wie
+  erledigte Arbeit. **Eigene
   öffentliche IP pro Mandant** (IPv4 und/oder IPv6): CON10ER erkennt die Adressen des Servers, prüft sie am Interface
   und auf 80/443 und zeigt die Einrichtung für netplan, ifupdown und die Anbieter-Konsole (Einstellungen › Netzwerk);
   CON10ER ändert das Betriebssystem nicht. Neue Rechte `tenant:manage` und `approval:manage`.

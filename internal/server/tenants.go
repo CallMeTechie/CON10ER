@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -353,8 +354,7 @@ func (h *handlers) GetTenant(ctx context.Context, req api.GetTenantRequestObject
 		if e.Action == "tenant.switch" || len(out.Audit) == 5 {
 			continue // switching views is no event of the tenant's work
 		}
-		out.Audit = append(out.Audit, api.TenantAuditEntry{At: e.At, ActorName: e.ActorName, ActorType: nonEmpty(e.ActorType),
-			Action: e.Action, ResourceName: nonEmpty(e.ResourceName), Platform: ptr(strings.Contains(e.Details, `"platform":true`))})
+		out.Audit = append(out.Audit, tenantAuditEntry(e))
 	}
 	return api.GetTenant200JSONResponse(out), nil
 }
@@ -924,4 +924,23 @@ func (h *handlers) DeleteTenantAddress(ctx context.Context, req api.DeleteTenant
 	h.audit(ctx, auditEntry{Action: "tenant.address.delete", ResourceType: "tenant_address", ResourceID: a.ID, ResourceName: a.IP,
 		TenantID: a.TenantID, Outcome: outcomeSuccess})
 	return api.DeleteTenantAddress204Response{}, nil
+}
+
+// tenantAuditEntry is one line of the audit box on the tenant page, with the
+// outcome so that refused or failed attempts do not read like done work.
+func tenantAuditEntry(e store.AuditEvent) api.TenantAuditEntry {
+	var d struct {
+		Platform bool   `json:"platform"`
+		Reason   string `json:"reason"`
+	}
+	_ = json.Unmarshal([]byte(e.Details), &d)
+	out := api.TenantAuditEntry{At: e.At, ActorName: e.ActorName, ActorType: nonEmpty(e.ActorType), Action: e.Action,
+		ResourceName: nonEmpty(e.ResourceName), Platform: ptr(d.Platform), Reason: nonEmpty(d.Reason)}
+	switch e.Outcome {
+	case outcomeFailure, outcomeDenied:
+		out.Outcome = ptr(api.TenantAuditEntryOutcome(e.Outcome))
+	default:
+		out.Outcome = ptr(api.TenantAuditEntryOutcomeSuccess)
+	}
+	return out
 }
