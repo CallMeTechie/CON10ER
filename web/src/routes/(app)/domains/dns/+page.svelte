@@ -5,6 +5,7 @@
 	import DnsWayHint from '#lib/components/dns/DnsWayHint.svelte';
 	import DnsZonesColumn from '#lib/components/dns/DnsZonesColumn.svelte';
 	import CertificatesInfo from '#lib/components/gatecontrol/CertificatesInfo.svelte';
+	import WildcardAside from '#lib/components/wildcard/WildcardAside.svelte';
 	import { api, call } from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { canAnywhere } from '#lib/git.ts';
@@ -57,6 +58,7 @@
 			{/if}
 		</div>
 		<aside class="flex flex-col gap-4" aria-label={m.dns_aside_label()}>
+			{#if session.can('dns:read')}<WildcardAside />{/if}
 			{#if settings}<CertificatesInfo {settings} {uiUrl} />{/if}
 			<DnsWayHint />
 		</aside>

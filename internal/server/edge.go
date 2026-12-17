@@ -428,7 +428,6 @@ func (h *handlers) edgeRound(ctx context.Context) {
 	s := h.loadEdgeSettings(uctx)
 	dir, _ := h.acmeDirectory(s)
 	st.certs.Configure(uctx, edge.ACMEConfig{DirectoryURL: dir, Email: s.ACMEEmail, HTTPClient: h.opts.Edge.ACMEClient})
-	st.certs.SetWildcards(uctx, h.edgeWildcards(uctx))
 	cfg, problems, reachable, err := h.buildEdgeConfig(uctx, s)
 	if err != nil {
 		h.log.Warn("edge config", "error", err)
@@ -441,6 +440,9 @@ func (h *handlers) edgeRound(ctx context.Context) {
 	if first {
 		h.clearProxyCertificates(uctx)
 	}
+	// Wildcards before the hosts: their certificates decide which hosts
+	// need one of their own.
+	st.certs.SetWildcards(uctx, h.edgeWildcards(uctx))
 	status := st.srv.Apply(uctx, cfg)
 	for id, p := range status.Problems {
 		problems[id] = p

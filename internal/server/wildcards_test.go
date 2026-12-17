@@ -88,6 +88,8 @@ func TestEdgeWildcards(t *testing.T) {
 			}}
 		o.License = LicenseOptions{Limits: sw, NoLoop: true}
 		o.Edge.Interval = time.Hour
+		o.Edge.ACMEDirectory = "https://127.0.0.1:1/dir" // never a real CA
+		o.Edge.HTTPAddr, o.Edge.HTTPSAddr = "127.0.0.1:0", "127.0.0.1:0"
 	})
 	admin := e.admin()
 	viewer := e.userWithRole(admin, "viewer-wc", auth.RoleViewer)

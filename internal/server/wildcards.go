@@ -190,6 +190,10 @@ func (h *handlers) wildcardSolver(w store.EdgeWildcard, zones []store.DNSZone) e
 				return nil
 			},
 			Check: func(ctx context.Context, d string) error {
+				z := z
+				if fresh, err := h.opts.Store.GetDNSZone(store.Unscoped(ctx), w.ZoneID); err == nil {
+					z = fresh // the state may have changed since the round
+				}
 				if z.ID == "" || !dnsserver.InZone(d, z.Name) {
 					return fmt.Errorf("%s liegt in keiner Zone des CON10ER-DNS", d)
 				}
@@ -268,6 +272,16 @@ func (h *handlers) edgeWildcards(ctx context.Context) []edge.Wildcard {
 		out = append(out, edge.Wildcard{Domain: w.Domain, Solver: h.wildcardSolver(w, zones), NoRenew: !licensed})
 	}
 	return out
+}
+
+// refreshEdgeWildcards hands the wildcards to Edge now (after a change),
+// not only at the next round.
+func (h *handlers) refreshEdgeWildcards(ctx context.Context) {
+	uctx := store.Unscoped(ctx)
+	if h.edge == nil || h.edge.certs == nil || h.ingressMode(uctx) != IngressEdge {
+		return
+	}
+	h.edge.certs.SetWildcards(uctx, h.edgeWildcards(uctx))
 }
 
 // edgeCertRemoved forgets the cached state of a certificate Edge no longer needs.
@@ -530,6 +544,7 @@ func (h *handlers) UpdateEdgeWildcard(ctx context.Context, req api.UpdateEdgeWil
 	d["secretChanged"] = req.Body.Rfc2136 != nil && deref(req.Body.Rfc2136.Secret) != ""
 	h.audit(ctx, auditEntry{Action: "edge.wildcard.update", ResourceType: "edge_wildcard", ResourceID: w.ID, ResourceName: "*." + w.Domain,
 		Outcome: outcomeSuccess, Details: d})
+	h.refreshEdgeWildcards(ctx)
 	if h.edge != nil && h.edge.certs != nil && w.Enabled {
 		h.edge.certs.Retry(edge.WildcardName(w.Domain)) // the new way is tried at once
 	}
@@ -547,6 +562,7 @@ func (h *handlers) DeleteEdgeWildcard(ctx context.Context, req api.DeleteEdgeWil
 	}
 	h.audit(ctx, auditEntry{Action: "edge.wildcard.delete", ResourceType: "edge_wildcard", ResourceID: w.ID, ResourceName: "*." + w.Domain,
 		Outcome: outcomeSuccess, Details: wildcardDetails(w)})
+	h.refreshEdgeWildcards(ctx)
 	h.kickEdge()
 	return api.DeleteEdgeWildcard204Response{}, nil
 }
@@ -576,6 +592,7 @@ func (h *handlers) IssueEdgeWildcard(ctx context.Context, req api.IssueEdgeWildc
 		}
 	}
 	h.audit(ctx, entry)
+	h.refreshEdgeWildcards(ctx)
 	if h.edge != nil && h.edge.certs != nil {
 		h.edge.certs.Retry(edge.WildcardName(w.Domain))
 	}

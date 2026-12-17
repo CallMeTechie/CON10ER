@@ -21,7 +21,9 @@
 
 <nav aria-label={m.px_tabs_label()} class="flex flex-wrap gap-1 border-b border-line">
 	{#each items as i (i.href)}
-		{@const current = page.url.pathname === i.href}
+		{@const current =
+			page.url.pathname === i.href ||
+			(i.href !== '/domains' && page.url.pathname.startsWith(i.href + '/'))}
 		<a
 			href={i.href}
 			aria-current={current ? 'page' : undefined}
