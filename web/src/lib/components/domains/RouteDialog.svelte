@@ -63,7 +63,8 @@
 	// The hosts may arrive after the dialog opened: pick the first usable one
 	// then, without touching anything the user already chose.
 	$effect(() => {
-		if (open && !envId && usable.length) envId = usable[0].environmentId;
+		const first = usable[0];
+		if (open && !envId && first) envId = first.environmentId;
 	});
 
 	function fill() {
