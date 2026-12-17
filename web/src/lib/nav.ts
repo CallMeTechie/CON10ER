@@ -56,6 +56,8 @@ export interface NavItem {
 	icon: Component<{ class?: string; strokeWidth?: number }>;
 	/** Muted number after the label, e.g. how many containers there are. */
 	count?: () => number | undefined;
+	/** Tooltip of the number, e.g. what it leaves out. */
+	countTitle?: () => string | undefined;
 	/** Red badge after the label, e.g. critical vulnerabilities; hidden at 0. */
 	alert?: () => number | undefined;
 	/** Accessible text of the badge. */
@@ -117,7 +119,11 @@ export const primaryNav: NavItem[] = [
 		href: '/stacks',
 		icon: Layers,
 		permission: 'stack:read',
-		count: () => shellData.counts.stacks
+		count: () => shellData.counts.stacks,
+		countTitle: () => {
+			const n = shellData.counts.unmanagedStacks ?? 0;
+			return n ? m.v041_nav_stacks_title({ count: n }) : undefined;
+		}
 	},
 	hosts,
 	{ label: m.nav_images, href: '/images', icon: Box, permission: 'image:read' },

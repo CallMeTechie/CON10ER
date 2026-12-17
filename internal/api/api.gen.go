@@ -4310,6 +4310,48 @@ func (e StackStatus) Valid() bool {
 	}
 }
 
+// Defines values for StackVariableStatus.
+const (
+	StackVariableStatusDefault StackVariableStatus = "default"
+	StackVariableStatusEnv     StackVariableStatus = "env"
+	StackVariableStatusMissing StackVariableStatus = "missing"
+	StackVariableStatusSecret  StackVariableStatus = "secret"
+)
+
+// Valid indicates whether the value is a known member of the StackVariableStatus enum.
+func (e StackVariableStatus) Valid() bool {
+	switch e {
+	case StackVariableStatusDefault:
+		return true
+	case StackVariableStatusEnv:
+		return true
+	case StackVariableStatusMissing:
+		return true
+	case StackVariableStatusSecret:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackVariableSuggest.
+const (
+	StackVariableSuggestEnv    StackVariableSuggest = "env"
+	StackVariableSuggestSecret StackVariableSuggest = "secret"
+)
+
+// Valid indicates whether the value is a known member of the StackVariableSuggest enum.
+func (e StackVariableSuggest) Valid() bool {
+	switch e {
+	case StackVariableSuggestEnv:
+		return true
+	case StackVariableSuggestSecret:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StartScanRequestScanner.
 const (
 	StartScanRequestScannerGrype StartScanRequestScanner = "grype"
@@ -11662,11 +11704,14 @@ type StackDetail struct {
 	GitConnected bool `json:"gitConnected"`
 
 	// Id Missing for unmanaged Compose projects
-	Id             *string         `json:"id,omitempty"`
-	LastOperation  *StackOperation `json:"lastOperation,omitempty"`
-	Managed        bool            `json:"managed"`
-	Name           string          `json:"name"`
-	SecretNames    []string        `json:"secretNames"`
+	Id            *string         `json:"id,omitempty"`
+	LastOperation *StackOperation `json:"lastOperation,omitempty"`
+	Managed       bool            `json:"managed"`
+	Name          string          `json:"name"`
+	SecretNames   []string        `json:"secretNames"`
+
+	// Self Unmanaged Compose project of CON10ER itself (a container carries the label io.con10er.role, e.g. the server started by install.sh); it is updated under Settings › Updates or with install.sh, not adopted
+	Self           *bool           `json:"self,omitempty"`
 	Services       ContainerCounts `json:"services"`
 	ServicesDetail []StackService  `json:"servicesDetail"`
 
@@ -12107,12 +12152,39 @@ type StackSummary struct {
 	LastOperation *StackOperation `json:"lastOperation,omitempty"`
 	Managed       bool            `json:"managed"`
 	Name          string          `json:"name"`
-	Services      ContainerCounts `json:"services"`
+
+	// Self Unmanaged Compose project of CON10ER itself (a container carries the label io.con10er.role, e.g. the server started by install.sh); it is updated under Settings › Updates or with install.sh, not adopted
+	Self     *bool           `json:"self,omitempty"`
+	Services ContainerCounts `json:"services"`
 
 	// Status running (all services up), partial, stopped, draft (never deployed), unmanaged
 	Status    StackStatus `json:"status"`
 	UpdatedAt *time.Time  `json:"updatedAt,omitempty"`
 }
+
+// StackVariable A variable the Compose file refers to (${NAME} or $NAME); its value is never included
+type StackVariable struct {
+	HasDefault bool `json:"hasDefault"`
+
+	// Line Line of the first use in compose.yaml
+	Line int    `json:"line"`
+	Name string `json:"name"`
+
+	// Required Used as ${NAME:?} or ${NAME?}; Compose refuses to start while it has no value
+	Required bool `json:"required"`
+
+	// Status env: set in .env; secret: set as secret; default: unset but every use has a default or is optional; missing: unset and used without default
+	Status StackVariableStatus `json:"status"`
+
+	// Suggest Where a value belongs by its name (heuristic, see the handbook)
+	Suggest StackVariableSuggest `json:"suggest"`
+}
+
+// StackVariableStatus env: set in .env; secret: set as secret; default: unset but every use has a default or is optional; missing: unset and used without default
+type StackVariableStatus string
+
+// StackVariableSuggest Where a value belongs by its name (heuristic, see the handbook)
+type StackVariableSuggest string
 
 // StartScanRequest defines model for StartScanRequest.
 type StartScanRequest struct {
@@ -13224,10 +13296,15 @@ type ValidationIssueSeverity string
 
 // ValidationResult defines model for ValidationResult.
 type ValidationResult struct {
-	Issues           []ValidationIssue `json:"issues"`
-	MissingVariables *[]string         `json:"missingVariables,omitempty"`
-	Services         []string          `json:"services"`
-	Valid            bool              `json:"valid"`
+	Issues []ValidationIssue `json:"issues"`
+
+	// MissingVariables Variables without value; includes required ones (${NAME:?}, ${NAME?}) without value
+	MissingVariables *[]string `json:"missingVariables,omitempty"`
+	Services         []string  `json:"services"`
+	Valid            bool      `json:"valid"`
+
+	// Variables All variables of the Compose file with status (from the given content and the secret names)
+	Variables *[]StackVariable `json:"variables,omitempty"`
 }
 
 // VolumeSummary defines model for VolumeSummary.
@@ -15620,6 +15697,9 @@ type ServerInterface interface {
 	// ValidateStack Validate Compose content and report security hints
 	// (POST /stacks/{stackId}/validate)
 	ValidateStack(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// GetStackVariables Variables the saved Compose file expects, with status (never values)
+	// (GET /stacks/{stackId}/variables)
+	GetStackVariables(w http.ResponseWriter, r *http.Request, stackId StackId)
 	// GetSystemHealth Health of the server and its dependencies
 	// (GET /system/health)
 	GetSystemHealth(w http.ResponseWriter, r *http.Request)
@@ -18019,6 +18099,12 @@ func (_ Unimplemented) RevealStackSecret(w http.ResponseWriter, r *http.Request,
 // ValidateStack Validate Compose content and report security hints
 // (POST /stacks/{stackId}/validate)
 func (_ Unimplemented) ValidateStack(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetStackVariables Variables the saved Compose file expects, with status (never values)
+// (GET /stacks/{stackId}/variables)
+func (_ Unimplemented) GetStackVariables(w http.ResponseWriter, r *http.Request, stackId StackId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -28732,6 +28818,32 @@ func (siw *ServerInterfaceWrapper) ValidateStack(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// GetStackVariables operation middleware
+func (siw *ServerInterfaceWrapper) GetStackVariables(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStackVariables(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSystemHealth operation middleware
 func (siw *ServerInterfaceWrapper) GetSystemHealth(w http.ResponseWriter, r *http.Request) {
 
@@ -30815,6 +30927,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/edge/wildcards/{wildcardId}/issue", wrapper.IssueEdgeWildcard)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/stacks/{stackId}/variables", wrapper.GetStackVariables)
 	})
 
 	return r
@@ -39068,6 +39183,28 @@ func (response ValidateStack200JSONResponse) VisitValidateStackResponse(w http.R
 	return err
 }
 
+type GetStackVariablesRequestObject struct {
+	StackId StackId `json:"stackId"`
+}
+
+type GetStackVariablesResponseObject interface {
+	VisitGetStackVariablesResponse(w http.ResponseWriter) error
+}
+
+type GetStackVariables200JSONResponse []StackVariable
+
+func (response GetStackVariables200JSONResponse) VisitGetStackVariablesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSystemHealthRequestObject struct {
 }
 
@@ -40996,6 +41133,9 @@ type StrictServerInterface interface {
 	// ValidateStack Validate Compose content and report security hints
 	// (POST /stacks/{stackId}/validate)
 	ValidateStack(ctx context.Context, request ValidateStackRequestObject) (ValidateStackResponseObject, error)
+	// GetStackVariables Variables the saved Compose file expects, with status (never values)
+	// (GET /stacks/{stackId}/variables)
+	GetStackVariables(ctx context.Context, request GetStackVariablesRequestObject) (GetStackVariablesResponseObject, error)
 	// GetSystemHealth Health of the server and its dependencies
 	// (GET /system/health)
 	GetSystemHealth(ctx context.Context, request GetSystemHealthRequestObject) (GetSystemHealthResponseObject, error)
@@ -52015,6 +52155,32 @@ func (sh *strictHandler) ValidateStack(w http.ResponseWriter, r *http.Request, s
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ValidateStackResponseObject); ok {
 		if err := validResponse.VisitValidateStackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetStackVariables operation middleware
+func (sh *strictHandler) GetStackVariables(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request GetStackVariablesRequestObject
+
+	request.StackId = stackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetStackVariables(ctx, request.(GetStackVariablesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetStackVariables")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetStackVariablesResponseObject); ok {
+		if err := validResponse.VisitGetStackVariablesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

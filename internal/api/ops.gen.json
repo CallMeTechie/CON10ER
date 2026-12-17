@@ -5979,6 +5979,25 @@
   ]
  },
  {
+  "id": "getStackVariables",
+  "method": "GET",
+  "path": "/stacks/{stackId}/variables",
+  "summary": "Variables the saved Compose file expects, with status (never values)",
+  "tags": [
+   "stacks"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "getSwarmInfo",
   "method": "GET",
   "path": "/environments/{envId}/swarm",

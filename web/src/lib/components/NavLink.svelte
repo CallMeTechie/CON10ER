@@ -60,7 +60,10 @@
 				<span class="sr-only">{item.alertLabel?.(alert) ?? alert}</span>
 			</span>
 		{:else if count !== undefined}
-			<span class="text-xs text-nav-muted">{count}</span>
+			{@const title = item.countTitle?.()}
+			<span class="text-xs text-nav-muted" {title}>
+				{count}{#if title}<span class="sr-only">, {title}</span>{/if}
+			</span>
 		{:else if item.kbd}
 			<kbd
 				class="rounded border px-1.5 font-mono text-[10px] leading-4 {active

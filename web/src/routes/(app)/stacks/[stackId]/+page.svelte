@@ -22,6 +22,7 @@
 	import Spinner from '#lib/components/Spinner.svelte';
 	import StackDeployDialog from '#lib/components/StackDeployDialog.svelte';
 	import StackEditorPanel from '#lib/components/StackEditorPanel.svelte';
+	import StackExpectedVars from '#lib/components/StackExpectedVars.svelte';
 	import StackGitPanel from '#lib/components/StackGitPanel.svelte';
 	import StackGraphPanel from '#lib/components/StackGraphPanel.svelte';
 	import StackHistoryPanel from '#lib/components/StackHistoryPanel.svelte';
@@ -45,6 +46,13 @@
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { composeChanges } from '#lib/compose-edit.ts';
 	import { envNames } from '#lib/compose-outline.ts';
+	import {
+		envUpsert,
+		missingVariables,
+		placeOf,
+		varInputId,
+		type VarPlace
+	} from '#lib/stackvars.ts';
 	import { canInEnvironment, type StackGit } from '#lib/git.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -153,10 +161,51 @@
 	const wantedTab = legacyTabs[requestedTab] ?? requestedTab;
 	let tab = $state(tabIdsList.includes(wantedTab) ? wantedTab : 'compose');
 
+	// Variables of the Compose file without value, by the tab their value goes to.
+	let chosenPlaces = $state<Record<string, VarPlace>>({});
+	const missingVars = $derived(missingVariables(validation?.variables));
+	const missingSecrets = $derived(missingVars.filter((v) => placeOf(v, chosenPlaces) === 'secret'));
+	const missingEnv = $derived(missingVars.filter((v) => placeOf(v, chosenPlaces) === 'env'));
+	const missingAlert = (n: number) =>
+		n === 0 ? undefined : n === 1 ? m.v041_tab_missing_one() : m.v041_tab_missing({ count: n });
+
+	/** Shows the tab with the input for a missing variable and focuses it. */
+	function showVar(name: string, place: VarPlace) {
+		showTab(place === 'secret' ? 'secrets' : 'env');
+		requestAnimationFrame(() => {
+			const el = document.getElementById(varInputId(name));
+			el?.scrollIntoView({ block: 'center' });
+			el?.focus();
+		});
+	}
+
+	function switchVar(name: string, to: VarPlace) {
+		chosenPlaces = { ...chosenPlaces, [name]: to };
+		showVar(name, to);
+	}
+
+	/** Writes values of missing variables into the .env (replacing empty lines) and saves the draft. */
+	async function saveEnvValues(values: { name: string; value: string }[]) {
+		let text = env;
+		for (const { name, value } of values) text = envUpsert(text, name, value);
+		editorPanel?.replaceEnv(text);
+		if (!(await editorPanel?.save())) throw new Error(m.editor_save_failed());
+	}
+
 	const tabs: TabItem[] = $derived([
 		{ id: 'compose', label: 'compose.yaml', dot: dirty },
-		{ id: 'env', label: '.env', count: envNames(env).length },
-		{ id: 'secrets', label: m.stack_tab_secrets(), count: stack?.secretNames.length ?? 0 },
+		{
+			id: 'env',
+			label: '.env',
+			count: envNames(env).length,
+			alert: missingAlert(missingEnv.length)
+		},
+		{
+			id: 'secrets',
+			label: m.stack_tab_secrets(),
+			count: stack?.secretNames.length ?? 0,
+			alert: missingAlert(missingSecrets.length)
+		},
 		{ id: 'graph', label: m.stk_tab_graph() },
 		{ id: 'history', label: m.stk_tab_history() },
 		...(canGitRead && (stack?.gitConnected || tab === 'git')
@@ -559,6 +608,17 @@
 			aria-labelledby={editorIds.tab}
 			class={editorVisible ? '' : 'hidden'}
 		>
+			{#if tab === 'env' && missingEnv.length}
+				<div class="mb-4">
+					<StackExpectedVars
+						kind="env"
+						vars={missingEnv}
+						{canWrite}
+						onswitch={switchVar}
+						onsave={saveEnvValues}
+					/>
+				</div>
+			{/if}
 			<StackEditorPanel
 				bind:this={editorPanel}
 				{stack}
@@ -580,6 +640,8 @@
 					if (stack) stack = { ...stack, draft };
 				}}
 				onshowsecrets={() => showTab('secrets')}
+				onshowvar={showVar}
+				{chosenPlaces}
 				onshowhistory={() => showTab('history')}
 				onrollback={(r) => {
 					rollbackTarget = r;
@@ -637,7 +699,17 @@
 		{:else if tab === 'secrets'}
 			{@const ids = tabIds('st', 'secrets')}
 			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="-1">
-				<StackSecretsPanel {stackId} {canWrite} {canReveal} />
+				<StackSecretsPanel
+					{stackId}
+					{canWrite}
+					{canReveal}
+					expected={missingSecrets}
+					onswitchvar={switchVar}
+					onchanged={() => {
+						editorPanel?.check();
+						void refresh();
+					}}
+				/>
 			</div>
 		{:else if tab === 'history'}
 			{@const ids = tabIds('st', 'history')}
