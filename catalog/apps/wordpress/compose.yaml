@@ -1,0 +1,32 @@
+# WordPress mit MariaDB nach der Anleitung der offiziellen Images.
+services:
+  wordpress:
+    image: wordpress:7.2.0-php8.4-apache
+    restart: unless-stopped
+    depends_on: [db]
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:80"
+# @endif
+    volumes:
+      - ${WP_HTML}:/var/www/html
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}
+      WORDPRESS_DB_NAME: wordpress
+    mem_limit: ${WP_MEMORY}
+  db:
+    image: mariadb:11.8.10
+    restart: unless-stopped
+    volumes:
+      - ${WP_DB}:/var/lib/mysql
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+
+volumes:
+  wordpress:
+  db:

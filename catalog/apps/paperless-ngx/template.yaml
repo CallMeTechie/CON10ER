@@ -1,0 +1,134 @@
+id: paperless-ngx
+name: Paperless-ngx
+description:
+  de: Dokumente scannen, erkennen und durchsuchen
+  en: Scan, recognise and search documents
+details:
+  de: Paperless-ngx macht aus Papier ein durchsuchbares Archiv mit Texterkennung (OCR), Tags und Korrespondenten. Der Scanner legt Dateien im Eingangsordner ab, Paperless verarbeitet sie selbst.
+  en: Paperless-ngx turns paper into a searchable archive with text recognition (OCR), tags and correspondents. The scanner drops files into the consume folder and Paperless processes them.
+category: productivity
+icon: {text: PL, color: forest}
+homepage: https://docs.paperless-ngx.com
+license: GPL-3.0-only
+version: 1
+appVersion: 3.6.2
+minCon10er: 0.4.0
+stackName: paperless
+parameters:
+  - name: PAPERLESS_TIME_ZONE
+    type: string
+    label: {de: Zeitzone, en: Time zone}
+    default: Europe/Berlin
+    required: true
+    pattern: "[A-Za-z_]+(/[A-Za-z0-9_+-]+)*"
+  - name: PAPERLESS_OCR_LANGUAGE
+    type: string
+    label: {de: OCR-Sprachen, en: OCR languages}
+    description: {de: "Sprachen der Texterkennung, mit + verbunden (deu+eng)", en: "Languages of text recognition joined with + (deu+eng)"}
+    default: deu+eng
+    required: true
+    pattern: "[a-z_]{3,8}(\\+[a-z_]{3,8})*"
+  - name: PAPERLESS_ADMIN_USER
+    type: string
+    label: {de: Admin-Benutzer, en: Admin user}
+    default: admin
+    required: true
+    pattern: "[A-Za-z0-9_.@+-]{1,64}"
+  - name: PAPERLESS_ADMIN_MAIL
+    type: string
+    label: {de: Admin-E-Mail, en: Admin email}
+    default: ""
+    pattern: "[^@\\s]+@[^@\\s]+\\.[^@\\s]+"
+  - name: PAPERLESS_SECRET_KEY
+    type: password
+    label: {de: Schlüssel für Sitzungen, en: Session key}
+    description: {de: "64 Zeichen, landet unter Secrets", en: "64 characters, stored as a secret"}
+    generate: {length: 64}
+  - name: POSTGRES_PASSWORD
+    type: password
+    label: {de: Datenbank-Passwort, en: Database password}
+    description: {de: 32 Zeichen, en: 32 characters}
+    generate: {length: 32}
+  - name: PAPERLESS_ADMIN_PASSWORD
+    type: password
+    label: {de: Admin-Passwort, en: Admin password}
+    description: {de: wird nach der Installation einmal angezeigt, en: shown once after the installation}
+    generate: {length: 24}
+    showOnce: true
+  - name: PAPERLESS_DATA
+    type: volume
+    label: data
+    description: {de: Index und Einstellungen, en: Index and settings}
+    default: data
+    service: webserver
+  - name: PAPERLESS_MEDIA
+    type: volume
+    label: media
+    description: {de: "Originale und Archiv, wächst mit den Akten", en: "Originals and archive, grows with the documents"}
+    default: media
+    service: webserver
+  - name: PAPERLESS_PGDATA
+    type: volume
+    label: pgdata
+    description: {de: Datenbank, en: Database}
+    default: pgdata
+    service: db
+  - name: PAPERLESS_CONSUME
+    type: volume
+    label: consume
+    description: {de: hier legt der Scanner ab, en: the scanner drops files here}
+    default: /srv/scan-eingang
+    service: webserver
+  - name: WEBSERVER_MEMORY
+    type: string
+    group: resources
+    label: {de: RAM webserver, en: RAM webserver}
+    default: 2g
+    required: true
+    pattern: "[0-9]+[mg]"
+  - name: DB_MEMORY
+    type: string
+    group: resources
+    label: {de: RAM db, en: RAM db}
+    default: 1g
+    required: true
+    pattern: "[0-9]+[mg]"
+  - name: WEBSERVER_CPUS
+    type: string
+    group: resources
+    label: {de: CPU webserver, en: CPU webserver}
+    description: {de: Kerne, en: cores}
+    default: "2"
+    required: true
+    pattern: "[0-9]+(\\.[0-9]+)?"
+  - name: WEB_PORT
+    type: hostport
+    label: {de: Host-Port (optional), en: Host port (optional)}
+    description: {de: "Leer lassen, wenn die App über eine Domain erreichbar ist", en: "Leave empty when the app is reached through a domain"}
+    service: webserver
+    port: 8000
+  - name: PAPERLESS_URL
+    type: string
+    from: url
+domain:
+  routes:
+    - service: webserver
+      port: 8000
+      login: optional
+      note: {de: Paperless hat eine eigene Anmeldung, en: Paperless has its own login}
+  internal: [db, broker]
+backup:
+  volumes: [PAPERLESS_DATA, PAPERLESS_MEDIA, PAPERLESS_PGDATA, PAPERLESS_CONSUME]
+  hooks:
+    - service: db
+      when: before
+      command: [sh, -c, 'pg_dump -U paperless paperless > /var/lib/postgresql/con10er-dump.sql']
+      timeout: 600
+      note: {de: Datenbank per pg_dump vor dem Backup, en: Database via pg_dump before the backup}
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 2560
+  cpus: 2
+  diskGB: 10
+  note: {de: Paperless braucht mit OCR etwa 2,5 GB RAM, en: Paperless needs about 2.5 GB RAM with OCR}

@@ -16,6 +16,174 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// Defines values for AppCatalogSourceKind.
+const (
+	AppCatalogSourceKindGit      AppCatalogSourceKind = "git"
+	AppCatalogSourceKindOfficial AppCatalogSourceKind = "official"
+)
+
+// Valid indicates whether the value is a known member of the AppCatalogSourceKind enum.
+func (e AppCatalogSourceKind) Valid() bool {
+	switch e {
+	case AppCatalogSourceKindGit:
+		return true
+	case AppCatalogSourceKindOfficial:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AppCatalogSourceSignature.
+const (
+	AppCatalogSourceSignatureInvalid  AppCatalogSourceSignature = "invalid"
+	AppCatalogSourceSignatureNone     AppCatalogSourceSignature = "none"
+	AppCatalogSourceSignatureSigned   AppCatalogSourceSignature = "signed"
+	AppCatalogSourceSignatureUnsigned AppCatalogSourceSignature = "unsigned"
+)
+
+// Valid indicates whether the value is a known member of the AppCatalogSourceSignature enum.
+func (e AppCatalogSourceSignature) Valid() bool {
+	switch e {
+	case AppCatalogSourceSignatureInvalid:
+		return true
+	case AppCatalogSourceSignatureNone:
+		return true
+	case AppCatalogSourceSignatureSigned:
+		return true
+	case AppCatalogSourceSignatureUnsigned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AppCategory.
+const (
+	AppCategoryDatabases    AppCategory = "databases"
+	AppCategoryDevelopment  AppCategory = "development"
+	AppCategoryMedia        AppCategory = "media"
+	AppCategoryOperations   AppCategory = "operations"
+	AppCategoryProductivity AppCategory = "productivity"
+	AppCategorySecurity     AppCategory = "security"
+	AppCategorySmarthome    AppCategory = "smarthome"
+	AppCategoryWeb          AppCategory = "web"
+)
+
+// Valid indicates whether the value is a known member of the AppCategory enum.
+func (e AppCategory) Valid() bool {
+	switch e {
+	case AppCategoryDatabases:
+		return true
+	case AppCategoryDevelopment:
+		return true
+	case AppCategoryMedia:
+		return true
+	case AppCategoryOperations:
+		return true
+	case AppCategoryProductivity:
+		return true
+	case AppCategorySecurity:
+		return true
+	case AppCategorySmarthome:
+		return true
+	case AppCategoryWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AppDomainRouteLogin.
+const (
+	AppDomainRouteLoginNone        AppDomainRouteLogin = "none"
+	AppDomainRouteLoginOptional    AppDomainRouteLogin = "optional"
+	AppDomainRouteLoginRecommended AppDomainRouteLogin = "recommended"
+)
+
+// Valid indicates whether the value is a known member of the AppDomainRouteLogin enum.
+func (e AppDomainRouteLogin) Valid() bool {
+	switch e {
+	case AppDomainRouteLoginNone:
+		return true
+	case AppDomainRouteLoginOptional:
+		return true
+	case AppDomainRouteLoginRecommended:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AppHookWhen.
+const (
+	AppHookWhenAfter  AppHookWhen = "after"
+	AppHookWhenBefore AppHookWhen = "before"
+)
+
+// Valid indicates whether the value is a known member of the AppHookWhen enum.
+func (e AppHookWhen) Valid() bool {
+	switch e {
+	case AppHookWhenAfter:
+		return true
+	case AppHookWhenBefore:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AppParameterGroup.
+const (
+	AppParameterGroupResources AppParameterGroup = "resources"
+	AppParameterGroupValues    AppParameterGroup = "values"
+)
+
+// Valid indicates whether the value is a known member of the AppParameterGroup enum.
+func (e AppParameterGroup) Valid() bool {
+	switch e {
+	case AppParameterGroupResources:
+		return true
+	case AppParameterGroupValues:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AppParameterType.
+const (
+	AppParameterTypeBool     AppParameterType = "bool"
+	AppParameterTypeHostport AppParameterType = "hostport"
+	AppParameterTypeNumber   AppParameterType = "number"
+	AppParameterTypePassword AppParameterType = "password"
+	AppParameterTypeSelect   AppParameterType = "select"
+	AppParameterTypeString   AppParameterType = "string"
+	AppParameterTypeVolume   AppParameterType = "volume"
+)
+
+// Valid indicates whether the value is a known member of the AppParameterType enum.
+func (e AppParameterType) Valid() bool {
+	switch e {
+	case AppParameterTypeBool:
+		return true
+	case AppParameterTypeHostport:
+		return true
+	case AppParameterTypeNumber:
+		return true
+	case AppParameterTypePassword:
+		return true
+	case AppParameterTypeSelect:
+		return true
+	case AppParameterTypeString:
+		return true
+	case AppParameterTypeVolume:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ApprovalDecisionDecision.
 const (
 	ApprovalDecisionDecisionApprove ApprovalDecisionDecision = "approve"
@@ -4612,6 +4780,397 @@ type ApiTokenCreated struct {
 	// Secret The token value; shown only now
 	Secret string   `json:"secret"`
 	Token  ApiToken `json:"token"`
+}
+
+// AppCatalogSource defines model for AppCatalogSource.
+type AppCatalogSource struct {
+	AppCount     int                  `json:"appCount"`
+	Commit       *string              `json:"commit,omitempty"`
+	CredentialId *string              `json:"credentialId,omitempty"`
+	Editable     bool                 `json:"editable"`
+	Enabled      bool                 `json:"enabled"`
+	FetchedAt    *time.Time           `json:"fetchedAt,omitempty"`
+	Id           string               `json:"id"`
+	KeyId        *string              `json:"keyId,omitempty"`
+	Kind         AppCatalogSourceKind `json:"kind"`
+	LastError    *string              `json:"lastError,omitempty"`
+	Name         string               `json:"name"`
+	Path         *string              `json:"path,omitempty"`
+
+	// Problems Templates that could not be read
+	Problems  *[]string `json:"problems,omitempty"`
+	PublicKey *string   `json:"publicKey,omitempty"`
+	Ref       *string   `json:"ref,omitempty"`
+
+	// Remote Official catalog: the version from CON10ER_APP_CATALOG_URL is in use
+	Remote *bool `json:"remote,omitempty"`
+
+	// Signature `signed` with a trusted key, `unsigned` (warning), `invalid` (not used), `none` not read yet
+	Signature AppCatalogSourceSignature `json:"signature"`
+	Url       *string                   `json:"url,omitempty"`
+
+	// Version Version of the catalog (catalog.yaml)
+	Version *string `json:"version,omitempty"`
+}
+
+// AppCatalogSourceKind defines model for AppCatalogSource.Kind.
+type AppCatalogSourceKind string
+
+// AppCatalogSourceSignature `signed` with a trusted key, `unsigned` (warning), `invalid` (not used), `none` not read yet
+type AppCatalogSourceSignature string
+
+// AppCatalogSourceInput defines model for AppCatalogSourceInput.
+type AppCatalogSourceInput struct {
+	// CredentialId Git credential of the tenant
+	CredentialId *string `json:"credentialId,omitempty"`
+	Enabled      *bool   `json:"enabled,omitempty"`
+	Name         string  `json:"name"`
+
+	// Path Directory of the catalog in the repository (empty = root)
+	Path *string `json:"path,omitempty"`
+
+	// PublicKey ed25519 key (ed25519:<base64>) the catalog must be signed with; empty accepts unsigned catalogs
+	PublicKey *string `json:"publicKey,omitempty"`
+
+	// Ref Branch or tag (empty = default branch)
+	Ref *string `json:"ref,omitempty"`
+
+	// Url Git repository (https:// or ssh)
+	Url string `json:"url"`
+}
+
+// AppCatalogSourceList defines model for AppCatalogSourceList.
+type AppCatalogSourceList struct {
+	// GitAllowed The licence includes catalogs from Git (app_catalog_git)
+	GitAllowed bool               `json:"gitAllowed"`
+	Sources    []AppCatalogSource `json:"sources"`
+}
+
+// AppCategory defines model for AppCategory.
+type AppCategory string
+
+// AppDetail defines model for AppDetail.
+type AppDetail struct {
+	AppVersion      string       `json:"appVersion"`
+	BackupHooks     []AppHook    `json:"backupHooks"`
+	BackupNote      *AppText     `json:"backupNote,omitempty"`
+	BackupRetention AppRetention `json:"backupRetention"`
+	BackupSchedule  string       `json:"backupSchedule"`
+	BackupVolumes   []string     `json:"backupVolumes"`
+	Category        AppCategory  `json:"category"`
+
+	// Compatible This CON10ER version is at least minCon10er
+	Compatible bool `json:"compatible"`
+
+	// Compose compose.yaml of the template with its conditional blocks
+	Compose      string           `json:"compose"`
+	Description  AppText          `json:"description"`
+	Details      *AppText         `json:"details,omitempty"`
+	DomainRoutes []AppDomainRoute `json:"domainRoutes"`
+	Homepage     *string          `json:"homepage,omitempty"`
+	Icon         AppIcon          `json:"icon"`
+	Id           string           `json:"id"`
+
+	// Installed Stacks of the active tenant installed from this app
+	Installed        int            `json:"installed"`
+	InternalServices []string       `json:"internalServices"`
+	License          *string        `json:"license,omitempty"`
+	MinCon10er       *string        `json:"minCon10er,omitempty"`
+	Name             string         `json:"name"`
+	Parameters       []AppParameter `json:"parameters"`
+	Resources        AppResources   `json:"resources"`
+	Services         []string       `json:"services"`
+
+	// Signed The catalog is signed with a trusted key
+	Signed bool `json:"signed"`
+
+	// SourceId `official` or the id of the catalog source
+	SourceId   string `json:"sourceId"`
+	SourceName string `json:"sourceName"`
+
+	// StackName Proposed stack name
+	StackName       string   `json:"stackName"`
+	TcpServices     []string `json:"tcpServices"`
+	TemplateVersion int      `json:"templateVersion"`
+}
+
+// AppDomainRoute defines model for AppDomainRoute.
+type AppDomainRoute struct {
+	Login   AppDomainRouteLogin `json:"login"`
+	Note    *AppText            `json:"note,omitempty"`
+	Path    *string             `json:"path,omitempty"`
+	Port    int                 `json:"port"`
+	Service string              `json:"service"`
+}
+
+// AppDomainRouteLogin defines model for AppDomainRoute.Login.
+type AppDomainRouteLogin string
+
+// AppHook defines model for AppHook.
+type AppHook struct {
+	Command []string    `json:"command"`
+	Note    *AppText    `json:"note,omitempty"`
+	Service string      `json:"service"`
+	When    AppHookWhen `json:"when"`
+}
+
+// AppHookWhen defines model for AppHook.When.
+type AppHookWhen string
+
+// AppIcon defines model for AppIcon.
+type AppIcon struct {
+	// Color Name of a colour of the palette (blue, green, royal, forest, indigo, cyan, steel, red, slate, sky, purple, ocean, orange, gray)
+	Color string `json:"color"`
+	Text  string `json:"text"`
+}
+
+// AppInstallInput defines model for AppInstallInput.
+type AppInstallInput struct {
+	// BackupRepositoryId Create a backup policy with schedule into this backup target (empty without)
+	BackupRepositoryId *string `json:"backupRepositoryId,omitempty"`
+	Comment            *string `json:"comment,omitempty"`
+
+	// Deploy Deploy right away (false keeps a draft)
+	Deploy *bool `json:"deploy,omitempty"`
+
+	// Domain Domain for the app (empty without)
+	Domain        *string `json:"domain,omitempty"`
+	EnvironmentId string  `json:"environmentId"`
+
+	// RouteLogin Route login in front of the app (default from the template's hint)
+	RouteLogin *bool  `json:"routeLogin,omitempty"`
+	StackName  string `json:"stackName"`
+
+	// Values Values by parameter name; missing ones take the default, empty passwords are generated
+	Values *map[string]string `json:"values,omitempty"`
+}
+
+// AppInstallPreview defines model for AppInstallPreview.
+type AppInstallPreview struct {
+	Backup          *AppPreviewBackup `json:"backup,omitempty"`
+	Compose         string            `json:"compose"`
+	Domain          *AppPreviewDomain `json:"domain,omitempty"`
+	Env             string            `json:"env"`
+	EnvironmentId   string            `json:"environmentId"`
+	EnvironmentName string            `json:"environmentName"`
+	Problems        []AppProblem      `json:"problems"`
+
+	// Routes Routes the domain creates
+	Routes         int                 `json:"routes"`
+	Runtime        *string             `json:"runtime,omitempty"`
+	Secrets        []AppPreviewSecret  `json:"secrets"`
+	Services       []AppPreviewService `json:"services"`
+	Signed         bool                `json:"signed"`
+	SourceName     string              `json:"sourceName"`
+	StackName      string              `json:"stackName"`
+	StackNameTaken bool                `json:"stackNameTaken"`
+
+	// Valid No problems; the installation can start
+	Valid      bool               `json:"valid"`
+	Validation *ValidationResult  `json:"validation,omitempty"`
+	Volumes    []AppPreviewVolume `json:"volumes"`
+	Warnings   *[]string          `json:"warnings,omitempty"`
+}
+
+// AppInstallResult defines model for AppInstallResult.
+type AppInstallResult struct {
+	// ApprovalId The deploy waits for a four-eyes approval
+	ApprovalId     *string         `json:"approvalId,omitempty"`
+	BackupPolicyId *string         `json:"backupPolicyId,omitempty"`
+	Domain         *string         `json:"domain,omitempty"`
+	EnvironmentId  string          `json:"environmentId"`
+	Operation      *StackOperation `json:"operation,omitempty"`
+
+	// ShownSecrets Secrets marked "show once"; shown here only
+	ShownSecrets []AppShownSecret `json:"shownSecrets"`
+	StackId      string           `json:"stackId"`
+	StackName    string           `json:"stackName"`
+	Warnings     []string         `json:"warnings"`
+}
+
+// AppList defines model for AppList.
+type AppList struct {
+	Apps []AppSummary `json:"apps"`
+
+	// Categories Categories of the listed apps in the order of the filter
+	Categories []string `json:"categories"`
+}
+
+// AppOption defines model for AppOption.
+type AppOption struct {
+	Label AppText `json:"label"`
+	Value string  `json:"value"`
+}
+
+// AppParameter defines model for AppParameter.
+type AppParameter struct {
+	Default     *string           `json:"default,omitempty"`
+	Description *AppText          `json:"description,omitempty"`
+	Group       AppParameterGroup `json:"group"`
+	Label       AppText           `json:"label"`
+
+	// Length Length of a generated password
+	Length *int `json:"length,omitempty"`
+	Max    *int `json:"max,omitempty"`
+	Min    *int `json:"min,omitempty"`
+
+	// Name Compose variable the template uses (${NAME})
+	Name    string       `json:"name"`
+	Options *[]AppOption `json:"options,omitempty"`
+	Pattern *string      `json:"pattern,omitempty"`
+
+	// Port Container port of a host port parameter
+	Port     *int    `json:"port,omitempty"`
+	Required bool    `json:"required"`
+	Service  *string `json:"service,omitempty"`
+
+	// ShowOnce The generated password is shown once after the installation
+	ShowOnce bool             `json:"showOnce"`
+	Type     AppParameterType `json:"type"`
+}
+
+// AppParameterGroup defines model for AppParameter.Group.
+type AppParameterGroup string
+
+// AppParameterType defines model for AppParameter.Type.
+type AppParameterType string
+
+// AppPreviewBackup defines model for AppPreviewBackup.
+type AppPreviewBackup struct {
+	// Available A backup target reaches the host
+	Available      bool         `json:"available"`
+	Hooks          []AppHook    `json:"hooks"`
+	Note           *AppText     `json:"note,omitempty"`
+	RepositoryId   *string      `json:"repositoryId,omitempty"`
+	RepositoryName *string      `json:"repositoryName,omitempty"`
+	Retention      AppRetention `json:"retention"`
+	Schedule       string       `json:"schedule"`
+	ScheduleText   *string      `json:"scheduleText,omitempty"`
+	Volumes        []string     `json:"volumes"`
+}
+
+// AppPreviewDomain defines model for AppPreviewDomain.
+type AppPreviewDomain struct {
+	Dns *DomainDnsStatus `json:"dns,omitempty"`
+
+	// Domain The domain of the request or a proposal (<stack>.<zone>)
+	Domain   string   `json:"domain"`
+	Internal []string `json:"internal"`
+
+	// Reason Why not, when not supported
+	Reason     *string             `json:"reason,omitempty"`
+	RouteLogin *bool               `json:"routeLogin,omitempty"`
+	Routes     []StackDomainChoice `json:"routes"`
+
+	// Supported Domains can be set up for this host (GateControl or a gateway is there)
+	Supported bool `json:"supported"`
+
+	// Target The address the domain should point to
+	Target *string `json:"target,omitempty"`
+}
+
+// AppPreviewSecret defines model for AppPreviewSecret.
+type AppPreviewSecret struct {
+	Description *AppText `json:"description,omitempty"`
+
+	// Length Length of the generated value (0 when entered)
+	Length   int    `json:"length"`
+	Name     string `json:"name"`
+	ShowOnce bool   `json:"showOnce"`
+}
+
+// AppPreviewService defines model for AppPreviewService.
+type AppPreviewService struct {
+	DependsOn []string `json:"dependsOn"`
+	Image     string   `json:"image"`
+	MemLimit  *string  `json:"memLimit,omitempty"`
+	Name      string   `json:"name"`
+	Volumes   []string `json:"volumes"`
+}
+
+// AppPreviewVolume defines model for AppPreviewVolume.
+type AppPreviewVolume struct {
+	BindMount   bool     `json:"bindMount"`
+	Description *AppText `json:"description,omitempty"`
+	Label       string   `json:"label"`
+	Param       string   `json:"param"`
+	Value       string   `json:"value"`
+}
+
+// AppProblem defines model for AppProblem.
+type AppProblem struct {
+	Message string  `json:"message"`
+	Param   *string `json:"param,omitempty"`
+}
+
+// AppResources defines model for AppResources.
+type AppResources struct {
+	Cpus     int      `json:"cpus"`
+	DiskGB   int      `json:"diskGB"`
+	MemoryMB int      `json:"memoryMB"`
+	Note     *AppText `json:"note,omitempty"`
+}
+
+// AppRetention defines model for AppRetention.
+type AppRetention struct {
+	Daily   int `json:"daily"`
+	Monthly int `json:"monthly"`
+	Weekly  int `json:"weekly"`
+}
+
+// AppShownSecret defines model for AppShownSecret.
+type AppShownSecret struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
+}
+
+// AppSummary defines model for AppSummary.
+type AppSummary struct {
+	AppVersion  string      `json:"appVersion"`
+	Category    AppCategory `json:"category"`
+	Description AppText     `json:"description"`
+	Homepage    *string     `json:"homepage,omitempty"`
+	Icon        AppIcon     `json:"icon"`
+	Id          string      `json:"id"`
+
+	// Installed Stacks of the active tenant installed from this app
+	Installed int     `json:"installed"`
+	License   *string `json:"license,omitempty"`
+	Name      string  `json:"name"`
+
+	// Signed The catalog is signed with a trusted key
+	Signed bool `json:"signed"`
+
+	// SourceId `official` or the id of the catalog source
+	SourceId        string `json:"sourceId"`
+	SourceName      string `json:"sourceName"`
+	TemplateVersion int    `json:"templateVersion"`
+}
+
+// AppText defines model for AppText.
+type AppText struct {
+	De string `json:"de"`
+	En string `json:"en"`
+}
+
+// AppUpdate defines model for AppUpdate.
+type AppUpdate struct {
+	AppId           string `json:"appId"`
+	AppName         string `json:"appName"`
+	EnvironmentId   string `json:"environmentId"`
+	EnvironmentName string `json:"environmentName"`
+	FromTemplate    int    `json:"fromTemplate"`
+	FromVersion     string `json:"fromVersion"`
+	SourceId        string `json:"sourceId"`
+	StackId         string `json:"stackId"`
+	StackName       string `json:"stackName"`
+	ToTemplate      int    `json:"toTemplate"`
+	ToVersion       string `json:"toVersion"`
+}
+
+// AppUpdateList defines model for AppUpdateList.
+type AppUpdateList struct {
+	Updates []AppUpdate `json:"updates"`
 }
 
 // ApprovalDecision defines model for ApprovalDecision.
@@ -9419,6 +9978,58 @@ type StackActionRequest struct {
 	Volumes *bool `json:"volumes,omitempty"`
 }
 
+// StackApp defines model for StackApp.
+type StackApp struct {
+	AppId      string `json:"appId"`
+	AppName    string `json:"appName"`
+	AppVersion string `json:"appVersion"`
+
+	// Available The template is still in its catalog
+	Available       *bool                  `json:"available,omitempty"`
+	Domain          *string                `json:"domain,omitempty"`
+	Icon            AppIcon                `json:"icon"`
+	InstalledAt     time.Time              `json:"installedAt"`
+	InstalledBy     string                 `json:"installedBy"`
+	SourceId        string                 `json:"sourceId"`
+	SourceName      string                 `json:"sourceName"`
+	StackId         string                 `json:"stackId"`
+	TemplateVersion int                    `json:"templateVersion"`
+	Update          *StackAppUpdatePreview `json:"update,omitempty"`
+}
+
+// StackAppUpdateInput defines model for StackAppUpdateInput.
+type StackAppUpdateInput struct {
+	Comment *string `json:"comment,omitempty"`
+	Deploy  *bool   `json:"deploy,omitempty"`
+}
+
+// StackAppUpdatePreview defines model for StackAppUpdatePreview.
+type StackAppUpdatePreview struct {
+	// CurrentCompose Draft of the stack
+	CurrentCompose string `json:"currentCompose"`
+	CurrentEnv     string `json:"currentEnv"`
+
+	// Edited The draft differs from what the template rendered (manual changes are overwritten)
+	Edited     bool   `json:"edited"`
+	NewCompose string `json:"newCompose"`
+	NewEnv     string `json:"newEnv"`
+
+	// NewSecrets Secrets the new version generates
+	NewSecrets []string      `json:"newSecrets"`
+	Problems   *[]AppProblem `json:"problems,omitempty"`
+	ToTemplate int           `json:"toTemplate"`
+	ToVersion  string        `json:"toVersion"`
+}
+
+// StackAppUpdateResult defines model for StackAppUpdateResult.
+type StackAppUpdateResult struct {
+	ApprovalId      *string         `json:"approvalId,omitempty"`
+	DraftVersion    int             `json:"draftVersion"`
+	Operation       *StackOperation `json:"operation,omitempty"`
+	StackId         string          `json:"stackId"`
+	TemplateVersion int             `json:"templateVersion"`
+}
+
 // StackContent defines model for StackContent.
 type StackContent struct {
 	Compose string  `json:"compose"`
@@ -10903,6 +11514,12 @@ type WindowEnvironment struct {
 	Name string `json:"name"`
 }
 
+// AppId defines model for AppId.
+type AppId = string
+
+// AppSourceId defines model for AppSourceId.
+type AppSourceId = string
+
 // ApprovalId defines model for ApprovalId.
 type ApprovalId = string
 
@@ -11020,6 +11637,34 @@ type ListApprovalsParams struct {
 
 // ListApprovalsParamsStatus defines parameters for ListApprovals.
 type ListApprovalsParamsStatus string
+
+// ListAppsParams defines parameters for ListApps.
+type ListAppsParams struct {
+	// SourceId Only this catalog (`official` or the id of a catalog source)
+	SourceId *string `form:"sourceId,omitempty" json:"sourceId,omitempty"`
+
+	// Q Search in name and description
+	Q        *string `form:"q,omitempty" json:"q,omitempty"`
+	Category *string `form:"category,omitempty" json:"category,omitempty"`
+}
+
+// GetAppParams defines parameters for GetApp.
+type GetAppParams struct {
+	// SourceId Catalog of the app (`official`, the default, or the id of a catalog source)
+	SourceId *AppSourceId `form:"sourceId,omitempty" json:"sourceId,omitempty"`
+}
+
+// InstallAppParams defines parameters for InstallApp.
+type InstallAppParams struct {
+	// SourceId Catalog of the app (`official`, the default, or the id of a catalog source)
+	SourceId *AppSourceId `form:"sourceId,omitempty" json:"sourceId,omitempty"`
+}
+
+// PreviewAppInstallParams defines parameters for PreviewAppInstall.
+type PreviewAppInstallParams struct {
+	// SourceId Catalog of the app (`official`, the default, or the id of a catalog source)
+	SourceId *AppSourceId `form:"sourceId,omitempty" json:"sourceId,omitempty"`
+}
 
 // ListAssistantActivityParams defines parameters for ListAssistantActivity.
 type ListAssistantActivityParams struct {
@@ -11514,6 +12159,12 @@ type ListTerminalSessionsParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// CreateAppCatalogSourceJSONRequestBody defines body for CreateAppCatalogSource for application/json ContentType.
+type CreateAppCatalogSourceJSONRequestBody = AppCatalogSourceInput
+
+// UpdateAppCatalogSourceJSONRequestBody defines body for UpdateAppCatalogSource for application/json ContentType.
+type UpdateAppCatalogSourceJSONRequestBody = AppCatalogSourceInput
+
 // UpdateApprovalRuleJSONRequestBody defines body for UpdateApprovalRule for application/json ContentType.
 type UpdateApprovalRuleJSONRequestBody = ApprovalRuleInput
 
@@ -11531,6 +12182,12 @@ type RescheduleApprovalJSONRequestBody = ApprovalScheduleChoice
 
 // CompleteApprovalStepJSONRequestBody defines body for CompleteApprovalStep for application/json ContentType.
 type CompleteApprovalStepJSONRequestBody = ApprovalStepCompletion
+
+// InstallAppJSONRequestBody defines body for InstallApp for application/json ContentType.
+type InstallAppJSONRequestBody = AppInstallInput
+
+// PreviewAppInstallJSONRequestBody defines body for PreviewAppInstall for application/json ContentType.
+type PreviewAppInstallJSONRequestBody = AppInstallInput
 
 // CreateConversationJSONRequestBody defines body for CreateConversation for application/json ContentType.
 type CreateConversationJSONRequestBody CreateConversationJSONBody
@@ -11862,6 +12519,9 @@ type UpdateAuthSettingsJSONRequestBody = AuthSettings
 // StackActionJSONRequestBody defines body for StackAction for application/json ContentType.
 type StackActionJSONRequestBody = StackActionRequest
 
+// UpdateStackAppJSONRequestBody defines body for UpdateStackApp for application/json ContentType.
+type UpdateStackAppJSONRequestBody = StackAppUpdateInput
+
 // DeployStackJSONRequestBody defines body for DeployStack for application/json ContentType.
 type DeployStackJSONRequestBody = DeployRequest
 
@@ -11951,6 +12611,24 @@ type ServerInterface interface {
 	// RevokeToken Revoke any API token (permission token:manage)
 	// (DELETE /api-tokens/{tokenId})
 	RevokeToken(w http.ResponseWriter, r *http.Request, tokenId TokenId)
+	// ListAppCatalogSources Catalogs of the active tenant, the official one first (signed in)
+	// (GET /app-catalogs)
+	ListAppCatalogSources(w http.ResponseWriter, r *http.Request)
+	// CreateAppCatalogSource Add a catalog from Git to the active tenant (needs `git:manage` and the licence value `app_catalog_git`), audited
+	// (POST /app-catalogs)
+	CreateAppCatalogSource(w http.ResponseWriter, r *http.Request)
+	// DeleteAppCatalogSource Remove a catalog from Git (needs `git:manage`); installed stacks stay, audited
+	// (DELETE /app-catalogs/{sourceId})
+	DeleteAppCatalogSource(w http.ResponseWriter, r *http.Request, sourceId string)
+	// UpdateAppCatalogSource Change a catalog from Git (needs `git:manage` and `app_catalog_git`), audited
+	// (PUT /app-catalogs/{sourceId})
+	UpdateAppCatalogSource(w http.ResponseWriter, r *http.Request, sourceId string)
+	// RefreshAppCatalogSource Read a catalog again (`official` from CON10ER_APP_CATALOG_URL needs `settings:manage` as platform administrator, Git catalogs `git:manage`)
+	// (POST /app-catalogs/{sourceId}/refresh)
+	RefreshAppCatalogSource(w http.ResponseWriter, r *http.Request, sourceId string)
+	// ListAppUpdates Installed apps of the active tenant with a newer template version (needs `stack:read`)
+	// (GET /app-updates)
+	ListAppUpdates(w http.ResponseWriter, r *http.Request)
 	// ListApprovalRules Where four eyes apply in the active tenant, and who may approve (signed in)
 	// (GET /approval-rules)
 	ListApprovalRules(w http.ResponseWriter, r *http.Request)
@@ -11984,6 +12662,18 @@ type ServerInterface interface {
 	// CompleteApprovalStep Mark a step for a person (`human_step`) as done; the paused plan continues
 	// (POST /approvals/{approvalId}/steps/{stepNumber}/complete)
 	CompleteApprovalStep(w http.ResponseWriter, r *http.Request, approvalId ApprovalId, stepNumber int)
+	// ListApps App templates of the official catalog and the tenant's own catalogs (signed in)
+	// (GET /apps)
+	ListApps(w http.ResponseWriter, r *http.Request, params ListAppsParams)
+	// GetApp One app template with its parameters, domain, backup and resource hints and compose.yaml (signed in)
+	// (GET /apps/{appId})
+	GetApp(w http.ResponseWriter, r *http.Request, appId AppId, params GetAppParams)
+	// InstallApp Install an app as a normal stack (needs `stack:write`, for the deploy `stack:deploy`), audited
+	// (POST /apps/{appId}/install)
+	InstallApp(w http.ResponseWriter, r *http.Request, appId AppId, params InstallAppParams)
+	// PreviewAppInstall Preview an installation without changing anything (needs `stack:read` on the host)
+	// (POST /apps/{appId}/preview)
+	PreviewAppInstall(w http.ResponseWriter, r *http.Request, appId AppId, params PreviewAppInstallParams)
 	// ListAssistantActivity Recent audit events of the assistant acting for the caller (needs `assistant:use`)
 	// (GET /assistant/activity)
 	ListAssistantActivity(w http.ResponseWriter, r *http.Request, params ListAssistantActivityParams)
@@ -12854,6 +13544,12 @@ type ServerInterface interface {
 	// StackAction Run a Compose command on the deployed stack
 	// (POST /stacks/{stackId}/actions/{action})
 	StackAction(w http.ResponseWriter, r *http.Request, stackId StackId, action StackAction)
+	// GetStackApp The template a stack was installed from and, if there is one, the update with the diff of compose.yaml and .env (needs `stack:read`)
+	// (GET /stacks/{stackId}/app)
+	GetStackApp(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// UpdateStackApp Take over the new template version as the draft and deploy it as a new revision (needs `stack:write` and `stack:deploy`), audited
+	// (POST /stacks/{stackId}/app/update)
+	UpdateStackApp(w http.ResponseWriter, r *http.Request, stackId StackId)
 	// DeployStack Deploy the draft (or roll back to a revision); runs in the background
 	// (POST /stacks/{stackId}/deploy)
 	DeployStack(w http.ResponseWriter, r *http.Request, stackId StackId)
@@ -13063,6 +13759,42 @@ func (_ Unimplemented) RevokeToken(w http.ResponseWriter, r *http.Request, token
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListAppCatalogSources Catalogs of the active tenant, the official one first (signed in)
+// (GET /app-catalogs)
+func (_ Unimplemented) ListAppCatalogSources(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateAppCatalogSource Add a catalog from Git to the active tenant (needs `git:manage` and the licence value `app_catalog_git`), audited
+// (POST /app-catalogs)
+func (_ Unimplemented) CreateAppCatalogSource(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteAppCatalogSource Remove a catalog from Git (needs `git:manage`); installed stacks stay, audited
+// (DELETE /app-catalogs/{sourceId})
+func (_ Unimplemented) DeleteAppCatalogSource(w http.ResponseWriter, r *http.Request, sourceId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateAppCatalogSource Change a catalog from Git (needs `git:manage` and `app_catalog_git`), audited
+// (PUT /app-catalogs/{sourceId})
+func (_ Unimplemented) UpdateAppCatalogSource(w http.ResponseWriter, r *http.Request, sourceId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RefreshAppCatalogSource Read a catalog again (`official` from CON10ER_APP_CATALOG_URL needs `settings:manage` as platform administrator, Git catalogs `git:manage`)
+// (POST /app-catalogs/{sourceId}/refresh)
+func (_ Unimplemented) RefreshAppCatalogSource(w http.ResponseWriter, r *http.Request, sourceId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListAppUpdates Installed apps of the active tenant with a newer template version (needs `stack:read`)
+// (GET /app-updates)
+func (_ Unimplemented) ListAppUpdates(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListApprovalRules Where four eyes apply in the active tenant, and who may approve (signed in)
 // (GET /approval-rules)
 func (_ Unimplemented) ListApprovalRules(w http.ResponseWriter, r *http.Request) {
@@ -13126,6 +13858,30 @@ func (_ Unimplemented) RescheduleApproval(w http.ResponseWriter, r *http.Request
 // CompleteApprovalStep Mark a step for a person (`human_step`) as done; the paused plan continues
 // (POST /approvals/{approvalId}/steps/{stepNumber}/complete)
 func (_ Unimplemented) CompleteApprovalStep(w http.ResponseWriter, r *http.Request, approvalId ApprovalId, stepNumber int) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListApps App templates of the official catalog and the tenant's own catalogs (signed in)
+// (GET /apps)
+func (_ Unimplemented) ListApps(w http.ResponseWriter, r *http.Request, params ListAppsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetApp One app template with its parameters, domain, backup and resource hints and compose.yaml (signed in)
+// (GET /apps/{appId})
+func (_ Unimplemented) GetApp(w http.ResponseWriter, r *http.Request, appId AppId, params GetAppParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// InstallApp Install an app as a normal stack (needs `stack:write`, for the deploy `stack:deploy`), audited
+// (POST /apps/{appId}/install)
+func (_ Unimplemented) InstallApp(w http.ResponseWriter, r *http.Request, appId AppId, params InstallAppParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PreviewAppInstall Preview an installation without changing anything (needs `stack:read` on the host)
+// (POST /apps/{appId}/preview)
+func (_ Unimplemented) PreviewAppInstall(w http.ResponseWriter, r *http.Request, appId AppId, params PreviewAppInstallParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -14869,6 +15625,18 @@ func (_ Unimplemented) StackAction(w http.ResponseWriter, r *http.Request, stack
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetStackApp The template a stack was installed from and, if there is one, the update with the diff of compose.yaml and .env (needs `stack:read`)
+// (GET /stacks/{stackId}/app)
+func (_ Unimplemented) GetStackApp(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateStackApp Take over the new template version as the draft and deploy it as a new revision (needs `stack:write` and `stack:deploy`), audited
+// (POST /stacks/{stackId}/app/update)
+func (_ Unimplemented) UpdateStackApp(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // DeployStack Deploy the draft (or roll back to a revision); runs in the background
 // (POST /stacks/{stackId}/deploy)
 func (_ Unimplemented) DeployStack(w http.ResponseWriter, r *http.Request, stackId StackId) {
@@ -15302,6 +16070,126 @@ func (siw *ServerInterfaceWrapper) RevokeToken(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// ListAppCatalogSources operation middleware
+func (siw *ServerInterfaceWrapper) ListAppCatalogSources(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAppCatalogSources(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateAppCatalogSource operation middleware
+func (siw *ServerInterfaceWrapper) CreateAppCatalogSource(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateAppCatalogSource(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteAppCatalogSource operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAppCatalogSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "sourceId" -------------
+	var sourceId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "sourceId", chi.URLParam(r, "sourceId"), &sourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sourceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteAppCatalogSource(w, r, sourceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAppCatalogSource operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAppCatalogSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "sourceId" -------------
+	var sourceId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "sourceId", chi.URLParam(r, "sourceId"), &sourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sourceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAppCatalogSource(w, r, sourceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RefreshAppCatalogSource operation middleware
+func (siw *ServerInterfaceWrapper) RefreshAppCatalogSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "sourceId" -------------
+	var sourceId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "sourceId", chi.URLParam(r, "sourceId"), &sourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sourceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RefreshAppCatalogSource(w, r, sourceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAppUpdates operation middleware
+func (siw *ServerInterfaceWrapper) ListAppUpdates(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAppUpdates(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListApprovalRules operation middleware
 func (siw *ServerInterfaceWrapper) ListApprovalRules(w http.ResponseWriter, r *http.Request) {
 
@@ -15585,6 +16473,191 @@ func (siw *ServerInterfaceWrapper) CompleteApprovalStep(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CompleteApprovalStep(w, r, approvalId, stepNumber)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListApps operation middleware
+func (siw *ServerInterfaceWrapper) ListApps(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAppsParams
+
+	// ------------- Optional query parameter "sourceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sourceId", r.URL.Query(), &params.SourceId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sourceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sourceId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "category" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "category", r.URL.Query(), &params.Category, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "category"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "category", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListApps(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetApp operation middleware
+func (siw *ServerInterfaceWrapper) GetApp(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId AppId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAppParams
+
+	// ------------- Optional query parameter "sourceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sourceId", r.URL.Query(), &params.SourceId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sourceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sourceId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetApp(w, r, appId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// InstallApp operation middleware
+func (siw *ServerInterfaceWrapper) InstallApp(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId AppId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params InstallAppParams
+
+	// ------------- Optional query parameter "sourceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sourceId", r.URL.Query(), &params.SourceId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sourceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sourceId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.InstallApp(w, r, appId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewAppInstall operation middleware
+func (siw *ServerInterfaceWrapper) PreviewAppInstall(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId AppId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PreviewAppInstallParams
+
+	// ------------- Optional query parameter "sourceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sourceId", r.URL.Query(), &params.SourceId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sourceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sourceId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewAppInstall(w, r, appId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -23675,6 +24748,58 @@ func (siw *ServerInterfaceWrapper) StackAction(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// GetStackApp operation middleware
+func (siw *ServerInterfaceWrapper) GetStackApp(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStackApp(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateStackApp operation middleware
+func (siw *ServerInterfaceWrapper) UpdateStackApp(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateStackApp(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeployStack operation middleware
 func (siw *ServerInterfaceWrapper) DeployStack(w http.ResponseWriter, r *http.Request) {
 
@@ -26440,6 +27565,42 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/license/settings", wrapper.UpdateLicenseSettings)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/apps", wrapper.ListApps)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/apps/{appId}", wrapper.GetApp)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/apps/{appId}/preview", wrapper.PreviewAppInstall)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/apps/{appId}/install", wrapper.InstallApp)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/app-catalogs", wrapper.ListAppCatalogSources)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/app-catalogs", wrapper.CreateAppCatalogSource)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/app-catalogs/{sourceId}", wrapper.DeleteAppCatalogSource)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/app-catalogs/{sourceId}", wrapper.UpdateAppCatalogSource)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/app-catalogs/{sourceId}/refresh", wrapper.RefreshAppCatalogSource)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/app-updates", wrapper.ListAppUpdates)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/stacks/{stackId}/app", wrapper.GetStackApp)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/app/update", wrapper.UpdateStackApp)
+	})
 
 	return r
 }
@@ -26481,6 +27642,131 @@ type RevokeToken204Response struct {
 func (response RevokeToken204Response) VisitRevokeTokenResponse(w http.ResponseWriter) error {
 	w.WriteHeader(204)
 	return nil
+}
+
+type ListAppCatalogSourcesRequestObject struct {
+}
+
+type ListAppCatalogSourcesResponseObject interface {
+	VisitListAppCatalogSourcesResponse(w http.ResponseWriter) error
+}
+
+type ListAppCatalogSources200JSONResponse AppCatalogSourceList
+
+func (response ListAppCatalogSources200JSONResponse) VisitListAppCatalogSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAppCatalogSourceRequestObject struct {
+	Body *CreateAppCatalogSourceJSONRequestBody
+}
+
+type CreateAppCatalogSourceResponseObject interface {
+	VisitCreateAppCatalogSourceResponse(w http.ResponseWriter) error
+}
+
+type CreateAppCatalogSource201JSONResponse AppCatalogSource
+
+func (response CreateAppCatalogSource201JSONResponse) VisitCreateAppCatalogSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAppCatalogSourceRequestObject struct {
+	SourceId string `json:"sourceId"`
+}
+
+type DeleteAppCatalogSourceResponseObject interface {
+	VisitDeleteAppCatalogSourceResponse(w http.ResponseWriter) error
+}
+
+type DeleteAppCatalogSource204Response struct {
+}
+
+func (response DeleteAppCatalogSource204Response) VisitDeleteAppCatalogSourceResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateAppCatalogSourceRequestObject struct {
+	SourceId string `json:"sourceId"`
+	Body     *UpdateAppCatalogSourceJSONRequestBody
+}
+
+type UpdateAppCatalogSourceResponseObject interface {
+	VisitUpdateAppCatalogSourceResponse(w http.ResponseWriter) error
+}
+
+type UpdateAppCatalogSource200JSONResponse AppCatalogSource
+
+func (response UpdateAppCatalogSource200JSONResponse) VisitUpdateAppCatalogSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshAppCatalogSourceRequestObject struct {
+	SourceId string `json:"sourceId"`
+}
+
+type RefreshAppCatalogSourceResponseObject interface {
+	VisitRefreshAppCatalogSourceResponse(w http.ResponseWriter) error
+}
+
+type RefreshAppCatalogSource200JSONResponse AppCatalogSource
+
+func (response RefreshAppCatalogSource200JSONResponse) VisitRefreshAppCatalogSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAppUpdatesRequestObject struct {
+}
+
+type ListAppUpdatesResponseObject interface {
+	VisitListAppUpdatesResponse(w http.ResponseWriter) error
+}
+
+type ListAppUpdates200JSONResponse AppUpdateList
+
+func (response ListAppUpdates200JSONResponse) VisitListAppUpdatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type ListApprovalRulesRequestObject struct {
@@ -26718,6 +28004,99 @@ type CompleteApprovalStepResponseObject interface {
 type CompleteApprovalStep200JSONResponse ApprovalRequest
 
 func (response CompleteApprovalStep200JSONResponse) VisitCompleteApprovalStepResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAppsRequestObject struct {
+	Params ListAppsParams
+}
+
+type ListAppsResponseObject interface {
+	VisitListAppsResponse(w http.ResponseWriter) error
+}
+
+type ListApps200JSONResponse AppList
+
+func (response ListApps200JSONResponse) VisitListAppsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAppRequestObject struct {
+	AppId  AppId `json:"appId"`
+	Params GetAppParams
+}
+
+type GetAppResponseObject interface {
+	VisitGetAppResponse(w http.ResponseWriter) error
+}
+
+type GetApp200JSONResponse AppDetail
+
+func (response GetApp200JSONResponse) VisitGetAppResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type InstallAppRequestObject struct {
+	AppId  AppId `json:"appId"`
+	Params InstallAppParams
+	Body   *InstallAppJSONRequestBody
+}
+
+type InstallAppResponseObject interface {
+	VisitInstallAppResponse(w http.ResponseWriter) error
+}
+
+type InstallApp201JSONResponse AppInstallResult
+
+func (response InstallApp201JSONResponse) VisitInstallAppResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewAppInstallRequestObject struct {
+	AppId  AppId `json:"appId"`
+	Params PreviewAppInstallParams
+	Body   *PreviewAppInstallJSONRequestBody
+}
+
+type PreviewAppInstallResponseObject interface {
+	VisitPreviewAppInstallResponse(w http.ResponseWriter) error
+}
+
+type PreviewAppInstall200JSONResponse AppInstallPreview
+
+func (response PreviewAppInstall200JSONResponse) VisitPreviewAppInstallResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -32992,6 +34371,51 @@ func (response StackAction202JSONResponse) VisitStackActionResponse(w http.Respo
 	return err
 }
 
+type GetStackAppRequestObject struct {
+	StackId StackId `json:"stackId"`
+}
+
+type GetStackAppResponseObject interface {
+	VisitGetStackAppResponse(w http.ResponseWriter) error
+}
+
+type GetStackApp200JSONResponse StackApp
+
+func (response GetStackApp200JSONResponse) VisitGetStackAppResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateStackAppRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Body    *UpdateStackAppJSONRequestBody
+}
+
+type UpdateStackAppResponseObject interface {
+	VisitUpdateStackAppResponse(w http.ResponseWriter) error
+}
+
+type UpdateStackApp200JSONResponse StackAppUpdateResult
+
+func (response UpdateStackApp200JSONResponse) VisitUpdateStackAppResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeployStackRequestObject struct {
 	StackId StackId `json:"stackId"`
 	Body    *DeployStackJSONRequestBody
@@ -34415,6 +35839,24 @@ type StrictServerInterface interface {
 	// RevokeToken Revoke any API token (permission token:manage)
 	// (DELETE /api-tokens/{tokenId})
 	RevokeToken(ctx context.Context, request RevokeTokenRequestObject) (RevokeTokenResponseObject, error)
+	// ListAppCatalogSources Catalogs of the active tenant, the official one first (signed in)
+	// (GET /app-catalogs)
+	ListAppCatalogSources(ctx context.Context, request ListAppCatalogSourcesRequestObject) (ListAppCatalogSourcesResponseObject, error)
+	// CreateAppCatalogSource Add a catalog from Git to the active tenant (needs `git:manage` and the licence value `app_catalog_git`), audited
+	// (POST /app-catalogs)
+	CreateAppCatalogSource(ctx context.Context, request CreateAppCatalogSourceRequestObject) (CreateAppCatalogSourceResponseObject, error)
+	// DeleteAppCatalogSource Remove a catalog from Git (needs `git:manage`); installed stacks stay, audited
+	// (DELETE /app-catalogs/{sourceId})
+	DeleteAppCatalogSource(ctx context.Context, request DeleteAppCatalogSourceRequestObject) (DeleteAppCatalogSourceResponseObject, error)
+	// UpdateAppCatalogSource Change a catalog from Git (needs `git:manage` and `app_catalog_git`), audited
+	// (PUT /app-catalogs/{sourceId})
+	UpdateAppCatalogSource(ctx context.Context, request UpdateAppCatalogSourceRequestObject) (UpdateAppCatalogSourceResponseObject, error)
+	// RefreshAppCatalogSource Read a catalog again (`official` from CON10ER_APP_CATALOG_URL needs `settings:manage` as platform administrator, Git catalogs `git:manage`)
+	// (POST /app-catalogs/{sourceId}/refresh)
+	RefreshAppCatalogSource(ctx context.Context, request RefreshAppCatalogSourceRequestObject) (RefreshAppCatalogSourceResponseObject, error)
+	// ListAppUpdates Installed apps of the active tenant with a newer template version (needs `stack:read`)
+	// (GET /app-updates)
+	ListAppUpdates(ctx context.Context, request ListAppUpdatesRequestObject) (ListAppUpdatesResponseObject, error)
 	// ListApprovalRules Where four eyes apply in the active tenant, and who may approve (signed in)
 	// (GET /approval-rules)
 	ListApprovalRules(ctx context.Context, request ListApprovalRulesRequestObject) (ListApprovalRulesResponseObject, error)
@@ -34448,6 +35890,18 @@ type StrictServerInterface interface {
 	// CompleteApprovalStep Mark a step for a person (`human_step`) as done; the paused plan continues
 	// (POST /approvals/{approvalId}/steps/{stepNumber}/complete)
 	CompleteApprovalStep(ctx context.Context, request CompleteApprovalStepRequestObject) (CompleteApprovalStepResponseObject, error)
+	// ListApps App templates of the official catalog and the tenant's own catalogs (signed in)
+	// (GET /apps)
+	ListApps(ctx context.Context, request ListAppsRequestObject) (ListAppsResponseObject, error)
+	// GetApp One app template with its parameters, domain, backup and resource hints and compose.yaml (signed in)
+	// (GET /apps/{appId})
+	GetApp(ctx context.Context, request GetAppRequestObject) (GetAppResponseObject, error)
+	// InstallApp Install an app as a normal stack (needs `stack:write`, for the deploy `stack:deploy`), audited
+	// (POST /apps/{appId}/install)
+	InstallApp(ctx context.Context, request InstallAppRequestObject) (InstallAppResponseObject, error)
+	// PreviewAppInstall Preview an installation without changing anything (needs `stack:read` on the host)
+	// (POST /apps/{appId}/preview)
+	PreviewAppInstall(ctx context.Context, request PreviewAppInstallRequestObject) (PreviewAppInstallResponseObject, error)
 	// ListAssistantActivity Recent audit events of the assistant acting for the caller (needs `assistant:use`)
 	// (GET /assistant/activity)
 	ListAssistantActivity(ctx context.Context, request ListAssistantActivityRequestObject) (ListAssistantActivityResponseObject, error)
@@ -35318,6 +36772,12 @@ type StrictServerInterface interface {
 	// StackAction Run a Compose command on the deployed stack
 	// (POST /stacks/{stackId}/actions/{action})
 	StackAction(ctx context.Context, request StackActionRequestObject) (StackActionResponseObject, error)
+	// GetStackApp The template a stack was installed from and, if there is one, the update with the diff of compose.yaml and .env (needs `stack:read`)
+	// (GET /stacks/{stackId}/app)
+	GetStackApp(ctx context.Context, request GetStackAppRequestObject) (GetStackAppResponseObject, error)
+	// UpdateStackApp Take over the new template version as the draft and deploy it as a new revision (needs `stack:write` and `stack:deploy`), audited
+	// (POST /stacks/{stackId}/app/update)
+	UpdateStackApp(ctx context.Context, request UpdateStackAppRequestObject) (UpdateStackAppResponseObject, error)
 	// DeployStack Deploy the draft (or roll back to a revision); runs in the background
 	// (POST /stacks/{stackId}/deploy)
 	DeployStack(ctx context.Context, request DeployStackRequestObject) (DeployStackResponseObject, error)
@@ -35597,6 +37057,170 @@ func (sh *strictHandler) RevokeToken(w http.ResponseWriter, r *http.Request, tok
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RevokeTokenResponseObject); ok {
 		if err := validResponse.VisitRevokeTokenResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAppCatalogSources operation middleware
+func (sh *strictHandler) ListAppCatalogSources(w http.ResponseWriter, r *http.Request) {
+	var request ListAppCatalogSourcesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAppCatalogSources(ctx, request.(ListAppCatalogSourcesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAppCatalogSources")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAppCatalogSourcesResponseObject); ok {
+		if err := validResponse.VisitListAppCatalogSourcesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAppCatalogSource operation middleware
+func (sh *strictHandler) CreateAppCatalogSource(w http.ResponseWriter, r *http.Request) {
+	var request CreateAppCatalogSourceRequestObject
+
+	var body CreateAppCatalogSourceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateAppCatalogSource(ctx, request.(CreateAppCatalogSourceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAppCatalogSource")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateAppCatalogSourceResponseObject); ok {
+		if err := validResponse.VisitCreateAppCatalogSourceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteAppCatalogSource operation middleware
+func (sh *strictHandler) DeleteAppCatalogSource(w http.ResponseWriter, r *http.Request, sourceId string) {
+	var request DeleteAppCatalogSourceRequestObject
+
+	request.SourceId = sourceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteAppCatalogSource(ctx, request.(DeleteAppCatalogSourceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteAppCatalogSource")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteAppCatalogSourceResponseObject); ok {
+		if err := validResponse.VisitDeleteAppCatalogSourceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAppCatalogSource operation middleware
+func (sh *strictHandler) UpdateAppCatalogSource(w http.ResponseWriter, r *http.Request, sourceId string) {
+	var request UpdateAppCatalogSourceRequestObject
+
+	request.SourceId = sourceId
+
+	var body UpdateAppCatalogSourceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAppCatalogSource(ctx, request.(UpdateAppCatalogSourceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAppCatalogSource")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAppCatalogSourceResponseObject); ok {
+		if err := validResponse.VisitUpdateAppCatalogSourceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RefreshAppCatalogSource operation middleware
+func (sh *strictHandler) RefreshAppCatalogSource(w http.ResponseWriter, r *http.Request, sourceId string) {
+	var request RefreshAppCatalogSourceRequestObject
+
+	request.SourceId = sourceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RefreshAppCatalogSource(ctx, request.(RefreshAppCatalogSourceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RefreshAppCatalogSource")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RefreshAppCatalogSourceResponseObject); ok {
+		if err := validResponse.VisitRefreshAppCatalogSourceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAppUpdates operation middleware
+func (sh *strictHandler) ListAppUpdates(w http.ResponseWriter, r *http.Request) {
+	var request ListAppUpdatesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAppUpdates(ctx, request.(ListAppUpdatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAppUpdates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAppUpdatesResponseObject); ok {
+		if err := validResponse.VisitListAppUpdatesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -35929,6 +37553,127 @@ func (sh *strictHandler) CompleteApprovalStep(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CompleteApprovalStepResponseObject); ok {
 		if err := validResponse.VisitCompleteApprovalStepResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListApps operation middleware
+func (sh *strictHandler) ListApps(w http.ResponseWriter, r *http.Request, params ListAppsParams) {
+	var request ListAppsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListApps(ctx, request.(ListAppsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListApps")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAppsResponseObject); ok {
+		if err := validResponse.VisitListAppsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetApp operation middleware
+func (sh *strictHandler) GetApp(w http.ResponseWriter, r *http.Request, appId AppId, params GetAppParams) {
+	var request GetAppRequestObject
+
+	request.AppId = appId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetApp(ctx, request.(GetAppRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetApp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAppResponseObject); ok {
+		if err := validResponse.VisitGetAppResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// InstallApp operation middleware
+func (sh *strictHandler) InstallApp(w http.ResponseWriter, r *http.Request, appId AppId, params InstallAppParams) {
+	var request InstallAppRequestObject
+
+	request.AppId = appId
+	request.Params = params
+
+	var body InstallAppJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.InstallApp(ctx, request.(InstallAppRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "InstallApp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(InstallAppResponseObject); ok {
+		if err := validResponse.VisitInstallAppResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewAppInstall operation middleware
+func (sh *strictHandler) PreviewAppInstall(w http.ResponseWriter, r *http.Request, appId AppId, params PreviewAppInstallParams) {
+	var request PreviewAppInstallRequestObject
+
+	request.AppId = appId
+	request.Params = params
+
+	var body PreviewAppInstallJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewAppInstall(ctx, request.(PreviewAppInstallRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewAppInstall")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewAppInstallResponseObject); ok {
+		if err := validResponse.VisitPreviewAppInstallResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -44164,6 +45909,65 @@ func (sh *strictHandler) StackAction(w http.ResponseWriter, r *http.Request, sta
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(StackActionResponseObject); ok {
 		if err := validResponse.VisitStackActionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetStackApp operation middleware
+func (sh *strictHandler) GetStackApp(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request GetStackAppRequestObject
+
+	request.StackId = stackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetStackApp(ctx, request.(GetStackAppRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetStackApp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetStackAppResponseObject); ok {
+		if err := validResponse.VisitGetStackAppResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateStackApp operation middleware
+func (sh *strictHandler) UpdateStackApp(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request UpdateStackAppRequestObject
+
+	request.StackId = stackId
+
+	var body UpdateStackAppJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateStackApp(ctx, request.(UpdateStackAppRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateStackApp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateStackAppResponseObject); ok {
+		if err := validResponse.VisitUpdateStackAppResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

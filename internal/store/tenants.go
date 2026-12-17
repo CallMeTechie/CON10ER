@@ -179,6 +179,7 @@ func (d *DB) DeleteTenant(ctx context.Context, id string) error {
 			`DELETE FROM notification_rules WHERE tenant_id = ?`,
 			`DELETE FROM notification_channels WHERE tenant_id = ?`,
 			`DELETE FROM approval_grants WHERE tenant_id = ?`,
+			`DELETE FROM app_catalog_sources WHERE tenant_id = ?`,
 		} {
 			if _, err := tx.ExecContext(ctx, d.q(q), id); err != nil {
 				return err

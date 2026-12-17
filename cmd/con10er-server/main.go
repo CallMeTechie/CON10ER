@@ -328,6 +328,7 @@ func run(cfg config.Server, log *slog.Logger, restart *atomic.Bool) error {
 		Gateway:            server.GatewayOptions{Image: cfg.GatewayImage, UIUpstream: cfg.ProxyUIUpstream, ListenAddr: cfg.ListenAddr},
 		DNS:                server.DNSOptions{Disabled: cfg.DNSDisabled, Listen: cfg.DNSListen},
 		License:            server.LicenseOptions{BaseURL: cfg.LicenseURL},
+		Apps:               server.AppOptions{CatalogURL: cfg.AppCatalogURL},
 	})
 	tlsMgr.SetHandler(handler)
 	if err := tlsMgr.Start(ctx); err != nil {

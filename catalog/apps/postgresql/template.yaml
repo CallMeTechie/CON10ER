@@ -1,0 +1,69 @@
+id: postgresql
+name: PostgreSQL
+description:
+  de: Relationale Datenbank
+  en: Relational database
+details:
+  de: Eine eigene PostgreSQL-Datenbank für andere Anwendungen. Ohne Host-Port ist sie nur im Projektnetz erreichbar; mit Host-Port lauscht sie nur auf 127.0.0.1 des Hosts.
+  en: A PostgreSQL database of its own for other applications. Without a host port it is only reachable in the project network; with a host port it listens on 127.0.0.1 of the host only.
+category: databases
+icon: {text: PG, color: steel}
+homepage: https://www.postgresql.org
+license: PostgreSQL
+version: 1
+appVersion: "18.7"
+minCon10er: 0.4.0
+stackName: postgres
+parameters:
+  - name: POSTGRES_USER
+    type: string
+    label: {de: Benutzer, en: User}
+    default: app
+    required: true
+    pattern: "[a-z_][a-z0-9_]{0,62}"
+  - name: POSTGRES_DB
+    type: string
+    label: {de: Datenbank, en: Database}
+    default: app
+    required: true
+    pattern: "[a-z_][a-z0-9_]{0,62}"
+  - name: POSTGRES_PASSWORD
+    type: password
+    label: {de: Passwort, en: Password}
+    description: {de: wird nach der Installation einmal angezeigt, en: shown once after the installation}
+    generate: {length: 32}
+    showOnce: true
+  - name: PG_DATA
+    type: volume
+    label: data
+    description: {de: Datenbank, en: Database}
+    default: data
+    service: db
+  - name: DB_MEMORY
+    type: string
+    group: resources
+    label: {de: RAM db, en: RAM db}
+    default: 1g
+    required: true
+    pattern: "[0-9]+[mg]"
+  - name: PG_PORT
+    type: hostport
+    label: {de: Host-Port auf 127.0.0.1 (optional), en: Host port on 127.0.0.1 (optional)}
+    service: db
+    port: 5432
+domain:
+  internal: [db]
+backup:
+  volumes: [PG_DATA]
+  hooks:
+    - service: db
+      when: before
+      command: [sh, -c, 'pg_dumpall -U "$POSTGRES_USER" > /var/lib/postgresql/con10er-dump.sql']
+      timeout: 1800
+      note: {de: Datenbank per pg_dumpall vor dem Backup, en: Database via pg_dumpall before the backup}
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 1024
+  cpus: 1
+  diskGB: 5

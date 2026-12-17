@@ -1,0 +1,96 @@
+id: nextcloud
+name: Nextcloud
+description:
+  de: Dateien, Kalender und Kontakte
+  en: Files, calendars and contacts
+details:
+  de: Nextcloud ist eine eigene Cloud für Dateien, Kalender, Kontakte und Zusammenarbeit. Die Vorlage nutzt das offizielle Image mit Apache, PostgreSQL als Datenbank und Redis für Sperren und Zwischenspeicher.
+  en: Nextcloud is your own cloud for files, calendars, contacts and collaboration. The template uses the official image with Apache, PostgreSQL as database and Redis for locking and caching.
+category: productivity
+icon: {text: NC, color: blue}
+homepage: https://nextcloud.com
+license: AGPL-3.0-or-later
+version: 1
+appVersion: 35.0.4
+minCon10er: 0.4.0
+stackName: cloud
+parameters:
+  - name: NEXTCLOUD_ADMIN_USER
+    type: string
+    label: {de: Admin-Benutzer, en: Admin user}
+    default: admin
+    required: true
+    pattern: "[A-Za-z0-9_.@-]{1,64}"
+  - name: PHP_UPLOAD_LIMIT
+    type: string
+    label: {de: Größte Datei beim Hochladen, en: Largest upload}
+    default: 16G
+    required: true
+    pattern: "[0-9]+[MG]"
+  - name: NEXTCLOUD_ADMIN_PASSWORD
+    type: password
+    label: {de: Admin-Passwort, en: Admin password}
+    description: {de: wird nach der Installation einmal angezeigt, en: shown once after the installation}
+    generate: {length: 24}
+    showOnce: true
+  - name: POSTGRES_PASSWORD
+    type: password
+    label: {de: Datenbank-Passwort, en: Database password}
+    description: {de: 32 Zeichen, en: 32 characters}
+    generate: {length: 32}
+  - name: NEXTCLOUD_HTML
+    type: volume
+    label: nextcloud
+    description: {de: Programm, Einstellungen und Dateien, en: Program, settings and files}
+    default: nextcloud
+    service: app
+  - name: NEXTCLOUD_DB
+    type: volume
+    label: db
+    description: {de: Datenbank, en: Database}
+    default: db
+    service: db
+  - name: APP_MEMORY
+    type: string
+    group: resources
+    label: {de: RAM app, en: RAM app}
+    default: 2g
+    required: true
+    pattern: "[0-9]+[mg]"
+  - name: DB_MEMORY
+    type: string
+    group: resources
+    label: {de: RAM db, en: RAM db}
+    default: 1g
+    required: true
+    pattern: "[0-9]+[mg]"
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: Host-Port (optional), en: Host port (optional)}
+    description: {de: "Leer lassen, wenn die App über eine Domain erreichbar ist", en: "Leave empty when the app is reached through a domain"}
+    service: app
+    port: 80
+  - name: NEXTCLOUD_DOMAIN
+    type: string
+    from: domain
+domain:
+  routes:
+    - service: app
+      port: 80
+      login: none
+      note: {de: "Nextcloud hat eine eigene Anmeldung; ein Routen-Login stört die Apps und WebDAV", en: "Nextcloud has its own login; a route login breaks the apps and WebDAV"}
+  internal: [db, redis]
+backup:
+  volumes: [NEXTCLOUD_HTML, NEXTCLOUD_DB]
+  hooks:
+    - service: db
+      when: before
+      command: [sh, -c, 'pg_dump -U nextcloud nextcloud > /var/lib/postgresql/con10er-dump.sql']
+      timeout: 900
+      note: {de: Datenbank per pg_dump vor dem Backup, en: Database via pg_dump before the backup}
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 3072
+  cpus: 2
+  diskGB: 20

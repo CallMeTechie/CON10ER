@@ -201,6 +201,11 @@ type Server struct {
 	// (CON10ER_LICENSE_URL, default https://activ8.dev).
 	LicenseURL string
 
+	// AppCatalogURL serves newer versions of the official app catalog as
+	// signed JSON bundle (CON10ER_APP_CATALOG_URL, default none: the
+	// catalog shipped with CON10ER).
+	AppCatalogURL string
+
 	// GatewayImage overrides the image of the GateControl gateway on the
 	// hosts (CON10ER_GATEWAY_IMAGE, default pinned by CON10ER).
 	GatewayImage string
@@ -379,6 +384,12 @@ func loadServer(getenv func(string) string) (Server, error) {
 	c.LicenseURL = strings.TrimRight(get("CON10ER_LICENSE_URL", "https://activ8.dev"), "/")
 	if u, perr := url.Parse(c.LicenseURL); perr != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
 		errs = append(errs, fmt.Errorf("CON10ER_LICENSE_URL: must be an http(s) URL, got %q", c.LicenseURL))
+	}
+	c.AppCatalogURL = get("CON10ER_APP_CATALOG_URL", "")
+	if c.AppCatalogURL != "" {
+		if u, perr := url.Parse(c.AppCatalogURL); perr != nil || u.Scheme != "https" || u.Host == "" {
+			errs = append(errs, fmt.Errorf("CON10ER_APP_CATALOG_URL: must be an https URL, got %q", c.AppCatalogURL))
+		}
 	}
 	if c.PublicURL != "" && !strings.HasPrefix(c.PublicURL, "https://") && !strings.HasPrefix(c.PublicURL, "http://") {
 		errs = append(errs, fmt.Errorf("CON10ER_PUBLIC_URL: must start with http:// or https://"))

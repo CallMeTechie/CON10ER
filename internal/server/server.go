@@ -190,6 +190,8 @@ type Options struct {
 	DNS DNSOptions
 	// License configures the licence check with ACTIV.8 (M34).
 	License LicenseOptions
+	// Apps configures the app catalogs (M33).
+	Apps AppOptions
 
 	// HostLoadInterval is how often the CPU and memory usage of the hosts
 	// is recorded for the dashboard (default 1 minute; negative disables).
@@ -246,6 +248,8 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.startHostLoadSampler()
 	h.startUpdates()
 	h.startLicense()
+	h.initApps()
+	h.startApps()
 	h.startGatewayLoop()
 	h.wireDNSGateControl()
 	h.startDNS()
@@ -351,6 +355,8 @@ type handlers struct {
 	dom domainState // domains per project (M26)
 
 	lic *license.Manager // edition and licence (M34)
+
+	apps *appState // app templates (M33)
 
 	kubeOnce sync.Once
 	kube     *kube.Registry // Kubernetes clients (M22), see kubeRegistry

@@ -1,0 +1,81 @@
+id: immich
+name: Immich
+description:
+  de: Fotos und Videos
+  en: Photos and videos
+details:
+  de: Immich sichert Fotos und Videos vom Handy und zeigt sie mit Suche, Gesichtern und Karten. Die Vorlage folgt der offiziellen Compose-Datei (Server, Machine Learning, Valkey, PostgreSQL mit VectorChord).
+  en: Immich backs up photos and videos from your phone and shows them with search, faces and maps. The template follows the official compose file (server, machine learning, Valkey, PostgreSQL with VectorChord).
+category: media
+icon: {text: IM, color: indigo}
+homepage: https://immich.app
+license: AGPL-3.0-only
+version: 1
+appVersion: 3.4.3
+minCon10er: 0.4.0
+stackName: fotos
+parameters:
+  - name: TZ
+    type: string
+    label: {de: Zeitzone, en: Time zone}
+    default: Europe/Berlin
+    required: true
+    pattern: "[A-Za-z_]+(/[A-Za-z0-9_+-]+)*"
+  - name: DB_PASSWORD
+    type: password
+    label: {de: Datenbank-Passwort, en: Database password}
+    description: {de: 32 Zeichen (nur Buchstaben und Ziffern), en: 32 characters (letters and digits only)}
+    generate: {length: 32}
+  - name: UPLOAD_LOCATION
+    type: volume
+    label: library
+    description: {de: "Fotos und Videos, wächst mit der Sammlung", en: "Photos and videos, grows with the collection"}
+    default: library
+    service: immich-server
+  - name: DB_DATA_LOCATION
+    type: volume
+    label: postgres
+    description: {de: "Datenbank (kein Netzlaufwerk)", en: "Database (no network share)"}
+    default: postgres
+    service: database
+  - name: SERVER_MEMORY
+    type: string
+    group: resources
+    label: {de: RAM immich-server, en: RAM immich-server}
+    default: 3g
+    required: true
+    pattern: "[0-9]+[mg]"
+  - name: ML_MEMORY
+    type: string
+    group: resources
+    label: {de: RAM machine-learning, en: RAM machine-learning}
+    default: 3g
+    required: true
+    pattern: "[0-9]+[mg]"
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: Host-Port (optional), en: Host port (optional)}
+    service: immich-server
+    port: 2283
+domain:
+  routes:
+    - service: immich-server
+      port: 2283
+      login: none
+      note: {de: Die Immich-Apps vertragen keinen Routen-Login, en: The Immich apps do not work behind a route login}
+  internal: [immich-machine-learning, redis, database]
+backup:
+  volumes: [UPLOAD_LOCATION, DB_DATA_LOCATION]
+  hooks:
+    - service: database
+      when: before
+      command: [sh, -c, 'pg_dumpall --clean --if-exists --username=postgres > /var/lib/postgresql/data/con10er-dump.sql']
+      timeout: 1800
+      note: {de: Datenbank per pg_dumpall vor dem Backup, en: Database via pg_dumpall before the backup}
+  retention: {daily: 7, weekly: 8, monthly: 6}
+  schedule: "0 3 * * *"
+resources:
+  memoryMB: 6144
+  cpus: 4
+  diskGB: 50
+  note: {de: Machine Learning braucht beim Start viel Speicher, en: Machine learning needs a lot of memory at the start}
