@@ -10,6 +10,10 @@
 	import UsersPanel from '#lib/components/UsersPanel.svelte';
 	import ServerTlsPanel from '#lib/components/ServerTlsPanel.svelte';
 	import UpdatesPanel from '#lib/components/UpdatesPanel.svelte';
+	import FourEyesPanel from '#lib/components/tenants/FourEyesPanel.svelte';
+	import NetworkPanel from '#lib/components/tenants/NetworkPanel.svelte';
+	import UserProfilePanel from '#lib/components/tenants/UserProfilePanel.svelte';
+	import { isPlatformAdmin } from '#lib/tenants.ts';
 	import { updateHint } from '#lib/sysupdate.svelte.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -27,8 +31,13 @@
 		...(canAssistant ? [{ id: 'assistant', label: m.ai_settings_tab() }] : []),
 		...(canRegistries ? [{ id: 'registries', label: m.scan2_registry_tab() }] : []),
 		...(canLogin ? [{ id: 'tls', label: m.tls_tab() }] : []),
-		...(canUpdates ? [{ id: 'updates', label: m.upd_tab(), dot: updateHint.available }] : [])
+		...(canUpdates ? [{ id: 'updates', label: m.upd_tab(), dot: updateHint.available }] : []),
+		// 0.4.0: own IPs of the tenants (platform administrators) and four-eyes rules.
+		...(isPlatformAdmin() ? [{ id: 'network', label: m.ten_net_tab() }] : []),
+		{ id: 'approvals', label: m.fe_tab() }
 	]);
+	// Profile of one user (?tab=users&user=…), e.g. the four-eyes flag.
+	const profileUser = $derived(page.url.searchParams.get('user') ?? '');
 
 	function allowed(t: string | null): boolean {
 		return (
@@ -38,7 +47,9 @@
 			(t === 'assistant' && session.canAny(['assistant:manage', 'settings:manage'])) ||
 			(t === 'registries' && session.can('registry:manage')) ||
 			(t === 'tls' && session.can('settings:manage')) ||
-			(t === 'updates' && session.can('system:update'))
+			(t === 'updates' && session.can('system:update')) ||
+			(t === 'network' && isPlatformAdmin()) ||
+			t === 'approvals'
 		);
 	}
 
@@ -57,19 +68,24 @@
 						? m.tls_tab()
 						: tab === 'updates'
 							? m.upd_tab()
-							: tab === 'registries'
-								? m.scan2_registry_tab()
-								: tab === 'assistant'
-									? m.ai_settings_tab()
-									: tab === 'login'
-										? m.idp_settings_tab()
-										: m.settings_tab_account()
+							: tab === 'network'
+								? m.ten_net_tab()
+								: tab === 'approvals'
+									? m.fe_tab()
+									: tab === 'registries'
+										? m.scan2_registry_tab()
+										: tab === 'assistant'
+											? m.ai_settings_tab()
+											: tab === 'login'
+												? m.idp_settings_tab()
+												: m.settings_tab_account()
 		}
 	]);
 
 	function onTab(id: string) {
 		const url = new URL(page.url.href);
 		url.searchParams.set('tab', id);
+		url.searchParams.delete('user');
 		url.hash = '';
 		void goto(url, { replace: true, shallow: true });
 	}
@@ -84,7 +100,10 @@
 <svelte:head><title>{m.nav_settings()} · CON10ER</title></svelte:head>
 
 <div class="flex flex-col gap-5">
-	<PageHeader title={m.nav_settings()} />
+	<PageHeader
+		title={m.nav_settings()}
+		subtitle={tab === 'network' ? m.ten_net_subtitle() : undefined}
+	/>
 	<Tabs
 		items={tabs}
 		bind:value={tab}
@@ -96,7 +115,21 @@
 	{#if tab === 'users' && canManage}
 		{@const ids = tabIds('settings', 'users')}
 		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab}>
-			<UsersPanel />
+			{#if profileUser}
+				<UserProfilePanel userId={profileUser} />
+			{:else}
+				<UsersPanel />
+			{/if}
+		</div>
+	{:else if tab === 'network' && isPlatformAdmin()}
+		{@const ids = tabIds('settings', 'network')}
+		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab}>
+			<NetworkPanel />
+		</div>
+	{:else if tab === 'approvals'}
+		{@const ids = tabIds('settings', 'approvals')}
+		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab}>
+			<FourEyesPanel />
 		</div>
 	{:else if tab === 'assistant' && canAssistant}
 		{@const ids = tabIds('settings', 'assistant')}

@@ -4914,6 +4914,232 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/auth/me/tenant': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * Switch the active tenant of the session (platform administrators; "" is the platform view "Alle Mandanten")
+		 * @description People without a global binding with `tenant:manage` always work in their home tenant. API tokens are bound
+		 *     to the tenant they were created in and cannot switch.
+		 */
+		put: operations['switchTenant'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/tenants': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Tenants with quotas and usage (needs `tenant:manage`; others get their own tenant) */
+		get: operations['listTenants'];
+		put?: never;
+		/**
+		 * Create a tenant (needs `tenant:manage`), audited
+		 * @description Refused with `tenant_limit` when the licence allows no further tenant.
+		 */
+		post: operations['createTenant'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/tenants/{tenantId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				tenantId: components['parameters']['TenantId'];
+			};
+			cookie?: never;
+		};
+		/** One tenant with hosts, addresses, domains, users and recent audit events (needs `tenant:manage`) */
+		get: operations['getTenant'];
+		put?: never;
+		post?: never;
+		/** Delete an empty tenant (no hosts, no users; needs `tenant:manage`), audited */
+		delete: operations['deleteTenant'];
+		options?: never;
+		head?: never;
+		/** Rename, change quotas or suspend a tenant (needs `tenant:manage`), audited */
+		patch: operations['updateTenant'];
+		trace?: never;
+	};
+	'/tenants/{tenantId}/hosts/{envId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				tenantId: components['parameters']['TenantId'];
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * Assign a host to a tenant (needs `tenant:manage`), audited
+		 * @description A host belongs to exactly one tenant; assigning it moves it from its current tenant. Its stacks, schedules,
+		 *     backup policies, routes and gateway move with it; role bindings scoped to the host are removed. Refused with
+		 *     `quota_exceeded` above the host quota of the tenant, with `foreign_references` while stacks use Git
+		 *     credentials or backup policies use targets of the old tenant, and for the server's own engine.
+		 */
+		put: operations['assignTenantHost'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/tenants/{tenantId}/users': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				tenantId: components['parameters']['TenantId'];
+			};
+			cookie?: never;
+		};
+		/** Users and administrators of a tenant (needs `tenant:manage`) */
+		get: operations['listTenantUsers'];
+		put?: never;
+		/** Create a user (e.g. the administrator) in a tenant (needs `tenant:manage`), audited */
+		post: operations['createTenantUser'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/tenant-addresses': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Public IP addresses of the tenants and the addresses found on the server (needs `tenant:manage`) */
+		get: operations['listTenantAddresses'];
+		put?: never;
+		/**
+		 * Give a tenant its own public IP address (needs `tenant:manage`), audited
+		 * @description The operator sets the address up on the operating system of the CON10ER server; CON10ER checks at once
+		 *     whether it is on an interface. Refused with `tenant_ips_not_licensed` when the licence has no own IPs.
+		 */
+		post: operations['createTenantAddress'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/tenant-addresses/check': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Check again which addresses are on an interface of the server (needs `tenant:manage`) */
+		post: operations['checkTenantAddresses'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/tenant-addresses/{addressId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				addressId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Remove an address from its tenant (needs `tenant:manage`), audited */
+		delete: operations['deleteTenantAddress'];
+		options?: never;
+		head?: never;
+		/** Assign an address to another tenant (needs `tenant:manage`), audited */
+		patch: operations['updateTenantAddress'];
+		trace?: never;
+	};
+	'/approval-rules': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Where four eyes apply in the active tenant, and who may approve (signed in) */
+		get: operations['listApprovalRules'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/approval-rules/{rule}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				rule: components['schemas']['ApprovalRuleName'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * Switch a four-eyes rule of the active tenant on or off (needs `approval:manage`), audited
+		 * @description Refused with `four_eyes_not_licensed` when the licence has no four-eyes approvals.
+		 */
+		put: operations['updateApprovalRule'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/users/{userId}/approvals': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		/** The last approvals and rejections of a person (needs `user:manage`) */
+		get: operations['listUserApprovalDecisions'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4990,6 +5216,10 @@ export interface components {
 			/** Format: date-time */
 			createdAt: string;
 			authSource: components['schemas']['AuthSource'];
+			/** @description Home tenant */
+			tenantId?: string;
+			/** @description May grant four-eyes approvals (set by an administrator) */
+			canApprove?: boolean;
 			/** @description Linked external accounts (only in `GET /users`) */
 			identities?: components['schemas']['IdentityRef'][];
 		};
@@ -5013,6 +5243,7 @@ export interface components {
 				[key: string]: string[];
 			};
 			mfa?: components['schemas']['MeMfa'];
+			tenant?: components['schemas']['MeTenant'];
 		};
 		MeMfa: {
 			/** @description A second factor is set up */
@@ -5107,6 +5338,8 @@ export interface components {
 			displayName?: string;
 			password: string;
 			role: components['schemas']['Role'];
+			/** @description Home tenant (platform administrators; default is the active tenant) */
+			tenantId?: string;
 		};
 		UpdateUserRequest: {
 			displayName?: string;
@@ -5115,6 +5348,8 @@ export interface components {
 			password?: string;
 			/** @description Remove all second factors of the user (lost device) */
 			resetMfa?: boolean;
+			/** @description May grant four-eyes approvals (needs `approval:manage`); nobody approves their own request */
+			canApprove?: boolean;
 		};
 		Session: {
 			id: string;
@@ -5188,9 +5423,14 @@ export interface components {
 			location?: string;
 			/** @description Labels of the host ("key=value" or plain tags) */
 			labels?: string[];
+			/** @description Tenant the host belongs to */
+			tenantId?: string;
+			tenantName?: string;
 		};
 		CreateEnvironmentRequest: {
 			name: string;
+			/** @description Tenant the new host belongs to (default the active tenant, or the default tenant in the platform view) */
+			tenantId?: string;
 			/**
 			 * @description agent (default; enroll it afterwards), socket (a Unix socket on this server, e.g. Podman)
 			 *     or tcp-tls (Docker API over TCP with mutual TLS). The connection is tested before the
@@ -5767,6 +6007,7 @@ export interface components {
 				[key: string]: unknown;
 			};
 			requestId?: string;
+			tenantId?: string;
 		};
 		AuditPage: {
 			items: components['schemas']['AuditEvent'][];
@@ -5785,8 +6026,11 @@ export interface components {
 			/** @example container:exec */
 			name: string;
 			description: string;
-			/** @enum {string} */
-			scope: 'global' | 'environment' | 'environmentOnly';
+			/**
+			 * @description global = in the whole tenant, platform = only in global bindings (across tenants)
+			 * @enum {string}
+			 */
+			scope: 'global' | 'environment' | 'environmentOnly' | 'platform';
 		};
 		RoleDefinition: {
 			/** @description Identifier of the role (lowercase letters, digits, . _ -) */
@@ -5800,6 +6044,8 @@ export interface components {
 			createdAt: string;
 			/** Format: date-time */
 			updatedAt: string;
+			/** @description Tenant of a custom role; missing for built-in roles (shared by every tenant) */
+			tenantId?: string;
 		};
 		CreateRoleRequest: {
 			name: string;
@@ -5851,9 +6097,15 @@ export interface components {
 			/** @description Username or group name */
 			subjectName: string;
 			role: string;
-			/** @description Missing for global bindings */
+			/** @description Missing for global and tenant bindings */
 			environmentId?: string;
 			environmentName?: string;
+			/**
+			 * @description global = platform-wide in every tenant, tenant = in one tenant, environment = on one host
+			 * @enum {string}
+			 */
+			scope?: 'global' | 'tenant' | 'environment';
+			tenantId?: string;
 			/** Format: date-time */
 			createdAt: string;
 			createdBy: string;
@@ -5863,8 +6115,13 @@ export interface components {
 			subjectType: components['schemas']['SubjectType'];
 			subjectId: string;
 			role: string;
-			/** @description Scope the binding to this environment; omit for a global binding */
+			/** @description Scope the binding to this environment; omit for a binding in the whole active tenant */
 			environmentId?: string;
+			/**
+			 * @description global creates a platform-wide binding (only platform administrators); ignored with environmentId
+			 * @enum {string}
+			 */
+			scope?: 'tenant' | 'global';
 		};
 		ApiToken: {
 			id: string;
@@ -5888,6 +6145,8 @@ export interface components {
 			/** Format: date-time */
 			lastUsedAt?: string;
 			lastUsedIp?: string;
+			/** @description Tenant the token works in */
+			tenantId?: string;
 		};
 		ApiTokenCreated: {
 			token: components['schemas']['ApiToken'];
@@ -6764,8 +7023,12 @@ export interface components {
 			decisions: components['schemas']['ApprovalDecision'][];
 			/** @description Whether the caller may approve or reject now */
 			canDecide: boolean;
-			/** @description Why not: own_request, already_decided, session_required, service_account, forbidden, not_pending */
+			/** @description Why not: own_request, already_decided, session_required, service_account, forbidden, not_pending, not_approver */
 			cannotDecideReason?: string;
+			/** @description Only people allowed to grant four-eyes approvals decide (never the requester) */
+			fourEyes?: boolean;
+			/** @description Four-eyes rule that asked for the request (host_terminal, deploy, assistant_critical, backup_restore) */
+			rule?: string;
 			canCancel: boolean;
 			/** @description Actions the plan counts against the daily limit of the assistant */
 			actions?: number;
@@ -9528,6 +9791,230 @@ export interface components {
 			defaultPort: number;
 			gateway?: components['schemas']['Gateway'];
 		};
+		MeTenant: {
+			/** @description Active tenant ("" is the platform view "Alle Mandanten") */
+			activeId: string;
+			activeName: string;
+			activeSlug?: string;
+			/** @description Home tenant of the user */
+			homeId: string;
+			/** @description Holds `tenant:manage` through a global binding (may switch tenants) */
+			platformAdmin: boolean;
+			/** @description Tenants the user may switch to (platform administrators) */
+			tenants?: components['schemas']['TenantRef'][];
+		};
+		TenantRef: {
+			id: string;
+			name: string;
+			slug: string;
+			/** @enum {string} */
+			status: 'active' | 'suspended';
+		};
+		SwitchTenantRequest: {
+			/** @description Tenant to work in; "" for the platform view */
+			tenantId: string;
+		};
+		TenantQuota: {
+			/** @description Hosts the tenant may have; 0 is unlimited */
+			hosts: number;
+			/** @description Stacks the tenant may have; 0 is unlimited */
+			stacks: number;
+			/**
+			 * Format: int64
+			 * @description Backup storage of the tenant; 0 is unlimited
+			 */
+			storageBytes: number;
+		};
+		TenantUsage: {
+			hosts: number;
+			stacks: number;
+			users: number;
+			addresses: number;
+			/**
+			 * Format: int64
+			 * @description Size of the tenant's backup repositories (last measurement)
+			 */
+			storageBytes: number;
+		};
+		Tenant: {
+			id: string;
+			name: string;
+			/** @description Short name, unique on the instance */
+			slug: string;
+			/** @enum {string} */
+			status: 'active' | 'suspended';
+			contactEmail?: string;
+			/** @description The tenant every installation has; data from before 0.4.0 belongs to it */
+			isDefault: boolean;
+			quota: components['schemas']['TenantQuota'];
+			usage: components['schemas']['TenantUsage'];
+			/** @description Display names of the tenant's administrators */
+			admins: string[];
+			addresses: components['schemas']['TenantAddress'][];
+			/** Format: date-time */
+			createdAt: string;
+			createdBy?: string;
+		};
+		TenantList: {
+			tenants: components['schemas']['Tenant'][];
+			limits: components['schemas']['TenantLimits'];
+		};
+		TenantLimits: {
+			/** @description Tenants the licence allows; -1 unlimited */
+			maxTenants: number;
+			/** @description The licence allows own IP addresses per tenant */
+			tenantIps: boolean;
+			/** @description The licence allows four-eyes approvals */
+			fourEyes: boolean;
+		};
+		TenantInput: {
+			name: string;
+			/** @description Derived from the name when empty */
+			slug?: string;
+			contactEmail?: string;
+			quota?: components['schemas']['TenantQuota'];
+		};
+		TenantPatch: {
+			name?: string;
+			contactEmail?: string;
+			/** @enum {string} */
+			status?: 'active' | 'suspended';
+			quota?: components['schemas']['TenantQuota'];
+		};
+		TenantHost: {
+			id: string;
+			name: string;
+			runtime: string;
+			location?: string;
+			/** @enum {string} */
+			status: 'online' | 'offline' | 'unknown';
+			tenantId: string;
+			/** Format: date-time */
+			assignedAt?: string;
+		};
+		TenantUser: {
+			id: string;
+			username: string;
+			displayName: string;
+			role: string;
+			kind: components['schemas']['UserKind'];
+			/** @description Administrator of the tenant */
+			admin: boolean;
+			/** Format: date-time */
+			lastLoginAt?: string;
+			authSource?: components['schemas']['AuthSource'];
+		};
+		TenantZone: {
+			id: string;
+			name: string;
+			mode: string;
+			provider?: string;
+			/** @description Routes below the zone */
+			hostnames: number;
+		};
+		TenantAuditEntry: {
+			/** Format: date-time */
+			at: string;
+			actorName: string;
+			actorType?: string;
+			action: string;
+			resourceName?: string;
+			/** @description Done by a platform administrator */
+			platform?: boolean;
+		};
+		TenantDetail: components['schemas']['Tenant'] & {
+			hosts: components['schemas']['TenantHost'][];
+			users: components['schemas']['TenantUser'][];
+			zones: components['schemas']['TenantZone'][];
+			audit: components['schemas']['TenantAuditEntry'][];
+		};
+		TenantAddress: {
+			id: string;
+			tenantId: string;
+			tenantName: string;
+			ip: string;
+			/** @enum {string} */
+			family: 'ipv4' | 'ipv6';
+			/** @description Interface the address was found on at the last check */
+			interface?: string;
+			/**
+			 * @description ok = on an interface of the server, missing = not found
+			 * @enum {string}
+			 */
+			checkStatus: 'ok' | 'missing' | 'unchecked';
+			/** Format: date-time */
+			verifiedAt?: string;
+			/** Format: date-time */
+			checkedAt?: string;
+			/** Format: date-time */
+			createdAt: string;
+		};
+		ServerAddress: {
+			ip: string;
+			/** @enum {string} */
+			family: 'ipv4' | 'ipv6';
+			interface: string;
+			/** @description Prefix length on the interface */
+			prefix?: number;
+			/** @description First global address of its family on the interface */
+			primary: boolean;
+			/** @description Set when the address is assigned to a tenant */
+			addressId?: string;
+		};
+		TenantAddressList: {
+			addresses: components['schemas']['TenantAddress'][];
+			/** @description Global addresses found on the interfaces of the CON10ER server */
+			server: components['schemas']['ServerAddress'][];
+			/** Format: date-time */
+			checkedAt: string;
+		};
+		TenantAddressInput: {
+			tenantId: string;
+			ip: string;
+		};
+		TenantAddressPatch: {
+			tenantId: string;
+		};
+		/** @enum {string} */
+		ApprovalRuleName: 'host_terminal' | 'deploy' | 'assistant_critical' | 'backup_restore';
+		ApprovalRule: {
+			rule: components['schemas']['ApprovalRuleName'];
+			enabled: boolean;
+			/** @description Only these hosts (IDs; deploy rule); empty with no tags means every host */
+			hosts: string[];
+			/** @description Only hosts with one of these labels (deploy rule) */
+			tags: string[];
+			/** @description How long a request stays open */
+			expiryMinutes: number;
+			updatedBy?: string;
+			/** Format: date-time */
+			updatedAt?: string;
+		};
+		ApprovalRuleInput: {
+			enabled: boolean;
+			hosts?: string[];
+			tags?: string[];
+			expiryMinutes?: number;
+		};
+		ApprovalRuleList: {
+			rules: components['schemas']['ApprovalRule'][];
+			/** @description People of the tenant who may grant four-eyes approvals */
+			approvers: components['schemas']['TenantUser'][];
+			/** @description The licence allows four-eyes approvals (otherwise the switches are locked) */
+			licensed: boolean;
+			tenantId: string;
+			tenantName: string;
+		};
+		UserApprovalDecision: {
+			approvalId: string;
+			title: string;
+			requestedBy: string;
+			actorKind?: string;
+			/** @enum {string} */
+			decision: 'approve' | 'reject';
+			/** Format: date-time */
+			at: string;
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -9541,6 +10028,7 @@ export interface components {
 		};
 	};
 	parameters: {
+		TenantId: string;
 		DnsZoneId: string;
 		KubernetesNamespace: string;
 		KubernetesName: string;
@@ -10284,7 +10772,13 @@ export interface operations {
 	};
 	listEnvironments: {
 		parameters: {
-			query?: never;
+			query?: {
+				/**
+				 * @description Platform administrators only: "all" lists the hosts of every tenant, a tenant ID the hosts of that
+				 *     tenant (default: the active tenant). Others always get the hosts of their tenant.
+				 */
+				tenant?: string;
+			};
 			header?: never;
 			path?: never;
 			cookie?: never;
@@ -11896,6 +12390,8 @@ export interface operations {
 				action?: string;
 				/** @description Only events of this actor name */
 				actor?: string;
+				/** @description Only events of this tenant (platform view; in a tenant only its events are listed) */
+				tenantId?: string;
 			};
 			header?: never;
 			path?: never;
@@ -17676,6 +18172,391 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+		};
+	};
+	switchTenant: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SwitchTenantRequest'];
+			};
+		};
+		responses: {
+			/** @description Switched; the effective permissions of the new tenant */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Me'];
+				};
+			};
+		};
+	};
+	listTenants: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Tenants, the default tenant first */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TenantList'];
+				};
+			};
+		};
+	};
+	createTenant: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TenantInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Tenant'];
+				};
+			};
+		};
+	};
+	getTenant: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				tenantId: components['parameters']['TenantId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Tenant */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TenantDetail'];
+				};
+			};
+		};
+	};
+	deleteTenant: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				tenantId: components['parameters']['TenantId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	updateTenant: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				tenantId: components['parameters']['TenantId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TenantPatch'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Tenant'];
+				};
+			};
+		};
+	};
+	assignTenantHost: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				tenantId: components['parameters']['TenantId'];
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Assigned */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TenantHost'];
+				};
+			};
+		};
+	};
+	listTenantUsers: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				tenantId: components['parameters']['TenantId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Users of the tenant */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TenantUser'][];
+				};
+			};
+		};
+	};
+	createTenantUser: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				tenantId: components['parameters']['TenantId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateUserRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['User'];
+				};
+			};
+		};
+	};
+	listTenantAddresses: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Addresses */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TenantAddressList'];
+				};
+			};
+		};
+	};
+	createTenantAddress: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TenantAddressInput'];
+			};
+		};
+		responses: {
+			/** @description Created and checked */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TenantAddress'];
+				};
+			};
+		};
+	};
+	checkTenantAddresses: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Addresses with the new results */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TenantAddressList'];
+				};
+			};
+		};
+	};
+	deleteTenantAddress: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				addressId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	updateTenantAddress: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				addressId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TenantAddressPatch'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TenantAddress'];
+				};
+			};
+		};
+	};
+	listApprovalRules: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Rules of the tenant */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApprovalRuleList'];
+				};
+			};
+		};
+	};
+	updateApprovalRule: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				rule: components['schemas']['ApprovalRuleName'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ApprovalRuleInput'];
+			};
+		};
+		responses: {
+			/** @description Stored */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApprovalRule'];
+				};
+			};
+		};
+	};
+	listUserApprovalDecisions: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Decisions, newest first */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UserApprovalDecision'][];
+				};
 			};
 		};
 	};

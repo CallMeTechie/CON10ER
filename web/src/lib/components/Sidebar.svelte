@@ -2,6 +2,7 @@
 	import logo from '#lib/assets/brand/logo-white.svg';
 	import AssistantCard from './AssistantCard.svelte';
 	import EnvSwitcher from './EnvSwitcher.svelte';
+	import TenantSwitcher from './tenants/TenantSwitcher.svelte';
 	import NavLink from './NavLink.svelte';
 	import UserMenu from './UserMenu.svelte';
 	import { currentNavRuntime, navForRuntime, secondaryNav, visibleNav } from '#lib/nav.ts';
@@ -10,6 +11,7 @@
 	import { updateHint } from '#lib/sysupdate.svelte.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { m } from '#lib/i18n.ts';
+	import { DEFAULT_TENANT, isPlatformAdmin, meTenant } from '#lib/tenants.ts';
 
 	// The dot on "Einstellungen" when a newer, verified version exists.
 	usePolling(() => updateHint.refresh(), 10 * 60_000);
@@ -37,6 +39,10 @@
 	>
 		<img src={logo} alt="CON10ER" class="h-7 w-auto" />
 	</a>
+	<!-- Mandant (M35): platform administrators switch; others see their tenant (not the default one). -->
+	{#if isPlatformAdmin() || (meTenant()?.activeId ?? DEFAULT_TENANT) !== DEFAULT_TENANT}
+		<TenantSwitcher {onnavigate} />
+	{/if}
 	{#if session.can('environment:read')}
 		<EnvSwitcher {onnavigate} />
 	{/if}

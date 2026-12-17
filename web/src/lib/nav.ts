@@ -16,6 +16,7 @@ import {
 	Archive,
 	Bell,
 	BookText,
+	Building2,
 	Box,
 	Clock,
 	ClipboardCheck,
@@ -45,6 +46,7 @@ import { kubeNav } from '#lib/kubernetes-nav.svelte.ts';
 import { session, type Permission } from '#lib/session.svelte.ts';
 import { environmentSelection, shellData } from '#lib/shell.svelte.ts';
 import { updateHint } from '#lib/sysupdate.svelte.ts';
+import { isPlatformAdmin, meTenant } from '#lib/tenants.ts';
 
 export interface NavItem {
 	label: () => string;
@@ -260,6 +262,14 @@ export const secondaryNav: NavItem[] = [
 	},
 	{ label: m.nav_schedules, href: '/schedules', icon: Clock, envPermission: 'job:read' },
 	{ label: m.nav_audit, href: '/audit', icon: FileText, permission: 'audit:read' },
+	// Mandanten (M35): only platform administrators (tenant:manage through a global binding).
+	{
+		label: m.ten_nav,
+		href: '/tenants',
+		icon: Building2,
+		visible: () => isPlatformAdmin(),
+		count: () => meTenant()?.tenants?.length
+	},
 	{ label: m.hb_nav, href: '/handbook', icon: BookText, kbd: '?' },
 	{
 		label: m.nav_settings,
