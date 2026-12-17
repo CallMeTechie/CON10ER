@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+## [0.4.2] – 2026-12-17
+
 ### Hinzugefügt
 
 - **KI-Assistent ohne Dienstkonto-Verwaltung: Zugänge entstehen automatisch.** Einstellungen › KI-Assistent ist neu
@@ -369,7 +371,8 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/CallMeTechie/CON10ER/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.2.0...v0.3.0
