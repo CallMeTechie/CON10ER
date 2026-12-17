@@ -14,6 +14,7 @@
 	import DeleteStackDialog from '#lib/components/DeleteStackDialog.svelte';
 	import StackAppNotice from '#lib/components/apps/StackAppNotice.svelte';
 	import StackDomainsPanel from '#lib/components/domains/StackDomainsPanel.svelte';
+	import DomainWizard from '#lib/components/domains/DomainWizard.svelte';
 	import GitWritebackDialog from '#lib/components/GitWritebackDialog.svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -22,6 +23,7 @@
 	import Spinner from '#lib/components/Spinner.svelte';
 	import StackDeployDialog from '#lib/components/StackDeployDialog.svelte';
 	import StackEditorPanel from '#lib/components/StackEditorPanel.svelte';
+	import StackExpectedVars from '#lib/components/StackExpectedVars.svelte';
 	import StackGitPanel from '#lib/components/StackGitPanel.svelte';
 	import StackGraphPanel from '#lib/components/StackGraphPanel.svelte';
 	import StackHistoryPanel from '#lib/components/StackHistoryPanel.svelte';
@@ -45,6 +47,13 @@
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { composeChanges } from '#lib/compose-edit.ts';
 	import { envNames } from '#lib/compose-outline.ts';
+	import {
+		envUpsert,
+		missingVariables,
+		placeOf,
+		varInputId,
+		type VarPlace
+	} from '#lib/stackvars.ts';
 	import { canInEnvironment, type StackGit } from '#lib/git.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -153,10 +162,51 @@
 	const wantedTab = legacyTabs[requestedTab] ?? requestedTab;
 	let tab = $state(tabIdsList.includes(wantedTab) ? wantedTab : 'compose');
 
+	// Variables of the Compose file without value, by the tab their value goes to.
+	let chosenPlaces = $state<Record<string, VarPlace>>({});
+	const missingVars = $derived(missingVariables(validation?.variables));
+	const missingSecrets = $derived(missingVars.filter((v) => placeOf(v, chosenPlaces) === 'secret'));
+	const missingEnv = $derived(missingVars.filter((v) => placeOf(v, chosenPlaces) === 'env'));
+	const missingAlert = (n: number) =>
+		n === 0 ? undefined : n === 1 ? m.v041_tab_missing_one() : m.v041_tab_missing({ count: n });
+
+	/** Shows the tab with the input for a missing variable and focuses it. */
+	function showVar(name: string, place: VarPlace) {
+		showTab(place === 'secret' ? 'secrets' : 'env');
+		requestAnimationFrame(() => {
+			const el = document.getElementById(varInputId(name));
+			el?.scrollIntoView({ block: 'center' });
+			el?.focus();
+		});
+	}
+
+	function switchVar(name: string, to: VarPlace) {
+		chosenPlaces = { ...chosenPlaces, [name]: to };
+		showVar(name, to);
+	}
+
+	/** Writes values of missing variables into the .env (replacing empty lines) and saves the draft. */
+	async function saveEnvValues(values: { name: string; value: string }[]) {
+		let text = env;
+		for (const { name, value } of values) text = envUpsert(text, name, value);
+		editorPanel?.replaceEnv(text);
+		if (!(await editorPanel?.save(true))) throw new Error(m.editor_save_failed());
+	}
+
 	const tabs: TabItem[] = $derived([
 		{ id: 'compose', label: 'compose.yaml', dot: dirty },
-		{ id: 'env', label: '.env', count: envNames(env).length },
-		{ id: 'secrets', label: m.stack_tab_secrets(), count: stack?.secretNames.length ?? 0 },
+		{
+			id: 'env',
+			label: '.env',
+			count: envNames(env).length,
+			alert: missingAlert(missingEnv.length)
+		},
+		{
+			id: 'secrets',
+			label: m.stack_tab_secrets(),
+			count: stack?.secretNames.length ?? 0,
+			alert: missingAlert(missingSecrets.length)
+		},
 		{ id: 'graph', label: m.stk_tab_graph() },
 		{ id: 'history', label: m.stk_tab_history() },
 		...(canGitRead && (stack?.gitConnected || tab === 'git')
@@ -206,8 +256,18 @@
 		if (stack) stack = { ...stack, busy: true };
 	}
 
+	// After the first deploy of a stack without a domain: offer "Domains einrichten" (0.4.1).
+	let offerDomains = $state(false);
+	let domainWizardOpen = $state(false);
+
 	function finished(op: StackOperation) {
 		activeOp = op;
+		offerDomains =
+			op.status === 'succeeded' &&
+			op.kind === 'deploy' &&
+			op.revision === 1 &&
+			!stack?.domain &&
+			canDomainsManage;
 		const kind = operationKindLabel(op.kind);
 		if (op.status === 'succeeded')
 			toasts.success(m.op_succeeded({ kind, name: stack?.name ?? '' }));
@@ -541,6 +601,27 @@
 			}}
 		/>
 
+		{#if offerDomains && activeOp?.status === 'succeeded'}
+			<Notice kind="info" title={m.v041_offer_domains_title()}>
+				<p>{m.v041_offer_domains_text()}</p>
+				<div class="mt-3 flex flex-wrap gap-2">
+					<button
+						type="button"
+						class="btn btn-primary btn-sm"
+						onclick={() => {
+							domainWizardOpen = true;
+							offerDomains = false;
+						}}
+					>
+						{m.v041_offer_domains_button()}
+					</button>
+					<button type="button" class="btn btn-ghost btn-sm" onclick={() => (offerDomains = false)}>
+						{m.v041_offer_domains_later()}
+					</button>
+				</div>
+			</Notice>
+		{/if}
+
 		{#if activeOp}
 			<OperationView
 				{stackId}
@@ -559,6 +640,17 @@
 			aria-labelledby={editorIds.tab}
 			class={editorVisible ? '' : 'hidden'}
 		>
+			{#if tab === 'env' && missingEnv.length}
+				<div class="mb-4">
+					<StackExpectedVars
+						kind="env"
+						vars={missingEnv}
+						{canWrite}
+						onswitch={switchVar}
+						onsave={saveEnvValues}
+					/>
+				</div>
+			{/if}
 			<StackEditorPanel
 				bind:this={editorPanel}
 				{stack}
@@ -580,6 +672,8 @@
 					if (stack) stack = { ...stack, draft };
 				}}
 				onshowsecrets={() => showTab('secrets')}
+				onshowvar={showVar}
+				{chosenPlaces}
 				onshowhistory={() => showTab('history')}
 				onrollback={(r) => {
 					rollbackTarget = r;
@@ -637,7 +731,17 @@
 		{:else if tab === 'secrets'}
 			{@const ids = tabIds('st', 'secrets')}
 			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="-1">
-				<StackSecretsPanel {stackId} {canWrite} {canReveal} />
+				<StackSecretsPanel
+					{stackId}
+					{canWrite}
+					{canReveal}
+					expected={missingSecrets}
+					onswitchvar={switchVar}
+					onchanged={() => {
+						editorPanel?.check();
+						void refresh();
+					}}
+				/>
 			</div>
 		{:else if tab === 'history'}
 			{@const ids = tabIds('st', 'history')}
@@ -655,6 +759,19 @@
 			</div>
 		{/if}
 	</div>
+
+	{#if canDomainsManage && stack.id}
+		<DomainWizard
+			bind:open={domainWizardOpen}
+			stackId={stack.id}
+			stackName={stack.name}
+			hostName={environment?.name ?? stack.environmentId}
+			onapplied={() => {
+				historyKey++;
+				void refresh();
+			}}
+		/>
+	{/if}
 
 	<StackDeployDialog
 		bind:open={deployOpen}

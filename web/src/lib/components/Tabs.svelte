@@ -9,6 +9,8 @@
 		count?: number;
 		/** Small orange dot after the label, e.g. for unsaved changes. */
 		dot?: boolean;
+		/** Short warning after the count, e.g. "5 missing". */
+		alert?: string;
 	}
 
 	/** Ids for a tab and its panel, so pages can label their panels. */
@@ -87,6 +89,9 @@
 			{/if}
 			{#if t.count != null}
 				<span class="-ml-1 text-xs font-normal text-ink-faint tabular-nums">{t.count}</span>
+			{/if}
+			{#if t.alert}
+				<span class="-ml-1 text-xs font-semibold text-warning-ink tabular-nums">· {t.alert}</span>
 			{/if}
 			{#if t.note}
 				<span class="rounded border border-line px-1.5 text-[10px] font-medium">{t.note}</span>

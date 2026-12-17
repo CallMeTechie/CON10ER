@@ -84,6 +84,7 @@
 	});
 
 	const managedCount = $derived((stacks ?? []).filter((s) => s.managed).length);
+	const unmanagedCount = $derived((stacks ?? []).length - managedCount);
 
 	function create() {
 		adoptName = undefined;
@@ -113,7 +114,8 @@
 	<PageHeader
 		title={m.nav_stacks()}
 		subtitle={stacks
-			? m.stacks_subtitle({ count: managedCount, host: env?.name ?? '' })
+			? m.stacks_subtitle({ count: managedCount, host: env?.name ?? '' }) +
+				(unmanagedCount ? ` · ${m.v041_unmanaged_more({ count: unmanagedCount })}` : '')
 			: undefined}
 	>
 		{#snippet actions()}
@@ -183,7 +185,16 @@
 									</a>
 								{:else}
 									<span class="font-semibold">{s.name}</span>
-									<span class="block text-xs text-ink-faint">{m.stacks_unmanaged_hint()}</span>
+									{#if s.self}
+										<span
+											class="ml-1.5 rounded bg-chip-info px-1.5 py-0.5 text-[11px] font-semibold text-brand-blue"
+										>
+											{m.v041_self_badge()}
+										</span>
+										<span class="block text-xs text-ink-faint">{m.v041_self_hint()}</span>
+									{:else}
+										<span class="block text-xs text-ink-faint">{m.stacks_unmanaged_hint()}</span>
+									{/if}
 								{/if}
 							</td>
 							<td>
@@ -248,6 +259,12 @@
 							<td class="text-right whitespace-nowrap">
 								{#if s.id}
 									<a href={stackHref(s.id)} class="btn btn-secondary btn-sm">{m.stack_open()}</a>
+								{:else if s.self}
+									{#if session.can('system:update')}
+										<a href="/settings?tab=updates" class="btn btn-ghost btn-sm">
+											{m.v041_self_updates()}
+										</a>
+									{/if}
 								{:else if canWrite}
 									<button type="button" class="btn btn-secondary btn-sm" onclick={() => adopt(s)}>
 										<Import class="size-3.5" aria-hidden="true" />{m.stack_adopt()}

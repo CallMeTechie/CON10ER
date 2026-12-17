@@ -150,7 +150,10 @@ export interface SwarmCounts {
 
 export interface ShellCounts {
 	containers?: number;
+	/** Managed stacks (as on the dashboard and the stack list). */
 	stacks?: number;
+	/** Compose projects on the hosts that CON10ER does not manage (e.g. CON10ER itself). */
+	unmanagedStacks?: number;
 	hosts?: number;
 	critical?: number;
 	/** Hostnames of the proxy routes (M25). */
@@ -160,8 +163,10 @@ export interface ShellCounts {
 /** Hosts plus counters for the sidebar; refreshed by the sidebar while it is shown. */
 class ShellData {
 	environments = $state<Environment[] | undefined>();
-	/** Stacks per host id (managed and discovered). */
+	/** Managed stacks per host id. */
 	stacksByEnv = $state<Record<string, number>>({});
+	/** Unmanaged Compose projects per host id. */
+	unmanagedByEnv = $state<Record<string, number>>({});
 	/** Critical findings of the newest scan per image, per host id. */
 	criticalByEnv = $state<Record<string, number>>({});
 	/** Services and stacks per Swarm environment id. */
@@ -188,6 +193,7 @@ class ShellData {
 			hosts: this.environments.length,
 			containers: sum((e) => e.containers?.total),
 			stacks: sum((e) => this.stacksByEnv[e.id]),
+			unmanagedStacks: sum((e) => this.unmanagedByEnv[e.id]),
 			critical: sum((e) => this.criticalByEnv[e.id]),
 			domains: sum((e) => this.domainsByEnv[e.id])
 		};
@@ -212,6 +218,7 @@ class ShellData {
 		this.environments = envs;
 		const online = envs.filter((e) => e.status === 'online');
 		const stacks: Record<string, number> = {};
+		const unmanaged: Record<string, number> = {};
 		const critical: Record<string, number> = {};
 		const swarm: Record<string, { services: number; stacks: number }> = {};
 		const domains: Record<string, number> = {};
@@ -263,7 +270,9 @@ class ShellData {
 						const list = await call(
 							api.GET('/environments/{envId}/stacks', { params: { path: { envId: e.id } } })
 						);
-						stacks[e.id] = list.length;
+						const managed = list.filter((s) => s.managed).length;
+						stacks[e.id] = managed;
+						unmanaged[e.id] = list.length - managed;
 					} catch {
 						// Leave the host out of the counter.
 					}
@@ -284,6 +293,7 @@ class ShellData {
 				})
 		]);
 		this.stacksByEnv = stacks;
+		this.unmanagedByEnv = unmanaged;
 		this.criticalByEnv = critical;
 		this.swarmByEnv = swarm;
 		this.domainsByEnv = domains;

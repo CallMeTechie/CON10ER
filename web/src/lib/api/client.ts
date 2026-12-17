@@ -44,6 +44,7 @@ export type StackSecret = Schemas['StackSecret'];
 export type StackAction = Schemas['StackAction'];
 export type StackPlan = Schemas['StackPlan'];
 export type ValidationResult = Schemas['ValidationResult'];
+export type StackVariable = Schemas['StackVariable'];
 export type ValidationIssue = Schemas['ValidationIssue'];
 export type ImageSummary = Schemas['ImageSummary'];
 export type NetworkSummary = Schemas['NetworkSummary'];

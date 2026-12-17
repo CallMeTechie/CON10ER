@@ -273,6 +273,11 @@
 						</div>
 					{/if}
 					<p class="text-[13px] text-ink-muted">{lastDeploy}</p>
+					{#if stacks.unmanaged > 0}
+						<p class="text-xs text-ink-faint" title={m.v041_unmanaged_title()}>
+							{m.v041_unmanaged_more({ count: stacks.unmanaged })}
+						</p>
+					{/if}
 				</div>
 			{/if}
 

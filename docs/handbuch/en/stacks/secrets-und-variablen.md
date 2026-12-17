@@ -6,8 +6,8 @@ runtimes: [docker]
 related: [stacks/stack-anlegen, zugriff/benutzer-und-rollen, betrieb/sicherung]
 open_in: /stacks
 open_in_label: Stacks
-keywords: [secret, secrets, password, variable, env, .env, environment variable, encrypted]
-updated: 0.2.0
+keywords: [secret, secrets, password, variable, env, .env, environment variable, encrypted, missing, required, expected, interpolation]
+updated: 0.4.1
 ---
 
 Passwords don't belong in the `compose.yaml`. That's what every stack's **secrets** are for.
@@ -31,6 +31,28 @@ Secrets are stored encrypted and only passed to Compose as environment variables
 ## Variables in the .env {#env}
 
 Everything that isn't secret goes into the stack's `.env`, for example `TZ=Europe/Berlin`. If a variable is missing, the deploy dialog warns: “Not set, stays empty”.
+
+## What the Compose file expects {#erwartet}
+
+CON10ER reads which variables the `compose.yaml` uses and shows the state of each:
+
+| Syntax | Without a value |
+| --- | --- |
+| `${NAME}`, `$NAME` | stays empty (warning) |
+| `${NAME:-default}`, `${NAME-default}` | the default applies |
+| `${NAME:?}`, `${NAME:?hint}` | **required:** Compose does not start, not even with an empty value |
+| `${NAME?}` | **required:** Compose does not start; an empty value is allowed |
+| `${NAME:+other}` | optional, nothing happens |
+
+Missing variables appear in the **Secrets** or **.env** tab at the top, in the box **Expected by the Compose file**: the name is filled in, you only enter the value and click **Save all**. Secrets are stored encrypted, `.env` values are added at the end of the `.env` (an empty line `NAME=` is replaced), then the draft is saved. The tabs show the count, e.g. “Secrets 0 · 5 missing”. In the **Check** box on the right every missing name leads to its field; the green “All variables set” only appears when none is missing.
+
+Whether a value should be a secret or a `.env` entry is suggested from its name; switch it per row with **As .env value** or **As secret**:
+
+- **Secret** when a part of the name contains `SECRET`, `PASSWORD`, `PASSWD`, `TOKEN` or `CREDENTIAL`, or is `PASS`, `PWD`, `KEY`, `APIKEY`, `PRIVATE`, `SALT`, `PEPPER` or `DSN` (`STRIPE_WEBHOOK_SECRET`, `DB_PASSWORD`, `LICENSE_KEY`).
+- **.env** when a part is `PUBLIC` or the last part only points to something: `FILE`, `PATH`, `DIR`, `NAME`, `USER`, `HOST`, `PORT`, `URL`, `ID` and the like (`PASSWORD_FILE`, `SSH_KEY_PATH`, `DB_USER`).
+- **Identifiers of key pairs** (`…CLIENT_ID`, `…ACCESS_KEY_ID`, `…APP_ID`) only become a secret when the file also uses the secret half with the same prefix (`STRIPE_CLIENT_ID` with `STRIPE_CLIENT_SECRET`, `AWS_ACCESS_KEY_ID` with `AWS_SECRET_ACCESS_KEY`).
+
+The AI assistant and MCP clients read the same list with the tool `stack_variables` (REST: `GET /api/v1/stacks/{id}/variables`): names, state, required and suggestion, never values.
 
 ## Who sees secrets {#rechte}
 

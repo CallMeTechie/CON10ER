@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { ingress } from '#lib/ingress.svelte.ts';
+	import { untrack } from 'svelte';
+	import { ingress, itext } from '#lib/ingress.svelte.ts';
 	import { ExternalLink } from '@lucide/svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
@@ -43,6 +44,8 @@
 	let backendHttps = $state(false);
 	let enabled = $state(true);
 	let stripPrefix = $state(false);
+	let aliases = $state('');
+	let redirectAliases = $state(true);
 	let waf = $state(false);
 	let settings = $state<ProxySettings | undefined>();
 	let gcUiUrl = $state<string | undefined>();
@@ -51,9 +54,22 @@
 	let error = $state('');
 	let busy = $state(false);
 
-	// Fill the form whenever the dialog opens.
+	// Fill the form whenever the dialog opens. Only `open` is tracked: the
+	// parent page refreshes hosts and routes every few seconds, and tracking
+	// them reset what the user had typed (project, service, port).
 	$effect(() => {
 		if (!open) return;
+		untrack(fill);
+	});
+
+	// The hosts may arrive after the dialog opened: pick the first usable one
+	// then, without touching anything the user already chose.
+	$effect(() => {
+		const first = usable[0];
+		if (open && !envId && first) envId = first.environmentId;
+	});
+
+	function fill() {
 		const r = route;
 		envId = r?.environmentId ?? preset?.environmentId ?? usable[0]?.environmentId ?? '';
 		kind = r?.kind ?? 'http';
@@ -70,6 +86,8 @@
 		backendHttps = r?.backendHttps ?? false;
 		enabled = r?.enabled ?? true;
 		stripPrefix = r?.stripPrefix ?? false;
+		aliases = r?.aliases?.join(', ') ?? '';
+		redirectAliases = r?.redirectAliases ?? true;
 		waf = r?.waf ?? false;
 		error = '';
 		// WAF and TLS for TCP depend on the license and the contract version of GateControl.
@@ -83,14 +101,32 @@
 				if (!r) waf = !!s.defaults.waf && !!s.wafLicensed && !!s.wafSupported;
 			})
 			.catch(() => (settings = undefined));
-	});
+	}
 
 	// CON10ER Edge (M30) has no WAF but terminates TLS for TCP itself.
 	const edgeMode = $derived(ingress.value?.mode === 'edge');
+	/** GateControl is the entrance (or not known yet): WAF and protection live in GateControl. */
+	const gcMode = $derived(!ingress.value || ingress.value.mode === 'gatecontrol');
 	$effect(() => {
 		void ingress.load();
 	});
-	const wafUsable = $derived(!edgeMode && !!settings?.wafLicensed && !!settings?.wafSupported);
+	const wafUsable = $derived(gcMode && !!settings?.wafLicensed && !!settings?.wafSupported);
+	// With Edge a valid wildcard certificate *.domain may cover the hostname.
+	let wildcards = $state<{ domain: string; state: string }[]>([]);
+	$effect(() => {
+		if (!open || !edgeMode) return;
+		call(api.GET('/edge/wildcards'))
+			.then((l) => (wildcards = l.items))
+			.catch(() => (wildcards = []));
+	});
+	const wildcard = $derived.by(() => {
+		const h = hostname.trim().toLowerCase();
+		const parent = h.slice(h.indexOf('.') + 1);
+		return wildcards.find(
+			(w) =>
+				(w.state === 'valid' || w.state === 'expiring') && (w.domain === parent || w.domain === h)
+		);
+	});
 	// TLS by GateControl for TCP routes needs contract V0.2 (the same capability as the WAF switch).
 	const tcpTlsUsable = $derived(edgeMode || !!settings?.wafSupported);
 	const protectionUrl = $derived(route?.sync.uiUrl ?? gcUiUrl);
@@ -203,6 +239,14 @@
 				body.pathPrefix = path.trim();
 				body.stripPrefix = stripPrefix;
 			}
+			const names = aliases
+				.split(/[\s,;]+/)
+				.map((a) => a.trim())
+				.filter(Boolean);
+			if (!path.trim() && names.length) {
+				body.aliases = names;
+				body.redirectAliases = redirectAliases;
+			}
 			if (backendHttps) body.backendHttps = true;
 			body.routeLogin = routeLogin;
 			if (wafUsable) body.waf = waf;
@@ -243,7 +287,7 @@
 						role="status"
 					>
 						<b class="text-[#92400e]">
-							{st === 'conflict' ? m.gc_rd_conflict() : m.gc_rd_sync_error()}
+							{st === 'conflict' ? itext('gc_rd_conflict') : itext('gc_rd_sync_error')}
 						</b>
 						<span>{route.sync.message ?? ''}</span>
 						{#if route.sync.uiUrl}
@@ -266,8 +310,8 @@
 							aria-hidden="true"
 						></span>
 						{st === 'applied' || st === 'unchanged'
-							? m.gc_rd_synced({ ago: ago(route.sync.syncedAt) })
-							: m.gc_rd_not_synced()}
+							? itext('gc_rd_synced', { ago: ago(route.sync.syncedAt) })
+							: itext('gc_rd_not_synced')}
 						{#if route.sync.message && st !== 'applied' && st !== 'unchanged'}
 							· {route.sync.message}
 						{/if}
@@ -289,7 +333,7 @@
 			{/if}
 			<div class="grid gap-3 sm:grid-cols-2">
 				<label class="flex flex-col gap-1.5">
-					<span class="text-xs font-semibold text-ink-muted">{m.px_route_host()}</span>
+					<span class="text-xs font-semibold text-ink-muted">{itext('px_route_host')}</span>
 					<select class="input" bind:value={envId}>
 						{#each usable as h (h.environmentId)}
 							<option value={h.environmentId}>{h.environmentName}</option>
@@ -337,6 +381,27 @@
 					</label>
 				{/if}
 			</div>
+			{#if kind === 'http' && !path.trim()}
+				<label class="flex flex-col gap-1.5">
+					<span class="text-xs font-semibold text-ink-muted">{m.v041_aliases_label()}</span>
+					<input
+						class="input font-mono text-[13px]"
+						bind:value={aliases}
+						placeholder={m.v041_aliases_placeholder({
+							host: hostname.trim().replace(/^www\./, '') || 'example.de'
+						})}
+						autocomplete="off"
+						spellcheck="false"
+					/>
+					<span class="text-xs text-ink-muted">{m.v041_rd_aliases_hint()}</span>
+				</label>
+				{#if aliases.trim()}
+					<label class="flex items-center gap-2 text-sm">
+						<input type="checkbox" bind:checked={redirectAliases} />
+						{m.v041_aliases_redirect({ host: hostname.trim() || '…' })}
+					</label>
+				{/if}
+			{/if}
 			{#if kind === 'http' && path.trim()}
 				<label class="flex items-start gap-2 text-sm">
 					<input type="checkbox" class="mt-1" bind:checked={stripPrefix} />
@@ -407,15 +472,19 @@
 				<select class="input" bind:value={tls} disabled={kind === 'tcp' && !tcpTlsUsable}>
 					{#if kind === 'tcp'}
 						<option value="none">{m.gc_rd_tls_tcp_none()}</option>
-						<option value="auto">{m.gc_rd_tls_tcp_auto()}</option>
+						<option value="auto">{itext('gc_rd_tls_tcp_auto')}</option>
 					{:else}
-						<option value="auto">{m.gc_rd_tls_auto()}</option>
+						<option value="auto">
+							{edgeMode && wildcard
+								? m.v041_rd_tls_wildcard({ name: `*.${wildcard.domain}` })
+								: itext('gc_rd_tls_auto')}
+						</option>
 						<option value="none">{m.px_route_tls_none()}</option>
 					{/if}
 				</select>
 				{#if kind === 'tcp'}
 					<span class="text-xs text-ink-muted">
-						{tcpTlsUsable ? m.gc_rd_tls_tcp_hint() : m.gc_rd_tls_tcp_old()}
+						{tcpTlsUsable ? itext('gc_rd_tls_tcp_hint') : itext('gc_rd_tls_tcp_old')}
 					</span>
 				{/if}
 			</label>
@@ -433,9 +502,9 @@
 				<fieldset class="flex flex-col gap-2 rounded-lg border border-line-soft px-3 py-2.5">
 					<legend class="px-1 text-xs font-semibold text-ink-muted">{m.gc_rd_protection()}</legend>
 					<label class="flex items-center gap-2 text-sm">
-						<input type="checkbox" bind:checked={routeLogin} />{m.gcb_route_login()}
+						<input type="checkbox" bind:checked={routeLogin} />{itext('gcb_route_login')}
 					</label>
-					{#if edgeMode}
+					{#if !gcMode}
 						<span class="text-xs text-ink-muted">{m.edge_waf_none()}</span>
 						<a
 							href="/domains/route-login"
@@ -456,13 +525,13 @@
 							</span>
 						</label>
 					{/if}
-					{#if !edgeMode}
+					{#if gcMode}
 						<span class="text-xs text-ink-muted">
 							{m.gc_rd_protection_hint()}
 							{#if protectionActive}{m.gc_rd_protection_active({ list: protectionActive })}{/if}
 						</span>
 					{/if}
-					{#if protectionUrl}
+					{#if protectionUrl && gcMode}
 						<a
 							href={protectionUrl}
 							target="_blank"
@@ -480,7 +549,7 @@
 			<label class="flex items-center gap-2 text-sm">
 				<input type="checkbox" bind:checked={enabled} />{m.px_route_enabled()}
 			</label>
-			{#if !route}<p class="text-xs text-ink-muted">{m.gc_rd_no_gateway_note()}</p>{/if}
+			{#if !route}<p class="text-xs text-ink-muted">{itext('gc_rd_no_gateway_note')}</p>{/if}
 			{#if error}<p class="text-sm text-danger-ink" role="alert">{error}</p>{/if}
 		</form>
 	{/if}

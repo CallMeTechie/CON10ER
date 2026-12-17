@@ -6,7 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
+	"os"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -233,6 +236,19 @@ func (h *handlers) summary(ctx context.Context, s store.Stack, cs []container.Su
 	return out
 }
 
+// selfProject reports whether a Compose project is CON10ER itself: one of its
+// containers carries the CON10ER role label (server or agent, as install.sh
+// and the deploy files set it) or is the container this server runs in.
+func selfProject(cs []container.Summary) bool {
+	host, _ := os.Hostname()
+	for _, c := range cs {
+		if c.Labels[docker.ProtectedLabel] != "" || len(host) >= 12 && strings.HasPrefix(c.ID, host) {
+			return true
+		}
+	}
+	return false
+}
+
 func (h *handlers) ListStacks(ctx context.Context, req api.ListStacksRequestObject) (api.ListStacksResponseObject, error) {
 	if _, err := requireEnv(ctx, auth.PermStackRead, req.EnvId); err != nil {
 		return nil, err
@@ -266,7 +282,11 @@ func (h *handlers) ListStacks(ctx context.Context, req api.ListStacksRequestObje
 	}
 	for p, cs := range byProject {
 		n := countStates(cs)
-		out = append(out, api.StackSummary{Name: p, EnvironmentId: req.EnvId, Managed: false, Status: api.StackStatusUnmanaged, Services: n})
+		sum := api.StackSummary{Name: p, EnvironmentId: req.EnvId, Managed: false, Status: api.StackStatusUnmanaged, Services: n}
+		if selfProject(cs) {
+			sum.Self = ptr(true)
+		}
+		out = append(out, sum)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
@@ -357,7 +377,12 @@ func (h *handlers) CreateStack(ctx context.Context, req api.CreateStackRequestOb
 	if err := h.checkStackQuota(ctx, e.ID); err != nil {
 		return nil, err
 	}
-	if !deref(b.Adopt) {
+	if deref(b.Adopt) {
+		if cs, err := h.projectContainers(ctx, e.ID, b.Name); err == nil && selfProject(cs) {
+			return nil, errStatus(http.StatusConflict, "self_project",
+				"Das ist CON10ER selbst – Updates über Einstellungen › Updates oder install.sh, nicht als Stack übernehmen")
+		}
+	} else {
 		if cs, err := h.projectContainers(ctx, e.ID, b.Name); err == nil && len(cs) > 0 {
 			return nil, errStatus(http.StatusConflict, "project_exists",
 				"Auf dem Host läuft bereits ein Compose-Projekt mit diesem Namen – zum Übernehmen „adopt“ verwenden")
@@ -431,7 +456,17 @@ func (h *handlers) SaveStackDraft(ctx context.Context, req api.SaveStackDraftReq
 	return api.SaveStackDraft200JSONResponse(out), nil
 }
 
-func toAPIValidation(v compose.Validation) api.ValidationResult {
+// toAPIVariables converts the variable analysis (names and status only).
+func toAPIVariables(vars []compose.Variable) []api.StackVariable {
+	out := make([]api.StackVariable, 0, len(vars))
+	for _, v := range vars {
+		out = append(out, api.StackVariable{Name: v.Name, Status: api.StackVariableStatus(v.Status), Required: v.Required,
+			HasDefault: v.HasDefault, Suggest: api.StackVariableSuggest(v.Suggest), Line: v.Line})
+	}
+	return out
+}
+
+func toAPIValidation(v compose.Validation, vars []compose.Variable) api.ValidationResult {
 	out := api.ValidationResult{Valid: v.Valid, Issues: make([]api.ValidationIssue, 0, len(v.Issues)), Services: v.Services}
 	if out.Services == nil {
 		out.Services = []string{}
@@ -443,9 +478,20 @@ func toAPIValidation(v compose.Validation) api.ValidationResult {
 		}
 		out.Issues = append(out.Issues, ai)
 	}
-	if len(v.MissingVariables) > 0 {
-		out.MissingVariables = &v.MissingVariables
+	// "compose config" stops at the first required variable without value and
+	// reports unset variables only as warnings: the analysis adds all of them.
+	missing := append([]string(nil), v.MissingVariables...)
+	for _, va := range vars {
+		if va.Status == compose.VarMissing && !slices.Contains(missing, va.Name) {
+			missing = append(missing, va.Name)
+		}
 	}
+	if len(missing) > 0 {
+		sort.Strings(missing)
+		out.MissingVariables = &missing
+	}
+	apiVars := toAPIVariables(vars)
+	out.Variables = &apiVars
 	return out
 }
 
@@ -472,7 +518,23 @@ func (h *handlers) ValidateStack(ctx context.Context, req api.ValidateStackReque
 	if err != nil {
 		return nil, err
 	}
-	return api.ValidateStack200JSONResponse(toAPIValidation(v)), nil
+	vars := compose.Variables(req.Body.Compose, env, slices.Sorted(maps.Keys(sec)))
+	return api.ValidateStack200JSONResponse(toAPIValidation(v, vars)), nil
+}
+
+func (h *handlers) GetStackVariables(ctx context.Context, req api.GetStackVariablesRequestObject) (api.GetStackVariablesResponseObject, error) {
+	if _, err := require(ctx, ""); err != nil {
+		return nil, err
+	}
+	s, _, err := h.loadStack(ctx, auth.PermStackRead, req.StackId)
+	if err != nil {
+		return nil, err
+	}
+	_, names, err := h.stackSecretsList(ctx, s.ID)
+	if err != nil {
+		return nil, err
+	}
+	return api.GetStackVariables200JSONResponse(toAPIVariables(compose.Variables(s.DraftCompose, s.DraftEnv, names))), nil
 }
 
 func (h *handlers) PlanStack(ctx context.Context, req api.PlanStackRequestObject) (api.PlanStackResponseObject, error) {
@@ -510,8 +572,12 @@ func (h *handlers) PlanStack(ctx context.Context, req api.PlanStackRequestObject
 	buf := &liveOp{}
 	pctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
-	err = h.opts.Compose.Run(pctx, host, compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec},
-		buf, "up", "-d", "--dry-run", "--remove-orphans")
+	// The dry run pulls missing images like the deploy does, so it needs the
+	// same registry logins; without them private images fail with
+	// "unauthorized" although the deploy itself would work.
+	proj := h.withRegistryLogins(ctx, s.EnvironmentID,
+		compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec})
+	err = h.opts.Compose.Run(pctx, host, proj, buf, "up", "-d", "--dry-run", "--remove-orphans")
 	out.Valid = err == nil
 	out.Output = buf.String()
 	if err != nil && out.Output == "" {
@@ -769,12 +835,19 @@ func (h *handlers) activeProject(ctx context.Context, s store.Stack) (compose.Pr
 		p.Compose, p.Env = r.Compose, r.Env
 	}
 	// Registry logins for pulls ("pull", "recreate").
+	return h.withRegistryLogins(ctx, s.EnvironmentID, p), nil
+}
+
+// withRegistryLogins adds the registry logins for the images of a project
+// on a host, for compose commands that may pull. Without stored
+// credentials it skips reading the images.
+func (h *handlers) withRegistryLogins(ctx context.Context, envID string, p compose.Project) compose.Project {
 	if creds, _ := h.opts.Store.ListRegistryCredentials(ctx); len(creds) > 0 {
 		if images, err := h.stackImages(ctx, p); err == nil {
-			p.DockerConfig = h.dockerConfigFor(ctx, s.EnvironmentID, refsOf(images))
+			p.DockerConfig = h.dockerConfigFor(ctx, envID, refsOf(images))
 		}
 	}
-	return p, nil
+	return p
 }
 
 func (h *handlers) StackAction(ctx context.Context, req api.StackActionRequestObject) (api.StackActionResponseObject, error) {

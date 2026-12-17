@@ -154,6 +154,10 @@ func apiToolCatalog() []toolDef {
 		readTool("get_stack_revision", "getStackRevision", auth.PermStackRead, "Revision mit Inhalt"),
 		readTool("list_stack_secrets", "listStackSecrets", auth.PermStackRead, "Namen der Secrets",
 			withDesc("Namen der Secrets eines Stacks. Werte bekommst du nie.")),
+		readTool("stack_variables", "getStackVariables", auth.PermStackRead, "Erwartete Variablen",
+			withDesc("Variablen, die die gespeicherte Compose-Datei eines Stacks erwartet (${NAME}, ${NAME:?} …), mit Status "+
+				"(env, secret, default, missing), Pflicht und Vorschlag secret/env. Fehlende Pflichtvariablen verhindern den Deploy: "+
+				"Secrets mit stack_secret_set (Wert per human_step), sonst in die .env. Werte bekommst du nie.")),
 		changeTool("stack_secret_set", "setStackSecret", auth.PermStackWrite, "Secret setzen", "Secret {name} von Stack {stack} setzen",
 			withRisk(medium), withSecrets("value"),
 			withDesc("Setzt ein Secret eines Stacks (in Compose als ${NAME}). Den Wert trägt am besten ein Mensch ein: human_step "+

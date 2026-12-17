@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ingress, itext } from '#lib/ingress.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { Check, ChevronDown, Info } from '@lucide/svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -164,6 +165,32 @@
 		void propose(false);
 	}
 
+	/** Additional hostnames of a service ("www.example.de, example.com"), optionally redirected. */
+	function aliasText(svc: StackDomainService): string {
+		return (edits[svc.service]?.aliases ?? svc.aliases ?? []).join(', ');
+	}
+
+	function setAliases(svc: StackDomainService, text: string, redirect?: boolean) {
+		const aliases = text
+			.split(/[\s,;]+/)
+			.map((a) => a.trim().toLowerCase().replace(/\.$/, ''))
+			.filter(Boolean);
+		const cur = edits[svc.service] ?? { service: svc.service, mode: svc.mode };
+		const before = cur.aliases ?? svc.aliases ?? [];
+		edits = {
+			...edits,
+			[svc.service]: {
+				...cur,
+				aliases,
+				// The first alias redirects by default (www → main name).
+				redirectAliases:
+					redirect ??
+					(before.length === 0 ? true : (cur.redirectAliases ?? svc.redirectAliases ?? true))
+			}
+		};
+		void propose(false);
+	}
+
 	async function apply() {
 		if (!proposal) return;
 		applying = true;
@@ -216,17 +243,26 @@
 	const internal = $derived(services.filter((s) => s.mode === 'internal'));
 	const routeLogin = $derived(services.filter((s) => s.mode !== 'internal' && s.routeLogin));
 	const pv = $derived(proposal?.preview);
-	const gcHost = $derived(proposal?.gatecontrolUrl?.replace(/^https?:\/\//, '') ?? '');
+	// Entrance: GateControl (gateway per host), CON10ER Edge or none (0.4.1).
+	const ingressMode = $derived(proposal?.ingress ?? ingress.value?.mode);
+	const viaGC = $derived(ingressMode === 'gatecontrol' || ingressMode == null);
+	const gcHost = $derived(
+		viaGC
+			? (proposal?.gatecontrolUrl?.replace(/^https?:\/\//, '') ?? '')
+			: ingressMode === 'edge'
+				? [proposal?.addresses.ipv4, proposal?.addresses.ipv6].filter(Boolean).join(', ')
+				: ''
+	);
 	const certText = $derived.by(() => {
 		const c = proposal?.certificate;
 		if (!c || c.mode === 'none') return m.dom_wz_cert_none();
-		return m.dom_wz_cert_single({ how: 'HTTP-01' });
+		return itext('dom_wz_cert_single', { how: 'HTTP-01' });
 	});
 	const subtitle = $derived(
 		result
 			? m.dom_wz_done_sub()
 			: step === 1
-				? m.dom_wz_sub1()
+				? itext('dom_wz_sub1')
 				: step === 2
 					? m.dom_wz_sub2({ domain: proposal?.domain ?? domain })
 					: m.dom_wz_sub3()
@@ -287,11 +323,13 @@
 					/>
 				</label>
 				<label class="flex flex-col gap-1.5">
-					<span class="text-xs font-semibold">{m.dom_proxy_host()}</span>
+					<span class="text-xs font-semibold">{itext('dom_proxy_host')}</span>
 					<span class="sel">
 						<select disabled>
 							<option>
-								{hostName}{proposal?.gateway?.mode ? ` · ${modeLabel(proposal.gateway.mode)}` : ''}
+								{hostName}{viaGC && proposal?.gateway?.mode
+									? ` · ${modeLabel(proposal.gateway.mode)}`
+									: ''}
 							</option>
 						</select>
 						<ChevronDown class="size-3.5 text-ink-muted" aria-hidden="true" />
@@ -319,7 +357,11 @@
 					{/if}
 				</div>
 			{/if}
-			{#if proposal && !proposal.gatecontrolConnected}
+			{#if proposal && ingressMode === 'none'}
+				<p class="rounded-lg border border-line bg-brand-light p-3 text-xs text-ink-muted">
+					{m.v041_wz_no_ingress()}
+				</p>
+			{:else if proposal && viaGC && !proposal.gatecontrolConnected}
 				<p class="rounded-lg border border-line bg-brand-light p-3 text-xs text-ink-muted">
 					{m.gcb_wz_no_gc()}
 				</p>
@@ -330,7 +372,9 @@
 						class="flex items-center justify-between gap-3 border-b border-line bg-brand-light px-3 py-2.5 text-xs font-semibold"
 					>
 						<span id="{uid}-rec">
-							{m.dom_wz_records()}{gcHost ? ` · ${m.gc_wz_dns_target({ host: gcHost })}` : ''}
+							{m.dom_wz_records()}{gcHost
+								? ` · ${itext('gc_wz_dns_target', { host: gcHost })}`
+								: ''}
 						</span>
 						<span class="text-ink-muted">
 							{proposal?.dnsVia
@@ -451,6 +495,42 @@
 										{s.mode === 'internal' ? '–' : bareAddress(s)}
 									</span>
 									<span class="block text-[11px] text-ink-muted">{shortReason(s)}</span>
+									{#if s.mode === 'main' || s.mode === 'subdomain'}
+										{@const aliasId = `${uid}-alias-${s.service}`}
+										<label
+											for={aliasId}
+											class="mt-1.5 block text-[11px] font-semibold text-ink-muted"
+										>
+											{m.v041_aliases_label()}
+										</label>
+										<input
+											id={aliasId}
+											class="input mt-0.5 h-8 w-full font-mono text-xs"
+											value={aliasText(s)}
+											placeholder={m.v041_aliases_placeholder({
+												host: (s.hostname ?? proposal?.domain ?? 'example.de').replace(/^www\./, '')
+											})}
+											spellcheck="false"
+											autocomplete="off"
+											onchange={(e) => setAliases(s, e.currentTarget.value)}
+										/>
+										{#if (s.aliases?.length ?? 0) > 0}
+											<label class="mt-1 flex items-center gap-1.5 text-[11px] text-ink-muted">
+												<input
+													type="checkbox"
+													class="accent-brand-blue"
+													checked={!!s.redirectAliases}
+													onchange={(e) => setAliases(s, aliasText(s), e.currentTarget.checked)}
+												/>
+												{m.v041_aliases_redirect({ host: s.hostname ?? '' })}
+											</label>
+											{#if viaGC}
+												<span class="mt-0.5 block text-[11px] text-warning-ink">
+													{m.v041_aliases_edge_only()}
+												</span>
+											{/if}
+										{/if}
+									{/if}
 									{#if s.mode === 'path'}
 										<label class="mt-1 flex items-center gap-1.5 text-[11px] text-ink-muted">
 											<input
@@ -470,7 +550,7 @@
 			</div>
 			{#each routeLogin as s (s.service)}
 				<p class="rounded-lg bg-page px-3 py-2.5 text-[13px] text-ink-muted">
-					{m.gcb_wz_route_login({ service: s.service })}
+					{itext('gcb_wz_route_login', { service: s.service })}
 				</p>
 			{/each}
 			{#if failure}<p class="text-sm text-danger-ink" role="alert">{failure}</p>{/if}
@@ -503,7 +583,7 @@
 						{proposal.certificate.mode === 'single' ? m.dom_wz_kpi_single() : m.dom_wz_kpi_none()}
 					</b>
 					<small class="truncate">
-						{proposal.certificate.mode === 'none' ? '–' : m.gcb_cert_by_gc()}
+						{proposal.certificate.mode === 'none' ? '–' : itext('gcb_cert_by_gc')}
 					</small>
 				</div>
 			</div>
@@ -520,18 +600,34 @@
 						<b class="plus">+</b>
 						<span>
 							{http && tcp
-								? m.dom_wz_routes({ host: proposal.environmentName, http, tcp })
+								? itext('dom_wz_routes', { host: proposal.environmentName, http, tcp })
 								: http
-									? m.dom_wz_routes_http({ host: proposal.environmentName, http })
-									: m.dom_wz_routes_tcp({ host: proposal.environmentName, tcp })}
+									? itext('dom_wz_routes_http', { host: proposal.environmentName, http })
+									: itext('dom_wz_routes_tcp', { host: proposal.environmentName, tcp })}
 						</span>
 					</li>
 				{/if}
+				{#each httpPublic.filter((x) => x.aliases?.length) as a (a.service)}
+					<li class="flex gap-3">
+						<b class="plus">+</b>
+						<span>
+							{a.redirectAliases
+								? m.v041_wz_aliases_redirect({
+										names: addrList(a.aliases ?? []),
+										host: a.hostname ?? ''
+									})
+								: m.v041_wz_aliases_same({
+										names: addrList(a.aliases ?? []),
+										host: a.hostname ?? ''
+									})}
+						</span>
+					</li>
+				{/each}
 				{#each missing as r (r.name + r.type)}
 					<li class="flex gap-3">
 						<b class="plus">+</b><span>
 							{canSetDns
-								? m.par3_wz_dns_set({
+								? itext('par3_wz_dns_set', {
 										type: r.type,
 										name: r.name,
 										ip: r.value,
@@ -545,12 +641,12 @@
 					<li class="flex gap-3">
 						<b class="plus">+</b><span>
 							{pv.certificates.length === 1
-								? m.gc_wz_cert_one({ name: pv.certificates[0] ?? '' })
-								: m.gc_wz_certs({ count: pv.certificates.length })}
+								? itext('gc_wz_cert_one', { name: pv.certificates[0] ?? '' })
+								: itext('gc_wz_certs', { count: pv.certificates.length })}
 						</span>
 					</li>
 				{/if}
-				{#if proposal.gatecontrolConnected}
+				{#if viaGC && proposal.gatecontrolConnected}
 					{#if proposal.conflicts?.length}
 						<li class="flex gap-3 text-[#92400e]">
 							<b class="minus">!</b>

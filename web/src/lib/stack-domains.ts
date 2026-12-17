@@ -2,6 +2,7 @@
  * Domains per project (M26): types and display helpers for the Domains tab of a stack, the
  * "Domain zuweisen" wizard and the overview.
  */
+import { itext } from '#lib/ingress.svelte.ts';
 import type { components } from './api/schema';
 import { m } from '#lib/i18n.ts';
 import { daysLeft, type DotTone } from '#lib/proxy.ts';
@@ -85,11 +86,11 @@ export function reasonText(s: StackDomainService): string {
 		case 'queue':
 			return m.dom_reason_queue();
 		case 'mqtt_tls':
-			return m.dom_reason_mqtt_tls();
+			return itext('dom_reason_mqtt_tls');
 		case 'mqtt_passthrough':
-			return m.dom_reason_mqtt_passthrough();
+			return itext('dom_reason_mqtt_passthrough');
 		case 'tcp_port':
-			return m.dom_reason_tcp_port({ what: p.what ?? '', port });
+			return itext('dom_reason_tcp_port', { what: p.what ?? '', port });
 		case 'protocol_internal':
 			return m.dom_reason_protocol_internal({ what: p.what ?? '', port });
 		case 'worker':
@@ -99,9 +100,9 @@ export function reasonText(s: StackDomainService): string {
 		case 'unknown_port':
 			return m.dom_reason_unknown_port({ port });
 		case 'host_network':
-			return m.dom_reason_host_network();
+			return itext('dom_reason_host_network');
 		case 'udp':
-			return m.dom_reason_udp();
+			return itext('dom_reason_udp');
 	}
 	return s.reason.text;
 }
@@ -118,7 +119,7 @@ export function shortReason(s: StackDomainService): string {
 		case 'http_sub':
 			return m.dom_short_http({ port });
 		case 'admin_tool':
-			return s.ipAllow.length ? m.dom_short_admin_ip() : m.dom_short_admin();
+			return s.ipAllow.length ? itext('dom_short_admin_ip') : itext('dom_short_admin');
 		case 'database':
 			return m.dom_short_database();
 		case 'cache':
@@ -197,7 +198,7 @@ export function dnsDetail(d: DomainDnsStatus | undefined, expected?: string): st
 export function recordView(status: DomainDnsRecord['status']): { tone: DotTone; label: string } {
 	switch (status) {
 		case 'ok':
-			return { tone: 'ok', label: m.dom_rec_ok() };
+			return { tone: 'ok', label: itext('dom_rec_ok') };
 		case 'mismatch':
 			return { tone: 'error', label: m.dom_rec_mismatch() };
 		case 'missing':
@@ -214,10 +215,10 @@ export function certCell(
 ): { tone: DotTone; label: string } | null {
 	if (s.mode === 'internal' || (s.mode === 'tcp' && !s.tls)) return null;
 	const c = s.certificate;
-	if (!c) return applied ? null : { tone: 'info', label: m.dom_cert_after_apply() };
+	if (!c) return applied ? null : { tone: 'info', label: itext('dom_cert_after_apply') };
 	switch (c.status) {
 		case 'valid':
-			return { tone: 'ok', label: m.gc_sd_cert_valid() };
+			return { tone: 'ok', label: itext('gc_sd_cert_valid') };
 		case 'expiring':
 			return { tone: 'warn', label: m.px_cert_expiring({ days: daysLeft(c.notAfter) }) };
 		case 'failed':
@@ -225,7 +226,7 @@ export function certCell(
 		case 'none':
 			return null;
 		default:
-			return { tone: 'info', label: m.dom_cert_issuing() };
+			return { tone: 'info', label: itext('dom_cert_issuing') };
 	}
 }
 

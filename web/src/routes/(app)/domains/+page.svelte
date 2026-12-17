@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ingress, itext } from '#lib/ingress.svelte.ts';
 	import { page } from '$app/state';
 	import { Search } from '@lucide/svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -131,9 +132,13 @@
 	const conflicts = $derived(all.filter(routeConflict));
 	const lastSeen = $derived(new Map(hosts.map((h) => [h.environmentId, h.lastSeen])));
 	const subtitle = $derived(
-		conn?.connected
-			? m.gc_ov_subtitle({ ip: conn.publicIpv4 || conn.publicIpv6 || '–' })
-			: m.gc_ov_subtitle_none()
+		ingress.value?.mode === 'edge'
+			? itext('gc_ov_subtitle', { ip: ingress.value.flow?.address || '–' })
+			: ingress.value?.mode === 'none'
+				? itext('gc_ov_subtitle', { ip: '–' })
+				: conn?.connected
+					? itext('gc_ov_subtitle', { ip: conn.publicIpv4 || conn.publicIpv6 || '–' })
+					: m.gc_ov_subtitle_none()
 	);
 
 	function openNew() {
@@ -201,20 +206,20 @@
 						{m.px_stat_certs_failed({ count: failed.length })}
 					</span>
 				{:else if certs.length}
-					<span class="text-xs font-semibold text-success-ink">{m.gc_stat_certs_ok()}</span>
+					<span class="text-xs font-semibold text-success-ink">{itext('gc_stat_certs_ok')}</span>
 				{:else}
 					<span class="text-xs font-semibold text-ink-muted">{m.px_stat_certs_none()}</span>
 				{/if}
 			</div>
 			<div class="card flex flex-col gap-1 rounded-xl px-4 py-3.5">
-				<span class="label-caps">{m.gc_stat_gateways()}</span>
+				<span class="label-caps">{itext('gc_stat_gateways')}</span>
 				<span class="font-display text-[22px] leading-tight font-bold">
 					{gateways.length === 1
 						? m.px_stat_proxies_host_one()
 						: m.px_stat_proxies_hosts({ count: gateways.length })}
 				</span>
 				{#if !conn?.connected}
-					<span class="text-xs font-semibold text-ink-muted">{m.gc_stat_no_gc()}</span>
+					<span class="text-xs font-semibold text-ink-muted">{itext('gc_stat_no_gc')}</span>
 				{:else if !gateways.length}
 					<span class="text-xs font-semibold text-ink-muted">{m.px_stat_proxies_none()}</span>
 				{:else if offline.length || conflicts.length}
@@ -285,14 +290,14 @@
 
 		<section class="card overflow-x-auto rounded-xl" aria-labelledby="{uid}-cap">
 			<table class="dt w-full min-w-[900px] table-fixed border-collapse">
-				<caption id="{uid}-cap" class="sr-only">{m.px_routes_caption()}</caption>
+				<caption id="{uid}-cap" class="sr-only">{itext('px_routes_caption')}</caption>
 				<thead>
 					<tr>
 						<th scope="col" class="w-[22%]">{m.px_col_hostname()}</th>
 						<th scope="col" class="w-[24%]">{m.px_col_target()}</th>
 						<th scope="col" class="w-[13%]">{m.px_col_dns()}</th>
 						<th scope="col" class="w-[14%]">{m.px_col_cert()}</th>
-						<th scope="col" class="w-[11%]">{m.gc_col_gateway()}</th>
+						<th scope="col" class="w-[11%]">{itext('gc_col_gateway')}</th>
 						<th scope="col" class="w-[16%]">{m.gc_col_origin()}</th>
 					</tr>
 				</thead>

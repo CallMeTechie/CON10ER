@@ -432,7 +432,32 @@ func TestDNS(t *testing.T) {
 	if len(single) != 2 || single[1].Name != "mqtt.nextshop.de" || single[0].Status != DNSUnknown {
 		t.Errorf("single %+v", single)
 	}
+	// Aliases outside the domain need records of their own, also next to a wildcard.
+	alias := NeededRecords(ctx, nil, "shop.de", []string{"shop.de", "a.shop.de", "b.shop.de", "shop.com"}, Targets{IPv4: "203.0.113.10"}, false)
+	if len(alias) != 3 || alias[1].Name != "*.shop.de" || alias[2].Name != "shop.com" {
+		t.Errorf("alias %+v", alias)
+	}
 	if v := (NetResolver{Servers: []string{"1.1.1.1:53", "9.9.9.9"}}).Via(); v != "1.1.1.1, 9.9.9.9" {
 		t.Errorf("via %q", v)
+	}
+}
+
+func TestCheckAliases(t *testing.T) {
+	web := Choice{Service: "web", Mode: ModeMain, Port: 80, Aliases: []string{"www.shop.de", "shop.com"}}
+	api := Choice{Service: "api", Mode: ModeSubdomain, Label: "api", Port: 8080}
+	if err := Check("shop.de", []Choice{web, api}); err != nil {
+		t.Fatal(err)
+	}
+	web.Aliases = []string{"api.shop.de"}
+	if err := Check("shop.de", []Choice{web, api}); err == nil {
+		t.Fatal("alias equal to a subdomain accepted")
+	}
+	web.Aliases = []string{"Bad_Name"}
+	if err := Check("shop.de", []Choice{web}); err == nil {
+		t.Fatal("invalid alias accepted")
+	}
+	tcp := Choice{Service: "mqtt", Mode: ModeTCP, Label: "mqtt", Port: 1883, EntryPort: 1883, Aliases: []string{"x.shop.de"}}
+	if err := Check("shop.de", []Choice{tcp}); err == nil {
+		t.Fatal("alias on a TCP route accepted")
 	}
 }

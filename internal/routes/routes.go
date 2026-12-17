@@ -77,7 +77,16 @@ type Options struct {
 	// WAF switches the web application firewall of GateControl on or off
 	// for this route (nil: the default).
 	WAF *bool `json:"waf,omitempty"`
+	// Aliases are more hostnames of an HTTP route without path (e.g.
+	// www.example.de next to example.de). CON10ER Edge serves them with the
+	// same target, or with RedirectAliases a permanent redirect (301) to
+	// the hostname of the route; each gets its own certificate (HTTP-01).
+	Aliases         []string `json:"aliases,omitempty"`
+	RedirectAliases bool     `json:"redirectAliases,omitempty"`
 }
+
+// MaxAliases limits the additional hostnames of a route.
+const MaxAliases = 10
 
 // Defaults apply to every route unless it overrides them.
 type Defaults struct {
@@ -170,6 +179,24 @@ func (r Route) ValidateWith(reserved []int) error {
 	}
 	if !ValidHostname(r.Hostname) {
 		errs = append(errs, "Hostname muss ein Domainname wie app.example.de sein (Kleinbuchstaben)")
+	}
+	if len(r.Options.Aliases) > 0 || r.Options.RedirectAliases {
+		if r.Kind != KindHTTP || r.PathPrefix != "" {
+			errs = append(errs, "Zusatznamen gibt es nur bei HTTP-Routen ohne Pfad")
+		}
+		if len(r.Options.Aliases) > MaxAliases {
+			errs = append(errs, fmt.Sprintf("Höchstens %d Zusatznamen", MaxAliases))
+		}
+		seen := map[string]bool{r.Hostname: true}
+		for _, a := range r.Options.Aliases {
+			switch {
+			case !ValidHostname(a):
+				errs = append(errs, "Zusatzname "+a+" ist kein Domainname wie www.example.de")
+			case seen[a]:
+				errs = append(errs, "Zusatzname "+a+" doppelt oder gleich dem Hostnamen")
+			}
+			seen[a] = true
+		}
 	}
 	switch r.TargetKind {
 	case TargetService:

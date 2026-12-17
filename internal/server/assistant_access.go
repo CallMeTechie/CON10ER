@@ -27,7 +27,6 @@ const (
 	programReminder     = 7 * 24 * time.Hour
 	autoAccountIdleDays = 30
 	eventAccessExpiring = "assistant.access.expiring"
-	eventAccessCleanup  = "assistant.access.cleanup"
 )
 
 func init() {
@@ -216,7 +215,7 @@ func (h *handlers) assistantHousekeeping(ctx context.Context, now time.Time) {
 			h.log.ErrorContext(ctx, "remove unused assistant account", "error", err)
 			continue
 		}
-		h.audit(store.WithTenant(ctx, a.TenantID), auditEntry{Action: eventAccessCleanup, ResourceType: "user", ResourceID: a.UserID,
+		h.audit(store.WithTenant(ctx, a.TenantID), auditEntry{Action: "assistant.access.cleanup", ResourceType: "user", ResourceID: a.UserID,
 			ResourceName: a.UserName, Outcome: outcomeSuccess, Details: map[string]any{"reason": "automatisch angelegt, 30 Tage ohne gültigen Zugang",
 				"kind": a.Kind, "for": a.ClientKey}})
 	}

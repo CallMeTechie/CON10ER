@@ -302,6 +302,13 @@ func NeededRecords(ctx context.Context, c *Checker, domain string, hosts []strin
 	wildcard := below >= 2
 	if wildcard {
 		names = append(names, "*."+domain)
+		// Hostnames outside the domain (aliases such as example.com) need
+		// records of their own.
+		for _, h := range hosts {
+			if h != domain && !strings.HasSuffix(h, "."+domain) && !slices.Contains(names, h) {
+				names = append(names, h)
+			}
+		}
 	} else {
 		for _, h := range hosts {
 			if h != domain && !slices.Contains(names, h) {

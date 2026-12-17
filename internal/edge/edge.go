@@ -478,13 +478,28 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, secure bool) {
 		return
 	}
 	cfg := s.cfg.Load()
-	if !secure && rt.TLS && rt.RedirectHTTPS && !strings.HasPrefix(r.URL.Path, pathPrefix) {
+	if !secure && rt.TLS && rt.RedirectHTTPS && rt.RedirectTo == "" && !strings.HasPrefix(r.URL.Path, pathPrefix) {
 		target := "https://" + bracket(host)
 		if s.tlsP != 443 {
 			target += ":" + strconv.Itoa(s.tlsP)
 		}
 		// Same host as requested (it has a route), only scheme and port change.
 		http.Redirect(rec, r, target+r.URL.RequestURI(), http.StatusPermanentRedirect) //nolint:gosec // see above
+		return
+	}
+	if rt.RedirectTo != "" && !strings.HasPrefix(r.URL.Path, pathPrefix) {
+		// Alias of a route that sends visitors to its main hostname.
+		target := "http://" + bracket(rt.RedirectTo)
+		if rt.TLS {
+			target = "https://" + bracket(rt.RedirectTo)
+			if s.tlsP != 443 {
+				target += ":" + strconv.Itoa(s.tlsP)
+			}
+		} else if s.httpP != 80 {
+			target += ":" + strconv.Itoa(s.httpP)
+		}
+		note = "alias_redirect"
+		http.Redirect(rec, r, target+r.URL.RequestURI(), http.StatusMovedPermanently) //nolint:gosec // fixed hostname of the route
 		return
 	}
 	if secure && rt.HSTS {

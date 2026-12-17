@@ -520,6 +520,7 @@ also genau die der API.
 | `setStackSecret` | `PUT /stacks/{stackId}/secrets/{name}` | `stack_secret_set` | Freigabe | mittel | Secret setzen |
 | `listStackSecrets` | `GET /stacks/{stackId}/secrets` | `list_stack_secrets` | lesen (automatisch) | – | Namen der Secrets |
 | `validateStack` | `POST /stacks/{stackId}/validate` | `stack_validate` | lesen (automatisch) | – | Compose prüfen |
+| `getStackVariables` | `GET /stacks/{stackId}/variables` | `stack_variables` | lesen (automatisch) | – | Erwartete Variablen |
 | `deleteStack` | `DELETE /stacks/{stackId}` | `stack_delete` | Freigabe (kritisch) | hoch | Stack löschen |
 | `getStack` | `GET /stacks/{stackId}` | `get_stack` | lesen (automatisch) | – | Stack mit Compose-Datei |
 
@@ -630,4 +631,4 @@ also genau die der API.
 
 ## Summe
 
-425 Operationen: 295 mit Werkzeug, 130 ausgeschlossen. 316 Werkzeuge.
+426 Operationen: 296 mit Werkzeug, 130 ausgeschlossen. 317 Werkzeuge.
