@@ -5234,25 +5234,9 @@ export interface paths {
 		/**
 		 * Check the licence online at ACTIV.8 now (needs `settings:manage`), audited
 		 * @description Network errors and 5xx change nothing; the stored token keeps working until the grace period ends.
+		 *     `trigger=return` marks the check after coming back from the shop (audit only).
 		 */
 		post: operations['checkLicense'];
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/license/settings': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		get?: never;
-		/** Shop and customer area links of the plan comparison (needs `settings:manage`), audited */
-		put: operations['updateLicenseSettings'];
-		post?: never;
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -5867,6 +5851,50 @@ export interface paths {
 		get: operations['getPublicStatusPage'];
 		put?: never;
 		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/license/keys-file': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Upload the public keys of ACTIV.8 as JWKS file (needs `settings:manage`), audited
+		 * @description For servers without internet. Only Ed25519 signing keys for EdDSA are accepted (kty OKP, crv Ed25519, alg EdDSA);
+		 *     any other key rejects the whole file with 400 `file_invalid`. The keys are added to the cache, then the stored
+		 *     licence and EOL file are verified again.
+		 */
+		post: operations['importLicenseKeysFile'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/license/eol-file': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Upload the signed end-of-life file of ACTIV.8 (needs `settings:manage`), audited
+		 * @description For servers without internet; online installations fetch it once a day. The token must verify with the
+		 *     vendor's public keys (EdDSA, typ gc-eol+jwt, product con10er, scope lifetime). With a verified EOL file
+		 *     lifetime licences keep running without ACTIV.8.
+		 */
+		post: operations['importLicenseEolFile'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -10837,8 +10865,19 @@ export interface components {
 			maxActivations?: number;
 			activeActivations?: number;
 			features: components['schemas']['LicenseFeature'][];
+			/** @description Base URL of the shop (CON10ER_SHOP_URL, default https://con10er.com) */
 			shopUrl: string;
+			/** @description Customer area of the shop ("Manage subscription") with the return link to this page */
 			customerUrl: string;
+			/** @description Upgrade links into the shop with the plan preselected (never the internal operator plan) */
+			offers: components['schemas']['LicenseOffer'][];
+			/**
+			 * Format: date-time
+			 * @description When the key or the offline licence file was stored
+			 */
+			activatedAt?: string;
+			keys: components['schemas']['LicenseKeys'];
+			eol?: components['schemas']['LicenseEOL'];
 			/** @description Set by removeLicenseKey when the release at ACTIV.8 failed */
 			warning?: string;
 		};
@@ -10853,6 +10892,7 @@ export interface components {
 			graceUntil?: string;
 			/** @enum {string} */
 			reason?: 'token_expired' | 'licence_expired';
+			eol?: components['schemas']['AppText'];
 			/** @description Effective value per feature key (-1 unlimited, booleans 0 or 1) */
 			values: {
 				[key: string]: number;
@@ -10865,10 +10905,6 @@ export interface components {
 		LicenseFileRequest: {
 			/** @description Content of the .license file (JSON) */
 			content: string;
-		};
-		LicenseSettings: {
-			/** @description Where "Buy" and "Try" lead (https; empty restores the default) */
-			shopUrl: string;
 		};
 		/**
 		 * @description gatecontrol: GateControl with a gateway per host; edge: CON10ER Edge in the server; none: no public routes
@@ -11755,6 +11791,36 @@ export interface components {
 			enabled: boolean;
 			/** @description Issue a new token (the old one stops working) */
 			rotateToken?: boolean;
+		};
+		LicenseOffer: {
+			/** @enum {string} */
+			plan: 'pro' | 'provider' | 'provider-unlimited';
+			/** @enum {string} */
+			interval: 'month' | 'year' | 'lifetime';
+			/** @description Shop page with the plan preselected and the return link to this page */
+			url: string;
+		};
+		LicenseKeys: {
+			/**
+			 * @description Where the public keys of ACTIV.8 come from
+			 * @enum {string}
+			 */
+			source: 'none' | 'fetched' | 'uploaded';
+			keyIds: string[];
+			/** Format: date-time */
+			updatedAt?: string;
+		};
+		LicenseEOL: {
+			message: components['schemas']['AppText'];
+			/** @enum {string} */
+			source: 'online' | 'upload';
+			/**
+			 * Format: date-time
+			 * @description When the EOL file was fetched or uploaded
+			 */
+			at?: string;
+			/** @description This lifetime licence keeps running without ACTIV.8 */
+			lifetime: boolean;
 		};
 	};
 	responses: {
@@ -20418,7 +20484,9 @@ export interface operations {
 	};
 	checkLicense: {
 		parameters: {
-			query?: never;
+			query?: {
+				trigger?: 'manual' | 'return';
+			};
 			header?: never;
 			path?: never;
 			cookie?: never;
@@ -20426,30 +20494,6 @@ export interface operations {
 		requestBody?: never;
 		responses: {
 			/** @description Licence (lastError holds a failed check) */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['LicenseStatus'];
-				};
-			};
-		};
-	};
-	updateLicenseSettings: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		requestBody: {
-			content: {
-				'application/json': components['schemas']['LicenseSettings'];
-			};
-		};
-		responses: {
-			/** @description Licence */
 			200: {
 				headers: {
 					[name: string]: unknown;
@@ -21438,6 +21482,54 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['PublicStatusPage'];
+				};
+			};
+		};
+	};
+	importLicenseKeysFile: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['LicenseFileRequest'];
+			};
+		};
+		responses: {
+			/** @description Licence */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['LicenseStatus'];
+				};
+			};
+		};
+	};
+	importLicenseEolFile: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['LicenseFileRequest'];
+			};
+		};
+		responses: {
+			/** @description Licence */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['LicenseStatus'];
 				};
 			};
 		};

@@ -139,7 +139,8 @@ tags:
   - name: monitoring
     description: History of hosts and containers, uptime checks, alert rules, status pages (M32)
   - name: apps
-    description: App templates (M33) – the signed official catalog, catalogs from Git, installation as a stack and updates
+    description: History of hosts and containers, uptime checks, alert rules, status pages (M32)
+  - name: apps
 security:
   - sessionCookie: []
   - bearerToken: []
@@ -6586,28 +6587,19 @@ paths:
       operationId: checkLicense
       tags: [license]
       summary: Check the licence online at ACTIV.8 now (needs `settings:manage`), audited
-      description: Network errors and 5xx change nothing; the stored token keeps working until the grace period ends.
+      description: |
+        Network errors and 5xx change nothing; the stored token keeps working until the grace period ends.
+        `trigger=return` marks the check after coming back from the shop (audit only).
+      parameters:
+        - name: trigger
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [manual, return]
       responses:
         "200":
           description: Licence (lastError holds a failed check)
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/LicenseStatus"
-  /license/settings:
-    put:
-      operationId: updateLicenseSettings
-      tags: [license]
-      summary: Shop and customer area links of the plan comparison (needs `settings:manage`), audited
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/LicenseSettings"
-      responses:
-        "200":
-          description: Licence
           content:
             application/json:
               schema:
@@ -7350,6 +7342,50 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PublicStatusPage"
+  /license/keys-file:
+    post:
+      operationId: importLicenseKeysFile
+      tags: [license]
+      summary: Upload the public keys of ACTIV.8 as JWKS file (needs `settings:manage`), audited
+      description: |
+        For servers without internet. Only Ed25519 signing keys for EdDSA are accepted (kty OKP, crv Ed25519, alg EdDSA);
+        any other key rejects the whole file with 400 `file_invalid`. The keys are added to the cache, then the stored
+        licence and EOL file are verified again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LicenseFileRequest"
+      responses:
+        "200":
+          description: Licence
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseStatus"
+  /license/eol-file:
+    post:
+      operationId: importLicenseEolFile
+      tags: [license]
+      summary: Upload the signed end-of-life file of ACTIV.8 (needs `settings:manage`), audited
+      description: |
+        For servers without internet; online installations fetch it once a day. The token must verify with the
+        vendor's public keys (EdDSA, typ gc-eol+jwt, product con10er, scope lifetime). With a verified EOL file
+        lifetime licences keep running without ACTIV.8.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LicenseFileRequest"
+      responses:
+        "200":
+          description: Licence
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseStatus"
 components:
   securitySchemes:
     sessionCookie:
@@ -16235,7 +16271,7 @@ components:
           description: Current usage of numeric values (hosts, tenants)
     LicenseStatus:
       type: object
-      required: [state, edition, licensedEdition, hasKey, offline, installationId, graceDays, checkIntervalHours, features, shopUrl, customerUrl]
+      required: [state, edition, licensedEdition, hasKey, offline, installationId, graceDays, checkIntervalHours, features, shopUrl, customerUrl, offers, keys]
       properties:
         state:
           type: string
@@ -16303,8 +16339,23 @@ components:
             $ref: "#/components/schemas/LicenseFeature"
         shopUrl:
           type: string
+          description: Base URL of the shop (CON10ER_SHOP_URL, default https://con10er.com)
         customerUrl:
           type: string
+          description: Customer area of the shop ("Manage subscription") with the return link to this page
+        offers:
+          type: array
+          description: Upgrade links into the shop with the plan preselected (never the internal operator plan)
+          items:
+            $ref: "#/components/schemas/LicenseOffer"
+        activatedAt:
+          type: string
+          format: date-time
+          description: When the key or the offline licence file was stored
+        keys:
+          $ref: "#/components/schemas/LicenseKeys"
+        eol:
+          $ref: "#/components/schemas/LicenseEOL"
         warning:
           type: string
           description: Set by removeLicenseKey when the release at ACTIV.8 failed
@@ -16328,6 +16379,8 @@ components:
         reason:
           type: string
           enum: [token_expired, licence_expired]
+        eol:
+          $ref: "#/components/schemas/AppText"
         values:
           type: object
           additionalProperties:
@@ -16349,14 +16402,6 @@ components:
           type: string
           maxLength: 65536
           description: Content of the .license file (JSON)
-    LicenseSettings:
-      type: object
-      required: [shopUrl]
-      properties:
-        shopUrl:
-          type: string
-          maxLength: 512
-          description: Where "Buy" and "Try" lead (https; empty restores the default)
     IngressMode:
       type: string
       enum: [gatecontrol, edge, none]
@@ -18066,3 +18111,47 @@ components:
         rotateToken:
           type: boolean
           description: Issue a new token (the old one stops working)
+    LicenseOffer:
+      type: object
+      required: [plan, interval, url]
+      properties:
+        plan:
+          type: string
+          enum: [pro, provider, provider-unlimited]
+        interval:
+          type: string
+          enum: [month, year, lifetime]
+        url:
+          type: string
+          description: Shop page with the plan preselected and the return link to this page
+    LicenseKeys:
+      type: object
+      required: [source, keyIds]
+      properties:
+        source:
+          type: string
+          enum: [none, fetched, uploaded]
+          description: Where the public keys of ACTIV.8 come from
+        keyIds:
+          type: array
+          items:
+            type: string
+        updatedAt:
+          type: string
+          format: date-time
+    LicenseEOL:
+      type: object
+      required: [message, source, lifetime]
+      properties:
+        message:
+          $ref: "#/components/schemas/AppText"
+        source:
+          type: string
+          enum: [online, upload]
+        at:
+          type: string
+          format: date-time
+          description: When the EOL file was fetched or uploaded
+        lifetime:
+          type: boolean
+          description: This lifetime licence keeps running without ACTIV.8

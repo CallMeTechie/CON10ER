@@ -330,7 +330,7 @@ func run(cfg config.Server, log *slog.Logger, restart *atomic.Bool) error {
 		DNS:                server.DNSOptions{Disabled: cfg.DNSDisabled, Listen: cfg.DNSListen},
 		Edge: server.EdgeOptions{HTTPAddr: cfg.EdgeHTTPAddr, HTTPSAddr: cfg.EdgeHTTPSAddr, ACMEDirectory: cfg.EdgeACMEDirectory,
 			ACMEClient: acmeHTTP, ServerIPs: parseAddrs(cfg.EdgeServerIPs, log)},
-		License: server.LicenseOptions{BaseURL: cfg.LicenseURL},
+		License: server.LicenseOptions{BaseURL: cfg.LicenseURL, ShopURL: cfg.ShopURL},
 		Apps:    server.AppOptions{CatalogURL: cfg.AppCatalogURL},
 	})
 	tlsMgr.SetHandler(handler)

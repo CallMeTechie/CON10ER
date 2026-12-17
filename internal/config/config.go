@@ -201,6 +201,11 @@ type Server struct {
 	// (CON10ER_LICENSE_URL, default https://activ8.dev).
 	LicenseURL string
 
+	// ShopURL is the shop where licences are bought and managed: "Upgrade"
+	// and "Abo verwalten" of the licence page lead there
+	// (CON10ER_SHOP_URL, default https://con10er.com).
+	ShopURL string
+
 	// AppCatalogURL serves newer versions of the official app catalog as
 	// signed JSON bundle (CON10ER_APP_CATALOG_URL, default none: the
 	// catalog shipped with CON10ER).
@@ -412,6 +417,10 @@ func loadServer(getenv func(string) string) (Server, error) {
 	c.LicenseURL = strings.TrimRight(get("CON10ER_LICENSE_URL", "https://activ8.dev"), "/")
 	if u, perr := url.Parse(c.LicenseURL); perr != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
 		errs = append(errs, fmt.Errorf("CON10ER_LICENSE_URL: must be an http(s) URL, got %q", c.LicenseURL))
+	}
+	c.ShopURL = strings.TrimRight(get("CON10ER_SHOP_URL", "https://con10er.com"), "/")
+	if u, perr := url.Parse(c.ShopURL); perr != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil {
+		errs = append(errs, fmt.Errorf("CON10ER_SHOP_URL: must be an http(s) URL, got %q", c.ShopURL))
 	}
 	c.AppCatalogURL = get("CON10ER_APP_CATALOG_URL", "")
 	if c.AppCatalogURL != "" {

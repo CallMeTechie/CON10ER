@@ -36,6 +36,8 @@ type fakeActiv8 struct {
 	deactivated []string
 	down        bool
 	jwksDown    bool
+	eol         []byte // EOL file (nil: not released)
+	eolHits     int
 }
 
 func (f *fakeActiv8) set(fn func()) {
@@ -121,6 +123,14 @@ func (f *fakeActiv8) serve(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"valid": true, "token": tok, "server_time": f.now().Format(time.RFC3339),
 			"license": map[string]any{"product": "con10er", "plan": f.plan, "plan_type": "subscription", "features": f.features,
 				"max_activations": 1, "active_activations": 1}})
+	case "/v/callmetechie/eol/con10er":
+		f.eolHits++
+		if f.eol == nil {
+			w.WriteHeader(404)
+			_, _ = w.Write([]byte(`{"released":false}`))
+			return
+		}
+		_, _ = w.Write(f.eol)
 	case "/api/v2/licenses/deactivate":
 		var b map[string]string
 		_ = json.NewDecoder(r.Body).Decode(&b)

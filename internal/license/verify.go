@@ -99,6 +99,7 @@ type jwk struct {
 	Crv string `json:"crv"`
 	Kid string `json:"kid"`
 	Alg string `json:"alg"`
+	Use string `json:"use,omitempty"`
 	X   string `json:"x"`
 }
 
@@ -122,6 +123,7 @@ type Verifier struct {
 	mu        sync.Mutex
 	keys      map[string]ed25519.PublicKey
 	fetchedAt time.Time
+	fetchedOK time.Time // last successful fetch
 	loaded    bool
 }
 
@@ -146,7 +148,7 @@ func parseJWKS(raw []byte) (map[string]ed25519.PublicKey, error) {
 	}
 	out := map[string]ed25519.PublicKey{}
 	for _, k := range set.Keys {
-		if k.Kty != "OKP" || k.Crv != "Ed25519" || k.Kid == "" {
+		if k.Kty != "OKP" || k.Crv != "Ed25519" || k.Kid == "" || (k.Alg != "" && k.Alg != "EdDSA") {
 			continue
 		}
 		x, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(k.X, "="))
@@ -213,6 +215,7 @@ func (v *Verifier) refreshLocked(ctx context.Context) error {
 		return errors.New("JWKS ohne Ed25519-Schlüssel")
 	}
 	v.keys = keys
+	v.fetchedOK = v.now()
 	if v.CachePath != "" {
 		_ = os.MkdirAll(filepath.Dir(v.CachePath), 0o700)
 		tmp := v.CachePath + ".tmp"

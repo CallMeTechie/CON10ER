@@ -140,13 +140,6 @@ func TestLicenseAPIAndHostLimit(t *testing.T) {
 	if code := viewer.do("GET", "/license/summary", nil, &sum); code != 200 || sum.Edition != api.LicenseEditionPro || sum.Values["sso"] != 1 {
 		t.Fatalf("summary pro: %+v", sum)
 	}
-	if code := admin.do("PUT", "/license/settings", api.LicenseSettings{ShopUrl: "https://shop.example/con10er"}, &st); code != 200 ||
-		st.ShopUrl != "https://shop.example/con10er" {
-		t.Fatalf("settings: %d %+v", code, st)
-	}
-	if st, _ := errCode(t, admin, "PUT", "/license/settings", api.LicenseSettings{ShopUrl: "http://shop.example"}); st != 400 {
-		t.Fatalf("http shop: %d", st)
-	}
 
 	// ACTIV.8 refuses the licence: Pro functions locked, hosts stay.
 	fake.mu.Lock()
@@ -181,7 +174,7 @@ func TestLicenseAPIAndHostLimit(t *testing.T) {
 	for _, it := range page.Items {
 		actions[it.Action]++
 	}
-	if actions["license.activate"] != 3 || actions["license.check"] != 1 || actions["license.remove"] != 1 || actions["license.settings"] != 1 {
+	if actions["license.activate"] != 3 || actions["license.check"] != 1 || actions["license.remove"] != 1 {
 		t.Fatalf("audit: %v", actions)
 	}
 }

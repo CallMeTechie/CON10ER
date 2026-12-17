@@ -61,18 +61,9 @@
 		allowed(requested) ? requested! : session.can('user:manage') ? 'users' : 'account'
 	);
 
-	// Sub-view of the licence tab (?view=plans).
-	let licenseView = $state(page.url.searchParams.get('view') ?? 'overview');
-
 	useBreadcrumbs(() =>
 		tab === 'license'
-			? [
-					{ label: m.nav_settings(), href: '/settings' },
-					licenseView === 'plans'
-						? { label: m.lic_tab(), href: '/settings?tab=license' }
-						: { label: m.lic_tab() },
-					...(licenseView === 'plans' ? [{ label: m.lic_plans_crumb() }] : [])
-				]
+			? [{ label: m.nav_settings(), href: '/settings' }, { label: m.lic_tab() }]
 			: [
 					{ label: m.nav_settings(), href: '/settings' },
 					{
@@ -98,26 +89,14 @@
 		const url = new URL(page.url.href);
 		url.searchParams.set('tab', id);
 		url.searchParams.delete('user');
-		url.searchParams.delete('view');
-		licenseView = 'overview';
 		url.hash = '';
 		void goto(url, { replace: true, shallow: true });
-	}
-
-	function onLicenseView(v: string) {
-		licenseView = v;
-		const url = new URL(page.url.href);
-		url.searchParams.set('tab', 'license');
-		if (v === 'plans') url.searchParams.set('view', 'plans');
-		else url.searchParams.delete('view');
-		void goto(url, { replace: false, shallow: true });
 	}
 
 	// Follow links from the user menu (?tab=account#sessions) while already on this page.
 	$effect(() => {
 		const t = page.url.searchParams.get('tab');
 		if (t && allowed(t)) tab = t;
-		licenseView = page.url.searchParams.get('view') ?? 'overview';
 	});
 </script>
 
@@ -178,7 +157,7 @@
 	{:else if tab === 'license' && canLogin}
 		{@const ids = tabIds('settings', 'license')}
 		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab}>
-			<LicensePanel view={licenseView} onview={onLicenseView} />
+			<LicensePanel />
 		</div>
 	{:else if tab === 'login' && canLogin}
 		{@const ids = tabIds('settings', 'login')}

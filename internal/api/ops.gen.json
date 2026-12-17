@@ -686,6 +686,19 @@
   "summary": "Check the licence online at ACTIV.8 now (needs `settings:manage`), audited",
   "tags": [
    "license"
+  ],
+  "params": [
+   {
+    "name": "trigger",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "manual",
+      "return"
+     ],
+     "type": "string"
+    }
+   }
   ]
  },
  {
@@ -6089,10 +6102,56 @@
   ]
  },
  {
+  "id": "importLicenseEolFile",
+  "method": "POST",
+  "path": "/license/eol-file",
+  "summary": "Upload the signed end-of-life file of ACTIV.8 (needs `settings:manage`), audited",
+  "tags": [
+   "license"
+  ],
+  "body": {
+   "properties": {
+    "content": {
+     "description": "Content of the .license file (JSON)",
+     "maxLength": 65536,
+     "type": "string"
+    }
+   },
+   "required": [
+    "content"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "importLicenseFile",
   "method": "POST",
   "path": "/license/file",
   "summary": "Upload a signed offline licence file of ACTIV.8 (needs `settings:manage`), audited",
+  "tags": [
+   "license"
+  ],
+  "body": {
+   "properties": {
+    "content": {
+     "description": "Content of the .license file (JSON)",
+     "maxLength": 65536,
+     "type": "string"
+    }
+   },
+   "required": [
+    "content"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "importLicenseKeysFile",
+  "method": "POST",
+  "path": "/license/keys-file",
+  "summary": "Upload the public keys of ACTIV.8 as JWKS file (needs `settings:manage`), audited",
   "tags": [
    "license"
   ],
@@ -12342,29 +12401,6 @@
    },
    "required": [
     "mode"
-   ],
-   "type": "object"
-  },
-  "bodyRequired": true
- },
- {
-  "id": "updateLicenseSettings",
-  "method": "PUT",
-  "path": "/license/settings",
-  "summary": "Shop and customer area links of the plan comparison (needs `settings:manage`), audited",
-  "tags": [
-   "license"
-  ],
-  "body": {
-   "properties": {
-    "shopUrl": {
-     "description": "Where \"Buy\" and \"Try\" lead (https; empty restores the default)",
-     "maxLength": 512,
-     "type": "string"
-    }
-   },
-   "required": [
-    "shopUrl"
    ],
    "type": "object"
   },

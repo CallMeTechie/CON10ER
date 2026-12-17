@@ -243,8 +243,17 @@ func TestDNSAuthoritativeZone(t *testing.T) {
 	if n := axfr(&key); n < 6 {
 		t.Fatalf("transfer with key: %d records", n)
 	}
+	// The transfer is recorded after the last envelope has been sent, so the
+	// client can see the end of the transfer before the record is written.
 	var got api.DnsZone
-	admin.do("GET", "/dns/zones/"+z.Id, nil, &got)
+	for deadline := time.Now().Add(5 * time.Second); ; {
+		got = api.DnsZone{}
+		admin.do("GET", "/dns/zones/"+z.Id, nil, &got)
+		if got.LastTransfer != nil || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
 	if got.LastTransfer == nil || got.LastTransfer.Client != "127.0.0.1" {
 		t.Fatalf("last transfer: %+v", got.LastTransfer)
 	}

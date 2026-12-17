@@ -3,11 +3,11 @@ title: Lizenz eintragen, prüfen und Kulanz
 summary: Schlüssel eintragen und ersetzen, Offline-Lizenzdatei, Online-Prüfung, 14 Tage Kulanz und was bei Ablauf passiert.
 order: 20
 related: [lizenz/editionen, betrieb/benachrichtigungen, assistent/freigaben]
-keywords: [lizenzschlüssel, cntr, aktivieren, installations-id, offline, lizenzdatei, kulanz, ablauf, abgelaufen, ungültig, prüfung, umzug, entfernen, freigeben, activ8]
+keywords: [lizenzschlüssel, cntr, aktivieren, installations-id, offline, lizenzdatei, kulanz, ablauf, abgelaufen, ungültig, prüfung, umzug, entfernen, freigeben, activ8, jwks, öffentliche schlüssel, eol, end of life, ende der unterstützung]
 open_in: /settings?tab=license
 open_in_label: Lizenz
 updated: 0.4.0
-questions: Was passiert, wenn der Server einen Tag offline ist? | Wie ziehe ich die Lizenz auf einen neuen Server um? | Was passiert, wenn meine Lizenz abläuft?
+questions: Was passiert, wenn der Server einen Tag offline ist? | Wie ziehe ich die Lizenz auf einen neuen Server um? | Was passiert, wenn meine Lizenz abläuft? | Was bedeutet das Ende der Unterstützung für meine Lifetime-Lizenz?
 ---
 
 Die Lizenz trägst du unter **Einstellungen › Lizenz** ein (Recht `settings:manage`). Jede Änderung steht im Audit-Log. [In CON10ER öffnen: Lizenz](app:/settings?tab=license)
@@ -18,19 +18,19 @@ Die Lizenz trägst du unter **Einstellungen › Lizenz** ein (Recht `settings:ma
 2. Füge ihn unter **Neuen Schlüssel eingeben** ein und klicke **Aktivieren**.
 3. CON10ER fragt ACTIV.8, bindet die Lizenz an die **Installations-ID** dieser Installation und zeigt Edition, Laufzeit und Lizenzwerte.
 
-Der Schlüssel wird verschlüsselt gespeichert und nur maskiert angezeigt. **Ersetzen** trägt einen neuen Schlüssel ein; der alte wird bei ACTIV.8 freigegeben. **Entfernen** gibt die Installation frei und löscht Schlüssel und Token, danach gilt Community.
+Der Schlüssel wird verschlüsselt gespeichert und nur maskiert angezeigt (Karte **Aktueller Plan**). Trägst du einen anderen Schlüssel ein, wird der alte bei ACTIV.8 freigegeben. **Lizenz entfernen** gibt die Installation frei und löscht Schlüssel und Token, danach gilt Community.
 
 Der KI-Assistent kann das ebenfalls vorbereiten (Werkzeug `license_set`). Den Schlüssel selbst tippst du in einem eigenen Schritt des Plans ein; er geht nie durch den Chat.
 
 ## Ohne Internet {#offline}
 
-Für Server ohne Internetzugang gibt es eine **signierte Lizenzdatei**:
+Hat der Server keinen Zugang zu ACTIV.8, spielst du die Lizenz unter **Einstellungen › Lizenz › Server ohne Internet** als Datei ein. Die Dateien lädst du im Kundenbereich unter Lizenzen herunter.
 
-1. Kopiere die **Installations-ID** unter **Einstellungen › Lizenz**.
-2. Erstelle damit im Kundenkonto bei ACTIV.8 eine Aktivierungsdatei (`.license`).
-3. Klicke **signierte Lizenzdatei hochladen** und wähle die Datei.
+1. Kopiere die **Installations-ID**.
+2. **Öffentliche ACTIV.8-Schlüssel:** Ein Server, der ACTIV.8 nie erreicht hat, braucht sie, um die Signaturen zu prüfen. Lade die Schlüsseldatei (JWKS, JSON) aus dem Kundenbereich herunter und klicke daneben **Datei hochladen**. CON10ER nimmt nur Ed25519-Signaturschlüssel für EdDSA an; enthält die Datei einen anderen Schlüssel, wird sie ganz abgelehnt. Die Schlüssel ergänzen die gespeicherten. Eine neue Datei brauchst du nur, wenn ACTIV.8 seine Schlüssel wechselt.
+3. **Offline-Lizenzdatei:** Erstelle im Kundenbereich mit der Installations-ID eine Lizenzdatei (`.license`) und lade sie hoch. Sie ist signiert und an diese Installations-ID gebunden; nach jeder Verlängerung oder jedem Planwechsel spielst du die neue Datei ein.
 
-CON10ER prüft die Signatur mit den öffentlichen Schlüsseln von ACTIV.8. Diese lädt es beim ersten Kontakt und speichert sie im Datenverzeichnis; ein Server, der nie Internet hatte, braucht dafür einmal Zugang zu `activ8.dev`. Offline-Lizenzen werden nicht online geprüft.
+Offline-Lizenzen werden nicht online geprüft. Jeder Upload steht im Audit-Log (`license.import`, `license.keys_import`, `license.eol_import`).
 
 ## Online-Prüfung {#pruefung}
 
@@ -44,6 +44,15 @@ Ist ACTIV.8 nicht erreichbar, ändert sich nichts: CON10ER arbeitet mit dem gesp
 - **Nach der Kulanz** fällt CON10ER auf Community zurück: Pro- und Provider-Funktionen werden gesperrt, Container laufen weiter, keine Daten gehen verloren. Hosts über der Grenze bleiben nutzbar, nur neue lassen sich nicht hinzufügen. Eingerichtete OIDC- und LDAP-Anbieter bleiben erhalten, lassen sich aber nicht ändern; nur Administratoren können sich noch darüber anmelden.
 - **Ungültig:** Meldet ACTIV.8 die Lizenz als ungültig (gesperrt, erstattet, alle Installationen belegt), gilt sofort Community. Sieh im Kundenkonto nach.
 - Sobald wieder eine gültige Lizenz da ist, ist alles wie vorher.
+
+## Ende der Unterstützung (EOL) {#eol}
+
+Stellt der Hersteller die Unterstützung von CON10ER ein, veröffentlicht ACTIV.8 eine signierte **EOL-Datei**. Bis dahin gibt es keine; das ist der Normalfall.
+
+- **Mit Internet** fragt CON10ER einmal am Tag nach, zusammen mit der Lizenzprüfung. Solange nichts angekündigt ist, ändert sich nichts.
+- **Ohne Internet** lädst du die Datei aus dem Kundenbereich unter **Server ohne Internet › EOL-Datei** hoch.
+
+CON10ER übernimmt die Datei nur, wenn ihre Signatur mit den öffentlichen Schlüsseln von ACTIV.8 stimmt und sie für CON10ER ausgestellt ist. Dann erscheint oben auf der Lizenzseite und für Administratoren auf jeder Seite der Hinweis **Ende der Unterstützung angekündigt** mit dem Text des Herstellers. **Lifetime-Lizenzen laufen danach ohne ACTIV.8 weiter:** Sie brauchen keine Online-Prüfung mehr und laufen nicht mehr ab, weil eine Prüfung fehlt. Abos sind davon nicht betroffen; sie enden wie vereinbart.
 
 ## Benachrichtigungen {#benachrichtigungen}
 

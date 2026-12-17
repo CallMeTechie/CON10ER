@@ -2468,6 +2468,24 @@ func (e LevelMode) Valid() bool {
 	}
 }
 
+// Defines values for LicenseEOLSource.
+const (
+	LicenseEOLSourceOnline LicenseEOLSource = "online"
+	LicenseEOLSourceUpload LicenseEOLSource = "upload"
+)
+
+// Valid indicates whether the value is a known member of the LicenseEOLSource enum.
+func (e LicenseEOLSource) Valid() bool {
+	switch e {
+	case LicenseEOLSourceOnline:
+		return true
+	case LicenseEOLSourceUpload:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LicenseEdition.
 const (
 	LicenseEditionCommunity LicenseEdition = "community"
@@ -2528,6 +2546,69 @@ func (e LicenseFeatureKey) Valid() bool {
 	case LicenseFeatureKeyTenantIps:
 		return true
 	case LicenseFeatureKeyWildcardCerts:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LicenseKeysSource.
+const (
+	LicenseKeysSourceFetched  LicenseKeysSource = "fetched"
+	LicenseKeysSourceNone     LicenseKeysSource = "none"
+	LicenseKeysSourceUploaded LicenseKeysSource = "uploaded"
+)
+
+// Valid indicates whether the value is a known member of the LicenseKeysSource enum.
+func (e LicenseKeysSource) Valid() bool {
+	switch e {
+	case LicenseKeysSourceFetched:
+		return true
+	case LicenseKeysSourceNone:
+		return true
+	case LicenseKeysSourceUploaded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LicenseOfferInterval.
+const (
+	LicenseOfferIntervalLifetime LicenseOfferInterval = "lifetime"
+	LicenseOfferIntervalMonth    LicenseOfferInterval = "month"
+	LicenseOfferIntervalYear     LicenseOfferInterval = "year"
+)
+
+// Valid indicates whether the value is a known member of the LicenseOfferInterval enum.
+func (e LicenseOfferInterval) Valid() bool {
+	switch e {
+	case LicenseOfferIntervalLifetime:
+		return true
+	case LicenseOfferIntervalMonth:
+		return true
+	case LicenseOfferIntervalYear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LicenseOfferPlan.
+const (
+	LicenseOfferPlanPro               LicenseOfferPlan = "pro"
+	LicenseOfferPlanProvider          LicenseOfferPlan = "provider"
+	LicenseOfferPlanProviderUnlimited LicenseOfferPlan = "provider-unlimited"
+)
+
+// Valid indicates whether the value is a known member of the LicenseOfferPlan enum.
+func (e LicenseOfferPlan) Valid() bool {
+	switch e {
+	case LicenseOfferPlanPro:
+		return true
+	case LicenseOfferPlanProvider:
+		return true
+	case LicenseOfferPlanProviderUnlimited:
 		return true
 	default:
 		return false
@@ -5192,6 +5273,24 @@ func (e SearchHandbookParamsLang) Valid() bool {
 	case SearchHandbookParamsLangDe:
 		return true
 	case SearchHandbookParamsLangEn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CheckLicenseParamsTrigger.
+const (
+	CheckLicenseParamsTriggerManual CheckLicenseParamsTrigger = "manual"
+	CheckLicenseParamsTriggerReturn CheckLicenseParamsTrigger = "return"
+)
+
+// Valid indicates whether the value is a known member of the CheckLicenseParamsTrigger enum.
+func (e CheckLicenseParamsTrigger) Valid() bool {
+	switch e {
+	case CheckLicenseParamsTriggerManual:
+		return true
+	case CheckLicenseParamsTriggerReturn:
 		return true
 	default:
 		return false
@@ -9365,6 +9464,20 @@ type LdapConfig struct {
 // LevelMode approval: one person; four_eyes: two distinct people
 type LevelMode string
 
+// LicenseEOL defines model for LicenseEOL.
+type LicenseEOL struct {
+	// At When the EOL file was fetched or uploaded
+	At *time.Time `json:"at,omitempty"`
+
+	// Lifetime This lifetime licence keeps running without ACTIV.8
+	Lifetime bool             `json:"lifetime"`
+	Message  AppText          `json:"message"`
+	Source   LicenseEOLSource `json:"source"`
+}
+
+// LicenseEOLSource defines model for LicenseEOL.Source.
+type LicenseEOLSource string
+
 // LicenseEdition defines model for LicenseEdition.
 type LicenseEdition string
 
@@ -9398,33 +9511,63 @@ type LicenseKeyRequest struct {
 	Key string `json:"key"`
 }
 
-// LicenseSettings defines model for LicenseSettings.
-type LicenseSettings struct {
-	// ShopUrl Where "Buy" and "Try" lead (https; empty restores the default)
-	ShopUrl string `json:"shopUrl"`
+// LicenseKeys defines model for LicenseKeys.
+type LicenseKeys struct {
+	KeyIds []string `json:"keyIds"`
+
+	// Source Where the public keys of ACTIV.8 come from
+	Source    LicenseKeysSource `json:"source"`
+	UpdatedAt *time.Time        `json:"updatedAt,omitempty"`
 }
+
+// LicenseKeysSource Where the public keys of ACTIV.8 come from
+type LicenseKeysSource string
+
+// LicenseOffer defines model for LicenseOffer.
+type LicenseOffer struct {
+	Interval LicenseOfferInterval `json:"interval"`
+	Plan     LicenseOfferPlan     `json:"plan"`
+
+	// Url Shop page with the plan preselected and the return link to this page
+	Url string `json:"url"`
+}
+
+// LicenseOfferInterval defines model for LicenseOffer.Interval.
+type LicenseOfferInterval string
+
+// LicenseOfferPlan defines model for LicenseOffer.Plan.
+type LicenseOfferPlan string
 
 // LicenseStatus defines model for LicenseStatus.
 type LicenseStatus struct {
-	ActiveActivations  *int             `json:"activeActivations,omitempty"`
-	CheckIntervalHours int              `json:"checkIntervalHours"`
-	CustomerUrl        string           `json:"customerUrl"`
-	Edition            LicenseEdition   `json:"edition"`
-	Features           []LicenseFeature `json:"features"`
-	GraceDays          int              `json:"graceDays"`
-	GraceUntil         *time.Time       `json:"graceUntil,omitempty"`
-	HasKey             bool             `json:"hasKey"`
-	InstallationId     string           `json:"installationId"`
-	KeyMasked          *string          `json:"keyMasked,omitempty"`
-	LastCheckAt        *time.Time       `json:"lastCheckAt,omitempty"`
-	LastCheckOk        *time.Time       `json:"lastCheckOk,omitempty"`
-	LastError          *string          `json:"lastError,omitempty"`
-	LicensedEdition    LicenseEdition   `json:"licensedEdition"`
-	MaxActivations     *int             `json:"maxActivations,omitempty"`
+	// ActivatedAt When the key or the offline licence file was stored
+	ActivatedAt        *time.Time `json:"activatedAt,omitempty"`
+	ActiveActivations  *int       `json:"activeActivations,omitempty"`
+	CheckIntervalHours int        `json:"checkIntervalHours"`
+
+	// CustomerUrl Customer area of the shop ("Manage subscription") with the return link to this page
+	CustomerUrl     string           `json:"customerUrl"`
+	Edition         LicenseEdition   `json:"edition"`
+	Eol             *LicenseEOL      `json:"eol,omitempty"`
+	Features        []LicenseFeature `json:"features"`
+	GraceDays       int              `json:"graceDays"`
+	GraceUntil      *time.Time       `json:"graceUntil,omitempty"`
+	HasKey          bool             `json:"hasKey"`
+	InstallationId  string           `json:"installationId"`
+	KeyMasked       *string          `json:"keyMasked,omitempty"`
+	Keys            LicenseKeys      `json:"keys"`
+	LastCheckAt     *time.Time       `json:"lastCheckAt,omitempty"`
+	LastCheckOk     *time.Time       `json:"lastCheckOk,omitempty"`
+	LastError       *string          `json:"lastError,omitempty"`
+	LicensedEdition LicenseEdition   `json:"licensedEdition"`
+	MaxActivations  *int             `json:"maxActivations,omitempty"`
 
 	// Message Message of ACTIV.8 for an invalid licence
 	Message     *string    `json:"message,omitempty"`
 	NextCheckAt *time.Time `json:"nextCheckAt,omitempty"`
+
+	// Offers Upgrade links into the shop with the plan preselected (never the internal operator plan)
+	Offers []LicenseOffer `json:"offers"`
 
 	// Offline Licence from a signed offline file (not checked online)
 	Offline bool `json:"offline"`
@@ -9435,7 +9578,9 @@ type LicenseStatus struct {
 	// PlanType subscription, lifetime or freemium
 	PlanType *string              `json:"planType,omitempty"`
 	Reason   *LicenseStatusReason `json:"reason,omitempty"`
-	ShopUrl  string               `json:"shopUrl"`
+
+	// ShopUrl Base URL of the shop (CON10ER_SHOP_URL, default https://con10er.com)
+	ShopUrl string `json:"shopUrl"`
 
 	// State none: no licence (Community); valid; grace: lapsed, features kept until graceUntil; expired: grace period over,
 	// Community; invalid: ACTIV.8 refused the licence, Community; unverified: token could not be verified yet, Community
@@ -9459,6 +9604,7 @@ type LicenseStatusState string
 // LicenseSummary defines model for LicenseSummary.
 type LicenseSummary struct {
 	Edition         LicenseEdition        `json:"edition"`
+	Eol             *AppText              `json:"eol,omitempty"`
 	GraceUntil      *time.Time            `json:"graceUntil,omitempty"`
 	LicensedEdition *LicenseEdition       `json:"licensedEdition,omitempty"`
 	Reason          *LicenseSummaryReason `json:"reason,omitempty"`
@@ -13323,6 +13469,14 @@ type ListKubeconfigContextsJSONBody struct {
 	Kubeconfig string `json:"kubeconfig"`
 }
 
+// CheckLicenseParams defines parameters for CheckLicense.
+type CheckLicenseParams struct {
+	Trigger *CheckLicenseParamsTrigger `form:"trigger,omitempty" json:"trigger,omitempty"`
+}
+
+// CheckLicenseParamsTrigger defines parameters for CheckLicense.
+type CheckLicenseParamsTrigger string
+
 // ListMonitoringIncidentsParams defines parameters for ListMonitoringIncidents.
 type ListMonitoringIncidentsParams struct {
 	// Open Only incidents that still last
@@ -13762,14 +13916,17 @@ type ListKubeconfigContextsJSONRequestBody ListKubeconfigContextsJSONBody
 // ListKubernetesNamespacesJSONRequestBody defines body for ListKubernetesNamespaces for application/json ContentType.
 type ListKubernetesNamespacesJSONRequestBody = KubernetesConnection
 
+// ImportLicenseEolFileJSONRequestBody defines body for ImportLicenseEolFile for application/json ContentType.
+type ImportLicenseEolFileJSONRequestBody = LicenseFileRequest
+
 // ImportLicenseFileJSONRequestBody defines body for ImportLicenseFile for application/json ContentType.
 type ImportLicenseFileJSONRequestBody = LicenseFileRequest
 
 // SetLicenseKeyJSONRequestBody defines body for SetLicenseKey for application/json ContentType.
 type SetLicenseKeyJSONRequestBody = LicenseKeyRequest
 
-// UpdateLicenseSettingsJSONRequestBody defines body for UpdateLicenseSettings for application/json ContentType.
-type UpdateLicenseSettingsJSONRequestBody = LicenseSettings
+// ImportLicenseKeysFileJSONRequestBody defines body for ImportLicenseKeysFile for application/json ContentType.
+type ImportLicenseKeysFileJSONRequestBody = LicenseFileRequest
 
 // CreateAlertRuleJSONRequestBody defines body for CreateAlertRule for application/json ContentType.
 type CreateAlertRuleJSONRequestBody = AlertRuleInput
@@ -14705,7 +14862,10 @@ type ServerInterface interface {
 	GetLicense(w http.ResponseWriter, r *http.Request)
 	// CheckLicense Check the licence online at ACTIV.8 now (needs `settings:manage`), audited
 	// (POST /license/check)
-	CheckLicense(w http.ResponseWriter, r *http.Request)
+	CheckLicense(w http.ResponseWriter, r *http.Request, params CheckLicenseParams)
+	// ImportLicenseEolFile Upload the signed end-of-life file of ACTIV.8 (needs `settings:manage`), audited
+	// (POST /license/eol-file)
+	ImportLicenseEolFile(w http.ResponseWriter, r *http.Request)
 	// ImportLicenseFile Upload a signed offline licence file of ACTIV.8 (needs `settings:manage`), audited
 	// (POST /license/file)
 	ImportLicenseFile(w http.ResponseWriter, r *http.Request)
@@ -14715,9 +14875,9 @@ type ServerInterface interface {
 	// SetLicenseKey Enter or replace the licence key (needs `settings:manage`), audited
 	// (PUT /license/key)
 	SetLicenseKey(w http.ResponseWriter, r *http.Request)
-	// UpdateLicenseSettings Shop and customer area links of the plan comparison (needs `settings:manage`), audited
-	// (PUT /license/settings)
-	UpdateLicenseSettings(w http.ResponseWriter, r *http.Request)
+	// ImportLicenseKeysFile Upload the public keys of ACTIV.8 as JWKS file (needs `settings:manage`), audited
+	// (POST /license/keys-file)
+	ImportLicenseKeysFile(w http.ResponseWriter, r *http.Request)
 	// GetLicenseSummary Effective edition and feature values for every signed-in account (badges, banner)
 	// (GET /license/summary)
 	GetLicenseSummary(w http.ResponseWriter, r *http.Request)
@@ -16693,7 +16853,13 @@ func (_ Unimplemented) GetLicense(w http.ResponseWriter, r *http.Request) {
 
 // CheckLicense Check the licence online at ACTIV.8 now (needs `settings:manage`), audited
 // (POST /license/check)
-func (_ Unimplemented) CheckLicense(w http.ResponseWriter, r *http.Request) {
+func (_ Unimplemented) CheckLicense(w http.ResponseWriter, r *http.Request, params CheckLicenseParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ImportLicenseEolFile Upload the signed end-of-life file of ACTIV.8 (needs `settings:manage`), audited
+// (POST /license/eol-file)
+func (_ Unimplemented) ImportLicenseEolFile(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -16715,9 +16881,9 @@ func (_ Unimplemented) SetLicenseKey(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// UpdateLicenseSettings Shop and customer area links of the plan comparison (needs `settings:manage`), audited
-// (PUT /license/settings)
-func (_ Unimplemented) UpdateLicenseSettings(w http.ResponseWriter, r *http.Request) {
+// ImportLicenseKeysFile Upload the public keys of ACTIV.8 as JWKS file (needs `settings:manage`), audited
+// (POST /license/keys-file)
+func (_ Unimplemented) ImportLicenseKeysFile(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -24791,8 +24957,41 @@ func (siw *ServerInterfaceWrapper) GetLicense(w http.ResponseWriter, r *http.Req
 // CheckLicense operation middleware
 func (siw *ServerInterfaceWrapper) CheckLicense(w http.ResponseWriter, r *http.Request) {
 
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CheckLicenseParams
+
+	// ------------- Optional query parameter "trigger" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "trigger", r.URL.Query(), &params.Trigger, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "trigger"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "trigger", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.CheckLicense(w, r)
+		siw.Handler.CheckLicense(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ImportLicenseEolFile operation middleware
+func (siw *ServerInterfaceWrapper) ImportLicenseEolFile(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ImportLicenseEolFile(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -24844,11 +25043,11 @@ func (siw *ServerInterfaceWrapper) SetLicenseKey(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
-// UpdateLicenseSettings operation middleware
-func (siw *ServerInterfaceWrapper) UpdateLicenseSettings(w http.ResponseWriter, r *http.Request) {
+// ImportLicenseKeysFile operation middleware
+func (siw *ServerInterfaceWrapper) ImportLicenseKeysFile(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.UpdateLicenseSettings(w, r)
+		siw.Handler.ImportLicenseKeysFile(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -29912,9 +30111,6 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/license/check", wrapper.CheckLicense)
 	})
 	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/license/settings", wrapper.UpdateLicenseSettings)
-	})
-	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/ingress", wrapper.GetIngress)
 	})
 	r.Group(func(r chi.Router) {
@@ -30042,6 +30238,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/public/status/{slug}", wrapper.GetPublicStatusPage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/license/keys-file", wrapper.ImportLicenseKeysFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/license/eol-file", wrapper.ImportLicenseEolFile)
 	})
 
 	return r
@@ -35522,6 +35724,7 @@ func (response GetLicense200JSONResponse) VisitGetLicenseResponse(w http.Respons
 }
 
 type CheckLicenseRequestObject struct {
+	Params CheckLicenseParams
 }
 
 type CheckLicenseResponseObject interface {
@@ -35531,6 +35734,28 @@ type CheckLicenseResponseObject interface {
 type CheckLicense200JSONResponse LicenseStatus
 
 func (response CheckLicense200JSONResponse) VisitCheckLicenseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportLicenseEolFileRequestObject struct {
+	Body *ImportLicenseEolFileJSONRequestBody
+}
+
+type ImportLicenseEolFileResponseObject interface {
+	VisitImportLicenseEolFileResponse(w http.ResponseWriter) error
+}
+
+type ImportLicenseEolFile200JSONResponse LicenseStatus
+
+func (response ImportLicenseEolFile200JSONResponse) VisitImportLicenseEolFileResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -35607,17 +35832,17 @@ func (response SetLicenseKey200JSONResponse) VisitSetLicenseKeyResponse(w http.R
 	return err
 }
 
-type UpdateLicenseSettingsRequestObject struct {
-	Body *UpdateLicenseSettingsJSONRequestBody
+type ImportLicenseKeysFileRequestObject struct {
+	Body *ImportLicenseKeysFileJSONRequestBody
 }
 
-type UpdateLicenseSettingsResponseObject interface {
-	VisitUpdateLicenseSettingsResponse(w http.ResponseWriter) error
+type ImportLicenseKeysFileResponseObject interface {
+	VisitImportLicenseKeysFileResponse(w http.ResponseWriter) error
 }
 
-type UpdateLicenseSettings200JSONResponse LicenseStatus
+type ImportLicenseKeysFile200JSONResponse LicenseStatus
 
-func (response UpdateLicenseSettings200JSONResponse) VisitUpdateLicenseSettingsResponse(w http.ResponseWriter) error {
+func (response ImportLicenseKeysFile200JSONResponse) VisitImportLicenseKeysFileResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -39684,6 +39909,9 @@ type StrictServerInterface interface {
 	// CheckLicense Check the licence online at ACTIV.8 now (needs `settings:manage`), audited
 	// (POST /license/check)
 	CheckLicense(ctx context.Context, request CheckLicenseRequestObject) (CheckLicenseResponseObject, error)
+	// ImportLicenseEolFile Upload the signed end-of-life file of ACTIV.8 (needs `settings:manage`), audited
+	// (POST /license/eol-file)
+	ImportLicenseEolFile(ctx context.Context, request ImportLicenseEolFileRequestObject) (ImportLicenseEolFileResponseObject, error)
 	// ImportLicenseFile Upload a signed offline licence file of ACTIV.8 (needs `settings:manage`), audited
 	// (POST /license/file)
 	ImportLicenseFile(ctx context.Context, request ImportLicenseFileRequestObject) (ImportLicenseFileResponseObject, error)
@@ -39693,9 +39921,9 @@ type StrictServerInterface interface {
 	// SetLicenseKey Enter or replace the licence key (needs `settings:manage`), audited
 	// (PUT /license/key)
 	SetLicenseKey(ctx context.Context, request SetLicenseKeyRequestObject) (SetLicenseKeyResponseObject, error)
-	// UpdateLicenseSettings Shop and customer area links of the plan comparison (needs `settings:manage`), audited
-	// (PUT /license/settings)
-	UpdateLicenseSettings(ctx context.Context, request UpdateLicenseSettingsRequestObject) (UpdateLicenseSettingsResponseObject, error)
+	// ImportLicenseKeysFile Upload the public keys of ACTIV.8 as JWKS file (needs `settings:manage`), audited
+	// (POST /license/keys-file)
+	ImportLicenseKeysFile(ctx context.Context, request ImportLicenseKeysFileRequestObject) (ImportLicenseKeysFileResponseObject, error)
 	// GetLicenseSummary Effective edition and feature values for every signed-in account (badges, banner)
 	// (GET /license/summary)
 	GetLicenseSummary(ctx context.Context, request GetLicenseSummaryRequestObject) (GetLicenseSummaryResponseObject, error)
@@ -47364,8 +47592,10 @@ func (sh *strictHandler) GetLicense(w http.ResponseWriter, r *http.Request) {
 }
 
 // CheckLicense operation middleware
-func (sh *strictHandler) CheckLicense(w http.ResponseWriter, r *http.Request) {
+func (sh *strictHandler) CheckLicense(w http.ResponseWriter, r *http.Request, params CheckLicenseParams) {
 	var request CheckLicenseRequestObject
+
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.CheckLicense(ctx, request.(CheckLicenseRequestObject))
@@ -47380,6 +47610,37 @@ func (sh *strictHandler) CheckLicense(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CheckLicenseResponseObject); ok {
 		if err := validResponse.VisitCheckLicenseResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ImportLicenseEolFile operation middleware
+func (sh *strictHandler) ImportLicenseEolFile(w http.ResponseWriter, r *http.Request) {
+	var request ImportLicenseEolFileRequestObject
+
+	var body ImportLicenseEolFileJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ImportLicenseEolFile(ctx, request.(ImportLicenseEolFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ImportLicenseEolFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ImportLicenseEolFileResponseObject); ok {
+		if err := validResponse.VisitImportLicenseEolFileResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -47473,11 +47734,11 @@ func (sh *strictHandler) SetLicenseKey(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// UpdateLicenseSettings operation middleware
-func (sh *strictHandler) UpdateLicenseSettings(w http.ResponseWriter, r *http.Request) {
-	var request UpdateLicenseSettingsRequestObject
+// ImportLicenseKeysFile operation middleware
+func (sh *strictHandler) ImportLicenseKeysFile(w http.ResponseWriter, r *http.Request) {
+	var request ImportLicenseKeysFileRequestObject
 
-	var body UpdateLicenseSettingsJSONRequestBody
+	var body ImportLicenseKeysFileJSONRequestBody
 	if err := runtime.BindJSONBody(r, &body); err != nil {
 		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
 		return
@@ -47485,18 +47746,18 @@ func (sh *strictHandler) UpdateLicenseSettings(w http.ResponseWriter, r *http.Re
 	request.Body = &body
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.UpdateLicenseSettings(ctx, request.(UpdateLicenseSettingsRequestObject))
+		return sh.ssi.ImportLicenseKeysFile(ctx, request.(ImportLicenseKeysFileRequestObject))
 	}
 	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "UpdateLicenseSettings")
+		handler = middleware(handler, "ImportLicenseKeysFile")
 	}
 
 	response, err := handler(r.Context(), w, r, request)
 
 	if err != nil {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(UpdateLicenseSettingsResponseObject); ok {
-		if err := validResponse.VisitUpdateLicenseSettingsResponse(w); err != nil {
+	} else if validResponse, ok := response.(ImportLicenseKeysFileResponseObject); ok {
+		if err := validResponse.VisitImportLicenseKeysFileResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
