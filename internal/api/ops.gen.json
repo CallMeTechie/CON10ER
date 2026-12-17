@@ -634,6 +634,25 @@
   ]
  },
  {
+  "id": "checkEdgeWildcard",
+  "method": "POST",
+  "path": "/edge/wildcards/{wildcardId}/check",
+  "summary": "Live check of the way of a wildcard certificate (needs `dns:read`)",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "wildcardId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "checkGateway",
   "method": "POST",
   "path": "/environments/{envId}/gateway/check",
@@ -1726,6 +1745,75 @@
    "required": [
     "name",
     "mode"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "createEdgeWildcard",
+  "method": "POST",
+  "path": "/edge/wildcards",
+  "summary": "Set up a wildcard certificate for *.domain and domain (needs `dns:manage` and the licence value `wildcard_certs`), audited",
+  "tags": [
+   "dns"
+  ],
+  "body": {
+   "properties": {
+    "domain": {
+     "description": "Domain (only when creating), e.g. example.de for *.example.de",
+     "type": "string"
+    },
+    "enabled": {
+     "description": "Obtain and renew the certificate automatically (default false = still being set up)",
+     "type": "boolean"
+    },
+    "method": {
+     "description": "Where the DNS-01 record is written: con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the\ncustomer (dynamic update with TSIG), cname = CNAME _acme-challenge at the provider into a zone of the built-in DNS server\n",
+     "enum": [
+      "con10er_dns",
+      "rfc2136",
+      "cname"
+     ],
+     "type": "string"
+    },
+    "rfc2136": {
+     "properties": {
+      "algorithm": {
+       "enum": [
+        "hmac-sha256",
+        "hmac-sha384",
+        "hmac-sha512"
+       ],
+       "type": "string"
+      },
+      "keyName": {
+       "type": "string"
+      },
+      "secret": {
+       "description": "TSIG secret (base64); empty keeps the stored one",
+       "type": "string"
+      },
+      "server": {
+       "type": "string"
+      },
+      "zone": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "server",
+      "keyName"
+     ],
+     "type": "object"
+    },
+    "zoneId": {
+     "description": "con10er_dns: zone the domain lies in (default: found by name); cname: zone the CNAME points into (default: the first zone of the built-in DNS server)",
+     "type": "string"
+    }
+   },
+   "required": [
+    "method"
    ],
    "type": "object"
   },
@@ -3810,6 +3898,25 @@
   "params": [
    {
     "name": "zoneId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "deleteEdgeWildcard",
+  "method": "DELETE",
+  "path": "/edge/wildcards/{wildcardId}",
+  "summary": "Remove a wildcard certificate (needs `dns:manage`; routes get certificates of their own again), audited",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "wildcardId",
     "in": "path",
     "required": true,
     "schema": {
@@ -6298,6 +6405,25 @@
   "bodyRequired": true
  },
  {
+  "id": "issueEdgeWildcard",
+  "method": "POST",
+  "path": "/edge/wildcards/{wildcardId}/issue",
+  "summary": "Switch the wildcard certificate on and obtain it now (needs `dns:manage` and `wildcard_certs`), audited",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "wildcardId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "ldapLogin",
   "method": "POST",
   "path": "/auth/ldap/{providerId}/login",
@@ -6821,6 +6947,15 @@
   "method": "GET",
   "path": "/dns/zones",
   "summary": "DNS zones without tokens and keys (needs `dns:read`)",
+  "tags": [
+   "dns"
+  ]
+ },
+ {
+  "id": "listEdgeWildcards",
+  "method": "GET",
+  "path": "/edge/wildcards",
+  "summary": "Wildcard certificates of CON10ER Edge (DNS-01, M36) of the tenant (needs `dns:read`)",
   "tags": [
    "dns"
   ]
@@ -11969,6 +12104,85 @@
      "type": "array"
     }
    },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateEdgeWildcard",
+  "method": "PUT",
+  "path": "/edge/wildcards/{wildcardId}",
+  "summary": "Change the way of a wildcard certificate or switch it on (needs `dns:manage` and `wildcard_certs`), audited",
+  "tags": [
+   "dns"
+  ],
+  "params": [
+   {
+    "name": "wildcardId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "domain": {
+     "description": "Domain (only when creating), e.g. example.de for *.example.de",
+     "type": "string"
+    },
+    "enabled": {
+     "description": "Obtain and renew the certificate automatically (default false = still being set up)",
+     "type": "boolean"
+    },
+    "method": {
+     "description": "Where the DNS-01 record is written: con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the\ncustomer (dynamic update with TSIG), cname = CNAME _acme-challenge at the provider into a zone of the built-in DNS server\n",
+     "enum": [
+      "con10er_dns",
+      "rfc2136",
+      "cname"
+     ],
+     "type": "string"
+    },
+    "rfc2136": {
+     "properties": {
+      "algorithm": {
+       "enum": [
+        "hmac-sha256",
+        "hmac-sha384",
+        "hmac-sha512"
+       ],
+       "type": "string"
+      },
+      "keyName": {
+       "type": "string"
+      },
+      "secret": {
+       "description": "TSIG secret (base64); empty keeps the stored one",
+       "type": "string"
+      },
+      "server": {
+       "type": "string"
+      },
+      "zone": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "server",
+      "keyName"
+     ],
+     "type": "object"
+    },
+    "zoneId": {
+     "description": "con10er_dns: zone the domain lies in (default: found by name); cname: zone the CNAME points into (default: the first zone of the built-in DNS server)",
+     "type": "string"
+    }
+   },
+   "required": [
+    "method"
+   ],
    "type": "object"
   },
   "bodyRequired": true

@@ -41,7 +41,7 @@ Edge and agent only connect to container addresses in project networks – never
 
 ## Certificates {#zertifikate}
 
-Edge obtains one certificate per hostname from Let’s Encrypt (ACME HTTP-01) and renews it when less than 30 days are left. Certificates are stored encrypted in the database; state and expiry are shown under **Domains › DNS & certificates**, warnings come through the notifications. Set the ACME account (e-mail) and the staging CA under Domains › Entrance › Change; `CON10ER_EDGE_ACME_DIRECTORY` fixes the directory (e.g. Pebble for tests). Wildcard certificates (DNS-01) follow.
+Edge obtains one certificate per hostname from Let’s Encrypt (ACME HTTP-01) and renews it when less than 30 days are left. Certificates are stored encrypted in the database; state and expiry are shown under **Domains › DNS & certificates**, warnings come through the notifications. Set the ACME account (e-mail) and the staging CA under Domains › Entrance › Change; `CON10ER_EDGE_ACME_DIRECTORY` fixes the directory (e.g. Pebble for tests). Wildcard certificates via DNS-01: see [Wildcard certificates](hb:domains/wildcard-zertifikate).
 
 ## Protection and access log {#schutz}
 

@@ -165,9 +165,25 @@ func rrValue(rr dns.RR) string {
 }
 
 // Values returns the values of name/type in a response, looking at the
-// answer and, for referrals, the authority and additional sections.
+// answer and, for referrals, the authority and additional sections. A CNAME
+// chain in the answer is followed (a resolver answers a TXT question for a
+// delegated _acme-challenge with the CNAME and the TXT of its target).
 func Values(r *dns.Msg, name string, qtype uint16) (vals []string, ttl uint32) {
 	name = dns.CanonicalName(name)
+	if qtype != dns.TypeCNAME {
+		for range 8 {
+			next := ""
+			for _, rr := range r.Answer {
+				if c, ok := rr.(*dns.CNAME); ok && dns.CanonicalName(c.Hdr.Name) == name {
+					next = dns.CanonicalName(c.Target)
+				}
+			}
+			if next == "" {
+				break
+			}
+			name = next
+		}
+	}
 	for _, sec := range [][]dns.RR{r.Answer, r.Ns, r.Extra} {
 		for _, rr := range sec {
 			h := rr.Header()

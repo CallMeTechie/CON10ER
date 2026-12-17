@@ -5903,6 +5903,99 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/edge/wildcards': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Wildcard certificates of CON10ER Edge (DNS-01, M36) of the tenant (needs `dns:read`) */
+		get: operations['listEdgeWildcards'];
+		put?: never;
+		/**
+		 * Set up a wildcard certificate for *.domain and domain (needs `dns:manage` and the licence value `wildcard_certs`), audited
+		 * @description The way says where CON10ER writes the DNS-01 record: `con10er_dns` (the domain lies in a zone of the built-in DNS
+		 *     server), `rfc2136` (a DNS server of the customer, dynamic update signed with TSIG) or `cname`
+		 *     (`_acme-challenge.<domain>` is a CNAME at the provider into a zone of the built-in DNS server). With `enabled` false
+		 *     the way is being set up (live check, no certificate yet).
+		 */
+		post: operations['createEdgeWildcard'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/edge/wildcards/{wildcardId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				wildcardId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * Change the way of a wildcard certificate or switch it on (needs `dns:manage` and `wildcard_certs`), audited
+		 * @description The domain cannot be changed. An empty TSIG secret keeps the stored one.
+		 */
+		put: operations['updateEdgeWildcard'];
+		post?: never;
+		/** Remove a wildcard certificate (needs `dns:manage`; routes get certificates of their own again), audited */
+		delete: operations['deleteEdgeWildcard'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/edge/wildcards/{wildcardId}/check': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				wildcardId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Live check of the way of a wildcard certificate (needs `dns:read`)
+		 * @description cname: is the CNAME visible at public resolvers and the name servers of the domain, and does a test TXT
+		 *     record reach them through the delegation. con10er_dns: DNS server, delegation of the zone and a test TXT record.
+		 *     rfc2136: a test update (add, read, remove) with the TSIG key. Writes only short-lived test records.
+		 */
+		post: operations['checkEdgeWildcard'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/edge/wildcards/{wildcardId}/issue': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				wildcardId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Switch the wildcard certificate on and obtain it now (needs `dns:manage` and `wildcard_certs`), audited
+		 * @description Only while CON10ER Edge is the entrance. Waiting times after failures are cleared.
+		 */
+		post: operations['issueEdgeWildcard'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -11828,6 +11921,102 @@ export interface components {
 			at?: string;
 			/** @description This lifetime licence keeps running without ACTIV.8 */
 			lifetime: boolean;
+		};
+		/**
+		 * @description Where the DNS-01 record is written: con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the
+		 *     customer (dynamic update with TSIG), cname = CNAME _acme-challenge at the provider into a zone of the built-in DNS server
+		 * @enum {string}
+		 */
+		EdgeWildcardMethod: 'con10er_dns' | 'rfc2136' | 'cname';
+		EdgeWildcardRfc2136: {
+			/** @description host or host:port of the DNS server */
+			server: string;
+			/** @description Zone to update (empty = asked from the server) */
+			zone?: string;
+			keyName: string;
+			/** @enum {string} */
+			algorithm: 'hmac-sha256' | 'hmac-sha384' | 'hmac-sha512';
+			hasSecret: boolean;
+		};
+		EdgeWildcardRfc2136Input: {
+			server: string;
+			zone?: string;
+			keyName: string;
+			/** @enum {string} */
+			algorithm?: 'hmac-sha256' | 'hmac-sha384' | 'hmac-sha512';
+			/** @description TSIG secret (base64); empty keeps the stored one */
+			secret?: string;
+		};
+		EdgeWildcardCertificate: {
+			/** @enum {string} */
+			status: 'none' | 'pending' | 'valid' | 'expiring' | 'failed';
+			/** Format: date-time */
+			notAfter?: string;
+			issuer?: string;
+			/** @description Last error, or why it is not ready yet (e.g. the CNAME is missing) */
+			error?: string;
+			/** Format: date-time */
+			lastAttempt?: string;
+		};
+		EdgeWildcard: {
+			id: string;
+			/** @description The certificate covers *.domain and domain */
+			domain: string;
+			method: components['schemas']['EdgeWildcardMethod'];
+			/** @description Zone of the built-in DNS server (con10er_dns, cname) */
+			zoneId?: string;
+			zoneName?: string;
+			/** @description false while the way is being set up */
+			enabled: boolean;
+			/** @enum {string} */
+			state: 'setup' | 'pending' | 'valid' | 'expiring' | 'failed';
+			/** @description _acme-challenge.<domain> */
+			challengeName: string;
+			/** @description cname: the target of the CNAME to enter at the provider */
+			cnameTarget?: string;
+			/** @description DNS provider of the domain (from its name servers), e.g. INWX */
+			provider?: string;
+			rfc2136?: components['schemas']['EdgeWildcardRfc2136'];
+			certificate: components['schemas']['EdgeWildcardCertificate'];
+			lastCheck?: components['schemas']['EdgeWildcardCheck'];
+			/** @description Routes of CON10ER Edge the certificate covers */
+			routes?: number;
+			createdBy: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			updatedAt: string;
+		};
+		EdgeWildcardList: {
+			/** @description The edition includes wildcard certificates (licence value wildcard_certs) */
+			licensed: boolean;
+			/**
+			 * @description Wildcard certificates are obtained only while CON10ER Edge is the entrance
+			 * @enum {string}
+			 */
+			ingress: 'gatecontrol' | 'edge' | 'none';
+			dnsServerRunning: boolean;
+			items: components['schemas']['EdgeWildcard'][];
+		};
+		EdgeWildcardInput: {
+			/** @description Domain (only when creating), e.g. example.de for *.example.de */
+			domain?: string;
+			method: components['schemas']['EdgeWildcardMethod'];
+			/** @description con10er_dns: zone the domain lies in (default: found by name); cname: zone the CNAME points into (default: the first zone of the built-in DNS server) */
+			zoneId?: string;
+			rfc2136?: components['schemas']['EdgeWildcardRfc2136Input'];
+			/** @description Obtain and renew the certificate automatically (default false = still being set up) */
+			enabled?: boolean;
+		};
+		EdgeWildcardCheck: {
+			/** Format: date-time */
+			checkedAt: string;
+			ok: boolean;
+			message?: string;
+			servers: components['schemas']['DnsCheckServer'][];
+			rows: components['schemas']['DnsCheckRow'][];
+			/** @description Single checks: dns_server, delegation, update (rfc2136 test update), visible, cleanup */
+			items: components['schemas']['DnsCheckItem'][];
 		};
 	};
 	responses: {
@@ -21537,6 +21726,140 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['LicenseStatus'];
+				};
+			};
+		};
+	};
+	listEdgeWildcards: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Wildcard certificates, whether the edition includes them and the entrance */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['EdgeWildcardList'];
+				};
+			};
+		};
+	};
+	createEdgeWildcard: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['EdgeWildcardInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['EdgeWildcard'];
+				};
+			};
+		};
+	};
+	updateEdgeWildcard: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				wildcardId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['EdgeWildcardInput'];
+			};
+		};
+		responses: {
+			/** @description Wildcard certificate */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['EdgeWildcard'];
+				};
+			};
+		};
+	};
+	deleteEdgeWildcard: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				wildcardId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	checkEdgeWildcard: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				wildcardId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Result */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['EdgeWildcardCheck'];
+				};
+			};
+		};
+	};
+	issueEdgeWildcard: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				wildcardId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Wildcard certificate */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['EdgeWildcard'];
 				};
 			};
 		};

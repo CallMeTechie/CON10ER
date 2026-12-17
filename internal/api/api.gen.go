@@ -1511,6 +1511,144 @@ func (e EdgeListenerKind) Valid() bool {
 	}
 }
 
+// Defines values for EdgeWildcardState.
+const (
+	EdgeWildcardStateExpiring EdgeWildcardState = "expiring"
+	EdgeWildcardStateFailed   EdgeWildcardState = "failed"
+	EdgeWildcardStatePending  EdgeWildcardState = "pending"
+	EdgeWildcardStateSetup    EdgeWildcardState = "setup"
+	EdgeWildcardStateValid    EdgeWildcardState = "valid"
+)
+
+// Valid indicates whether the value is a known member of the EdgeWildcardState enum.
+func (e EdgeWildcardState) Valid() bool {
+	switch e {
+	case EdgeWildcardStateExpiring:
+		return true
+	case EdgeWildcardStateFailed:
+		return true
+	case EdgeWildcardStatePending:
+		return true
+	case EdgeWildcardStateSetup:
+		return true
+	case EdgeWildcardStateValid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EdgeWildcardCertificateStatus.
+const (
+	EdgeWildcardCertificateStatusExpiring EdgeWildcardCertificateStatus = "expiring"
+	EdgeWildcardCertificateStatusFailed   EdgeWildcardCertificateStatus = "failed"
+	EdgeWildcardCertificateStatusNone     EdgeWildcardCertificateStatus = "none"
+	EdgeWildcardCertificateStatusPending  EdgeWildcardCertificateStatus = "pending"
+	EdgeWildcardCertificateStatusValid    EdgeWildcardCertificateStatus = "valid"
+)
+
+// Valid indicates whether the value is a known member of the EdgeWildcardCertificateStatus enum.
+func (e EdgeWildcardCertificateStatus) Valid() bool {
+	switch e {
+	case EdgeWildcardCertificateStatusExpiring:
+		return true
+	case EdgeWildcardCertificateStatusFailed:
+		return true
+	case EdgeWildcardCertificateStatusNone:
+		return true
+	case EdgeWildcardCertificateStatusPending:
+		return true
+	case EdgeWildcardCertificateStatusValid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EdgeWildcardListIngress.
+const (
+	EdgeWildcardListIngressEdge        EdgeWildcardListIngress = "edge"
+	EdgeWildcardListIngressGatecontrol EdgeWildcardListIngress = "gatecontrol"
+	EdgeWildcardListIngressNone        EdgeWildcardListIngress = "none"
+)
+
+// Valid indicates whether the value is a known member of the EdgeWildcardListIngress enum.
+func (e EdgeWildcardListIngress) Valid() bool {
+	switch e {
+	case EdgeWildcardListIngressEdge:
+		return true
+	case EdgeWildcardListIngressGatecontrol:
+		return true
+	case EdgeWildcardListIngressNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EdgeWildcardMethod.
+const (
+	EdgeWildcardMethodCname      EdgeWildcardMethod = "cname"
+	EdgeWildcardMethodCon10erDns EdgeWildcardMethod = "con10er_dns"
+	EdgeWildcardMethodRfc2136    EdgeWildcardMethod = "rfc2136"
+)
+
+// Valid indicates whether the value is a known member of the EdgeWildcardMethod enum.
+func (e EdgeWildcardMethod) Valid() bool {
+	switch e {
+	case EdgeWildcardMethodCname:
+		return true
+	case EdgeWildcardMethodCon10erDns:
+		return true
+	case EdgeWildcardMethodRfc2136:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EdgeWildcardRfc2136Algorithm.
+const (
+	EdgeWildcardRfc2136AlgorithmHmacSha256 EdgeWildcardRfc2136Algorithm = "hmac-sha256"
+	EdgeWildcardRfc2136AlgorithmHmacSha384 EdgeWildcardRfc2136Algorithm = "hmac-sha384"
+	EdgeWildcardRfc2136AlgorithmHmacSha512 EdgeWildcardRfc2136Algorithm = "hmac-sha512"
+)
+
+// Valid indicates whether the value is a known member of the EdgeWildcardRfc2136Algorithm enum.
+func (e EdgeWildcardRfc2136Algorithm) Valid() bool {
+	switch e {
+	case EdgeWildcardRfc2136AlgorithmHmacSha256:
+		return true
+	case EdgeWildcardRfc2136AlgorithmHmacSha384:
+		return true
+	case EdgeWildcardRfc2136AlgorithmHmacSha512:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EdgeWildcardRfc2136InputAlgorithm.
+const (
+	EdgeWildcardRfc2136InputAlgorithmHmacSha256 EdgeWildcardRfc2136InputAlgorithm = "hmac-sha256"
+	EdgeWildcardRfc2136InputAlgorithmHmacSha384 EdgeWildcardRfc2136InputAlgorithm = "hmac-sha384"
+	EdgeWildcardRfc2136InputAlgorithmHmacSha512 EdgeWildcardRfc2136InputAlgorithm = "hmac-sha512"
+)
+
+// Valid indicates whether the value is a known member of the EdgeWildcardRfc2136InputAlgorithm enum.
+func (e EdgeWildcardRfc2136InputAlgorithm) Valid() bool {
+	switch e {
+	case EdgeWildcardRfc2136InputAlgorithmHmacSha256:
+		return true
+	case EdgeWildcardRfc2136InputAlgorithmHmacSha384:
+		return true
+	case EdgeWildcardRfc2136InputAlgorithmHmacSha512:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EnvironmentKind.
 const (
 	EnvironmentKindAgent      EnvironmentKind = "agent"
@@ -7826,6 +7964,138 @@ type EdgeStatus struct {
 	ServerAddress *string `json:"serverAddress,omitempty"`
 }
 
+// EdgeWildcard defines model for EdgeWildcard.
+type EdgeWildcard struct {
+	Certificate EdgeWildcardCertificate `json:"certificate"`
+
+	// ChallengeName _acme-challenge.<domain>
+	ChallengeName string `json:"challengeName"`
+
+	// CnameTarget cname: the target of the CNAME to enter at the provider
+	CnameTarget *string   `json:"cnameTarget,omitempty"`
+	CreatedAt   time.Time `json:"createdAt"`
+	CreatedBy   string    `json:"createdBy"`
+
+	// Domain The certificate covers *.domain and domain
+	Domain string `json:"domain"`
+
+	// Enabled false while the way is being set up
+	Enabled   bool               `json:"enabled"`
+	Id        string             `json:"id"`
+	LastCheck *EdgeWildcardCheck `json:"lastCheck,omitempty"`
+
+	// Method Where the DNS-01 record is written: con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the
+	// customer (dynamic update with TSIG), cname = CNAME _acme-challenge at the provider into a zone of the built-in DNS server
+	Method EdgeWildcardMethod `json:"method"`
+
+	// Provider DNS provider of the domain (from its name servers), e.g. INWX
+	Provider *string              `json:"provider,omitempty"`
+	Rfc2136  *EdgeWildcardRfc2136 `json:"rfc2136,omitempty"`
+
+	// Routes Routes of CON10ER Edge the certificate covers
+	Routes    *int              `json:"routes,omitempty"`
+	State     EdgeWildcardState `json:"state"`
+	UpdatedAt time.Time         `json:"updatedAt"`
+
+	// ZoneId Zone of the built-in DNS server (con10er_dns, cname)
+	ZoneId   *string `json:"zoneId,omitempty"`
+	ZoneName *string `json:"zoneName,omitempty"`
+}
+
+// EdgeWildcardState defines model for EdgeWildcard.State.
+type EdgeWildcardState string
+
+// EdgeWildcardCertificate defines model for EdgeWildcardCertificate.
+type EdgeWildcardCertificate struct {
+	// Error Last error, or why it is not ready yet (e.g. the CNAME is missing)
+	Error       *string                       `json:"error,omitempty"`
+	Issuer      *string                       `json:"issuer,omitempty"`
+	LastAttempt *time.Time                    `json:"lastAttempt,omitempty"`
+	NotAfter    *time.Time                    `json:"notAfter,omitempty"`
+	Status      EdgeWildcardCertificateStatus `json:"status"`
+}
+
+// EdgeWildcardCertificateStatus defines model for EdgeWildcardCertificate.Status.
+type EdgeWildcardCertificateStatus string
+
+// EdgeWildcardCheck defines model for EdgeWildcardCheck.
+type EdgeWildcardCheck struct {
+	CheckedAt time.Time `json:"checkedAt"`
+
+	// Items Single checks: dns_server, delegation, update (rfc2136 test update), visible, cleanup
+	Items   []DnsCheckItem   `json:"items"`
+	Message *string          `json:"message,omitempty"`
+	Ok      bool             `json:"ok"`
+	Rows    []DnsCheckRow    `json:"rows"`
+	Servers []DnsCheckServer `json:"servers"`
+}
+
+// EdgeWildcardInput defines model for EdgeWildcardInput.
+type EdgeWildcardInput struct {
+	// Domain Domain (only when creating), e.g. example.de for *.example.de
+	Domain *string `json:"domain,omitempty"`
+
+	// Enabled Obtain and renew the certificate automatically (default false = still being set up)
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// Method Where the DNS-01 record is written: con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the
+	// customer (dynamic update with TSIG), cname = CNAME _acme-challenge at the provider into a zone of the built-in DNS server
+	Method  EdgeWildcardMethod        `json:"method"`
+	Rfc2136 *EdgeWildcardRfc2136Input `json:"rfc2136,omitempty"`
+
+	// ZoneId con10er_dns: zone the domain lies in (default: found by name); cname: zone the CNAME points into (default: the first zone of the built-in DNS server)
+	ZoneId *string `json:"zoneId,omitempty"`
+}
+
+// EdgeWildcardList defines model for EdgeWildcardList.
+type EdgeWildcardList struct {
+	DnsServerRunning bool `json:"dnsServerRunning"`
+
+	// Ingress Wildcard certificates are obtained only while CON10ER Edge is the entrance
+	Ingress EdgeWildcardListIngress `json:"ingress"`
+	Items   []EdgeWildcard          `json:"items"`
+
+	// Licensed The edition includes wildcard certificates (licence value wildcard_certs)
+	Licensed bool `json:"licensed"`
+}
+
+// EdgeWildcardListIngress Wildcard certificates are obtained only while CON10ER Edge is the entrance
+type EdgeWildcardListIngress string
+
+// EdgeWildcardMethod Where the DNS-01 record is written: con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the
+// customer (dynamic update with TSIG), cname = CNAME _acme-challenge at the provider into a zone of the built-in DNS server
+type EdgeWildcardMethod string
+
+// EdgeWildcardRfc2136 defines model for EdgeWildcardRfc2136.
+type EdgeWildcardRfc2136 struct {
+	Algorithm EdgeWildcardRfc2136Algorithm `json:"algorithm"`
+	HasSecret bool                         `json:"hasSecret"`
+	KeyName   string                       `json:"keyName"`
+
+	// Server host or host:port of the DNS server
+	Server string `json:"server"`
+
+	// Zone Zone to update (empty = asked from the server)
+	Zone *string `json:"zone,omitempty"`
+}
+
+// EdgeWildcardRfc2136Algorithm defines model for EdgeWildcardRfc2136.Algorithm.
+type EdgeWildcardRfc2136Algorithm string
+
+// EdgeWildcardRfc2136Input defines model for EdgeWildcardRfc2136Input.
+type EdgeWildcardRfc2136Input struct {
+	Algorithm *EdgeWildcardRfc2136InputAlgorithm `json:"algorithm,omitempty"`
+	KeyName   string                             `json:"keyName"`
+
+	// Secret TSIG secret (base64); empty keeps the stored one
+	Secret *string `json:"secret,omitempty"`
+	Server string  `json:"server"`
+	Zone   *string `json:"zone,omitempty"`
+}
+
+// EdgeWildcardRfc2136InputAlgorithm defines model for EdgeWildcardRfc2136Input.Algorithm.
+type EdgeWildcardRfc2136InputAlgorithm string
+
 // Enrollment defines model for Enrollment.
 type Enrollment struct {
 	CaFingerprint string `json:"caFingerprint"`
@@ -13788,6 +14058,12 @@ type CreateRouteUserJSONRequestBody = RouteUserInput
 // UpdateRouteUserJSONRequestBody defines body for UpdateRouteUser for application/json ContentType.
 type UpdateRouteUserJSONRequestBody = RouteUserPatch
 
+// CreateEdgeWildcardJSONRequestBody defines body for CreateEdgeWildcard for application/json ContentType.
+type CreateEdgeWildcardJSONRequestBody = EdgeWildcardInput
+
+// UpdateEdgeWildcardJSONRequestBody defines body for UpdateEdgeWildcard for application/json ContentType.
+type UpdateEdgeWildcardJSONRequestBody = EdgeWildcardInput
+
 // TestEnvironmentConnectionJSONRequestBody defines body for TestEnvironmentConnection for application/json ContentType.
 type TestEnvironmentConnectionJSONRequestBody = EnvironmentConnectionTest
 
@@ -14486,6 +14762,24 @@ type ServerInterface interface {
 	// GetEdgeStatus State of CON10ER Edge (listeners, routes, certificates, problems; needs `proxy:read` somewhere)
 	// (GET /edge/status)
 	GetEdgeStatus(w http.ResponseWriter, r *http.Request)
+	// ListEdgeWildcards Wildcard certificates of CON10ER Edge (DNS-01, M36) of the tenant (needs `dns:read`)
+	// (GET /edge/wildcards)
+	ListEdgeWildcards(w http.ResponseWriter, r *http.Request)
+	// CreateEdgeWildcard Set up a wildcard certificate for *.domain and domain (needs `dns:manage` and the licence value `wildcard_certs`), audited
+	// (POST /edge/wildcards)
+	CreateEdgeWildcard(w http.ResponseWriter, r *http.Request)
+	// DeleteEdgeWildcard Remove a wildcard certificate (needs `dns:manage`; routes get certificates of their own again), audited
+	// (DELETE /edge/wildcards/{wildcardId})
+	DeleteEdgeWildcard(w http.ResponseWriter, r *http.Request, wildcardId string)
+	// UpdateEdgeWildcard Change the way of a wildcard certificate or switch it on (needs `dns:manage` and `wildcard_certs`), audited
+	// (PUT /edge/wildcards/{wildcardId})
+	UpdateEdgeWildcard(w http.ResponseWriter, r *http.Request, wildcardId string)
+	// CheckEdgeWildcard Live check of the way of a wildcard certificate (needs `dns:read`)
+	// (POST /edge/wildcards/{wildcardId}/check)
+	CheckEdgeWildcard(w http.ResponseWriter, r *http.Request, wildcardId string)
+	// IssueEdgeWildcard Switch the wildcard certificate on and obtain it now (needs `dns:manage` and `wildcard_certs`), audited
+	// (POST /edge/wildcards/{wildcardId}/issue)
+	IssueEdgeWildcard(w http.ResponseWriter, r *http.Request, wildcardId string)
 	// TestEnvironmentConnection Test a socket or Docker TCP connection before adding or changing a host (needs `environment:manage`)
 	// (POST /environment-connection-tests)
 	TestEnvironmentConnection(w http.ResponseWriter, r *http.Request)
@@ -16096,6 +16390,42 @@ func (_ Unimplemented) UpdateRouteUser(w http.ResponseWriter, r *http.Request, u
 // GetEdgeStatus State of CON10ER Edge (listeners, routes, certificates, problems; needs `proxy:read` somewhere)
 // (GET /edge/status)
 func (_ Unimplemented) GetEdgeStatus(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListEdgeWildcards Wildcard certificates of CON10ER Edge (DNS-01, M36) of the tenant (needs `dns:read`)
+// (GET /edge/wildcards)
+func (_ Unimplemented) ListEdgeWildcards(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateEdgeWildcard Set up a wildcard certificate for *.domain and domain (needs `dns:manage` and the licence value `wildcard_certs`), audited
+// (POST /edge/wildcards)
+func (_ Unimplemented) CreateEdgeWildcard(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteEdgeWildcard Remove a wildcard certificate (needs `dns:manage`; routes get certificates of their own again), audited
+// (DELETE /edge/wildcards/{wildcardId})
+func (_ Unimplemented) DeleteEdgeWildcard(w http.ResponseWriter, r *http.Request, wildcardId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateEdgeWildcard Change the way of a wildcard certificate or switch it on (needs `dns:manage` and `wildcard_certs`), audited
+// (PUT /edge/wildcards/{wildcardId})
+func (_ Unimplemented) UpdateEdgeWildcard(w http.ResponseWriter, r *http.Request, wildcardId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckEdgeWildcard Live check of the way of a wildcard certificate (needs `dns:read`)
+// (POST /edge/wildcards/{wildcardId}/check)
+func (_ Unimplemented) CheckEdgeWildcard(w http.ResponseWriter, r *http.Request, wildcardId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// IssueEdgeWildcard Switch the wildcard certificate on and obtain it now (needs `dns:manage` and `wildcard_certs`), audited
+// (POST /edge/wildcards/{wildcardId}/issue)
+func (_ Unimplemented) IssueEdgeWildcard(w http.ResponseWriter, r *http.Request, wildcardId string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -20874,6 +21204,138 @@ func (siw *ServerInterfaceWrapper) GetEdgeStatus(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetEdgeStatus(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListEdgeWildcards operation middleware
+func (siw *ServerInterfaceWrapper) ListEdgeWildcards(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListEdgeWildcards(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateEdgeWildcard operation middleware
+func (siw *ServerInterfaceWrapper) CreateEdgeWildcard(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateEdgeWildcard(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteEdgeWildcard operation middleware
+func (siw *ServerInterfaceWrapper) DeleteEdgeWildcard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "wildcardId" -------------
+	var wildcardId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "wildcardId", chi.URLParam(r, "wildcardId"), &wildcardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "wildcardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteEdgeWildcard(w, r, wildcardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateEdgeWildcard operation middleware
+func (siw *ServerInterfaceWrapper) UpdateEdgeWildcard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "wildcardId" -------------
+	var wildcardId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "wildcardId", chi.URLParam(r, "wildcardId"), &wildcardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "wildcardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateEdgeWildcard(w, r, wildcardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckEdgeWildcard operation middleware
+func (siw *ServerInterfaceWrapper) CheckEdgeWildcard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "wildcardId" -------------
+	var wildcardId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "wildcardId", chi.URLParam(r, "wildcardId"), &wildcardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "wildcardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckEdgeWildcard(w, r, wildcardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// IssueEdgeWildcard operation middleware
+func (siw *ServerInterfaceWrapper) IssueEdgeWildcard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "wildcardId" -------------
+	var wildcardId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "wildcardId", chi.URLParam(r, "wildcardId"), &wildcardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "wildcardId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.IssueEdgeWildcard(w, r, wildcardId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -30249,6 +30711,24 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/license/eol-file", wrapper.ImportLicenseEolFile)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/edge/wildcards", wrapper.ListEdgeWildcards)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/edge/wildcards", wrapper.CreateEdgeWildcard)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/edge/wildcards/{wildcardId}", wrapper.DeleteEdgeWildcard)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/edge/wildcards/{wildcardId}", wrapper.UpdateEdgeWildcard)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/edge/wildcards/{wildcardId}/check", wrapper.CheckEdgeWildcard)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/edge/wildcards/{wildcardId}/issue", wrapper.IssueEdgeWildcard)
+	})
 
 	return r
 }
@@ -32937,6 +33417,132 @@ type GetEdgeStatusResponseObject interface {
 type GetEdgeStatus200JSONResponse EdgeStatus
 
 func (response GetEdgeStatus200JSONResponse) VisitGetEdgeStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEdgeWildcardsRequestObject struct {
+}
+
+type ListEdgeWildcardsResponseObject interface {
+	VisitListEdgeWildcardsResponse(w http.ResponseWriter) error
+}
+
+type ListEdgeWildcards200JSONResponse EdgeWildcardList
+
+func (response ListEdgeWildcards200JSONResponse) VisitListEdgeWildcardsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEdgeWildcardRequestObject struct {
+	Body *CreateEdgeWildcardJSONRequestBody
+}
+
+type CreateEdgeWildcardResponseObject interface {
+	VisitCreateEdgeWildcardResponse(w http.ResponseWriter) error
+}
+
+type CreateEdgeWildcard201JSONResponse EdgeWildcard
+
+func (response CreateEdgeWildcard201JSONResponse) VisitCreateEdgeWildcardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteEdgeWildcardRequestObject struct {
+	WildcardId string `json:"wildcardId"`
+}
+
+type DeleteEdgeWildcardResponseObject interface {
+	VisitDeleteEdgeWildcardResponse(w http.ResponseWriter) error
+}
+
+type DeleteEdgeWildcard204Response struct {
+}
+
+func (response DeleteEdgeWildcard204Response) VisitDeleteEdgeWildcardResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateEdgeWildcardRequestObject struct {
+	WildcardId string `json:"wildcardId"`
+	Body       *UpdateEdgeWildcardJSONRequestBody
+}
+
+type UpdateEdgeWildcardResponseObject interface {
+	VisitUpdateEdgeWildcardResponse(w http.ResponseWriter) error
+}
+
+type UpdateEdgeWildcard200JSONResponse EdgeWildcard
+
+func (response UpdateEdgeWildcard200JSONResponse) VisitUpdateEdgeWildcardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckEdgeWildcardRequestObject struct {
+	WildcardId string `json:"wildcardId"`
+}
+
+type CheckEdgeWildcardResponseObject interface {
+	VisitCheckEdgeWildcardResponse(w http.ResponseWriter) error
+}
+
+type CheckEdgeWildcard200JSONResponse EdgeWildcardCheck
+
+func (response CheckEdgeWildcard200JSONResponse) VisitCheckEdgeWildcardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IssueEdgeWildcardRequestObject struct {
+	WildcardId string `json:"wildcardId"`
+}
+
+type IssueEdgeWildcardResponseObject interface {
+	VisitIssueEdgeWildcardResponse(w http.ResponseWriter) error
+}
+
+type IssueEdgeWildcard200JSONResponse EdgeWildcard
+
+func (response IssueEdgeWildcard200JSONResponse) VisitIssueEdgeWildcardResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -39532,6 +40138,24 @@ type StrictServerInterface interface {
 	// GetEdgeStatus State of CON10ER Edge (listeners, routes, certificates, problems; needs `proxy:read` somewhere)
 	// (GET /edge/status)
 	GetEdgeStatus(ctx context.Context, request GetEdgeStatusRequestObject) (GetEdgeStatusResponseObject, error)
+	// ListEdgeWildcards Wildcard certificates of CON10ER Edge (DNS-01, M36) of the tenant (needs `dns:read`)
+	// (GET /edge/wildcards)
+	ListEdgeWildcards(ctx context.Context, request ListEdgeWildcardsRequestObject) (ListEdgeWildcardsResponseObject, error)
+	// CreateEdgeWildcard Set up a wildcard certificate for *.domain and domain (needs `dns:manage` and the licence value `wildcard_certs`), audited
+	// (POST /edge/wildcards)
+	CreateEdgeWildcard(ctx context.Context, request CreateEdgeWildcardRequestObject) (CreateEdgeWildcardResponseObject, error)
+	// DeleteEdgeWildcard Remove a wildcard certificate (needs `dns:manage`; routes get certificates of their own again), audited
+	// (DELETE /edge/wildcards/{wildcardId})
+	DeleteEdgeWildcard(ctx context.Context, request DeleteEdgeWildcardRequestObject) (DeleteEdgeWildcardResponseObject, error)
+	// UpdateEdgeWildcard Change the way of a wildcard certificate or switch it on (needs `dns:manage` and `wildcard_certs`), audited
+	// (PUT /edge/wildcards/{wildcardId})
+	UpdateEdgeWildcard(ctx context.Context, request UpdateEdgeWildcardRequestObject) (UpdateEdgeWildcardResponseObject, error)
+	// CheckEdgeWildcard Live check of the way of a wildcard certificate (needs `dns:read`)
+	// (POST /edge/wildcards/{wildcardId}/check)
+	CheckEdgeWildcard(ctx context.Context, request CheckEdgeWildcardRequestObject) (CheckEdgeWildcardResponseObject, error)
+	// IssueEdgeWildcard Switch the wildcard certificate on and obtain it now (needs `dns:manage` and `wildcard_certs`), audited
+	// (POST /edge/wildcards/{wildcardId}/issue)
+	IssueEdgeWildcard(ctx context.Context, request IssueEdgeWildcardRequestObject) (IssueEdgeWildcardResponseObject, error)
 	// TestEnvironmentConnection Test a socket or Docker TCP connection before adding or changing a host (needs `environment:manage`)
 	// (POST /environment-connection-tests)
 	TestEnvironmentConnection(ctx context.Context, request TestEnvironmentConnectionRequestObject) (TestEnvironmentConnectionResponseObject, error)
@@ -43967,6 +44591,172 @@ func (sh *strictHandler) GetEdgeStatus(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetEdgeStatusResponseObject); ok {
 		if err := validResponse.VisitGetEdgeStatusResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListEdgeWildcards operation middleware
+func (sh *strictHandler) ListEdgeWildcards(w http.ResponseWriter, r *http.Request) {
+	var request ListEdgeWildcardsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListEdgeWildcards(ctx, request.(ListEdgeWildcardsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListEdgeWildcards")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListEdgeWildcardsResponseObject); ok {
+		if err := validResponse.VisitListEdgeWildcardsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateEdgeWildcard operation middleware
+func (sh *strictHandler) CreateEdgeWildcard(w http.ResponseWriter, r *http.Request) {
+	var request CreateEdgeWildcardRequestObject
+
+	var body CreateEdgeWildcardJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateEdgeWildcard(ctx, request.(CreateEdgeWildcardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateEdgeWildcard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateEdgeWildcardResponseObject); ok {
+		if err := validResponse.VisitCreateEdgeWildcardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteEdgeWildcard operation middleware
+func (sh *strictHandler) DeleteEdgeWildcard(w http.ResponseWriter, r *http.Request, wildcardId string) {
+	var request DeleteEdgeWildcardRequestObject
+
+	request.WildcardId = wildcardId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteEdgeWildcard(ctx, request.(DeleteEdgeWildcardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteEdgeWildcard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteEdgeWildcardResponseObject); ok {
+		if err := validResponse.VisitDeleteEdgeWildcardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateEdgeWildcard operation middleware
+func (sh *strictHandler) UpdateEdgeWildcard(w http.ResponseWriter, r *http.Request, wildcardId string) {
+	var request UpdateEdgeWildcardRequestObject
+
+	request.WildcardId = wildcardId
+
+	var body UpdateEdgeWildcardJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateEdgeWildcard(ctx, request.(UpdateEdgeWildcardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateEdgeWildcard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateEdgeWildcardResponseObject); ok {
+		if err := validResponse.VisitUpdateEdgeWildcardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckEdgeWildcard operation middleware
+func (sh *strictHandler) CheckEdgeWildcard(w http.ResponseWriter, r *http.Request, wildcardId string) {
+	var request CheckEdgeWildcardRequestObject
+
+	request.WildcardId = wildcardId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckEdgeWildcard(ctx, request.(CheckEdgeWildcardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckEdgeWildcard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckEdgeWildcardResponseObject); ok {
+		if err := validResponse.VisitCheckEdgeWildcardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// IssueEdgeWildcard operation middleware
+func (sh *strictHandler) IssueEdgeWildcard(w http.ResponseWriter, r *http.Request, wildcardId string) {
+	var request IssueEdgeWildcardRequestObject
+
+	request.WildcardId = wildcardId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.IssueEdgeWildcard(ctx, request.(IssueEdgeWildcardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "IssueEdgeWildcard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(IssueEdgeWildcardResponseObject); ok {
+		if err := validResponse.VisitIssueEdgeWildcardResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
