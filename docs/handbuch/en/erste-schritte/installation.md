@@ -1,12 +1,12 @@
 ---
 title: Install CON10ER on your server
-summary: Install CON10ER with Docker Compose on a home server or VPS. CON10ER then manages the Docker of that very server.
+summary: Install CON10ER with one line or by hand with Docker Compose on a home server or VPS. CON10ER then manages the Docker of that very server.
 order: 20
 runtimes: [docker]
 related: [erste-schritte/erste-anmeldung, betrieb/installation, betrieb/reverse-proxy, hosts/docker]
-keywords: [install, setup, docker compose, home server, nas, vps, docker socket, setup token]
-updated: 0.2.0
-questions: How do I install CON10ER on my NAS? | Do I need a domain for CON10ER?
+keywords: [install, setup, install.sh, installation script, one-liner, curl, docker compose, home server, nas, vps, docker socket, setup token]
+updated: 0.4.0
+questions: How do I install CON10ER on my NAS? | Do I need a domain for CON10ER? | What does the installation script do?
 ---
 
 The easiest way: CON10ER runs as a container on your server and manages the Docker on exactly that server through the **Docker socket**. After the installation this server shows up by itself as the host `local` (“this server”); you don't need to add it. You connect more servers later under **Hosts → Add host**, see [Agent](hb:hosts/agent).
@@ -20,7 +20,50 @@ The easiest way: CON10ER runs as a container on your server and manages the Dock
 > [!WARNING]
 > Whoever can use the Docker socket has root rights on the server. Protect CON10ER like root access: strong passwords, a second factor and never exposed to the internet unprotected.
 
-## Installation in four steps {#schritte}
+## Installation in one line {#skript}
+
+On a Linux server with Docker one line is enough:
+
+```bash Terminal
+curl -fsSL https://con10er.com/install.sh | sh
+```
+
+The script asks for the port (default `8080`), an optional domain and whether ports 80 and 443 should be opened for HTTPS. Then it shows the address of the web interface and the **setup token** for your admin. The script talks German.
+
+> [!TIP]
+> Look at a script before you run it with root rights: `curl -fsSLO https://con10er.com/install.sh`, then `less install.sh` and `sh install.sh`. The same file is attached to every release on GitHub, its checksum is in the signed `SHA256SUMS`.
+
+What the script does:
+
+- It checks for Linux, root rights (or sudo or the `docker` group), Docker and `docker compose`. It does not install Docker itself but points you to the instructions.
+- It downloads `compose.yaml` of the latest version (or the one chosen with `--version`) from GitHub, over HTTPS only, and stops if the checksum does not match the release's `SHA256SUMS`.
+- It creates `/opt/con10er`, the data lives in `/opt/con10er/data`. It writes the version, port, group of the Docker socket and a **master key** generated once (`CON10ER_SECRET_KEY`) to `.env`, mode `600`. It never overwrites an existing `.env` or existing data.
+- It starts CON10ER with `docker compose pull` and `docker compose up -d` and waits until the server is healthy.
+
+Without questions, for example for automation, you pass the answers as options:
+
+```bash Terminal
+curl -fsSL https://con10er.com/install.sh | sh -s -- --yes --port 8443 --domain con10er.example.com
+```
+
+| Option | Meaning |
+|---|---|
+| `--dir PATH` | Installation directory, default `/opt/con10er` |
+| `--port PORT` | Port of the web interface, default `8080` |
+| `--domain NAME` | Domain under which CON10ER will be reachable over HTTPS |
+| `--edge` | Publish ports 80 and 443 for HTTPS in the server or CON10ER Edge; if they are taken, the script warns and leaves them out |
+| `--version vX.Y.Z` | This version instead of the latest |
+| `--update` | Update an existing installation |
+| `--yes` | No questions |
+
+If you run the script again, it detects the installation, shows the installed and the new version and updates only after you confirm (or with `--yes`). Data and `.env` stay; it refuses a downgrade.
+
+> [!WARNING]
+> The `.env` contains the master key. Without it, backed-up data is useless: back it up together with the data directory, see [Back up CON10ER](hb:betrieb/sicherung).
+
+## By hand with Docker Compose {#schritte}
+
+Rather without a script? Then in four steps:
 
 1. Create a directory and download the Compose file.
 2. Write the group ID of the Docker socket and the version to the `.env` file.
@@ -42,10 +85,12 @@ The Compose file starts CON10ER as a normal user with a read-only file system. T
 
 ## Where your data lives {#daten}
 
-Everything CON10ER remembers lives in the volume `con10er_data` under `/data`: the database `con10er.db`, the master key `secret.key` and the internal certificate authority for agents. Back up this volume, see [Back up CON10ER](hb:betrieb/sicherung).
+Everything CON10ER remembers lives under `/data` in the container: with the installation script in the directory `/opt/con10er/data`, with the installation by hand in the volume `con10er_data`. There you find the database `con10er.db`, the master key `secret.key` (with the script in the `.env` instead) and the internal certificate authority for agents. Back up the data and the `.env`, see [Back up CON10ER](hb:betrieb/sicherung).
 
 ## When something doesn't work {#probleme}
 
 - **No setup token in the log:** an account already exists. Sign in with it.
 - **“permission denied” on the Docker socket:** `DOCKER_GID` is wrong. Check it with `stat -c %g /var/run/docker.sock` and restart.
+- **Script reports „Prüfsumme … stimmt nicht“ (checksum does not match):** the downloaded file is not the release's. The script changed nothing; try again later or install by hand.
+- **Script reports „compose.yaml … konnte nicht geladen werden“ (could not be downloaded):** older releases don't ship the file. Choose a newer version with `--version` or install by hand.
 - **Page not reachable:** check with `docker ps` that the container runs and port 8080 is free.
