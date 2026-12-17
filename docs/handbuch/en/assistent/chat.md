@@ -6,7 +6,7 @@ related: [assistent/ueberblick, assistent/freigaben, assistent/einstellungen]
 open_in: /assistant
 open_in_label: AI assistant
 keywords: [chat, provider, model, api key, anthropic, messages api, own endpoint, sources, conversation]
-updated: 0.2.0
+updated: 0.4.1
 questions: Which containers are not running right now? | How do I back up the CON10ER database to my storage box?
 ---
 
@@ -17,7 +17,7 @@ In the **built-in chat** you ask the assistant in plain language, for example â€
 1. Open **Settings â€º AI assistant**, section **Connection**. [Open in CON10ER: AI assistant](app:/settings?tab=assistant)
 2. At the built-in chat click **Configure provider**.
 3. Enter the address of an Anthropic-compatible Messages API (default `https://api.anthropic.com`) or your own endpoint.
-4. Enter the **model** as the provider names it. Without a model the chat stays off.
+4. At **Model**, click **Load models** and pick one from the list; the newest are at the top. CON10ER asks the provider for the list with your key (`/v1/models`). If the provider offers no list, enter the model by hand as the provider names it. Without a model the chat stays off.
 5. Enter the **API key**. It is stored encrypted and never shown again.
 
 You allow model providers in private networks, such as your own proxy in the LAN, with `CON10ER_ASSISTANT_ALLOW_PRIVATE=true`.

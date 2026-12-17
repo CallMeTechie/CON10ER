@@ -6692,5 +6692,12 @@
 	"oauth_revoked": "Client getrennt",
 	"oauth_revoke_failed": "Client konnte nicht getrennt werden",
 	"oauth_unused": "noch nie",
-	"oauth_mcp_claude_ai": "Claude (claude.ai, Desktop, Mobil): unter Einstellungen › Konnektoren einen benutzerdefinierten Konnektor mit dieser Adresse anlegen, Anmeldung OAuth – kein Token nötig. Danach meldest du dich bei CON10ER an und stimmst zu."
+	"oauth_mcp_claude_ai": "Claude (claude.ai, Desktop, Mobil): unter Einstellungen › Konnektoren einen benutzerdefinierten Konnektor mit dieser Adresse anlegen, Anmeldung OAuth – kein Token nötig. Danach meldest du dich bei CON10ER an und stimmst zu.",
+	"asst_models_load": "Modelle laden",
+	"asst_models_reload": "Neu laden",
+	"asst_models_choose": "Modell auswählen …",
+	"asst_models_other": "Anderes Modell eintragen …",
+	"asst_models_from_list": "Aus der Liste wählen",
+	"asst_models_loaded": "{count} Modelle vom Anbieter, Stand {at}.",
+	"asst_models_failed": "Modellliste nicht abrufbar – trag das Modell von Hand ein. ({reason})"
 }

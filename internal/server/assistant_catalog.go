@@ -843,6 +843,7 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"setAssistantEnabled":     "Der Not-Aus gehört den Menschen",
 	"getAssistantSettings":    "Einstellungen des Assistenten (Anbieter, Schlüssel): nur Menschen",
 	"updateAssistantSettings": "Einstellungen des Assistenten: der Assistent ändert seine eigenen Grenzen nie",
+	"listAssistantModels":     "Modellauswahl des Chats gehört zu den Einstellungen: nur Menschen",
 	"getAssistantRules":       "Regeln des Assistenten: Werte über get_assistant_usage",
 	"updateAssistantRules":    "Regeln des Assistenten (Tageslimit, Backup vor Änderungen): der Assistent ändert seine Grenzen nie",
 	"createMaintenanceWindow": "Wartungsfenster begrenzen den Assistenten: nur Menschen",

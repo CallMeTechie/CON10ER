@@ -6348,6 +6348,32 @@ type AssistantLevels struct {
 	Critical LevelMode `json:"critical"`
 }
 
+// AssistantModel defines model for AssistantModel.
+type AssistantModel struct {
+	CreatedAt   *time.Time `json:"createdAt,omitempty"`
+	DisplayName *string    `json:"displayName,omitempty"`
+	Id          string     `json:"id"`
+}
+
+// AssistantModelList defines model for AssistantModelList.
+type AssistantModelList struct {
+	Cached    bool             `json:"cached"`
+	FetchedAt time.Time        `json:"fetchedAt"`
+	Models    []AssistantModel `json:"models"`
+}
+
+// AssistantModelsRequest defines model for AssistantModelsRequest.
+type AssistantModelsRequest struct {
+	// ApiKey Key to use (default the stored key); never stored by this call
+	ApiKey *string `json:"apiKey,omitempty"`
+
+	// ProviderUrl Base URL to ask (default the stored one)
+	ProviderUrl *string `json:"providerUrl,omitempty"`
+
+	// Refresh Ignore the cache
+	Refresh *bool `json:"refresh,omitempty"`
+}
+
 // AssistantRules defines model for AssistantRules.
 type AssistantRules struct {
 	BackupBeforeChange   bool    `json:"backupBeforeChange"`
@@ -14105,6 +14131,9 @@ type SendChatMessageJSONRequestBody SendChatMessageJSONBody
 // SetAssistantEnabledJSONRequestBody defines body for SetAssistantEnabled for application/json ContentType.
 type SetAssistantEnabledJSONRequestBody SetAssistantEnabledJSONBody
 
+// ListAssistantModelsJSONRequestBody defines body for ListAssistantModels for application/json ContentType.
+type ListAssistantModelsJSONRequestBody = AssistantModelsRequest
+
 // UpdateAssistantRulesJSONRequestBody defines body for UpdateAssistantRules for application/json ContentType.
 type UpdateAssistantRulesJSONRequestBody = AssistantRulesUpdate
 
@@ -14644,6 +14673,9 @@ type ServerInterface interface {
 	// SetAssistantEnabled Kill switch (needs `settings:manage`)
 	// (PUT /assistant/enabled)
 	SetAssistantEnabled(w http.ResponseWriter, r *http.Request)
+	// ListAssistantModels Models the chat provider offers (permission assistant:manage)
+	// (POST /assistant/models)
+	ListAssistantModels(w http.ResponseWriter, r *http.Request)
 	// GetAssistantRules Execution rules of the assistant (needs `assistant:manage`)
 	// (GET /assistant/rules)
 	GetAssistantRules(w http.ResponseWriter, r *http.Request)
@@ -16002,6 +16034,12 @@ func (_ Unimplemented) SendChatMessage(w http.ResponseWriter, r *http.Request, c
 // SetAssistantEnabled Kill switch (needs `settings:manage`)
 // (PUT /assistant/enabled)
 func (_ Unimplemented) SetAssistantEnabled(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListAssistantModels Models the chat provider offers (permission assistant:manage)
+// (POST /assistant/models)
+func (_ Unimplemented) ListAssistantModels(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -19147,6 +19185,20 @@ func (siw *ServerInterfaceWrapper) SetAssistantEnabled(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetAssistantEnabled(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAssistantModels operation middleware
+func (siw *ServerInterfaceWrapper) ListAssistantModels(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAssistantModels(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -31074,6 +31126,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/oauth/grants/{grantId}", wrapper.RevokeOAuthGrant)
 	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/assistant/models", wrapper.ListAssistantModels)
+	})
 
 	return r
 }
@@ -31718,6 +31773,28 @@ type SetAssistantEnabledResponseObject interface {
 type SetAssistantEnabled200JSONResponse AssistantStatus
 
 func (response SetAssistantEnabled200JSONResponse) VisitSetAssistantEnabledResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssistantModelsRequestObject struct {
+	Body *ListAssistantModelsJSONRequestBody
+}
+
+type ListAssistantModelsResponseObject interface {
+	VisitListAssistantModelsResponse(w http.ResponseWriter) error
+}
+
+type ListAssistantModels200JSONResponse AssistantModelList
+
+func (response ListAssistantModels200JSONResponse) VisitListAssistantModelsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -40302,6 +40379,9 @@ type StrictServerInterface interface {
 	// SetAssistantEnabled Kill switch (needs `settings:manage`)
 	// (PUT /assistant/enabled)
 	SetAssistantEnabled(ctx context.Context, request SetAssistantEnabledRequestObject) (SetAssistantEnabledResponseObject, error)
+	// ListAssistantModels Models the chat provider offers (permission assistant:manage)
+	// (POST /assistant/models)
+	ListAssistantModels(ctx context.Context, request ListAssistantModelsRequestObject) (ListAssistantModelsResponseObject, error)
 	// GetAssistantRules Execution rules of the assistant (needs `assistant:manage`)
 	// (GET /assistant/rules)
 	GetAssistantRules(ctx context.Context, request GetAssistantRulesRequestObject) (GetAssistantRulesResponseObject, error)
@@ -42382,6 +42462,37 @@ func (sh *strictHandler) SetAssistantEnabled(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetAssistantEnabledResponseObject); ok {
 		if err := validResponse.VisitSetAssistantEnabledResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAssistantModels operation middleware
+func (sh *strictHandler) ListAssistantModels(w http.ResponseWriter, r *http.Request) {
+	var request ListAssistantModelsRequestObject
+
+	var body ListAssistantModelsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAssistantModels(ctx, request.(ListAssistantModelsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAssistantModels")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAssistantModelsResponseObject); ok {
+		if err := validResponse.VisitListAssistantModelsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

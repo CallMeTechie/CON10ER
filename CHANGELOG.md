@@ -8,6 +8,12 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ### Hinzugefügt
 
+- **KI-Assistent: Modell aus einer Liste wählen.** Unter Einstellungen › KI-Assistent fragt CON10ER nach Basis-URL
+  und API-Schlüssel beim Anbieter `GET /v1/models` ab (Anthropic Models API mit Paginierung oder OpenAI-kompatible
+  Liste; Knopf „Modelle laden“, neueste zuerst, Anzeige mit Name und ID, Cache 1 Stunde). Ohne neuen Schlüssel nutzt
+  der Abruf den gespeicherten; der Schlüssel geht nie an den Browser. Eigene Endpunkte unterliegen denselben Regeln
+  wie der Chat (intern nur mit `CON10ER_ASSISTANT_ALLOW_PRIVATE`/`_ALLOW_HOSTS`). Ist die Liste nicht abrufbar,
+  bleibt das Freitextfeld mit klarer Meldung („anderes Modell eintragen“). Neuer Endpunkt `POST /assistant/models`.
 - **OAuth-Anmeldung für den MCP-Server – Claude (claude.ai) ohne Token verbinden.** `/mcp` ist jetzt auch ein
   OAuth-2.1-Autorisierungsserver nach der MCP-Spezifikation (Revision 2026-07-28): Protected Resource Metadata
   (RFC 9728, `/.well-known/oauth-protected-resource/mcp`), Server-Metadaten (RFC 8414,

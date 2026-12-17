@@ -7592,6 +7592,30 @@ paths:
       responses:
         "204":
           description: Revoked
+  /assistant/models:
+    post:
+      operationId: listAssistantModels
+      tags: [assistant]
+      summary: Models the chat provider offers (permission assistant:manage)
+      description: |
+        Asks the provider for its models: `GET {providerUrl}/v1/models` (Anthropic Models API with pagination, or an
+        OpenAI-compatible list). Without `apiKey` the stored key is used; the key is never returned. The connection
+        follows the same rules as the chat (private addresses only with `CON10ER_ASSISTANT_ALLOW_PRIVATE` or
+        `CON10ER_ASSISTANT_ALLOW_HOSTS`). Results are cached for one hour per address and key (`refresh` bypasses
+        the cache). Newest models first.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantModelsRequest"
+      responses:
+        "200":
+          description: Models
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantModelList"
 components:
   securitySchemes:
     sessionCookie:
@@ -18703,3 +18727,39 @@ components:
           type: string
           format: date-time
           description: End of the grant unless the client refreshes its tokens (sliding)
+    AssistantModelsRequest:
+      type: object
+      properties:
+        providerUrl:
+          type: string
+          description: Base URL to ask (default the stored one)
+        apiKey:
+          type: string
+          description: Key to use (default the stored key); never stored by this call
+        refresh:
+          type: boolean
+          description: Ignore the cache
+    AssistantModel:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    AssistantModelList:
+      type: object
+      required: [models, fetchedAt, cached]
+      properties:
+        models:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssistantModel"
+        fetchedAt:
+          type: string
+          format: date-time
+        cached:
+          type: boolean

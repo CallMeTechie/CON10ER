@@ -12,6 +12,7 @@ export type Me = Schemas['Me'];
 export type OAuthConsentRequest = Schemas['OAuthConsentRequest'];
 export type OAuthApproveRequest = Schemas['OAuthApproveRequest'];
 export type OAuthGrant = Schemas['OAuthGrant'];
+export type AssistantModel = Schemas['AssistantModel'];
 export type Role = Schemas['Role'];
 export type Session = Schemas['Session'];
 export type Environment = Schemas['Environment'];

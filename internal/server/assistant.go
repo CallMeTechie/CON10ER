@@ -95,6 +95,8 @@ type assistantState struct {
 	// limiters of MCP tokens
 	limMu    sync.Mutex
 	limiters map[string]*tokenLimiter
+	// models caches the model lists of providers (settings form).
+	models modelCache
 }
 
 func (h *handlers) assistantConfig(ctx context.Context) (assistantConfig, error) {

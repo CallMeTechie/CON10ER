@@ -6102,6 +6102,30 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/assistant/models': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Models the chat provider offers (permission assistant:manage)
+		 * @description Asks the provider for its models: `GET {providerUrl}/v1/models` (Anthropic Models API with pagination, or an
+		 *     OpenAI-compatible list). Without `apiKey` the stored key is used; the key is never returned. The connection
+		 *     follows the same rules as the chat (private addresses only with `CON10ER_ASSISTANT_ALLOW_PRIVATE` or
+		 *     `CON10ER_ASSISTANT_ALLOW_HOSTS`). Results are cached for one hour per address and key (`refresh` bypasses
+		 *     the cache). Newest models first.
+		 */
+		post: operations['listAssistantModels'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -12230,6 +12254,26 @@ export interface components {
 			 * @description End of the grant unless the client refreshes its tokens (sliding)
 			 */
 			expiresAt: string;
+		};
+		AssistantModelsRequest: {
+			/** @description Base URL to ask (default the stored one) */
+			providerUrl?: string;
+			/** @description Key to use (default the stored key); never stored by this call */
+			apiKey?: string;
+			/** @description Ignore the cache */
+			refresh?: boolean;
+		};
+		AssistantModel: {
+			id: string;
+			displayName?: string;
+			/** Format: date-time */
+			createdAt?: string;
+		};
+		AssistantModelList: {
+			models: components['schemas']['AssistantModel'][];
+			/** Format: date-time */
+			fetchedAt: string;
+			cached: boolean;
 		};
 	};
 	responses: {
@@ -22184,6 +22228,30 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+		};
+	};
+	listAssistantModels: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AssistantModelsRequest'];
+			};
+		};
+		responses: {
+			/** @description Models */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantModelList'];
+				};
 			};
 		};
 	};

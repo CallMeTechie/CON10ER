@@ -97,6 +97,7 @@ also genau die der API.
 | `listConversations` | `GET /assistant/conversations` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
 | `createConversation` | `POST /assistant/conversations` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
 | `setAssistantEnabled` | `PUT /assistant/enabled` | – | ausgeschlossen | – | Der Not-Aus gehört den Menschen |
+| `listAssistantModels` | `POST /assistant/models` | – | ausgeschlossen | – | Modellauswahl des Chats gehört zu den Einstellungen: nur Menschen |
 | `getAssistantRules` | `GET /assistant/rules` | – | ausgeschlossen | – | Regeln des Assistenten: Werte über get_assistant_usage |
 | `updateAssistantRules` | `PUT /assistant/rules` | – | ausgeschlossen | – | Regeln des Assistenten (Tageslimit, Backup vor Änderungen): der Assistent ändert seine Grenzen nie |
 | `getAssistantSettings` | `GET /assistant/settings` | – | ausgeschlossen | – | Einstellungen des Assistenten (Anbieter, Schlüssel): nur Menschen |
@@ -627,4 +628,4 @@ also genau die der API.
 
 ## Summe
 
-422 Operationen: 295 mit Werkzeug, 127 ausgeschlossen. 316 Werkzeuge.
+423 Operationen: 295 mit Werkzeug, 128 ausgeschlossen. 316 Werkzeuge.
