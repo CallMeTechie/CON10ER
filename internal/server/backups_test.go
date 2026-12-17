@@ -479,8 +479,12 @@ func TestBackupRepositoryAPI(t *testing.T) {
 		deref(res.SnapshotCount) != 0 {
 		t.Fatalf("test: %d %+v", code, res)
 	}
-	// The password reaches restic only through the environment.
-	for _, c := range e.restic.calls {
+	// The password reaches restic only through the environment. The usage
+	// job may still append calls: read them under the lock.
+	e.restic.mu.Lock()
+	calls := slices.Clone(e.restic.calls)
+	e.restic.mu.Unlock()
+	for _, c := range calls {
 		if c.op() == "df" { // usage measurement after init
 			continue
 		}
