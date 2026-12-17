@@ -6565,5 +6565,11 @@
 	"rel040_range_in_30d": "30 Tagen",
 	"rel040_rate_default_off": "Standard (aus)",
 	"rel040_netplan_new": "neu",
-	"rel040_audit_verb_first": "no"
+	"rel040_audit_verb_first": "no",
+	"rel040_user_actions": "Aktionen",
+	"rel040_user_remove": "Entfernen",
+	"rel040_user_remove_title": "„{name}“ entfernen?",
+	"rel040_user_remove_text": "Das Konto wird aus dem Mandanten {tenant} gelöscht und alle Sitzungen enden. Der Eintrag im Audit-Log bleibt.",
+	"rel040_user_removed": "{name} entfernt",
+	"rel040_user_remove_failed": "Benutzer konnte nicht entfernt werden"
 }

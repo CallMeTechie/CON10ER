@@ -6565,5 +6565,11 @@
 	"rel040_range_in_30d": "30 days",
 	"rel040_rate_default_off": "Default (off)",
 	"rel040_netplan_new": "new",
-	"rel040_audit_verb_first": "yes"
+	"rel040_audit_verb_first": "yes",
+	"rel040_user_actions": "Actions",
+	"rel040_user_remove": "Remove",
+	"rel040_user_remove_title": "Remove “{name}”?",
+	"rel040_user_remove_text": "The account is deleted from the tenant {tenant} and all its sessions end. The audit log entry stays.",
+	"rel040_user_removed": "{name} removed",
+	"rel040_user_remove_failed": "The user could not be removed"
 }

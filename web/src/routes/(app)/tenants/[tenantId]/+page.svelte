@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import { session } from '#lib/session.svelte.ts';
 	import Notice from '#lib/components/Notice.svelte';
 	import RuntimeBadge from '#lib/components/RuntimeBadge.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
@@ -80,6 +81,24 @@
 			await load();
 		} catch (err) {
 			toasts.error(m.ten_status_failed(), errorMessage(err));
+		} finally {
+			busy = false;
+		}
+	}
+
+	// Remove a user of the tenant (platform administrators, from any view).
+	let removeUser = $state<{ id: string; name: string } | undefined>();
+	let removeOpen = $state(false);
+	async function doRemoveUser() {
+		if (!removeUser) return;
+		busy = true;
+		try {
+			await call(api.DELETE('/users/{userId}', { params: { path: { userId: removeUser.id } } }));
+			toasts.success(m.rel040_user_removed({ name: removeUser.name }));
+			removeOpen = false;
+			await load();
+		} catch (err) {
+			toasts.error(m.rel040_user_remove_failed(), errorMessage(err));
 		} finally {
 			busy = false;
 		}
@@ -330,6 +349,7 @@
 									<th scope="col">{m.ten_col_name()}</th>
 									<th scope="col">{m.ten_col_role()}</th>
 									<th scope="col">{m.ten_col_last()}</th>
+									<th scope="col"><span class="sr-only">{m.rel040_user_actions()}</span></th>
 								</tr>
 							</thead>
 							<tbody>
@@ -354,6 +374,20 @@
 												? time(u.lastLoginAt) +
 													(u.authSource === 'external' ? ' · ' + m.ten_sso() : '')
 												: m.ten_never()}
+										</td>
+										<td class="text-right">
+											{#if u.kind !== 'service' && u.id !== session.user?.id}
+												<button
+													type="button"
+													class="text-[13px] font-semibold text-danger-strong hover:underline"
+													onclick={() => {
+														removeUser = { id: u.id, name: u.displayName || u.username };
+														removeOpen = true;
+													}}
+												>
+													{m.rel040_user_remove()}
+												</button>
+											{/if}
 										</td>
 									</tr>
 								{/each}
@@ -412,6 +446,15 @@
 	<QuotaDialog bind:open={quotaOpen} tenant={t} onsaved={load} />
 	<AssignHostDialog bind:open={assignOpen} tenant={t} onassigned={load} />
 	<InviteUserDialog bind:open={inviteOpen} tenant={t} oncreated={load} />
+	<ConfirmDialog
+		bind:open={removeOpen}
+		title={m.rel040_user_remove_title({ name: removeUser?.name ?? '' })}
+		description={m.rel040_user_remove_text({ tenant: t.name })}
+		confirmLabel={m.rel040_user_remove()}
+		danger
+		{busy}
+		onconfirm={doRemoveUser}
+	/>
 	<ConfirmDialog
 		bind:open={suspendOpen}
 		title={m.ten_suspend_title({ name: t.name })}
