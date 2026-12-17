@@ -2056,6 +2056,168 @@ func (e LevelMode) Valid() bool {
 	}
 }
 
+// Defines values for LicenseEdition.
+const (
+	LicenseEditionCommunity LicenseEdition = "community"
+	LicenseEditionOperator  LicenseEdition = "operator"
+	LicenseEditionPro       LicenseEdition = "pro"
+	LicenseEditionProvider  LicenseEdition = "provider"
+)
+
+// Valid indicates whether the value is a known member of the LicenseEdition enum.
+func (e LicenseEdition) Valid() bool {
+	switch e {
+	case LicenseEditionCommunity:
+		return true
+	case LicenseEditionOperator:
+		return true
+	case LicenseEditionPro:
+		return true
+	case LicenseEditionProvider:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LicenseFeatureKey.
+const (
+	LicenseFeatureKeyAppCatalogGit    LicenseFeatureKey = "app_catalog_git"
+	LicenseFeatureKeyCustomBranding   LicenseFeatureKey = "custom_branding"
+	LicenseFeatureKeyFourEyes         LicenseFeatureKey = "four_eyes"
+	LicenseFeatureKeyMaxHosts         LicenseFeatureKey = "max_hosts"
+	LicenseFeatureKeyMaxTenants       LicenseFeatureKey = "max_tenants"
+	LicenseFeatureKeyMonitoringAlerts LicenseFeatureKey = "monitoring_alerts"
+	LicenseFeatureKeyPrioritySupport  LicenseFeatureKey = "priority_support"
+	LicenseFeatureKeySso              LicenseFeatureKey = "sso"
+	LicenseFeatureKeyTenantIps        LicenseFeatureKey = "tenant_ips"
+	LicenseFeatureKeyWildcardCerts    LicenseFeatureKey = "wildcard_certs"
+)
+
+// Valid indicates whether the value is a known member of the LicenseFeatureKey enum.
+func (e LicenseFeatureKey) Valid() bool {
+	switch e {
+	case LicenseFeatureKeyAppCatalogGit:
+		return true
+	case LicenseFeatureKeyCustomBranding:
+		return true
+	case LicenseFeatureKeyFourEyes:
+		return true
+	case LicenseFeatureKeyMaxHosts:
+		return true
+	case LicenseFeatureKeyMaxTenants:
+		return true
+	case LicenseFeatureKeyMonitoringAlerts:
+		return true
+	case LicenseFeatureKeyPrioritySupport:
+		return true
+	case LicenseFeatureKeySso:
+		return true
+	case LicenseFeatureKeyTenantIps:
+		return true
+	case LicenseFeatureKeyWildcardCerts:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LicenseStatusReason.
+const (
+	LicenseStatusReasonLicenceExpired LicenseStatusReason = "licence_expired"
+	LicenseStatusReasonTokenExpired   LicenseStatusReason = "token_expired"
+)
+
+// Valid indicates whether the value is a known member of the LicenseStatusReason enum.
+func (e LicenseStatusReason) Valid() bool {
+	switch e {
+	case LicenseStatusReasonLicenceExpired:
+		return true
+	case LicenseStatusReasonTokenExpired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LicenseStatusState.
+const (
+	LicenseStatusStateExpired    LicenseStatusState = "expired"
+	LicenseStatusStateGrace      LicenseStatusState = "grace"
+	LicenseStatusStateInvalid    LicenseStatusState = "invalid"
+	LicenseStatusStateNone       LicenseStatusState = "none"
+	LicenseStatusStateUnverified LicenseStatusState = "unverified"
+	LicenseStatusStateValid      LicenseStatusState = "valid"
+)
+
+// Valid indicates whether the value is a known member of the LicenseStatusState enum.
+func (e LicenseStatusState) Valid() bool {
+	switch e {
+	case LicenseStatusStateExpired:
+		return true
+	case LicenseStatusStateGrace:
+		return true
+	case LicenseStatusStateInvalid:
+		return true
+	case LicenseStatusStateNone:
+		return true
+	case LicenseStatusStateUnverified:
+		return true
+	case LicenseStatusStateValid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LicenseSummaryReason.
+const (
+	LicenseSummaryReasonLicenceExpired LicenseSummaryReason = "licence_expired"
+	LicenseSummaryReasonTokenExpired   LicenseSummaryReason = "token_expired"
+)
+
+// Valid indicates whether the value is a known member of the LicenseSummaryReason enum.
+func (e LicenseSummaryReason) Valid() bool {
+	switch e {
+	case LicenseSummaryReasonLicenceExpired:
+		return true
+	case LicenseSummaryReasonTokenExpired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LicenseSummaryState.
+const (
+	LicenseSummaryStateExpired    LicenseSummaryState = "expired"
+	LicenseSummaryStateGrace      LicenseSummaryState = "grace"
+	LicenseSummaryStateInvalid    LicenseSummaryState = "invalid"
+	LicenseSummaryStateNone       LicenseSummaryState = "none"
+	LicenseSummaryStateUnverified LicenseSummaryState = "unverified"
+	LicenseSummaryStateValid      LicenseSummaryState = "valid"
+)
+
+// Valid indicates whether the value is a known member of the LicenseSummaryState enum.
+func (e LicenseSummaryState) Valid() bool {
+	switch e {
+	case LicenseSummaryStateExpired:
+		return true
+	case LicenseSummaryStateGrace:
+		return true
+	case LicenseSummaryStateInvalid:
+		return true
+	case LicenseSummaryStateNone:
+		return true
+	case LicenseSummaryStateUnverified:
+		return true
+	case LicenseSummaryStateValid:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MaintenanceWindowWeekdays.
 const (
 	MaintenanceWindowWeekdaysFri MaintenanceWindowWeekdays = "fri"
@@ -7051,8 +7213,11 @@ type IdentityProvider struct {
 	JitProvisioning bool                 `json:"jitProvisioning"`
 	Kind            IdentityProviderKind `json:"kind"`
 	Ldap            *LdapConfig          `json:"ldap,omitempty"`
-	Name            string               `json:"name"`
-	Oidc            *OidcConfig          `json:"oidc,omitempty"`
+
+	// LicenseLocked The edition has no `sso`; the provider is shown but cannot be changed or used for sign-in
+	LicenseLocked *bool       `json:"licenseLocked,omitempty"`
+	Name          string      `json:"name"`
+	Oidc          *OidcConfig `json:"oidc,omitempty"`
 
 	// SecretSet Client secret (OIDC) or bind password (LDAP) is stored
 	SecretSet bool      `json:"secretSet"`
@@ -7520,6 +7685,115 @@ type LdapConfig struct {
 
 // LevelMode approval: one person; four_eyes: two distinct people
 type LevelMode string
+
+// LicenseEdition defines model for LicenseEdition.
+type LicenseEdition string
+
+// LicenseFeature defines model for LicenseFeature.
+type LicenseFeature struct {
+	Key LicenseFeatureKey `json:"key"`
+
+	// Licensed Value of the stored licence, also while it is locked
+	Licensed int  `json:"licensed"`
+	Numeric  bool `json:"numeric"`
+
+	// Used Current usage of numeric values (hosts, tenants)
+	Used *int `json:"used,omitempty"`
+
+	// Value Effective value (numbers, -1 unlimited; booleans 0 or 1)
+	Value int `json:"value"`
+}
+
+// LicenseFeatureKey defines model for LicenseFeature.Key.
+type LicenseFeatureKey string
+
+// LicenseFileRequest defines model for LicenseFileRequest.
+type LicenseFileRequest struct {
+	// Content Content of the .license file (JSON)
+	Content string `json:"content"`
+}
+
+// LicenseKeyRequest defines model for LicenseKeyRequest.
+type LicenseKeyRequest struct {
+	// Key Licence key CNTR-XXXX-XXXX-XXXX-XXXX
+	Key string `json:"key"`
+}
+
+// LicenseSettings defines model for LicenseSettings.
+type LicenseSettings struct {
+	// ShopUrl Where "Buy" and "Try" lead (https; empty restores the default)
+	ShopUrl string `json:"shopUrl"`
+}
+
+// LicenseStatus defines model for LicenseStatus.
+type LicenseStatus struct {
+	ActiveActivations  *int             `json:"activeActivations,omitempty"`
+	CheckIntervalHours int              `json:"checkIntervalHours"`
+	CustomerUrl        string           `json:"customerUrl"`
+	Edition            LicenseEdition   `json:"edition"`
+	Features           []LicenseFeature `json:"features"`
+	GraceDays          int              `json:"graceDays"`
+	GraceUntil         *time.Time       `json:"graceUntil,omitempty"`
+	HasKey             bool             `json:"hasKey"`
+	InstallationId     string           `json:"installationId"`
+	KeyMasked          *string          `json:"keyMasked,omitempty"`
+	LastCheckAt        *time.Time       `json:"lastCheckAt,omitempty"`
+	LastCheckOk        *time.Time       `json:"lastCheckOk,omitempty"`
+	LastError          *string          `json:"lastError,omitempty"`
+	LicensedEdition    LicenseEdition   `json:"licensedEdition"`
+	MaxActivations     *int             `json:"maxActivations,omitempty"`
+
+	// Message Message of ACTIV.8 for an invalid licence
+	Message     *string    `json:"message,omitempty"`
+	NextCheckAt *time.Time `json:"nextCheckAt,omitempty"`
+
+	// Offline Licence from a signed offline file (not checked online)
+	Offline bool `json:"offline"`
+
+	// Plan Plan slug in ACTIV.8, e.g. con10er-pro-yearly
+	Plan *string `json:"plan,omitempty"`
+
+	// PlanType subscription, lifetime or freemium
+	PlanType *string              `json:"planType,omitempty"`
+	Reason   *LicenseStatusReason `json:"reason,omitempty"`
+	ShopUrl  string               `json:"shopUrl"`
+
+	// State none: no licence (Community); valid; grace: lapsed, features kept until graceUntil; expired: grace period over,
+	// Community; invalid: ACTIV.8 refused the licence, Community; unverified: token could not be verified yet, Community
+	State          LicenseStatusState `json:"state"`
+	TokenExpiresAt *time.Time         `json:"tokenExpiresAt,omitempty"`
+
+	// ValidUntil End of the licence (missing without end)
+	ValidUntil *time.Time `json:"validUntil,omitempty"`
+
+	// Warning Set by removeLicenseKey when the release at ACTIV.8 failed
+	Warning *string `json:"warning,omitempty"`
+}
+
+// LicenseStatusReason defines model for LicenseStatus.Reason.
+type LicenseStatusReason string
+
+// LicenseStatusState none: no licence (Community); valid; grace: lapsed, features kept until graceUntil; expired: grace period over,
+// Community; invalid: ACTIV.8 refused the licence, Community; unverified: token could not be verified yet, Community
+type LicenseStatusState string
+
+// LicenseSummary defines model for LicenseSummary.
+type LicenseSummary struct {
+	Edition         LicenseEdition        `json:"edition"`
+	GraceUntil      *time.Time            `json:"graceUntil,omitempty"`
+	LicensedEdition *LicenseEdition       `json:"licensedEdition,omitempty"`
+	Reason          *LicenseSummaryReason `json:"reason,omitempty"`
+	State           LicenseSummaryState   `json:"state"`
+
+	// Values Effective value per feature key (-1 unlimited, booleans 0 or 1)
+	Values map[string]int `json:"values"`
+}
+
+// LicenseSummaryReason defines model for LicenseSummary.Reason.
+type LicenseSummaryReason string
+
+// LicenseSummaryState defines model for LicenseSummary.State.
+type LicenseSummaryState string
 
 // LinkIdentityRequest defines model for LinkIdentityRequest.
 type LinkIdentityRequest struct {
@@ -10889,6 +11163,15 @@ type ListKubeconfigContextsJSONRequestBody ListKubeconfigContextsJSONBody
 // ListKubernetesNamespacesJSONRequestBody defines body for ListKubernetesNamespaces for application/json ContentType.
 type ListKubernetesNamespacesJSONRequestBody = KubernetesConnection
 
+// ImportLicenseFileJSONRequestBody defines body for ImportLicenseFile for application/json ContentType.
+type ImportLicenseFileJSONRequestBody = LicenseFileRequest
+
+// SetLicenseKeyJSONRequestBody defines body for SetLicenseKey for application/json ContentType.
+type SetLicenseKeyJSONRequestBody = LicenseKeyRequest
+
+// UpdateLicenseSettingsJSONRequestBody defines body for UpdateLicenseSettings for application/json ContentType.
+type UpdateLicenseSettingsJSONRequestBody = LicenseSettings
+
 // CreateNotificationChannelJSONRequestBody defines body for CreateNotificationChannel for application/json ContentType.
 type CreateNotificationChannelJSONRequestBody = NotificationChannelRequest
 
@@ -11716,6 +11999,27 @@ type ServerInterface interface {
 	// ListKubernetesNamespaces Namespaces of a cluster for the scope choice (needs `environment:manage`)
 	// (POST /kubernetes-namespace-lists)
 	ListKubernetesNamespaces(w http.ResponseWriter, r *http.Request)
+	// GetLicense Edition, licence values with usage, online check and grace period (needs `settings:manage`)
+	// (GET /license)
+	GetLicense(w http.ResponseWriter, r *http.Request)
+	// CheckLicense Check the licence online at ACTIV.8 now (needs `settings:manage`), audited
+	// (POST /license/check)
+	CheckLicense(w http.ResponseWriter, r *http.Request)
+	// ImportLicenseFile Upload a signed offline licence file of ACTIV.8 (needs `settings:manage`), audited
+	// (POST /license/file)
+	ImportLicenseFile(w http.ResponseWriter, r *http.Request)
+	// RemoveLicenseKey Remove the licence (needs `settings:manage`), audited
+	// (DELETE /license/key)
+	RemoveLicenseKey(w http.ResponseWriter, r *http.Request)
+	// SetLicenseKey Enter or replace the licence key (needs `settings:manage`), audited
+	// (PUT /license/key)
+	SetLicenseKey(w http.ResponseWriter, r *http.Request)
+	// UpdateLicenseSettings Shop and customer area links of the plan comparison (needs `settings:manage`), audited
+	// (PUT /license/settings)
+	UpdateLicenseSettings(w http.ResponseWriter, r *http.Request)
+	// GetLicenseSummary Effective edition and feature values for every signed-in account (badges, banner)
+	// (GET /license/summary)
+	GetLicenseSummary(w http.ResponseWriter, r *http.Request)
 	// ListNotificationChannels Notification channels (needs `notification:read`; secrets are never returned)
 	// (GET /notification-channels)
 	ListNotificationChannels(w http.ResponseWriter, r *http.Request)
@@ -13434,6 +13738,48 @@ func (_ Unimplemented) ListKubeconfigContexts(w http.ResponseWriter, r *http.Req
 // ListKubernetesNamespaces Namespaces of a cluster for the scope choice (needs `environment:manage`)
 // (POST /kubernetes-namespace-lists)
 func (_ Unimplemented) ListKubernetesNamespaces(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetLicense Edition, licence values with usage, online check and grace period (needs `settings:manage`)
+// (GET /license)
+func (_ Unimplemented) GetLicense(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckLicense Check the licence online at ACTIV.8 now (needs `settings:manage`), audited
+// (POST /license/check)
+func (_ Unimplemented) CheckLicense(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ImportLicenseFile Upload a signed offline licence file of ACTIV.8 (needs `settings:manage`), audited
+// (POST /license/file)
+func (_ Unimplemented) ImportLicenseFile(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveLicenseKey Remove the licence (needs `settings:manage`), audited
+// (DELETE /license/key)
+func (_ Unimplemented) RemoveLicenseKey(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetLicenseKey Enter or replace the licence key (needs `settings:manage`), audited
+// (PUT /license/key)
+func (_ Unimplemented) SetLicenseKey(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateLicenseSettings Shop and customer area links of the plan comparison (needs `settings:manage`), audited
+// (PUT /license/settings)
+func (_ Unimplemented) UpdateLicenseSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetLicenseSummary Effective edition and feature values for every signed-in account (badges, banner)
+// (GET /license/summary)
+func (_ Unimplemented) GetLicenseSummary(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -20665,6 +21011,104 @@ func (siw *ServerInterfaceWrapper) ListKubernetesNamespaces(w http.ResponseWrite
 	handler.ServeHTTP(w, r)
 }
 
+// GetLicense operation middleware
+func (siw *ServerInterfaceWrapper) GetLicense(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLicense(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckLicense operation middleware
+func (siw *ServerInterfaceWrapper) CheckLicense(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckLicense(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ImportLicenseFile operation middleware
+func (siw *ServerInterfaceWrapper) ImportLicenseFile(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ImportLicenseFile(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveLicenseKey operation middleware
+func (siw *ServerInterfaceWrapper) RemoveLicenseKey(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveLicenseKey(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetLicenseKey operation middleware
+func (siw *ServerInterfaceWrapper) SetLicenseKey(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetLicenseKey(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateLicenseSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateLicenseSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateLicenseSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLicenseSummary operation middleware
+func (siw *ServerInterfaceWrapper) GetLicenseSummary(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLicenseSummary(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListNotificationChannels operation middleware
 func (siw *ServerInterfaceWrapper) ListNotificationChannels(w http.ResponseWriter, r *http.Request) {
 
@@ -24738,6 +25182,27 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/proxy/certificates/{name}/retry", wrapper.RetryProxyCertificate)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/license", wrapper.GetLicense)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/license/summary", wrapper.GetLicenseSummary)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/license/key", wrapper.RemoveLicenseKey)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/license/key", wrapper.SetLicenseKey)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/license/file", wrapper.ImportLicenseFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/license/check", wrapper.CheckLicense)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/license/settings", wrapper.UpdateLicenseSettings)
 	})
 
 	return r
@@ -29743,6 +30208,156 @@ func (response ListKubernetesNamespaces200JSONResponse) VisitListKubernetesNames
 	return err
 }
 
+type GetLicenseRequestObject struct {
+}
+
+type GetLicenseResponseObject interface {
+	VisitGetLicenseResponse(w http.ResponseWriter) error
+}
+
+type GetLicense200JSONResponse LicenseStatus
+
+func (response GetLicense200JSONResponse) VisitGetLicenseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckLicenseRequestObject struct {
+}
+
+type CheckLicenseResponseObject interface {
+	VisitCheckLicenseResponse(w http.ResponseWriter) error
+}
+
+type CheckLicense200JSONResponse LicenseStatus
+
+func (response CheckLicense200JSONResponse) VisitCheckLicenseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportLicenseFileRequestObject struct {
+	Body *ImportLicenseFileJSONRequestBody
+}
+
+type ImportLicenseFileResponseObject interface {
+	VisitImportLicenseFileResponse(w http.ResponseWriter) error
+}
+
+type ImportLicenseFile200JSONResponse LicenseStatus
+
+func (response ImportLicenseFile200JSONResponse) VisitImportLicenseFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveLicenseKeyRequestObject struct {
+}
+
+type RemoveLicenseKeyResponseObject interface {
+	VisitRemoveLicenseKeyResponse(w http.ResponseWriter) error
+}
+
+type RemoveLicenseKey200JSONResponse LicenseStatus
+
+func (response RemoveLicenseKey200JSONResponse) VisitRemoveLicenseKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetLicenseKeyRequestObject struct {
+	Body *SetLicenseKeyJSONRequestBody
+}
+
+type SetLicenseKeyResponseObject interface {
+	VisitSetLicenseKeyResponse(w http.ResponseWriter) error
+}
+
+type SetLicenseKey200JSONResponse LicenseStatus
+
+func (response SetLicenseKey200JSONResponse) VisitSetLicenseKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateLicenseSettingsRequestObject struct {
+	Body *UpdateLicenseSettingsJSONRequestBody
+}
+
+type UpdateLicenseSettingsResponseObject interface {
+	VisitUpdateLicenseSettingsResponse(w http.ResponseWriter) error
+}
+
+type UpdateLicenseSettings200JSONResponse LicenseStatus
+
+func (response UpdateLicenseSettings200JSONResponse) VisitUpdateLicenseSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLicenseSummaryRequestObject struct {
+}
+
+type GetLicenseSummaryResponseObject interface {
+	VisitGetLicenseSummaryResponse(w http.ResponseWriter) error
+}
+
+type GetLicenseSummary200JSONResponse LicenseSummary
+
+func (response GetLicenseSummary200JSONResponse) VisitGetLicenseSummaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListNotificationChannelsRequestObject struct {
 }
 
@@ -32881,6 +33496,27 @@ type StrictServerInterface interface {
 	// ListKubernetesNamespaces Namespaces of a cluster for the scope choice (needs `environment:manage`)
 	// (POST /kubernetes-namespace-lists)
 	ListKubernetesNamespaces(ctx context.Context, request ListKubernetesNamespacesRequestObject) (ListKubernetesNamespacesResponseObject, error)
+	// GetLicense Edition, licence values with usage, online check and grace period (needs `settings:manage`)
+	// (GET /license)
+	GetLicense(ctx context.Context, request GetLicenseRequestObject) (GetLicenseResponseObject, error)
+	// CheckLicense Check the licence online at ACTIV.8 now (needs `settings:manage`), audited
+	// (POST /license/check)
+	CheckLicense(ctx context.Context, request CheckLicenseRequestObject) (CheckLicenseResponseObject, error)
+	// ImportLicenseFile Upload a signed offline licence file of ACTIV.8 (needs `settings:manage`), audited
+	// (POST /license/file)
+	ImportLicenseFile(ctx context.Context, request ImportLicenseFileRequestObject) (ImportLicenseFileResponseObject, error)
+	// RemoveLicenseKey Remove the licence (needs `settings:manage`), audited
+	// (DELETE /license/key)
+	RemoveLicenseKey(ctx context.Context, request RemoveLicenseKeyRequestObject) (RemoveLicenseKeyResponseObject, error)
+	// SetLicenseKey Enter or replace the licence key (needs `settings:manage`), audited
+	// (PUT /license/key)
+	SetLicenseKey(ctx context.Context, request SetLicenseKeyRequestObject) (SetLicenseKeyResponseObject, error)
+	// UpdateLicenseSettings Shop and customer area links of the plan comparison (needs `settings:manage`), audited
+	// (PUT /license/settings)
+	UpdateLicenseSettings(ctx context.Context, request UpdateLicenseSettingsRequestObject) (UpdateLicenseSettingsResponseObject, error)
+	// GetLicenseSummary Effective edition and feature values for every signed-in account (badges, banner)
+	// (GET /license/summary)
+	GetLicenseSummary(ctx context.Context, request GetLicenseSummaryRequestObject) (GetLicenseSummaryResponseObject, error)
 	// ListNotificationChannels Notification channels (needs `notification:read`; secrets are never returned)
 	// (GET /notification-channels)
 	ListNotificationChannels(ctx context.Context, request ListNotificationChannelsRequestObject) (ListNotificationChannelsResponseObject, error)
@@ -39803,6 +40439,195 @@ func (sh *strictHandler) ListKubernetesNamespaces(w http.ResponseWriter, r *http
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListKubernetesNamespacesResponseObject); ok {
 		if err := validResponse.VisitListKubernetesNamespacesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLicense operation middleware
+func (sh *strictHandler) GetLicense(w http.ResponseWriter, r *http.Request) {
+	var request GetLicenseRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetLicense(ctx, request.(GetLicenseRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLicense")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLicenseResponseObject); ok {
+		if err := validResponse.VisitGetLicenseResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckLicense operation middleware
+func (sh *strictHandler) CheckLicense(w http.ResponseWriter, r *http.Request) {
+	var request CheckLicenseRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckLicense(ctx, request.(CheckLicenseRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckLicense")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckLicenseResponseObject); ok {
+		if err := validResponse.VisitCheckLicenseResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ImportLicenseFile operation middleware
+func (sh *strictHandler) ImportLicenseFile(w http.ResponseWriter, r *http.Request) {
+	var request ImportLicenseFileRequestObject
+
+	var body ImportLicenseFileJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ImportLicenseFile(ctx, request.(ImportLicenseFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ImportLicenseFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ImportLicenseFileResponseObject); ok {
+		if err := validResponse.VisitImportLicenseFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveLicenseKey operation middleware
+func (sh *strictHandler) RemoveLicenseKey(w http.ResponseWriter, r *http.Request) {
+	var request RemoveLicenseKeyRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveLicenseKey(ctx, request.(RemoveLicenseKeyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveLicenseKey")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveLicenseKeyResponseObject); ok {
+		if err := validResponse.VisitRemoveLicenseKeyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetLicenseKey operation middleware
+func (sh *strictHandler) SetLicenseKey(w http.ResponseWriter, r *http.Request) {
+	var request SetLicenseKeyRequestObject
+
+	var body SetLicenseKeyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetLicenseKey(ctx, request.(SetLicenseKeyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetLicenseKey")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetLicenseKeyResponseObject); ok {
+		if err := validResponse.VisitSetLicenseKeyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateLicenseSettings operation middleware
+func (sh *strictHandler) UpdateLicenseSettings(w http.ResponseWriter, r *http.Request) {
+	var request UpdateLicenseSettingsRequestObject
+
+	var body UpdateLicenseSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateLicenseSettings(ctx, request.(UpdateLicenseSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateLicenseSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateLicenseSettingsResponseObject); ok {
+		if err := validResponse.VisitUpdateLicenseSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLicenseSummary operation middleware
+func (sh *strictHandler) GetLicenseSummary(w http.ResponseWriter, r *http.Request) {
+	var request GetLicenseSummaryRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetLicenseSummary(ctx, request.(GetLicenseSummaryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLicenseSummary")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLicenseSummaryResponseObject); ok {
+		if err := validResponse.VisitGetLicenseSummaryResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

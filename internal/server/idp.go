@@ -20,6 +20,7 @@ import (
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/groupsync"
 	"github.com/callmetechie/con10er/internal/ldapauth"
+	"github.com/callmetechie/con10er/internal/license"
 	"github.com/callmetechie/con10er/internal/oidc"
 	"github.com/callmetechie/con10er/internal/store"
 )
@@ -172,6 +173,9 @@ func (h *handlers) toAPIIDP(ctx context.Context, p store.IdentityProvider) api.I
 		JitProvisioning: p.JITProvisioning, DefaultRole: nonEmpty(p.DefaultRole), SortOrder: p.SortOrder,
 		SecretSet: slices.Contains(p.SecretFields, idpSecretField), CreatedAt: p.CreatedAt, CreatedBy: p.CreatedBy,
 		UpdatedAt: p.UpdatedAt, UpdatedBy: nonEmpty(p.UpdatedBy)}
+	if !h.licenseLimits().Has(license.SSO) {
+		out.LicenseLocked = ptr(true)
+	}
 	switch p.Kind {
 	case store.IDPKindOIDC:
 		if c, err := oidcConfigOf(p); err == nil {
@@ -322,6 +326,9 @@ func (h *handlers) CreateIdentityProvider(ctx context.Context, req api.CreateIde
 	if err != nil {
 		return nil, err
 	}
+	if err := h.requireFeature(license.SSO); err != nil {
+		return nil, err
+	}
 	now := time.Now().UTC()
 	p := store.IdentityProvider{ID: uuid.NewString(), Kind: string(req.Body.Kind), Enabled: true,
 		CreatedBy: pr.User.Username, CreatedAt: now, UpdatedBy: pr.User.Username, UpdatedAt: now}
@@ -344,6 +351,9 @@ func idpAuditDetails(p store.IdentityProvider) map[string]any {
 func (h *handlers) UpdateIdentityProvider(ctx context.Context, req api.UpdateIdentityProviderRequestObject) (api.UpdateIdentityProviderResponseObject, error) {
 	pr, err := require(ctx, permIDPManage)
 	if err != nil {
+		return nil, err
+	}
+	if err := h.requireFeature(license.SSO); err != nil {
 		return nil, err
 	}
 	p, err := h.opts.Store.GetIdentityProvider(ctx, req.ProviderId)
@@ -385,6 +395,9 @@ func (h *handlers) DeleteIdentityProvider(ctx context.Context, req api.DeleteIde
 
 func (h *handlers) TestIdentityProvider(ctx context.Context, req api.TestIdentityProviderRequestObject) (api.TestIdentityProviderResponseObject, error) {
 	if _, err := require(ctx, permIDPManage); err != nil {
+		return nil, err
+	}
+	if err := h.requireFeature(license.SSO); err != nil {
 		return nil, err
 	}
 	p, err := h.opts.Store.GetIdentityProvider(ctx, req.ProviderId)
@@ -501,6 +514,9 @@ func (h *handlers) ListGroupMappings(ctx context.Context, req api.ListGroupMappi
 func (h *handlers) ReplaceGroupMappings(ctx context.Context, req api.ReplaceGroupMappingsRequestObject) (api.ReplaceGroupMappingsResponseObject, error) {
 	pr, err := require(ctx, permIDPManage)
 	if err != nil {
+		return nil, err
+	}
+	if err := h.requireFeature(license.SSO); err != nil {
 		return nil, err
 	}
 	p, err := h.opts.Store.GetIdentityProvider(ctx, req.ProviderId)

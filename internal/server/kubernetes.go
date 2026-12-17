@@ -286,6 +286,9 @@ func (h *handlers) CreateKubernetesEnvironment(ctx context.Context, req api.Crea
 	if err != nil {
 		return nil, err
 	}
+	if err := h.checkHostLimit(ctx); err != nil {
+		return nil, err
+	}
 	if req.Body.Location != nil || req.Body.Labels != nil {
 		if err := validateHostLabelInput(req.Body.Location, req.Body.Labels); err != nil {
 			return nil, err

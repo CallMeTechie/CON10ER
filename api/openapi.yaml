@@ -132,6 +132,8 @@ tags:
     description: DNS zones (wildcard at the provider or the built-in DNS server), records and live checks
   - name: domains
     description: Domains per project (stack) – which service is reachable how, DNS state, applying
+  - name: license
+    description: Edition and licence of this installation (ACTIV.8)
 security:
   - sessionCookie: []
   - bearerToken: []
@@ -6209,6 +6211,118 @@ paths:
       responses:
         "202":
           description: Started
+  /license:
+    get:
+      operationId: getLicense
+      tags: [license]
+      summary: Edition, licence values with usage, online check and grace period (needs `settings:manage`)
+      description: |
+        Without a licence the Community values apply. The features come only from the signed token of ACTIV.8,
+        verified with the vendor's public keys. The key itself is never returned, only masked.
+      responses:
+        "200":
+          description: Licence
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseStatus"
+  /license/summary:
+    get:
+      operationId: getLicenseSummary
+      tags: [license]
+      summary: Effective edition and feature values for every signed-in account (badges, banner)
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseSummary"
+  /license/key:
+    put:
+      operationId: setLicenseKey
+      tags: [license]
+      summary: Enter or replace the licence key (needs `settings:manage`), audited
+      description: |
+        Validates the key at ACTIV.8 for this installation ID, verifies the token and stores the key encrypted.
+        A different key stored before is released at ACTIV.8. 409 `license_invalid` when ACTIV.8 refuses the key,
+        502 `unavailable` when ACTIV.8 cannot be reached (then upload a signed licence file).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LicenseKeyRequest"
+      responses:
+        "200":
+          description: Licence
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseStatus"
+    delete:
+      operationId: removeLicenseKey
+      tags: [license]
+      summary: Remove the licence (needs `settings:manage`), audited
+      description: |
+        Releases this installation at ACTIV.8 and deletes key and token; Community applies afterwards. Containers keep
+        running and no data is deleted. If ACTIV.8 cannot be reached the licence is removed anyway and `warning` says so.
+      responses:
+        "200":
+          description: Licence
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseStatus"
+  /license/file:
+    post:
+      operationId: importLicenseFile
+      tags: [license]
+      summary: Upload a signed offline licence file of ACTIV.8 (needs `settings:manage`), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LicenseFileRequest"
+      responses:
+        "200":
+          description: Licence
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseStatus"
+  /license/check:
+    post:
+      operationId: checkLicense
+      tags: [license]
+      summary: Check the licence online at ACTIV.8 now (needs `settings:manage`), audited
+      description: Network errors and 5xx change nothing; the stored token keeps working until the grace period ends.
+      responses:
+        "200":
+          description: Licence (lastError holds a failed check)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseStatus"
+  /license/settings:
+    put:
+      operationId: updateLicenseSettings
+      tags: [license]
+      summary: Shop and customer area links of the plan comparison (needs `settings:manage`), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LicenseSettings"
+      responses:
+        "200":
+          description: Licence
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseStatus"
 components:
   securitySchemes:
     sessionCookie:
@@ -9966,6 +10080,9 @@ components:
           format: date-time
         updatedBy:
           type: string
+        licenseLocked:
+          type: boolean
+          description: The edition has no `sso`; the provider is shown but cannot be changed or used for sign-in
     IdentityProviderRequest:
       type: object
       required: [name, kind]
@@ -14526,3 +14643,145 @@ components:
           type: integer
         gateway:
           $ref: "#/components/schemas/Gateway"
+    LicenseFeature:
+      type: object
+      required: [key, numeric, value, licensed]
+      properties:
+        key:
+          type: string
+          enum: [max_hosts, max_tenants, tenant_ips, sso, four_eyes, monitoring_alerts, app_catalog_git, wildcard_certs, custom_branding, priority_support]
+        numeric:
+          type: boolean
+        value:
+          type: integer
+          description: Effective value (numbers, -1 unlimited; booleans 0 or 1)
+        licensed:
+          type: integer
+          description: Value of the stored licence, also while it is locked
+        used:
+          type: integer
+          description: Current usage of numeric values (hosts, tenants)
+    LicenseStatus:
+      type: object
+      required: [state, edition, licensedEdition, hasKey, offline, installationId, graceDays, checkIntervalHours, features, shopUrl, customerUrl]
+      properties:
+        state:
+          type: string
+          enum: [none, valid, grace, expired, invalid, unverified]
+          description: |
+            none: no licence (Community); valid; grace: lapsed, features kept until graceUntil; expired: grace period over,
+            Community; invalid: ACTIV.8 refused the licence, Community; unverified: token could not be verified yet, Community
+        edition:
+          $ref: "#/components/schemas/LicenseEdition"
+        licensedEdition:
+          $ref: "#/components/schemas/LicenseEdition"
+        plan:
+          type: string
+          description: Plan slug in ACTIV.8, e.g. con10er-pro-yearly
+        planType:
+          type: string
+          description: subscription, lifetime or freemium
+        hasKey:
+          type: boolean
+        keyMasked:
+          type: string
+        offline:
+          type: boolean
+          description: Licence from a signed offline file (not checked online)
+        installationId:
+          type: string
+        validUntil:
+          type: string
+          format: date-time
+          description: End of the licence (missing without end)
+        tokenExpiresAt:
+          type: string
+          format: date-time
+        lastCheckAt:
+          type: string
+          format: date-time
+        lastCheckOk:
+          type: string
+          format: date-time
+        nextCheckAt:
+          type: string
+          format: date-time
+        lastError:
+          type: string
+        graceUntil:
+          type: string
+          format: date-time
+        graceDays:
+          type: integer
+        checkIntervalHours:
+          type: integer
+        reason:
+          type: string
+          enum: [token_expired, licence_expired]
+        message:
+          type: string
+          description: Message of ACTIV.8 for an invalid licence
+        maxActivations:
+          type: integer
+        activeActivations:
+          type: integer
+        features:
+          type: array
+          items:
+            $ref: "#/components/schemas/LicenseFeature"
+        shopUrl:
+          type: string
+        customerUrl:
+          type: string
+        warning:
+          type: string
+          description: Set by removeLicenseKey when the release at ACTIV.8 failed
+    LicenseEdition:
+      type: string
+      enum: [community, pro, provider, operator]
+    LicenseSummary:
+      type: object
+      required: [edition, state, values]
+      properties:
+        edition:
+          $ref: "#/components/schemas/LicenseEdition"
+        licensedEdition:
+          $ref: "#/components/schemas/LicenseEdition"
+        state:
+          type: string
+          enum: [none, valid, grace, expired, invalid, unverified]
+        graceUntil:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          enum: [token_expired, licence_expired]
+        values:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Effective value per feature key (-1 unlimited, booleans 0 or 1)
+    LicenseKeyRequest:
+      type: object
+      required: [key]
+      properties:
+        key:
+          type: string
+          maxLength: 64
+          description: Licence key CNTR-XXXX-XXXX-XXXX-XXXX
+    LicenseFileRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          maxLength: 65536
+          description: Content of the .license file (JSON)
+    LicenseSettings:
+      type: object
+      required: [shopUrl]
+      properties:
+        shopUrl:
+          type: string
+          maxLength: 512
+          description: Where "Buy" and "Try" lead (https; empty restores the default)

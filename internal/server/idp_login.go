@@ -18,6 +18,7 @@ import (
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/groupsync"
 	"github.com/callmetechie/con10er/internal/ldapauth"
+	"github.com/callmetechie/con10er/internal/license"
 	"github.com/callmetechie/con10er/internal/oidc"
 	"github.com/callmetechie/con10er/internal/store"
 )
@@ -65,7 +66,11 @@ var (
 	errUsernameInvalid = &loginFailure{"username_taken", http.StatusConflict,
 		"Der vom Anbieter gemeldete Benutzername ist hier nicht zulässig."}
 	errAccountDisabled = &loginFailure{"account_disabled", http.StatusForbidden, "Das Konto ist deaktiviert."}
-	errIDPUnavailable  = &loginFailure{"idp_unavailable", http.StatusServiceUnavailable,
+	// errLicenseSSO: without the licence value sso only administrators may
+	// still sign in through OIDC or LDAP (to fix the licence).
+	errLicenseSSO = &loginFailure{"license_required", http.StatusForbidden,
+		"Die Anmeldung über OIDC und LDAP braucht eine Pro-Lizenz. Melde dich mit deinem lokalen Konto an oder wende dich an einen Administrator."}
+	errIDPUnavailable = &loginFailure{"idp_unavailable", http.StatusServiceUnavailable,
 		"Der Anmeldeanbieter ist nicht erreichbar oder falsch eingerichtet."}
 )
 
@@ -178,12 +183,18 @@ func (h *handlers) resolveExternalUser(ctx context.Context, p store.IdentityProv
 		if err != nil {
 			return u, err
 		}
+		if !h.ssoLoginAllowed(u.Role) {
+			return u, errLicenseSSO
+		}
 		if err := h.opts.Store.TouchIdentity(ctx, link.ID, truncate(ext.username, 256), truncate(ext.email, 256), now); err != nil {
 			return u, err
 		}
 	case isStoreNotFound(err):
 		if !p.JITProvisioning || p.DefaultRole == "" {
 			return u, errNotLinked
+		}
+		if !h.ssoLoginAllowed(p.DefaultRole) {
+			return u, errLicenseSSO
 		}
 		if !auth.ValidUsername(ext.username) {
 			return u, errUsernameInvalid
@@ -223,6 +234,13 @@ func (h *handlers) resolveExternalUser(ctx context.Context, p store.IdentityProv
 		return u, err
 	}
 	return u, nil
+}
+
+// ssoLoginAllowed reports whether an account with the global role may sign
+// in through OIDC or LDAP: always with the licence value sso, else only
+// administrators, so nobody is locked out of fixing the licence.
+func (h *handlers) ssoLoginAllowed(role string) bool {
+	return h.licenseLimits().Has(license.SSO) || role == auth.RoleAdministrator
 }
 
 // externalLoginFailed audits a failed external sign-in.
