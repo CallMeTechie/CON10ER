@@ -95,13 +95,18 @@ class LicenseInfo {
 
 export const licenseInfo = new LicenseInfo();
 
-/** Plans as sold (prices from the concept, Stripe prices are set up by the vendor). */
+/** Plans as sold (prices of the shop; Pro incl. VAT, Provider net). */
 export const plans = {
 	community: { hosts: 3 },
-	pro: { hosts: 20, month: 9.9, year: 99, lifetime: 299, trialDays: 14 },
+	pro: { hosts: 20, month: 9.9, year: 99, lifetime: 299 },
 	provider: { tenants: 25, year: 790 },
 	providerUnlimited: { year: 1990 }
 } as const;
+
+export type Offer = Schemas['LicenseOffer'];
+export type Interval = Offer['interval'];
+/** The plan cards of the licence page (the internal operator plan has none). */
+export type PlanCard = 'community' | 'pro' | 'provider' | 'unlimited';
 
 /** "9,90 €", "1.990 €" (de) or "€9.90", "€1,990" (en). */
 export function formatPrice(value: number, locale: string): string {
@@ -114,15 +119,43 @@ export function formatPrice(value: number, locale: string): string {
 	}).format(value);
 }
 
-/** Shop link for a plan (the shop may use the parameters to preselect it). */
-export function shopLink(shopUrl: string, plan: string, trial = false): string {
-	try {
-		const u = new URL(shopUrl);
-		u.searchParams.set('product', 'con10er');
-		u.searchParams.set('plan', plan);
-		if (trial) u.searchParams.set('trial', '1');
-		return u.toString();
-	} catch {
-		return shopUrl;
+/** Interval of a plan slug of ACTIV.8 (con10er-pro-monthly → month). */
+export function planInterval(plan: string | undefined): Interval | undefined {
+	const p = plan ?? '';
+	if (p.includes('monthly')) return 'month';
+	if (p.includes('yearly')) return 'year';
+	if (p.includes('lifetime')) return 'lifetime';
+	return undefined;
+}
+
+/** The plan card of the stored licence (undefined: operator, no card). */
+export function planCard(st: LicenseStatus): PlanCard | undefined {
+	if (st.state === 'none') return 'community';
+	switch (st.licensedEdition) {
+		case 'pro':
+			return 'pro';
+		case 'provider':
+			return (st.plan ?? '').includes('unlimited') ? 'unlimited' : 'provider';
+		case 'operator':
+			return undefined;
+		default:
+			return 'community';
 	}
+}
+
+/** Order of the plan cards: lower cards are a change, higher ones an upgrade. */
+export const cardRank: Record<PlanCard, number> = {
+	community: 0,
+	pro: 1,
+	provider: 2,
+	unlimited: 3
+};
+
+/** Upgrade link into the shop (plan preselected, return link to this page). */
+export function offerUrl(st: LicenseStatus, plan: Offer['plan'], interval: Interval): string {
+	return (
+		st.offers.find((o) => o.plan === plan && o.interval === interval)?.url ??
+		st.offers.find((o) => o.plan === plan)?.url ??
+		st.shopUrl
+	);
 }
