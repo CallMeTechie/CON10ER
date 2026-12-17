@@ -17,14 +17,14 @@ stackName: fotos
 parameters:
   - name: TZ
     type: string
-    label: {de: Zeitzone, en: Time zone}
+    label: {de: "Zeitzone", en: "Time zone"}
     default: Europe/Berlin
     required: true
     pattern: "[A-Za-z_]+(/[A-Za-z0-9_+-]+)*"
   - name: DB_PASSWORD
     type: password
-    label: {de: Datenbank-Passwort, en: Database password}
-    description: {de: 32 Zeichen (nur Buchstaben und Ziffern), en: 32 characters (letters and digits only)}
+    label: {de: "Datenbank-Passwort", en: "Database password"}
+    description: {de: "32 Zeichen (nur Buchstaben und Ziffern)", en: "32 characters (letters and digits only)"}
     generate: {length: 32}
   - name: UPLOAD_LOCATION
     type: volume
@@ -41,20 +41,20 @@ parameters:
   - name: SERVER_MEMORY
     type: string
     group: resources
-    label: {de: RAM immich-server, en: RAM immich-server}
+    label: {de: "RAM immich-server", en: "RAM immich-server"}
     default: 3g
     required: true
     pattern: "[0-9]+[mg]"
   - name: ML_MEMORY
     type: string
     group: resources
-    label: {de: RAM machine-learning, en: RAM machine-learning}
+    label: {de: "RAM machine-learning", en: "RAM machine-learning"}
     default: 3g
     required: true
     pattern: "[0-9]+[mg]"
   - name: HTTP_PORT
     type: hostport
-    label: {de: Host-Port (optional), en: Host port (optional)}
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
     service: immich-server
     port: 2283
 domain:
@@ -62,7 +62,7 @@ domain:
     - service: immich-server
       port: 2283
       login: none
-      note: {de: Die Immich-Apps vertragen keinen Routen-Login, en: The Immich apps do not work behind a route login}
+      note: {de: "Die Immich-Apps vertragen keinen Routen-Login", en: "The Immich apps do not work behind a route login"}
   internal: [immich-machine-learning, redis, database]
 backup:
   volumes: [UPLOAD_LOCATION, DB_DATA_LOCATION]
@@ -71,11 +71,11 @@ backup:
       when: before
       command: [sh, -c, 'pg_dumpall --clean --if-exists --username=postgres > /var/lib/postgresql/data/con10er-dump.sql']
       timeout: 1800
-      note: {de: Datenbank per pg_dumpall vor dem Backup, en: Database via pg_dumpall before the backup}
+      note: {de: "Datenbank per pg_dumpall vor dem Backup", en: "Database via pg_dumpall before the backup"}
   retention: {daily: 7, weekly: 8, monthly: 6}
   schedule: "0 3 * * *"
 resources:
   memoryMB: 6144
   cpus: 4
   diskGB: 50
-  note: {de: Machine Learning braucht beim Start viel Speicher, en: Machine learning needs a lot of memory at the start}
+  note: {de: "Machine Learning braucht beim Start viel Speicher", en: "Machine learning needs a lot of memory at the start"}

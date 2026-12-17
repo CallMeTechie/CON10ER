@@ -17,26 +17,26 @@ stackName: redis
 parameters:
   - name: REDIS_PASSWORD
     type: password
-    label: {de: Passwort, en: Password}
-    description: {de: wird nach der Installation einmal angezeigt, en: shown once after the installation}
+    label: {de: "Passwort", en: "Password"}
+    description: {de: "wird nach der Installation einmal angezeigt", en: "shown once after the installation"}
     generate: {length: 32}
     showOnce: true
   - name: REDIS_MAXMEMORY
     type: string
     group: resources
-    label: {de: Größter Speicher von Redis, en: Redis max memory}
+    label: {de: "Größter Speicher von Redis", en: "Redis max memory"}
     default: 256mb
     required: true
     pattern: "[0-9]+(mb|gb)"
   - name: REDIS_DATA
     type: volume
     label: data
-    description: {de: Append-Only-Datei und Schnappschüsse, en: Append-only file and snapshots}
+    description: {de: "Append-Only-Datei und Schnappschüsse", en: "Append-only file and snapshots"}
     default: data
     service: redis
   - name: REDIS_PORT
     type: hostport
-    label: {de: Host-Port auf 127.0.0.1 (optional), en: Host port on 127.0.0.1 (optional)}
+    label: {de: "Host-Port auf 127.0.0.1 (optional)", en: "Host port on 127.0.0.1 (optional)"}
     service: redis
     port: 6379
 domain:
@@ -48,7 +48,7 @@ backup:
       when: before
       command: [sh, -c, 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning SAVE']
       timeout: 300
-      note: {de: Schnappschuss per SAVE vor dem Backup, en: Snapshot via SAVE before the backup}
+      note: {de: "Schnappschuss per SAVE vor dem Backup", en: "Snapshot via SAVE before the backup"}
   retention: {daily: 7, weekly: 4}
   schedule: "0 2 * * *"
 resources:

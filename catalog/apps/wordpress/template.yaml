@@ -17,8 +17,8 @@ stackName: website
 parameters:
   - name: DB_PASSWORD
     type: password
-    label: {de: Datenbank-Passwort, en: Database password}
-    description: {de: 32 Zeichen, en: 32 characters}
+    label: {de: "Datenbank-Passwort", en: "Database password"}
+    description: {de: "32 Zeichen", en: "32 characters"}
     generate: {length: 32}
   - name: WP_HTML
     type: volume
@@ -29,19 +29,19 @@ parameters:
   - name: WP_DB
     type: volume
     label: db
-    description: {de: Datenbank, en: Database}
+    description: {de: "Datenbank", en: "Database"}
     default: db
     service: db
   - name: WP_MEMORY
     type: string
     group: resources
-    label: {de: RAM wordpress, en: RAM wordpress}
+    label: {de: "RAM wordpress", en: "RAM wordpress"}
     default: 512m
     required: true
     pattern: "[0-9]+[mg]"
   - name: HTTP_PORT
     type: hostport
-    label: {de: Host-Port (optional), en: Host port (optional)}
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
     service: wordpress
     port: 80
 domain:
@@ -57,7 +57,7 @@ backup:
       when: before
       command: [sh, -c, 'mariadb-dump -u wordpress -p"$MARIADB_PASSWORD" wordpress > /var/lib/mysql/con10er-dump.sql']
       timeout: 600
-      note: {de: Datenbank per mariadb-dump vor dem Backup, en: Database via mariadb-dump before the backup}
+      note: {de: "Datenbank per mariadb-dump vor dem Backup", en: "Database via mariadb-dump before the backup"}
   retention: {daily: 14, weekly: 8}
   schedule: "0 2 * * *"
 resources:

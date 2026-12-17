@@ -77,27 +77,33 @@ func previewServices(r appcatalog.Rendered) []api.AppPreviewService {
 			return "••••"
 		})
 	}
+	type svc struct {
+		Image     string    `yaml:"image"`
+		DependsOn yaml.Node `yaml:"depends_on"`
+		Volumes   []any     `yaml:"volumes"`
+		MemLimit  string    `yaml:"mem_limit"`
+	}
 	var doc struct {
-		Services map[string]struct {
-			Image     string    `yaml:"image"`
-			DependsOn yaml.Node `yaml:"depends_on"`
-			Volumes   []any     `yaml:"volumes"`
-			MemLimit  string    `yaml:"mem_limit"`
-		} `yaml:"services"`
+		Services yaml.Node `yaml:"services"`
 	}
 	out := []api.AppPreviewService{}
-	if yaml.Unmarshal([]byte(r.Compose), &doc) != nil {
+	if yaml.Unmarshal([]byte(r.Compose), &doc) != nil || doc.Services.Kind != yaml.MappingNode {
 		return out
 	}
-	for _, name := range sortedKeysOf(doc.Services) {
-		s := doc.Services[name]
+	// In the order of compose.yaml.
+	for i := 0; i+1 < len(doc.Services.Content); i += 2 {
+		name := doc.Services.Content[i].Value
+		var s svc
+		if doc.Services.Content[i+1].Decode(&s) != nil {
+			continue
+		}
 		ps := api.AppPreviewService{Name: name, Image: s.Image, DependsOn: []string{}, Volumes: []string{}}
 		switch s.DependsOn.Kind {
 		case yaml.SequenceNode:
 			_ = s.DependsOn.Decode(&ps.DependsOn)
 		case yaml.MappingNode:
-			for i := 0; i+1 < len(s.DependsOn.Content); i += 2 {
-				ps.DependsOn = append(ps.DependsOn, s.DependsOn.Content[i].Value)
+			for j := 0; j+1 < len(s.DependsOn.Content); j += 2 {
+				ps.DependsOn = append(ps.DependsOn, s.DependsOn.Content[j].Value)
 			}
 		}
 		for _, v := range s.Volumes {
@@ -299,11 +305,11 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 				dom.Target = ptr(tg.IPv6)
 			}
 		}
-		if p.domain != "" {
+		if dom.Domain != "" {
 			pv.Routes = len(dom.Routes)
-			if !dom.Supported {
-				problem("domain", *dom.Reason)
-			}
+		}
+		if p.domain != "" && !dom.Supported {
+			problem("domain", *dom.Reason)
 		}
 	}
 	pv.Domain = &dom

@@ -5259,6 +5259,224 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/apps': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * App templates of the official catalog and the tenant's own catalogs (signed in)
+		 * @description Each app says how many stacks of the active tenant were installed from it.
+		 */
+		get: operations['listApps'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/apps/{appId}': {
+		parameters: {
+			query?: {
+				/** @description Catalog of the app (`official`, the default, or the id of a catalog source) */
+				sourceId?: components['parameters']['AppSourceId'];
+			};
+			header?: never;
+			path: {
+				appId: components['parameters']['AppId'];
+			};
+			cookie?: never;
+		};
+		/** One app template with its parameters, domain, backup and resource hints and compose.yaml (signed in) */
+		get: operations['getApp'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/apps/{appId}/preview': {
+		parameters: {
+			query?: {
+				/** @description Catalog of the app (`official`, the default, or the id of a catalog source) */
+				sourceId?: components['parameters']['AppSourceId'];
+			};
+			header?: never;
+			path: {
+				appId: components['parameters']['AppId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Preview an installation without changing anything (needs `stack:read` on the host)
+		 * @description Renders the template with the values, checks them and returns compose.yaml, the .env file, the secrets that
+		 *     would be generated, the domain proposal (with the hints of the template) and the proposed backup policy.
+		 *     Problems with single values are listed in `problems`.
+		 */
+		post: operations['previewAppInstall'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/apps/{appId}/install': {
+		parameters: {
+			query?: {
+				/** @description Catalog of the app (`official`, the default, or the id of a catalog source) */
+				sourceId?: components['parameters']['AppSourceId'];
+			};
+			header?: never;
+			path: {
+				appId: components['parameters']['AppId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Install an app as a normal stack (needs `stack:write`, for the deploy `stack:deploy`), audited
+		 * @description Creates the stack with the rendered compose.yaml and .env, stores generated passwords as stack secrets,
+		 *     sets up the domain (needs `proxy:manage`) and optionally a backup policy with schedule (needs
+		 *     `backup:manage` and `job:manage`), then deploys the way every stack is deployed (revision 1). When a
+		 *     four-eyes rule guards deploys on the host, the deploy waits for approval (`approvalId`). With
+		 *     `deploy: false` the stack stays a draft. Secrets marked "show once" are returned in `shownSecrets` only here.
+		 */
+		post: operations['installApp'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/app-catalogs': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Catalogs of the active tenant, the official one first (signed in) */
+		get: operations['listAppCatalogSources'];
+		put?: never;
+		/**
+		 * Add a catalog from Git to the active tenant (needs `git:manage` and the licence value `app_catalog_git`), audited
+		 * @description The repository is read at once. A catalog without signature works, with a visible warning; with `publicKey`
+		 *     CON10ER only accepts it signed with that key.
+		 */
+		post: operations['createAppCatalogSource'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/app-catalogs/{sourceId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				sourceId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Change a catalog from Git (needs `git:manage` and `app_catalog_git`), audited */
+		put: operations['updateAppCatalogSource'];
+		post?: never;
+		/** Remove a catalog from Git (needs `git:manage`); installed stacks stay, audited */
+		delete: operations['deleteAppCatalogSource'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/app-catalogs/{sourceId}/refresh': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				sourceId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Read a catalog again (`official` from CON10ER_APP_CATALOG_URL needs `settings:manage` as platform administrator, Git catalogs `git:manage`) */
+		post: operations['refreshAppCatalogSource'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/app-updates': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Installed apps of the active tenant with a newer template version (needs `stack:read`) */
+		get: operations['listAppUpdates'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/app': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		/** The template a stack was installed from and, if there is one, the update with the diff of compose.yaml and .env (needs `stack:read`) */
+		get: operations['getStackApp'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/app/update': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Take over the new template version as the draft and deploy it as a new revision (needs `stack:write` and `stack:deploy`), audited
+		 * @description Renders the new version with the stored values, keeps existing secrets and generates new ones. The deploy
+		 *     follows the four-eyes rule `deploy`; with `deploy: false` only the draft changes.
+		 */
+		post: operations['updateStackApp'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -10233,6 +10451,342 @@ export interface components {
 			/** @description Where "Buy" and "Try" lead (https; empty restores the default) */
 			shopUrl: string;
 		};
+		AppText: {
+			de: string;
+			en: string;
+		};
+		/** @enum {string} */
+		AppCategory:
+			| 'productivity'
+			| 'development'
+			| 'databases'
+			| 'media'
+			| 'smarthome'
+			| 'web'
+			| 'security'
+			| 'operations';
+		AppIcon: {
+			text: string;
+			/** @description Name of a colour of the palette (blue, green, royal, forest, indigo, cyan, steel, red, slate, sky, purple, ocean, orange, gray) */
+			color: string;
+		};
+		AppSummary: {
+			id: string;
+			/** @description `official` or the id of the catalog source */
+			sourceId: string;
+			sourceName: string;
+			name: string;
+			description: components['schemas']['AppText'];
+			category: components['schemas']['AppCategory'];
+			icon: components['schemas']['AppIcon'];
+			appVersion: string;
+			templateVersion: number;
+			homepage?: string;
+			license?: string;
+			/** @description Stacks of the active tenant installed from this app */
+			installed: number;
+			/** @description The catalog is signed with a trusted key */
+			signed: boolean;
+		};
+		AppList: {
+			apps: components['schemas']['AppSummary'][];
+			/** @description Categories of the listed apps in the order of the filter */
+			categories: string[];
+		};
+		AppOption: {
+			value: string;
+			label: components['schemas']['AppText'];
+		};
+		AppParameter: {
+			/** @description Compose variable the template uses (${NAME}) */
+			name: string;
+			/** @enum {string} */
+			type: 'string' | 'password' | 'number' | 'bool' | 'select' | 'volume' | 'hostport';
+			label: components['schemas']['AppText'];
+			description?: components['schemas']['AppText'];
+			/** @enum {string} */
+			group: 'values' | 'resources';
+			default?: string;
+			required: boolean;
+			pattern?: string;
+			min?: number;
+			max?: number;
+			options?: components['schemas']['AppOption'][];
+			/** @description Length of a generated password */
+			length?: number;
+			/** @description The generated password is shown once after the installation */
+			showOnce: boolean;
+			service?: string;
+			/** @description Container port of a host port parameter */
+			port?: number;
+		};
+		AppDomainRoute: {
+			service: string;
+			port: number;
+			path?: string;
+			/** @enum {string} */
+			login: 'recommended' | 'optional' | 'none';
+			note?: components['schemas']['AppText'];
+		};
+		AppHook: {
+			service: string;
+			/** @enum {string} */
+			when: 'before' | 'after';
+			command: string[];
+			note?: components['schemas']['AppText'];
+		};
+		AppRetention: {
+			daily: number;
+			weekly: number;
+			monthly: number;
+		};
+		AppResources: {
+			memoryMB: number;
+			cpus: number;
+			diskGB: number;
+			note?: components['schemas']['AppText'];
+		};
+		AppDetail: components['schemas']['AppSummary'] & {
+			details?: components['schemas']['AppText'];
+			/** @description Proposed stack name */
+			stackName: string;
+			parameters: components['schemas']['AppParameter'][];
+			services: string[];
+			/** @description compose.yaml of the template with its conditional blocks */
+			compose: string;
+			domainRoutes: components['schemas']['AppDomainRoute'][];
+			internalServices: string[];
+			tcpServices: string[];
+			backupVolumes: string[];
+			backupHooks: components['schemas']['AppHook'][];
+			backupRetention: components['schemas']['AppRetention'];
+			backupSchedule: string;
+			backupNote?: components['schemas']['AppText'];
+			resources: components['schemas']['AppResources'];
+			minCon10er?: string;
+			/** @description This CON10ER version is at least minCon10er */
+			compatible: boolean;
+		};
+		AppInstallInput: {
+			environmentId: string;
+			stackName: string;
+			/** @description Values by parameter name; missing ones take the default, empty passwords are generated */
+			values?: {
+				[key: string]: string;
+			};
+			/** @description Domain for the app (empty without) */
+			domain?: string;
+			/** @description Route login in front of the app (default from the template's hint) */
+			routeLogin?: boolean;
+			/** @description Create a backup policy with schedule into this backup target (empty without) */
+			backupRepositoryId?: string;
+			/**
+			 * @description Deploy right away (false keeps a draft)
+			 * @default true
+			 */
+			deploy: boolean;
+			comment?: string;
+		};
+		AppProblem: {
+			param?: string;
+			message: string;
+		};
+		AppPreviewService: {
+			name: string;
+			image: string;
+			dependsOn: string[];
+			volumes: string[];
+			memLimit?: string;
+		};
+		AppPreviewSecret: {
+			name: string;
+			/** @description Length of the generated value (0 when entered) */
+			length: number;
+			showOnce: boolean;
+			description?: components['schemas']['AppText'];
+		};
+		AppPreviewVolume: {
+			param: string;
+			label: string;
+			value: string;
+			bindMount: boolean;
+			description?: components['schemas']['AppText'];
+		};
+		AppPreviewDomain: {
+			/** @description Domains can be set up for this host (GateControl or a gateway is there) */
+			supported: boolean;
+			/** @description Why not, when not supported */
+			reason?: string;
+			/** @description The domain of the request or a proposal (<stack>.<zone>) */
+			domain: string;
+			routeLogin?: boolean;
+			routes: components['schemas']['StackDomainChoice'][];
+			internal: string[];
+			dns?: components['schemas']['DomainDnsStatus'];
+			/** @description The address the domain should point to */
+			target?: string;
+		};
+		AppPreviewBackup: {
+			/** @description A backup target reaches the host */
+			available: boolean;
+			repositoryId?: string;
+			repositoryName?: string;
+			volumes: string[];
+			hooks: components['schemas']['AppHook'][];
+			schedule: string;
+			scheduleText?: string;
+			retention: components['schemas']['AppRetention'];
+			note?: components['schemas']['AppText'];
+		};
+		AppInstallPreview: {
+			/** @description No problems; the installation can start */
+			valid: boolean;
+			stackName: string;
+			environmentId: string;
+			environmentName: string;
+			runtime?: string;
+			sourceName: string;
+			signed: boolean;
+			compose: string;
+			env: string;
+			services: components['schemas']['AppPreviewService'][];
+			volumes: components['schemas']['AppPreviewVolume'][];
+			secrets: components['schemas']['AppPreviewSecret'][];
+			/** @description Routes the domain creates */
+			routes: number;
+			problems: components['schemas']['AppProblem'][];
+			warnings?: string[];
+			stackNameTaken: boolean;
+			domain?: components['schemas']['AppPreviewDomain'];
+			backup?: components['schemas']['AppPreviewBackup'];
+			validation?: components['schemas']['ValidationResult'];
+		};
+		AppShownSecret: {
+			name: string;
+			value: string;
+		};
+		AppInstallResult: {
+			stackId: string;
+			stackName: string;
+			environmentId: string;
+			operation?: components['schemas']['StackOperation'];
+			/** @description The deploy waits for a four-eyes approval */
+			approvalId?: string;
+			/** @description Secrets marked "show once"; shown here only */
+			shownSecrets: components['schemas']['AppShownSecret'][];
+			backupPolicyId?: string;
+			domain?: string;
+			warnings: string[];
+		};
+		AppCatalogSource: {
+			id: string;
+			name: string;
+			/** @enum {string} */
+			kind: 'official' | 'git';
+			url?: string;
+			ref?: string;
+			path?: string;
+			credentialId?: string;
+			publicKey?: string;
+			enabled: boolean;
+			/**
+			 * @description `signed` with a trusted key, `unsigned` (warning), `invalid` (not used), `none` not read yet
+			 * @enum {string}
+			 */
+			signature: 'signed' | 'unsigned' | 'invalid' | 'none';
+			keyId?: string;
+			/** @description Version of the catalog (catalog.yaml) */
+			version?: string;
+			appCount: number;
+			commit?: string;
+			/** Format: date-time */
+			fetchedAt?: string;
+			lastError?: string;
+			/** @description Templates that could not be read */
+			problems?: string[];
+			/** @description Official catalog: the version from CON10ER_APP_CATALOG_URL is in use */
+			remote?: boolean;
+			editable: boolean;
+		};
+		AppCatalogSourceList: {
+			sources: components['schemas']['AppCatalogSource'][];
+			/** @description The licence includes catalogs from Git (app_catalog_git) */
+			gitAllowed: boolean;
+		};
+		AppCatalogSourceInput: {
+			name: string;
+			/** @description Git repository (https:// or ssh) */
+			url: string;
+			/** @description Branch or tag (empty = default branch) */
+			ref?: string;
+			/** @description Directory of the catalog in the repository (empty = root) */
+			path?: string;
+			/** @description Git credential of the tenant */
+			credentialId?: string;
+			/** @description ed25519 key (ed25519:<base64>) the catalog must be signed with; empty accepts unsigned catalogs */
+			publicKey?: string;
+			/** @default true */
+			enabled: boolean;
+		};
+		AppUpdate: {
+			stackId: string;
+			stackName: string;
+			environmentId: string;
+			environmentName: string;
+			sourceId: string;
+			appId: string;
+			appName: string;
+			fromVersion: string;
+			toVersion: string;
+			fromTemplate: number;
+			toTemplate: number;
+		};
+		AppUpdateList: {
+			updates: components['schemas']['AppUpdate'][];
+		};
+		StackAppUpdatePreview: {
+			toVersion: string;
+			toTemplate: number;
+			/** @description Draft of the stack */
+			currentCompose: string;
+			newCompose: string;
+			currentEnv: string;
+			newEnv: string;
+			/** @description The draft differs from what the template rendered (manual changes are overwritten) */
+			edited: boolean;
+			/** @description Secrets the new version generates */
+			newSecrets: string[];
+			problems?: components['schemas']['AppProblem'][];
+		};
+		StackApp: {
+			stackId: string;
+			sourceId: string;
+			sourceName: string;
+			appId: string;
+			appName: string;
+			icon: components['schemas']['AppIcon'];
+			templateVersion: number;
+			appVersion: string;
+			domain?: string;
+			/** Format: date-time */
+			installedAt: string;
+			installedBy: string;
+			/** @description The template is still in its catalog */
+			available?: boolean;
+			update?: components['schemas']['StackAppUpdatePreview'];
+		};
+		StackAppUpdateInput: {
+			/** @default true */
+			deploy: boolean;
+			comment?: string;
+		};
+		StackAppUpdateResult: {
+			stackId: string;
+			draftVersion: number;
+			templateVersion: number;
+			operation?: components['schemas']['StackOperation'];
+			approvalId?: string;
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -10290,6 +10844,9 @@ export interface components {
 		SwarmStackName: string;
 		/** @description ID or name of the config or secret */
 		SwarmObjectId: string;
+		AppId: string;
+		/** @description Catalog of the app (`official`, the default, or the id of a catalog source) */
+		AppSourceId: string;
 	};
 	requestBodies: never;
 	headers: never;
@@ -18926,6 +19483,295 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['LicenseStatus'];
+				};
+			};
+		};
+	};
+	listApps: {
+		parameters: {
+			query?: {
+				/** @description Only this catalog (`official` or the id of a catalog source) */
+				sourceId?: string;
+				/** @description Search in name and description */
+				q?: string;
+				category?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Apps */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AppList'];
+				};
+			};
+		};
+	};
+	getApp: {
+		parameters: {
+			query?: {
+				/** @description Catalog of the app (`official`, the default, or the id of a catalog source) */
+				sourceId?: components['parameters']['AppSourceId'];
+			};
+			header?: never;
+			path: {
+				appId: components['parameters']['AppId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Template */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AppDetail'];
+				};
+			};
+		};
+	};
+	previewAppInstall: {
+		parameters: {
+			query?: {
+				/** @description Catalog of the app (`official`, the default, or the id of a catalog source) */
+				sourceId?: components['parameters']['AppSourceId'];
+			};
+			header?: never;
+			path: {
+				appId: components['parameters']['AppId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AppInstallInput'];
+			};
+		};
+		responses: {
+			/** @description Preview */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AppInstallPreview'];
+				};
+			};
+		};
+	};
+	installApp: {
+		parameters: {
+			query?: {
+				/** @description Catalog of the app (`official`, the default, or the id of a catalog source) */
+				sourceId?: components['parameters']['AppSourceId'];
+			};
+			header?: never;
+			path: {
+				appId: components['parameters']['AppId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AppInstallInput'];
+			};
+		};
+		responses: {
+			/** @description Installed */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AppInstallResult'];
+				};
+			};
+		};
+	};
+	listAppCatalogSources: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Catalogs */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AppCatalogSourceList'];
+				};
+			};
+		};
+	};
+	createAppCatalogSource: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AppCatalogSourceInput'];
+			};
+		};
+		responses: {
+			/** @description Added and read */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AppCatalogSource'];
+				};
+			};
+		};
+	};
+	updateAppCatalogSource: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				sourceId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AppCatalogSourceInput'];
+			};
+		};
+		responses: {
+			/** @description Changed and read again */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AppCatalogSource'];
+				};
+			};
+		};
+	};
+	deleteAppCatalogSource: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				sourceId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	refreshAppCatalogSource: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				sourceId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Catalog after the refresh */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AppCatalogSource'];
+				};
+			};
+		};
+	};
+	listAppUpdates: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Updates */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AppUpdateList'];
+				};
+			};
+		};
+	};
+	getStackApp: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Installation */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackApp'];
+				};
+			};
+		};
+	};
+	updateStackApp: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StackAppUpdateInput'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackAppUpdateResult'];
 				};
 			};
 		};

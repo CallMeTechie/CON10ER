@@ -17,19 +17,19 @@ stackName: mqtt
 parameters:
   - name: MQTT_USER
     type: string
-    label: {de: MQTT-Benutzer, en: MQTT user}
+    label: {de: "MQTT-Benutzer", en: "MQTT user"}
     default: mqtt
     required: true
     pattern: "[A-Za-z0-9_.-]{1,64}"
   - name: MQTT_PASSWORD
     type: password
-    label: {de: MQTT-Passwort, en: MQTT password}
-    description: {de: wird nach der Installation einmal angezeigt, en: shown once after the installation}
+    label: {de: "MQTT-Passwort", en: "MQTT password"}
+    description: {de: "wird nach der Installation einmal angezeigt", en: "shown once after the installation"}
     generate: {length: 24}
     showOnce: true
   - name: MQTT_PORT
     type: hostport
-    label: {de: Host-Port MQTT, en: Host port MQTT}
+    label: {de: "Host-Port MQTT", en: "Host port MQTT"}
     description: {de: "Geräte im Netz verbinden sich hierher; leer lassen für nur intern", en: "Devices on the network connect here; leave empty for internal only"}
     default: "1883"
     service: mosquitto
@@ -37,7 +37,7 @@ parameters:
   - name: MOSQUITTO_DATA
     type: volume
     label: data
-    description: {de: Gespeicherte Nachrichten und Abos, en: Retained messages and subscriptions}
+    description: {de: "Gespeicherte Nachrichten und Abos", en: "Retained messages and subscriptions"}
     default: data
     service: mosquitto
 domain:

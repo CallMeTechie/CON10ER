@@ -81,6 +81,15 @@ func (t *Text) UnmarshalYAML(n *yaml.Node) error {
 		DE string `yaml:"de"`
 		EN string `yaml:"en"`
 	}
+	// Only de and en: a stray key is usually a comma in an unquoted flow
+	// mapping ({de: a, b}), which would cut the text.
+	if n.Kind == yaml.MappingNode {
+		for i := 0; i < len(n.Content); i += 2 {
+			if k := n.Content[i].Value; k != "de" && k != "en" {
+				return fmt.Errorf("line %d: text with unknown key %q (quote texts with commas)", n.Content[i].Line, k)
+			}
+		}
+	}
 	if err := n.Decode(&m); err != nil {
 		return err
 	}

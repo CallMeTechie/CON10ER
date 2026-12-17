@@ -17,38 +17,38 @@ stackName: git
 parameters:
   - name: GITEA_APP_NAME
     type: string
-    label: {de: Name der Instanz, en: Instance name}
+    label: {de: "Name der Instanz", en: "Instance name"}
     default: Gitea
     required: true
   - name: DISABLE_REGISTRATION
     type: bool
-    label: {de: Selbst-Registrierung abschalten, en: Disable self-registration}
+    label: {de: "Selbst-Registrierung abschalten", en: "Disable self-registration"}
     default: "true"
   - name: POSTGRES_PASSWORD
     type: password
-    label: {de: Datenbank-Passwort, en: Database password}
-    description: {de: 32 Zeichen, en: 32 characters}
+    label: {de: "Datenbank-Passwort", en: "Database password"}
+    description: {de: "32 Zeichen", en: "32 characters"}
     generate: {length: 32}
   - name: GITEA_DATA
     type: volume
     label: gitea
-    description: {de: Repositories, Einstellungen und Anhänge, en: Repositories, settings and attachments}
+    description: {de: "Repositories, Einstellungen und Anhänge", en: "Repositories, settings and attachments"}
     default: gitea
     service: server
   - name: GITEA_DB
     type: volume
     label: db
-    description: {de: Datenbank, en: Database}
+    description: {de: "Datenbank", en: "Database"}
     default: db
     service: db
   - name: HTTP_PORT
     type: hostport
-    label: {de: Host-Port Web (optional), en: Host port web (optional)}
+    label: {de: "Host-Port Web (optional)", en: "Host port web (optional)"}
     service: server
     port: 3000
   - name: SSH_PORT
     type: hostport
-    label: {de: Host-Port SSH (optional), en: Host port SSH (optional)}
+    label: {de: "Host-Port SSH (optional)", en: "Host port SSH (optional)"}
     description: {de: "Für git über SSH, z. B. 2222", en: "For git over SSH, e.g. 2222"}
     service: server
     port: 22
@@ -63,7 +63,7 @@ domain:
     - service: server
       port: 3000
       login: none
-      note: {de: Gitea hat eine eigene Anmeldung; git über HTTPS braucht freien Zugang, en: Gitea has its own login; git over HTTPS needs open access}
+      note: {de: "Gitea hat eine eigene Anmeldung; git über HTTPS braucht freien Zugang", en: "Gitea has its own login; git over HTTPS needs open access"}
   internal: [db]
 backup:
   volumes: [GITEA_DATA, GITEA_DB]
@@ -72,7 +72,7 @@ backup:
       when: before
       command: [sh, -c, 'pg_dump -U gitea gitea > /var/lib/postgresql/con10er-dump.sql']
       timeout: 600
-      note: {de: Datenbank per pg_dump vor dem Backup, en: Database via pg_dump before the backup}
+      note: {de: "Datenbank per pg_dump vor dem Backup", en: "Database via pg_dump before the backup"}
   retention: {daily: 14, weekly: 8}
   schedule: "0 2 * * *"
 resources:

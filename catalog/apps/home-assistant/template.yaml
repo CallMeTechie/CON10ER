@@ -17,19 +17,19 @@ stackName: home
 parameters:
   - name: TZ
     type: string
-    label: {de: Zeitzone, en: Time zone}
+    label: {de: "Zeitzone", en: "Time zone"}
     default: Europe/Berlin
     required: true
     pattern: "[A-Za-z_]+(/[A-Za-z0-9_+-]+)*"
   - name: HA_CONFIG
     type: volume
     label: config
-    description: {de: Konfiguration, Automationen und Verlauf, en: Configuration, automations and history}
+    description: {de: "Konfiguration, Automationen und Verlauf", en: "Configuration, automations and history"}
     default: config
     service: homeassistant
   - name: HTTP_PORT
     type: hostport
-    label: {de: Host-Port (optional), en: Host port (optional)}
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
     service: homeassistant
     port: 8123
 domain:

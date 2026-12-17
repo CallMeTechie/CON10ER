@@ -18,13 +18,13 @@ parameters:
   - name: JF_CONFIG
     type: volume
     label: config
-    description: {de: Einstellungen, Benutzer und Metadaten, en: Settings, users and metadata}
+    description: {de: "Einstellungen, Benutzer und Metadaten", en: "Settings, users and metadata"}
     default: config
     service: jellyfin
   - name: JF_CACHE
     type: volume
     label: cache
-    description: {de: Zwischenspeicher (muss nicht ins Backup), en: Cache (no backup needed)}
+    description: {de: "Zwischenspeicher (muss nicht ins Backup)", en: "Cache (no backup needed)"}
     default: cache
     service: jellyfin
   - name: JF_MEDIA
@@ -36,13 +36,13 @@ parameters:
   - name: JF_MEMORY
     type: string
     group: resources
-    label: {de: RAM jellyfin, en: RAM jellyfin}
+    label: {de: "RAM jellyfin", en: "RAM jellyfin"}
     default: 2g
     required: true
     pattern: "[0-9]+[mg]"
   - name: HTTP_PORT
     type: hostport
-    label: {de: Host-Port (optional), en: Host port (optional)}
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
     service: jellyfin
     port: 8096
   - name: JF_URL
@@ -53,12 +53,12 @@ domain:
     - service: jellyfin
       port: 8096
       login: none
-      note: {de: Fernseher-Apps vertragen keinen Routen-Login, en: TV apps do not work behind a route login}
+      note: {de: "Fernseher-Apps vertragen keinen Routen-Login", en: "TV apps do not work behind a route login"}
 backup:
   volumes: [JF_CONFIG]
   retention: {daily: 7, weekly: 4}
   schedule: "0 3 * * *"
-  note: {de: Die Mediathek selbst sicherst du getrennt, en: Back up the library itself separately}
+  note: {de: "Die Mediathek selbst sicherst du getrennt", en: "Back up the library itself separately"}
 resources:
   memoryMB: 2048
   cpus: 2
