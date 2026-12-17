@@ -4628,7 +4628,9 @@ export interface paths {
 		 * @description Creates or updates the routes of the stack (source `stack`), removes host ports that are no longer
 		 *     needed in a new revision of compose.yaml and deploys it (scan policy applies; optionally a backup first).
 		 *     With `apply: plan` nothing changes now: the server proposes a plan (approval request) with a step for
-		 *     a person when DNS records are missing; assistant accounts can only use `plan`. Audited.
+		 *     a person when DNS records are missing; assistant accounts can only use `plan`. When the four-eyes rule
+		 *     `deploy` covers the host, routes and revision are saved but the deploy waits for a four-eyes approval
+		 *     (`deployAwaitsApproval` and `approval` in the answer, audited as `stack.domain.deploy_held`). Audited.
 		 */
 		post: operations['applyStackDomains'];
 		/** Take the domain away from a stack (needs `proxy:manage`); its routes are removed, host ports are not restored, audited */
@@ -10274,6 +10276,11 @@ export interface components {
 			composeChanged: boolean;
 			operation?: components['schemas']['StackOperation'];
 			approval?: components['schemas']['ApprovalRequest'];
+			/**
+			 * @description The four-eyes rule `deploy` covers the host: routes and the new revision are saved, the deploy waits
+			 *     for the approval request in `approval` (tool four_eyes_deploy) instead of running now.
+			 */
+			deployAwaitsApproval?: boolean;
 		};
 		StackDomainPort: {
 			service: string;

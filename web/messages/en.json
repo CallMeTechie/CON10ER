@@ -6449,5 +6449,9 @@
 	"plat_svc_add_domain": "Assign domain",
 	"plat_svc_add_domain_for": "Assign a domain to {name}",
 	"plat_k8s_pattern": "<service>.<namespace>.svc",
-	"plat_route_svc_port": "Port of the service"
+	"plat_route_svc_port": "Port of the service",
+	"dom4e_held_toast": "Domain {domain} prepared – deploy waits for approval",
+	"dom4e_held_detail": "Four eyes apply to this host: routes and the new revision are saved, the deploy runs once a second person approves.",
+	"dom4e_held_banner": "The deploy after the domain change waits for a four-eyes approval.",
+	"dom4e_held_open": "View request"
 }

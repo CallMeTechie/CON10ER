@@ -18,7 +18,7 @@ Under **Settings › Approvals** there are four switches per tenant:
 | Rule | What it holds back |
 |---|---|
 | Host terminal | opening a shell on a host |
-| Deploys on certain hosts or tags | deploying stacks, applying Git, rolling back, starting, stopping, restarting or removing them – on every host or only on hosts with certain labels (e.g. `env=prod`) |
+| Deploys on certain hosts or tags | deploying stacks, applying Git, rolling back, starting, stopping, restarting or removing them, including the deploy after a domain change – on every host or only on hosts with certain labels (e.g. `env=prod`) |
 | Critical plans of the AI assistant | plans with steps of the level critical |
 | Restore a backup | restore in place or into a new volume |
 
@@ -31,6 +31,8 @@ An administrator decides in the **user profile** who may grant four-eyes approva
 ## How a request runs {#ablauf}
 
 When a rule applies, nothing happens at once. CON10ER files a **request**; it shows up under **Approvals**, in the bell and through notifications. After the approval CON10ER runs the action with the permissions of the person who asked. For the host terminal the approval opens the terminal of the host for one hour. Automatic deploys (Git webhook, Git polling, image auto-update) do not deploy themselves under the rule: CON10ER files a request in the name of the person who set up Git or the job, and notifies.
+
+When you give a stack a domain ([domain wizard](hb:domains/projekt) or tool `domains_apply`), CON10ER saves the routes and the new revision at once; only the deploy waits for the approval. The stack's **Domains** tab then shows "waits for approval" with a link to the request. A plan of the assistant with this deploy needs a four-eyes approval from the start.
 
 Plans the assistant makes on its own (MCP, API) need two approving people; requests of a person (also from the chat) one further person.
 

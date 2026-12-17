@@ -6449,5 +6449,9 @@
 	"plat_svc_add_domain": "Domain zuweisen",
 	"plat_svc_add_domain_for": "Domain für {name} zuweisen",
 	"plat_k8s_pattern": "<dienst>.<namespace>.svc",
-	"plat_route_svc_port": "Port des Service"
+	"plat_route_svc_port": "Port des Service",
+	"dom4e_held_toast": "Domain {domain} vorbereitet – Deploy wartet auf Freigabe",
+	"dom4e_held_detail": "Für diesen Host gilt Vier-Augen: Routen und neue Revision sind gespeichert, das Deploy läuft nach der Freigabe einer zweiten Person.",
+	"dom4e_held_banner": "Das Deploy nach der Domain-Änderung wartet auf eine Vier-Augen-Freigabe.",
+	"dom4e_held_open": "Antrag ansehen"
 }

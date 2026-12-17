@@ -12,17 +12,25 @@
 #   - update to 0.3.0 (--update --yes): data stays, setup is still done
 #   - run after an update from the interface (.env still names the old version): .env follows
 #   - wrong checksum (abort, nothing changes), downgrade (refused), fresh install with wrong checksum
+#   - --edge with a domain on high ports (CON10ER_TEST_EDGE_HTTP_PORT/_HTTPS_PORT): Edge listens in the
+#     container on :80/:443 as user 65532 without capabilities; the server's own HTTPS (port 443
+#     preset) answers the domain, first alone, then shared with CON10ER Edge as entrance; login over
+#     https://<domain> works
 #
 # Needs: docker with compose v2, curl, openssl, python3, setsid (no terminal for install.sh), root (data directory belongs to 65532).
 # Images: CON10ER_TEST_IMAGE_OLD (default ghcr.io/callmetechie/con10er:0.2.0) and
 #         CON10ER_TEST_IMAGE_NEW (default ghcr.io/callmetechie/con10er:0.3.0); their own version
 #         (con10er-server -version) must be 0.2.0 and 0.3.0.
+#         CON10ER_TEST_IMAGE_EDGE (default ghcr.io/callmetechie/con10er:0.4.0): a version with CON10ER
+#         Edge for the --edge run; CON10ER_TEST_EDGE=0 skips that run.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 INSTALL_SH="$ROOT/scripts/install.sh"
 IMAGE_OLD="${CON10ER_TEST_IMAGE_OLD:-ghcr.io/callmetechie/con10er:0.2.0}"
 IMAGE_NEW="${CON10ER_TEST_IMAGE_NEW:-ghcr.io/callmetechie/con10er:0.3.0}"
+IMAGE_EDGE="${CON10ER_TEST_IMAGE_EDGE:-ghcr.io/callmetechie/con10er:0.4.0}"
+TEST_EDGE="${CON10ER_TEST_EDGE:-1}"
 REGISTRY_IMAGE="${CON10ER_TEST_REGISTRY_IMAGE:-mirror.gcr.io/library/registry:2}"
 
 ID="c10it$$"
@@ -30,6 +38,7 @@ WORK=$(mktemp -d "${TMPDIR:-/tmp}/c10-install-test.XXXXXX")
 WORK=$(cd "$WORK" && pwd)
 REG_NAME="$ID-registry"
 APP_NAME="$ID-server"
+EDGE_NAME="$ID-edge"
 HTTP_PID=""
 PULLED=()
 PASS=0
@@ -38,7 +47,12 @@ free_port() { python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",
 REG_PORT=$(free_port)
 WEB_PORT=$(free_port)
 APP_PORT=$(free_port)
+EDGE_APP_PORT=$(free_port)
+EDGE_HTTP_PORT="${CON10ER_TEST_EDGE_HTTP_PORT:-$(free_port)}"
+EDGE_HTTPS_PORT="${CON10ER_TEST_EDGE_HTTPS_PORT:-$(free_port)}"
+EDGE_DOMAIN="con10er-edge.test"
 INST="$WORK/inst"
+INST_EDGE="$WORK/inst-edge"
 
 log() { printf '\n### %s\n' "$*"; }
 ok() { PASS=$((PASS + 1)); printf 'ok   %s\n' "$*"; }
@@ -50,12 +64,14 @@ fail() {
 cleanup() {
 	set +e
 	log "Aufräumen"
-	if [ -f "$INST/compose.yaml" ]; then
-		(cd "$INST" && docker compose down -v --remove-orphans >/dev/null 2>&1)
-	fi
-	docker rm -f "$APP_NAME" "$REG_NAME" >/dev/null 2>&1
+	for d in "$INST" "$INST_EDGE"; do
+		if [ -f "$d/compose.yaml" ]; then
+			(cd "$d" && docker compose down -v --remove-orphans >/dev/null 2>&1)
+		fi
+	done
+	docker rm -f "$APP_NAME" "$EDGE_NAME" "$REG_NAME" >/dev/null 2>&1
 	[ -z "$HTTP_PID" ] || kill "$HTTP_PID" 2>/dev/null
-	for v in 0.2.0 0.3.0; do docker rmi "127.0.0.1:$REG_PORT/con10er:$v" >/dev/null 2>&1; done
+	for v in 0.2.0 0.3.0 0.4.0; do docker rmi "127.0.0.1:$REG_PORT/con10er:$v" >/dev/null 2>&1; done
 	for img in "${PULLED[@]}"; do docker rmi "$img" >/dev/null 2>&1; done
 	rm -rf "$WORK"
 }
@@ -75,7 +91,9 @@ export NO_PROXY="127.0.0.1,localhost${NO_PROXY:+,$NO_PROXY}"
 export no_proxy="$NO_PROXY"
 
 log "Images und lokale Registry"
-for img in "$IMAGE_OLD" "$IMAGE_NEW" "$REGISTRY_IMAGE"; do
+images=("$IMAGE_OLD" "$IMAGE_NEW" "$REGISTRY_IMAGE")
+[ "$TEST_EDGE" = 0 ] || images+=("$IMAGE_EDGE")
+for img in "${images[@]}"; do
 	if ! docker image inspect "$img" >/dev/null 2>&1; then
 		docker pull -q "$img" >/dev/null
 		PULLED+=("$img")
@@ -89,6 +107,11 @@ docker push -q "127.0.0.1:$REG_PORT/con10er:0.2.0" >/dev/null
 docker push -q "127.0.0.1:$REG_PORT/con10er:0.3.0" >/dev/null
 # Remove the local tags so that install.sh really pulls from the registry.
 docker rmi "127.0.0.1:$REG_PORT/con10er:0.2.0" "127.0.0.1:$REG_PORT/con10er:0.3.0" >/dev/null
+if [ "$TEST_EDGE" != 0 ]; then
+	docker tag "$IMAGE_EDGE" "127.0.0.1:$REG_PORT/con10er:0.4.0"
+	docker push -q "127.0.0.1:$REG_PORT/con10er:0.4.0" >/dev/null
+	docker rmi "127.0.0.1:$REG_PORT/con10er:0.4.0" >/dev/null
+fi
 ok "Registry 127.0.0.1:$REG_PORT mit 0.2.0 und 0.3.0"
 
 log "Fake-Release über HTTPS"
@@ -108,6 +131,7 @@ release() { # tag [broken]
 latest() { printf '{\n  "tag_name": "%s",\n  "name": "CON10ER %s"\n}\n' "$1" "${1#v}" >"$SITE/api/latest.json"; }
 release v0.2.0
 release v0.3.0
+release v0.4.0
 release v0.9.9 broken
 latest v0.2.0
 cat >"$WORK/serve.py" <<'EOF'
@@ -233,5 +257,107 @@ if env -u CON10ER_CONTAINER_NAME setsid -w sh "$INSTALL_SH" --dir "$WORK/inst3" 
 fi
 grep -q -- "--yes" "$WORK/run7.log" || { cat "$WORK/run7.log"; fail "kein Hinweis auf --yes"; }
 ok "bricht mit Hinweis auf --yes ab"
+
+if [ "$TEST_EDGE" = 0 ]; then
+	printf '\nAlle %d Prüfungen bestanden (ohne --edge).\n' "$PASS"
+	exit 0
+fi
+
+log "8. Neuinstallation mit --edge und Domain (Edge-Ports $EDGE_HTTP_PORT/$EDGE_HTTPS_PORT)"
+if ! CON10ER_CONTAINER_NAME="$EDGE_NAME" CON10ER_EDGE_HTTP_PORT="$EDGE_HTTP_PORT" CON10ER_EDGE_HTTPS_PORT="$EDGE_HTTPS_PORT" \
+	setsid -w sh "$INSTALL_SH" --dir "$INST_EDGE" --port "$EDGE_APP_PORT" --domain "$EDGE_DOMAIN" --edge --version v0.4.0 --yes \
+	</dev/null >"$WORK/run8.log" 2>&1; then
+	cat "$WORK/run8.log"
+	fail "Installation mit --edge fehlgeschlagen"
+fi
+cat "$WORK/run8.log"
+grep -q "^COMPOSE_FILE=compose.yaml:compose.edge.yaml$" "$INST_EDGE/.env" || fail "COMPOSE_FILE fehlt"
+grep -q "^CON10ER_EDGE_HTTP_PORT=$EDGE_HTTP_PORT$" "$INST_EDGE/.env" || fail "CON10ER_EDGE_HTTP_PORT fehlt"
+grep -q "^CON10ER_EDGE_HTTPS_PORT=$EDGE_HTTPS_PORT$" "$INST_EDGE/.env" || fail "CON10ER_EDGE_HTTPS_PORT fehlt"
+grep -q "^CON10ER_PUBLIC_URL=https://$EDGE_DOMAIN$" "$INST_EDGE/.env" || fail "CON10ER_PUBLIC_URL fehlt"
+grep -q "Domains › Eingang auf CON10ER Edge" "$WORK/run8.log" || fail "kein Hinweis auf den Eingang"
+ok ".env mit Edge-Ports, Hinweis auf Domains › Eingang"
+docker port "$EDGE_NAME" 80/tcp | grep -q ":$EDGE_HTTP_PORT$" || fail "Port 80 im Container nicht veröffentlicht: $(docker port "$EDGE_NAME")"
+docker port "$EDGE_NAME" 443/tcp | grep -q ":$EDGE_HTTPS_PORT$" || fail "Port 443 im Container nicht veröffentlicht: $(docker port "$EDGE_NAME")"
+[ "$(docker inspect --format '{{.Config.User}}' "$EDGE_NAME")" != "" ] || fail "Container läuft als root"
+[ "$(docker inspect --format '{{json .HostConfig.CapAdd}}' "$EDGE_NAME")" = null ] || fail "Container hat zusätzliche Capabilities"
+docker inspect --format '{{json .HostConfig.CapDrop}}' "$EDGE_NAME" | grep -q ALL || fail "cap_drop ALL fehlt"
+ok "Host $EDGE_HTTP_PORT → 80 und $EDGE_HTTPS_PORT → 443, Benutzer 65532 ohne Capabilities"
+
+eapi() { curl -fsS --noproxy '*' -b "$WORK/edge.jar" -c "$WORK/edge.jar" -H 'Content-Type: application/json' \
+	-H "Origin: http://127.0.0.1:$EDGE_APP_PORT" "$@"; }
+token=$(docker logs "$EDGE_NAME" 2>&1 | sed -n 's/.*"setup_token":"\([^"]*\)".*/\1/p' | tail -n 1)
+[ -n "$token" ] || fail "kein Setup-Token (Edge)"
+eapi -o /dev/null -X POST "http://127.0.0.1:$EDGE_APP_PORT/api/v1/auth/setup" \
+	-d "{\"setupToken\":\"$token\",\"username\":\"admin\",\"password\":\"Installtest-Passwort-1\",\"displayName\":\"Admin\"}" ||
+	fail "Setup (Edge)"
+ok "Administrator angelegt (Edge)"
+
+# HTTPS of the server for the domain: the port is preset to 443 (compose.edge.yaml).
+eapi "http://127.0.0.1:$EDGE_APP_PORT/api/v1/system/tls" >"$WORK/tls.json" || fail "TLS-Einstellungen nicht lesbar"
+grep -q '"httpsPort":443' "$WORK/tls.json" || { cat "$WORK/tls.json"; fail "HTTPS-Port ist nicht mit 443 vorbelegt"; }
+ok "HTTPS-Port 443 vorbelegt"
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 1 -subj "/CN=$EDGE_DOMAIN" \
+	-addext "subjectAltName=DNS:$EDGE_DOMAIN" -keyout "$WORK/edge-key.pem" -out "$WORK/edge-cert.pem" >/dev/null 2>&1
+python3 -I - "$WORK/edge-cert.pem" "$WORK/edge-key.pem" >"$WORK/tls-put.json" <<'PY'
+import json, sys
+print(json.dumps({"mode": "custom", "httpsPort": 443, "httpPort": 80, "redirect": True, "hsts": False, "certSource": "upload",
+                  "certificatePem": open(sys.argv[1]).read(), "privateKeyPem": open(sys.argv[2]).read()}))
+PY
+eapi -o /dev/null -X PUT "http://127.0.0.1:$EDGE_APP_PORT/api/v1/system/tls" --data-binary "@$WORK/tls-put.json" ||
+	fail "HTTPS im Server nicht eingeschaltet"
+dom() { # scheme port path [curl args]
+	local scheme="$1" port="$2" path="$3"
+	shift 3
+	curl -sS --noproxy '*' --cacert "$WORK/edge-cert.pem" --resolve "$EDGE_DOMAIN:$port:127.0.0.1" "$@" "$scheme://$EDGE_DOMAIN:$port$path"
+}
+check_domain() { # label
+	local status loc
+	for _ in $(seq 1 30); do
+		status=$(dom https "$EDGE_HTTPS_PORT" /api/v1/auth/status 2>/dev/null) && break
+		sleep 1
+	done
+	printf '%s' "$status" | grep -q '"setupRequired":false' || fail "$1: https://$EDGE_DOMAIN antwortet nicht ($status)"
+	loc=$(dom http "$EDGE_HTTP_PORT" /login -o /dev/null -w '%{http_code} %{redirect_url}')
+	[ "$loc" = "308 https://$EDGE_DOMAIN/login" ] || fail "$1: Weiterleitung auf HTTPS: $loc"
+	ok "$1: https://$EDGE_DOMAIN mit eigenem Zertifikat, http → 308 https://$EDGE_DOMAIN/login"
+}
+check_domain "HTTPS im Server allein"
+
+# First setup over the domain: log in over https://<domain> (the plain port now redirects to HTTPS, too).
+origin="Origin: https://$EDGE_DOMAIN:$EDGE_HTTPS_PORT"
+code=$(dom https "$EDGE_HTTPS_PORT" /api/v1/auth/login -o /dev/null -w '%{http_code}' -c "$WORK/edge-https.jar" -X POST \
+	-H 'Content-Type: application/json' -H "$origin" -d '{"username":"admin","password":"Installtest-Passwort-1"}')
+[ "$code" = 200 ] || fail "Anmeldung über https://$EDGE_DOMAIN: HTTP $code"
+dom https "$EDGE_HTTPS_PORT" /api/v1/auth/status -b "$WORK/edge-https.jar" | grep -q '"authenticated":true' ||
+	fail "Sitzung über https://$EDGE_DOMAIN gilt nicht"
+ok "Anmeldung über https://$EDGE_DOMAIN"
+
+# CON10ER Edge as entrance: it takes 80/443 in the container and hands the domain to the server.
+code=$(dom https "$EDGE_HTTPS_PORT" /api/v1/ingress -o /dev/null -w '%{http_code}' -b "$WORK/edge-https.jar" -X PUT \
+	-H 'Content-Type: application/json' -H "$origin" -d '{"mode":"edge"}')
+[ "$code" = 200 ] || fail "Eingang Edge: HTTP $code"
+probe=""
+for _ in $(seq 1 90); do
+	probe=$(dom http "$EDGE_HTTP_PORT" /.con10er-edge/probe 2>/dev/null || true)
+	case "$probe" in *'"edge":"con10er"'*) break ;; esac
+	sleep 1
+done
+case "$probe" in *'"edge":"con10er"'*) ;; *) fail "CON10ER Edge antwortet nicht auf Port 80 im Container ($probe)" ;; esac
+dom https "$EDGE_HTTPS_PORT" /.con10er-edge/probe | grep -q '"edge":"con10er"' || fail "CON10ER Edge antwortet nicht auf Port 443 im Container"
+ok "CON10ER Edge bedient 80/443 im Container"
+check_domain "Mit CON10ER Edge"
+dom https "$EDGE_HTTPS_PORT" /api/v1/auth/status -b "$WORK/edge-https.jar" | grep -q '"authenticated":true' ||
+	fail "Sitzung über Edge gilt nicht"
+ok "Sitzung über https://$EDGE_DOMAIN bleibt mit Edge gültig"
+
+log "9. Zweiter Lauf mit --edge (idempotent, Hinweis bleibt)"
+before=$(sha256sum "$INST_EDGE/.env" | awk '{print $1}')
+CON10ER_CONTAINER_NAME="$EDGE_NAME" setsid -w sh "$INSTALL_SH" --dir "$INST_EDGE" --version v0.4.0 --yes </dev/null >"$WORK/run9.log" 2>&1 ||
+	{ cat "$WORK/run9.log"; fail "zweiter Lauf (Edge) fehlgeschlagen"; }
+grep -q "ist aktuell" "$WORK/run9.log" || { cat "$WORK/run9.log"; fail "zweiter Lauf (Edge) meldet nicht 'aktuell'"; }
+grep -q "Ports $EDGE_HTTP_PORT (HTTP) und $EDGE_HTTPS_PORT (HTTPS)" "$WORK/run9.log" || { cat "$WORK/run9.log"; fail "Edge-Hinweis fehlt"; }
+[ "$(sha256sum "$INST_EDGE/.env" | awk '{print $1}')" = "$before" ] || fail ".env (Edge) wurde geändert"
+ok "nichts geändert, Edge-Ports aus der .env"
 
 printf '\nAlle %d Prüfungen bestanden.\n' "$PASS"

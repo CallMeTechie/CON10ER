@@ -187,7 +187,11 @@
 					}
 				})
 			);
-			toasts.success(m.dom_applied({ domain: res.domain }));
+			if (res.deployAwaitsApproval) {
+				toasts.push('info', m.dom4e_held_toast({ domain: res.domain }), m.dom4e_held_detail());
+			} else {
+				toasts.success(m.dom_applied({ domain: res.domain }));
+			}
 			onapplied?.(res);
 			open = false;
 			void goto(`/stacks/${encodeURIComponent(stackId)}?tab=domains`);

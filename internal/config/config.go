@@ -175,6 +175,11 @@ type Server struct {
 	// TLSHTTPPort serves the redirect and the ACME challenge
 	// (CON10ER_TLS_HTTP_PORT, default 80, 0 = none).
 	TLSHTTPPort int
+	// TLSPortsSet reports that CON10ER_TLS_PORT or CON10ER_TLS_HTTP_PORT is
+	// set. Without CON10ER_TLS_MODE they are then the defaults of the
+	// settings in the web interface (e.g. 443 when the server shares the
+	// ports 80/443 with CON10ER Edge, see install.sh --edge).
+	TLSPortsSet bool
 	// TLSRedirect answers plain HTTP with 308 to HTTPS (CON10ER_TLS_REDIRECT, default true).
 	TLSRedirect bool
 	// TLSHSTS sends Strict-Transport-Security (CON10ER_TLS_HSTS, default false).
@@ -369,6 +374,7 @@ func loadServer(getenv func(string) string) (Server, error) {
 	if c.TLSPort, err = strconv.Atoi(get("CON10ER_TLS_PORT", "8443")); err != nil || c.TLSPort < 1 || c.TLSPort > 65535 {
 		errs = append(errs, fmt.Errorf("CON10ER_TLS_PORT: must be a port number"))
 	}
+	c.TLSPortsSet = strings.TrimSpace(getenv("CON10ER_TLS_PORT")) != "" || strings.TrimSpace(getenv("CON10ER_TLS_HTTP_PORT")) != ""
 	if c.TLSHTTPPort, err = strconv.Atoi(get("CON10ER_TLS_HTTP_PORT", "80")); err != nil || c.TLSHTTPPort < 0 || c.TLSHTTPPort > 65535 {
 		errs = append(errs, fmt.Errorf("CON10ER_TLS_HTTP_PORT: must be a port number or 0"))
 	}

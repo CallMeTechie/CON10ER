@@ -11388,9 +11388,13 @@ type StackDetail struct {
 type StackDomainApplyResult struct {
 	Approval       *ApprovalRequest `json:"approval,omitempty"`
 	ComposeChanged bool             `json:"composeChanged"`
-	Domain         string           `json:"domain"`
-	Operation      *StackOperation  `json:"operation,omitempty"`
-	Routes         []ProxyRoute     `json:"routes"`
+
+	// DeployAwaitsApproval The four-eyes rule `deploy` covers the host: routes and the new revision are saved, the deploy waits
+	// for the approval request in `approval` (tool four_eyes_deploy) instead of running now.
+	DeployAwaitsApproval *bool           `json:"deployAwaitsApproval,omitempty"`
+	Domain               string          `json:"domain"`
+	Operation            *StackOperation `json:"operation,omitempty"`
+	Routes               []ProxyRoute    `json:"routes"`
 }
 
 // StackDomainChoice defines model for StackDomainChoice.

@@ -5,7 +5,6 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net"
 	"net/http"
 	"slices"
@@ -93,6 +92,8 @@ func domainsTools() []toolDef {
 				"Test von außen mit Rückrollen. Als Plan vorgeschlagen wird daraus eine Schrittfolge; hat der Host noch kein Gateway, kommt " +
 				"gateway_setup davor; fehlen DNS-Einträge (Ziel: die IP von GateControl), kommt ein Schritt für den Menschen davor, der " +
 				"sich selbst erledigt, sobald die Einträge sichtbar sind. Ohne GateControl-Verbindung werden die Routen nur gespeichert. " +
+				"Gilt für den Host die Vier-Augen-Regel deploy, braucht der Plan eine Vier-Augen-Freigabe; direkt angewendet werden Routen " +
+				"und Revision gespeichert und das Deploy wartet auf eine Freigabe (four_eyes_deploy). " +
 				"Vorher domains_propose aufrufen und die Entscheidung pro Dienst übernehmen oder ändern.",
 			schema: domainArgsSchema(nil)},
 			func(ctx context.Context, h *handlers, a *domainApplyArgs) (toolPrep, error) {
@@ -209,7 +210,7 @@ func domainsTools() []toolDef {
 		tool(toolDef{name: toolDomainsCompose, title: "Host-Ports aus compose.yaml entfernen", category: catChange, perm: auth.PermStackDeploy,
 			risk: medium,
 			description: "Entfernt die Host-Ports der Dienste, die jetzt über GateControl laufen oder intern bleiben, in einer neuen Revision " +
-				"von compose.yaml und deployt sie (Teil von domains_apply).",
+				"von compose.yaml und deployt sie (Teil von domains_apply). Unter der Vier-Augen-Regel deploy nur nach Vier-Augen-Freigabe.",
 			schema: domainArgsSchema(nil)},
 			func(ctx context.Context, h *handlers, a *domainApplyArgs) (toolPrep, error) {
 				in, err := a.input(ctx)
@@ -364,6 +365,9 @@ func domainResult(out api.StackDomainApplyResult) map[string]any {
 	if out.Operation != nil {
 		res["operation"] = out.Operation.Id
 	}
+	if deref(out.DeployAwaitsApproval) && out.Approval != nil {
+		res["deployAwaitsApproval"], res["approvalId"] = true, out.Approval.Id
+	}
 	return res
 }
 
@@ -403,22 +407,22 @@ func (h *handlers) runDomainsCompose(ctx context.Context, a *domainApplyArgs) (a
 			EnvironmentID: s.EnvironmentID, Outcome: outcomeSuccess, Details: map[string]any{"version": v, "reason": "domain " + in.domain}})
 		s.DraftCompose, s.DraftVersion = newCompose, v
 	}
-	d := deployment{kind: "deploy", compose: s.DraftCompose, env: s.DraftEnv,
-		comment: fmt.Sprintf("Domain %s: Host-Ports entfernt (%s)", in.domain, strings.Join(ports, ", "))}
+	comment := domainDeployComment(in.domain, ports)
+	if _, on := h.fourEyesRule(ctx, store.RuleDeploy, dc.env.ID); on && !approvedByFourEyes(ctx) {
+		// Only when the rule was switched on after the plan was approved:
+		// the deploy waits for its own four-eyes approval.
+		return nil, h.fileFourEyes(ctx, fmt.Sprintf("Deploy %s nach Domain %s auf %s", s.Name, in.domain, dc.env.Name), toolFourEyesDeploy,
+			fourEyesDeployArgs{StackID: s.ID, Comment: comment, DraftVersion: s.DraftVersion, Domain: in.domain, Backup: in.backup})
+	}
+	var repo *store.BackupRepository
 	if in.backup {
-		repo, ok := h.domainBackupRepo(ctx, dc.env.ID)
+		r, ok := h.domainBackupRepo(ctx, dc.env.ID)
 		if !ok {
 			return nil, errStatus(http.StatusConflict, "backup_target", "Für ein Backup vorher fehlt ein Backup-Ziel")
 		}
-		by := actorName(ctx)
-		d.before = func(bctx context.Context, _ io.Writer) error {
-			_, err := h.backupStackNow(bctx, repo.ID, dc.env.ID, s.ID, by)
-			return err
-		}
+		repo = &r
 	}
-	envID := dc.env.ID
-	d.after = func(context.Context) { h.kickRoutes(envID) }
-	op, live, err := h.deploy(ctx, s, dc.env, d)
+	op, live, err := h.deploy(ctx, s, dc.env, h.domainDeployment(s, dc.env.ID, comment, repo, actorName(ctx)))
 	if err != nil {
 		return nil, err
 	}
