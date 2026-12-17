@@ -963,6 +963,32 @@ Für jeden Meilenstein gilt:
 - **Einrichtung per Assistent-Dialog (Wizard):** Besonders M28 führt live durch die Einrichtung: Weg wählen, Zone wählen, Voraussetzungen prüfen (Port 53, öffentliche IP, Firewall), Einträge beim Anbieter setzen mit Live-Prüfung über öffentliche Resolver, optionaler zweiter Nameserver, Test. Der KI-Assistent kann denselben Ablauf für den Benutzer durchführen.
 - **Mockups** vor der Umsetzung; am Ende 1:1-Abgleich.
 
+### 12.3 Version 0.4.0: Eigener Eingang, alle Plattformen, Betrieb und Editionen (Entwurf)
+
+Ziel: CON10ER bekommt einen eigenen eingebauten Eingang für alle, die GateControl nicht nutzen, Domains auf allen
+Host-Arten (Docker, Podman, Swarm, Kubernetes), Überwachung mit Alarmen, einen App-Katalog, Wildcard-Zertifikate,
+Mandanten und Editionen mit Lizenzprüfung über ACTIV.8. Weiterhin gilt: keine mitgelieferten Fremdprodukte,
+Mockups vor der Umsetzung, am Ende 1:1-Abgleich, jede Funktion auch für den Assistenten (Chat, MCP, REST), Handbuch
+Deutsch und Englisch.
+
+| # | Meilenstein | Inhalt |
+|---|---|---|
+| **M30** | Eigener Proxy („CON10ER Edge“) | Reverse-Proxy **im CON10ER-Server selbst** (eigener Go-Code, Standardbibliothek, ACME über `golang.org/x/crypto/acme`), **kein zusätzlicher Container** und kein Proxy pro Host: CON10ER nimmt auf 80/443 (und den TCP-Ports der Routen) an; zu Diensten auf anderen Hosts geht der Verkehr über die **bestehende Agent-Verbindung** (der Agent erreicht die Container im Projektnetz). Hosts, die nur per Docker-TCP ohne Agent angebunden sind, brauchen für Domains den Agenten. HTTP/HTTPS, Pfade (mit Präfix-Entfernung), TCP (mit und ohne TLS-Terminierung), HTTP→HTTPS, HSTS, Routen-Login (eigene Routen-Benutzer **und** Anmeldung über CON10ER inkl. OIDC/2FA), IP-Freigaben, Rate-Limit, Zugriffslog. Zertifikate per HTTP-01, mit M36 auch DNS-01/Wildcard. Pro Installation wählbar: **Eingang = GateControl, CON10ER Edge oder keiner**; Routenmodell, Vorschläge und Oberfläche bleiben gleich. DNS-Ziel ist die IP des CON10ER-Servers bzw. die IP des Mandanten (M35). |
+| **M31** | Alle Plattformen | Gateway und Edge für **Swarm** (Container auf dem Manager, `attachable` Overlay-Netze; Hinweis, wenn ein Netz nicht `attachable` ist) und **Kubernetes** (Deployment und Service im Namespace `con10er-system`, Ziele über Cluster-DNS `<dienst>.<namespace>.svc`, NetworkPolicy); **Podman** (rootful und rootless) im Labor getestet und offiziell unterstützt. Domains pro Projekt auch für Kubernetes-Workloads. |
+| **M32** | Monitoring & Alarme | Verlauf von CPU, RAM, Disk, Netz und Neustarts pro Host und Container (in der eigenen Datenbank, verdichtet: 1 min für 48 h, 15 min für 30 Tage, 1 h für 1 Jahr); Uptime-Checks (HTTP, TCP, TLS-Ablauf) für Domains und eigene Adressen, aus CON10ER heraus und optional von einem zweiten Host; Alarmregeln (Schwelle, Dauer, Ruhezeiten, Eskalation) über die vorhandenen Benachrichtigungskanäle; Statusseite pro Projekt (optional öffentlich über Edge oder GateControl); Werkzeuge für den Assistenten („Warum ist der Host langsam?“). Export im Prometheus-Format als Option, ohne einen Prometheus mitzuliefern. |
+| **M33** | App-Vorlagen | Katalog fertiger Stacks (eigener, signierter Katalog im Repository, z. B. Nextcloud, Gitea, Vaultwarden, Uptime-Seiten, Datenbanken), dazu eigene Kataloge aus Git; Formular aus den Parametern der Vorlage (Werte, erzeugte Geheimnisse, Volumes, Ressourcen), Installation als normaler Stack mit Revision, Domain-Vorschlag und optional Backup-Richtlinie; Hinweis auf neue Vorlagen-Versionen mit Vorschau der Änderungen. |
+| **M34** | Editionen & Lizenz (ACTIV.8) | Produkt `con10er` in ACTIV.8 (Schlüssel-Präfix `CNTR`, angelegt 17.12.2026). Lizenzwerte: `max_hosts`, `max_tenants`, `tenant_ips`, `sso`, `four_eyes`, `monitoring_alerts`, `app_catalog_git`, `wildcard_certs`, `custom_branding`, `priority_support`. Pläne: **Community** (kostenlos, 3 Hosts), **Pro** monatlich/jährlich/Lifetime (20 Hosts, alle Pro-Funktionen, 14 Tage Test), **Provider** jährlich (25 Mandanten bzw. unbegrenzt, eigene IP pro Mandant, Branding, Support), **Betreiber (intern)** (nur vergebbar, alles unbegrenzt, bis 10 Installationen). Bindung an die Installations-ID, signierte Lizenz offline prüfbar, Online-Prüfung alle 24 h, 14 Tage Kulanz; danach nur Pro-Funktionen gesperrt, nie Datenverlust oder Stopp von Containern. Preisvorschlag (Mockups, Stripe-Preise legt der Betreiber an): Pro 9,90 €/Monat, 99 €/Jahr, 299 € Lifetime (bis 1.x); Provider 790 €/Jahr (25 Mandanten), 1.990 €/Jahr (unbegrenzt), Provider netto. |
+| **M35** | Mandanten | Organisationen (Mandanten) auf einer Instanz: eigene Hosts, Stacks, Benutzer, Gruppen, Rollen, Git-Quellen, Backups, Benachrichtigungen, Domains und Audit-Log; Plattform-Administratoren über allen Mandanten; **Hosts verwalten nur Plattform-Admins und weisen sie zu, ein Host gehört genau einem Mandanten**; Bindungen erhalten den Geltungsbereich „Mandant“; `tenant_id` in allen Kerntabellen (bestehende Daten → Mandant „Standard“); **eigene öffentliche IP pro Mandant** (zugekaufte IPv4 und/oder IPv6 aus dem /64 des Servers): CON10ER Edge hört auf allen IPs, Routen eines Mandanten antworten nur auf dessen IP, DNS-Zonen zeigen auf sie, TCP-Ports gelten pro IP; die IPs richtet der Betreiber am Betriebssystem ein, CON10ER prüft und zeigt die Einrichtung an (mit GateControl als Eingang später, braucht Mehr-IP-Unterstützung in GateControl); Kontingente pro Mandant (Hosts, Stacks, Speicher). |
+| **M36** | Wildcard-Zertifikate | DNS-01 für `*.zone`: bei CON10ER als DNS-Server per RFC 2136 an den eigenen DNS-Server (nur `_acme-challenge`, eigener TSIG-Schlüssel), bei Anbieter-Zonen per CNAME-Delegation `_acme-challenge.<zone>` → CON10ER-Zone (kein Anbieter-Token außerhalb von CON10ER). Für CON10ER Edge direkt, für GateControl über dessen Erweiterung „DNS-01 für Routen-Zonen“ (Vertrag V0.3, Änderung in GateControl). |
+
+**Vier-Augen-Freigaben** (gilt ab 0.4.0 für alle Bereiche): standardmäßig überall **aus**; ein Admin schaltet sie gezielt ein (z. B. Host-Terminal, Deploy auf bestimmten Hosts, kritische Assistenten-Pläne); wer freigeben darf, wird im **Benutzerprofil** festgelegt („Darf Vier-Augen-Freigaben erteilen“), nie für den eigenen Antrag.
+
+Reihenfolge (Vorschlag): M34 und M35 zuerst, weil sie das Datenmodell und die Rechte betreffen; danach M30/M31
+(Eingang), M36, M32, M33. Kleinere Reste aus 0.3.0: Host-Shell-Platz direkt nach Sitzungsende freigeben,
+Websocket-Handler beim Herunterfahren mitzählen.
+
+Entscheidungen zu 0.4.0: Abschnitt 13, Punkte 9–15 (beantwortet 16./17.12.2026).
+
 ---
 
 ## 13. Offene Entscheidungen
@@ -975,3 +1001,10 @@ Für jeden Meilenstein gilt:
 6. **KI-Assistent:** Welcher Modellanbieter ist im eingebauten Chat voreingestellt, und soll der Chat schon in 1.0 enthalten sein oder zunächst nur der MCP-Server?
 7. **Host-Terminal:** Sollen Host-Sitzungen standardmäßig eine Vier-Augen-Freigabe verlangen oder nur auf Wunsch?
 8. **Markenrecherche:** Name „CON10ER“ steht fest; vor öffentlichem Auftritt Marken- und Domainprüfung.
+9. **Editionen (M34):** entschieden – siehe M34 (Community 3 Hosts, Pro 20 Hosts, Provider mit Mandanten, Betreiber intern). Vier-Augen nur auf Wunsch, Freigebende im Benutzerprofil.
+10. **Lizenzbindung (M34):** entschieden – Installations-ID, 14 Tage Kulanz, danach nur Pro-Funktionen gesperrt.
+11. **Mandanten (M35):** entschieden – Hosts verwalten Plattform-Admins, ein Host gehört genau einem Mandanten.
+12. **CON10ER Edge (M30):** entschieden – im CON10ER-Server, kein Container pro Host, Weiterleitung über den Agenten; eigene IP pro Mandant.
+13. **Routen-Login bei Edge (M30):** entschieden – eigene Routen-Benutzer und Anmeldung über CON10ER.
+14. **Monitoring-Speicher (M32):** entschieden – vorhandene Datenbank mit Verdichtung.
+15. **App-Katalog (M33):** entschieden – 10–15 verbreitete Apps; die Apps nutzen ihre offiziellen Images (bewusst installierte Fremdsoftware, nicht mitgeliefert).
