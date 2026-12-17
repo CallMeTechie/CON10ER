@@ -60,7 +60,8 @@ export function ingressHostText(h: IngressHost | undefined): string {
 
 /** "6 Monate" for HSTS max-age in seconds. */
 export function hstsAge(seconds: number): string {
-	const days = Math.round(seconds / 86400);
+	// 0 means the server's default (6 months), as in the Edge itself.
+	const days = Math.round((seconds > 0 ? seconds : 15552000) / 86400);
 	if (days >= 30 && days % 30 === 0) return m.edge_months({ n: days / 30 });
 	if (days >= 180 && days < 186) return m.edge_months({ n: 6 });
 	return m.edge_days({ n: days });

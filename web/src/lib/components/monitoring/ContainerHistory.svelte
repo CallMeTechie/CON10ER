@@ -14,7 +14,7 @@
 		formatMbit,
 		formatMemory,
 		formatPercent,
-		rangeLabel,
+		rangeInLabel,
 		type MonitoringEvent,
 		type MonitoringQuery,
 		type RangeKey
@@ -152,7 +152,7 @@
 					</ChartCard>
 					<ChartCard
 						title={m.mon_restarts()}
-						value={m.mon_restarts_in({ n: formatNumber(restarts), range: rangeLabel(range) })}
+						value={m.mon_restarts_in({ n: formatNumber(restarts), range: rangeInLabel(range) })}
 					>
 						<TimeChart
 							bars={pts.map((p) => [t(p), p.restarts])}

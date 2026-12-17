@@ -261,7 +261,7 @@
 				</h1>
 				<p class="mt-1 text-sm text-ink-muted">
 					{appText(app.description)} · {sourceName(app.sourceId, app.sourceName)} ·
-					<a href="/apps" class="font-semibold">{m.app_back()}</a>
+					<a href="/apps" class="font-semibold text-brand-blue hover:underline">{m.app_back()}</a>
 				</p>
 			</div>
 		</div>

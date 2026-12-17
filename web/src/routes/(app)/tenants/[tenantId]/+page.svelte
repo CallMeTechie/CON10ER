@@ -150,7 +150,7 @@
 				</div>
 			</div>
 			<div class="flex flex-wrap gap-2">
-				<button type="button" class="btn btn-secondary" onclick={() => viewAs()}>
+				<button type="button" class="btn btn-neutral" onclick={() => viewAs()}>
 					{m.ten_view_as()}
 				</button>
 				<button

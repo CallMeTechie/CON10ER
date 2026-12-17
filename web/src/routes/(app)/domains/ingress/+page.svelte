@@ -88,7 +88,10 @@
 
 	function openEdit() {
 		if (!data) return;
-		form = { ...data.edge, hstsDays: Math.round(data.edge.hstsMaxAge / 86400) };
+		form = {
+			...data.edge,
+			hstsDays: Math.round((data.edge.hstsMaxAge > 0 ? data.edge.hstsMaxAge : 15552000) / 86400)
+		};
 		editOpen = true;
 	}
 

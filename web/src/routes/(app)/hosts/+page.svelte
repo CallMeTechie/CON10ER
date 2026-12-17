@@ -602,11 +602,19 @@
 					</div>
 				{/if}
 				{#if platformHosts && !editTarget}
-					<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
-						<div class="min-w-0">
-							<PlatformCards environments={shown} ingressHosts={platformHosts} {routes} />
-						</div>
+					{@const hasClusters = shown.some(
+						(e) => (e.runtime === 'kubernetes' || e.runtime === 'swarm') && platformHosts?.[e.id]
+					)}
+					<div
+						class="grid items-start gap-4 {hasClusters ? 'xl:grid-cols-[minmax(0,1fr)_300px]' : ''}"
+					>
+						{#if hasClusters}
+							<div class="min-w-0">
+								<PlatformCards environments={shown} ingressHosts={platformHosts} {routes} />
+							</div>
+						{/if}
 						<LiveHelp
+							row={!hasClusters}
 							text={m.plat_help_text()}
 							bullets={[m.plat_help_b1(), m.plat_help_b2(), m.plat_help_b3()]}
 							handbook="hosts/plattformen"

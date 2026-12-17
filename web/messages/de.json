@@ -5726,8 +5726,8 @@
 	"edge_days": "{n} Tage",
 	"edge_row_acme": "ACME-Konto",
 	"edge_acme_text": "Let’s Encrypt · HTTP-01, Wildcard per DNS-01",
-	"edge_acme_staging": "Let’s Encrypt Staging · HTTP-01",
-	"edge_acme_custom": "{url} · HTTP-01",
+	"edge_acme_staging": "Let’s Encrypt Staging · HTTP-01, Wildcard per DNS-01",
+	"edge_acme_custom": "{url} · HTTP-01, Wildcard per DNS-01",
 	"edge_acme_no_email": "ohne E-Mail",
 	"edge_row_rate": "Rate-Limit (Standard)",
 	"edge_rate_text": "{n} Anfragen pro Minute und IP, pro Route änderbar",
@@ -6560,5 +6560,9 @@
 	"dom4e_held_toast": "Domain {domain} vorbereitet – Deploy wartet auf Freigabe",
 	"dom4e_held_detail": "Für diesen Host gilt Vier-Augen: Routen und neue Revision sind gespeichert, das Deploy läuft nach der Freigabe einer zweiten Person.",
 	"dom4e_held_banner": "Das Deploy nach der Domain-Änderung wartet auf eine Vier-Augen-Freigabe.",
-	"dom4e_held_open": "Antrag ansehen"
+	"dom4e_held_open": "Antrag ansehen",
+	"rel040_range_in_7d": "7 Tagen",
+	"rel040_range_in_30d": "30 Tagen",
+	"rel040_rate_default_off": "Standard (aus)",
+	"rel040_netplan_new": "neu"
 }

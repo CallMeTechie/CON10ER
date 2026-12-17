@@ -19,7 +19,7 @@
 	 * Benutzerprofil (ProfileFourEyes): who the person is and whether they may grant
 	 * four-eyes approvals. Only administrators (approval:manage) set the flag.
 	 */
-	let { userId }: { userId: string } = $props();
+	let { userId, name = $bindable('') }: { userId: string; name?: string } = $props();
 
 	let user = $state<User | undefined>();
 	let groups = $state<Group[]>([]);
@@ -71,7 +71,9 @@
 		}
 	}
 
-	const name = $derived(user ? user.displayName || user.username : '');
+	$effect(() => {
+		name = user ? user.displayName || user.username : '';
+	});
 	const first = $derived(name.split(' ')[0] ?? name);
 	const day = (v: string) =>
 		new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit' }).format(new Date(v));

@@ -29,6 +29,13 @@ export type RangeKey = MonitoringQuery['range'];
 export const hostRanges: RangeKey[] = ['1h', '24h', '30d', '1y'];
 export const containerRanges: RangeKey[] = ['1h', '24h', '7d', '1y'];
 
+/** Range after "in" ("4 in 7 Tagen"): German needs the dative. */
+export function rangeInLabel(r: RangeKey): string {
+	if (r === '7d') return m.rel040_range_in_7d();
+	if (r === '30d') return m.rel040_range_in_30d();
+	return rangeLabel(r);
+}
+
 export function rangeLabel(r: RangeKey): string {
 	switch (r) {
 		case '1h':
