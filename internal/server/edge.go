@@ -69,6 +69,12 @@ type EdgeOptions struct {
 	ServerIPs []netip.Addr
 	// Interval is how often Edge is synced (default 1 minute).
 	Interval time.Duration
+	// KubeAgentImage is the image of the Edge agent in Kubernetes clusters
+	// (CON10ER_EDGE_KUBE_AGENT_IMAGE; default the agent image, M31).
+	KubeAgentImage string
+	// SwarmDirect lets Edge dial the tasks of a swarm on the local engine
+	// although CON10ER does not run in a container (tests).
+	SwarmDirect bool
 }
 
 // edgeSettings is stored as JSON under edge.settings.
@@ -493,8 +499,10 @@ func (h *handlers) edgeRouteSync(ctx context.Context, problems map[string]string
 // edgeTargetState says how Edge reaches the containers of a host.
 func (h *handlers) edgeTargetState(env store.Environment) (state, problem string) {
 	switch runtimes.Runtime(env.Runtime) {
-	case runtimes.Swarm, runtimes.Kubernetes:
-		return "unsupported", "CON10ER Edge für Swarm und Kubernetes folgt; bis dahin sind diese Dienste nur intern erreichbar"
+	case runtimes.Kubernetes:
+		return "edge_kubernetes", ""
+	case runtimes.Swarm:
+		return h.swarmEdgeState(env)
 	}
 	switch env.Kind {
 	case store.EnvironmentLocal, store.EnvironmentSocket:
@@ -549,10 +557,10 @@ func (h *handlers) buildEdgeConfig(ctx context.Context, s edgeSettings) (edge.Co
 	}
 	for envID := range byEnv {
 		env, ok := envs[envID]
-		if !ok {
+		if !ok || env.Runtime == string(runtimes.Kubernetes) {
 			continue
 		}
-		if st, _ := h.edgeTargetState(env); st != "edge_direct" && st != "edge_agent" {
+		if st, _ := h.edgeTargetState(env); st != "edge_direct" && st != "edge_agent" && st != "edge_agent_manager" {
 			continue
 		}
 		ht, err := h.resolveHostTargets(ctx, env, rows)
@@ -560,14 +568,20 @@ func (h *handlers) buildEdgeConfig(ctx context.Context, s edgeSettings) (edge.Co
 			continue
 		}
 		for id, t := range ht.targets {
-			if svc, nw, ok := strings.Cut(t.Host, "."); ok && ht.found[id] {
-				_ = svc
+			if _, nw, ok := strings.Cut(t.Host, "."); ok && ht.found[id] {
 				nets[id] = nw
 			}
 		}
 		for id, ok := range ht.found {
 			reachable[id] = ok
 		}
+		for id, p := range ht.problems {
+			problems[id] = p
+		}
+	}
+	// Clusters: the Edge agent in con10er-system (M31).
+	for id, p := range h.kubeEdgeRound(ctx, rows, envs) {
+		problems[id] = p
 	}
 	for _, r := range rows {
 		if !r.Enabled {
@@ -616,18 +630,27 @@ func (h *handlers) buildEdgeConfig(ctx context.Context, s edgeSettings) (edge.Co
 			reachable[r.ID] = true
 			continue
 		}
+		if p := problems[r.ID]; p != "" {
+			continue
+		}
 		state, problem := h.edgeTargetState(env)
 		switch state {
 		case "edge_direct":
 			er.Target.Kind = edge.TargetLocal
-		case "edge_agent", "agent_offline":
+		case "edge_agent", "edge_agent_manager", "agent_offline":
 			er.Target.Kind = edge.TargetAgent
+		case "edge_kubernetes":
+			er.Target.Kind = edge.TargetKubernetes
+			reachable[r.ID] = true
 		default:
 			problems[r.ID] = problem
 			continue
 		}
+		if env.Runtime == string(runtimes.Swarm) {
+			er.Target.Platform = edge.PlatformSwarm
+		}
 		nw := nets[r.ID]
-		if nw == "" {
+		if nw == "" && er.Target.Kind != edge.TargetKubernetes {
 			nw = r.TargetProject + "_default"
 		}
 		er.Target.EnvID, er.Target.Project, er.Target.Service, er.Target.Network, er.Target.Port = env.ID, r.TargetProject, r.TargetService, nw, r.TargetPort
@@ -651,7 +674,12 @@ func (d edgeDialer) DialTarget(ctx context.Context, t edge.Target) (net.Conn, er
 		if err != nil {
 			return nil, fmt.Errorf("%w: %w", edge.ErrOffline, err)
 		}
-		ip, err := edgeproxy.ResolveContainer(ctx, c, t.Project, t.Service, t.Network)
+		var ip netip.Addr
+		if t.Platform == edge.PlatformSwarm {
+			ip, err = edgeproxy.ResolveSwarmTask(ctx, c, t.Project, t.Service, t.Network)
+		} else {
+			ip, err = edgeproxy.ResolveContainer(ctx, c, t.Project, t.Service, t.Network)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -666,7 +694,13 @@ func (d edgeDialer) DialTarget(ctx context.Context, t edge.Target) (net.Conn, er
 		if err != nil {
 			return nil, fmt.Errorf("%w: %w", edge.ErrOffline, err)
 		}
-		return edgeproxy.Open(ctx, stream, edgeproxy.Request{Project: t.Project, Service: t.Service, Network: t.Network, Port: t.Port})
+		mode := edgeproxy.ModeCompose
+		if t.Platform == edge.PlatformSwarm {
+			mode = edgeproxy.ModeSwarm
+		}
+		return edgeproxy.Open(ctx, stream, edgeproxy.Request{Mode: mode, Project: t.Project, Service: t.Service, Network: t.Network, Port: t.Port})
+	case edge.TargetKubernetes:
+		return h.dialKube(ctx, t)
 	}
 	return nil, errors.New("unknown target")
 }

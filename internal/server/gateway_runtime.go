@@ -19,6 +19,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/moby/moby/client"
 
+	"github.com/callmetechie/con10er/internal/edgeproxy"
 	"github.com/callmetechie/con10er/internal/gatecontrol"
 	"github.com/callmetechie/con10er/internal/routes"
 	"github.com/callmetechie/con10er/internal/runtimes"
@@ -372,11 +373,11 @@ func gcHTTPError(err error) error {
 
 // gatewaySupported reports whether a gateway can run on a host and why not.
 func gatewaySupported(env store.Environment) (bool, string) {
-	switch runtimes.Runtime(env.Runtime) {
-	case runtimes.Swarm:
-		return false, "Gateways für Swarm folgen; bis dahin erreichst du Swarm-Dienste nur intern"
-	case runtimes.Kubernetes:
-		return false, "Für Kubernetes folgt ein eigener Weg (Ingress)"
+	if runtimes.Runtime(env.Runtime) == runtimes.Kubernetes {
+		// The container gateway (1.61) only dials addresses in the subnets
+		// of its own interfaces (host guard, contract §5.2); Services of a
+		// cluster are outside of them. CON10ER Edge reaches them (M31).
+		return false, "Das GateControl-Gateway erreicht Kubernetes-Services erst mit einem Kubernetes-Profil (Vertrag); nutze bis dahin CON10ER Edge als Eingang"
 	}
 	if !runtimes.Runtime(env.Runtime).DockerAPI() && env.Runtime != "" {
 		return false, "Gateways gibt es für Docker und Podman"
@@ -459,10 +460,13 @@ type hostTargets struct {
 	// reach (GC_ALLOW_TARGETS, contract §10.5): the web interface of
 	// CON10ER when it is not reached through a shared network.
 	allow []string
+	// problems are routes without a target and why (Swarm: the network of
+	// the service is not attachable, M31).
+	problems map[string]string
 }
 
 func (h *handlers) resolveHostTargets(ctx context.Context, env store.Environment, rows []store.ProxyRoute) (hostTargets, error) {
-	out := hostTargets{targets: map[string]gatecontrol.Target{}, found: map[string]bool{}}
+	out := hostTargets{targets: map[string]gatecontrol.Target{}, found: map[string]bool{}, problems: map[string]string{}}
 	var rs []routes.Route
 	ui := false
 	for _, r := range rows {
@@ -472,7 +476,11 @@ func (h *handlers) resolveHostTargets(ctx context.Context, env store.Environment
 		rr := toRoute(r)
 		rs = append(rs, rr)
 		if rr.TargetKind == routes.TargetService {
-			out.targets[rr.ID] = gatecontrol.Target{Host: gatecontrol.FallbackHost(rr.Project, rr.Service), Port: rr.Port}
+			host := gatecontrol.FallbackHost(rr.Project, rr.Service)
+			if env.Runtime == string(runtimes.Swarm) {
+				host = edgeproxy.SwarmServiceName(rr.Project, rr.Service) + "." + rr.Project + "_default"
+			}
+			out.targets[rr.ID] = gatecontrol.Target{Host: host, Port: rr.Port}
 		} else {
 			ui = true
 		}
@@ -481,8 +489,14 @@ func (h *handlers) resolveHostTargets(ctx context.Context, env store.Environment
 	if err != nil {
 		return out, err
 	}
-	resolved, err := gatecontrol.ResolveTargets(ctx, c, rs)
-	if err != nil {
+	var resolved map[string]gatecontrol.ResolvedTarget
+	if env.Runtime == string(runtimes.Swarm) {
+		var problems map[string]gatecontrol.SwarmProblem
+		resolved, problems = gatecontrol.ResolveSwarmTargets(ctx, c, rs)
+		for id, p := range problems {
+			out.problems[id] = p.Message
+		}
+	} else if resolved, err = gatecontrol.ResolveTargets(ctx, c, rs); err != nil {
 		return out, err
 	}
 	for _, r := range rs {
@@ -756,6 +770,7 @@ func (h *handlers) syncRoutes(ctx context.Context, force bool) error {
 	}
 	targets := map[string]gatecontrol.Target{}
 	found := map[string]bool{}
+	swarmProblems := map[string]string{}
 	for envID := range envIDs {
 		env, err := h.opts.Store.GetEnvironment(ctx, envID)
 		if err != nil {
@@ -768,12 +783,23 @@ func (h *handlers) syncRoutes(ctx context.Context, force bool) error {
 		for id, ok := range ht.found {
 			found[id] = ok
 		}
+		for id, p := range ht.problems {
+			swarmProblems[id] = p
+		}
 	}
 	items := make([]gatecontrol.Item, 0, len(rows))
 	for _, r := range rows {
 		items = append(items, gatecontrol.Item{Route: toRoute(r), GatewayID: gwID[r.EnvironmentID], Target: targets[r.ID]})
 	}
 	built := gatecontrol.Build(items, settings.Defaults, conn.Info != nil && conn.Info.HasCapability(gatecontrol.CapV02))
+	for id, p := range swarmProblems {
+		if _, ok := built.Problems[id]; !ok {
+			if built.Problems == nil {
+				built.Problems = map[string]string{}
+			}
+			built.Problems[id] = p
+		}
+	}
 	h.gc.mu.Lock()
 	h.gc.problems, h.gc.reachable = built.Problems, found
 	h.gc.mu.Unlock()

@@ -2290,14 +2290,16 @@ func (e ImageUpdateStatus) Valid() bool {
 
 // Defines values for IngressHostState.
 const (
-	IngressHostStateAgentOffline IngressHostState = "agent_offline"
-	IngressHostStateAgentUpdate  IngressHostState = "agent_update"
-	IngressHostStateEdgeAgent    IngressHostState = "edge_agent"
-	IngressHostStateEdgeDirect   IngressHostState = "edge_direct"
-	IngressHostStateGatecontrol  IngressHostState = "gatecontrol"
-	IngressHostStateNeedsAgent   IngressHostState = "needs_agent"
-	IngressHostStateNone         IngressHostState = "none"
-	IngressHostStateUnsupported  IngressHostState = "unsupported"
+	IngressHostStateAgentOffline     IngressHostState = "agent_offline"
+	IngressHostStateAgentUpdate      IngressHostState = "agent_update"
+	IngressHostStateEdgeAgent        IngressHostState = "edge_agent"
+	IngressHostStateEdgeAgentManager IngressHostState = "edge_agent_manager"
+	IngressHostStateEdgeDirect       IngressHostState = "edge_direct"
+	IngressHostStateEdgeKubernetes   IngressHostState = "edge_kubernetes"
+	IngressHostStateGatecontrol      IngressHostState = "gatecontrol"
+	IngressHostStateNeedsAgent       IngressHostState = "needs_agent"
+	IngressHostStateNone             IngressHostState = "none"
+	IngressHostStateUnsupported      IngressHostState = "unsupported"
 )
 
 // Valid indicates whether the value is a known member of the IngressHostState enum.
@@ -2309,7 +2311,11 @@ func (e IngressHostState) Valid() bool {
 		return true
 	case IngressHostStateEdgeAgent:
 		return true
+	case IngressHostStateEdgeAgentManager:
+		return true
 	case IngressHostStateEdgeDirect:
+		return true
+	case IngressHostStateEdgeKubernetes:
 		return true
 	case IngressHostStateGatecontrol:
 		return true
@@ -7890,6 +7896,9 @@ type Environment struct {
 	// Primary The built-in environment of this server (CON10ER_DOCKER_HOST); it cannot be removed
 	Primary *bool `json:"primary,omitempty"`
 
+	// Rootless Docker or Podman runs rootless (Info SecurityOptions name=rootless; M31)
+	Rootless *bool `json:"rootless,omitempty"`
+
 	// Runtime Container runtime of an environment (swarm and kubernetes follow in later versions)
 	Runtime *EnvironmentRuntime `json:"runtime,omitempty"`
 
@@ -9064,15 +9073,37 @@ type IngressHost struct {
 	// Connection local, agent or tcp
 	Connection    *string `json:"connection,omitempty"`
 	EnvironmentId string  `json:"environmentId"`
-	Name          string  `json:"name"`
-	Runtime       string  `json:"runtime"`
 
-	// State How the entrance reaches the host
+	// Kubernetes The Edge agent of CON10ER in a cluster (M31)
+	Kubernetes *IngressKubernetes `json:"kubernetes,omitempty"`
+
+	// Message Why the entrance does not reach the host (German)
+	Message *string `json:"message,omitempty"`
+	Name    string  `json:"name"`
+
+	// Networks Overlay networks of stacks on a swarm that are not attachable (routes into them stay off)
+	Networks *[]IngressNetworkHint `json:"networks,omitempty"`
+
+	// Nodes Nodes of a swarm
+	Nodes *int `json:"nodes,omitempty"`
+
+	// Rootless Docker or Podman runs rootless (M31)
+	Rootless *bool  `json:"rootless,omitempty"`
+	Runtime  string `json:"runtime"`
+
+	// RuntimeVersion Engine or Kubernetes version
+	RuntimeVersion *string `json:"runtimeVersion,omitempty"`
+
+	// State How the entrance reaches the host: edge_direct (CON10ER itself), edge_agent (the agent),
+	// edge_agent_manager (the agent on a manager of a swarm, M31), edge_kubernetes (the Edge agent
+	// deployment in con10er-system through the Kubernetes API, M31)
 	State    IngressHostState `json:"state"`
 	TenantId *string          `json:"tenantId,omitempty"`
 }
 
-// IngressHostState How the entrance reaches the host
+// IngressHostState How the entrance reaches the host: edge_direct (CON10ER itself), edge_agent (the agent),
+// edge_agent_manager (the agent on a manager of a swarm, M31), edge_kubernetes (the Edge agent
+// deployment in con10er-system through the Kubernetes API, M31)
 type IngressHostState string
 
 // IngressInput defines model for IngressInput.
@@ -9085,8 +9116,34 @@ type IngressInput struct {
 	RedirectHttps *bool       `json:"redirectHttps,omitempty"`
 }
 
+// IngressKubernetes The Edge agent of CON10ER in a cluster (M31)
+type IngressKubernetes struct {
+	Deployed      *bool   `json:"deployed,omitempty"`
+	Deployment    string  `json:"deployment"`
+	Desired       *int    `json:"desired,omitempty"`
+	Message       *string `json:"message,omitempty"`
+	Namespace     string  `json:"namespace"`
+	NetworkPolicy *bool   `json:"networkPolicy,omitempty"`
+
+	// PolicyTargets Services the NetworkPolicy lets the agent reach
+	PolicyTargets *int `json:"policyTargets,omitempty"`
+
+	// Port Port of the agent in its pod (reached through a port forward of the API server)
+	Port          int    `json:"port"`
+	Ready         *int   `json:"ready,omitempty"`
+	TargetPattern string `json:"targetPattern"`
+}
+
 // IngressMode gatecontrol: GateControl with a gateway per host; edge: CON10ER Edge in the server; none: no public routes
 type IngressMode string
+
+// IngressNetworkHint An overlay network of a stack that is not attachable (M31)
+type IngressNetworkHint struct {
+	// ComposeName Name of the network in the compose file of the stack
+	ComposeName string `json:"composeName"`
+	Network     string `json:"network"`
+	Stack       string `json:"stack"`
+}
 
 // Job defines model for Job.
 type Job struct {

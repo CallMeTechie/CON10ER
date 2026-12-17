@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net"
 	"slices"
@@ -19,6 +20,7 @@ import (
 	"github.com/moby/moby/api/types/network"
 	"github.com/moby/moby/client"
 
+	"github.com/callmetechie/con10er/internal/edgeproxy"
 	"github.com/callmetechie/con10er/internal/routes"
 )
 
@@ -462,4 +464,40 @@ func SplitHostPort(addr string) (Target, bool) {
 		return Target{}, false
 	}
 	return Target{Host: h, Port: port}, true
+}
+
+// SwarmProblem says why a route to a swarm service has no target.
+type SwarmProblem struct {
+	// Network is set when the network of the service is not attachable.
+	Network string
+	Message string
+}
+
+// ResolveSwarmTargets finds the targets of routes to the services of a
+// swarm (M31): <stack>_<service>.<network> in an attachable overlay network
+// of the service, which the gateway (a container on the manager) joins.
+// Routes whose service has no attachable network get a problem.
+func ResolveSwarmTargets(ctx context.Context, c *client.Client, rs []routes.Route) (map[string]ResolvedTarget, map[string]SwarmProblem) {
+	out, problems := map[string]ResolvedTarget{}, map[string]SwarmProblem{}
+	for _, r := range rs {
+		if r.TargetKind != routes.TargetService {
+			continue
+		}
+		nets, err := edgeproxy.ServiceNetworks(ctx, c, r.Project, r.Service)
+		if err != nil {
+			problems[r.ID] = SwarmProblem{Message: "Dienst " + edgeproxy.SwarmServiceName(r.Project, r.Service) + " nicht gefunden"}
+			continue
+		}
+		n, err := edgeproxy.PickSwarmNetwork(nets)
+		if err != nil {
+			p := SwarmProblem{Message: "Der Dienst liegt in keinem Overlay-Netz"}
+			if errors.Is(err, edgeproxy.ErrNotAttachable) {
+				p = SwarmProblem{Network: n.Name, Message: "Das Overlay-Netz " + n.Name + " ist nicht attachable; Routen dorthin bleiben aus"}
+			}
+			problems[r.ID] = p
+			continue
+		}
+		out[r.ID] = ResolvedTarget{Host: edgeproxy.SwarmServiceName(r.Project, r.Service) + "." + n.Name, Networks: []string{n.Name}}
+	}
+	return out, problems
 }

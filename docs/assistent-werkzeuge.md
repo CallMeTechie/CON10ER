@@ -413,7 +413,7 @@ also genau die der API.
 | `testGateControl` | `POST /gatecontrol/test` | `gatecontrol_test` | lesen (automatisch) | – | GateControl-Verbindung testen |
 | `disconnectGateControl` | `DELETE /gatecontrol` | `gatecontrol_disconnect` | Freigabe (kritisch) | hoch | Von GateControl trennen |
 | `getGateControl` | `GET /gatecontrol` | `gatecontrol_status` | lesen (automatisch) | – | GateControl-Verbindung |
-| `getIngress` | `GET /ingress` | `ingress_get` | lesen (automatisch) | – | Eingang |
+| `getIngress` | `GET /ingress` | `host_platforms`, `ingress_get` | lesen (automatisch) | – | Plattformen und Eingang der Hosts; Eingang |
 | `updateIngress` | `PUT /ingress` | `ingress_set` | Freigabe (kritisch) | hoch | Eingang wählen |
 | `retryProxyCertificate` | `POST /proxy/certificates/{name}/retry` | `certificate_renew` | Freigabe | mittel | Zertifikat neu anfordern |
 | `listProxyCertificates` | `GET /proxy/certificates` | `certificate_list` | lesen (automatisch) | – | Zertifikate |
@@ -616,4 +616,4 @@ also genau die der API.
 
 ## Summe
 
-411 Operationen: 289 mit Werkzeug, 122 ausgeschlossen. 309 Werkzeuge.
+411 Operationen: 289 mit Werkzeug, 122 ausgeschlossen. 310 Werkzeuge.

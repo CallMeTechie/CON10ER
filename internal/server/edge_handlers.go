@@ -99,12 +99,19 @@ func (h *handlers) ingressHosts(ctx context.Context, p *principal, mode string) 
 		}
 		switch mode {
 		case IngressEdge:
-			st, _ := h.edgeTargetState(e)
+			st, msg := h.edgeTargetState(e)
 			ih.State = api.IngressHostState(st)
+			ih.Message = nonEmpty(msg)
 		case IngressGateControl:
 			ih.State = "gatecontrol"
+			if ok, why := gatewaySupported(e); !ok {
+				ih.State, ih.Message = "unsupported", ptr(why)
+			}
 		default:
 			ih.State = "none"
+		}
+		if e.Kind != store.EnvironmentAgent || h.opts.Hub != nil && h.opts.Hub.Online(e.ID) {
+			h.platformDetails(ctx, e, &ih, mode)
 		}
 		out = append(out, ih)
 	}

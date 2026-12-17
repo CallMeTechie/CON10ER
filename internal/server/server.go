@@ -387,6 +387,8 @@ type handlers struct {
 
 	kubeOnce sync.Once
 	kube     *kube.Registry // Kubernetes clients (M22), see kubeRegistry
+
+	plat platformState // Edge and gateways on Swarm and Kubernetes (M31)
 }
 
 var _ api.StrictServerInterface = (*handlers)(nil)
