@@ -280,6 +280,40 @@ also genau die der API.
 | `deleteVolumeFile` | `DELETE /environments/{envId}/volumes/{volumeName}/files` | – | ausgeschlossen | – | Dateizugriff in Volumes bleibt Menschen vorbehalten |
 | `listVolumeFiles` | `GET /environments/{envId}/volumes/{volumeName}/files` | – | ausgeschlossen | – | Dateizugriff in Volumes bleibt Menschen vorbehalten (Secrets in Dateien) |
 
+### fullbackups
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `estimateFullBackup` | `POST /full-backups/estimate` | `estimate_full_backup` | lesen (automatisch) | – | Größe einer Komplettsicherung schätzen |
+| `checkFullBackupFile` | `POST /full-backups/files/{fileId}/check` | `check_full_backup` | lesen (automatisch) | – | Sicherungsdatei prüfen |
+| `testRestoreFullBackup` | `POST /full-backups/files/{fileId}/test-restore` | – | ausgeschlossen | – | Probe-Wiederherstellung braucht die Passphrase – nur ein Mensch |
+| `deleteFullBackupFile` | `DELETE /full-backups/files/{fileId}` | `full_backup_delete` | Freigabe (kritisch) | hoch | Sicherungsdatei löschen |
+| `getFullBackupFile` | `GET /full-backups/files/{fileId}` | `get_full_backup` | lesen (automatisch) | – | Sicherungsdatei |
+| `applyFullBackupImport` | `POST /full-backups/imports/{importId}/apply` | – | ausgeschlossen | – | Einspielen entscheidet ein Mensch nach der Vorschau (mit Sicherungspunkt) |
+| `planFullBackupImport` | `PUT /full-backups/imports/{importId}/plan` | `full_backup_import_preview` | lesen (automatisch) | – | Import-Vorschau neu rechnen |
+| `undoFullBackupImport` | `POST /full-backups/imports/{importId}/undo` | – | ausgeschlossen | – | Rückgängig machen entscheidet ein Mensch |
+| `unlockFullBackupImport` | `POST /full-backups/imports/{importId}/unlock` | – | ausgeschlossen | – | Entsperren braucht die Passphrase – nur ein Mensch |
+| `cancelFullBackupImport` | `DELETE /full-backups/imports/{importId}` | – | ausgeschlossen | – | Import abbrechen: nur der Mensch, der ihn begonnen hat |
+| `getFullBackupImport` | `GET /full-backups/imports/{importId}` | `get_full_backup_import` | lesen (automatisch) | – | Import: Vorschau, Fortschritt, Bericht |
+| `listFullBackupImports` | `GET /full-backups/imports` | `list_full_backup_imports` | lesen (automatisch) | – | Importe und Probe-Wiederherstellungen |
+| `createFullBackupImport` | `POST /full-backups/imports` | – | ausgeschlossen | – | Import öffnen und hochladen: nur im Browser eines Menschen |
+| `changeFullBackupPassphrase` | `POST /full-backups/key/passphrase` | – | ausgeschlossen | – | Passphrase ändert nur ein Mensch |
+| `renewFullBackupRecoveryCode` | `POST /full-backups/key/recovery-code` | – | ausgeschlossen | – | Wiederherstellungscode erzeugt und notiert nur ein Mensch |
+| `getFullBackupKey` | `GET /full-backups/key` | `get_full_backup_key` | lesen (automatisch) | – | Sicherungsschlüssel (Status) |
+| `setupFullBackupKey` | `PUT /full-backups/key` | – | ausgeschlossen | – | Passphrase und Wiederherstellungscode legt nur ein Mensch fest |
+| `runFullBackupSchedule` | `POST /full-backups/schedule/run` | `full_backup_run_schedule` | Freigabe | niedrig | Automatische Komplettsicherung jetzt ausführen |
+| `getFullBackupSchedule` | `GET /full-backups/schedule` | `get_full_backup_schedule` | lesen (automatisch) | – | Automatische Komplettsicherung |
+| `updateFullBackupSchedule` | `PUT /full-backups/schedule` | `full_backup_schedule_update` | Freigabe | mittel | Automatische Komplettsicherung einstellen |
+| `getFullBackupSelection` | `GET /full-backups/selection` | `get_full_backup_selection` | lesen (automatisch) | – | Auswahl für eine Teilsicherung |
+| `remindFullBackupTenant` | `POST /full-backups/tenants/{tenantId}/remind` | `full_backup_remind_tenant` | Freigabe | niedrig | Mandanten an Komplettsicherung erinnern |
+| `listFullBackupTenants` | `GET /full-backups/tenants` | `list_full_backup_tenants` | lesen (automatisch) | – | Komplettsicherung der Mandanten (Status) |
+| `getFullBackupOverview` | `GET /full-backups` | `get_full_backup_overview` | lesen (automatisch) | – | Komplettsicherung im Überblick |
+| `createFullBackup` | `POST /full-backups` | `full_backup_create` | Freigabe | niedrig | Komplettsicherung erstellen |
+| `applySetupRestore` | `POST /setup/restore/{importId}/apply` | – | ausgeschlossen | – | Ersteinrichtung eines leeren Servers: nur im Browser mit Setup-Token |
+| `unlockSetupRestore` | `POST /setup/restore/{importId}/unlock` | – | ausgeschlossen | – | Ersteinrichtung eines leeren Servers: nur im Browser mit Setup-Token |
+| `getSetupRestore` | `GET /setup/restore/{importId}` | – | ausgeschlossen | – | Ersteinrichtung eines leeren Servers: nur im Browser mit Setup-Token |
+| `openSetupRestore` | `POST /setup/restore` | – | ausgeschlossen | – | Ersteinrichtung eines leeren Servers: nur im Browser mit Setup-Token |
+
 ### git
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
@@ -711,4 +745,4 @@ also genau die der API.
 
 ## Summe
 
-489 Operationen: 302 mit Werkzeug, 187 ausgeschlossen. 330 Werkzeuge.
+518 Operationen: 318 mit Werkzeug, 200 ausgeschlossen. 346 Werkzeuge.

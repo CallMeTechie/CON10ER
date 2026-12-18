@@ -425,12 +425,26 @@ func (h *handlers) CreateEnrollment(ctx context.Context, req api.CreateEnrollmen
 	if e.Kind != store.EnvironmentAgent {
 		return nil, errStatus(http.StatusConflict, "conflict", "Nur Agent-Umgebungen werden registriert")
 	}
+	podman := req.Params.Runtime != nil && *req.Params.Runtime == api.CreateEnrollmentParamsRuntimePodman
+	token, exp, cmd, err := h.agentJoinCommand(ctx, e, podman)
+	if err != nil {
+		return nil, err
+	}
+	serverURL, fp := h.publicURL(ctx), h.opts.Hub.ca.Fingerprint()
+	h.audit(ctx, auditEntry{Action: "environment.enrollment.create", ResourceType: "environment", ResourceID: e.ID, ResourceName: e.Name,
+		EnvironmentID: e.ID, Outcome: "success", Details: map[string]any{"expiresAt": exp}})
+	return api.CreateEnrollment201JSONResponse{Token: token, ExpiresAt: exp, ServerUrl: serverURL, CaFingerprint: fp, Command: cmd}, nil
+}
+
+// agentJoinCommand issues an enrollment token for an agent host and
+// returns the command that starts the agent with it.
+func (h *handlers) agentJoinCommand(ctx context.Context, e store.Environment, podman bool) (string, time.Time, string, error) {
 	raw := make([]byte, 24)
 	_, _ = rand.Read(raw)
 	token := "c10e_" + base64.RawURLEncoding.EncodeToString(raw)
 	exp := time.Now().Add(EnrollTokenTTL).UTC().Truncate(time.Second)
 	if err := h.opts.Store.SetEnrollToken(ctx, e.ID, HashEnrollToken(token), exp); err != nil {
-		return nil, err
+		return "", time.Time{}, "", err
 	}
 	serverURL := h.publicURL(ctx)
 	fp := h.opts.Hub.ca.Fingerprint()
@@ -446,7 +460,7 @@ func (h *handlers) CreateEnrollment(ctx context.Context, req api.CreateEnrollmen
   -e CON10ER_ENROLL_TOKEN=%s \
   -e CON10ER_CA_FINGERPRINT=%s \
   %s`, serverURL, token, fp, image)
-	if req.Params.Runtime != nil && *req.Params.Runtime == api.CreateEnrollmentParamsRuntimePodman {
+	if podman {
 		// Podman: its Docker-compatible socket stands in for docker.sock; SELinux
 		// labels would keep the agent from the socket. Rootless Podman uses
 		// $XDG_RUNTIME_DIR/podman/podman.sock instead (see the hint in the UI).
@@ -462,9 +476,7 @@ func (h *handlers) CreateEnrollment(ctx context.Context, req api.CreateEnrollmen
   -e CON10ER_CA_FINGERPRINT=%s \
   %s`, serverURL, token, fp, image)
 	}
-	h.audit(ctx, auditEntry{Action: "environment.enrollment.create", ResourceType: "environment", ResourceID: e.ID, ResourceName: e.Name,
-		EnvironmentID: e.ID, Outcome: "success", Details: map[string]any{"expiresAt": exp}})
-	return api.CreateEnrollment201JSONResponse{Token: token, ExpiresAt: exp, ServerUrl: serverURL, CaFingerprint: fp, Command: cmd}, nil
+	return token, exp, cmd, nil
 }
 
 func (h *handlers) publicURL(ctx context.Context) string {

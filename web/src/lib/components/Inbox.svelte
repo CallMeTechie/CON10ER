@@ -108,6 +108,28 @@
 				});
 				continue;
 			}
+			if (n.kind === 'fullbackup') {
+				// Komplettsicherung (0.7.0): imports, exports by the operator, failures, reminders.
+				const d = n.data as Record<string, string | number | undefined>;
+				const ev = String(d.event ?? '');
+				const titles: Record<string, string> = {
+					imported: m.fb_notice_imported({ by: String(d.by ?? ''), file: String(d.file ?? '') }),
+					exported: m.fb_notice_exported({ by: String(d.by ?? '') }),
+					failed: m.fb_notice_failed({ error: String(d.error ?? '') }),
+					reminder: m.fb_notice_reminder(),
+					account_restored: m.fb_notice_account({ tenant: String(d.tenant ?? '') })
+				};
+				out.push({
+					key: `fullbackup:${n.id}`,
+					title: titles[ev] ?? m.fb_tab(),
+					meta: clock(n.createdAt),
+					href:
+						ev === 'imported' ? `/backups/import/${String(d.run ?? '')}` : '/backups?tab=complete',
+					tone:
+						ev === 'failed' ? 'danger' : ev === 'reminder' || ev === 'exported' ? 'warn' : 'info'
+				});
+				continue;
+			}
 			if (n.kind !== 'viewas') continue;
 			const d = n.data as Record<string, string | undefined>;
 			const own =

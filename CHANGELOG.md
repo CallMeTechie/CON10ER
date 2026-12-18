@@ -6,6 +6,16 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **Komplettsicherung:** Ein ganzer Mandant in einer verschlüsselten Datei (`.c10backup`) – Stacks, Domains und Routen, Tresor, Benutzer, Rollen und Gruppen (mit 2FA), Benachrichtigungen, Zeitpläne, Backup-Richtlinien und -Ziele, Apps und Wartungsfenster; Volume-Daten wahlweise als Verweis auf die Snapshots im Ziel oder in der Datei. Neuer Reiter unter Backups mit Dateiliste, Verlauf und „Jetzt sichern“.
+- **Sicherungsschlüssel:** Passphrase und einmaliger Wiederherstellungscode öffnen einen Schlüssel, mit dessen öffentlichem Teil der Server nachts ohne Passphrase sichert. Lesbarer Kopf ohne Namen, jeder Teil einzeln verschlüsselt (AES-256-GCM) und die Datei signiert; für einzelne Dateien geht auch eine eigene Passphrase.
+- **Import mit Vorschau:** Datei hochladen (bis 5 GB) oder aus einem Ziel öffnen, entsperren und vor dem Einspielen sehen, was neu, ersetzt, unverändert oder ein Konflikt ist. Modi „Nur fehlende“, „Ersetzen“ und „Als Kopie“, Zuordnung von Hosts und Zielen, Konflikte müssen entschieden sein. Vorher legt CON10ER einen Sicherungspunkt an; „Rückgängig machen“ geht 7 Tage lang. Fortschritt, Protokoll und Bericht (auch als PDF) mit DNS-Prüfung und Liste, wer Bescheid bekommt.
+- **Teilsicherung:** einzelne Stacks samt allem, was sie brauchen (Tresor-Einträge, Domains, Zeitpläne, Richtlinien, Alarme).
+- **Zeitplan:** tägliche oder wöchentliche Komplettsicherung mit Aufbewahrung, Rücksicht auf Wartungsfenster, wöchentlicher Prüfung der Datei im Ziel ohne Schlüssel und Probe-Wiederherstellung mit Passphrase. Fehler melden sich im Eingang und über die Benachrichtigungen.
+- **Server-Sicherung und Umzug:** Unter Einstellungen › Server sichert der Betreiber alle Mandanten und die Server-Einstellungen (ohne Lizenz und Zertifikate). Ein frisch installierter Server bietet bei der Ersteinrichtung „Aus Sicherung wiederherstellen“; der Bericht listet die DNS-Einträge, die Lizenz und fertige Befehle für die Agenten.
+- Neue Rechte `backup:full-export` und `backup:full-import`, Audit-Einträge für Sichern, Herunterladen, Prüfen, Importieren und Rückgängig, Werkzeuge für den KI-Assistenten und das Handbuch-Kapitel „Komplettsicherung & Umzug“.
+
 ## [0.6.1] – 2026-12-18
 
 ### Behoben

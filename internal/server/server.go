@@ -296,6 +296,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.wireDNSGateControl()
 	h.startDNS()
 	h.startViewSweeper()
+	h.startFullBackup()
 	if o.Hub != nil {
 		o.Hub.SetEventHandler(h.agentEvent)
 	}
@@ -335,6 +336,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 		ar.Get("/auth/oidc/{providerId}/start", h.oidcStart)
 		ar.Get("/auth/oidc/{providerId}/callback", h.oidcCallback)
 		h.fileRoutes(ar)
+		h.fullBackupRoutes(ar)
 		ar.NotFound(func(w http.ResponseWriter, r *http.Request) {
 			writeError(w, r, http.StatusNotFound, "not_found", "no such API endpoint")
 		})
@@ -439,6 +441,7 @@ type handlers struct {
 
 	rs   *rsState     // Fernsupport: relay connections of the grants (0.6.0)
 	vs   *vendorState // support requests at the vendor (0.6.0)
+	fb   *fbState     // Komplettsicherung (0.7.0)
 	root http.Handler // the whole router (requests over the relay enter here)
 }
 

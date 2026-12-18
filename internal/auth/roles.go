@@ -61,6 +61,8 @@ const (
 	PermBackupRun          = "backup:run"
 	PermBackupManage       = "backup:manage"
 	PermBackupRestore      = "backup:restore"
+	PermBackupFullExport   = "backup:full-export"
+	PermBackupFullImport   = "backup:full-import"
 	PermApprovalDecide     = "approval:decide"
 	PermAssistantUse       = "assistant:use"
 	PermAssistantManage    = "assistant:manage"
@@ -137,6 +139,8 @@ var Catalog = []PermissionInfo{
 	{PermBackupRun, "Sicherungen, Prüfungen und Aufräumläufe von Backup-Zielen starten", ScopeEnvironment},
 	{PermBackupManage, "Backup-Richtlinien verwalten; global: Backup-Ziele (Repositories) verwalten", ScopeEnvironment},
 	{PermBackupRestore, "Snapshots wiederherstellen, auch in bestehende Volumes", ScopeEnvironment},
+	{PermBackupFullExport, "Komplettsicherung: den ganzen Mandanten oder Teile in eine verschlüsselte Datei sichern, herunterladen, Sicherungsschlüssel und Zeitplan verwalten", ScopeGlobal},
+	{PermBackupFullImport, "Komplettsicherung: Sicherungsdateien einspielen (mit Vorschau und Sicherungspunkt) und Importe rückgängig machen", ScopeGlobal},
 	{PermSwarmRead, "Swarm-Nodes, Services, Tasks, Stacks, Configs und Secrets (ohne Werte) sehen", ScopeEnvironment},
 	{PermSwarmManage, "Swarm-Services anlegen, skalieren, aktualisieren, zurückrollen und entfernen, Nodes umschalten, Configs und Secrets anlegen und entfernen", ScopeEnvironment},
 	{PermProxyRead, "Domains, GateControl, Gateways und Zertifikate sehen, Zugriffslog aus GateControl lesen", ScopeEnvironment},

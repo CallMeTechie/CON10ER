@@ -128,6 +128,37 @@
   ]
  },
  {
+  "id": "applyFullBackupImport",
+  "method": "POST",
+  "path": "/full-backups/imports/{importId}/apply",
+  "summary": "Einspielen – after a checkpoint of the current state (undo for 7 days); refused while conflicts are open (needs `backup:full-import`)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "importId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "tenant (default, the active tenant) or server (platform administrators)"
+   }
+  ]
+ },
+ {
   "id": "applyKubernetesManifest",
   "method": "POST",
   "path": "/environments/{envId}/kubernetes/manifest-applies",
@@ -191,6 +222,46 @@
     "version",
     "backup"
    ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "applySetupRestore",
+  "method": "POST",
+  "path": "/setup/restore/{importId}/apply",
+  "summary": "Restore the server (or only the dry run with `dryRun`)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "importId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "X-Setup-Token",
+    "in": "header",
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "dryRun": {
+     "description": "Only compute the preview",
+     "type": "boolean"
+    },
+    "restoreData": {
+     "description": "Fetch the data of the volumes from the backup targets (default true)",
+     "type": "boolean"
+    }
+   },
    "type": "object"
   },
   "bodyRequired": true
@@ -591,6 +662,37 @@
   ]
  },
  {
+  "id": "cancelFullBackupImport",
+  "method": "DELETE",
+  "path": "/full-backups/imports/{importId}",
+  "summary": "Give up an import before Einspielen (the uploaded file is removed)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "importId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "tenant (default, the active tenant) or server (platform administrators)"
+   }
+  ]
+ },
+ {
   "id": "cancelJob",
   "method": "POST",
   "path": "/jobs/{jobId}/cancel",
@@ -617,6 +719,47 @@
   "tags": [
    "auth"
   ]
+ },
+ {
+  "id": "changeFullBackupPassphrase",
+  "method": "POST",
+  "path": "/full-backups/key/passphrase",
+  "summary": "Change the passphrase (with the current passphrase or the recovery code; needs `backup:full-export` and a session)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "tenant (default, the active tenant) or server (platform administrators)"
+   }
+  ],
+  "body": {
+   "properties": {
+    "newPassphrase": {
+     "minLength": 12,
+     "type": "string"
+    },
+    "secret": {
+     "description": "Current passphrase or recovery code",
+     "type": "string"
+    }
+   },
+   "required": [
+    "secret",
+    "newPassphrase"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "changeMyEmail",
@@ -768,6 +911,25 @@
   "params": [
    {
     "name": "wildcardId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "checkFullBackupFile",
+  "method": "POST",
+  "path": "/full-backups/files/{fileId}/check",
+  "summary": "Check a file without key – checksum, signature, completeness (needs `backup:read`; fetches it from the target if needed)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "fileId",
     "in": "path",
     "required": true,
     "schema": {
@@ -2109,6 +2271,145 @@
    "required": [
     "name"
    ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "createFullBackup",
+  "method": "POST",
+  "path": "/full-backups",
+  "summary": "Write a full or partial backup now (needs `backup:full-export`; runs in the background)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "tenant (default, the active tenant) or server (platform administrators)"
+   }
+  ],
+  "body": {
+   "properties": {
+    "destination": {
+     "enum": [
+      "download",
+      "target",
+      "both"
+     ],
+     "type": "string"
+    },
+    "encryption": {
+     "enum": [
+      "key",
+      "passphrase"
+     ],
+     "type": "string"
+    },
+    "folder": {
+     "type": "string"
+    },
+    "hint": {
+     "description": "Readable in the head of the file – never the passphrase itself",
+     "maxLength": 200,
+     "type": "string"
+    },
+    "includeAudit": {
+     "type": "boolean"
+    },
+    "includeSubtenants": {
+     "type": "boolean"
+    },
+    "kind": {
+     "enum": [
+      "tenant",
+      "partial",
+      "server"
+     ],
+     "type": "string"
+    },
+    "passphrase": {
+     "type": "string"
+    },
+    "repositoryId": {
+     "type": "string"
+    },
+    "stacks": {
+     "description": "Partial backups – selected stack IDs",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "tenantId": {
+     "description": "Platform administrators – export this tenant (its admins are told)",
+     "type": "string"
+    },
+    "volumes": {
+     "description": "With data – \"\u003cenvId\u003e/\u003cvolume or bind path\u003e\"; all of the selection when empty",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "withData": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "kind",
+    "encryption",
+    "destination"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "createFullBackupImport",
+  "method": "POST",
+  "path": "/full-backups/imports",
+  "summary": "Open a file for import (needs `backup:full-import`) – uploaded, from the list of files, or fetched from a backup target",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "tenant (default, the active tenant) or server (platform administrators)"
+   }
+  ],
+  "body": {
+   "properties": {
+    "fileId": {
+     "type": "string"
+    },
+    "repositoryId": {
+     "type": "string"
+    },
+    "snapshotId": {
+     "type": "string"
+    },
+    "uploadId": {
+     "type": "string"
+    }
+   },
    "type": "object"
   },
   "bodyRequired": true
@@ -4572,6 +4873,25 @@
   ]
  },
  {
+  "id": "deleteFullBackupFile",
+  "method": "DELETE",
+  "path": "/full-backups/files/{fileId}",
+  "summary": "Delete a backup file here and on its target (needs `backup:full-export`)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "fileId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "deleteGitCredential",
   "method": "DELETE",
   "path": "/git-credentials/{gitCredentialId}",
@@ -5504,6 +5824,104 @@
   "bodyRequired": true
  },
  {
+  "id": "estimateFullBackup",
+  "method": "POST",
+  "path": "/full-backups/estimate",
+  "summary": "Estimate size and duration of a backup before writing it (needs `backup:full-export`)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "tenant (default, the active tenant) or server (platform administrators)"
+   }
+  ],
+  "body": {
+   "properties": {
+    "destination": {
+     "enum": [
+      "download",
+      "target",
+      "both"
+     ],
+     "type": "string"
+    },
+    "encryption": {
+     "enum": [
+      "key",
+      "passphrase"
+     ],
+     "type": "string"
+    },
+    "folder": {
+     "type": "string"
+    },
+    "hint": {
+     "description": "Readable in the head of the file – never the passphrase itself",
+     "maxLength": 200,
+     "type": "string"
+    },
+    "includeAudit": {
+     "type": "boolean"
+    },
+    "includeSubtenants": {
+     "type": "boolean"
+    },
+    "kind": {
+     "enum": [
+      "tenant",
+      "partial",
+      "server"
+     ],
+     "type": "string"
+    },
+    "passphrase": {
+     "type": "string"
+    },
+    "repositoryId": {
+     "type": "string"
+    },
+    "stacks": {
+     "description": "Partial backups – selected stack IDs",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "tenantId": {
+     "description": "Platform administrators – export this tenant (its admins are told)",
+     "type": "string"
+    },
+    "volumes": {
+     "description": "With data – \"\u003cenvId\u003e/\u003cvolume or bind path\u003e\"; all of the selection when empty",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "withData": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "kind",
+    "encryption",
+    "destination"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "explainViewPermissions",
   "method": "GET",
   "path": "/view-sessions/current/explain",
@@ -6068,6 +6486,147 @@
     "schema": {
      "type": "string"
     }
+   }
+  ]
+ },
+ {
+  "id": "getFullBackupFile",
+  "method": "GET",
+  "path": "/full-backups/files/{fileId}",
+  "summary": "One backup file (needs `backup:read`)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "fileId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getFullBackupImport",
+  "method": "GET",
+  "path": "/full-backups/imports/{importId}",
+  "summary": "State, preview, progress and report of an import (needs `backup:read`)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "importId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "tenant (default, the active tenant) or server (platform administrators)"
+   }
+  ]
+ },
+ {
+  "id": "getFullBackupKey",
+  "method": "GET",
+  "path": "/full-backups/key",
+  "summary": "Backup key status (fingerprint, when the passphrase and recovery code were set; never the key itself)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "tenant (default, the active tenant) or server (platform administrators)"
+   }
+  ]
+ },
+ {
+  "id": "getFullBackupOverview",
+  "method": "GET",
+  "path": "/full-backups",
+  "summary": "Komplettsicherung of the active tenant or, with scope=server, of the server (needs `backup:read`; scope=server needs a platform administrator)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "tenant (default, the active tenant) or server (platform administrators)"
+   }
+  ]
+ },
+ {
+  "id": "getFullBackupSchedule",
+  "method": "GET",
+  "path": "/full-backups/schedule",
+  "summary": "Automatic full backup (needs `backup:read`)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "tenant (default, the active tenant) or server (platform administrators)"
+   }
+  ]
+ },
+ {
+  "id": "getFullBackupSelection",
+  "method": "GET",
+  "path": "/full-backups/selection",
+  "summary": "What a partial backup can select (stacks with containers and volumes, networks), with what each stack pulls in (needs `backup:full-export`)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "stacks",
+    "in": "query",
+    "schema": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "description": "Selected stack IDs; the answer lists what they pull in"
    }
   ]
  },
@@ -6809,6 +7368,32 @@
     "name": "userId",
     "in": "path",
     "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getSetupRestore",
+  "method": "GET",
+  "path": "/setup/restore/{importId}",
+  "summary": "State and report of the restore of a fresh server (setup token, or after the restore a platform administrator's session)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "importId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "X-Setup-Token",
+    "in": "header",
     "schema": {
      "type": "string"
     }
@@ -8233,6 +8818,38 @@
   ]
  },
  {
+  "id": "listFullBackupImports",
+  "method": "GET",
+  "path": "/full-backups/imports",
+  "summary": "Recent imports and test restores (needs `backup:read`)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "tenant (default, the active tenant) or server (platform administrators)"
+   }
+  ]
+ },
+ {
+  "id": "listFullBackupTenants",
+  "method": "GET",
+  "path": "/full-backups/tenants",
+  "summary": "Status of every tenant's own full backups (platform administrators; status only, files stay closed)",
+  "tags": [
+   "fullbackups"
+  ]
+ },
+ {
   "id": "listGateControlConflicts",
   "method": "GET",
   "path": "/gatecontrol/conflicts",
@@ -9636,6 +10253,36 @@
   "bodyRequired": true
  },
  {
+  "id": "openSetupRestore",
+  "method": "POST",
+  "path": "/setup/restore",
+  "summary": "Fresh server – open an uploaded server backup instead of creating an administrator (setup token; only while no user exists)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "X-Setup-Token",
+    "in": "header",
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "uploadId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "uploadId"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "passkeyLogin",
   "method": "POST",
   "path": "/auth/passkey/login",
@@ -9653,6 +10300,115 @@
    },
    "required": [
     "credential"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "planFullBackupImport",
+  "method": "PUT",
+  "path": "/full-backups/imports/{importId}/plan",
+  "summary": "Change mode, mapping and decisions; returns the new preview (dry run; needs `backup:full-import`)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "importId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "tenant (default, the active tenant) or server (platform administrators)"
+   }
+  ],
+  "body": {
+   "properties": {
+    "dataFrom": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "Backup target of the file → target here (snapshot references)",
+     "type": "object"
+    },
+    "deleteMissing": {
+     "description": "Mode replace – also delete what exists only here",
+     "type": "boolean"
+    },
+    "environments": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "Host of the file → host here (\"\" = leave out)",
+     "type": "object"
+    },
+    "mode": {
+     "enum": [
+      "missing",
+      "replace",
+      "copy"
+     ],
+     "type": "string"
+    },
+    "notifyUsers": {
+     "additionalProperties": {
+      "type": "boolean"
+     },
+     "type": "object"
+    },
+    "resolutions": {
+     "additionalProperties": {
+      "properties": {
+       "choice": {
+        "enum": [
+         "file",
+         "keep",
+         "rename",
+         "skip",
+         "overwrite"
+        ],
+        "type": "string"
+       },
+       "value": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "choice"
+      ],
+      "type": "object"
+     },
+     "type": "object"
+    },
+    "restoreData": {
+     "type": "boolean"
+    },
+    "startStacks": {
+     "type": "boolean"
+    },
+    "tenants": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "Section of the file (t0, t1, …) → tenant here",
+     "type": "object"
+    }
+   },
+   "required": [
+    "mode"
    ],
    "type": "object"
   },
@@ -10574,6 +11330,25 @@
   ]
  },
  {
+  "id": "remindFullBackupTenant",
+  "method": "POST",
+  "path": "/full-backups/tenants/{tenantId}/remind",
+  "summary": "Remind the admins of a tenant to set up the automatic full backup (platform administrators)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "tenantId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "removeContainer",
   "method": "DELETE",
   "path": "/environments/{envId}/containers/{containerId}",
@@ -11015,6 +11790,42 @@
    },
    "required": [
     "name"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "renewFullBackupRecoveryCode",
+  "method": "POST",
+  "path": "/full-backups/key/recovery-code",
+  "summary": "Issue a new recovery code (with the passphrase; needs `backup:full-export` and a session); the old one stops working for new files",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "tenant (default, the active tenant) or server (platform administrators)"
+   }
+  ],
+  "body": {
+   "properties": {
+    "secret": {
+     "description": "Passphrase or recovery code (never stored or logged)",
+     "type": "string"
+    }
+   },
+   "required": [
+    "secret"
    ],
    "type": "object"
   },
@@ -11551,6 +12362,29 @@
     "schema": {
      "type": "string"
     }
+   }
+  ]
+ },
+ {
+  "id": "runFullBackupSchedule",
+  "method": "POST",
+  "path": "/full-backups/schedule/run",
+  "summary": "Run the automatic full backup once now (needs `backup:full-export`)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "tenant (default, the active tenant) or server (platform administrators)"
    }
   ]
  },
@@ -12213,6 +13047,45 @@
     "setupToken",
     "username",
     "password"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "setupFullBackupKey",
+  "method": "PUT",
+  "path": "/full-backups/key",
+  "summary": "Set up the backup key with a passphrase (needs `backup:full-export`; a session); returns the recovery code once",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "tenant (default, the active tenant) or server (platform administrators)"
+   }
+  ],
+  "body": {
+   "properties": {
+    "passphrase": {
+     "minLength": 12,
+     "type": "string"
+    },
+    "replace": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "passphrase"
    ],
    "type": "object"
   },
@@ -13051,6 +13924,38 @@
   "bodyRequired": true
  },
  {
+  "id": "testRestoreFullBackup",
+  "method": "POST",
+  "path": "/full-backups/files/{fileId}/test-restore",
+  "summary": "Test restore – decrypt with passphrase or recovery code and compute an import preview against the current state; changes nothing (needs `backup:full-import`)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "fileId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "secret": {
+     "description": "Passphrase or recovery code (never stored or logged)",
+     "type": "string"
+    }
+   },
+   "required": [
+    "secret"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "testSystemEmail",
   "method": "POST",
   "path": "/settings/system-email/test",
@@ -13075,6 +13980,37 @@
     "schema": {
      "type": "string"
     }
+   }
+  ]
+ },
+ {
+  "id": "undoFullBackupImport",
+  "method": "POST",
+  "path": "/full-backups/imports/{importId}/undo",
+  "summary": "Undo an import with its checkpoint (within 7 days; changes since the import are lost; needs `backup:full-import`)",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "importId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "tenant (default, the active tenant) or server (platform administrators)"
    }
   ]
  },
@@ -13104,6 +14040,89 @@
     }
    }
   ]
+ },
+ {
+  "id": "unlockFullBackupImport",
+  "method": "POST",
+  "path": "/full-backups/imports/{importId}/unlock",
+  "summary": "Unlock with passphrase or recovery code and compute the preview (needs `backup:full-import`); the passphrase is neither stored nor logged",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "importId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "tenant (default, the active tenant) or server (platform administrators)"
+   }
+  ],
+  "body": {
+   "properties": {
+    "secret": {
+     "description": "Passphrase or recovery code (never stored or logged)",
+     "type": "string"
+    }
+   },
+   "required": [
+    "secret"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "unlockSetupRestore",
+  "method": "POST",
+  "path": "/setup/restore/{importId}/unlock",
+  "summary": "Unlock the server backup with passphrase or recovery code and show what changes with the move",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "importId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "X-Setup-Token",
+    "in": "header",
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "secret": {
+     "description": "Passphrase or recovery code (never stored or logged)",
+     "type": "string"
+    }
+   },
+   "required": [
+    "secret"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "updateAgents",
@@ -14142,6 +15161,102 @@
      "type": "object"
     }
    },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateFullBackupSchedule",
+  "method": "PUT",
+  "path": "/full-backups/schedule",
+  "summary": "Set the automatic full backup (needs `backup:full-export`); only own backup targets",
+  "tags": [
+   "fullbackups"
+  ],
+  "params": [
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "tenant (default, the active tenant) or server (platform administrators)"
+   }
+  ],
+  "body": {
+   "properties": {
+    "checkWeekday": {
+     "type": "integer"
+    },
+    "enabled": {
+     "type": "boolean"
+    },
+    "folder": {
+     "type": "string"
+    },
+    "frequency": {
+     "enum": [
+      "daily",
+      "weekly"
+     ],
+     "type": "string"
+    },
+    "includeAudit": {
+     "type": "boolean"
+    },
+    "includeSubtenants": {
+     "type": "boolean"
+    },
+    "keepLast": {
+     "maximum": 365,
+     "minimum": 1,
+     "type": "integer"
+    },
+    "keepMonthly": {
+     "maximum": 120,
+     "minimum": 0,
+     "type": "integer"
+    },
+    "notifyChannelId": {
+     "type": "string"
+    },
+    "repositoryId": {
+     "type": "string"
+    },
+    "runPoliciesFirst": {
+     "type": "boolean"
+    },
+    "secondRepositoryId": {
+     "type": "string"
+    },
+    "skipWindowId": {
+     "type": "string"
+    },
+    "time": {
+     "type": "string"
+    },
+    "timezone": {
+     "type": "string"
+    },
+    "weekday": {
+     "type": "integer"
+    },
+    "withData": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "enabled",
+    "frequency",
+    "time",
+    "timezone",
+    "keepLast",
+    "keepMonthly"
+   ],
    "type": "object"
   },
   "bodyRequired": true
