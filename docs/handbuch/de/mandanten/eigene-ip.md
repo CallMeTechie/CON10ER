@@ -3,8 +3,8 @@ title: Eigene IP pro Mandant
 summary: Ein Mandant kann eigene öffentliche IP-Adressen bekommen. Du richtest sie am Betriebssystem ein, CON10ER zeigt wie und prüft sie.
 order: 30
 related: [mandanten/verwalten, dns/weg-waehlen, betrieb/reverse-proxy]
-open_in: /settings?tab=network
-open_in_label: Einstellungen › Netzwerk
+open_in: /settings/server/network
+open_in_label: Netzwerk
 keywords: [eigene ip, ip-adresse, ipv4, ipv6, netplan, ifupdown, interface, zugekaufte ip, failover-ip]
 updated: 0.4.0
 ---
@@ -13,7 +13,7 @@ Ohne eigene IP nutzen alle Mandanten die IP-Adresse des CON10ER-Servers. Mit der
 
 ## Adresse zuordnen {#zuordnen}
 
-Unter **Einstellungen › Netzwerk** stehen alle Adressen, die CON10ER an den Interfaces des Servers findet, mit Familie und Interface. In der Spalte **Mandant** ordnest du eine Adresse einem Mandanten zu. Eine Adresse gehört höchstens einem Mandanten.
+Unter **Einstellungen › Server › Netzwerk** stehen alle Adressen, die CON10ER an den Interfaces des Servers findet, mit Familie und Interface. In der Spalte **Mandant** ordnest du eine Adresse einem Mandanten zu. Eine Adresse gehört höchstens einem Mandanten.
 
 ## Zugekaufte IP einrichten {#einrichten}
 

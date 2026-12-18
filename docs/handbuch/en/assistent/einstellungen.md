@@ -3,21 +3,23 @@ title: Levels, tools and kill switch
 summary: All settings of the assistant at a glance – connection, approval levels, execution rules, tools and the kill switch.
 order: 50
 related: [assistent/freigaben, assistent/regeln, mcp/werkzeuge]
-open_in: /settings?tab=assistant
-open_in_label: Settings › AI assistant
+open_in: /settings/server/ai
+open_in_label: AI connection
 keywords: [rights, read only, limit hosts, settings, kill switch, lock, tools, levels, connection, switch off assistant]
-updated: 0.4.1
+updated: 0.6.0
 ---
 
-You find the settings under **Settings › AI assistant**. They are split into five sections.
+Since 0.6.0 the assistant's settings are in three places under **Settings**: the connection of the server (provider, key, access) under **Server › AI connection**, what the assistant may do in the tenant under **Tenant › AI assistant** and the time windows under **Tenant › Maintenance windows**.
 
 ## The sections {#bereiche}
 
-- **Connection:** the chat in CON10ER (provider, key, model), **What may the assistant do?**, **Connect Claude, Codex & co.** with the connected clients and, at the bottom, **Advanced** for service accounts and tokens by hand.
-- **Approval levels:** which level runs automatically and which needs how many approvals.
-- **Execution rules:** maintenance windows, daily limit and safety nets, see [Rules](hb:assistent/regeln).
-- **Tools:** all tools with level and required permission.
-- **Kill switch:** lock the assistant right away.
+- **AI connection** (server): the chat in CON10ER (provider, key, model), **What may the assistant do?**, **Connect Claude, Codex & co.** with the connected clients and, at the bottom, **Advanced** for service accounts and tokens by hand.
+- **AI assistant › Approval levels** (tenant): which level runs automatically and which needs how many approvals.
+- **Maintenance windows** (tenant): time windows, daily limit and safety nets, see [Rules](hb:assistent/regeln).
+- **AI assistant › Tools** (tenant): all tools with level and required permission.
+- **AI assistant › Kill switch** (tenant): lock the assistant right away.
+
+Today CON10ER stores these values once for the whole server; with several tenants they apply to all of them.
 
 ## What may the assistant do? {#rechte}
 

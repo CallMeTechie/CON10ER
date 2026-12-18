@@ -3,13 +3,13 @@ title: Der Tresor im Überblick
 summary: Alle Zugangsdaten eines Mandanten an einem Ort – Tokens, Passwörter, SSH-Schlüssel, Git- und Registry-Zugänge. Werte sind nur schreibbar und niemand liest sie aus.
 order: 10
 related: [tresor/ki-github, tresor/erneuern, stacks/secrets-und-variablen#tresor, git/zugangsdaten, schwachstellen/registries]
-open_in: /tresor
+open_in: /settings/tenant/tresor
 open_in_label: Tresor
 keywords: [tresor, vault, zugangsdaten, keystore, token, api-key, passwort, ssh-schlüssel, nur schreibbar, erlaubte ziele, ki-nutzung, mcp]
 updated: 0.5.0
 ---
 
-Der **Tresor** sammelt die Zugangsdaten deines Mandanten: API-Keys, Passwörter, SSH-Schlüssel, Git- und Registry-Zugänge. Stacks, Git-Quellen und Image-Pulls verweisen nur auf einen Eintrag. CON10ER setzt den Wert erst auf dem Server ein. [In CON10ER öffnen: Tresor](app:/tresor)
+Der **Tresor** sammelt die Zugangsdaten deines Mandanten: API-Keys, Passwörter, SSH-Schlüssel, Git- und Registry-Zugänge. Stacks, Git-Quellen und Image-Pulls verweisen nur auf einen Eintrag. CON10ER setzt den Wert erst auf dem Server ein. [In CON10ER öffnen: Tresor](app:/settings/tenant/tresor)
 
 ## Werte sind nur schreibbar {#nur-schreibbar}
 
@@ -30,7 +30,7 @@ Die Art legst du beim Anlegen fest; sie lässt sich danach nicht mehr ändern.
 
 ## Eintrag anlegen {#anlegen}
 
-1. Öffne **Tresor** und klicke auf **Eintrag anlegen**.
+1. Öffne **Einstellungen › Mandant › Tresor** und klicke auf **Eintrag anlegen**.
 2. Gib einen **Namen** ein, wähle die **Art** und beschreib den **Zweck** – den sieht später auch der Assistent.
 3. Trag den **Wert** ein. Bei SSH lässt du CON10ER auf Wunsch ein Schlüsselpaar erzeugen.
 4. Optional: **Läuft ab am** und **Erinnern** (siehe [Erneuern und Ablauf](hb:tresor/erneuern#ablauf)).

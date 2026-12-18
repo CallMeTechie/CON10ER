@@ -3,7 +3,7 @@ title: GitHub-Token für den Assistenten
 summary: So lässt du den KI-Assistenten und MCP-Clients sicher mit GitHub arbeiten – Repos lesen und Pull Requests vorschlagen, ohne dass sie den Token je sehen.
 order: 30
 related: [tresor/ueberblick, zugriff/vier-augen, assistent/freigaben, mcp/werkzeuge]
-open_in: /tresor/neu
+open_in: /settings/tenant/tresor/neu
 open_in_label: Neuer Eintrag
 keywords: [github, token, fine-grained, personal access token, pull request, pr, branch, repository, ki, assistent, mcp, claude code, freigabe, main, c10/, github.repo.read, github.file.read, github.pull_request.create, github.pull_request.status]
 updated: 0.5.0
@@ -42,7 +42,7 @@ Nimm einen **Fine-grained Token** – er gilt nur für die Repositories und Rech
 
 ## 2. Token in den Tresor eintragen {#eintragen}
 
-1. Öffne **Tresor** und klicke auf **Neuer Eintrag**. [In CON10ER öffnen: Neuer Eintrag](app:/tresor/neu)
+1. Öffne **Einstellungen › Mandant › Tresor** und klicke auf **Neuer Eintrag**. [In CON10ER öffnen: Neuer Eintrag](app:/settings/tenant/tresor/neu)
 2. Wähle als Art **Git-Zugang** (Anmeldung **HTTPS mit Token**) oder **Token**.
 3. Gib einen Namen ein, z. B. `GitHub CallMeTechie (Token)`, und füge den Token als Wert ein. Trag das Ablaufdatum von GitHub unter **Läuft ab am** ein, dann erinnert CON10ER dich rechtzeitig.
 
@@ -64,8 +64,8 @@ Im Eintrag steht danach unter **Verwendet von › KI-Werkzeuge**, was der Assist
 Ein Pull Request läuft erst, wenn ihn ein Mensch freigibt. CON10ER zerlegt ihn in drei Schritte: Branch `c10/…` vom Standard-Branch anlegen, Dateien dort ändern, Pull Request öffnen. Die Freigabe zeigt Repository, Branch, die Änderung Zeile für Zeile und welchen Tresor-Eintrag CON10ER einsetzt.
 
 - **Im Chat** gibst du selbst frei, wenn du die nötigen Rechte hast (`git:manage` und `approval:decide`) – der Assistent handelt in deinem Auftrag. Die Karte zeigt danach den Link zum Pull Request.
-- **Über MCP** gibt es keine Karte: Das Werkzeug antwortet mit **Freigabe angefragt**, der ID und dem Link zur Freigabe. Eine Person entscheidet unter **Freigaben**; der MCP-Client fragt den Stand mit `get_approval` ab und bekommt nach der Ausführung nur das Ergebnis – den Link zum Pull Request.
-- **Vier Augen:** Schaltest du unter **Freigaben › Vier-Augen-Regeln** die Regel **KI-Schreibaktionen mit Tresor-Zugang** ein, muss bei Einträgen mit **Schreibaktionen brauchen Freigabe** eine zweite Person freigeben – nie die, die gefragt hat. Siehe [Vier-Augen-Freigaben](hb:zugriff/vier-augen).
+- **Über MCP** gibt es keine Karte: Das Werkzeug antwortet mit **Freigabe angefragt**, der ID und dem Link zur Freigabe. Eine Person entscheidet im **Eingang** oben rechts (oder unter **Freigaben**); der MCP-Client fragt den Stand mit `get_approval` ab und bekommt nach der Ausführung nur das Ergebnis – den Link zum Pull Request.
+- **Vier Augen:** Schaltest du unter **Einstellungen › Mandant › Freigaben & Vier-Augen** die Regel **KI-Schreibaktionen mit Tresor-Zugang** ein, muss bei Einträgen mit **Schreibaktionen brauchen Freigabe** eine zweite Person freigeben – nie die, die gefragt hat. Siehe [Vier-Augen-Freigaben](hb:zugriff/vier-augen).
 
 Hat sich eine Datei auf `main` geändert, seit der Plan vorgeschlagen wurde, bricht CON10ER ab, statt eine andere Änderung als die freigegebene zu schreiben.
 

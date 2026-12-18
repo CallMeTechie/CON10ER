@@ -3,7 +3,7 @@ title: Renewing values and expiry
 summary: Replace a value in the vault and restart the affected stacks right away. CON10ER reminds you before an entry expires.
 order: 20
 related: [tresor/ueberblick, stacks/secrets-und-variablen#tresor, betrieb/benachrichtigungen]
-open_in: /tresor
+open_in: /settings/tenant/tresor
 open_in_label: Vault
 keywords: [renew, rotate, rotation, new value, restart, expiry, expired, reminder, vault.expiring, unused]
 updated: 0.5.0

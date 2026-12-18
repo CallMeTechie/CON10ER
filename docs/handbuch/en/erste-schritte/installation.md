@@ -79,7 +79,7 @@ Then four steps to HTTPS over your domain:
 
 1. Point the domain at the server with an A or AAAA record and open ports 80 and 443 in the firewall.
 2. On your computer open the SSH tunnel the script shows at the end (`ssh -L 8080:127.0.0.1:8080 <user>@<server>`), open `http://localhost:8080` and create your admin with the setup token.
-3. Under **Settings › Server & TLS** switch on HTTPS with Let’s Encrypt for your domain. The HTTPS port is already preset to `443`.
+3. Under **Settings › Server › Certificates & access** switch on HTTPS with Let’s Encrypt for your domain. The HTTPS port is already preset to `443`.
 4. Under **Domains › Entrance** set the entrance to **CON10ER Edge**, so that Edge also serves your projects' routes.
 
 From then on CON10ER is reachable at `https://con10er.example.com`. The server's HTTPS and Edge share the ports: Edge answers the hostnames of your projects' routes, all other requests go to CON10ER itself. Requests to port 8080 are then redirected to HTTPS.
@@ -150,4 +150,4 @@ Everything CON10ER remembers lives under `/data` in the container: with the inst
 - **Script reports „compose.yaml … konnte nicht geladen werden“ (could not be downloaded):** older releases don't ship the file. Choose a newer version with `--version` or install by hand.
 - **Page not reachable:** check with `docker ps` that the container runs and port 8080 is free. With `--domain` or `--edge` port 8080 is reachable on the server itself only; open the [SSH tunnel](#nur-lokal).
 - **Script reports "Port(s) 80 443 sind belegt" (ports in use):** another web server or reverse proxy uses the ports. The script installs without Edge; free the ports and install again or set up Edge later.
-- **`https://<domain>` does not answer:** check that the entrance under **Domains › Entrance** is CON10ER Edge, HTTPS under **Settings › Server & TLS** is on with port `443` and the domain points at the server.
+- **`https://<domain>` does not answer:** check that the entrance under **Domains › Entrance** is CON10ER Edge, HTTPS under **Settings › Server › Certificates & access** is on with port `443` and the domain points at the server.

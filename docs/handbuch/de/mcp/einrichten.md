@@ -3,8 +3,8 @@ title: Claude Code, Codex & Co. per MCP verbinden
 summary: Verbinde externe KI-Clients über den MCP-Server unter /mcp – Claude per OAuth-Anmeldung, andere Clients mit dem Token eines Dienstkontos mit der Rolle Assistent.
 order: 10
 related: [mcp/werkzeuge, mcp/rest-api, zugriff/dienstkonten-und-tokens, assistent/freigaben]
-open_in: /settings?tab=assistant
-open_in_label: Einstellungen › KI-Assistent
+open_in: /settings/server/ai
+open_in_label: KI-Anbindung
 keywords: [mcp, model context protocol, claude, claude.ai, konnektor, oauth, cimd, claude code, claude desktop, codex, cursor, client, /mcp, token, dienstkonto, verbinden, verbundene clients]
 updated: 0.4.1
 questions: Wie verbinde ich Claude Code mit CON10ER? | Wie verbinde ich Claude (claude.ai) per OAuth? | Welche Rechte bekommt ein MCP-Client?
@@ -14,8 +14,8 @@ questions: Wie verbinde ich Claude Code mit CON10ER? | Wie verbinde ich Claude (
 
 ## Was du brauchst {#voraussetzungen}
 
-- Die Adresse des MCP-Servers: `<CON10ER_PUBLIC_URL>/mcp`, etwa `https://con10er.example.com/mcp`. Sie steht auch unter **Einstellungen › KI-Assistent › Verbindung**.
-- Sonst nichts: Den Zugang für jeden Client legt CON10ER selbst an. Was alle Clients dürfen, stellst du einmal unter **Einstellungen › KI-Assistent › Was darf der Assistent?** ein: **Nur lesen** oder **Lesen und Änderungen vorschlagen** (Standard), auf Wunsch nur für bestimmte Hosts.
+- Die Adresse des MCP-Servers: `<CON10ER_PUBLIC_URL>/mcp`, etwa `https://con10er.example.com/mcp`. Sie steht auch unter **Einstellungen › Server › KI-Anbindung**.
+- Sonst nichts: Den Zugang für jeden Client legt CON10ER selbst an. Was alle Clients dürfen, stellst du einmal unter **Einstellungen › Server › KI-Anbindung › Was darf der Assistent?** ein: **Nur lesen** oder **Lesen und Änderungen vorschlagen** (Standard), auf Wunsch nur für bestimmte Hosts.
 
 ## Claude (claude.ai) per OAuth {#oauth}
 
@@ -35,7 +35,7 @@ Was dabei gilt:
 
 - Claude bekommt beim ersten Verbinden automatisch einen eigenen Zugang (intern ein Dienstkonto `claude` mit der Rolle Assistent); verbindest du Claude erneut, nutzt CON10ER ihn wieder. Lesen geht sofort; jede Änderung wird eine Freigabe-Anfrage. Im Audit-Log steht bei jeder Aktion der Client. Wer ein anderes Konto will, wählt es auf der Zustimmungsseite unter **Erweitert**.
 - Zugriffstokens gelten eine Stunde und gelten nur für `/mcp`, nicht für die REST-API. Claude erneuert sie selbst. Wird der Zugriff 30 Tage nicht genutzt, endet er; dann verbindest du neu.
-- Unter **Einstellungen › KI-Assistent** stehen bei **Verbundene Clients** alle verbundenen Programme mit Zustimmung und letzter Nutzung. **Trennen** beendet den Zugriff sofort. Der **Not-Aus** sperrt auch OAuth-Clients.
+- Unter **Einstellungen › Server › KI-Anbindung** stehen bei **Verbundene Clients** alle verbundenen Programme mit Zustimmung und letzter Nutzung. **Trennen** beendet den Zugriff sofort. Der **Not-Aus** sperrt auch OAuth-Clients.
 
 Damit das klappt, muss `CON10ER_PUBLIC_URL` die öffentliche HTTPS-Adresse sein, unter der Claude deinen Server aus dem Internet erreicht. Dein Server ruft beim Verbinden die Beschreibung des Clients (Client ID Metadata Document) von claude.ai ab und braucht dafür ausgehend HTTPS.
 
@@ -46,13 +46,13 @@ Damit das klappt, muss `CON10ER_PUBLIC_URL` die öffentliche HTTPS-Adresse sein,
 
 Programme ohne OAuth-Anmeldung bekommen einen Zugang mit Token. Auch den legt CON10ER an:
 
-1. Öffne **Einstellungen › KI-Assistent** und wähle unter **Mit Claude, Codex & Co. verbinden** dein Programm: **Claude Code**, **Codex**, **Cursor** oder **Anderes**.
+1. Öffne **Einstellungen › Server › KI-Anbindung** und wähle unter **Mit Claude, Codex & Co. verbinden** dein Programm: **Claude Code**, **Codex**, **Cursor** oder **Anderes**.
 2. Klicke auf **Zugang für ein Programm erstellen**.
 3. Kopiere den fertigen Befehl bzw. die Konfiguration. Adresse und Token sind schon eingesetzt. Das Token steht nur dieses eine Mal im Klartext da.
 
 Der Zugang gilt 90 Tage. Sieben Tage vorher meldet CON10ER das über die Benachrichtigungen (Ereignis `assistant.access.expiring`); dann erstellst du einfach einen neuen. Automatisch angelegte Konten, die 30 Tage keinen gültigen Zugang mehr haben, räumt CON10ER still auf (im Audit-Log als `assistant.access.cleanup`).
 
-Von Hand geht es weiterhin: Unter **Erweitert** bzw. **Zugriff › Dienstkonten** legst du ein Dienstkonto mit der Rolle **Assistent** an, erzeugst ein Token und beschränkst das Konto bei Bedarf mit Rollenbindungen. Persönliche Tokens lehnt der MCP-Server ab.
+Von Hand geht es weiterhin: Unter **Erweitert** bzw. **Einstellungen › Mandant › Benutzer & Rollen › Dienstkonten** legst du ein Dienstkonto mit der Rolle **Assistent** an, erzeugst ein Token und beschränkst das Konto bei Bedarf mit Rollenbindungen. Persönliche Tokens lehnt der MCP-Server ab.
 
 > [!ACHTUNG]
 > Das Token bestimmt, was der Client sehen und beantragen darf. Gib einem Client nie ein Token mit mehr Rechten als nötig, und lege es nicht in ein Repository.

@@ -9,7 +9,7 @@ keywords: [approval, plan, step, four eyes, level, risk, reject, time]
 updated: 0.2.0
 ---
 
-If the assistant wants to change something, it creates a **plan**. It shows up in the chat, in the bell at the top right and under **Approvals**.
+If the assistant wants to change something, it creates a **plan**. It shows up in the chat, in the **inbox** at the top right and under **Approvals**.
 
 ## Review a plan {#pruefen}
 
@@ -33,7 +33,7 @@ Every tool belongs to a level:
 | Critical | remove containers or volumes, restore, server update, users and role bindings | approval by 1 person; with the four-eyes rule by people allowed to grant four-eyes approvals |
 | Blocked | terminals, files, secret values, tokens, role definitions, sign-in, kill switch | never allowed |
 
-You set the levels under **Settings › AI assistant › Approval levels**, as well as after how many minutes open approvals expire.
+You set the levels under **Settings › Tenant › AI assistant › Approval levels**, as well as after how many minutes open approvals expire.
 
 ## Rules for approvals {#regeln}
 

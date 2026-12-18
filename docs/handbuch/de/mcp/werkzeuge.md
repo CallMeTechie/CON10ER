@@ -3,13 +3,13 @@ title: Was externe Assistenten können
 summary: Die Werkzeuge von CON10ER für Chat, MCP und API – was sofort läuft, was eine Freigabe braucht, welche Schritte du selbst erledigst und was bewusst fehlt.
 order: 20
 related: [mcp/einrichten, assistent/freigaben, assistent/einstellungen]
-open_in: /settings?tab=assistant&sub=tools
-open_in_label: Werkzeuge
+open_in: /settings/tenant/assistant?sub=tools
+open_in_label: KI-Assistent › Werkzeuge
 keywords: [werkzeuge, tools, mcp tools, handbook.search, handbook.read, propose_plan, human_step, du, backup_target_create, registry, zeitplan, benachrichtigung, freigabe]
 updated: 0.2.0
 ---
 
-Über MCP, den Chat und die API stehen dieselben Werkzeuge bereit. Fast alles, was du in CON10ER bedienst, kann auch ein Assistent – mit denselben Freigaben, Limits und Einträgen im Audit-Log. Ein Werkzeug erscheint nur, wenn das Konto das nötige Recht hat. Die vollständige Liste mit Beschreibungen zeigt **Einstellungen › KI-Assistent › Werkzeuge**.
+Über MCP, den Chat und die API stehen dieselben Werkzeuge bereit. Fast alles, was du in CON10ER bedienst, kann auch ein Assistent – mit denselben Freigaben, Limits und Einträgen im Audit-Log. Ein Werkzeug erscheint nur, wenn das Konto das nötige Recht hat. Die vollständige Liste mit Beschreibungen zeigt **Einstellungen › Mandant › KI-Assistent › Werkzeuge**.
 
 ## Lesen (läuft sofort) {#lesen}
 

@@ -3,7 +3,7 @@ title: Werte erneuern und Ablauf
 summary: Ersetze einen Wert im Tresor und starte die betroffenen Stacks gleich neu. CON10ER erinnert dich, bevor ein Eintrag abläuft.
 order: 20
 related: [tresor/ueberblick, stacks/secrets-und-variablen#tresor, betrieb/benachrichtigungen]
-open_in: /tresor
+open_in: /settings/tenant/tresor
 open_in_label: Tresor
 keywords: [erneuern, rotieren, rotation, neuer wert, neustart, ablauf, abgelaufen, erinnerung, vault.expiring, ungenutzt]
 updated: 0.5.0

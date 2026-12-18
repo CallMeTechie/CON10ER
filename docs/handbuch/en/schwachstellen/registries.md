@@ -4,7 +4,7 @@ summary: Store credentials for private registries. CON10ER uses them for pulls o
 order: 40
 runtimes: [docker]
 related: [container/images, schwachstellen/scans, hosts/labels, tresor/ueberblick]
-open_in: /tresor?art=registry
+open_in: /settings/tenant/tresor?art=registry
 open_in_label: Vault › Registry
 keywords: [registry, private registry, ghcr, docker hub, harbor, credentials, token, pull, ca, login]
 updated: 0.5.0
@@ -14,9 +14,9 @@ Without credentials CON10ER pulls images publicly and anonymously. For private r
 
 ## Add a registry {#hinzufuegen}
 
-Since 0.5.0 registry credentials live in the tenant's **vault**; **Settings › Registries** only points there.
+Since 0.5.0 registry credentials live in the tenant's **vault**; **Settings › Server › Registries** only points there.
 
-1. Open **Vault**, click **Add entry** and choose **Registry login**. [Open in CON10ER: Vault](app:/tresor?art=registry)
+1. Open **Settings › Tenant › Vault**, click **Add entry** and choose **Registry login**. [Open in CON10ER: Vault](app:/settings/tenant/tresor?art=registry)
 2. Enter the **Registry**, without `https://`, optionally with port or path.
 3. Enter **User name** and **Password or token**. A token with read access is enough.
 4. Under **Registry use** choose what they are used for: **For image pulls** and/or **For vulnerability scans**.

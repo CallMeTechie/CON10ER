@@ -79,7 +79,7 @@ Danach in vier Schritten zu HTTPS über deine Domain:
 
 1. Lass die Domain per A- bzw. AAAA-Eintrag auf den Server zeigen und gib die Ports 80 und 443 in der Firewall frei.
 2. Öffne auf deinem Rechner den SSH-Tunnel, den das Skript am Ende anzeigt (`ssh -L 8080:127.0.0.1:8080 <benutzer>@<server>`), öffne `http://localhost:8080` und lege mit dem Setup-Token deinen Admin an.
-3. Schalte unter **Einstellungen › Server & TLS** HTTPS mit Let’s Encrypt für deine Domain ein. Der HTTPS-Port ist mit `443` schon vorbelegt.
+3. Schalte unter **Einstellungen › Server › Zertifikate & Zugang** HTTPS mit Let’s Encrypt für deine Domain ein. Der HTTPS-Port ist mit `443` schon vorbelegt.
 4. Stell unter **Domains › Eingang** den Eingang auf **CON10ER Edge**, damit Edge auch die Routen deiner Projekte bedient.
 
 Ab dann erreichst du CON10ER unter `https://con10er.example.com`. Das HTTPS des Servers und Edge teilen sich die Ports: Edge beantwortet die Hostnamen der Routen deiner Projekte, alle anderen Anfragen gehen an CON10ER selbst. Anfragen an Port 8080 leitet CON10ER dann auf HTTPS weiter.
@@ -150,4 +150,4 @@ Alles, was CON10ER sich merkt, liegt unter `/data` im Container: mit dem Install
 - **Skript meldet „compose.yaml konnte nicht geladen werden“:** Ältere Releases liefern die Datei nicht mit. Wähle mit `--version` eine neuere Version oder installiere von Hand.
 - **Seite nicht erreichbar:** Prüfe mit `docker ps`, ob der Container läuft und Port 8080 frei ist. Mit `--domain` oder `--edge` ist Port 8080 nur auf dem Server selbst erreichbar; öffne den [SSH-Tunnel](#nur-lokal).
 - **Skript meldet „Port(s) 80 443 sind belegt“:** Ein anderer Webserver oder Reverse-Proxy nutzt die Ports. Das Skript installiert ohne Edge; gib die Ports frei und installiere neu oder richte Edge später ein.
-- **`https://<domain>` antwortet nicht:** Prüfe, ob der Eingang unter **Domains › Eingang** auf CON10ER Edge steht, HTTPS unter **Einstellungen › Server & TLS** mit Port `443` eingeschaltet ist und die Domain auf den Server zeigt.
+- **`https://<domain>` antwortet nicht:** Prüfe, ob der Eingang unter **Domains › Eingang** auf CON10ER Edge steht, HTTPS unter **Einstellungen › Server › Zertifikate & Zugang** mit Port `443` eingeschaltet ist und die Domain auf den Server zeigt.

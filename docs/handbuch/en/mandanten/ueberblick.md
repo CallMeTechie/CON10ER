@@ -3,7 +3,7 @@ title: Tenants at a glance
 summary: Tenants are separate organisations on one CON10ER instance – with their own hosts, stacks, users, domains and audit log.
 order: 10
 related: [mandanten/verwalten, mandanten/eigene-ip, zugriff/benutzer-und-rollen]
-open_in: /tenants
+open_in: /settings/server/tenants
 open_in_label: Tenants
 keywords: [tenant, tenants, organisation, customer, platform, platform administrator, switcher, isolation]
 updated: 0.4.0

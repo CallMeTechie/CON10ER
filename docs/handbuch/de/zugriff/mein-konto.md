@@ -1,15 +1,15 @@
 ---
-title: Mein Konto
+title: Persönliche Einstellungen
 summary: Profil mit Anzeigename, E-Mail-Adresse, Sprache, Zeitzone und Profilbild, dazu Passwort, zweiter Faktor, API-Tokens und angemeldete Geräte an einem Ort.
 order: 15
 related: [zugriff/passwort-vergessen, zugriff/e-mail-benachrichtigungen, zugriff/zwei-faktor]
-open_in: /account
-open_in_label: Mein Konto
+open_in: /settings/profile
+open_in_label: Profil & E-Mail
 keywords: [konto, profil, e-mail, adresse, sprache, zeitzone, profilbild, avatar, sitzungen, geräte, bestätigen]
-updated: 0.4.3
+updated: 0.6.0
 ---
 
-Unter **Mein Konto** verwaltest du alles, was nur dich betrifft. Du öffnest es über das Menü mit deinem Namen unten in der Seitenleiste; dort stehen auch **Kontosicherheit**, **Passwort ändern** und **Sitzungen**. Was den Mandanten oder den ganzen Server betrifft, liegt nicht hier, sondern in der Seitenleiste (etwa **Zugriff** oder **Einstellungen**).
+Alles, was nur dich betrifft, liegt unter **Einstellungen › Persönlich** (grün markiert): **Profil & E-Mail**, **Sicherheit** (Passwort, zweiter Faktor, Passkeys), **Sitzungen**, **Meine Benachrichtigungen**, **Sprache & Darstellung** und **Meine API-Zugänge**. Du öffnest es über **Einstellungen** unten in der Seitenleiste oder über das Menü mit deinem Namen (**Persönliche Einstellungen**). Was für alle im Mandanten gilt, steht darunter unter **Mandant** (blau-violett), was den ganzen Server betrifft, unter **Server** (orange, nur für Betreiber).
 
 ## Profil {#profil}
 
@@ -25,7 +25,7 @@ Die Adresse brauchst du für „Passwort vergessen“, Sicherheitshinweise und B
 2. An die neue Adresse geht ein **Bestätigungslink** (24 Stunden gültig, nur einmal nutzbar). Die bisherige Adresse bekommt einen Hinweis.
 3. Bis du den Link öffnest, gilt die **bisherige Adresse** weiter. Eine wartende Änderung kannst du zurücknehmen oder den Link erneut senden.
 
-Ist noch kein E-Mail-Versand eingerichtet, speichert CON10ER eine erste Adresse unbestätigt; bestätigen kannst du sie, sobald ein Administrator unter Einstellungen › E-Mail-Versand den Versand einrichtet. Konten aus OIDC oder LDAP übernehmen die Adresse vom Anbieter (als bestätigt, wenn er sie bestätigt hat) und ändern sie dort.
+Ist noch kein E-Mail-Versand eingerichtet, speichert CON10ER eine erste Adresse unbestätigt; bestätigen kannst du sie, sobald ein Administrator unter Einstellungen › Server › E-Mail-Versand den Versand einrichtet. Konten aus OIDC oder LDAP übernehmen die Adresse vom Anbieter (als bestätigt, wenn er sie bestätigt hat) und ändern sie dort.
 
 ## Sicherheit {#sicherheit}
 
@@ -33,6 +33,6 @@ Hier änderst du dein **Passwort** – alle anderen Sitzungen enden dabei. Der *
 
 ## Für Administratoren {#admins}
 
-Unter **Zugriff › Benutzer** siehst du die Adressen aller Konten. Setzt du eine Adresse, bekommt die Person einen Bestätigungslink – außer du kreuzt **Adresse gilt als bestätigt** an, weil du sicher weißt, dass sie ihr gehört. Administratoren ohne Adresse sehen einen Hinweis, bis sie eine hinterlegen oder ihn ausblenden.
+Unter **Einstellungen › Mandant › Benutzer & Rollen › Benutzer** siehst du die Adressen aller Konten. Setzt du eine Adresse, bekommt die Person einen Bestätigungslink – außer du kreuzt **Adresse gilt als bestätigt** an, weil du sicher weißt, dass sie ihr gehört. Administratoren ohne Adresse sehen einen Hinweis, bis sie eine hinterlegen oder ihn ausblenden.
 
 Der KI-Assistent liest nur das eigene Profil und sieht keine Adressen anderer Benutzer.

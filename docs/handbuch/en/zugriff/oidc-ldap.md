@@ -3,13 +3,13 @@ title: Sign-in with OIDC and LDAP
 summary: Single sign-on with Keycloak, Authentik, Entra ID and other OIDC providers or sign-in against LDAP and Active Directory, with group mapping to roles.
 order: 40
 related: [zugriff/benutzer-und-rollen, zugriff/zwei-faktor]
-open_in: /settings?tab=login
-open_in_label: Settings › Sign-in
+open_in: /settings/server/login
+open_in_label: Sign-in (SSO)
 keywords: [oidc, openid connect, sso, single sign-on, keycloak, authentik, entra, ldap, active directory, groups, claims]
 updated: 0.2.0
 ---
 
-Instead of own passwords, users can sign in through a central provider. You set it up under **Settings › Sign-in**.
+Instead of own passwords, users can sign in through a central provider. You set it up under **Settings › Server › Sign-in (SSO)**.
 
 ## OpenID Connect {#oidc}
 

@@ -29,7 +29,7 @@ Alle Begriffe findest du im [Glossar](hb:glossar/begriffe).
 - **Mehrere Hosts** unter **Hosts → Host hinzufügen** anbinden: über einen kleinen Agenten ohne offene Ports, per Docker-TCP mit TLS oder mit Podman.
 - **Backups** von Volumes, Bind-Mounts und der eigenen Datenbank mit restic.
 - **Schwachstellen** in Images finden und unsichere Deploys warnen oder blockieren.
-- **Zugriff** mit Rollen, zweitem Faktor, Single Sign-on und Audit-Log regeln.
+- **Benutzer & Rollen** mit Rollen, zweitem Faktor, Single Sign-on und Audit-Log regeln.
 - **KI-Assistent** im Chat oder über MCP, der Änderungen vorschlägt, die du freigibst.
 
 ## So findest du dich zurecht {#orientierung}

@@ -3,13 +3,13 @@ title: What external assistants can do
 summary: CON10ER's tools for chat, MCP and API – what runs right away, what needs an approval, which steps you do yourself and what is missing on purpose.
 order: 20
 related: [mcp/einrichten, assistent/freigaben, assistent/einstellungen]
-open_in: /settings?tab=assistant&sub=tools
-open_in_label: Tools
+open_in: /settings/tenant/assistant?sub=tools
+open_in_label: AI assistant › Tools
 keywords: [tools, mcp tools, handbook.search, handbook.read, propose_plan, human_step, you, backup_target_create, registry, schedule, notification, approval]
 updated: 0.2.0
 ---
 
-MCP, the chat and the API offer the same tools. Almost everything you operate in CON10ER an assistant can do too – with the same approvals, limits and audit log entries. A tool only shows up if the account has the required permission. **Settings › AI assistant › Tools** shows the full list with descriptions.
+MCP, the chat and the API offer the same tools. Almost everything you operate in CON10ER an assistant can do too – with the same approvals, limits and audit log entries. A tool only shows up if the account has the required permission. **Settings › Server › AI connection › Tools** shows the full list with descriptions.
 
 ## Read (runs right away) {#lesen}
 

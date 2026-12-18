@@ -4,13 +4,13 @@ summary: Enter and replace the key, offline license file, online check, 14 days 
 order: 20
 related: [lizenz/editionen, betrieb/benachrichtigungen, assistent/freigaben]
 keywords: [license key, licence key, cntr, activate, installation id, offline, license file, grace period, expiry, expired, invalid, check, move, remove, release, activ8, jwks, public keys, eol, end of life, end of support]
-open_in: /settings?tab=license
+open_in: /settings/server/license
 open_in_label: License
 updated: 0.4.0
 questions: What happens if the server is offline for a day? | How do I move the license to a new server? | What happens when my license expires? | What does the end of support mean for my lifetime license?
 ---
 
-You enter the license under **Settings › License** (permission `settings:manage`). Every change is in the audit log. [Open in CON10ER: License](app:/settings?tab=license)
+You enter the license under **Settings › Server › License** (permission `settings:manage`). Every change is in the audit log. [Open in CON10ER: License](app:/settings/server/license)
 
 ## Entering the key {#eintragen}
 
@@ -24,7 +24,7 @@ The AI assistant can prepare this as well (tool `license_set`). You type the key
 
 ## Without internet {#offline}
 
-If the server cannot reach ACTIV.8, you load the license as a file under **Settings › License › Server without internet**. You download the files in the customer area under Licenses.
+If the server cannot reach ACTIV.8, you load the license as a file under **Settings › Server › License › Server without internet**. You download the files in the customer area under Licenses.
 
 1. Copy the **installation ID**.
 2. **Public ACTIV.8 keys:** A server that never reached ACTIV.8 needs them to check signatures. Download the key file (JWKS, JSON) from the customer area and click **Upload file** next to it. CON10ER only accepts Ed25519 signing keys for EdDSA; if the file holds any other key, it is rejected as a whole. The keys are added to the stored ones. You only need a new file when ACTIV.8 changes its keys.

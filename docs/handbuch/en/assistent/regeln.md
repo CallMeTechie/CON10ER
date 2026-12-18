@@ -3,13 +3,13 @@ title: Maintenance windows, limits and safety nets
 summary: Decide when plans may run, how many actions per day are allowed and that changes are backed up before and deploys checked after.
 order: 40
 related: [assistent/freigaben, hosts/labels, backups/ziele]
-open_in: /settings?tab=assistant&sub=rules
-open_in_label: Execution rules
+open_in: /settings/tenant/maintenance
+open_in_label: Maintenance windows
 keywords: [maintenance window, daily limit, limit, backup before, healthcheck, roll back, execution rules, safety net]
 updated: 0.2.0
 ---
 
-Under **Settings › AI assistant › Execution rules** you decide when and how much the assistant may change. The rules apply to chat, MCP and API alike.
+Under **Settings › Tenant › Maintenance windows** you decide when and how much the assistant may change. The rules apply to chat, MCP and API alike.
 
 ## Maintenance windows {#wartungsfenster}
 
@@ -18,7 +18,7 @@ A **maintenance window** is a period, such as “Sun 02:00–04:00”, in which 
 - If a plan hasn't run by the end of the window, the approval expires and you get a message.
 - Optionally you may pick “right away” outside the windows too, but only with a second approval.
 
-[Open in CON10ER: Execution rules](app:/settings?tab=assistant&sub=rules)
+[Open in CON10ER: Execution rules](app:/settings/tenant/maintenance)
 
 ## Daily limit {#tageslimit}
 

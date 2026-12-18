@@ -3,13 +3,13 @@ title: Credentials for private repositories
 summary: Create a token or an SSH key for private repositories. CON10ER can generate the key pair itself.
 order: 20
 related: [git/stacks-aus-git, git/zurueckschreiben, tresor/ueberblick, backups/ziele#schluessel]
-open_in: /tresor?art=git
+open_in: /settings/tenant/tresor?art=git
 open_in_label: Vault › Git
 keywords: [git credentials, deploy key, ssh key, token, https, known_hosts, private, generate key]
 updated: 0.5.0
 ---
 
-Public repositories need no credentials. For private ones you create an entry of the kind **Git access** in the **vault** (up to 0.4 this was “Git credentials”). Values are stored encrypted and never shown again. [Open in CON10ER: Vault](app:/tresor?art=git)
+Public repositories need no credentials. For private ones you create an entry of the kind **Git access** in the **vault** (up to 0.4 this was “Git credentials”). Values are stored encrypted and never shown again. [Open in CON10ER: Vault](app:/settings/tenant/tresor?art=git)
 
 ## HTTPS with token {#https}
 

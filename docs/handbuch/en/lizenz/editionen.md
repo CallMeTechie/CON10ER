@@ -4,7 +4,7 @@ summary: What Community does without a license, what Pro and Provider add and ho
 order: 10
 related: [lizenz/eintragen, zugriff/oidc-ldap, hosts/agent]
 keywords: [license, licence, edition, community, pro, provider, operator, prices, buy, trial, activ8, hosts, tenants, subscription, lifetime, shop, upgrade, manage subscription, con10er.com]
-open_in: /settings?tab=license
+open_in: /settings/server/license
 open_in_label: License
 updated: 0.4.0
 questions: What does CON10ER do without a license? | What does Pro cost? | How many hosts may I manage? | How do I switch to Provider?
@@ -25,7 +25,7 @@ Community is free and has no time limit. You manage up to **3 hosts** (the local
 | Provider | €790/year net | unlimited | everything in Pro, 25 tenants, own IP per tenant, custom branding, priority support |
 | Provider Unlimited | €1,990/year net | unlimited | like Provider, unlimited tenants |
 
-You can try Pro for 14 days for free. **Settings › License** shows the plans side by side, with your current plan marked. [Open in CON10ER: License](app:/settings?tab=license)
+You can try Pro for 14 days for free. **Settings › Server › License** shows the plans side by side, with your current plan marked. [Open in CON10ER: License](app:/settings/server/license)
 
 Functions that need a license carry the mark **PRO** or **PROVIDER** in the interface.
 
@@ -33,7 +33,7 @@ Functions that need a license carry the mark **PRO** or **PROVIDER** in the inte
 
 Buying, changing and cancelling happen in the shop on **con10er.com**. CON10ER only links there: it knows no payment or shop keys.
 
-1. Open **Settings › License**. Under **Plans**, click **Upgrade** on the plan you want. For Pro, the links "€99 / year" and "€299 lifetime" pick another term.
+1. Open **Settings › Server › License**. Under **Plans**, click **Upgrade** on the plan you want. For Pro, the links "€99 / year" and "€299 lifetime" pick another term.
 2. The shop opens in a new tab with the plan preselected. You pay there.
 3. The license key (`CNTR-…`) comes by e-mail and is in the customer area of the shop. Invoices, devices and offline files are there as well.
 

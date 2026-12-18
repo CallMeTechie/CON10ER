@@ -26,9 +26,9 @@ Nutzt das eigene HTTPS von CON10ER dieselben Ports (mit `install.sh --edge` sind
 
 ## IP-Adressen und Mandanten {#ips}
 
-Edge hört auf der Adresse des Servers und auf jeder eigenen IP eines Mandanten (**Einstellungen › Netzwerk**). Routen eines Mandanten mit eigener IP antworten **nur** auf dessen IP; Routen des Mandanten „Standard“ und von Mandanten ohne eigene IP antworten auf der Adresse des Servers. TCP-Ports gelten pro IP: Zwei Mandanten mit eigener IP können beide Port 2222 nutzen. Welche Server-Adressen Edge bindet, legst du bei Bedarf mit `CON10ER_EDGE_SERVER_IPS` fest.
+Edge hört auf der Adresse des Servers und auf jeder eigenen IP eines Mandanten (**Einstellungen › Server › Netzwerk**). Routen eines Mandanten mit eigener IP antworten **nur** auf dessen IP; Routen des Mandanten „Standard“ und von Mandanten ohne eigene IP antworten auf der Adresse des Servers. TCP-Ports gelten pro IP: Zwei Mandanten mit eigener IP können beide Port 2222 nutzen. Welche Server-Adressen Edge bindet, legst du bei Bedarf mit `CON10ER_EDGE_SERVER_IPS` fest.
 
-Die Spalte **Port 80/443** unter Einstellungen › Netzwerk zeigt, ob Edge auf der Adresse antwortet. Geprüft wird vom Server aus; ob die Adresse auch aus dem Internet erreichbar ist, hängt zusätzlich von der Firewall des Anbieters ab.
+Die Spalte **Port 80/443** unter Einstellungen › Server › Netzwerk zeigt, ob Edge auf der Adresse antwortet. Geprüft wird vom Server aus; ob die Adresse auch aus dem Internet erreichbar ist, hängt zusätzlich von der Firewall des Anbieters ab.
 
 ## Weiterleitung zu den Diensten {#agent}
 
@@ -53,7 +53,7 @@ Pro Route: Weiterleitung auf HTTPS, HSTS (Standard max-age 6 Monate), maximale U
 |---|---|
 | Port belegt | Ein anderer Webserver oder Proxy hört schon auf 80/443. Stoppe ihn oder stelle die Edge-Ports um. |
 | Keine Berechtigung für Ports unter 1024 | `CAP_NET_BIND_SERVICE` fehlt. |
-| Die Adresse liegt an keinem Interface | Die IP des Mandanten ist am Betriebssystem noch nicht eingerichtet (Einstellungen › Netzwerk). |
+| Die Adresse liegt an keinem Interface | Die IP des Mandanten ist am Betriebssystem noch nicht eingerichtet (Einstellungen › Server › Netzwerk). |
 | Port 80 nicht erreichbar (Zertifikat) | Firewall oder Anbieter blockiert Port 80; Let’s Encrypt prüft über HTTP. |
 | DNS zeigt nicht auf diesen Server | Der A/AAAA-Eintrag zeigt woanders hin; das Ziel nennt der Domain-Assistent. |
 | 502 „Host nicht verbunden“ | Der Agent des Hosts ist getrennt; siehe Hosts. |

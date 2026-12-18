@@ -3,8 +3,8 @@ title: Connect Claude Code, Codex & co. over MCP
 summary: Connect external AI clients through the MCP server at /mcp – Claude with OAuth sign-in, other clients with the token of a service account with the Assistant role.
 order: 10
 related: [mcp/werkzeuge, mcp/rest-api, zugriff/dienstkonten-und-tokens, assistent/freigaben]
-open_in: /settings?tab=assistant
-open_in_label: Settings › AI assistant
+open_in: /settings/server/ai
+open_in_label: AI connection
 keywords: [mcp, model context protocol, claude, claude.ai, connector, oauth, cimd, claude code, claude desktop, codex, cursor, client, /mcp, token, service account, connect, connected clients]
 updated: 0.4.1
 questions: How do I connect Claude Code to CON10ER? | How do I connect Claude (claude.ai) with OAuth? | Which permissions does an MCP client get?
@@ -14,8 +14,8 @@ Over **MCP** (Model Context Protocol), AI clients such as Claude Code, Claude De
 
 ## What you need {#voraussetzungen}
 
-- The address of the MCP server: `<CON10ER_PUBLIC_URL>/mcp`, for example `https://con10er.example.com/mcp`. It is also shown under **Settings › AI assistant › Connection**.
-- Nothing else: CON10ER creates the access for each client itself. What all clients may do, you set once under **Settings › AI assistant › What may the assistant do?**: **Read only** or **Read and propose changes** (default), optionally only for certain hosts.
+- The address of the MCP server: `<CON10ER_PUBLIC_URL>/mcp`, for example `https://con10er.example.com/mcp`. It is also shown under **Settings › Server › AI connection**.
+- Nothing else: CON10ER creates the access for each client itself. What all clients may do, you set once under **Settings › Server › AI connection › What may the assistant do?**: **Read only** or **Read and propose changes** (default), optionally only for certain hosts.
 
 ## Claude (claude.ai) with OAuth {#oauth}
 
@@ -35,7 +35,7 @@ What applies:
 
 - On the first connection Claude automatically gets its own access (internally a service account `claude` with the Assistant role); if you connect Claude again, CON10ER reuses it. Reading works right away; every change becomes an approval request. The audit log names the client for every action. If you want another account, choose it on the consent page under **Advanced**.
 - Access tokens are valid for one hour and only for `/mcp`, not for the REST API. Claude renews them itself. If access is not used for 30 days, it ends; then you connect again.
-- Under **Settings › AI assistant**, **Connected clients** lists all connected programs with consent and last use. **Disconnect** ends access at once. The **kill switch** blocks OAuth clients, too.
+- Under **Settings › Server › AI connection**, **Connected clients** lists all connected programs with consent and last use. **Disconnect** ends access at once. The **kill switch** blocks OAuth clients, too.
 
 For this to work, `CON10ER_PUBLIC_URL` must be the public HTTPS address at which Claude reaches your server from the internet. While connecting, your server fetches the description of the client (Client ID Metadata Document) from claude.ai and needs outbound HTTPS for that.
 
@@ -46,13 +46,13 @@ For this to work, `CON10ER_PUBLIC_URL` must be the public HTTPS address at which
 
 Programs without OAuth sign-in get an access with a token. CON10ER creates that, too:
 
-1. Open **Settings › AI assistant** and pick your program under **Connect Claude, Codex & co.**: **Claude Code**, **Codex**, **Cursor** or **Other**.
+1. Open **Settings › Server › AI connection** and pick your program under **Connect Claude, Codex & co.**: **Claude Code**, **Codex**, **Cursor** or **Other**.
 2. Click **Create access for a program**.
 3. Copy the ready command or configuration. Address and token are already filled in. The token is shown in plain text only this once.
 
 The access is valid for 90 days. Seven days before, CON10ER tells you through notifications (event `assistant.access.expiring`); then simply create a new one. Accounts CON10ER created on its own that have had no valid access for 30 days are removed quietly (audit log: `assistant.access.cleanup`).
 
-The manual way still works: under **Advanced** or **Access › Service accounts** you create a service account with the **Assistant** role, create a token and limit the account with role bindings if needed. The MCP server rejects personal tokens.
+The manual way still works: under **Advanced** or **Settings › Tenant › Users & roles › Service accounts** you create a service account with the **Assistant** role, create a token and limit the account with role bindings if needed. The MCP server rejects personal tokens.
 
 > [!WARNING]
 > The token decides what the client may see and request. Never give a client a token with more permissions than needed, and don't put it into a repository.

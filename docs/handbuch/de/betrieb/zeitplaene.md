@@ -34,4 +34,4 @@ War der Server zum Termin aus, läuft der Zeitplan nach dem Start einmal nach.
 
 ## Jobs verfolgen {#jobs}
 
-Unter **Jobs** siehst du laufende und fertige Jobs mit Protokoll. Wartende Jobs lassen sich abbrechen. Fertige Jobs werden nach `CON10ER_JOB_RETENTION_DAYS` gelöscht.
+Unter **Zeitpläne & Jobs › Jobs** siehst du laufende und fertige Jobs mit Protokoll. Wartende Jobs lassen sich abbrechen. Fertige Jobs werden nach `CON10ER_JOB_RETENTION_DAYS` gelöscht.

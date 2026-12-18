@@ -9,7 +9,7 @@ keywords: [freigabe, approval, plan, schritt, vier-augen, stufe, risiko, ablehne
 updated: 0.2.0
 ---
 
-Will der Assistent etwas ändern, legt er einen **Plan** an. Er erscheint im Chat, in der Glocke oben rechts und unter **Freigaben**.
+Will der Assistent etwas ändern, legt er einen **Plan** an. Er erscheint im Chat, im **Eingang** oben rechts und unter **Freigaben**.
 
 ## Einen Plan prüfen {#pruefen}
 
@@ -33,7 +33,7 @@ Jedes Werkzeug gehört zu einer Stufe:
 | Kritisch | Container oder Volumes entfernen, wiederherstellen, Server-Update, Benutzer und Rollen-Zuweisungen | Freigabe durch 1 Person; mit der Vier-Augen-Regel durch Personen, die Vier-Augen-Freigaben erteilen dürfen |
 | Gesperrt | Terminals, Dateien, Secret-Werte, Tokens, Rollen-Definitionen, Anmeldung, Not-Aus | nie erlaubt |
 
-Die Stufen stellst du unter **Einstellungen › KI-Assistent › Freigabe-Stufen** ein, ebenso nach wie vielen Minuten offene Freigaben verfallen.
+Die Stufen stellst du unter **Einstellungen › Mandant › KI-Assistent › Freigabe-Stufen** ein, ebenso nach wie vielen Minuten offene Freigaben verfallen.
 
 ## Regeln für Freigaben {#regeln}
 

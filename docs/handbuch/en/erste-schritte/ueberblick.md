@@ -29,7 +29,7 @@ You find all terms in the [glossary](hb:glossar/begriffe).
 - **Several hosts** connected under **Hosts → Add host**: through a small agent without open ports, via Docker TCP with TLS or with Podman.
 - **Backups** of volumes, bind mounts and its own database with restic.
 - **Vulnerabilities:** find them in images and warn about or block unsafe deploys.
-- **Access** with roles, a second factor, single sign-on and an audit log.
+- **Users & roles** with roles, a second factor, single sign-on and an audit log.
 - **AI assistant** in the chat or over MCP that proposes changes you approve.
 
 ## Finding your way {#orientierung}

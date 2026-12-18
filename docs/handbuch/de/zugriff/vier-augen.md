@@ -3,8 +3,8 @@ title: Vier-Augen-Freigaben
 summary: Wo eine zweite Person zustimmen muss, legst du selbst fest – standardmäßig ist Vier-Augen überall aus.
 order: 65
 related: [assistent/freigaben, zugriff/host-terminal, zugriff/benutzer-und-rollen]
-open_in: /approvals?view=rules
-open_in_label: Freigaben › Vier-Augen-Regeln
+open_in: /settings/tenant/approvals
+open_in_label: Freigaben & Vier-Augen
 keywords: [vier-augen, four eyes, freigabe, zweite person, antrag, genehmigung, deploy, restore, host-terminal]
 updated: 0.4.3
 ---
@@ -13,7 +13,7 @@ updated: 0.4.3
 
 ## Regeln {#regeln}
 
-Unter **Freigaben › Vier-Augen-Regeln** gibt es pro Mandant fünf Schalter:
+Unter **Einstellungen › Mandant › Freigaben & Vier-Augen** gibt es pro Mandant fünf Schalter:
 
 | Regel | Was sie zurückhält |
 |---|---|
@@ -31,7 +31,7 @@ Wer Vier-Augen-Freigaben erteilen darf, legt ein Administrator im **Benutzerprof
 
 ## So läuft ein Antrag {#ablauf}
 
-Greift eine Regel, passiert nichts sofort. CON10ER legt einen **Antrag** an; er erscheint unter **Freigaben**, in der Glocke und über die Benachrichtigungen. Nach der Freigabe führt CON10ER die Aktion mit den Rechten der Person aus, die sie beantragt hat. Beim Host-Terminal öffnet die Freigabe das Terminal des Hosts für eine Stunde. Automatische Deploys (Git-Webhook, Git-Abfrage, Auto-Update von Images) deployen unter der Regel nicht selbst: CON10ER stellt einen Antrag im Namen der Person, die Git bzw. den Job eingerichtet hat, und benachrichtigt.
+Greift eine Regel, passiert nichts sofort. CON10ER legt einen **Antrag** an; er erscheint unter **Freigaben**, im **Eingang** und über die Benachrichtigungen. Nach der Freigabe führt CON10ER die Aktion mit den Rechten der Person aus, die sie beantragt hat. Beim Host-Terminal öffnet die Freigabe das Terminal des Hosts für eine Stunde. Automatische Deploys (Git-Webhook, Git-Abfrage, Auto-Update von Images) deployen unter der Regel nicht selbst: CON10ER stellt einen Antrag im Namen der Person, die Git bzw. den Job eingerichtet hat, und benachrichtigt.
 
 Gibst du einem Stack eine Domain ([Domain-Assistent](hb:domains/projekt) oder Werkzeug `domains_apply`), speichert CON10ER Routen und neue Revision sofort; nur das Deploy wartet auf die Freigabe. Der Tab **Domains** des Stacks zeigt dann „wartet auf Freigabe“ mit einem Link zum Antrag. Ein Plan des Assistenten mit diesem Deploy braucht von vornherein eine Vier-Augen-Freigabe.
 

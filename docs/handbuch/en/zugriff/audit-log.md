@@ -3,8 +3,8 @@ title: Audit log
 summary: Every action is in the audit log with person, time and result. A hash chain shows whether someone changed entries.
 order: 50
 related: [zugriff/benutzer-und-rollen, container/logs-und-terminal, assistent/ueberblick]
-open_in: /audit
-open_in_label: Audit log
+open_in: /settings/tenant/audit
+open_in_label: Tenant audit log
 keywords: [audit, audit log, log, traceability, hash chain, integrity, who did, recording]
 updated: 0.2.0
 ---

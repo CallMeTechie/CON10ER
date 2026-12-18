@@ -4,7 +4,7 @@ summary: Hinterlege Zugangsdaten für private Registries. CON10ER nutzt sie für
 order: 40
 runtimes: [docker]
 related: [container/images, schwachstellen/scans, hosts/labels, tresor/ueberblick]
-open_in: /tresor?art=registry
+open_in: /settings/tenant/tresor?art=registry
 open_in_label: Tresor › Registry
 keywords: [registry, private registry, ghcr, docker hub, harbor, zugangsdaten, token, pull, ca, login]
 updated: 0.5.0
@@ -14,9 +14,9 @@ Ohne Zugangsdaten lädt CON10ER Images öffentlich und anonym. Für private Regi
 
 ## Registry hinzufügen {#hinzufuegen}
 
-Seit 0.5.0 liegen Registry-Zugangsdaten im **Tresor** des Mandanten; **Einstellungen › Registries** verweist nur noch dorthin.
+Seit 0.5.0 liegen Registry-Zugangsdaten im **Tresor** des Mandanten (Einstellungen › Mandant); **Einstellungen › Server › Registries** verweist nur noch dorthin.
 
-1. Öffne **Tresor**, klicke auf **Eintrag anlegen** und wähle **Registry-Zugang**. [In CON10ER öffnen: Tresor](app:/tresor?art=registry)
+1. Öffne **Einstellungen › Mandant › Tresor**, klicke auf **Eintrag anlegen** und wähle **Registry-Zugang**. [In CON10ER öffnen: Tresor](app:/settings/tenant/tresor?art=registry)
 2. Trag die **Registry** ein, ohne `https://`, optional mit Port oder Pfad.
 3. Gib **Benutzername** und **Passwort oder Token** ein. Ein Token mit Leserechten genügt.
 4. Wähle unter **Registry-Nutzung**, wofür sie gelten: **Für Image-Pulls** und/oder **Für Schwachstellen-Scans**.

@@ -3,13 +3,13 @@ title: Wartungsfenster, Limits und Sicherheitsnetze
 summary: Lege fest, wann Pläne laufen dürfen, wie viele Aktionen pro Tag erlaubt sind und dass vor Änderungen gesichert und nach Deploys geprüft wird.
 order: 40
 related: [assistent/freigaben, hosts/labels, backups/ziele]
-open_in: /settings?tab=assistant&sub=rules
-open_in_label: Ausführungsregeln
+open_in: /settings/tenant/maintenance
+open_in_label: Wartungsfenster
 keywords: [wartungsfenster, tageslimit, limit, backup vorher, healthcheck, zurückrollen, ausführungsregeln, sicherheitsnetz]
 updated: 0.2.0
 ---
 
-Unter **Einstellungen › KI-Assistent › Ausführungsregeln** legst du fest, wann und wie viel der Assistent ändern darf. Die Regeln gelten für Chat, MCP und API gleich.
+Unter **Einstellungen › Mandant › Wartungsfenster** legst du fest, wann und wie viel der Assistent ändern darf. Die Regeln gelten für Chat, MCP und API gleich.
 
 ## Wartungsfenster {#wartungsfenster}
 
@@ -18,7 +18,7 @@ Ein **Wartungsfenster** ist ein Zeitraum, etwa „So 02:00–04:00“, in dem fr
 - Läuft ein Plan bis zum Ende des Fensters nicht, verfällt die Freigabe und du bekommst eine Nachricht.
 - Optional darfst du „Sofort“ auch außerhalb der Fenster wählen, dann aber nur mit zweiter Freigabe.
 
-[In CON10ER öffnen: Ausführungsregeln](app:/settings?tab=assistant&sub=rules)
+[In CON10ER öffnen: Ausführungsregeln](app:/settings/tenant/maintenance)
 
 ## Tageslimit {#tageslimit}
 

@@ -4,13 +4,13 @@ summary: Schlüssel eintragen und ersetzen, Offline-Lizenzdatei, Online-Prüfung
 order: 20
 related: [lizenz/editionen, betrieb/benachrichtigungen, assistent/freigaben]
 keywords: [lizenzschlüssel, cntr, aktivieren, installations-id, offline, lizenzdatei, kulanz, ablauf, abgelaufen, ungültig, prüfung, umzug, entfernen, freigeben, activ8, jwks, öffentliche schlüssel, eol, end of life, ende der unterstützung]
-open_in: /settings?tab=license
+open_in: /settings/server/license
 open_in_label: Lizenz
 updated: 0.4.0
 questions: Was passiert, wenn der Server einen Tag offline ist? | Wie ziehe ich die Lizenz auf einen neuen Server um? | Was passiert, wenn meine Lizenz abläuft? | Was bedeutet das Ende der Unterstützung für meine Lifetime-Lizenz?
 ---
 
-Die Lizenz trägst du unter **Einstellungen › Lizenz** ein (Recht `settings:manage`). Jede Änderung steht im Audit-Log. [In CON10ER öffnen: Lizenz](app:/settings?tab=license)
+Die Lizenz trägst du unter **Einstellungen › Server › Lizenz** ein (Recht `settings:manage`). Jede Änderung steht im Audit-Log. [In CON10ER öffnen: Lizenz](app:/settings/server/license)
 
 ## Schlüssel eintragen {#eintragen}
 
@@ -24,7 +24,7 @@ Der KI-Assistent kann das ebenfalls vorbereiten (Werkzeug `license_set`). Den Sc
 
 ## Ohne Internet {#offline}
 
-Hat der Server keinen Zugang zu ACTIV.8, spielst du die Lizenz unter **Einstellungen › Lizenz › Server ohne Internet** als Datei ein. Die Dateien lädst du im Kundenbereich unter Lizenzen herunter.
+Hat der Server keinen Zugang zu ACTIV.8, spielst du die Lizenz unter **Einstellungen › Server › Lizenz › Server ohne Internet** als Datei ein. Die Dateien lädst du im Kundenbereich unter Lizenzen herunter.
 
 1. Kopiere die **Installations-ID**.
 2. **Öffentliche ACTIV.8-Schlüssel:** Ein Server, der ACTIV.8 nie erreicht hat, braucht sie, um die Signaturen zu prüfen. Lade die Schlüsseldatei (JWKS, JSON) aus dem Kundenbereich herunter und klicke daneben **Datei hochladen**. CON10ER nimmt nur Ed25519-Signaturschlüssel für EdDSA an; enthält die Datei einen anderen Schlüssel, wird sie ganz abgelehnt. Die Schlüssel ergänzen die gespeicherten. Eine neue Datei brauchst du nur, wenn ACTIV.8 seine Schlüssel wechselt.

@@ -3,8 +3,8 @@ title: Own IP per tenant
 summary: A tenant can get its own public IP addresses. You set them up on the operating system; CON10ER shows how and checks them.
 order: 30
 related: [mandanten/verwalten, dns/weg-waehlen, betrieb/reverse-proxy]
-open_in: /settings?tab=network
-open_in_label: Settings › Network
+open_in: /settings/server/network
+open_in_label: Network
 keywords: [own ip, ip address, ipv4, ipv6, netplan, ifupdown, interface, purchased ip, failover ip]
 updated: 0.4.0
 ---
@@ -13,7 +13,7 @@ Without an own IP all tenants use the IP address of the CON10ER server. With the
 
 ## Assign an address {#zuordnen}
 
-Under **Settings › Network** you see every address CON10ER finds on the server's interfaces, with family and interface. In the column **Tenant** you assign an address to a tenant. An address belongs to at most one tenant.
+Under **Settings › Server › Network** you see every address CON10ER finds on the server's interfaces, with family and interface. In the column **Tenant** you assign an address to a tenant. An address belongs to at most one tenant.
 
 ## Set up a purchased IP {#einrichten}
 
