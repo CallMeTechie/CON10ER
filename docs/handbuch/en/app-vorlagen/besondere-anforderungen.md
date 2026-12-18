@@ -7,7 +7,7 @@ related: [app-vorlagen/installieren, domains/edge, dns/dns-server, betrieb/haert
 open_in: /apps
 open_in_label: Apps
 keywords: [udp, port 53, dns, pi-hole, adguard, wireguard, wg-easy, zigbee2mqtt, usb, home assistant, host network, mdns, firewall, ufw, nftables, systemd-resolved, port in use]
-updated: 0.6.1
+updated: 0.7.0
 questions: Can CON10ER publish UDP ports? | Why doesn't Pi-hole start because port 53 is in use? | How do I pass a USB stick to a container?
 ---
 

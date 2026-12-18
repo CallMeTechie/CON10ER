@@ -7,7 +7,7 @@ related: [vorlagen-schreiben/signieren, app-vorlagen/eigene-kataloge, app-vorlag
 open_in: /apps
 open_in_label: Apps
 keywords: [vorlage schreiben, template.yaml, compose.yaml, catalog.yaml, parameter, platzhalter, @if, hostport, volume, password, domain-hinweis, backup-hinweis]
-updated: 0.6.1
+updated: 0.7.0
 questions: Wie schreibe ich eine eigene App-Vorlage?
 ---
 

@@ -7,7 +7,7 @@ related: [app-vorlagen/installieren, domains/edge, dns/dns-server, betrieb/haert
 open_in: /apps
 open_in_label: Apps
 keywords: [udp, port 53, dns, pi-hole, adguard, wireguard, wg-easy, zigbee2mqtt, usb, home assistant, host-netz, mdns, firewall, ufw, nftables, systemd-resolved, port belegt]
-updated: 0.6.1
+updated: 0.7.0
 questions: Kann CON10ER UDP-Ports freigeben? | Warum startet Pi-hole nicht, weil Port 53 belegt ist? | Wie gebe ich einen USB-Stick an einen Container weiter?
 ---
 

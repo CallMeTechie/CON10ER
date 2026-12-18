@@ -7,7 +7,7 @@ related: [vorlagen-schreiben/signieren, app-vorlagen/eigene-kataloge, app-vorlag
 open_in: /apps
 open_in_label: Apps
 keywords: [write template, template.yaml, compose.yaml, catalog.yaml, parameter, placeholder, @if, hostport, volume, password, domain hint, backup hint]
-updated: 0.6.1
+updated: 0.7.0
 questions: How do I write my own app template?
 ---
 

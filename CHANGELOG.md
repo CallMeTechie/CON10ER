@@ -4,10 +4,11 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unreleased]
+## [0.7.0] – 2026-12-19
 
 ### Hinzugefügt
 
+- **App-Katalog mit 40 Apps:** neu u. a. Matrix Synapse (mit Element), Mattermost, Rocket.Chat, Forgejo, Woodpecker CI, Grafana, Prometheus, Loki, Pi-hole, AdGuard Home, WireGuard (wg-easy), authentik, Zigbee2MQTT, Node-RED, Ghost, FreshRSS und Stirling-PDF. Logos (wo die Lizenz es erlaubt, geprüft gegen eine Allowlist), neue Kategorie Kommunikation, Stichwortsuche und Hinweise für Apps mit besonderen Anforderungen (UDP, Port 53, USB-Geräte, Host-Netz, Docker-Socket) mit Links ins neue Handbuchkapitel „Apps mit besonderen Anforderungen“.
 - **Portprüfung beim Installieren und Deployen:** Die Installationsseite einer App prüft jeden Host-Port je Protokoll (TCP, UDP, TCP+UDP) live neben dem Feld und beim Installieren noch einmal auf dem Server; „Prüfen & deployen“ im Stack zeigt dasselbe für alle `ports:` (auch `/udp`, Bereiche und feste Adressen). Belegt durch einen anderen Container (mit Link, wenn du ihn sehen darfst), durch CON10ER selbst (Oberfläche, Edge, DNS-Server, TCP-Routen) oder durch ein Programm außerhalb von Docker – das findet ein kurzer Prüf-Container über die Docker-API, auf diesem Server wie auf Agent- und TCP-Hosts (`CON10ER_PORT_PROBE=off` schaltet ihn ab, solche Ports gelten dann als „unbekannt“). Nur sicher belegte Ports sperren die Installation; „Nächsten freien Port vorschlagen“ hilft. Hinweise zu Port 53, Ports unter 1024, UDP und Firewall verlinken das Handbuch. Neuer Endpunkt `POST /environments/{envId}/ports/check` und Assistenten-Werkzeug `host_ports_check`.
 - **Komplettsicherung:** Ein ganzer Mandant in einer verschlüsselten Datei (`.c10backup`) – Stacks, Domains und Routen, Tresor, Benutzer, Rollen und Gruppen (mit 2FA), Benachrichtigungen, Zeitpläne, Backup-Richtlinien und -Ziele, Apps und Wartungsfenster; Volume-Daten wahlweise als Verweis auf die Snapshots im Ziel oder in der Datei. Neuer Reiter unter Backups mit Dateiliste, Verlauf und „Jetzt sichern“.
 - **Sicherungsschlüssel:** Passphrase und einmaliger Wiederherstellungscode öffnen einen Schlüssel, mit dessen öffentlichem Teil der Server nachts ohne Passphrase sichert. Lesbarer Kopf ohne Namen, jeder Teil einzeln verschlüsselt (AES-256-GCM) und die Datei signiert; für einzelne Dateien geht auch eine eigene Passphrase.
@@ -456,7 +457,8 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.4.3...v0.5.0
