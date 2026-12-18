@@ -7,6 +7,7 @@
 	import RegistryCredentialsPanel from '#lib/components/RegistryCredentialsPanel.svelte';
 	import Tabs, { tabIds, type TabItem } from '#lib/components/Tabs.svelte';
 	import ServerTlsPanel from '#lib/components/ServerTlsPanel.svelte';
+	import SystemMailPanel from '#lib/components/SystemMailPanel.svelte';
 	import UpdatesPanel from '#lib/components/UpdatesPanel.svelte';
 	import NetworkPanel from '#lib/components/tenants/NetworkPanel.svelte';
 	import { isPlatformAdmin } from '#lib/tenants.ts';
@@ -25,6 +26,7 @@
 	// four-eyes rules under Freigaben (see #lib/legacy-links.ts for the old addresses).
 	const tabs: TabItem[] = $derived([
 		...(canLogin ? [{ id: 'login', label: m.idp_settings_tab() }] : []),
+		...(canLogin ? [{ id: 'mail', label: m.mail_tab() }] : []),
 		...(canLogin ? [{ id: 'tls', label: m.tls_tab() }] : []),
 		...(canRegistries ? [{ id: 'registries', label: m.scan2_registry_tab() }] : []),
 		...(canAssistant ? [{ id: 'assistant', label: m.ai_settings_tab() }] : []),
@@ -37,6 +39,7 @@
 	function allowed(t: string | null): boolean {
 		return (
 			(t === 'login' && session.can('settings:manage')) ||
+			(t === 'mail' && session.can('settings:manage')) ||
 			(t === 'assistant' && session.canAny(['assistant:manage', 'settings:manage'])) ||
 			(t === 'registries' && session.can('registry:manage')) ||
 			(t === 'tls' && session.can('settings:manage')) ||
@@ -47,7 +50,7 @@
 	}
 
 	const requested = page.url.searchParams.get('tab');
-	const ORDER = ['login', 'tls', 'registries', 'assistant', 'updates', 'license', 'network'];
+	const ORDER = ['login', 'mail', 'tls', 'registries', 'assistant', 'updates', 'license', 'network'];
 	let tab = $state(allowed(requested) ? requested! : (ORDER.find((t) => allowed(t)) ?? ''));
 
 	const current = $derived(tabs.find((t) => t.id === tab));
@@ -119,6 +122,11 @@
 		{@const ids = tabIds('settings', 'license')}
 		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab}>
 			<LicensePanel />
+		</div>
+	{:else if tab === 'mail' && canLogin}
+		{@const ids = tabIds('settings', 'mail')}
+		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab}>
+			<SystemMailPanel />
 		</div>
 	{:else if tab === 'login' && canLogin}
 		{@const ids = tabIds('settings', 'login')}

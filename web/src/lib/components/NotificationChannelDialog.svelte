@@ -15,6 +15,7 @@
 		type FieldDef,
 		type NotificationChannel
 	} from '#lib/notify.ts';
+	import { isPlatformAdmin } from '#lib/tenants.ts';
 	import { m } from '#lib/i18n.ts';
 
 	let {
@@ -41,8 +42,22 @@
 	let secretMode = $state<Record<string, SecretMode>>({});
 	let busy = $state(false);
 	let failure = $state('');
+	// E-mail channels can send through the server's e-mail delivery (0.4.3):
+	// then only the recipients are asked.
+	let useSystem = $state(false);
+	let mailAvailable = $state<boolean | undefined>();
+	// Only platform administrators may let a channel use the server's SMTP
+	// account; a channel that already does keeps it.
+	const mayUseSystem = $derived(isPlatformAdmin());
+	const usedBefore = $derived(
+		channel?.kind === 'email' && (channel.config as Record<string, unknown>).useSystemMail === true
+	);
 
-	const fields = $derived(CHANNEL_FIELDS[kind]);
+	const fields = $derived(
+		kind === 'email' && useSystem
+			? CHANNEL_FIELDS.email.filter((f) => f.key === 'to')
+			: CHANNEL_FIELDS[kind]
+	);
 	const isSet = (key: string) => !!channel?.secretFields[key];
 
 	function reset(k: ChannelKind, c: NotificationChannel | undefined) {
@@ -79,15 +94,29 @@
 				v[f.key] = raw == null ? '' : String(raw);
 			}
 		}
+		useSystem =
+			k === 'email' &&
+			(c ? cfg.useSystemMail === true : mailAvailable === true && isPlatformAdmin());
 		values = v;
 		secretMode = modes;
 		headers = hdrs;
 		priorities = prio;
 	}
 
+	async function loadMailAvailable() {
+		try {
+			const p = await call(api.GET('/auth/me/profile'));
+			mailAvailable = p.mailAvailable;
+			if (!channel && kind === 'email' && mailAvailable && isPlatformAdmin()) useSystem = true;
+		} catch {
+			mailAvailable = false;
+		}
+	}
+
 	$effect(() => {
 		if (!open) return;
 		untrack(() => {
+			if (mailAvailable === undefined) void loadMailAvailable();
 			failure = '';
 			name = channel?.name ?? '';
 			kind = channel?.kind ?? 'webhook';
@@ -144,6 +173,10 @@
 	function buildConfig(): { config: Record<string, unknown>; clear: string[] } {
 		const config: Record<string, unknown> = {};
 		const clear: string[] = [];
+		if (kind === 'email' && useSystem) {
+			config.useSystemMail = true;
+			if (isSet('password')) clear.push('password');
+		}
 		for (const f of fields) {
 			const v = (values[f.key] ?? '').trim();
 			if (f.secret) {
@@ -261,6 +294,32 @@
 				</select>
 			</div>
 		</div>
+
+		{#if kind === 'email'}
+			<label class="flex items-start gap-3 rounded-lg border border-line-soft p-3 text-sm">
+				<input
+					type="checkbox"
+					class="mt-0.5 size-4 accent-brand-blue"
+					bind:checked={useSystem}
+					disabled={busy || (!useSystem && (!mailAvailable || !(mayUseSystem || usedBefore)))}
+				/>
+				<span>
+					<span class="font-medium">{m.mail_channel_use_system()}</span>
+					<span class="block text-ink-muted">
+						{!useSystem && !mayUseSystem && !usedBefore
+							? m.mail_channel_use_system_platform_only()
+							: mailAvailable === false && !useSystem
+								? m.mail_channel_use_system_off()
+								: m.mail_channel_use_system_hint()}
+					</span>
+					{#if mailAvailable === false && useSystem}
+						<span class="mt-1 block text-xs font-medium text-warning-ink">
+							{m.mail_channel_use_system_missing()}
+						</span>
+					{/if}
+				</span>
+			</label>
+		{/if}
 
 		{#each fields as f (f.key)}
 			{@const err = errors[f.key]}

@@ -284,6 +284,15 @@
 	];
 </script>
 
+{#snippet mailUnavailable()}
+	{m.prof_mail_unavailable()}
+	{#if session.can('settings:manage')}
+		<a href="/settings?tab=mail" class="font-semibold text-brand-blue hover:underline">
+			{m.mail_setup_link()}
+		</a>
+	{/if}
+{/snippet}
+
 {#if loadFailure}
 	<Notice kind="error">{loadFailure}</Notice>
 {:else if !profile || !user}
@@ -375,7 +384,10 @@
 
 		<!-- E-mail -->
 		<section class="card p-6" aria-labelledby="acc-email">
-			<h2 id="acc-email" class="flex items-center gap-2 font-display text-base font-semibold">
+			<h2
+				id="acc-email"
+				class="flex scroll-mt-24 items-center gap-2 font-display text-base font-semibold"
+			>
 				<Mail class="size-4 text-ink-faint" aria-hidden="true" />{m.prof_email_title()}
 			</h2>
 			<p class="mt-1 text-sm text-ink-muted">{m.prof_email_hint()}</p>
@@ -422,7 +434,9 @@
 				</div>
 			{/if}
 			{#if !profile.mailAvailable}
-				<div class="mt-3"><Notice kind="warning">{m.prof_mail_unavailable()}</Notice></div>
+				<div class="mt-3">
+					<Notice kind="warning">{@render mailUnavailable()}</Notice>
+				</div>
 			{/if}
 			{#if profile.emailManaged}
 				<p class="mt-4 flex items-center gap-2 text-sm text-ink-muted">
@@ -493,7 +507,7 @@
 			{#if !canMail}
 				<div class="mt-3">
 					<Notice kind="warning">
-						{profile.mailAvailable ? m.prof_notify_need_email() : m.prof_mail_unavailable()}
+						{#if profile.mailAvailable}{m.prof_notify_need_email()}{:else}{@render mailUnavailable()}{/if}
 					</Notice>
 				</div>
 			{/if}

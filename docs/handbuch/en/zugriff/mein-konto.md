@@ -25,7 +25,7 @@ You need the address for “Forgot password”, security notices and notificatio
 2. The new address gets a **confirmation link** (valid 24 hours, works once). The previous address gets a notice.
 3. Until you open the link, the **previous address** stays in force. You can withdraw a pending change or send the link again.
 
-While no e-mail delivery is set up, CON10ER stores a first address unconfirmed; you confirm it once an administrator chooses the system e-mail. Accounts from OIDC or LDAP take the address from the provider (confirmed if the provider confirmed it) and change it there.
+While no e-mail delivery is set up, CON10ER stores a first address unconfirmed; you confirm it once an administrator sets up email delivery under Settings › Email delivery. Accounts from OIDC or LDAP take the address from the provider (confirmed if the provider confirmed it) and change it there.
 
 ## Security {#sicherheit}
 

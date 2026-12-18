@@ -6,7 +6,7 @@ related: [backups/probleme, betrieb/zeitplaene, betrieb/haertung]
 open_in: /notifications
 open_in_label: Notifications
 keywords: [notification, alert, e-mail, ntfy, gotify, slack, discord, teams, matrix, webhook, rule]
-updated: 0.2.0
+updated: 0.4.3
 ---
 
 Notifications consist of **channels** (where to) and **rules** (when).
@@ -17,6 +17,8 @@ Notifications consist of **channels** (where to) and **rules** (when).
 2. Choose the kind: webhook, ntfy, Gotify, Slack, Discord, Teams, Matrix or e-mail.
 3. Enter the credentials. Secret fields are encrypted and never shown again.
 4. Send a **test message**.
+
+For **e-mail** it is enough to switch on **Use the server's email delivery** and enter the recipients: SMTP server and sender then come from **Settings › Email delivery** (see [Setting up email delivery](hb:zugriff/e-mail-benachrichtigungen#system-e-mail)). Without it you enter the channel's own SMTP server.
 
 ## Rules {#regeln}
 

@@ -9,7 +9,7 @@ keywords: [forgot password, reset, link, e-mail, locked out, sign-in]
 updated: 0.4.3
 ---
 
-The sign-in page shows **Forgot password?** as soon as an administrator has set up the system e-mail.
+The sign-in page shows **Forgot password?** as soon as an administrator has set up email delivery under Settings › Email delivery.
 
 ## How it works {#ablauf}
 

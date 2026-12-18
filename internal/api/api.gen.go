@@ -4622,6 +4622,27 @@ func (e SwarmUpdateState) Valid() bool {
 	}
 }
 
+// Defines values for SystemEmailTls.
+const (
+	SystemEmailTlsNone     SystemEmailTls = "none"
+	SystemEmailTlsStarttls SystemEmailTls = "starttls"
+	SystemEmailTlsTls      SystemEmailTls = "tls"
+)
+
+// Valid indicates whether the value is a known member of the SystemEmailTls enum.
+func (e SystemEmailTls) Valid() bool {
+	switch e {
+	case SystemEmailTlsNone:
+		return true
+	case SystemEmailTlsStarttls:
+		return true
+	case SystemEmailTlsTls:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SystemInfoDatabase.
 const (
 	SystemInfoDatabasePostgres SystemInfoDatabase = "postgres"
@@ -12929,34 +12950,55 @@ type SwitchTenantRequest struct {
 	TenantId string `json:"tenantId"`
 }
 
-// SystemEmailChannel defines model for SystemEmailChannel.
-type SystemEmailChannel struct {
-	Enabled bool   `json:"enabled"`
-	Id      string `json:"id"`
-	Name    string `json:"name"`
-	Sender  string `json:"sender"`
-}
-
 // SystemEmailRequest defines model for SystemEmailRequest.
 type SystemEmailRequest struct {
-	// ChannelId Empty switches system e-mail off
-	ChannelId string `json:"channelId"`
+	// ClearPassword Remove the stored password
+	ClearPassword *bool  `json:"clearPassword,omitempty"`
+	From          string `json:"from"`
+	Host          string `json:"host"`
+
+	// Password New password; absent or empty keeps the stored one
+	Password *string `json:"password,omitempty"`
+
+	// Port Empty or 0 = default of the encryption
+	Port    *int    `json:"port,omitempty"`
+	ReplyTo *string `json:"replyTo,omitempty"`
+
+	// Tls tls = TLS from the start (port 465), starttls = STARTTLS (port 587), none = unencrypted (only to localhost with a password)
+	Tls      SystemEmailTls `json:"tls"`
+	Username *string        `json:"username,omitempty"`
 }
 
 // SystemEmailSettings defines model for SystemEmailSettings.
 type SystemEmailSettings struct {
-	// ChannelId E-mail channel used for system e-mail (SMTP server and sender address)
-	ChannelId *string `json:"channelId,omitempty"`
-
-	// Channels E-mail channels that can be chosen
-	Channels []SystemEmailChannel `json:"channels"`
-
-	// Configured A usable channel is chosen
+	// Configured SMTP server and sender are set; system mail is sent
 	Configured bool `json:"configured"`
 
-	// Sender Sender address of the chosen channel
+	// From Sender, e.g. "CON10ER <hello@example.com>"
+	From *string `json:"from,omitempty"`
+
+	// Host SMTP server (host name or IP address)
+	Host *string `json:"host,omitempty"`
+
+	// PasswordSet A password is stored (encrypted; it is never returned)
+	PasswordSet bool `json:"passwordSet"`
+
+	// Port Port; absent = default of the encryption (465, 587 or 25)
+	Port *int `json:"port,omitempty"`
+
+	// ReplyTo Optional Reply-To address
+	ReplyTo *string `json:"replyTo,omitempty"`
+
+	// Sender Sender address (same as from)
 	Sender *string `json:"sender,omitempty"`
+
+	// Tls tls = TLS from the start (port 465), starttls = STARTTLS (port 587), none = unencrypted (only to localhost with a password)
+	Tls      SystemEmailTls `json:"tls"`
+	Username *string        `json:"username,omitempty"`
 }
+
+// SystemEmailTls tls = TLS from the start (port 465), starttls = STARTTLS (port 587), none = unencrypted (only to localhost with a password)
+type SystemEmailTls string
 
 // SystemInfo defines model for SystemInfo.
 type SystemInfo struct {
@@ -16105,13 +16147,16 @@ type ServerInterface interface {
 	// UpdateAuthSettings Change the sign-in policy (needs `settings:manage`)
 	// (PUT /settings/auth)
 	UpdateAuthSettings(w http.ResponseWriter, r *http.Request)
-	// GetSystemEmail Which e-mail channel sends the system e-mail
+	// DeleteSystemEmail Switch system e-mail off (removes the SMTP settings)
+	// (DELETE /settings/system-email)
+	DeleteSystemEmail(w http.ResponseWriter, r *http.Request)
+	// GetSystemEmail SMTP server and sender of the system e-mail (the password is never returned)
 	// (GET /settings/system-email)
 	GetSystemEmail(w http.ResponseWriter, r *http.Request)
-	// SetSystemEmail Choose the e-mail channel for system e-mail (empty = none)
+	// SetSystemEmail Set the SMTP server and sender of the system e-mail
 	// (PUT /settings/system-email)
 	SetSystemEmail(w http.ResponseWriter, r *http.Request)
-	// TestSystemEmail Send a test message to the own confirmed address
+	// TestSystemEmail Send a test message to the own address (confirmed or not yet confirmed)
 	// (POST /settings/system-email/test)
 	TestSystemEmail(w http.ResponseWriter, r *http.Request)
 	// DeleteStack Delete a stack (optionally run "down" first)
@@ -18528,19 +18573,25 @@ func (_ Unimplemented) UpdateAuthSettings(w http.ResponseWriter, r *http.Request
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// GetSystemEmail Which e-mail channel sends the system e-mail
+// DeleteSystemEmail Switch system e-mail off (removes the SMTP settings)
+// (DELETE /settings/system-email)
+func (_ Unimplemented) DeleteSystemEmail(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetSystemEmail SMTP server and sender of the system e-mail (the password is never returned)
 // (GET /settings/system-email)
 func (_ Unimplemented) GetSystemEmail(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// SetSystemEmail Choose the e-mail channel for system e-mail (empty = none)
+// SetSystemEmail Set the SMTP server and sender of the system e-mail
 // (PUT /settings/system-email)
 func (_ Unimplemented) SetSystemEmail(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// TestSystemEmail Send a test message to the own confirmed address
+// TestSystemEmail Send a test message to the own address (confirmed or not yet confirmed)
 // (POST /settings/system-email/test)
 func (_ Unimplemented) TestSystemEmail(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -28773,6 +28824,20 @@ func (siw *ServerInterfaceWrapper) UpdateAuthSettings(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// DeleteSystemEmail operation middleware
+func (siw *ServerInterfaceWrapper) DeleteSystemEmail(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteSystemEmail(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSystemEmail operation middleware
 func (siw *ServerInterfaceWrapper) GetSystemEmail(w http.ResponseWriter, r *http.Request) {
 
@@ -31982,6 +32047,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/auth/password/reset", wrapper.ResetPassword)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/settings/system-email", wrapper.DeleteSystemEmail)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/settings/system-email", wrapper.GetSystemEmail)
@@ -39895,6 +39963,21 @@ func (response UpdateAuthSettings200JSONResponse) VisitUpdateAuthSettingsRespons
 	return err
 }
 
+type DeleteSystemEmailRequestObject struct {
+}
+
+type DeleteSystemEmailResponseObject interface {
+	VisitDeleteSystemEmailResponse(w http.ResponseWriter) error
+}
+
+type DeleteSystemEmail204Response struct {
+}
+
+func (response DeleteSystemEmail204Response) VisitDeleteSystemEmailResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
 type GetSystemEmailRequestObject struct {
 }
 
@@ -42626,13 +42709,16 @@ type StrictServerInterface interface {
 	// UpdateAuthSettings Change the sign-in policy (needs `settings:manage`)
 	// (PUT /settings/auth)
 	UpdateAuthSettings(ctx context.Context, request UpdateAuthSettingsRequestObject) (UpdateAuthSettingsResponseObject, error)
-	// GetSystemEmail Which e-mail channel sends the system e-mail
+	// DeleteSystemEmail Switch system e-mail off (removes the SMTP settings)
+	// (DELETE /settings/system-email)
+	DeleteSystemEmail(ctx context.Context, request DeleteSystemEmailRequestObject) (DeleteSystemEmailResponseObject, error)
+	// GetSystemEmail SMTP server and sender of the system e-mail (the password is never returned)
 	// (GET /settings/system-email)
 	GetSystemEmail(ctx context.Context, request GetSystemEmailRequestObject) (GetSystemEmailResponseObject, error)
-	// SetSystemEmail Choose the e-mail channel for system e-mail (empty = none)
+	// SetSystemEmail Set the SMTP server and sender of the system e-mail
 	// (PUT /settings/system-email)
 	SetSystemEmail(ctx context.Context, request SetSystemEmailRequestObject) (SetSystemEmailResponseObject, error)
-	// TestSystemEmail Send a test message to the own confirmed address
+	// TestSystemEmail Send a test message to the own address (confirmed or not yet confirmed)
 	// (POST /settings/system-email/test)
 	TestSystemEmail(ctx context.Context, request TestSystemEmailRequestObject) (TestSystemEmailResponseObject, error)
 	// DeleteStack Delete a stack (optionally run "down" first)
@@ -53245,6 +53331,30 @@ func (sh *strictHandler) UpdateAuthSettings(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateAuthSettingsResponseObject); ok {
 		if err := validResponse.VisitUpdateAuthSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteSystemEmail operation middleware
+func (sh *strictHandler) DeleteSystemEmail(w http.ResponseWriter, r *http.Request) {
+	var request DeleteSystemEmailRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteSystemEmail(ctx, request.(DeleteSystemEmailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteSystemEmail")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteSystemEmailResponseObject); ok {
+		if err := validResponse.VisitDeleteSystemEmailResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

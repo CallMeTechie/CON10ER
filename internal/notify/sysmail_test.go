@@ -82,3 +82,48 @@ func TestUserEmailConfig(t *testing.T) {
 		t.Fatalf("send = %v", err)
 	}
 }
+
+func TestSendSystemMailConfig(t *testing.T) {
+	f := startSMTP(t, &fakeSMTP{})
+	opts := Options{DialContext: (&net.Dialer{}).DialContext, Now: func() time.Time { return fixedNow }}
+	c := SystemMailConfig{Host: "127.0.0.1", Port: f.port(), TLS: TLSNone, From: "CON10ER <noreply@example.com>", ReplyTo: "ops@example.com"}
+	if err := SendSystemMail(context.Background(), c, opts, Mail{To: "jana@example.com", Subject: "Test", Text: "Hallo"}); err != nil {
+		t.Fatal(err)
+	}
+	f.mu.Lock()
+	msg, _ := parseMail(t, f.data)
+	rcpts := strings.Join(f.rcpts, ",")
+	f.mu.Unlock()
+	if rcpts != "jana@example.com" || msg.Header.Get("Reply-To") != "<ops@example.com>" {
+		t.Fatalf("rcpts=%s headers=%v", rcpts, msg.Header)
+	}
+	if err := (SystemMailConfig{Host: "smtp.example.com", TLS: TLSStartTLS, From: "x"}).Validate(); err == nil {
+		t.Fatal("bad sender accepted")
+	}
+	if err := (SystemMailConfig{Host: "smtp.example.com", TLS: TLSStartTLS, From: "a@example.com", ReplyTo: "y"}).Validate(); err == nil {
+		t.Fatal("bad reply-to accepted")
+	}
+}
+
+func TestEmailChannelUsesSystemMail(t *testing.T) {
+	cfg := []byte(`{"useSystemMail":true,"to":["team@example.com"]}`)
+	if err := Validate("email", cfg, nil); err != nil {
+		t.Fatalf("validate: %v", err)
+	}
+	if err := Validate("email", []byte(`{"useSystemMail":true}`), nil); err == nil {
+		t.Fatal("no recipients accepted")
+	}
+	if use, to := UsesSystemMail("email", cfg); !use || len(to) != 1 {
+		t.Fatalf("uses = %v %v", use, to)
+	}
+	s, err := New("email", cfg, nil, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Send(context.Background(), Message{Title: "x"}); !errors.Is(err, ErrServerDelivered) {
+		t.Fatalf("send = %v", err)
+	}
+	if err := SendMail(context.Background(), "email", cfg, nil, Options{}, Mail{To: "a@example.com"}); !errors.Is(err, ErrServerDelivered) {
+		t.Fatalf("SendMail = %v", err)
+	}
+}
