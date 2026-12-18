@@ -222,6 +222,16 @@ func TestRenderBlocks(t *testing.T) {
 	if !strings.HasPrefix(out.sections[1].Source, "## Teil {#teil}") {
 		t.Fatalf("source: %q", out.sections[1].Source)
 	}
+	// A list after a code block keeps counting where the text says.
+	cont, errs := render("de", "1. Eins\n\n```bash\nls\n```\n\n2. Zwei\n3. Drei\n")
+	if len(errs) > 0 {
+		t.Fatal(errs)
+	}
+	for _, want := range []string{`<ol class="hb-steps" start="2">`, `<span class="hb-step-no" aria-hidden="true">3</span><span class="hb-step-body">Drei</span>`} {
+		if !strings.Contains(cont.html, want) {
+			t.Errorf("missing %q in\n%s", want, cont.html)
+		}
+	}
 	if _, errs := render("de", "## Ohne Anker\n"); len(errs) != 1 {
 		t.Fatalf("missing anchor not reported: %v", errs)
 	}
