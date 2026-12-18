@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"crypto/tls"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"mime"
@@ -34,6 +35,9 @@ type EmailConfig struct {
 	Password string   `json:"password,omitempty" secret:"true"`
 	From     string   `json:"from"` // "CON10ER <alerts@example.com>"
 	To       []string `json:"to"`
+	// UseSystemMail sends through the server's system mail (SMTP server
+	// and sender set up once under settings); only To is used then.
+	UseSystemMail bool `json:"useSystemMail,omitempty"`
 }
 
 func (c *EmailConfig) port() int {
@@ -59,6 +63,27 @@ func isLocalhost(host string) bool {
 
 // Validate checks the configuration.
 func (c *EmailConfig) Validate() error {
+	if !c.UseSystemMail {
+		if err := c.validateServer(); err != nil {
+			return err
+		}
+	}
+	if len(c.To) == 0 {
+		return errors.New("at least one recipient is required")
+	}
+	if len(c.To) > 50 {
+		return errors.New("at most 50 recipients are allowed")
+	}
+	for _, to := range c.To {
+		if _, err := mail.ParseAddress(to); err != nil {
+			return fmt.Errorf("invalid recipient %q", to)
+		}
+	}
+	return nil
+}
+
+// validateServer checks the SMTP server and the sender address.
+func (c *EmailConfig) validateServer() error {
 	if c.Host == "" || (strings.ContainsAny(c.Host, " /:@\r\n") && net.ParseIP(c.Host) == nil) {
 		return errors.New("host is required and must be a host name or IP address")
 	}
@@ -82,27 +107,88 @@ func (c *EmailConfig) Validate() error {
 	if _, err := mail.ParseAddress(c.From); err != nil {
 		return errors.New("from must be a valid e-mail address")
 	}
-	if len(c.To) == 0 {
-		return errors.New("at least one recipient is required")
+	return nil
+}
+
+func (c *EmailConfig) sender(o Options) Sender {
+	if c.UseSystemMail {
+		return serverDelivered{}
 	}
-	if len(c.To) > 50 {
-		return errors.New("at most 50 recipients are allowed")
+	return &emailSender{cfg: *c, o: o}
+}
+
+// UsesSystemMail reports whether an e-mail channel sends through the
+// system mail, and returns its recipients.
+func UsesSystemMail(kind string, config []byte) (bool, []string) {
+	if kind != "email" {
+		return false, nil
 	}
-	for _, to := range c.To {
-		if _, err := mail.ParseAddress(to); err != nil {
-			return fmt.Errorf("invalid recipient %q", to)
+	var c struct {
+		UseSystemMail bool     `json:"useSystemMail"`
+		To            []string `json:"to"`
+	}
+	if json.Unmarshal(config, &c) != nil {
+		return false, nil
+	}
+	return c.UseSystemMail, c.To
+}
+
+// SystemMailConfig is the SMTP server and sender of the system mail: the
+// server sends confirmation links, password resets, security notices and
+// personal notifications through it.
+type SystemMailConfig struct {
+	Host     string
+	Port     int
+	TLS      string
+	Username string
+	Password string
+	From     string
+	ReplyTo  string
+}
+
+func (c SystemMailConfig) email(to []string) EmailConfig {
+	return EmailConfig{Host: c.Host, Port: c.Port, TLS: c.TLS, Username: c.Username, Password: c.Password, From: c.From, To: to}
+}
+
+// Validate checks the configuration.
+func (c SystemMailConfig) Validate() error {
+	e := c.email(nil)
+	if err := e.validateServer(); err != nil {
+		return err
+	}
+	if c.ReplyTo != "" {
+		if _, err := mail.ParseAddress(c.ReplyTo); err != nil {
+			return errors.New("reply-to must be a valid e-mail address")
 		}
 	}
 	return nil
 }
 
-func (c *EmailConfig) sender(o Options) Sender {
-	return &emailSender{cfg: *c, o: o}
+// NewSystemMailSender returns a sender that delivers channel messages to
+// the recipients to through the system mail.
+func NewSystemMailSender(c SystemMailConfig, to []string, opts Options) (Sender, error) {
+	e := c.email(to)
+	if err := e.Validate(); err != nil {
+		return nil, fmt.Errorf("invalid email configuration: %w", err)
+	}
+	return &emailSender{cfg: e, o: opts.withDefaults(), replyTo: c.ReplyTo}, nil
+}
+
+// SendSystemMail sends m through the system mail.
+func SendSystemMail(ctx context.Context, c SystemMailConfig, opts Options, m Mail) error {
+	if err := c.Validate(); err != nil {
+		return fmt.Errorf("invalid email configuration: %w", err)
+	}
+	if m.ReplyTo == "" {
+		m.ReplyTo = c.ReplyTo
+	}
+	return sendMail(ctx, c.email(nil), opts, m)
 }
 
 type emailSender struct {
-	cfg EmailConfig
-	o   Options
+	cfg     EmailConfig
+	o       Options
+	replyTo string
 }
 
 func (s *emailSender) Send(ctx context.Context, m Message) error {
@@ -120,6 +206,11 @@ func (s *emailSender) Send(ctx context.Context, m Message) error {
 		rcpts = append(rcpts, a)
 	}
 	msg := buildMail(from, rcpts, m, s.o.Now())
+	if s.replyTo != "" {
+		if a, err := mail.ParseAddress(s.replyTo); err == nil {
+			msg = append([]byte("Reply-To: "+a.String()+"\r\n"), msg...)
+		}
+	}
 	if err := s.deliver(ctx, from.Address, rcpts, msg); err != nil {
 		e := err.Error()
 		if s.cfg.Password != "" {
@@ -269,6 +360,8 @@ type Mail struct {
 	HTML    string
 	// Event is put into the X-Con10er-Event header.
 	Event string
+	// ReplyTo is put into the Reply-To header when set.
+	ReplyTo string
 }
 
 // ErrNotEmailChannel is returned by SendMail for channels of another kind.
@@ -284,7 +377,13 @@ func SendMail(ctx context.Context, kind string, config []byte, secrets map[strin
 	if err != nil {
 		return err
 	}
-	cfg := *ch.(*EmailConfig)
+	if ch.(*EmailConfig).UseSystemMail {
+		return ErrServerDelivered
+	}
+	return sendMail(ctx, *ch.(*EmailConfig), opts, m)
+}
+
+func sendMail(ctx context.Context, cfg EmailConfig, opts Options, m Mail) error {
 	to, err := mail.ParseAddress(m.To)
 	if err != nil {
 		return fmt.Errorf("notify email: invalid recipient")
@@ -319,6 +418,11 @@ func buildSystemMail(from, to *mail.Address, m Mail, now time.Time) []byte {
 	hdr := func(k, v string) { b.WriteString(k + ": " + v + "\r\n") }
 	hdr("From", from.String())
 	hdr("To", to.String())
+	if m.ReplyTo != "" {
+		if a, err := mail.ParseAddress(m.ReplyTo); err == nil {
+			hdr("Reply-To", a.String())
+		}
+	}
 	hdr("Subject", mime.QEncoding.Encode("utf-8", headerSafe(m.Subject)))
 	hdr("Date", now.Format(time.RFC1123Z))
 	hdr("Message-ID", "<"+hex.EncodeToString(id)+"@"+domain+">")

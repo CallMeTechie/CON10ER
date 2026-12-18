@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/mail"
 	"regexp"
@@ -37,7 +39,7 @@ const (
 
 var (
 	errMailUnavailable = errStatus(http.StatusConflict, "mail_unavailable",
-		"Die System-E-Mail ist nicht eingerichtet: ein Administrator wählt unter Einstellungen › Benachrichtigungen den E-Mail-Kanal dafür")
+		"Der E-Mail-Versand ist nicht eingerichtet: ein Administrator richtet ihn unter Einstellungen › E-Mail-Versand ein")
 	errEmailTaken   = errStatus(http.StatusConflict, "email_taken", "Diese E-Mail-Adresse nutzt bereits ein anderes Konto")
 	errEmailManaged = errStatus(http.StatusConflict, "email_managed",
 		"Die E-Mail-Adresse kommt vom Anmeldeanbieter und wird dort geändert")
@@ -129,53 +131,154 @@ func redactEmail(ctx context.Context, u api.User) api.User {
 
 // ---- system mail ----
 
+// systemEmailSetting is the stored form of the system mail (setting
+// "system.email"): the SMTP server and sender, the password sealed.
+// 0.4.2 stored only ChannelID, the e-mail channel chosen for system mail;
+// such a setting is copied into the current form on the first read.
 type systemEmailSetting struct {
-	ChannelID string `json:"channelId"`
+	ChannelID string `json:"channelId,omitempty"` // 0.4.2 only
+	Host      string `json:"host,omitempty"`
+	Port      int    `json:"port,omitempty"`
+	TLS       string `json:"tls,omitempty"`
+	Username  string `json:"username,omitempty"`
+	Password  string `json:"password,omitempty"` // sealed, base64
+	From      string `json:"from,omitempty"`
+	ReplyTo   string `json:"replyTo,omitempty"`
 }
 
-// systemMailChannel returns the e-mail channel chosen for system mail, if
-// it exists and is enabled.
-func (h *handlers) systemMailChannel(ctx context.Context) (store.NotificationChannel, bool) {
+const systemEmailAAD = "system-email/password"
+
+// loadSystemEmail returns the stored setting ({} when there is none),
+// after copying a 0.4.2 setting (chosen channel) into the current form.
+func (h *handlers) loadSystemEmail(ctx context.Context) (systemEmailSetting, error) {
+	var s systemEmailSetting
 	if h.opts.Store == nil {
-		return store.NotificationChannel{}, false
+		return s, nil
 	}
 	raw, err := h.opts.Store.GetSetting(ctx, settingSystemEmail)
-	if err != nil || raw == "" {
-		return store.NotificationChannel{}, false
+	if isStoreNotFound(err) || (err == nil && raw == "") {
+		return s, nil
 	}
-	var s systemEmailSetting
-	if json.Unmarshal([]byte(raw), &s) != nil || s.ChannelID == "" {
-		return store.NotificationChannel{}, false
+	if err != nil {
+		return s, err
 	}
-	c, err := h.opts.Store.GetNotificationChannel(store.Unscoped(ctx), s.ChannelID)
+	if json.Unmarshal([]byte(raw), &s) != nil {
+		return systemEmailSetting{}, nil
+	}
+	if s.Host == "" && s.ChannelID != "" {
+		return h.migrateSystemEmail(ctx, s.ChannelID)
+	}
+	return s, nil
+}
+
+// migrateSystemEmail copies the SMTP server, sender and password of the
+// e-mail channel a 0.4.2 setting chose. A channel that is gone, switched
+// off or not usable leaves the setting as it is (no system mail, as before).
+func (h *handlers) migrateSystemEmail(ctx context.Context, channelID string) (systemEmailSetting, error) {
+	legacy := systemEmailSetting{ChannelID: channelID}
+	c, err := h.opts.Store.GetNotificationChannel(store.Unscoped(ctx), channelID)
 	if err != nil || c.Kind != "email" || !c.Enabled {
-		return store.NotificationChannel{}, false
+		return legacy, nil //nolint:nilerr // a missing channel means: not set up
+	}
+	if use, _ := notify.UsesSystemMail(c.Kind, []byte(c.Config)); use {
+		return legacy, nil
+	}
+	var cfg notify.EmailConfig
+	if json.Unmarshal([]byte(c.Config), &cfg) != nil {
+		return legacy, nil
+	}
+	secrets, err := h.channelSecrets(c)
+	if err != nil {
+		return legacy, err
+	}
+	s := systemEmailSetting{Host: cfg.Host, Port: cfg.Port, TLS: cfg.TLS, Username: cfg.Username, From: cfg.From}
+	if pw := secrets["password"]; pw != "" {
+		if h.opts.Secrets == nil {
+			return legacy, errSecretsMissing
+		}
+		s.Password = base64.StdEncoding.EncodeToString(h.opts.Secrets.Seal([]byte(pw), systemEmailAAD))
+	}
+	raw, _ := json.Marshal(s) //nolint:gosec // the password is sealed
+	if err := h.opts.Store.SetSetting(ctx, settingSystemEmail, string(raw)); err != nil {
+		return legacy, err
+	}
+	h.log.InfoContext(ctx, "system e-mail: copied SMTP settings from notification channel", "channel", c.Name)
+	return s, nil
+}
+
+// systemMailConfig returns the SMTP configuration of the system mail
+// with the password opened; false when system mail is not set up.
+func (h *handlers) systemMailConfig(ctx context.Context) (notify.SystemMailConfig, bool) {
+	s, err := h.loadSystemEmail(ctx)
+	if err != nil {
+		h.log.WarnContext(ctx, "system e-mail settings", "error", err)
+		return notify.SystemMailConfig{}, false
+	}
+	if s.Host == "" || s.From == "" {
+		return notify.SystemMailConfig{}, false
+	}
+	c := notify.SystemMailConfig{Host: s.Host, Port: s.Port, TLS: s.TLS, Username: s.Username, From: s.From, ReplyTo: s.ReplyTo}
+	if s.Password != "" {
+		pw, err := h.openSystemEmailPassword(s.Password)
+		if err != nil {
+			h.log.WarnContext(ctx, "system e-mail password", "error", err)
+			return notify.SystemMailConfig{}, false
+		}
+		c.Password = pw
 	}
 	return c, true
 }
 
+func (h *handlers) openSystemEmailPassword(sealed string) (string, error) {
+	if h.opts.Secrets == nil {
+		return "", errors.New("secret key not configured")
+	}
+	raw, err := base64.StdEncoding.DecodeString(sealed)
+	if err != nil {
+		return "", err
+	}
+	b, err := h.opts.Secrets.Open(raw, systemEmailAAD)
+	if err != nil {
+		return "", fmt.Errorf("password cannot be decrypted (wrong CON10ER_SECRET_KEY?): %w", err)
+	}
+	return string(b), nil
+}
+
 func (h *handlers) mailAvailable(ctx context.Context) bool {
-	_, ok := h.systemMailChannel(ctx)
+	_, ok := h.systemMailConfig(ctx)
 	return ok
+}
+
+func (h *handlers) mailOptions() notify.Options {
+	if h.notifier != nil {
+		return h.notifier.opts
+	}
+	return notify.Options{}
 }
 
 // sendSystemMail sends one system mail now.
 func (h *handlers) sendSystemMail(ctx context.Context, to string, c mailContent) error {
-	ch, ok := h.systemMailChannel(ctx)
+	cfg, ok := h.systemMailConfig(ctx)
 	if !ok {
 		return errMailUnavailable
 	}
-	secrets, err := h.channelSecrets(ch)
+	sctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+	return notify.SendSystemMail(sctx, cfg, h.mailOptions(), c.render(to))
+}
+
+// sendThroughSystemMail delivers a channel message to recipients through
+// the system mail (e-mail channels with useSystemMail).
+func (h *handlers) sendThroughSystemMail(ctx context.Context, to []string, msg notify.Message) error {
+	cfg, ok := h.systemMailConfig(ctx)
+	if !ok {
+		return errors.New("der Server-E-Mail-Versand ist nicht eingerichtet (Einstellungen › E-Mail-Versand)")
+	}
+	s, err := notify.NewSystemMailSender(cfg, to, h.mailOptions())
 	if err != nil {
 		return err
 	}
-	opts := notify.Options{}
-	if h.notifier != nil {
-		opts = h.notifier.opts
-	}
-	sctx, cancel := context.WithTimeout(ctx, 60*time.Second)
-	defer cancel()
-	return notify.SendMail(sctx, ch.Kind, []byte(ch.Config), secrets, opts, c.render(to))
+	return s.Send(ctx, msg)
 }
 
 // background runs fn after the request, like notification deliveries.
@@ -693,34 +796,25 @@ func (h *handlers) ResetPassword(ctx context.Context, req api.ResetPasswordReque
 // ---- system e-mail settings ----
 
 func (h *handlers) systemEmailSettings(ctx context.Context) (api.SystemEmailSettings, error) {
-	out := api.SystemEmailSettings{Channels: []api.SystemEmailChannel{}}
-	list, err := h.opts.Store.ListNotificationChannels(store.Unscoped(ctx))
+	out := api.SystemEmailSettings{Tls: api.SystemEmailTlsStarttls}
+	s, err := h.loadSystemEmail(ctx)
 	if err != nil {
 		return out, err
 	}
-	for _, c := range list {
-		if c.Kind != "email" {
-			continue
-		}
-		var cfg struct {
-			From string `json:"from"`
-		}
-		_ = json.Unmarshal([]byte(c.Config), &cfg)
-		out.Channels = append(out.Channels, api.SystemEmailChannel{Id: c.ID, Name: c.Name, Sender: cfg.From, Enabled: c.Enabled})
+	if s.Host == "" {
+		return out, nil
 	}
-	if raw, err := h.opts.Store.GetSetting(ctx, settingSystemEmail); err == nil {
-		var s systemEmailSetting
-		if json.Unmarshal([]byte(raw), &s) == nil && s.ChannelID != "" {
-			out.ChannelId = &s.ChannelID
-		}
+	out.Host, out.Username, out.From, out.ReplyTo = ptr(s.Host), nonEmpty(s.Username), ptr(s.From), nonEmpty(s.ReplyTo)
+	if s.Port != 0 {
+		out.Port = ptr(s.Port)
 	}
-	if c, ok := h.systemMailChannel(ctx); ok {
-		out.Configured = true
-		for _, ch := range out.Channels {
-			if ch.Id == c.ID {
-				out.Sender = ptr(ch.Sender)
-			}
-		}
+	if t := api.SystemEmailTls(s.TLS); t.Valid() {
+		out.Tls = t
+	}
+	out.PasswordSet = s.Password != ""
+	_, out.Configured = h.systemMailConfig(ctx)
+	if a, err := mail.ParseAddress(s.From); err == nil {
+		out.Sender = ptr(a.Address)
 	}
 	return out, nil
 }
@@ -736,35 +830,122 @@ func (h *handlers) GetSystemEmail(ctx context.Context, _ api.GetSystemEmailReque
 	return api.GetSystemEmail200JSONResponse(out), nil
 }
 
+var smtpHostRE = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$`)
+
+// checkSystemEmail validates a request and returns the new setting
+// (password not yet sealed: in pw; keep reports whether the stored one stays).
+func checkSystemEmail(b api.SystemEmailRequest) (s systemEmailSetting, pw string, err error) {
+	s.Host = strings.TrimSpace(b.Host)
+	if s.Host == "" {
+		return s, "", badRequest("Gib den SMTP-Server an (z. B. smtp.example.com)")
+	}
+	if net.ParseIP(s.Host) == nil && !smtpHostRE.MatchString(s.Host) {
+		return s, "", badRequest("Der SMTP-Server ist kein gültiger Hostname und keine IP-Adresse (ohne https:// und ohne Port)")
+	}
+	if !b.Tls.Valid() {
+		return s, "", badRequest("Wähle eine Verschlüsselung: TLS, STARTTLS oder keine")
+	}
+	s.TLS = string(b.Tls)
+	if b.Port != nil && *b.Port != 0 {
+		if *b.Port < 1 || *b.Port > 65535 {
+			return s, "", badRequest("Der Port muss zwischen 1 und 65535 liegen")
+		}
+		s.Port = *b.Port
+	}
+	s.Username = strings.TrimSpace(deref(b.Username))
+	if strings.ContainsAny(s.Username, "\r\n") || len(s.Username) > 254 {
+		return s, "", badRequest("Der Benutzername ist ungültig")
+	}
+	s.From = strings.TrimSpace(b.From)
+	if s.From == "" {
+		return s, "", badRequest("Gib einen Absender an, z. B. CON10ER <hello@example.com>")
+	}
+	if _, err := mail.ParseAddress(s.From); err != nil || strings.ContainsAny(s.From, "\r\n") {
+		return s, "", badRequest("Der Absender ist keine gültige E-Mail-Adresse (z. B. CON10ER <hello@example.com>)")
+	}
+	s.ReplyTo = strings.TrimSpace(deref(b.ReplyTo))
+	if s.ReplyTo != "" {
+		if _, err := mail.ParseAddress(s.ReplyTo); err != nil || strings.ContainsAny(s.ReplyTo, "\r\n") {
+			return s, "", badRequest("„Antwort an“ ist keine gültige E-Mail-Adresse")
+		}
+	}
+	return s, deref(b.Password), nil
+}
+
 func (h *handlers) SetSystemEmail(ctx context.Context, req api.SetSystemEmailRequestObject) (api.SetSystemEmailResponseObject, error) {
 	if _, err := require(ctx, auth.PermSettingsManage); err != nil {
 		return nil, err
 	}
-	id := strings.TrimSpace(req.Body.ChannelId)
-	if id == "" {
-		if err := h.opts.Store.DeleteSetting(ctx, settingSystemEmail); err != nil {
-			return nil, err
+	s, pw, err := checkSystemEmail(*req.Body)
+	if err != nil {
+		return nil, err
+	}
+	old, err := h.loadSystemEmail(ctx)
+	if err != nil {
+		return nil, err
+	}
+	passwordChanged := false
+	switch {
+	case pw != "":
+		if h.opts.Secrets == nil {
+			return nil, errSecretsMissing
 		}
-	} else {
-		c, err := h.opts.Store.GetNotificationChannel(store.Unscoped(ctx), id)
-		if isStoreNotFound(err) || (err == nil && c.Kind != "email") {
-			return nil, badRequest("Wähle einen E-Mail-Kanal (SMTP)")
+		if strings.ContainsAny(pw, "\r\n") || len(pw) > 1024 {
+			return nil, badRequest("Das Passwort ist ungültig")
 		}
-		if err != nil {
-			return nil, err
-		}
-		raw, _ := json.Marshal(systemEmailSetting{ChannelID: id})
-		if err := h.opts.Store.SetSetting(ctx, settingSystemEmail, string(raw)); err != nil {
-			return nil, err
-		}
+		s.Password = base64.StdEncoding.EncodeToString(h.opts.Secrets.Seal([]byte(pw), systemEmailAAD))
+		passwordChanged = true
+	case deref(req.Body.ClearPassword):
+		passwordChanged = old.Password != ""
+	default:
+		s.Password = old.Password
+	}
+	if s.Username != "" && s.Password == "" {
+		return nil, badRequest("Zum Benutzernamen gehört ein Passwort")
+	}
+	if s.Username != "" && s.TLS == notify.TLSNone && !isLoopbackHost(s.Host) {
+		return nil, badRequest("Ohne Verschlüsselung darf CON10ER sich nur bei einem SMTP-Server auf diesem Rechner (localhost) anmelden; wähle TLS oder STARTTLS")
+	}
+	cfg := notify.SystemMailConfig{Host: s.Host, Port: s.Port, TLS: s.TLS, Username: s.Username, Password: "x", From: s.From, ReplyTo: s.ReplyTo}
+	if s.Username == "" {
+		cfg.Password = ""
+	}
+	if err := cfg.Validate(); err != nil {
+		return nil, errStatus(http.StatusBadRequest, "invalid_config", err.Error())
+	}
+	raw, _ := json.Marshal(s) //nolint:gosec // the password is sealed
+	if err := h.opts.Store.SetSetting(ctx, settingSystemEmail, string(raw)); err != nil {
+		return nil, err
 	}
 	h.audit(ctx, auditEntry{Action: "settings.system_email.update", ResourceType: "settings", ResourceID: settingSystemEmail,
-		Outcome: outcomeSuccess, Details: map[string]any{"channelId": id}})
+		Outcome: outcomeSuccess, Details: map[string]any{"host": s.Host, "port": s.Port, "tls": s.TLS, "from": s.From,
+			"username": s.Username, "passwordChanged": passwordChanged}})
 	out, err := h.systemEmailSettings(ctx)
 	if err != nil {
 		return nil, err
 	}
 	return api.SetSystemEmail200JSONResponse(out), nil
+}
+
+// isLoopbackHost reports whether host is localhost or a loopback address.
+func isLoopbackHost(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
+func (h *handlers) DeleteSystemEmail(ctx context.Context, _ api.DeleteSystemEmailRequestObject) (api.DeleteSystemEmailResponseObject, error) {
+	if _, err := require(ctx, auth.PermSettingsManage); err != nil {
+		return nil, err
+	}
+	if err := h.opts.Store.DeleteSetting(ctx, settingSystemEmail); err != nil && !isStoreNotFound(err) {
+		return nil, err
+	}
+	h.audit(ctx, auditEntry{Action: "settings.system_email.delete", ResourceType: "settings", ResourceID: settingSystemEmail,
+		Outcome: outcomeSuccess})
+	return api.DeleteSystemEmail204Response{}, nil
 }
 
 func (h *handlers) TestSystemEmail(ctx context.Context, _ api.TestSystemEmailRequestObject) (api.TestSystemEmailResponseObject, error) {
@@ -776,26 +957,31 @@ func (h *handlers) TestSystemEmail(ctx context.Context, _ api.TestSystemEmailReq
 	if err != nil {
 		return nil, err
 	}
-	if u.Email == "" {
-		return nil, errStatus(http.StatusConflict, "no_email", "Hinterlege zuerst unter Mein Konto deine eigene E-Mail-Adresse")
+	to := u.Email
+	if to == "" {
+		to = u.PendingEmail
+	}
+	if to == "" {
+		return nil, errStatus(http.StatusConflict, "no_email", "Für dein Konto ist keine E-Mail-Adresse hinterlegt. Trag sie unter Mein Konto ein; die Testnachricht geht an diese Adresse")
 	}
 	lang := mailLang(u.Locale)
 	c := mailContent{Lang: lang, Event: eventTest,
-		Subject: tr(lang, "Testnachricht der System-E-Mail", "Test message of the system e-mail"),
-		Heading: tr(lang, "Die System-E-Mail funktioniert", "System e-mail works"),
+		Subject: tr(lang, "Testnachricht des E-Mail-Versands", "Test message of the e-mail delivery"),
+		Heading: tr(lang, "Der E-Mail-Versand funktioniert", "E-mail delivery works"),
 		Paras: []string{tr(lang, "Hallo "+u.DisplayName+",", "Hello "+u.DisplayName+","),
-			tr(lang, "über diesen Kanal sendet CON10ER Bestätigungslinks, Links zum Zurücksetzen von Passwörtern, Sicherheitshinweise und persönliche Benachrichtigungen.",
-				"CON10ER sends confirmation links, password reset links, security notices and personal notifications through this channel.")}}
-	if err := h.sendSystemMail(ctx, u.Email, c); err != nil {
+			tr(lang, "über diesen SMTP-Zugang sendet CON10ER Bestätigungslinks, Links zum Zurücksetzen von Passwörtern, Sicherheitshinweise und persönliche Benachrichtigungen.",
+				"CON10ER sends confirmation links, password reset links, security notices and personal notifications through this SMTP account.")}}
+	if err := h.sendSystemMail(ctx, to, c); err != nil {
 		if errors.Is(err, errMailUnavailable) {
 			return nil, err
 		}
+		msg := truncate(strings.TrimPrefix(err.Error(), "notify email: "), 300)
 		h.audit(ctx, auditEntry{Action: "settings.system_email.test", ResourceType: "settings", ResourceID: settingSystemEmail,
-			Outcome: outcomeFailure, Details: map[string]any{"error": truncate(err.Error(), 300)}})
-		return nil, errStatus(http.StatusBadGateway, "delivery_failed", "Zustellung fehlgeschlagen: "+truncate(err.Error(), 300))
+			Outcome: outcomeFailure, Details: map[string]any{"error": msg}})
+		return nil, errStatus(http.StatusBadGateway, "delivery_failed", "Zustellung an "+to+" fehlgeschlagen: "+msg)
 	}
 	h.audit(ctx, auditEntry{Action: "settings.system_email.test", ResourceType: "settings", ResourceID: settingSystemEmail,
-		Outcome: outcomeSuccess})
+		Outcome: outcomeSuccess, Details: map[string]any{"to": to}})
 	return api.TestSystemEmail204Response{}, nil
 }
 
@@ -1127,7 +1313,7 @@ func (h *handlers) sendUserEmail(ctx context.Context, c store.NotificationChanne
 		return err
 	}
 	if !h.mailAvailable(ctx) {
-		return errors.New("die System-E-Mail ist nicht eingerichtet")
+		return errors.New("der E-Mail-Versand ist nicht eingerichtet (Einstellungen › E-Mail-Versand)")
 	}
 	tenant, scoped := store.TenantFrom(ctx)
 	m := message{event: msg.Event, severity: msg.Severity, title: msg.Title, body: strings.TrimSpace(msg.Body)}

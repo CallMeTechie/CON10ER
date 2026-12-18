@@ -204,6 +204,7 @@
 	"service_account.delete",
 	"service_account.update",
 	"settings.auth.update",
+	"settings.system_email.delete",
 	"settings.system_email.test",
 	"settings.system_email.update",
 	"stack.create",

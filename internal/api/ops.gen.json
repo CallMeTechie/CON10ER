@@ -4542,6 +4542,15 @@
   ]
  },
  {
+  "id": "deleteSystemEmail",
+  "method": "DELETE",
+  "path": "/settings/system-email",
+  "summary": "Switch system e-mail off (removes the SMTP settings)",
+  "tags": [
+   "settings"
+  ]
+ },
+ {
   "id": "deleteTenant",
   "method": "DELETE",
   "path": "/tenants/{tenantId}",
@@ -6362,7 +6371,7 @@
   "id": "getSystemEmail",
   "method": "GET",
   "path": "/settings/system-email",
-  "summary": "Which e-mail channel sends the system e-mail",
+  "summary": "SMTP server and sender of the system e-mail (the password is never returned)",
   "tags": [
    "settings"
   ]
@@ -10847,19 +10856,50 @@
   "id": "setSystemEmail",
   "method": "PUT",
   "path": "/settings/system-email",
-  "summary": "Choose the e-mail channel for system e-mail (empty = none)",
+  "summary": "Set the SMTP server and sender of the system e-mail",
   "tags": [
    "settings"
   ],
   "body": {
    "properties": {
-    "channelId": {
-     "description": "Empty switches system e-mail off",
+    "clearPassword": {
+     "description": "Remove the stored password",
+     "type": "boolean"
+    },
+    "from": {
+     "type": "string"
+    },
+    "host": {
+     "type": "string"
+    },
+    "password": {
+     "description": "New password; absent or empty keeps the stored one",
+     "type": "string"
+    },
+    "port": {
+     "description": "Empty or 0 = default of the encryption",
+     "type": "integer"
+    },
+    "replyTo": {
+     "type": "string"
+    },
+    "tls": {
+     "description": "tls = TLS from the start (port 465), starttls = STARTTLS (port 587), none = unencrypted (only to localhost with a password)",
+     "enum": [
+      "tls",
+      "starttls",
+      "none"
+     ],
+     "type": "string"
+    },
+    "username": {
      "type": "string"
     }
    },
    "required": [
-    "channelId"
+    "host",
+    "tls",
+    "from"
    ],
    "type": "object"
   },
@@ -11683,7 +11723,7 @@
   "id": "testSystemEmail",
   "method": "POST",
   "path": "/settings/system-email/test",
-  "summary": "Send a test message to the own confirmed address",
+  "summary": "Send a test message to the own address (confirmed or not yet confirmed)",
   "tags": [
    "settings"
   ]

@@ -161,21 +161,16 @@ func mailToken(t *testing.T, m sentMail) string {
 	return got[1]
 }
 
-// mailEnv is a server with a system e-mail channel pointing at mb.
+// mailEnv is a server whose system e-mail points at mb.
 func mailEnv(t *testing.T) (*env, *cl, *mailbox) {
 	t.Helper()
 	e := newEnvWith(t, func(o *Options) { o.NotifyPolicy = netguard.Policy{AllowPrivate: true} })
 	mb := startMailbox(t)
 	admin := e.admin()
-	var ch api.NotificationChannel
-	if code := admin.do("POST", "/notification-channels", api.NotificationChannelRequest{Name: "smtp", Kind: api.NotificationChannelRequestKindEmail,
-		Config: map[string]any{"host": "127.0.0.1", "port": mb.port(), "tls": "none", "from": "CON10ER <noreply@example.com>",
-			"to": []string{"ops@example.com"}}}, &ch); code != 201 {
-		t.Fatalf("channel: %d", code)
-	}
 	var st api.SystemEmailSettings
-	if code := admin.do("PUT", "/settings/system-email", api.SystemEmailRequest{ChannelId: ch.Id}, &st); code != 200 || !st.Configured ||
-		deref(st.Sender) != "CON10ER <noreply@example.com>" || len(st.Channels) != 1 {
+	if code := admin.do("PUT", "/settings/system-email", api.SystemEmailRequest{Host: "127.0.0.1", Port: ptr(mb.port()),
+		Tls: api.SystemEmailTlsNone, From: "CON10ER <noreply@example.com>"}, &st); code != 200 || !st.Configured ||
+		deref(st.Sender) != "noreply@example.com" || st.PasswordSet {
 		t.Fatalf("system email: %d %+v", code, st)
 	}
 	return e, admin, mb
