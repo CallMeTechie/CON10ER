@@ -7,6 +7,7 @@
 		Ellipsis,
 		EyeOff,
 		GitFork,
+		GitPullRequest,
 		Layers,
 		Lock,
 		Package,
@@ -160,10 +161,19 @@
 		return m.v050_git_poll_min({ count: Math.round(s / 60) });
 	}
 
+	/** AI tools that may use the entry: reading without asking, pull requests with approval. */
+	const aiRows = $derived.by(() => {
+		const tools = refs?.aiTools ?? [];
+		const rows: { key: string; write: boolean }[] = [];
+		if (tools.some((t) => t.mode === 'read')) rows.push({ key: 'read', write: false });
+		if (tools.some((t) => t.mode === 'write')) rows.push({ key: 'write', write: true });
+		return rows;
+	});
 	const usedCount = $derived(
 		new Set(refs?.secrets.map((s) => s.stackId)).size +
 			(refs?.gitSources.length ?? 0) +
-			(refs?.imagePulls ? 1 : 0)
+			(refs?.imagePulls ? 1 : 0) +
+			aiRows.length
 	);
 	const secretStacks = $derived([
 		...new Map((refs?.secrets ?? []).map((r) => [r.stackId, r])).values()
@@ -327,7 +337,6 @@
 										? m.v050_ai_needs_approval()
 										: m.v050_ai_no_approval()}
 								{/if}
-								<span class="text-[#6b7488]">· {m.v050_ai_phase2()}</span>
 							{/if}
 						</dd>
 						{#if entry.publicKey}
@@ -411,7 +420,9 @@
 												<span class="vt-st">
 													<span class="vt-dot {u.outcome === 'ok' ? '' : 'red'}"></span>
 													{u.outcome === 'ok'
-														? m.v050_outcome_ok()
+														? u.mode === 'write'
+															? m.vai_outcome_done()
+															: m.v050_outcome_ok()
 														: u.outcome === 'blocked'
 															? m.v050_outcome_blocked()
 															: m.v050_outcome_failed()}
@@ -516,6 +527,28 @@
 								</span>
 							</span>
 						</div>
+					{/if}
+					{#if aiRows.length}
+						<div class="vt-section-label mt-3.5 mb-0.5">{m.vai_used_ai()}</div>
+						{#each aiRows as r (r.key)}
+							<div class="flex items-center gap-3 border-t border-line-soft py-3">
+								<span class="vt-kt vt-k-neutral size-[30px]">
+									{#if r.write}<GitPullRequest class="size-4" aria-hidden="true" />{:else}<Sparkles
+											class="size-4"
+											aria-hidden="true"
+										/>{/if}
+								</span>
+								<span class="flex grow flex-col gap-1">
+									<b class="text-[13px]">{r.write ? m.vai_ai_pr() : m.vai_ai_reads()}</b>
+									<span class="text-xs text-[#6b7488]">
+										{r.write ? m.vai_ai_pr_note() : m.vai_ai_reads_note()}
+									</span>
+								</span>
+								<span class="vt-bd {r.write ? 'vt-b-write' : 'vt-b-read'}">
+									{r.write ? m.vai_badge_approval() : m.vai_read()}
+								</span>
+							</div>
+						{/each}
 					{/if}
 					{#if !usedCount}
 						<p class="border-t border-line-soft py-3 text-[13px] text-ink-muted">

@@ -108,6 +108,8 @@ export function ruleTitle(rule: ApprovalRuleName): string {
 			return m.fe_rule_assistant_critical();
 		case 'backup_restore':
 			return m.fe_rule_backup_restore();
+		case 'vault_write':
+			return m.fe_rule_vault_write();
 	}
 }
 
@@ -121,5 +123,7 @@ export function ruleText(rule: ApprovalRuleName): string {
 			return m.fe_rule_assistant_critical_text();
 		case 'backup_restore':
 			return m.fe_rule_backup_restore_text();
+		case 'vault_write':
+			return m.fe_rule_vault_write_text();
 	}
 }

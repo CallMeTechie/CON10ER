@@ -9,6 +9,8 @@
 	import Spinner from '#lib/components/Spinner.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
 	import UnifiedDiffText from '#lib/components/UnifiedDiffText.svelte';
+	import VaultApprovalView from '#lib/components/vault/VaultApprovalView.svelte';
+	import { isVaultPlan } from '#lib/vaultai.ts';
 	import { ApiFailure, api, call, errorMessage } from '#lib/api/client.ts';
 	import {
 		actorKindLabel,
@@ -175,6 +177,25 @@
 	{:else}
 		<Spinner label={m.common_loading()} />
 	{/if}
+{:else if isVaultPlan(a)}
+	<VaultApprovalView
+		approval={a}
+		{now}
+		busy={acting}
+		bind:comment
+		ondecide={(approve) => decide(approve)}
+		oncancel={() => (cancelOpen = true)}
+	/>
+	<ConfirmDialog
+		bind:open={cancelOpen}
+		title={m.approval_cancel_title()}
+		confirmLabel={m.approval_cancel()}
+		danger
+		busy={acting}
+		onconfirm={cancel}
+	>
+		{m.approval_cancel_text()}
+	</ConfirmDialog>
 {:else}
 	<div class="flex flex-col gap-5">
 		<div class="flex flex-wrap items-start justify-between gap-4">

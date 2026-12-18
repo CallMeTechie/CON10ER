@@ -2,7 +2,7 @@
 title: The vault at a glance
 summary: All credentials of a tenant in one place – tokens, passwords, SSH keys, Git and registry logins. Values are write-only and nobody can read them.
 order: 10
-related: [tresor/erneuern, stacks/secrets-und-variablen#tresor, git/zugangsdaten, schwachstellen/registries]
+related: [tresor/ki-github, tresor/erneuern, stacks/secrets-und-variablen#tresor, git/zugangsdaten, schwachstellen/registries]
 open_in: /tresor
 open_in_label: Vault
 keywords: [vault, tresor, credentials, keystore, token, api key, password, ssh key, write-only, allowed targets, ai use, mcp]
@@ -49,8 +49,7 @@ Per entry you decide whether the built-in assistant and MCP connections (e.g. Cl
 
 The assistant only sees name, kind, purpose and targets – never the value. It can list the entries with the tool `list_vault_entries`; only a person can add, change or renew them.
 
-> [!HINWEIS]
-> The settings are stored and shown. Tools that let the assistant actually use an entry (e.g. GitHub) follow in a later release; they check exactly these rules.
+With a GitHub token the assistant reads repositories and files and proposes pull requests – explained step by step under [GitHub token for the assistant](hb:tresor/ki-github). Every use checks exactly these rules and appears in the usage log.
 
 Entries with **Read and write** cannot be used in stack secrets. That way a key the AI may write with never ends up in a container.
 

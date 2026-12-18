@@ -188,6 +188,10 @@ export function activityText(e: AuditEvent): string {
 			return m.asst_act_plan_cancelled({ title: name });
 		case 'approval.expire':
 			return m.asst_act_plan_expired({ title: name });
+		case 'vault.entry.use':
+			return failed
+				? m.vai_act_blocked({ name, reason: String(d['reason'] ?? d['error'] ?? '') })
+				: m.vai_act_use({ name, what: String(d['what'] ?? '') });
 		default:
 			return name ? `${e.action}: ${name}` : e.action;
 	}
