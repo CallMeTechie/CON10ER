@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { ArrowLeft, Clock, EyeOff, Info, X } from '@lucide/svelte';
 	import Notice from '#lib/components/Notice.svelte';
+	import PemField from '#lib/components/PemField.svelte';
 	import Toggle from '#lib/components/Toggle.svelte';
 	import VaultKindIcon from './VaultKindIcon.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
@@ -47,6 +48,9 @@
 	let forMcp = $state(e0?.aiForMcp ?? true);
 	let usePulls = $state(e0?.usePulls ?? true);
 	let useScans = $state(e0?.useScans ?? true);
+	let hostLabel = $state((e0?.hostLabel ?? []).join(', '));
+	let caCert = $state('');
+	let clearCa = $state(false);
 
 	const ssh = $derived(isSshKind(kind, authMode));
 	const withUser = $derived(hasUsername({ kind, authMode }));
@@ -101,6 +105,12 @@
 			body.host = host.trim();
 			body.usePulls = usePulls;
 			body.useScans = useScans;
+			body.hostLabel = hostLabel
+				.split(/[\s,]+/)
+				.map((t) => t.trim())
+				.filter(Boolean);
+			if (caCert.trim()) body.caCert = caCert.trim();
+			else if (clearCa) body.clearCa = true;
 		}
 		if (ssh) body.knownHosts = knownHosts.trim();
 		if (ssh && generateKey) body.generateKey = true;
@@ -402,6 +412,33 @@
 							bind:checked={useScans}
 						/>{m.v050_form_registry_scans()}
 					</label>
+					<div class="flex flex-col gap-1.5">
+						<label for="{id}-scope" class="vt-lbl">{m.v050_form_registry_scope()}</label>
+						<input
+							id="{id}-scope"
+							class="input font-mono"
+							bind:value={hostLabel}
+							placeholder="env=prod"
+							autocomplete="off"
+						/>
+						<span class="vt-hint">{m.v050_form_registry_scope_hint()}</span>
+					</div>
+					<PemField
+						bind:value={caCert}
+						label={m.v050_form_registry_ca()}
+						hint={e0?.hasCa
+							? m.v050_form_registry_ca_keep({ name: e0.caName ?? 'ca.pem' })
+							: m.v050_form_registry_ca_hint()}
+					/>
+					{#if e0?.hasCa}
+						<label class="flex items-center gap-2 text-sm">
+							<input
+								type="checkbox"
+								class="size-4 accent-brand-blue"
+								bind:checked={clearCa}
+							/>{m.v050_form_registry_ca_clear()}
+						</label>
+					{/if}
 				</section>
 			{/if}
 

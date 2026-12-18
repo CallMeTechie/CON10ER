@@ -25,7 +25,7 @@ Ein Host gehört genau einem Mandanten. **Host zuweisen** holt einen Host aus ei
 
 - ziehen Stacks, Zeitpläne, Backup-Richtlinien, Routen und das Gateway des Hosts mit,
 - entfallen Rollen-Zuweisungen auf dem Host (sie gehörten Personen des alten Mandanten),
-- verweigert CON10ER den Umzug, solange Stacks Git-Zugangsdaten oder Backup-Richtlinien Backup-Ziele des alten Mandanten nutzen.
+- verweigert CON10ER den Umzug, solange Stacks Einträge aus dem Tresor (Git-Quelle oder Secrets) oder Backup-Richtlinien Backup-Ziele des alten Mandanten nutzen.
 
 Die Container-Engine des CON10ER-Servers selbst („dieser Server“) bleibt beim Standard-Mandanten: Wer sie steuert, steuert den Server.
 

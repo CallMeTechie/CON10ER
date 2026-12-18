@@ -25,3 +25,4 @@ direkt, mtls
 routen-login, basic auth, login vor der seite
 konflikt, manuelle route, belegt
 integrations-token, integrationstoken, con10er-integration
+tresor, vault, keystore, schlüsselbund

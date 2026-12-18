@@ -19,7 +19,7 @@ Under **Apps › Catalogs › Add catalog from Git** you enter:
 
 - the **repository URL** (https:// or SSH) and optionally a **branch or tag**,
 - the **directory** that holds `catalog.yaml` (empty = root),
-- **Git credentials** of your tenant for private repositories (see [Credentials](hb:git/zugangsdaten)),
+- **Git access entries from the vault** of your tenant for private repositories (see [Credentials](hb:git/zugangsdaten)),
 - optionally a **public signing key** (`ed25519:…`).
 
 CON10ER reads the repository at once, then every six hours and on click (arrow icon). This needs the permission `git:manage`.

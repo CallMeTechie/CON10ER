@@ -9,7 +9,7 @@ keywords: [mandant, mandanten, tenant, organisation, kunde, plattform, plattform
 updated: 0.4.0
 ---
 
-Ein **Mandant** ist eine Organisation auf deiner CON10ER-Instanz, zum Beispiel eine Kanzlei oder eine Bäckerei, für die du Server betreibst. Jeder Mandant hat eigene **Hosts, Stacks, Benutzer, Gruppen, Rollen, Git-Zugangsdaten, Backup-Ziele, Benachrichtigungen, Zeitpläne, Domains, DNS-Zonen, API-Tokens und ein eigenes Audit-Log**. Ein Mandant sieht nie, was einem anderen gehört.
+Ein **Mandant** ist eine Organisation auf deiner CON10ER-Instanz, zum Beispiel eine Kanzlei oder eine Bäckerei, für die du Server betreibst. Jeder Mandant hat eigene **Hosts, Stacks, Benutzer, Gruppen, Rollen, einen eigenen Tresor (Git- und Registry-Zugangsdaten), Backup-Ziele, Benachrichtigungen, Zeitpläne, Domains, DNS-Zonen, API-Tokens und ein eigenes Audit-Log**. Ein Mandant sieht nie, was einem anderen gehört.
 
 ## Plattform-Admins {#plattform}
 

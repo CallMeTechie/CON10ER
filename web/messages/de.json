@@ -7444,7 +7444,7 @@
 	"v050_form_remind": "Erinnern",
 	"v050_form_remind_none": "Nicht erinnern",
 	"v050_form_remind_days": "{days} Tage vorher",
-	"v050_form_remind_hint": "Per Glocke und über deine Benachrichtigungen.",
+	"v050_form_remind_hint": "Über deine persönlichen Benachrichtigungen (E-Mail) und die Benachrichtigungskanäle.",
 	"v050_form_targets": "Erlaubte Ziele",
 	"v050_form_targets_hint": "CON10ER schickt den Wert nur an diese Adressen. Jede andere Adresse wird blockiert – auch wenn jemand es versucht.",
 	"v050_form_targets_hint_stack": "CON10ER schickt den Wert nur an diese Adressen. In Stacks kommt er als Umgebungsvariable an – dort gelten die Ziele nicht. Ohne Ziel: nur in Stacks nutzbar.",
@@ -7636,5 +7636,11 @@
 	"v050_ss_move_title": "{name} in den Tresor verschieben",
 	"v050_ss_move_text": "Der Wert wird ein neuer Tresor-Eintrag (Sonstiges Secret); das Secret verweist danach darauf. Den Wert sieht dabei niemand.",
 	"v050_ss_move_all": "Auch die Secrets mit dem gleichen Wert in {stacks} auf den Eintrag umstellen",
-	"v050_ss_moved": "Tresor-Eintrag „{name}“ angelegt, {count} Secrets verweisen darauf"
+	"v050_ss_moved": "Tresor-Eintrag „{name}“ angelegt, {count} Secrets verweisen darauf",
+	"v050_form_registry_scope": "Gilt für Hosts mit Labels (optional)",
+	"v050_form_registry_scope_hint": "Leer heißt alle Hosts des Mandanten, z. B. env=prod.",
+	"v050_form_registry_ca": "Eigenes CA-Zertifikat (optional)",
+	"v050_form_registry_ca_hint": "Für Registries mit Zertifikaten einer eigenen CA (Test, Update-Prüfung, Tag-Vorschläge).",
+	"v050_form_registry_ca_keep": "Hinterlegt: {name}. Leer lassen, um es zu behalten.",
+	"v050_form_registry_ca_clear": "CA-Zertifikat entfernen"
 }

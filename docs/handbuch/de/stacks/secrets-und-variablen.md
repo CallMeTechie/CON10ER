@@ -3,11 +3,11 @@ title: Secrets und Variablen
 summary: Passwörter und Schlüssel sicher in Stacks verwenden – mit verschlüsselten Secrets und der .env-Datei.
 order: 60
 runtimes: [docker]
-related: [stacks/stack-anlegen, zugriff/benutzer-und-rollen, betrieb/sicherung]
+related: [stacks/stack-anlegen, tresor/ueberblick, zugriff/benutzer-und-rollen, betrieb/sicherung]
 open_in: /stacks
 open_in_label: Stacks
 keywords: [secret, secrets, passwort, variable, env, .env, umgebungsvariable, verschlüsselt, fehlt, pflicht, erwartet, interpolation]
-updated: 0.4.1
+updated: 0.5.0
 ---
 
 Passwörter gehören nicht in die `compose.yaml`. Dafür hat jeder Stack **Secrets**.
@@ -54,9 +54,19 @@ Ob ein Wert ein Secret oder ein `.env`-Eintrag sein sollte, schlägt CON10ER am 
 
 Der KI-Assistent und MCP-Clients lesen dieselbe Liste mit dem Werkzeug `stack_variables` (REST: `GET /api/v1/stacks/{id}/variables`): Namen, Stand, Pflicht und Vorschlag, nie Werte.
 
+## Aus dem Tresor {#tresor}
+
+Ein Secret ist entweder ein **eigener Wert** nur für diesen Stack oder ein **Verweis auf den Tresor**. Beim Verweis wählst du unter **Woher kommt der Wert?** die Option **Aus dem Tresor**, suchst den Eintrag und – bei Benutzer + Passwort, Registry- und Git-Zugängen – das **Feld** (Benutzername oder Passwort). Der Wert wird erst beim Deploy auf dem Server eingesetzt und lässt sich im Stack nicht anzeigen.
+
+- Erneuerst du den Wert im Tresor, zeigt der Tab **Secrets** „… hat einen neuen Wert“ mit **Jetzt neu starten**, siehe [Werte erneuern](hb:tresor/erneuern#neustart).
+- Hat ein eigener Wert denselben Inhalt wie ein Secret in einem anderen Stack, steht dort „Gleicher Wert auch in …“. **In Tresor verschieben** macht daraus einen Tresor-Eintrag; auf Wunsch verweisen danach alle Stacks mit diesem Wert darauf. Das erkennt CON10ER für Werte, die ab 0.5.0 gesetzt wurden.
+- Einträge, mit denen die KI schreiben darf, lassen sich nicht verwenden. Die erlaubten Ziele eines Eintrags gelten im Container nicht – nimm nur Einträge, die für diesen Stack gedacht sind.
+
+Einen Tresor-Eintrag verwenden darf, wer `stack:write` für den Host und `vault:manage` hat.
+
 ## Wer Secrets sieht {#rechte}
 
-Werte anzeigen darf nur, wer `stack:secrets.read` hat. Der KI-Assistent bekommt Secret-Werte nie; bekannte Werte werden in seinen Ausgaben durch `[REDACTED]` ersetzt.
+Eigene Werte anzeigen darf nur, wer `stack:secrets.read` hat; Werte aus dem Tresor zeigt CON10ER niemandem. Der KI-Assistent bekommt Secret-Werte nie; bekannte Werte werden in seinen Ausgaben durch `[REDACTED]` ersetzt.
 
 > [!ACHTUNG]
 > Secrets sind mit dem Hauptschlüssel von CON10ER verschlüsselt. Geht `secret.key` verloren, sind sie nicht mehr lesbar. Sichere den Schlüssel getrennt, siehe [CON10ER sichern](hb:betrieb/sicherung).

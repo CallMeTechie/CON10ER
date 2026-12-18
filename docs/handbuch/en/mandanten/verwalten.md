@@ -25,7 +25,7 @@ A host belongs to exactly one tenant. **Assign host** takes a host from another 
 
 - stacks, schedules, backup policies, routes and the gateway of the host move along,
 - role bindings on the host are removed (they belonged to people of the old tenant),
-- CON10ER refuses the move while stacks use Git credentials or backup policies use backup targets of the old tenant.
+- CON10ER refuses the move while stacks use vault entries (Git source or secrets) or backup policies use backup targets of the old tenant.
 
 The container engine of the CON10ER server itself (“this server”) stays with the default tenant: whoever controls it controls the server.
 

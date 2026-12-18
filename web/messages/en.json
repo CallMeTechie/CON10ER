@@ -7444,7 +7444,7 @@
 	"v050_form_remind": "Remind",
 	"v050_form_remind_none": "No reminder",
 	"v050_form_remind_days": "{days} days before",
-	"v050_form_remind_hint": "Through the bell and your notifications.",
+	"v050_form_remind_hint": "Through your personal notifications (e-mail) and the notification channels.",
 	"v050_form_targets": "Allowed targets",
 	"v050_form_targets_hint": "CON10ER only sends the value to these addresses. Any other address is blocked – even if someone tries.",
 	"v050_form_targets_hint_stack": "CON10ER only sends the value to these addresses. In stacks it arrives as an environment variable – the targets do not apply there. Without a target: stacks only.",
@@ -7636,5 +7636,11 @@
 	"v050_ss_move_title": "Move {name} to the vault",
 	"v050_ss_move_text": "The value becomes a new vault entry (other secret); the secret then refers to it. Nobody sees the value.",
 	"v050_ss_move_all": "Also switch the secrets with the same value in {stacks} to the entry",
-	"v050_ss_moved": "Vault entry “{name}” added, {count} secrets refer to it"
+	"v050_ss_moved": "Vault entry “{name}” added, {count} secrets refer to it",
+	"v050_form_registry_scope": "Applies to hosts with labels (optional)",
+	"v050_form_registry_scope_hint": "Empty means all hosts of the tenant, e.g. env=prod.",
+	"v050_form_registry_ca": "Own CA certificate (optional)",
+	"v050_form_registry_ca_hint": "For registries with certificates of an own CA (test, update check, tag suggestions).",
+	"v050_form_registry_ca_keep": "Stored: {name}. Leave empty to keep it.",
+	"v050_form_registry_ca_clear": "Remove the CA certificate"
 }
