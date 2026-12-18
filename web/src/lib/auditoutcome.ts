@@ -386,6 +386,7 @@ export const ACTIVITY_PARTS: Record<string, readonly [object: string, verb: stri
 	'vault.entry.delete': ['v050_obj_vault_entry', 'deleted'],
 	'vault.entry.rotate': ['v050_obj_vault_value', 'renewed'],
 	'vault.entry.test': ['v050_obj_vault_entry', 'tested'],
+	'vault.entry.use': ['v050_obj_vault_entry', 'used'],
 	'vault.entry.update': ['v050_obj_vault_entry', 'changed'],
 	'volume.remove': ['volume', 'removed']
 };

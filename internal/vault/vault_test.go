@@ -231,3 +231,50 @@ func TestNormalizeTarget(t *testing.T) {
 		}
 	}
 }
+
+// lineFake can update lines (like the real store).
+type lineFake struct{ *fakeStore }
+
+func (f lineFake) InsertVaultUsage(_ context.Context, u store.VaultUsage) (int64, error) {
+	f.lines = append(f.lines, u)
+	return int64(len(f.lines)), nil
+}
+
+func (f lineFake) FinishVaultUsage(_ context.Context, id int64, action, outcome, reason string) error {
+	l := &f.lines[id-1]
+	l.Action, l.Outcome = action, outcome
+	if reason != "" {
+		l.Reason = reason
+	}
+	return nil
+}
+
+func TestFinishAndBlock(t *testing.T) {
+	s, fs := setup(t, nil)
+	s.Store = lineFake{fs}
+	ctx := tenantCtx()
+	m, release, err := s.Use(ctx, "e1", Purpose{Actor: ai(ActorAssistant), Target: "https://api.github.com", Action: "Pull Request anlegen",
+		Write: true, Approved: true, Note: "im Chat freigegeben von Marc"})
+	if err != nil || m.UsageID != 1 || m.EntryName != "GitHub" {
+		t.Fatalf("use: %+v %v", m, err)
+	}
+	release()
+	s.Finish(ctx, m, "Pull Request #12 in shop angelegt", nil, "")
+	if l := fs.lines[0]; l.Action != "Pull Request #12 in shop angelegt" || l.Outcome != store.VaultOutcomeOK || l.Reason != "im Chat freigegeben von Marc" {
+		t.Fatalf("finished: %+v", l)
+	}
+	m, release, _ = s.Use(ctx, "e1", Purpose{Actor: ai(ActorMCP), Target: "api.github.com", Action: "Datei lesen"})
+	release()
+	s.Finish(ctx, m, "", errors.New("GitHub antwortet mit HTTP 404"), "")
+	if l := fs.lines[1]; l.Outcome != store.VaultOutcomeFailed || !strings.Contains(l.Reason, "404") {
+		t.Fatalf("failed: %+v", l)
+	}
+	err = s.Block(ctx, "e1", Purpose{Actor: ai(ActorMCP), Target: "api.github.com", Action: "Direkt auf main schreiben", Write: true},
+		"nur über Pull Request erlaubt")
+	if !IsBlocked(err) || fs.lines[2].Outcome != store.VaultOutcomeBlocked || fs.lines[2].Mode != ModeWrite || fs.lines[2].Target != "api.github.com" {
+		t.Fatalf("block: %v %+v", err, fs.lines[2])
+	}
+	if err := s.Block(ctx, "nope", Purpose{}, "x"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("block unknown: %v", err)
+	}
+}

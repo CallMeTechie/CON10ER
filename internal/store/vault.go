@@ -469,3 +469,82 @@ func (d *DB) StackAppliedAt(ctx context.Context, stackID string) (*time.Time, er
 	}
 	return fromNullMicros(deployed), nil
 }
+
+// InsertVaultUsage appends a line to the usage log and returns its id (no
+// dedupe). A successful use also updates the entry's last use.
+func (d *DB) InsertVaultUsage(ctx context.Context, u VaultUsage) (int64, error) {
+	if u.At.IsZero() {
+		u.At = time.Now()
+	}
+	if u.TenantID == "" {
+		if err := d.QueryRowContext(ctx, d.q(`SELECT tenant_id FROM vault_entries WHERE id = ?`), u.EntryID).Scan(&u.TenantID); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return 0, ErrNotFound
+			}
+			return 0, err
+		}
+	}
+	if u.Outcome == VaultOutcomeOK && u.Mode != "manage" {
+		if _, err := d.ExecContext(ctx, d.q(`UPDATE vault_entries SET last_used_at = ? WHERE id = ?`), micros(u.At), u.EntryID); err != nil {
+			return 0, err
+		}
+	}
+	var id int64
+	err := d.QueryRowContext(ctx, d.q(`INSERT INTO vault_usage (tenant_id, entry_id, at, actor_kind, actor_name, actor_detail, action, mode,
+		target, outcome, reason, resource_type, resource_id, resource_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`),
+		u.TenantID, u.EntryID, micros(u.At), u.ActorKind, u.ActorName, u.ActorDetail, u.Action, u.Mode, u.Target, u.Outcome, u.Reason,
+		u.ResourceType, u.ResourceID, u.ResourceName).Scan(&id)
+	return id, err
+}
+
+// FinishVaultUsage records how a use ended: the action as done (e.g. with
+// the number of the pull request), the outcome and a note.
+func (d *DB) FinishVaultUsage(ctx context.Context, id int64, action, outcome, reason string) error {
+	_, err := d.ExecContext(ctx, d.q(`UPDATE vault_usage SET action = ?, outcome = ?, reason = COALESCE(NULLIF(?, ''), reason) WHERE id = ?`), action, outcome, reason, id)
+	return err
+}
+
+// VaultUseCount counts the successful uses of an entry since t and how many of them wrote.
+func (d *DB) VaultUseCount(ctx context.Context, entryID string, t time.Time) (total, writes int, err error) {
+	err = d.QueryRowContext(ctx, d.q(`SELECT COUNT(*), COALESCE(SUM(CASE WHEN mode = 'write' THEN 1 ELSE 0 END), 0) FROM vault_usage
+		WHERE entry_id = ? AND outcome = 'ok' AND mode <> 'manage' AND at >= ?`), entryID, micros(t)).Scan(&total, &writes)
+	return total, writes, err
+}
+
+// VaultResourceUse sums up the uses of one entry for one resource (e.g. a conversation).
+type VaultResourceUse struct {
+	EntryID string
+	Uses    int
+	Writes  int
+	Blocked int
+	LastAt  time.Time
+}
+
+// VaultUsesOfResource returns per entry how often it was used for a resource
+// (resource type and id), in the tenant of ctx, most recent first.
+func (d *DB) VaultUsesOfResource(ctx context.Context, resourceType, resourceID string) ([]VaultResourceUse, error) {
+	cond, args := tenantCond(ctx, "tenant_id")
+	rows, err := d.QueryContext(ctx, d.q(`SELECT entry_id,
+		COALESCE(SUM(CASE WHEN outcome = 'ok' THEN 1 ELSE 0 END), 0),
+		COALESCE(SUM(CASE WHEN outcome = 'ok' AND mode = 'write' THEN 1 ELSE 0 END), 0),
+		COALESCE(SUM(CASE WHEN outcome = 'blocked' THEN 1 ELSE 0 END), 0), MAX(at)
+		FROM vault_usage WHERE resource_type = ? AND resource_id = ?`+cond+` GROUP BY entry_id ORDER BY MAX(at) DESC`),
+		append([]any{resourceType, resourceID}, args...)...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []VaultResourceUse
+	for rows.Next() {
+		var (
+			u  VaultResourceUse
+			at int64
+		)
+		if err := rows.Scan(&u.EntryID, &u.Uses, &u.Writes, &u.Blocked, &at); err != nil {
+			return nil, err
+		}
+		u.LastAt = fromMicros(at)
+		out = append(out, u)
+	}
+	return out, rows.Err()
+}

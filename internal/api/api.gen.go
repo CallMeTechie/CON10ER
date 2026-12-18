@@ -413,6 +413,7 @@ const (
 	ApprovalRuleNameBackupRestore     ApprovalRuleName = "backup_restore"
 	ApprovalRuleNameDeploy            ApprovalRuleName = "deploy"
 	ApprovalRuleNameHostTerminal      ApprovalRuleName = "host_terminal"
+	ApprovalRuleNameVaultWrite        ApprovalRuleName = "vault_write"
 )
 
 // Valid indicates whether the value is a known member of the ApprovalRuleName enum.
@@ -425,6 +426,8 @@ func (e ApprovalRuleName) Valid() bool {
 	case ApprovalRuleNameDeploy:
 		return true
 	case ApprovalRuleNameHostTerminal:
+		return true
+	case ApprovalRuleNameVaultWrite:
 		return true
 	default:
 		return false
@@ -5333,6 +5336,24 @@ func (e VaultAIAccess) Valid() bool {
 	}
 }
 
+// Defines values for VaultAIToolMode.
+const (
+	VaultAIToolModeRead  VaultAIToolMode = "read"
+	VaultAIToolModeWrite VaultAIToolMode = "write"
+)
+
+// Valid indicates whether the value is a known member of the VaultAIToolMode enum.
+func (e VaultAIToolMode) Valid() bool {
+	switch e {
+	case VaultAIToolModeRead:
+		return true
+	case VaultAIToolModeWrite:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for VaultEntryAuthMode.
 const (
 	VaultEntryAuthModeHttps VaultEntryAuthMode = "https"
@@ -6649,7 +6670,7 @@ type ApprovalRequest struct {
 	// RequiredApprovals 1, or 2 distinct people (four-eyes)
 	RequiredApprovals int `json:"requiredApprovals"`
 
-	// Rule Four-eyes rule that asked for the request (host_terminal, deploy, assistant_critical, backup_restore)
+	// Rule Four-eyes rule that asked for the request (host_terminal, deploy, assistant_critical, backup_restore, vault_write)
 	Rule *string `json:"rule,omitempty"`
 
 	// RunUntil Latest start; a scheduled plan that has not started by then expires
@@ -6662,11 +6683,14 @@ type ApprovalRequest struct {
 	SelectedSteps *[]int `json:"selectedSteps,omitempty"`
 
 	// Status `scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed; `waiting`: the plan paused at a step for a person (`human`) and continues when it is done
-	Status     ApprovalStatus `json:"status"`
-	Steps      []PlanStep     `json:"steps"`
-	Title      string         `json:"title"`
-	WindowId   *string        `json:"windowId,omitempty"`
-	WindowName *string        `json:"windowName,omitempty"`
+	Status ApprovalStatus `json:"status"`
+	Steps  []PlanStep     `json:"steps"`
+	Title  string         `json:"title"`
+
+	// Vault Tresor entries the steps use (never their values)
+	Vault      *[]ApprovalVaultEntry `json:"vault,omitempty"`
+	WindowId   *string               `json:"windowId,omitempty"`
+	WindowName *string               `json:"windowName,omitempty"`
 }
 
 // ApprovalRequestActorKind defines model for ApprovalRequest.ActorKind.
@@ -6781,6 +6805,18 @@ type ApprovalSummary struct {
 
 	// Scheduled Scheduled plans the caller can see
 	Scheduled *int `json:"scheduled,omitempty"`
+}
+
+// ApprovalVaultEntry defines model for ApprovalVaultEntry.
+type ApprovalVaultEntry struct {
+	AiAccess           VaultAIAccess `json:"aiAccess"`
+	Id                 string        `json:"id"`
+	Kind               VaultKind     `json:"kind"`
+	Name               string        `json:"name"`
+	Targets            []string      `json:"targets"`
+	UsesToday          int           `json:"usesToday"`
+	WriteNeedsApproval bool          `json:"writeNeedsApproval"`
+	WritesToday        int           `json:"writesToday"`
 }
 
 // AssignmentSource `local` (assigned by an administrator) or `external:<provider id>` (group sync of an
@@ -7830,6 +7866,19 @@ type ConversationDetail struct {
 	Messages  []ChatMessage `json:"messages"`
 	Title     string        `json:"title"`
 	UpdatedAt time.Time     `json:"updatedAt"`
+}
+
+// ConversationVaultEntry defines model for ConversationVaultEntry.
+type ConversationVaultEntry struct {
+	AiAccess VaultAIAccess `json:"aiAccess"`
+	Blocked  int           `json:"blocked"`
+	Id       string        `json:"id"`
+	Kind     VaultKind     `json:"kind"`
+	LastAt   time.Time     `json:"lastAt"`
+	Name     string        `json:"name"`
+	Targets  []string      `json:"targets"`
+	Uses     int           `json:"uses"`
+	Writes   int           `json:"writes"`
 }
 
 // CreateApprovalRequest defines model for CreateApprovalRequest.
@@ -11132,6 +11181,9 @@ type PlanStep struct {
 	// Summary What the step does, written by the server (not by the requester)
 	Summary string `json:"summary"`
 	Tool    string `json:"tool"`
+
+	// Vault The Tresor entry a step uses; CON10ER sets the value server-side, the step never contains it
+	Vault *PlanStepVault `json:"vault,omitempty"`
 }
 
 // PlanStepAuto Inserted by the execution rules (backup before changes, health check with rollback) or by a tool (human, a step for a person); backup and verify cannot be deselected on their own
@@ -11187,6 +11239,20 @@ type PlanStepInput struct {
 
 	// Tool Example: container_restart
 	Tool string `json:"tool"`
+}
+
+// PlanStepVault The Tresor entry a step uses; CON10ER sets the value server-side, the step never contains it
+type PlanStepVault struct {
+	// Base Default branch the pull request goes to (never written directly)
+	Base      *string `json:"base,omitempty"`
+	Branch    *string `json:"branch,omitempty"`
+	EntryId   string  `json:"entryId"`
+	EntryName string  `json:"entryName"`
+	Repo      *string `json:"repo,omitempty"`
+
+	// Target Host the value is sent to (e.g. api.github.com)
+	Target string `json:"target"`
+	Write  bool   `json:"write"`
 }
 
 // PortMapping defines model for PortMapping.
@@ -14126,6 +14192,19 @@ type ValidationResult struct {
 // VaultAIAccess defines model for VaultAIAccess.
 type VaultAIAccess string
 
+// VaultAITool defines model for VaultAITool.
+type VaultAITool struct {
+	// Approval Runs only after a person approved it
+	Approval bool            `json:"approval"`
+	Mode     VaultAIToolMode `json:"mode"`
+
+	// Tool Tool name, e.g. github.pull_request.create
+	Tool string `json:"tool"`
+}
+
+// VaultAIToolMode defines model for VaultAITool.Mode.
+type VaultAIToolMode string
+
 // VaultConvertedSecret defines model for VaultConvertedSecret.
 type VaultConvertedSecret struct {
 	SecretName string `json:"secretName"`
@@ -14273,6 +14352,8 @@ type VaultOverview struct {
 
 // VaultReferences defines model for VaultReferences.
 type VaultReferences struct {
+	// AiTools Tools of the assistant and MCP that may use the entry with its current settings
+	AiTools    []VaultAITool    `json:"aiTools"`
 	GitSources []VaultGitRef    `json:"gitSources"`
 	ImagePulls bool             `json:"imagePulls"`
 	Secrets    []VaultSecretRef `json:"secrets"`
@@ -15762,6 +15843,9 @@ type ServerInterface interface {
 	// SendChatMessage Send a message and wait for the assistant's answer (tool calls included)
 	// (POST /assistant/conversations/{conversationId}/messages)
 	SendChatMessage(w http.ResponseWriter, r *http.Request, conversationId ConversationId)
+	// ListConversationVault Tresor entries the assistant used in a conversation (names, counts and rules, never values)
+	// (GET /assistant/conversations/{conversationId}/vault)
+	ListConversationVault(w http.ResponseWriter, r *http.Request, conversationId ConversationId)
 	// SetAssistantEnabled Kill switch (needs `settings:manage`)
 	// (PUT /assistant/enabled)
 	SetAssistantEnabled(w http.ResponseWriter, r *http.Request)
@@ -17210,6 +17294,12 @@ func (_ Unimplemented) GetConversation(w http.ResponseWriter, r *http.Request, c
 // SendChatMessage Send a message and wait for the assistant's answer (tool calls included)
 // (POST /assistant/conversations/{conversationId}/messages)
 func (_ Unimplemented) SendChatMessage(w http.ResponseWriter, r *http.Request, conversationId ConversationId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListConversationVault Tresor entries the assistant used in a conversation (names, counts and rules, never values)
+// (GET /assistant/conversations/{conversationId}/vault)
+func (_ Unimplemented) ListConversationVault(w http.ResponseWriter, r *http.Request, conversationId ConversationId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -20537,6 +20627,32 @@ func (siw *ServerInterfaceWrapper) SendChatMessage(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SendChatMessage(w, r, conversationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListConversationVault operation middleware
+func (siw *ServerInterfaceWrapper) ListConversationVault(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "conversationId" -------------
+	var conversationId ConversationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "conversationId", chi.URLParam(r, "conversationId"), &conversationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "conversationId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListConversationVault(w, r, conversationId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -33104,6 +33220,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/stacks/{stackId}/secrets/{name}/move-to-vault", wrapper.MoveStackSecretToVault)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/assistant/conversations/{conversationId}/vault", wrapper.ListConversationVault)
+	})
 
 	return r
 }
@@ -33769,6 +33888,28 @@ type SendChatMessageResponseObject interface {
 type SendChatMessage200JSONResponse []ChatMessage
 
 func (response SendChatMessage200JSONResponse) VisitSendChatMessageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListConversationVaultRequestObject struct {
+	ConversationId ConversationId `json:"conversationId"`
+}
+
+type ListConversationVaultResponseObject interface {
+	VisitListConversationVaultResponse(w http.ResponseWriter) error
+}
+
+type ListConversationVault200JSONResponse []ConversationVaultEntry
+
+func (response ListConversationVault200JSONResponse) VisitListConversationVaultResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -42940,6 +43081,9 @@ type StrictServerInterface interface {
 	// SendChatMessage Send a message and wait for the assistant's answer (tool calls included)
 	// (POST /assistant/conversations/{conversationId}/messages)
 	SendChatMessage(ctx context.Context, request SendChatMessageRequestObject) (SendChatMessageResponseObject, error)
+	// ListConversationVault Tresor entries the assistant used in a conversation (names, counts and rules, never values)
+	// (GET /assistant/conversations/{conversationId}/vault)
+	ListConversationVault(ctx context.Context, request ListConversationVaultRequestObject) (ListConversationVaultResponseObject, error)
 	// SetAssistantEnabled Kill switch (needs `settings:manage`)
 	// (PUT /assistant/enabled)
 	SetAssistantEnabled(ctx context.Context, request SetAssistantEnabledRequestObject) (SetAssistantEnabledResponseObject, error)
@@ -45128,6 +45272,32 @@ func (sh *strictHandler) SendChatMessage(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SendChatMessageResponseObject); ok {
 		if err := validResponse.VisitSendChatMessageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListConversationVault operation middleware
+func (sh *strictHandler) ListConversationVault(w http.ResponseWriter, r *http.Request, conversationId ConversationId) {
+	var request ListConversationVaultRequestObject
+
+	request.ConversationId = conversationId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListConversationVault(ctx, request.(ListConversationVaultRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListConversationVault")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListConversationVaultResponseObject); ok {
+		if err := validResponse.VisitListConversationVaultResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

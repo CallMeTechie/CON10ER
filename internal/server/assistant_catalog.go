@@ -898,6 +898,7 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"createConversation":       "Chat-Verläufe: der Chat ist der Assistent",
 	"getConversation":          "Chat-Verläufe: der Chat ist der Assistent",
 	"deleteConversation":       "Chat-Verläufe: der Chat ist der Assistent",
+	"listConversationVault":    "Chat-Verläufe: Tresor-Zugänge eines Gesprächs zeigt die Oberfläche",
 	"sendChatMessage":          "Chat-Verläufe: der Chat ist der Assistent",
 	"sendHandbookFeedback":     "Rückmeldung zum Handbuch gibt ein Mensch",
 	// Secrets that must never reach a model.

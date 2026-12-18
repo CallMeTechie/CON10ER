@@ -590,7 +590,7 @@ func TestFourEyesRules(t *testing.T) {
 	e := newEnv(t)
 	admin := e.admin()
 	var rl api.ApprovalRuleList
-	if code := admin.do("GET", "/approval-rules", nil, &rl); code != 200 || len(rl.Rules) != 4 || !rl.Licensed {
+	if code := admin.do("GET", "/approval-rules", nil, &rl); code != 200 || len(rl.Rules) != 5 || !rl.Licensed {
 		t.Fatalf("rules: %d %+v", code, rl)
 	}
 	for _, r := range rl.Rules {

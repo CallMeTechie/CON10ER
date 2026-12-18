@@ -304,6 +304,7 @@ func run(cfg config.Server, log *slog.Logger, restart *atomic.Bool) error {
 		Background:      ctx,
 		GitPolling:      cfg.GitPolling,
 		GitAllowPrivate: cfg.GitAllowPrivate,
+		GitHubAPIURL:    cfg.GitHubAPIURL,
 
 		Files: server.FilesOptions{
 			ReadOnly: cfg.FilesReadOnly, MaxUpload: cfg.FilesMaxUpload, HelperImage: cfg.FilesHelperImage,

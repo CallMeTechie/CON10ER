@@ -63,6 +63,8 @@ type toolDef struct {
 	risk api.PlanStepRisk
 	// api is set for tools that wrap one API operation.
 	api *apiToolSpec
+	// planTitle names the approval request of a single call (default: title).
+	planTitle func(raw json.RawMessage) string
 }
 
 // decodeArgs decodes tool arguments strictly.
@@ -775,7 +777,9 @@ var internalTools []toolDef
 
 // The four-eyes tools call handlers that look tools up: set at init to
 // avoid an initialisation cycle.
-func init() { internalTools = append([]toolDef{assistantBackupTool()}, fourEyesTools()...) }
+func init() {
+	internalTools = append(append([]toolDef{assistantBackupTool()}, fourEyesTools()...), githubStepTools()...)
+}
 
 // planStepArgs is one step of propose_plan.
 type planStepArgs struct {
@@ -947,14 +951,19 @@ func (h *handlers) callTool(ctx context.Context, name string, args json.RawMessa
 		out, err = t.run(ctx, h, args)
 	default:
 		var a api.ApprovalRequest
-		a, err = h.proposePlan(ctx, p, planInput{title: t.title, steps: []stepInput{{tool: name, args: args}}, connection: conn,
+		title := t.title
+		if t.planTitle != nil {
+			title = t.planTitle(args)
+		}
+		a, err = h.proposePlan(ctx, p, planInput{title: title, steps: []stepInput{{tool: name, args: args}}, connection: conn,
 			conversationID: conversationID, reason: reasonOf(args)})
 		if err == nil {
 			entry.Details["approvalId"] = a.Id
 			m := map[string]any{"approvalId": a.Id, "status": a.Status, "level": a.Level, "requiredApprovals": a.RequiredApprovals,
 				"expiresAt": a.ExpiresAt, "summary": a.Steps[0].Summary,
-				"message": "Nicht ausgeführt: Die Aktion wartet auf Freigabe durch Menschen (Bereich „Freigaben“). " + humanNote(a) +
-					"Den Stand liefert get_approval."}
+				"message": "Nicht ausgeführt: Freigabe angefragt – die Aktion wartet auf Freigabe durch Menschen (Bereich „Freigaben“). " +
+					humanNote(a) + "Den Stand liefert get_approval.",
+				"link": strings.TrimRight(h.publicURL(ctx), "/") + "/approvals/" + a.Id}
 			if len(a.Steps) > 1 {
 				m["steps"] = stepLines(a)
 			}

@@ -166,11 +166,17 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 	// Composite tools become several steps (domains_apply, M26).
 	var expanded []stepInput
 	for i, s := range in.steps {
-		if s.tool != toolDomainsApply {
+		var parts []stepInput
+		var err error
+		switch s.tool {
+		case toolDomainsApply:
+			parts, err = h.expandDomainsApply(ctx, s.args)
+		case toolGithubPR:
+			parts, err = h.expandGithubPR(ctx, s.args)
+		default:
 			expanded = append(expanded, s)
 			continue
 		}
-		parts, err := h.expandDomainsApply(ctx, s.args)
 		if err != nil {
 			var he *httpError
 			if errors.As(err, &he) {
@@ -450,6 +456,7 @@ func (h *handlers) toAPIApproval(ctx context.Context, p *principal, r store.Appr
 		st := api.PlanStep{Tool: s.Tool, Summary: s.Summary, Category: api.ToolCategory(s.Category), Permissions: s.Permissions,
 			EnvironmentId: nonEmpty(s.EnvironmentID), Diff: nonEmpty(s.Diff), Status: api.PlanStepStatus(s.Status), Error: nonEmpty(s.Error),
 			Arguments: map[string]any{}, Risk: ptr(h.stepRisk(s.Tool, s.Category)), Number: ptr(s.Number), Actions: ptr(s.actions())}
+		st.Vault = h.stepVault(s)
 		if s.Tool == toolHumanStep {
 			st.Human = toAPIHuman(ctx, p, r, s)
 			if recs := h.humanDNSRecords(ctx, s); recs != nil {
@@ -495,6 +502,9 @@ func (h *handlers) toAPIApproval(ctx context.Context, p *principal, r store.Appr
 		out.CannotDecideReason = ptr(why)
 	}
 	out.FourEyes, out.Rule = ptr(r.FourEyes), nonEmpty(r.Rule)
+	if v := h.approvalVault(ctx, steps); len(v) > 0 {
+		out.Vault = &v
+	}
 	out.CanCancel = status == store.ApprovalPending && (r.RequestedByID == p.User.ID || canManageApprovals(p))
 	out.Actions = ptr(planActions(steps))
 	if r.ScheduleMode != "" {

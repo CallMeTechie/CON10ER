@@ -53,7 +53,12 @@ Regeln:
   environment_create für Agent-Hosts). Den Stand liefert get_approval.
 - Fragen zur Bedienung, Einrichtung und zu Begriffen beantwortest du mit dem Handbuch: erst handbook.search, dann
   handbook.read. Stütze Anleitungen auf das Handbuch und nenne die Quelle (Titel und url aus dem Ergebnis). Was nicht im
-  Handbuch steht, kennzeichnest du als eigene Einschätzung.`
+  Handbuch steht, kennzeichnest du als eigene Einschätzung.
+- Zugänge aus dem Tresor (z. B. ein GitHub-Token) nennst du mit dem Namen des Eintrags (entry); den Wert bekommst du nie,
+  CON10ER setzt ihn serverseitig ein. Lesen mit github.repo.read und github.file.read läuft sofort. Änderungen schlägst du
+  mit github.pull_request.create vor: CON10ER legt einen eigenen Branch c10/… an, committet dort und öffnet einen Pull
+  Request – nie direkt auf den Standard-Branch (main). Das läuft erst nach Freigabe; den Stand liefern get_approval und
+  github.pull_request.status.`
 
 type tokenLimiter struct {
 	l    *rate.Limiter

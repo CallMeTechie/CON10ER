@@ -8084,6 +8084,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MoveToVaultResult"
+  /assistant/conversations/{conversationId}/vault:
+    get:
+      operationId: listConversationVault
+      tags: [assistant]
+      summary: Tresor entries the assistant used in a conversation (names, counts and rules, never values)
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+      responses:
+        "200":
+          description: Entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ConversationVaultEntry"
+
 components:
   securitySchemes:
     sessionCookie:
@@ -11567,6 +11584,8 @@ components:
           description: Actions the step counts against the daily limit
         human:
           $ref: "#/components/schemas/PlanStepHuman"
+        vault:
+          $ref: "#/components/schemas/PlanStepVault"
     ApprovalDecision:
       type: object
       required: [username, decision, at]
@@ -11657,7 +11676,7 @@ components:
           description: Only people allowed to grant four-eyes approvals decide (never the requester)
         rule:
           type: string
-          description: Four-eyes rule that asked for the request (host_terminal, deploy, assistant_critical, backup_restore)
+          description: Four-eyes rule that asked for the request (host_terminal, deploy, assistant_critical, backup_restore, vault_write)
         canCancel:
           type: boolean
         actions:
@@ -11692,6 +11711,11 @@ components:
           type: boolean
         scheduleOptions:
           $ref: "#/components/schemas/ApprovalScheduleOptions"
+        vault:
+          type: array
+          description: Tresor entries the steps use (never their values)
+          items:
+            $ref: "#/components/schemas/ApprovalVaultEntry"
     ApprovalSummary:
       type: object
       required: [pendingForMe, myPending, assistantEnabled]
@@ -17033,7 +17057,7 @@ components:
           type: string
     ApprovalRuleName:
       type: string
-      enum: [host_terminal, deploy, assistant_critical, backup_restore]
+      enum: [host_terminal, deploy, assistant_critical, backup_restore, vault_write]
     ApprovalRule:
       type: object
       required: [rule, enabled, hosts, tags, expiryMinutes]
@@ -19941,8 +19965,13 @@ components:
           type: integer
     VaultReferences:
       type: object
-      required: [secrets, gitSources, imagePulls]
+      required: [secrets, gitSources, imagePulls, aiTools]
       properties:
+        aiTools:
+          type: array
+          description: Tools of the assistant and MCP that may use the entry with its current settings
+          items:
+            $ref: "#/components/schemas/VaultAITool"
         secrets:
           type: array
           items:
@@ -20027,3 +20056,84 @@ components:
           type: string
         secretName:
           type: string
+    PlanStepVault:
+      type: object
+      description: The Tresor entry a step uses; CON10ER sets the value server-side, the step never contains it
+      required: [entryId, entryName, target, write]
+      properties:
+        entryId:
+          type: string
+        entryName:
+          type: string
+        target:
+          type: string
+          description: Host the value is sent to (e.g. api.github.com)
+        write:
+          type: boolean
+        repo:
+          type: string
+        branch:
+          type: string
+        base:
+          type: string
+          description: Default branch the pull request goes to (never written directly)
+    ApprovalVaultEntry:
+      type: object
+      required: [id, name, kind, targets, aiAccess, writeNeedsApproval, usesToday, writesToday]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/VaultKind"
+        targets:
+          type: array
+          items:
+            type: string
+        aiAccess:
+          $ref: "#/components/schemas/VaultAIAccess"
+        writeNeedsApproval:
+          type: boolean
+        usesToday:
+          type: integer
+        writesToday:
+          type: integer
+    VaultAITool:
+      type: object
+      required: [tool, mode, approval]
+      properties:
+        tool:
+          type: string
+          description: Tool name, e.g. github.pull_request.create
+        mode:
+          type: string
+          enum: [read, write]
+        approval:
+          type: boolean
+          description: Runs only after a person approved it
+    ConversationVaultEntry:
+      type: object
+      required: [id, name, kind, targets, aiAccess, uses, writes, blocked, lastAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/VaultKind"
+        targets:
+          type: array
+          items:
+            type: string
+        aiAccess:
+          $ref: "#/components/schemas/VaultAIAccess"
+        uses:
+          type: integer
+        writes:
+          type: integer
+        blocked:
+          type: integer
+        lastAt:
+          type: string
+          format: date-time

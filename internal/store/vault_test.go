@@ -252,3 +252,51 @@ func TestVaultStore(t *testing.T) {
 		}
 	})
 }
+
+func TestVaultUsageLines(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *DB) {
+		ctx := WithTenant(context.Background(), "default")
+		now := time.Now().UTC().Truncate(time.Microsecond)
+		if err := db.CreateVaultEntry(ctx, VaultEntry{ID: "g1", Name: "GitHub", Kind: VaultToken, Secret: []byte("s"), ValueChangedAt: now,
+			CreatedAt: now, UpdatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+		id, err := db.InsertVaultUsage(ctx, VaultUsage{EntryID: "g1", ActorKind: "assistant", ActorName: "KI-Assistent", Action: "PR anlegen",
+			Mode: "write", Outcome: VaultOutcomeOK, Reason: "im Chat freigegeben von Marc", At: now, ResourceType: "conversation", ResourceID: "c1"})
+		if err != nil || id == 0 {
+			t.Fatalf("insert: %d %v", id, err)
+		}
+		if err := db.FinishVaultUsage(ctx, id, "Pull Request #12 angelegt", VaultOutcomeOK, ""); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.InsertVaultUsage(ctx, VaultUsage{EntryID: "g1", ActorKind: "assistant", Action: "Repo gelesen", Mode: "read",
+			Outcome: VaultOutcomeOK, At: now, ResourceType: "conversation", ResourceID: "c1"}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.InsertVaultUsage(ctx, VaultUsage{EntryID: "g1", ActorKind: "assistant", Action: "main", Mode: "write",
+			Outcome: VaultOutcomeBlocked, At: now, ResourceType: "conversation", ResourceID: "c1"}); err != nil {
+			t.Fatal(err)
+		}
+		lines, _ := db.ListVaultUsage(ctx, "g1", 10)
+		var done VaultUsage
+		for _, l := range lines {
+			if l.ID == id {
+				done = l
+			}
+		}
+		if done.Action != "Pull Request #12 angelegt" || done.Reason != "im Chat freigegeben von Marc" {
+			t.Fatalf("finished line: %+v", done)
+		}
+		total, writes, err := db.VaultUseCount(ctx, "g1", now.Add(-time.Hour))
+		if err != nil || total != 2 || writes != 1 {
+			t.Fatalf("count: %d %d %v", total, writes, err)
+		}
+		uses, err := db.VaultUsesOfResource(ctx, "conversation", "c1")
+		if err != nil || len(uses) != 1 || uses[0].Uses != 2 || uses[0].Writes != 1 || uses[0].Blocked != 1 {
+			t.Fatalf("resource uses: %+v %v", uses, err)
+		}
+		if uses, _ := db.VaultUsesOfResource(WithTenant(context.Background(), "t9"), "conversation", "c1"); len(uses) != 0 {
+			t.Fatalf("other tenant: %+v", uses)
+		}
+	})
+}

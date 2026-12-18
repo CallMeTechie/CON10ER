@@ -7426,6 +7426,25 @@
   ]
  },
  {
+  "id": "listConversationVault",
+  "method": "GET",
+  "path": "/assistant/conversations/{conversationId}/vault",
+  "summary": "Tresor entries the assistant used in a conversation (names, counts and rules, never values)",
+  "tags": [
+   "assistant"
+  ],
+  "params": [
+   {
+    "name": "conversationId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "listConversations",
   "method": "GET",
   "path": "/assistant/conversations",
@@ -12359,7 +12378,8 @@
       "host_terminal",
       "deploy",
       "assistant_critical",
-      "backup_restore"
+      "backup_restore",
+      "vault_write"
      ],
      "type": "string"
     }

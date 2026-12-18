@@ -282,5 +282,6 @@
 	"vault.entry.rotate",
 	"vault.entry.test",
 	"vault.entry.update",
+	"vault.entry.use",
 	"volume.remove"
 ]
