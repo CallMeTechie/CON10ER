@@ -225,6 +225,11 @@ type Server struct {
 	// catalog shipped with CON10ER).
 	AppCatalogURL string
 
+	// VendorSupportURL is the shop whose support API takes support requests
+	// the operator hands to the vendor (CON10ER_VENDOR_SUPPORT_URL, default
+	// https://con10er.com).
+	VendorSupportURL string
+
 	// SupportRelayURL is the vendor's relay for remote support, which the
 	// server dials out to when an administrator grants it
 	// (CON10ER_SUPPORT_RELAY_URL, default https://support.con10er.com).
@@ -455,6 +460,11 @@ func loadServer(getenv func(string) string) (Server, error) {
 	c.ShopURL = strings.TrimRight(get("CON10ER_SHOP_URL", "https://con10er.com"), "/")
 	if u, perr := url.Parse(c.ShopURL); perr != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil {
 		errs = append(errs, fmt.Errorf("CON10ER_SHOP_URL: must be an http(s) URL, got %q", c.ShopURL))
+	}
+	c.VendorSupportURL = strings.TrimRight(get("CON10ER_VENDOR_SUPPORT_URL", "https://con10er.com"), "/")
+	if u, perr := url.Parse(c.VendorSupportURL); perr != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil ||
+		(u.Path != "" && u.Path != "/") {
+		errs = append(errs, fmt.Errorf("CON10ER_VENDOR_SUPPORT_URL: must be an http(s) URL without path, got %q", c.VendorSupportURL))
 	}
 	c.SupportRelayURL = strings.TrimRight(get("CON10ER_SUPPORT_RELAY_URL", "https://support.con10er.com"), "/")
 	if u, perr := url.Parse(c.SupportRelayURL); perr != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil ||

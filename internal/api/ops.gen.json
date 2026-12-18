@@ -46,6 +46,50 @@
   ]
  },
  {
+  "id": "addSupportRequestMessage",
+  "method": "POST",
+  "path": "/support/requests/{number}/messages",
+  "summary": "Answer, write an internal note or send a follow-up to the vendor, audited",
+  "tags": [
+   "support"
+  ],
+  "params": [
+   {
+    "name": "number",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "Number of the request (88) or its ID"
+   }
+  ],
+  "body": {
+   "properties": {
+    "kind": {
+     "description": "reply: answer to the person (and the levels below); note: internal note of the caller's level; vendor: follow-up to the vendor",
+     "enum": [
+      "reply",
+      "note",
+      "vendor"
+     ],
+     "type": "string"
+    },
+    "text": {
+     "maxLength": 20000,
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "text",
+    "kind"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "applyDNSDelegation",
   "method": "POST",
   "path": "/dns/zones/{zoneId}/delegation-apply",
@@ -3553,6 +3597,109 @@
   "bodyRequired": true
  },
  {
+  "id": "createSupportRequest",
+  "method": "POST",
+  "path": "/support/requests",
+  "summary": "Ask for help; the request goes to the first level above the caller (Mandanten-Admin, Provider or Betreiber), audited",
+  "tags": [
+   "support"
+  ],
+  "body": {
+   "properties": {
+    "context": {
+     "description": "What the person saw when asking (\"Was ich gerade sehe\"), without passwords",
+     "properties": {
+      "errors": {
+       "items": {
+        "maxLength": 500,
+        "type": "string"
+       },
+       "maxItems": 10,
+       "type": "array"
+      },
+      "page": {
+       "maxLength": 300,
+       "type": "string"
+      },
+      "pageTitle": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "version": {
+       "type": "string"
+      }
+     },
+     "type": "object"
+    },
+    "refs": {
+     "items": {
+      "properties": {
+       "id": {
+        "maxLength": 200,
+        "type": "string"
+       },
+       "name": {
+        "maxLength": 200,
+        "type": "string"
+       },
+       "type": {
+        "enum": [
+         "stack",
+         "container",
+         "backup_job",
+         "host",
+         "domain",
+         "other"
+        ],
+        "type": "string"
+       }
+      },
+      "required": [
+       "type",
+       "name"
+      ],
+      "type": "object"
+     },
+     "maxItems": 10,
+     "type": "array"
+    },
+    "subject": {
+     "maxLength": 200,
+     "minLength": 1,
+     "type": "string"
+    },
+    "text": {
+     "maxLength": 20000,
+     "minLength": 1,
+     "type": "string"
+    },
+    "topic": {
+     "enum": [
+      "access",
+      "containers",
+      "backups",
+      "other"
+     ],
+     "type": "string"
+    },
+    "urgency": {
+     "enum": [
+      "low",
+      "normal",
+      "high"
+     ],
+     "type": "string"
+    }
+   },
+   "required": [
+    "subject",
+    "text"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "createSwarmConfig",
   "method": "POST",
   "path": "/environments/{envId}/swarm/configs",
@@ -5184,6 +5331,63 @@
   ]
  },
  {
+  "id": "downloadSupportRequestFile",
+  "method": "GET",
+  "path": "/support/requests/{number}/files/{fileId}",
+  "summary": "Download an attachment or a support bundle of the request, audited",
+  "tags": [
+   "support"
+  ],
+  "params": [
+   {
+    "name": "number",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "Number of the request (88) or its ID"
+   },
+   {
+    "name": "fileId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "downloadSupportVendorFile",
+  "method": "GET",
+  "path": "/support/requests/{number}/vendor-files/{attachmentId}",
+  "summary": "Download an attachment of a vendor answer (fetched from the shop on demand), audited",
+  "tags": [
+   "support"
+  ],
+  "params": [
+   {
+    "name": "number",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "Number of the request (88) or its ID"
+   },
+   {
+    "name": "attachmentId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "format": "int64",
+     "type": "integer"
+    }
+   }
+  ]
+ },
+ {
   "id": "endCurrentViewSession",
   "method": "DELETE",
   "path": "/view-sessions/current",
@@ -5229,6 +5433,75 @@
     }
    }
   ]
+ },
+ {
+  "id": "escalateSupportRequest",
+  "method": "POST",
+  "path": "/support/requests/{number}/escalate",
+  "summary": "Hand the request to the vendor's support (operator with a paid licence only), audited",
+  "tags": [
+   "support"
+  ],
+  "params": [
+   {
+    "name": "number",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "Number of the request (88) or its ID"
+   }
+  ],
+  "body": {
+   "properties": {
+    "bundle": {
+     "description": "Send a support bundle (passwords, tokens and Tresor values removed)",
+     "type": "boolean"
+    },
+    "fileIds": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 10,
+     "type": "array"
+    },
+    "messageIds": {
+     "description": "Earlier messages that go along (internal notes only when chosen here)",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 49,
+     "type": "array"
+    },
+    "names": {
+     "description": "Send the names of the people; otherwise they are replaced (\"Benutzerin von Mandant A\")",
+     "type": "boolean"
+    },
+    "notify": {
+     "description": "Tell the levels below that the vendor was called in",
+     "type": "boolean"
+    },
+    "priority": {
+     "enum": [
+      "normal",
+      "high"
+     ],
+     "type": "string"
+    },
+    "text": {
+     "description": "The caller's message to the vendor",
+     "maxLength": 20000,
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "text"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "explainViewPermissions",
@@ -5278,6 +5551,60 @@
    },
    "required": [
     "login"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "forwardSupportRequest",
+  "method": "POST",
+  "path": "/support/requests/{number}/forward",
+  "summary": "Hand the request to the next level up (\"weitergeben\") or back down (\"zurück an\"), audited",
+  "tags": [
+   "support"
+  ],
+  "params": [
+   {
+    "name": "number",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "Number of the request (88) or its ID"
+   }
+  ],
+  "body": {
+   "properties": {
+    "direction": {
+     "enum": [
+      "up",
+      "down"
+     ],
+     "type": "string"
+    },
+    "noteIds": {
+     "description": "Internal notes of the caller's level that go along",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 50,
+     "type": "array"
+    },
+    "notify": {
+     "description": "Tell the person who asked that the request was handed on",
+     "type": "boolean"
+    },
+    "text": {
+     "maxLength": 20000,
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "direction",
+    "text"
    ],
    "type": "object"
   },
@@ -6706,6 +7033,35 @@
   ]
  },
  {
+  "id": "getSupportRequest",
+  "method": "GET",
+  "path": "/support/requests/{number}",
+  "summary": "One request with the messages the caller may read (internal notes only on their own level)",
+  "tags": [
+   "support"
+  ],
+  "params": [
+   {
+    "name": "number",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "Number of the request (88) or its ID"
+   }
+  ]
+ },
+ {
+  "id": "getSupportRoute",
+  "method": "GET",
+  "path": "/support/requests/route",
+  "summary": "Who helps the caller (\"Wer hilft dir?\") - the levels a new request travels through",
+  "tags": [
+   "support"
+  ]
+ },
+ {
   "id": "getSupportStatus",
   "method": "GET",
   "path": "/support/status",
@@ -7008,6 +7364,15 @@
      "type": "string"
     }
    }
+  ]
+ },
+ {
+  "id": "getVendorSupport",
+  "method": "GET",
+  "path": "/support/vendor",
+  "summary": "Whether this installation may hand requests to the vendor (licence, offline) and how the shop is reached",
+  "tags": [
+   "support"
   ]
  },
  {
@@ -8752,6 +9117,29 @@
   ]
  },
  {
+  "id": "listSupportRequests",
+  "method": "GET",
+  "path": "/support/requests",
+  "summary": "Support requests - the caller's own (\"mine\") or those waiting at the levels the caller administers (\"inbox\")",
+  "tags": [
+   "support"
+  ],
+  "params": [
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "default": "mine",
+     "enum": [
+      "mine",
+      "inbox"
+     ],
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "listSwarmConfigs",
   "method": "GET",
   "path": "/environments/{envId}/swarm/configs",
@@ -10156,6 +10544,34 @@
    },
    "type": "object"
   }
+ },
+ {
+  "id": "releaseSupportRequestMessage",
+  "method": "POST",
+  "path": "/support/requests/{number}/messages/{messageId}/release",
+  "summary": "Pass an answer of the vendor on to the levels below and the person who asked, audited",
+  "tags": [
+   "support"
+  ],
+  "params": [
+   {
+    "name": "number",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "Number of the request (88) or its ID"
+   },
+   {
+    "name": "messageId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
  },
  {
   "id": "removeContainer",
@@ -11673,6 +12089,42 @@
      "type": "string"
     }
    },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "setSupportRequestStatus",
+  "method": "POST",
+  "path": "/support/requests/{number}/status",
+  "summary": "Close a request (\"Erledigt\", \"Hat sich erledigt\") or open it again, audited",
+  "tags": [
+   "support"
+  ],
+  "params": [
+   {
+    "name": "number",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "Number of the request (88) or its ID"
+   }
+  ],
+  "body": {
+   "properties": {
+    "status": {
+     "enum": [
+      "done",
+      "open"
+     ],
+     "type": "string"
+    }
+   },
+   "required": [
+    "status"
+   ],
    "type": "object"
   },
   "bodyRequired": true
@@ -14149,6 +14601,10 @@
       "ownRequests": {
        "description": "Outcome of my own requests",
        "type": "boolean"
+      },
+      "supportRequests": {
+       "description": "Support requests (answers to my own, new requests at my level); missing means on",
+       "type": "boolean"
       }
      },
      "required": [
@@ -15695,6 +16151,44 @@
    },
    "type": "object"
   },
+  "bodyRequired": true
+ },
+ {
+  "id": "uploadSupportRequestFile",
+  "method": "POST",
+  "path": "/support/requests/{number}/files",
+  "summary": "Attach a file (at most 10 MB, stored encrypted, deleted after 90 days), audited",
+  "tags": [
+   "support"
+  ],
+  "params": [
+   {
+    "name": "number",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "Number of the request (88) or its ID"
+   },
+   {
+    "name": "name",
+    "in": "query",
+    "required": true,
+    "schema": {
+     "maxLength": 200,
+     "type": "string"
+    }
+   },
+   {
+    "name": "messageId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Message of the caller the file belongs to"
+   }
+  ],
   "bodyRequired": true
  },
  {

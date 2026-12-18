@@ -81,11 +81,13 @@ type notifyPrefs struct {
 	OwnRequests  bool `json:"ownRequests"`
 	Alerts       bool `json:"alerts"`
 	Certificates bool `json:"certificates"`
+	// SupportRequests: answers to own support requests and new requests at the own level (0.6.0).
+	SupportRequests bool `json:"supportRequests"`
 }
 
 // prefsOf returns the e-mail notification choices of u (all on by default).
 func prefsOf(u store.User) notifyPrefs {
-	p := notifyPrefs{Approvals: true, OwnRequests: true, Alerts: true, Certificates: true}
+	p := notifyPrefs{Approvals: true, OwnRequests: true, Alerts: true, Certificates: true, SupportRequests: true}
 	if u.NotifyPrefs != "" {
 		_ = json.Unmarshal([]byte(u.NotifyPrefs), &p)
 	}
@@ -322,7 +324,7 @@ func (h *handlers) profileOf(ctx context.Context, u store.User) api.Profile {
 	return api.Profile{
 		User: toAPIUser(u),
 		Notifications: api.NotificationPrefs{Approvals: p.Approvals, OwnRequests: p.OwnRequests, Alerts: p.Alerts,
-			Certificates: p.Certificates},
+			Certificates: p.Certificates, SupportRequests: ptr(p.SupportRequests)},
 		MailAvailable: h.mailAvailable(ctx),
 		EmailManaged:  u.AuthSource == store.AuthSourceExternal,
 		PasswordLocal: u.PasswordHash != "" && u.AuthSource != store.AuthSourceExternal,
@@ -392,7 +394,10 @@ func (h *handlers) UpdateMyProfile(ctx context.Context, req api.UpdateMyProfileR
 	}
 	if b.Notifications != nil {
 		n := notifyPrefs{Approvals: b.Notifications.Approvals, OwnRequests: b.Notifications.OwnRequests,
-			Alerts: b.Notifications.Alerts, Certificates: b.Notifications.Certificates}
+			Alerts: b.Notifications.Alerts, Certificates: b.Notifications.Certificates, SupportRequests: prefsOf(u).SupportRequests}
+		if b.Notifications.SupportRequests != nil {
+			n.SupportRequests = *b.Notifications.SupportRequests
+		}
 		if n != prefsOf(u) {
 			raw, _ := json.Marshal(n)
 			prof.NotifyPrefs, changes["notifications"] = string(raw), n

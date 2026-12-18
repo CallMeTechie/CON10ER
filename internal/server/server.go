@@ -233,6 +233,8 @@ type Options struct {
 
 	// RemoteSupport configures Fernsupport through the vendor's relay (0.6.0).
 	RemoteSupport RemoteSupportOptions
+	// VendorSupport configures hand-overs of support requests to the vendor (0.6.0).
+	VendorSupport VendorSupportOptions
 }
 
 // New returns the root HTTP handler.
@@ -357,6 +359,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.root = r
 	// After h.root: requests over the relay enter the whole router.
 	h.startRemoteSupport()
+	h.startVendorSupport()
 	return h, r
 }
 
@@ -435,6 +438,7 @@ type handlers struct {
 	plat platformState // Edge and gateways on Swarm and Kubernetes (M31)
 
 	rs   *rsState     // Fernsupport: relay connections of the grants (0.6.0)
+	vs   *vendorState // support requests at the vendor (0.6.0)
 	root http.Handler // the whole router (requests over the relay enter here)
 }
 

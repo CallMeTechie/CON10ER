@@ -8481,6 +8481,269 @@ paths:
       responses:
         "204":
           description: Delivered to the person who granted the access and in the live log
+  /support/requests:
+    get:
+      operationId: listSupportRequests
+      tags: [support]
+      summary: Support requests - the caller's own ("mine") or those waiting at the levels the caller administers ("inbox")
+      description: |
+        Everyone sees their own requests. Tenant administrators see the requests of their tenant, provider
+        administrators those of their provider and its sub-tenants, platform administrators all. Not in a vendor view.
+      parameters:
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [mine, inbox]
+            default: mine
+      responses:
+        "200":
+          description: Requests, newest activity first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SupportRequestSummary"
+    post:
+      operationId: createSupportRequest
+      tags: [support]
+      summary: Ask for help; the request goes to the first level above the caller (Mandanten-Admin, Provider or Betreiber), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupportRequestInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportRequest"
+  /support/requests/route:
+    get:
+      operationId: getSupportRoute
+      tags: [support]
+      summary: Who helps the caller ("Wer hilft dir?") - the levels a new request travels through
+      responses:
+        "200":
+          description: Levels from the caller up to the vendor; levels that do not exist are left out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportRoute"
+  /support/requests/{number}:
+    get:
+      operationId: getSupportRequest
+      tags: [support]
+      summary: One request with the messages the caller may read (internal notes only on their own level)
+      parameters:
+        - $ref: "#/components/parameters/SupportRequestNumber"
+      responses:
+        "200":
+          description: Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportRequest"
+  /support/requests/{number}/messages:
+    post:
+      operationId: addSupportRequestMessage
+      tags: [support]
+      summary: Answer, write an internal note or send a follow-up to the vendor, audited
+      parameters:
+        - $ref: "#/components/parameters/SupportRequestNumber"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupportRequestMessageInput"
+      responses:
+        "200":
+          description: Request after the message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportRequest"
+  /support/requests/{number}/files:
+    post:
+      operationId: uploadSupportRequestFile
+      tags: [support]
+      summary: Attach a file (at most 10 MB, stored encrypted, deleted after 90 days), audited
+      parameters:
+        - $ref: "#/components/parameters/SupportRequestNumber"
+        - name: name
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 200
+        - name: messageId
+          in: query
+          description: Message of the caller the file belongs to
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "201":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportRequestFile"
+  /support/requests/{number}/files/{fileId}:
+    get:
+      operationId: downloadSupportRequestFile
+      tags: [support]
+      summary: Download an attachment or a support bundle of the request, audited
+      parameters:
+        - $ref: "#/components/parameters/SupportRequestNumber"
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: File
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+  /support/requests/{number}/forward:
+    post:
+      operationId: forwardSupportRequest
+      tags: [support]
+      summary: Hand the request to the next level up ("weitergeben") or back down ("zurück an"), audited
+      parameters:
+        - $ref: "#/components/parameters/SupportRequestNumber"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupportRequestForward"
+      responses:
+        "200":
+          description: Request after the hand-over
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportRequest"
+  /support/requests/{number}/escalate:
+    post:
+      operationId: escalateSupportRequest
+      tags: [support]
+      summary: Hand the request to the vendor's support (operator with a paid licence only), audited
+      description: |
+        The installation sends the chosen messages, the way of the request and optionally a support bundle to
+        the shop (`CON10ER_VENDOR_SUPPORT_URL`, licence key and installation ID). Temporary errors are retried with
+        the same idempotency key; a refusal of the shop (Community licence, licence inactive) is returned as 403.
+      parameters:
+        - $ref: "#/components/parameters/SupportRequestNumber"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupportRequestEscalation"
+      responses:
+        "200":
+          description: Request after the hand-over
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportRequest"
+  /support/requests/{number}/status:
+    post:
+      operationId: setSupportRequestStatus
+      tags: [support]
+      summary: Close a request ("Erledigt", "Hat sich erledigt") or open it again, audited
+      parameters:
+        - $ref: "#/components/parameters/SupportRequestNumber"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupportRequestStatusInput"
+      responses:
+        "200":
+          description: Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportRequestSummary"
+  /support/requests/{number}/messages/{messageId}/release:
+    post:
+      operationId: releaseSupportRequestMessage
+      tags: [support]
+      summary: Pass an answer of the vendor on to the levels below and the person who asked, audited
+      parameters:
+        - $ref: "#/components/parameters/SupportRequestNumber"
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportRequest"
+  /support/requests/{number}/vendor-files/{attachmentId}:
+    get:
+      operationId: downloadSupportVendorFile
+      tags: [support]
+      summary: Download an attachment of a vendor answer (fetched from the shop on demand), audited
+      parameters:
+        - $ref: "#/components/parameters/SupportRequestNumber"
+        - name: attachmentId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: File
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+  /support/vendor:
+    get:
+      operationId: getVendorSupport
+      tags: [support]
+      summary: Whether this installation may hand requests to the vendor (licence, offline) and how the shop is reached
+      responses:
+        "200":
+          description: Vendor support
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VendorSupport"
 components:
   securitySchemes:
     sessionCookie:
@@ -8492,6 +8755,13 @@ components:
       scheme: bearer
       description: API token (`c10t_…`) of a user or service account
   parameters:
+    SupportRequestNumber:
+      name: number
+      in: path
+      required: true
+      description: Number of the request (88) or its ID
+      schema:
+        type: string
     UptimeCheckId:
       name: checkId
       in: path
@@ -19724,6 +19994,9 @@ components:
         certificates:
           type: boolean
           description: Certificates that expire soon (with permission to manage domains)
+        supportRequests:
+          type: boolean
+          description: Support requests (answers to my own, new requests at my level); missing means on
     UpdateProfileRequest:
       type: object
       properties:
@@ -20632,6 +20905,20 @@ components:
             connected:
               type: boolean
               description: A grant is registered at the relay right now
+        vendorSupport:
+          type: object
+          description: "\"Hersteller-Support erreichbar\": the vendor's support API for hand-overs (operators with a paid licence)"
+          required: [configured, host, reachable, openEscalations]
+          properties:
+            configured:
+              type: boolean
+            host:
+              type: string
+            reachable:
+              type: string
+              enum: [ok, error, unknown]
+            openEscalations:
+              type: integer
         disk:
           type: object
           description: Space of the data directory
@@ -20892,7 +21179,7 @@ components:
           type: string
         kind:
           type: string
-          enum: [viewas, remote_support]
+          enum: [viewas, remote_support, support_request]
         createdAt:
           type: string
           format: date-time
@@ -21076,3 +21363,497 @@ components:
         text:
           type: string
           maxLength: 500
+    SupportRequestLevel:
+      type: string
+      enum: [user, tenant, provider, server, vendor]
+      description: "Level of a request: the person who asked, Mandanten-Admin, Provider, Betreiber (server), Hersteller (vendor)"
+    SupportRequestStatus:
+      type: string
+      enum: [new, open, waiting, vendor, done]
+      description: "Neu, Offen, Wartet auf Rückmeldung, Beim Hersteller, Erledigt"
+    SupportRequestRef:
+      type: object
+      required: [type, name]
+      properties:
+        type:
+          type: string
+          enum: [stack, container, backup_job, host, domain, other]
+        id:
+          type: string
+          maxLength: 200
+        name:
+          type: string
+          maxLength: 200
+    SupportRequestContext:
+      type: object
+      description: What the person saw when asking ("Was ich gerade sehe"), without passwords
+      properties:
+        page:
+          type: string
+          maxLength: 300
+        pageTitle:
+          type: string
+          maxLength: 200
+        version:
+          type: string
+        errors:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            maxLength: 500
+    SupportRequestInput:
+      type: object
+      required: [subject, text]
+      properties:
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 200
+        text:
+          type: string
+          minLength: 1
+          maxLength: 20000
+        topic:
+          type: string
+          enum: [access, containers, backups, other]
+        urgency:
+          type: string
+          enum: [low, normal, high]
+        refs:
+          type: array
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/SupportRequestRef"
+        context:
+          $ref: "#/components/schemas/SupportRequestContext"
+    SupportRequestSummary:
+      type: object
+      required: [id, number, subject, topic, urgency, status, level, tenantId, tenantName, requesterName, createdAt, updatedAt, viewerLevel, mine]
+      properties:
+        id:
+          type: string
+        number:
+          type: integer
+          format: int64
+        subject:
+          type: string
+        topic:
+          type: string
+          enum: [access, containers, backups, other]
+        urgency:
+          type: string
+          enum: [low, normal, high]
+        status:
+          $ref: "#/components/schemas/SupportRequestStatus"
+        level:
+          $ref: "#/components/schemas/SupportRequestLevel"
+        tenantId:
+          type: string
+        tenantName:
+          type: string
+        providerName:
+          type: string
+        requesterName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+        viewerLevel:
+          $ref: "#/components/schemas/SupportRequestLevel"
+        mine:
+          type: boolean
+          description: The caller asked
+        forwardedBy:
+          type: string
+          description: Who handed the request to its current level
+        forwardedAt:
+          type: string
+          format: date-time
+        lastAnswerBy:
+          type: string
+          description: Who answered last (visible to the caller)
+        vendorNumber:
+          type: string
+          description: Number of the request at the vendor (operator levels only)
+    SupportRequestFile:
+      type: object
+      required: [id, name, size, kind, createdAt, purged]
+      properties:
+        id:
+          type: string
+        messageId:
+          type: string
+        name:
+          type: string
+        contentType:
+          type: string
+        size:
+          type: integer
+          format: int64
+        kind:
+          type: string
+          enum: [upload, bundle]
+        createdAt:
+          type: string
+          format: date-time
+        purged:
+          type: boolean
+          description: The content was deleted (attachments after 90 days, bundles after 30 days)
+    SupportVendorFile:
+      type: object
+      required: [id, name, size]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        contentType:
+          type: string
+        size:
+          type: integer
+          format: int64
+    SupportRequestMessage:
+      type: object
+      required: [id, kind, level, audience, authorName, text, createdAt, files]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [message, note, event, vendor, remote_request, to_vendor]
+        level:
+          $ref: "#/components/schemas/SupportRequestLevel"
+        audience:
+          type: string
+          enum: [all, up, level]
+        authorName:
+          type: string
+        authorRole:
+          type: string
+          description: "Role and organisation of the author, e.g. \"Admin · Kanzlei Weber\""
+        mine:
+          type: boolean
+        text:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/SupportRequestFile"
+        vendorFiles:
+          type: array
+          items:
+            $ref: "#/components/schemas/SupportVendorFile"
+        event:
+          type: string
+          enum: [forwarded, returned, escalated, closed, reopened, vendor_closed, vendor_reopened, vendor_failed]
+        target:
+          type: string
+          description: Who got the request (events)
+        targetLevel:
+          $ref: "#/components/schemas/SupportRequestLevel"
+        remote:
+          $ref: "#/components/schemas/SupportRemoteRequest"
+        withMessages:
+          type: integer
+          description: Number of earlier messages that went along (escalations)
+        withBundle:
+          type: boolean
+    SupportPathStep:
+      type: object
+      required: [level, name, people]
+      properties:
+        level:
+          $ref: "#/components/schemas/SupportRequestLevel"
+        name:
+          type: string
+        people:
+          type: array
+          items:
+            type: string
+        current:
+          type: boolean
+        passed:
+          type: boolean
+        you:
+          type: boolean
+    SupportEscalationState:
+      type: object
+      required: [state, priority, escalatedAt, escalatedBy]
+      properties:
+        state:
+          type: string
+          enum: [pending, sent, failed]
+        vendorNumber:
+          type: string
+        vendorStatus:
+          type: string
+          enum: [new, open, waiting, closed]
+        priority:
+          type: string
+          enum: [low, normal, high]
+        escalatedAt:
+          type: string
+          format: date-time
+        escalatedBy:
+          type: string
+        responseDueAt:
+          type: string
+          format: date-time
+        lastPollAt:
+          type: string
+          format: date-time
+        errorCode:
+          type: string
+        error:
+          type: string
+    SupportRequestActions:
+      type: object
+      required: [reply, note, escalate, close, reopen]
+      properties:
+        reply:
+          type: boolean
+        note:
+          type: boolean
+        forwardTo:
+          $ref: "#/components/schemas/SupportPathStep"
+        returnTo:
+          $ref: "#/components/schemas/SupportPathStep"
+        escalate:
+          type: boolean
+          description: The caller may hand the request to the vendor (see GET /support/vendor for the licence)
+        followUp:
+          type: boolean
+          description: The request is with the vendor and the caller may send a follow-up
+        close:
+          type: boolean
+        reopen:
+          type: boolean
+        takeOver:
+          $ref: "#/components/schemas/SupportTakeOver"
+    SupportRequest:
+      type: object
+      required: [id, number, subject, topic, urgency, status, level, tenantId, tenantName, requesterName, createdAt, updatedAt, viewerLevel, viewerLevels, mine, refs, messages, path, actions]
+      properties:
+        id:
+          type: string
+        number:
+          type: integer
+          format: int64
+        subject:
+          type: string
+        topic:
+          type: string
+          enum: [access, containers, backups, other]
+        urgency:
+          type: string
+          enum: [low, normal, high]
+        status:
+          $ref: "#/components/schemas/SupportRequestStatus"
+        level:
+          $ref: "#/components/schemas/SupportRequestLevel"
+        tenantId:
+          type: string
+        tenantName:
+          type: string
+        providerName:
+          type: string
+        requesterName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+        viewerLevel:
+          $ref: "#/components/schemas/SupportRequestLevel"
+        viewerLevels:
+          type: array
+          items:
+            $ref: "#/components/schemas/SupportRequestLevel"
+        mine:
+          type: boolean
+        refs:
+          type: array
+          items:
+            $ref: "#/components/schemas/SupportRequestRef"
+        context:
+          $ref: "#/components/schemas/SupportRequestContext"
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/SupportRequestMessage"
+        path:
+          type: array
+          items:
+            $ref: "#/components/schemas/SupportPathStep"
+        actions:
+          $ref: "#/components/schemas/SupportRequestActions"
+        escalation:
+          $ref: "#/components/schemas/SupportEscalationState"
+        escalatedBy:
+          type: string
+          description: Organisation that handed the request to the vendor (for lower levels)
+    SupportRequestMessageInput:
+      type: object
+      required: [text, kind]
+      properties:
+        kind:
+          type: string
+          enum: [reply, note, vendor]
+          description: "reply: answer to the person (and the levels below); note: internal note of the caller's level; vendor: follow-up to the vendor"
+        text:
+          type: string
+          minLength: 1
+          maxLength: 20000
+    SupportRequestForward:
+      type: object
+      required: [direction, text]
+      properties:
+        direction:
+          type: string
+          enum: [up, down]
+        text:
+          type: string
+          minLength: 1
+          maxLength: 20000
+        noteIds:
+          type: array
+          maxItems: 50
+          description: Internal notes of the caller's level that go along
+          items:
+            type: string
+        notify:
+          type: boolean
+          description: Tell the person who asked that the request was handed on
+    SupportRequestEscalation:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 20000
+          description: The caller's message to the vendor
+        messageIds:
+          type: array
+          maxItems: 49
+          description: Earlier messages that go along (internal notes only when chosen here)
+          items:
+            type: string
+        bundle:
+          type: boolean
+          description: Send a support bundle (passwords, tokens and Tresor values removed)
+        names:
+          type: boolean
+          description: Send the names of the people; otherwise they are replaced ("Benutzerin von Mandant A")
+        fileIds:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+        priority:
+          type: string
+          enum: [normal, high]
+        notify:
+          type: boolean
+          description: Tell the levels below that the vendor was called in
+    SupportRequestStatusInput:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [done, open]
+    SupportRoute:
+      type: object
+      required: [levels, tenantName]
+      properties:
+        tenantName:
+          type: string
+        levels:
+          type: array
+          items:
+            $ref: "#/components/schemas/SupportPathStep"
+    VendorSupport:
+      type: object
+      required: [available, eligible, edition, offline, supportUrl, supportEmail, reachable, openEscalations, host]
+      properties:
+        available:
+          type: boolean
+          description: The caller is an operator and may hand requests to the vendor at all
+        eligible:
+          type: boolean
+          description: The licence allows hand-overs (paid edition, online, active)
+        reason:
+          type: string
+          enum: [community, offline, no_license, inactive, refused]
+        message:
+          type: string
+          description: Message of the shop after a refusal
+        edition:
+          type: string
+        plan:
+          type: string
+        keyMasked:
+          type: string
+        licenseState:
+          type: string
+        responseHours:
+          type: integer
+          description: Usual answer time in business hours (Provider and Betreiber 4, Pro 8)
+        offline:
+          type: boolean
+        host:
+          type: string
+        supportUrl:
+          type: string
+        supportEmail:
+          type: string
+        reachable:
+          type: string
+          enum: [ok, error, unknown]
+        openEscalations:
+          type: integer
+    SupportTakeOver:
+      type: object
+      description: "\"Ansicht übernehmen\" of the person who asked"
+      required: [tenantId, tenantName, userId, userName]
+      properties:
+        tenantId:
+          type: string
+        tenantName:
+          type: string
+        userId:
+          type: string
+        userName:
+          type: string
+    SupportRemoteRequest:
+      type: object
+      description: What the vendor suggests for remote support (remote_request); the operator decides and grants
+      required: [mode, minutes, tenantIds]
+      properties:
+        mode:
+          type: string
+          enum: [read, write]
+        minutes:
+          type: integer
+        tenantIds:
+          type: array
+          description: Tenants the vendor named, as far as they exist here
+          items:
+            type: string
