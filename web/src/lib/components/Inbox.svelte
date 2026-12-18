@@ -76,6 +76,38 @@
 				});
 				continue;
 			}
+			if (n.kind === 'support_request') {
+				// Support-Anfragen (0.6.0): new requests, answers, hand-overs, the vendor's answers.
+				const d = n.data as Record<string, string | number | undefined>;
+				const number = Number(d.number ?? 0);
+				const by = String(d.by ?? '');
+				const subject = String(d.subject ?? '');
+				const ev = String(d.event ?? '');
+				const forMe = d.role === 'requester';
+				const titles: Record<string, string> = {
+					created: forMe ? m.sr06_n_received({ number }) : m.sr06_n_created({ number, by }),
+					reply: forMe ? m.sr06_n_reply({ number, by }) : m.sr06_n_message({ number, by }),
+					forwarded: forMe
+						? m.sr06_n_forwarded_info({ number, by })
+						: m.sr06_n_forwarded({ number, by }),
+					returned: m.sr06_n_returned({ number, by }),
+					escalated: m.sr06_n_escalated({ number, by }),
+					closed: m.sr06_n_closed({ number, by }),
+					reopened: m.sr06_n_reopened({ number, by }),
+					vendor_reply: m.sr06_n_vendor_reply({ number, by }),
+					remote_request: m.sr06_n_remote({ number, by }),
+					vendor_failed: m.sr06_n_vendor_failed({ number }),
+					vendor_closed: m.sr06_n_vendor_closed({ number })
+				};
+				out.push({
+					key: `support:${n.id}`,
+					title: titles[ev] ?? m.sr06_n_message({ number, by }),
+					meta: `${subject} · ${clock(n.createdAt)}`,
+					href: forMe ? `/help/requests/${number}` : `/help/inbox/${number}`,
+					tone: ev === 'remote_request' || ev === 'vendor_failed' ? 'warn' : 'info'
+				});
+				continue;
+			}
 			if (n.kind !== 'viewas') continue;
 			const d = n.data as Record<string, string | undefined>;
 			const own =

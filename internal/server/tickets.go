@@ -99,7 +99,8 @@ func (h *handlers) ticketLevelsFor(ctx context.Context, tenantID string) (*ticke
 			l.provider = &p
 		}
 	}
-	if !t.Provider {
+	// The default tenant ("Standard") is the operator's own: its requests go to the operator.
+	if !t.Provider && t.ID != store.DefaultTenantID {
 		if l.members[store.TicketLevelTenant], err = h.tenantAdminUsers(ctx, t.ID); err != nil {
 			return nil, err
 		}
@@ -391,6 +392,10 @@ func (h *handlers) ticketSummary(ctx context.Context, a *ticketAccess, msgs []st
 		Level: api.SupportRequestLevel(t.Level), TenantId: t.TenantID, TenantName: tenant, ProviderName: nonEmpty(provider),
 		RequesterName: t.RequesterName, CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt, ClosedAt: t.ClosedAt,
 		ViewerLevel: api.SupportRequestLevel(viewerLevel(a.levels)), Mine: t.RequesterID == a.p.User.ID}
+	if len(msgs) > 0 {
+		// What the caller can see changed last (internal notes of other levels do not count).
+		out.UpdatedAt = msgs[len(msgs)-1].CreatedAt
+	}
 	for _, m := range msgs {
 		d := parseTicketData(m.Data)
 		switch {
@@ -840,7 +845,8 @@ func (h *handlers) AddSupportRequestMessage(ctx context.Context, req api.AddSupp
 		switch {
 		case m.Level == store.TicketLevelUser && t.Status != store.TicketVendor:
 			status = store.TicketOpen
-		case m.Level != store.TicketLevelUser && t.Status != store.TicketVendor:
+		case m.Level == t.Level && t.Status != store.TicketVendor:
+			// Answered on the level that has the request: it waits for the person.
 			status = store.TicketWaiting
 		}
 		if status != t.Status {
@@ -936,9 +942,9 @@ func (h *handlers) ForwardSupportRequest(ctx context.Context, req api.ForwardSup
 	// What goes along: up, only the receiving level and above read it; down, it is an answer for the level below.
 	msg := store.TicketMessage{ID: uuid.NewString(), TicketID: t.ID, Kind: store.MsgMessage, Level: acting, Audience: store.AudienceUp,
 		AuthorID: p.User.ID, AuthorName: displayName(p.User), Body: text, CreatedAt: now.Add(time.Microsecond),
-		Data: ticketData{Event: event}.String()}
+		Data: ticketData{Event: event, Target: targetName, TargetLevel: next.level}.String()}
 	if !up {
-		msg.Level, msg.Data = next.level, ticketData{Event: event, AuthorLevel: acting}.String()
+		msg.Level, msg.Data = next.level, ticketData{Event: event, Target: targetName, TargetLevel: next.level, AuthorLevel: acting}.String()
 	}
 	if err := h.opts.Store.AddTicketMessage(uctx, msg); err != nil {
 		return nil, err

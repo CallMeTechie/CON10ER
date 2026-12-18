@@ -21,6 +21,7 @@
 	import { helpPanel } from '#lib/helppanel.svelte.ts';
 	import { assistantState, environmentSelection, isEnvPage, shellData } from '#lib/shell.svelte.ts';
 	import { m } from '#lib/i18n.ts';
+	import { rememberPage } from '#lib/supportrequests.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -46,6 +47,13 @@
 		if (env && isEnvPage(page.url.pathname) && env !== environmentSelection.id) {
 			environmentSelection.set(env);
 		}
+	});
+
+	// The page a support request was asked from ("Was ich gerade sehe", 0.6.0).
+	$effect(() => {
+		const path = page.url.pathname;
+		const t = setTimeout(() => rememberPage(path, document.title), 400);
+		return () => clearTimeout(t);
 	});
 
 	// Close the mobile navigation and the help after every navigation.

@@ -18,6 +18,7 @@
 		type RemoteSupportGrant,
 		type RemoteSupportState
 	} from '#lib/remotesupport.ts';
+	import { page } from '$app/state';
 	import { session } from '#lib/session.svelte.ts';
 	import { isPlatformAdmin } from '#lib/tenants.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
@@ -39,13 +40,45 @@
 	}
 	const refresh = usePolling(load, 4000);
 
-	let minutes = $state<number>(60);
-	let mode = $state<'read' | 'write'>('read');
-	let picked = $state<string[] | undefined>();
+	// A request of the vendor in a support request (0.6.0) opens this form prefilled; the
+	// operator still decides and grants.
+	const ask = page.url.searchParams;
+	const askMinutes = Number(ask.get('minutes'));
+	const ticket = ask.get('ticket') ?? '';
+	let minutes = $state<number>(
+		(REMOTE_DURATIONS as readonly number[]).includes(askMinutes) ? askMinutes : 60
+	);
+	let mode = $state<'read' | 'write'>(ask.get('mode') === 'write' ? 'write' : 'read');
+	let picked = $state<string[] | undefined>(
+		ask.get('tenants') ? ask.get('tenants')!.split(',').filter(Boolean) : undefined
+	);
+	let codeSent = $state('');
+	async function sendCode(code: string) {
+		busy = true;
+		try {
+			await call(
+				api.POST('/support/requests/{number}/messages', {
+					params: { path: { number: ticket } },
+					body: {
+						kind: 'vendor',
+						text: m.sr06_code_text({ code, duration: durationLabel(minutes) })
+					}
+				})
+			);
+			codeSent = code;
+			toasts.success(m.sr06_code_sent({ number: ticket }));
+		} catch (err) {
+			toasts.error(m.rs06_grant_failed(), errorMessage(err));
+		} finally {
+			busy = false;
+		}
+	}
 	const tenants = $derived(state_?.tenants ?? []);
-	// Preselect the active tenant (or the only one).
+	// Preselect the active tenant (or the only one); tenants named by the vendor must exist here.
 	$effect(() => {
-		if (picked || tenants.length === 0) return;
+		if (picked && tenants.length && picked.some((id) => !tenants.some((t) => t.id === id)))
+			picked = picked.filter((id) => tenants.some((t) => t.id === id));
+		if ((picked && picked.length) || tenants.length === 0) return;
 		const active = session.me?.tenant?.activeId;
 		picked = [tenants.find((t) => t.id === active)?.id ?? tenants[0]!.id];
 	});
@@ -322,6 +355,16 @@
 						{#if current.code}
 							<span class="font-mono text-[28px] font-medium tracking-[.08em]">{current.code}</span>
 							<span class="ml-auto"><CopyButton text={current.code} label={m.rs06_copy()} /></span>
+							{#if ticket && codeSent !== current.code}
+								<button
+									type="button"
+									class="btn btn-sm border border-lv-vendor bg-lv-vendor text-white"
+									disabled={busy}
+									onclick={() => current?.code && sendCode(current.code)}
+								>
+									{m.sr06_code_send({ number: ticket })}
+								</button>
+							{/if}
 						{:else if current.status === 'error'}
 							<span class="text-[13px] text-danger-strong">
 								{m.rs06_relay_error({ host: state_.relayHost })}

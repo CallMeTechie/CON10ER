@@ -279,7 +279,8 @@
 		{ key: 'approvals', label: m.prof_n_approvals, hint: m.prof_n_approvals_hint },
 		{ key: 'ownRequests', label: m.prof_n_own, hint: m.prof_n_own_hint },
 		{ key: 'alerts', label: m.prof_n_alerts, hint: m.prof_n_alerts_hint },
-		{ key: 'certificates', label: m.prof_n_certs, hint: m.prof_n_certs_hint }
+		{ key: 'certificates', label: m.prof_n_certs, hint: m.prof_n_certs_hint },
+		{ key: 'supportRequests', label: m.sr06_pref, hint: m.sr06_pref_hint }
 	];
 </script>
 
@@ -539,7 +540,7 @@
 								<p class="text-xs text-ink-faint">{r.hint()}</p>
 							</div>
 							<Toggle
-								checked={profile.notifications[r.key]}
+								checked={profile.notifications[r.key] ?? true}
 								label={r.label()}
 								disabled={!canMail}
 								onchange={(on) => savePrefs({ [r.key]: on })}

@@ -444,14 +444,14 @@ func TestSupportRequestSkippedLevels(t *testing.T) {
 	if r.Level != api.SupportRequestLevelProvider {
 		t.Fatalf("tom's request: %s", r.Level)
 	}
-	// The operator is also the only admin of the default tenant: the server level is skipped there.
+	// Requests of the default tenant go to the operator.
 	viewer := f.e.userWithRole(f.admin, "max", auth.RoleViewer)
 	r = f.create(t, viewer, "Standard")
 	lv = nil
 	for _, p := range r.Path {
 		lv = append(lv, string(p.Level))
 	}
-	if !slices.Equal(lv, []string{"user", "tenant", "vendor"}) || r.Level != "tenant" {
+	if !slices.Equal(lv, []string{"user", "server", "vendor"}) || r.Level != "server" {
 		t.Fatalf("default tenant path: %v %s", lv, r.Level)
 	}
 	ar, _ := f.get(t, f.admin, r.Number)

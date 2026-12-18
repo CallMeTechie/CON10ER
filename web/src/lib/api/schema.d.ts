@@ -6908,6 +6908,220 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/support/requests': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Support requests - the caller's own ("mine") or those waiting at the levels the caller administers ("inbox")
+		 * @description Everyone sees their own requests. Tenant administrators see the requests of their tenant, provider
+		 *     administrators those of their provider and its sub-tenants, platform administrators all. Not in a vendor view.
+		 */
+		get: operations['listSupportRequests'];
+		put?: never;
+		/** Ask for help; the request goes to the first level above the caller (Mandanten-Admin, Provider or Betreiber), audited */
+		post: operations['createSupportRequest'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/support/requests/route': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Who helps the caller ("Wer hilft dir?") - the levels a new request travels through */
+		get: operations['getSupportRoute'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/support/requests/{number}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** One request with the messages the caller may read (internal notes only on their own level) */
+		get: operations['getSupportRequest'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/support/requests/{number}/messages': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Answer, write an internal note or send a follow-up to the vendor, audited */
+		post: operations['addSupportRequestMessage'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/support/requests/{number}/files': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Attach a file (at most 10 MB, stored encrypted, deleted after 90 days), audited */
+		post: operations['uploadSupportRequestFile'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/support/requests/{number}/files/{fileId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Download an attachment or a support bundle of the request, audited */
+		get: operations['downloadSupportRequestFile'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/support/requests/{number}/forward': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Hand the request to the next level up ("weitergeben") or back down ("zurück an"), audited */
+		post: operations['forwardSupportRequest'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/support/requests/{number}/escalate': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Hand the request to the vendor's support (operator with a paid licence only), audited
+		 * @description The installation sends the chosen messages, the way of the request and optionally a support bundle to
+		 *     the shop (`CON10ER_VENDOR_SUPPORT_URL`, licence key and installation ID). Temporary errors are retried with
+		 *     the same idempotency key; a refusal of the shop (Community licence, licence inactive) is returned as 403.
+		 */
+		post: operations['escalateSupportRequest'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/support/requests/{number}/status': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Close a request ("Erledigt", "Hat sich erledigt") or open it again, audited */
+		post: operations['setSupportRequestStatus'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/support/requests/{number}/messages/{messageId}/release': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Pass an answer of the vendor on to the levels below and the person who asked, audited */
+		post: operations['releaseSupportRequestMessage'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/support/requests/{number}/vendor-files/{attachmentId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Download an attachment of a vendor answer (fetched from the shop on demand), audited */
+		get: operations['downloadSupportVendorFile'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/support/vendor': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Whether this installation may hand requests to the vendor (licence, offline) and how the shop is reached */
+		get: operations['getVendorSupport'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -13139,6 +13353,8 @@ export interface components {
 			alerts: boolean;
 			/** @description Certificates that expire soon (with permission to manage domains) */
 			certificates: boolean;
+			/** @description Support requests (answers to my own, new requests at my level); missing means on */
+			supportRequests?: boolean;
 		};
 		UpdateProfileRequest: {
 			displayName?: string;
@@ -13649,6 +13865,14 @@ export interface components {
 				/** @description A grant is registered at the relay right now */
 				connected: boolean;
 			};
+			/** @description "Hersteller-Support erreichbar": the vendor's support API for hand-overs (operators with a paid licence) */
+			vendorSupport?: {
+				configured: boolean;
+				host: string;
+				/** @enum {string} */
+				reachable: 'ok' | 'error' | 'unknown';
+				openEscalations: number;
+			};
 			/** @description Space of the data directory */
 			disk?: {
 				/** Format: int64 */
@@ -13790,7 +14014,7 @@ export interface components {
 		UserNotice: {
 			id: string;
 			/** @enum {string} */
-			kind: 'viewas' | 'remote_support';
+			kind: 'viewas' | 'remote_support' | 'support_request';
 			/** Format: date-time */
 			createdAt: string;
 			/** Format: date-time */
@@ -13891,6 +14115,278 @@ export interface components {
 		VendorNote: {
 			text: string;
 		};
+		/**
+		 * @description Level of a request: the person who asked, Mandanten-Admin, Provider, Betreiber (server), Hersteller (vendor)
+		 * @enum {string}
+		 */
+		SupportRequestLevel: 'user' | 'tenant' | 'provider' | 'server' | 'vendor';
+		/**
+		 * @description Neu, Offen, Wartet auf Rückmeldung, Beim Hersteller, Erledigt
+		 * @enum {string}
+		 */
+		SupportRequestStatus: 'new' | 'open' | 'waiting' | 'vendor' | 'done';
+		SupportRequestRef: {
+			/** @enum {string} */
+			type: 'stack' | 'container' | 'backup_job' | 'host' | 'domain' | 'other';
+			id?: string;
+			name: string;
+		};
+		/** @description What the person saw when asking ("Was ich gerade sehe"), without passwords */
+		SupportRequestContext: {
+			page?: string;
+			pageTitle?: string;
+			version?: string;
+			errors?: string[];
+		};
+		SupportRequestInput: {
+			subject: string;
+			text: string;
+			/** @enum {string} */
+			topic?: 'access' | 'containers' | 'backups' | 'other';
+			/** @enum {string} */
+			urgency?: 'low' | 'normal' | 'high';
+			refs?: components['schemas']['SupportRequestRef'][];
+			context?: components['schemas']['SupportRequestContext'];
+		};
+		SupportRequestSummary: {
+			id: string;
+			/** Format: int64 */
+			number: number;
+			subject: string;
+			/** @enum {string} */
+			topic: 'access' | 'containers' | 'backups' | 'other';
+			/** @enum {string} */
+			urgency: 'low' | 'normal' | 'high';
+			status: components['schemas']['SupportRequestStatus'];
+			level: components['schemas']['SupportRequestLevel'];
+			tenantId: string;
+			tenantName: string;
+			providerName?: string;
+			requesterName: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			updatedAt: string;
+			/** Format: date-time */
+			closedAt?: string;
+			viewerLevel: components['schemas']['SupportRequestLevel'];
+			/** @description The caller asked */
+			mine: boolean;
+			/** @description Who handed the request to its current level */
+			forwardedBy?: string;
+			/** Format: date-time */
+			forwardedAt?: string;
+			/** @description Who answered last (visible to the caller) */
+			lastAnswerBy?: string;
+			/** @description Number of the request at the vendor (operator levels only) */
+			vendorNumber?: string;
+		};
+		SupportRequestFile: {
+			id: string;
+			messageId?: string;
+			name: string;
+			contentType?: string;
+			/** Format: int64 */
+			size: number;
+			/** @enum {string} */
+			kind: 'upload' | 'bundle';
+			/** Format: date-time */
+			createdAt: string;
+			/** @description The content was deleted (attachments after 90 days, bundles after 30 days) */
+			purged: boolean;
+		};
+		SupportVendorFile: {
+			/** Format: int64 */
+			id: number;
+			name: string;
+			contentType?: string;
+			/** Format: int64 */
+			size: number;
+		};
+		SupportRequestMessage: {
+			id: string;
+			/** @enum {string} */
+			kind: 'message' | 'note' | 'event' | 'vendor' | 'remote_request' | 'to_vendor';
+			level: components['schemas']['SupportRequestLevel'];
+			/** @enum {string} */
+			audience: 'all' | 'up' | 'level';
+			authorName: string;
+			/** @description Role and organisation of the author, e.g. "Admin · Kanzlei Weber" */
+			authorRole?: string;
+			mine?: boolean;
+			text: string;
+			/** Format: date-time */
+			createdAt: string;
+			files: components['schemas']['SupportRequestFile'][];
+			vendorFiles?: components['schemas']['SupportVendorFile'][];
+			/** @enum {string} */
+			event?:
+				| 'forwarded'
+				| 'returned'
+				| 'escalated'
+				| 'closed'
+				| 'reopened'
+				| 'vendor_closed'
+				| 'vendor_reopened'
+				| 'vendor_failed';
+			/** @description Who got the request (events) */
+			target?: string;
+			targetLevel?: components['schemas']['SupportRequestLevel'];
+			remote?: components['schemas']['SupportRemoteRequest'];
+			/** @description Number of earlier messages that went along (escalations) */
+			withMessages?: number;
+			withBundle?: boolean;
+		};
+		SupportPathStep: {
+			level: components['schemas']['SupportRequestLevel'];
+			name: string;
+			people: string[];
+			current?: boolean;
+			passed?: boolean;
+			you?: boolean;
+		};
+		SupportEscalationState: {
+			/** @enum {string} */
+			state: 'pending' | 'sent' | 'failed';
+			vendorNumber?: string;
+			/** @enum {string} */
+			vendorStatus?: 'new' | 'open' | 'waiting' | 'closed';
+			/** @enum {string} */
+			priority: 'low' | 'normal' | 'high';
+			/** Format: date-time */
+			escalatedAt: string;
+			escalatedBy: string;
+			/** Format: date-time */
+			responseDueAt?: string;
+			/** Format: date-time */
+			lastPollAt?: string;
+			errorCode?: string;
+			error?: string;
+		};
+		SupportRequestActions: {
+			reply: boolean;
+			note: boolean;
+			forwardTo?: components['schemas']['SupportPathStep'];
+			returnTo?: components['schemas']['SupportPathStep'];
+			/** @description The caller may hand the request to the vendor (see GET /support/vendor for the licence) */
+			escalate: boolean;
+			/** @description The request is with the vendor and the caller may send a follow-up */
+			followUp?: boolean;
+			close: boolean;
+			reopen: boolean;
+			takeOver?: components['schemas']['SupportTakeOver'];
+		};
+		SupportRequest: {
+			id: string;
+			/** Format: int64 */
+			number: number;
+			subject: string;
+			/** @enum {string} */
+			topic: 'access' | 'containers' | 'backups' | 'other';
+			/** @enum {string} */
+			urgency: 'low' | 'normal' | 'high';
+			status: components['schemas']['SupportRequestStatus'];
+			level: components['schemas']['SupportRequestLevel'];
+			tenantId: string;
+			tenantName: string;
+			providerName?: string;
+			requesterName: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			updatedAt: string;
+			/** Format: date-time */
+			closedAt?: string;
+			viewerLevel: components['schemas']['SupportRequestLevel'];
+			viewerLevels: components['schemas']['SupportRequestLevel'][];
+			mine: boolean;
+			refs: components['schemas']['SupportRequestRef'][];
+			context?: components['schemas']['SupportRequestContext'];
+			messages: components['schemas']['SupportRequestMessage'][];
+			path: components['schemas']['SupportPathStep'][];
+			actions: components['schemas']['SupportRequestActions'];
+			escalation?: components['schemas']['SupportEscalationState'];
+			/** @description Organisation that handed the request to the vendor (for lower levels) */
+			escalatedBy?: string;
+		};
+		SupportRequestMessageInput: {
+			/**
+			 * @description reply: answer to the person (and the levels below); note: internal note of the caller's level; vendor: follow-up to the vendor
+			 * @enum {string}
+			 */
+			kind: 'reply' | 'note' | 'vendor';
+			text: string;
+		};
+		SupportRequestForward: {
+			/** @enum {string} */
+			direction: 'up' | 'down';
+			text: string;
+			/** @description Internal notes of the caller's level that go along */
+			noteIds?: string[];
+			/** @description Tell the person who asked that the request was handed on */
+			notify?: boolean;
+		};
+		SupportRequestEscalation: {
+			/** @description The caller's message to the vendor */
+			text: string;
+			/** @description Earlier messages that go along (internal notes only when chosen here) */
+			messageIds?: string[];
+			/** @description Send a support bundle (passwords, tokens and Tresor values removed) */
+			bundle?: boolean;
+			/** @description Send the names of the people; otherwise they are replaced ("Benutzerin von Mandant A") */
+			names?: boolean;
+			fileIds?: string[];
+			/** @enum {string} */
+			priority?: 'normal' | 'high';
+			/** @description Tell the levels below that the vendor was called in */
+			notify?: boolean;
+		};
+		SupportRequestStatusInput: {
+			/** @enum {string} */
+			status: 'done' | 'open';
+		};
+		SupportRoute: {
+			tenantName: string;
+			levels: components['schemas']['SupportPathStep'][];
+		};
+		VendorSupport: {
+			/** @description The caller is an operator and may hand requests to the vendor at all */
+			available: boolean;
+			/** @description The licence allows hand-overs (paid edition, online, active) */
+			eligible: boolean;
+			/** @enum {string} */
+			reason?: 'community' | 'offline' | 'no_license' | 'inactive' | 'refused';
+			/** @description Message of the shop after a refusal */
+			message?: string;
+			edition: string;
+			plan?: string;
+			keyMasked?: string;
+			licenseState?: string;
+			/** @description Usual answer time in business hours (Provider and Betreiber 4, Pro 8) */
+			responseHours?: number;
+			offline: boolean;
+			host: string;
+			supportUrl: string;
+			supportEmail: string;
+			/** @enum {string} */
+			reachable: 'ok' | 'error' | 'unknown';
+			openEscalations: number;
+		};
+		/** @description "Ansicht übernehmen" of the person who asked */
+		SupportTakeOver: {
+			tenantId: string;
+			tenantName: string;
+			userId: string;
+			userName: string;
+		};
+		/** @description What the vendor suggests for remote support (remote_request); the operator decides and grants */
+		SupportRemoteRequest: {
+			/** @enum {string} */
+			mode: 'read' | 'write';
+			minutes: number;
+			/** @description Tenants the vendor named, as far as they exist here */
+			tenantIds: string[];
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -13904,6 +14400,8 @@ export interface components {
 		};
 	};
 	parameters: {
+		/** @description Number of the request (88) or its ID */
+		SupportRequestNumber: string;
 		UptimeCheckId: string;
 		IncidentId: string;
 		AlertRuleId: string;
@@ -25033,6 +25531,328 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+		};
+	};
+	listSupportRequests: {
+		parameters: {
+			query?: {
+				scope?: 'mine' | 'inbox';
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Requests, newest activity first */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SupportRequestSummary'][];
+				};
+			};
+		};
+	};
+	createSupportRequest: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SupportRequestInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SupportRequest'];
+				};
+			};
+		};
+	};
+	getSupportRoute: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Levels from the caller up to the vendor; levels that do not exist are left out */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SupportRoute'];
+				};
+			};
+		};
+	};
+	getSupportRequest: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Number of the request (88) or its ID */
+				number: components['parameters']['SupportRequestNumber'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Request */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SupportRequest'];
+				};
+			};
+		};
+	};
+	addSupportRequestMessage: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Number of the request (88) or its ID */
+				number: components['parameters']['SupportRequestNumber'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SupportRequestMessageInput'];
+			};
+		};
+		responses: {
+			/** @description Request after the message */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SupportRequest'];
+				};
+			};
+		};
+	};
+	uploadSupportRequestFile: {
+		parameters: {
+			query: {
+				name: string;
+				/** @description Message of the caller the file belongs to */
+				messageId?: string;
+			};
+			header?: never;
+			path: {
+				/** @description Number of the request (88) or its ID */
+				number: components['parameters']['SupportRequestNumber'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/octet-stream': string;
+			};
+		};
+		responses: {
+			/** @description Stored */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SupportRequestFile'];
+				};
+			};
+		};
+	};
+	downloadSupportRequestFile: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Number of the request (88) or its ID */
+				number: components['parameters']['SupportRequestNumber'];
+				fileId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description File */
+			200: {
+				headers: {
+					'Content-Disposition'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/octet-stream': string;
+				};
+			};
+		};
+	};
+	forwardSupportRequest: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Number of the request (88) or its ID */
+				number: components['parameters']['SupportRequestNumber'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SupportRequestForward'];
+			};
+		};
+		responses: {
+			/** @description Request after the hand-over */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SupportRequest'];
+				};
+			};
+		};
+	};
+	escalateSupportRequest: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Number of the request (88) or its ID */
+				number: components['parameters']['SupportRequestNumber'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SupportRequestEscalation'];
+			};
+		};
+		responses: {
+			/** @description Request after the hand-over */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SupportRequest'];
+				};
+			};
+		};
+	};
+	setSupportRequestStatus: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Number of the request (88) or its ID */
+				number: components['parameters']['SupportRequestNumber'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SupportRequestStatusInput'];
+			};
+		};
+		responses: {
+			/** @description Request */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SupportRequestSummary'];
+				};
+			};
+		};
+	};
+	releaseSupportRequestMessage: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Number of the request (88) or its ID */
+				number: components['parameters']['SupportRequestNumber'];
+				messageId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Request */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SupportRequest'];
+				};
+			};
+		};
+	};
+	downloadSupportVendorFile: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Number of the request (88) or its ID */
+				number: components['parameters']['SupportRequestNumber'];
+				attachmentId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description File */
+			200: {
+				headers: {
+					'Content-Disposition'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/octet-stream': string;
+				};
+			};
+		};
+	};
+	getVendorSupport: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Vendor support */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['VendorSupport'];
+				};
 			};
 		};
 	};

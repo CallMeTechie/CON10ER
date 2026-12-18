@@ -3,6 +3,7 @@
 	import { Search } from '@lucide/svelte';
 	import HelpTabs from './HelpTabs.svelte';
 	import { m } from '#lib/i18n.ts';
+	import { canSupportInbox } from '#lib/supportrequests.ts';
 
 	// Head of Hilfe & Support: title, a search in the handbook and the tabs (0.6.0). The
 	// handbook brings its own search.
@@ -19,7 +20,9 @@
 	<div class="flex flex-wrap items-start justify-between gap-4">
 		<div class="min-w-0">
 			<h1 class="font-display text-[28px] leading-tight font-bold">{m.ia06_nav_help()}</h1>
-			<p class="mt-1.5 text-sm text-ink-muted">{m.ia06_help_subtitle()}</p>
+			<p class="mt-1.5 text-sm text-ink-muted">
+				{canSupportInbox() ? m.sr06_help_subtitle_admin() : m.sr06_help_subtitle_user()}
+			</p>
 		</div>
 		{#if search}
 			<form

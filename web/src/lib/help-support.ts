@@ -4,6 +4,8 @@
 import { m } from '#lib/i18n.ts';
 import { session } from '#lib/session.svelte.ts';
 import { isPlatformAdmin } from '#lib/tenants.ts';
+import { supportInbox } from '#lib/supportinbox.svelte.ts';
+import { canSupportInbox } from '#lib/supportrequests.ts';
 
 /** Where people reach the vendor (no phone: e-mail only). */
 export const SUPPORT_EMAIL = 'hello@con10er.com';
@@ -15,6 +17,8 @@ export interface HelpTab {
 	/** Further prefixes that open the tab (the handbook keeps its own addresses). */
 	match?: string[];
 	visible?: () => boolean;
+	/** Number shown next to the label (new requests in the Support-Eingang). */
+	badge?: () => number;
 }
 
 /** Support bundles are for the operator; the server checks again. */
@@ -32,6 +36,13 @@ export const helpTabs: HelpTab[] = [
 	{ href: '/handbook', label: m.hb_nav },
 	{ href: '/help/status', label: m.ia06_help_tab_status },
 	{ href: '/help/package', label: m.ia06_help_tab_package, visible: canBundle },
+	{ href: '/help/requests', label: m.sr06_tab_requests, visible: () => !session.view },
+	{
+		href: '/help/inbox',
+		label: m.sr06_tab_inbox,
+		visible: canSupportInbox,
+		badge: () => supportInbox.fresh
+	},
 	{ href: '/help/contact', label: m.ia06_help_tab_contact },
 	{ href: '/help/remote', label: m.ia06_remote, visible: canRemote },
 	{ href: '/help/about', label: m.ia06_help_tab_about }

@@ -9,6 +9,8 @@ export interface Toast {
 
 class ToastStore {
 	items = $state<Toast[]>([]);
+	/** The last error messages, for "Was ich gerade sehe" of a support request (0.6.0). */
+	recentErrors: string[] = [];
 	#next = 1;
 
 	push(
@@ -18,6 +20,8 @@ class ToastStore {
 		timeoutMs = kind === 'error' ? 8000 : 4500
 	) {
 		const id = this.#next++;
+		if (kind === 'error')
+			this.recentErrors = [...this.recentErrors.slice(-4), detail ? `${title}: ${detail}` : title];
 		this.items = [...this.items.slice(-4), { id, kind, title, detail }];
 		if (timeoutMs > 0) setTimeout(() => this.dismiss(id), timeoutMs);
 	}
