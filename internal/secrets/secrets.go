@@ -8,8 +8,11 @@ package secrets
 import (
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -18,7 +21,10 @@ import (
 )
 
 // Box encrypts and decrypts.
-type Box struct{ aead cipher.AEAD }
+type Box struct {
+	aead cipher.AEAD
+	mac  []byte // key for Digest, derived from the secret key
+}
 
 // New creates a Box from a 32-byte key.
 func New(key []byte) (*Box, error) {
@@ -33,7 +39,9 @@ func New(key []byte) (*Box, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Box{aead: aead}, nil
+	h := hmac.New(sha256.New, key)
+	h.Write([]byte("con10er/digest/v1"))
+	return &Box{aead: aead, mac: h.Sum(nil)}, nil
 }
 
 // LoadOrCreate uses envKey (base64) if set, otherwise <dir>/secret.key,
@@ -96,4 +104,13 @@ func (b *Box) Open(sealed []byte, aad string) ([]byte, error) {
 		return nil, errors.New("ciphertext too short")
 	}
 	return b.aead.Open(nil, sealed[:n], sealed[n:], []byte(aad))
+}
+
+// Digest returns a keyed hash of a value (hex). It shows whether two
+// places hold the same value without storing anything that could be
+// checked against guesses without the secret key.
+func (b *Box) Digest(value []byte) string {
+	h := hmac.New(sha256.New, b.mac)
+	h.Write(value)
+	return hex.EncodeToString(h.Sum(nil))
 }

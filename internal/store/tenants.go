@@ -175,7 +175,7 @@ func (d *DB) DeleteTenant(ctx context.Context, id string) error {
 		for _, q := range []string{
 			`DELETE FROM role_bindings WHERE tenant_id = ?`,
 			`DELETE FROM user_groups WHERE tenant_id = ?`,
-			`DELETE FROM git_credentials WHERE tenant_id = ?`,
+			`DELETE FROM vault_entries WHERE tenant_id = ?`,
 			`DELETE FROM notification_rules WHERE tenant_id = ?`,
 			`DELETE FROM notification_channels WHERE tenant_id = ?`,
 			`DELETE FROM approval_grants WHERE tenant_id = ?`,
@@ -281,10 +281,12 @@ func (d *DB) AssignEnvironment(ctx context.Context, envID, tenantID string, at t
 		}
 		var refs int
 		if err := tx.QueryRowContext(ctx, d.q(`SELECT
-			(SELECT COUNT(*) FROM stack_git g JOIN stacks s ON s.id = g.stack_id JOIN git_credentials c ON c.id = g.credential_id
+			(SELECT COUNT(*) FROM stack_git g JOIN stacks s ON s.id = g.stack_id JOIN vault_entries c ON c.id = g.credential_id
+			 WHERE s.environment_id = ? AND c.tenant_id <> ?) +
+			(SELECT COUNT(*) FROM stack_secrets x JOIN stacks s ON s.id = x.stack_id JOIN vault_entries c ON c.id = x.vault_entry_id
 			 WHERE s.environment_id = ? AND c.tenant_id <> ?) +
 			(SELECT COUNT(*) FROM backup_policies p JOIN backup_repositories r ON r.id = p.repository_id
-			 WHERE p.environment_id = ? AND r.tenant_id <> ?)`), envID, tenantID, envID, tenantID).Scan(&refs); err != nil {
+			 WHERE p.environment_id = ? AND r.tenant_id <> ?)`), envID, tenantID, envID, tenantID, envID, tenantID).Scan(&refs); err != nil {
 			return err
 		}
 		if refs > 0 {

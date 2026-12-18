@@ -34,13 +34,18 @@ type StackRevision struct {
 	CreatedBy string
 }
 
-// StackSecret is an encrypted value.
+// StackSecret is an encrypted value of a stack, or a reference to a vault
+// entry (VaultEntryID set, Value empty; VaultField picks value, username
+// or password). ValueHash is a keyed hash of an own value ("" = unknown).
 type StackSecret struct {
-	StackID   string
-	Name      string
-	Value     []byte
-	UpdatedAt time.Time
-	UpdatedBy string
+	StackID      string
+	Name         string
+	Value        []byte
+	VaultEntryID string
+	VaultField   string
+	ValueHash    string
+	UpdatedAt    time.Time
+	UpdatedBy    string
 }
 
 // StackOperation is one compose run.
@@ -203,9 +208,14 @@ func (d *DB) GetStackRevision(ctx context.Context, stackID string, rev int64) (S
 
 // SetStackSecret creates or replaces a secret.
 func (d *DB) SetStackSecret(ctx context.Context, s StackSecret) error {
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO stack_secrets (stack_id, name, value, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)
-		ON CONFLICT (stack_id, name) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by`),
-		s.StackID, s.Name, s.Value, micros(s.UpdatedAt), s.UpdatedBy)
+	if s.Value == nil {
+		s.Value = []byte{}
+	}
+	_, err := d.ExecContext(ctx, d.q(`INSERT INTO stack_secrets (stack_id, name, value, vault_entry_id, vault_field, value_hash, updated_at,
+		updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (stack_id, name) DO UPDATE SET value = excluded.value, vault_entry_id = excluded.vault_entry_id,
+		vault_field = excluded.vault_field, value_hash = excluded.value_hash, updated_at = excluded.updated_at, updated_by = excluded.updated_by`),
+		s.StackID, s.Name, s.Value, nullString(s.VaultEntryID), s.VaultField, s.ValueHash, micros(s.UpdatedAt), s.UpdatedBy)
 	return err
 }
 
@@ -220,8 +230,8 @@ func (d *DB) DeleteStackSecret(ctx context.Context, stackID, name string) error 
 
 // ListStackSecrets returns all secrets of a stack (encrypted values included).
 func (d *DB) ListStackSecrets(ctx context.Context, stackID string) ([]StackSecret, error) {
-	rows, err := d.QueryContext(ctx, d.q(`SELECT stack_id, name, value, updated_at, updated_by FROM stack_secrets
-		WHERE stack_id = ? ORDER BY name`), stackID)
+	rows, err := d.QueryContext(ctx, d.q(`SELECT stack_id, name, value, vault_entry_id, vault_field, value_hash, updated_at, updated_by
+		FROM stack_secrets WHERE stack_id = ? ORDER BY name`), stackID)
 	if err != nil {
 		return nil, err
 	}
@@ -229,13 +239,14 @@ func (d *DB) ListStackSecrets(ctx context.Context, stackID string) ([]StackSecre
 	var out []StackSecret
 	for rows.Next() {
 		var (
-			s  StackSecret
-			at int64
+			s     StackSecret
+			entry sql.NullString
+			at    int64
 		)
-		if err := rows.Scan(&s.StackID, &s.Name, &s.Value, &at, &s.UpdatedBy); err != nil {
+		if err := rows.Scan(&s.StackID, &s.Name, &s.Value, &entry, &s.VaultField, &s.ValueHash, &at, &s.UpdatedBy); err != nil {
 			return nil, err
 		}
-		s.UpdatedAt = fromMicros(at)
+		s.VaultEntryID, s.UpdatedAt = entry.String, fromMicros(at)
 		out = append(out, s)
 	}
 	return out, rows.Err()
