@@ -118,6 +118,7 @@ func apiToolCatalog() []toolDef {
 		// System and the own account.
 		readTool("get_system_info", "getSystemInfo", "", "Server-Version und Laufzeit"),
 		readTool("get_system_health", "getSystemHealth", "", "Zustand des Servers"),
+		readTool("get_support_status", "getSupportStatus", "", "Status und Diagnose des Servers (Datenbank, Lizenz- und Update-Server, Speicher)"),
 		readTool("get_me", "getMe", "", "Eigenes Konto und Rechte",
 			withDesc("Das Konto, mit dem du arbeitest, mit Rolle und Rechten. Rechte bestimmen, welche Werkzeuge gehen.")),
 		readTool("get_handbook_index", "getHandbook", "", "Inhaltsverzeichnis des Handbuchs"),
@@ -813,6 +814,8 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"getLicenseSummary":          "Kurzfassung der Lizenz für Kennzeichnungen der Oberfläche; license_status enthält alles",
 	"importLicenseFile":          "Offline-Lizenzdatei: lädt ein Mensch im Browser hoch (Einstellungen › Server › Lizenz)",
 	"importLicenseKeysFile":      "Öffentliche Schlüssel von ACTIV.8: lädt ein Mensch im Browser hoch (Einstellungen › Server › Lizenz)",
+	"createSupportBundle":        "Support-Paket lädt ein Betreiber im Browser herunter (Hilfe & Support › Support-Paket)",
+	"previewSupportBundle":       "Support-Paket sieht sich ein Betreiber im Browser an, bevor er es verschickt",
 	"importLicenseEolFile":       "EOL-Datei von ACTIV.8: lädt ein Mensch im Browser hoch (Einstellungen › Server › Lizenz)",
 	"setup":                      "Ersteinrichtung: nur ein Mensch",
 	"login":                      "Anmeldung: nur Menschen",

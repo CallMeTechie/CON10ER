@@ -373,7 +373,8 @@ func TestTenantIsolation(t *testing.T) {
 		{"GET", "/tenants/" + f.b.Id, nil},
 		{"PATCH", "/tenants/" + f.a.Id, api.TenantPatch{Quota: &api.TenantQuota{Hosts: 99}}},
 		{"PUT", "/tenants/" + f.a.Id + "/hosts/" + f.hostB, nil},
-		{"GET", "/tenant-addresses", nil},
+		// Reading the own IPs is allowed since 0.6.0 (TestTenantReadsOwnAddresses), adding not.
+		{"POST", "/tenant-addresses", api.TenantAddressInput{TenantId: f.a.Id, Ip: "203.0.113.21"}},
 		{"PUT", "/auth/me/tenant", api.SwitchTenantRequest{TenantId: f.b.Id}},
 		{"PUT", "/auth/me/tenant", api.SwitchTenantRequest{TenantId: ""}},
 		{"PUT", "/settings/auth", api.AuthSettings{MfaPolicy: api.AuthSettingsMfaPolicyOff}},
