@@ -12283,6 +12283,9 @@ type ProxyDefaults struct {
 
 // ProxyRoute defines model for ProxyRoute.
 type ProxyRoute struct {
+	// AliasCertificates Certificates of the aliases (CON10ER Edge obtains one per alias), in the order of aliases
+	AliasCertificates *[]ProxyRouteCertificate `json:"aliasCertificates,omitempty"`
+
 	// Aliases More hostnames of an HTTP route without path (e.g. www.example.de, example.com); served by CON10ER Edge with the same target or, with redirectAliases, a permanent redirect (301) to the hostname. Not passed to GateControl.
 	Aliases         *[]string             `json:"aliases,omitempty"`
 	BackendHttps    *bool                 `json:"backendHttps,omitempty"`
@@ -12351,18 +12354,29 @@ type ProxyRouteTls string
 
 // ProxyRouteCertificate defines model for ProxyRouteCertificate.
 type ProxyRouteCertificate struct {
-	Error  *string `json:"error,omitempty"`
-	Issuer *string `json:"issuer,omitempty"`
+	// Detail Raw error of the CA (for a details view)
+	Detail *string `json:"detail,omitempty"`
+
+	// Error Last failure in plain words (German); with status valid a renewal that failed
+	Error       *string    `json:"error,omitempty"`
+	Issuer      *string    `json:"issuer,omitempty"`
+	LastAttempt *time.Time `json:"lastAttempt,omitempty"`
 
 	// Name Hostname of the certificate
-	Name     *string    `json:"name,omitempty"`
-	NotAfter *time.Time `json:"notAfter,omitempty"`
+	Name *string `json:"name,omitempty"`
 
-	// Status From the certificate cache of GateControl; none: TLS none or a TCP route
+	// NextAttempt When CON10ER Edge tries again (after a failure or a rate limit of the CA)
+	NextAttempt *time.Time `json:"nextAttempt,omitempty"`
+	NotAfter    *time.Time `json:"notAfter,omitempty"`
+
+	// RateLimited The CA refused because of a rate limit; the next attempt waits until the time it named
+	RateLimited *bool `json:"rateLimited,omitempty"`
+
+	// Status From the certificate cache of GateControl or CON10ER Edge; none: TLS none or a TCP route. valid while a certificate is served, even when its renewal failed (error and nextAttempt say so)
 	Status ProxyRouteCertificateStatus `json:"status"`
 }
 
-// ProxyRouteCertificateStatus From the certificate cache of GateControl; none: TLS none or a TCP route
+// ProxyRouteCertificateStatus From the certificate cache of GateControl or CON10ER Edge; none: TLS none or a TCP route. valid while a certificate is served, even when its renewal failed (error and nextAttempt say so)
 type ProxyRouteCertificateStatus string
 
 // ProxyRouteInput defines model for ProxyRouteInput.

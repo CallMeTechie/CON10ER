@@ -628,5 +628,39 @@ func (h *handlers) prometheusText(ctx context.Context, now time.Time) (string, e
 				{"tenant", tenants[r.TenantID]}}, float64(firing[r.ID]))
 		}
 	}
+	h.edgeCertMetrics(&p, now)
 	return p.String(), nil
+}
+
+// edgeCertMetrics exports the certificates of CON10ER Edge: validity, the
+// next attempt after a failure and the orders since the start (so that
+// repeated issuance shows up before the CA's limits are reached).
+func (h *handlers) edgeCertMetrics(p *promWriter, now time.Time) {
+	if h.edge == nil || h.edge.certs == nil {
+		return
+	}
+	counters := h.edge.certs.Counters()
+	for _, st := range h.edge.certs.Status() {
+		l := [][2]string{{"name", st.Name}}
+		valid := 0.0
+		if st.NotAfter != nil && st.NotAfter.After(now) {
+			valid = 1
+			p.add("con10er_edge_certificate_expiry_timestamp_seconds", "End of the certificate CON10ER Edge serves (Unix time)", l,
+				float64(st.NotAfter.Unix()))
+		}
+		p.add("con10er_edge_certificate_valid", "1 when CON10ER Edge serves a valid certificate for the name", l, valid)
+		next := 0.0
+		if st.NextAttempt != nil {
+			next = float64(st.NextAttempt.Unix())
+		}
+		p.add("con10er_edge_certificate_next_attempt_timestamp_seconds", "Next order after a failure or rate limit (0: none waiting)", l, next)
+		rl := 0.0
+		if st.RateLimited {
+			rl = 1
+		}
+		p.add("con10er_edge_certificate_rate_limited", "1 while the CA's rate limit holds for the name", l, rl)
+		c := counters[st.Name]
+		p.add("con10er_edge_certificate_issued", "Certificates issued for the name since the start of CON10ER", l, float64(c.Issued))
+		p.add("con10er_edge_certificate_order_failures", "Failed orders for the name since the start of CON10ER", l, float64(c.Failed))
+	}
 }

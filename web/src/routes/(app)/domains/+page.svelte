@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ingress, itext } from '#lib/ingress.svelte.ts';
+	import { ingress, ingressHostText, itext } from '#lib/ingress.svelte.ts';
 	import { page } from '$app/state';
 	import { Search } from '@lucide/svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -17,18 +17,24 @@
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import {
 		baseDomain,
+		certServed,
 		certView,
+		certViewOf,
 		daysLeft,
+		edgeReaches,
 		noCertText,
 		routeConflict,
 		routeHint,
 		routeName,
 		routeWarning,
 		targetText,
+		type EdgeHostInfo,
 		type GateControlConnection,
 		type Gateway,
-		type ProxyRoute
+		type ProxyRoute,
+		type RouteCertificate
 	} from '#lib/proxy.ts';
+	import CertCell from '#lib/components/domains/CertCell.svelte';
 	import { session } from '#lib/session.svelte.ts';
 	import { dnsDetail, dnsView } from '#lib/stack-domains.ts';
 
@@ -61,7 +67,8 @@
 				call(api.GET('/gatecontrol')),
 				session.can('dns:read')
 					? call(api.GET('/dns/zones')).catch(() => undefined)
-					: Promise.resolve(undefined)
+					: Promise.resolve(undefined),
+				ingress.load(true)
 			]);
 			failure = '';
 		} catch (err) {
@@ -92,14 +99,32 @@
 			? dnsZones.map((z) => z.name).sort((a, b) => a.length - b.length || a.localeCompare(b))
 			: [...new Set(all.map((r) => baseDomain(r.hostname)))].sort()
 	);
-	const warnings = $derived(all.filter(routeWarning));
+	// With CON10ER Edge as the entrance the host column and hints follow how Edge reaches the
+	// host (directly on this server, through an agent), not the gateways of GateControl.
+	const edgeMode = $derived(ingress.value?.mode === 'edge');
+	const ingressHosts = $derived(
+		new Map((ingress.value?.hosts ?? []).map((h) => [h.environmentId, h]))
+	);
+	function edgeOf(r: ProxyRoute): EdgeHostInfo | undefined {
+		if (!edgeMode) return undefined;
+		const h = ingressHosts.get(r.environmentId);
+		return h ? { state: h.state, message: h.message } : undefined;
+	}
+	// Aliases are hostnames of their own (Edge serves them with an own certificate).
+	function aliasRows(r: ProxyRoute): { name: string; cert: RouteCertificate }[] {
+		return (r.aliases ?? []).map((name, i) => ({
+			name,
+			cert: r.aliasCertificates?.[i] ?? { status: r.tls === 'none' ? 'none' : 'pending', name }
+		}));
+	}
+	const warnings = $derived(all.filter((r) => routeWarning(r, edgeOf(r))));
 	const filtered = $derived(
 		(warningsOnly ? warnings : all).filter((r) => {
 			const q = text.trim().toLowerCase();
 			if (
 				q &&
-				![r.hostname, r.target.project ?? '', r.target.service ?? ''].some((s) =>
-					s.toLowerCase().includes(q)
+				![r.hostname, ...(r.aliases ?? []), r.target.project ?? '', r.target.service ?? ''].some(
+					(s) => s.toLowerCase().includes(q)
 				)
 			)
 				return false;
@@ -111,22 +136,32 @@
 	);
 	const shown = $derived(showAll ? filtered : filtered.slice(0, PAGE));
 
-	// Stat cards.
-	const hostnames = $derived(new Set(all.map((r) => r.hostname)).size);
+	// Stat cards: aliases count as hostnames with a certificate of their own.
+	const hostnames = $derived(new Set(all.flatMap((r) => [r.hostname, ...(r.aliases ?? [])])).size);
+	const aliasCount = $derived(new Set(all.flatMap((r) => r.aliases ?? [])).size);
 	const projectCount = $derived(projects.length);
 	const certs = $derived(
-		all.filter(
-			(r, i, a) =>
-				r.certificate.status !== 'none' &&
-				r.certificate.status !== 'pending' &&
-				a.findIndex((x) => x.certificate.name === r.certificate.name) === i
-		)
+		all
+			.flatMap((r) => [r.certificate, ...aliasRows(r).map((a) => a.cert)])
+			.filter(
+				(c, i, a) =>
+					c.status !== 'none' &&
+					c.status !== 'pending' &&
+					a.findIndex((x) => x.name === c.name) === i
+			)
 	);
-	const expiring = $derived(certs.filter((r) => r.certificate.status === 'expiring'));
-	const failed = $derived(certs.filter((r) => r.certificate.status === 'failed'));
+	const expiring = $derived(certs.filter((c) => c.status === 'expiring'));
+	// "nicht ausgestellt": names without a valid certificate (a failed renewal of a certificate
+	// that is still served does not count).
+	const failed = $derived(certs.filter((c) => c.status === 'failed'));
+	const renewFailed = $derived(certs.filter((c) => certServed(c) && !!c.error));
 	const soonest = $derived(
-		Math.min(...expiring.map((r) => daysLeft(r.certificate.notAfter)), Number.MAX_SAFE_INTEGER)
+		Math.min(...expiring.map((c) => daysLeft(c.notAfter)), Number.MAX_SAFE_INTEGER)
 	);
+	const edgeHosts = $derived(
+		(ingress.value?.hosts ?? []).filter((h) => all.some((r) => r.environmentId === h.environmentId))
+	);
+	const edgeUnreachable = $derived(edgeHosts.filter((h) => !edgeReaches(h.state)));
 	const gateways = $derived(hosts.filter((h) => h.configured));
 	const offline = $derived(gateways.filter((h) => h.state === 'offline' || h.state === 'error'));
 	const conflicts = $derived(all.filter(routeConflict));
@@ -184,7 +219,16 @@
 				<span class="label-caps">{m.px_stat_hostnames()}</span>
 				<span class="font-display text-[22px] leading-tight font-bold">{hostnames}</span>
 				<span class="text-xs font-semibold text-ink-muted">
-					{m.px_stat_in_projects({ count: projectCount })}
+					{[
+						m.px_stat_in_projects({ count: projectCount }),
+						aliasCount === 1
+							? m.v06c_stat_aliases_one()
+							: aliasCount
+								? m.v06c_stat_aliases({ count: aliasCount })
+								: ''
+					]
+						.filter(Boolean)
+						.join(' · ')}
 				</span>
 			</div>
 			<div class="card flex flex-col gap-1 rounded-xl px-4 py-3.5">
@@ -205,6 +249,10 @@
 					<span class="text-xs font-semibold text-danger-ink">
 						{m.px_stat_certs_failed({ count: failed.length })}
 					</span>
+				{:else if renewFailed.length}
+					<span class="text-xs font-semibold text-[#92400e]">
+						{m.v06c_stat_certs_renew_failed({ count: renewFailed.length })}
+					</span>
 				{:else if certs.length}
 					<span class="text-xs font-semibold text-success-ink">{itext('gc_stat_certs_ok')}</span>
 				{:else}
@@ -213,30 +261,45 @@
 			</div>
 			<div class="card flex flex-col gap-1 rounded-xl px-4 py-3.5">
 				<span class="label-caps">{itext('gc_stat_gateways')}</span>
-				<span class="font-display text-[22px] leading-tight font-bold">
-					{gateways.length === 1
-						? m.px_stat_proxies_host_one()
-						: m.px_stat_proxies_hosts({ count: gateways.length })}
-				</span>
-				{#if !conn?.connected}
-					<span class="text-xs font-semibold text-ink-muted">{itext('gc_stat_no_gc')}</span>
-				{:else if !gateways.length}
-					<span class="text-xs font-semibold text-ink-muted">{m.px_stat_proxies_none()}</span>
-				{:else if offline.length || conflicts.length}
-					<span class="text-xs font-semibold text-[#92400e]">
-						{[
-							offline.length ? m.gc_stat_offline({ count: offline.length }) : '',
-							conflicts.length === 1
-								? m.gc_origin_conflicts_one()
-								: conflicts.length
-									? m.gc_origin_conflicts({ count: conflicts.length })
-									: ''
-						]
-							.filter(Boolean)
-							.join(' · ')}
+				{#if edgeMode}
+					<span class="font-display text-[22px] leading-tight font-bold">
+						{edgeHosts.length === 1
+							? m.px_stat_proxies_host_one()
+							: m.px_stat_proxies_hosts({ count: edgeHosts.length })}
 					</span>
+					{#if edgeUnreachable.length}
+						<span class="text-xs font-semibold text-[#92400e]">
+							{m.v06c_stat_hosts_unreachable({ count: edgeUnreachable.length })}
+						</span>
+					{:else}
+						<span class="text-xs font-semibold text-ink-muted">{itext('gc_stat_no_gc')}</span>
+					{/if}
 				{:else}
-					<span class="text-xs font-semibold text-success-ink">{m.gc_stat_all_connected()}</span>
+					<span class="font-display text-[22px] leading-tight font-bold">
+						{gateways.length === 1
+							? m.px_stat_proxies_host_one()
+							: m.px_stat_proxies_hosts({ count: gateways.length })}
+					</span>
+					{#if !conn?.connected}
+						<span class="text-xs font-semibold text-ink-muted">{itext('gc_stat_no_gc')}</span>
+					{:else if !gateways.length}
+						<span class="text-xs font-semibold text-ink-muted">{m.px_stat_proxies_none()}</span>
+					{:else if offline.length || conflicts.length}
+						<span class="text-xs font-semibold text-[#92400e]">
+							{[
+								offline.length ? m.gc_stat_offline({ count: offline.length }) : '',
+								conflicts.length === 1
+									? m.gc_origin_conflicts_one()
+									: conflicts.length
+										? m.gc_origin_conflicts({ count: conflicts.length })
+										: ''
+							]
+								.filter(Boolean)
+								.join(' · ')}
+						</span>
+					{:else}
+						<span class="text-xs font-semibold text-success-ink">{m.gc_stat_all_connected()}</span>
+					{/if}
 				{/if}
 			</div>
 		</div>
@@ -305,8 +368,10 @@
 					{#each shown as r (r.id)}
 						{@const cv = certView(r)}
 						{@const dv = dnsView(r.dns)}
-						{@const warn = routeWarning(r)}
-						{@const hint = routeHint(r, lastSeen.get(r.environmentId))}
+						{@const eh = edgeOf(r)}
+						{@const ih = ingressHosts.get(r.environmentId)}
+						{@const warn = routeWarning(r, eh)}
+						{@const hint = routeHint(r, lastSeen.get(r.environmentId), eh)}
 						{@const conflict = routeConflict(r)}
 						<tr class={warn ? 'bg-[#fffaf0]' : ''}>
 							<th scope="row" class="font-normal">
@@ -350,13 +415,26 @@
 							</td>
 							<td>
 								{#if cv && !conflict}
-									<DotLabel tone={cv.tone} label={cv.label} detail={cv.detail} />
+									<CertCell view={cv} />
 								{:else}
 									<span class="text-xs text-ink-muted">{noCertText(r)}</span>
 								{/if}
 							</td>
 							<td>
-								{#if conflict || !r.gateway?.configured}
+								{#if edgeMode && ih && !conflict}
+									<span class="flex flex-col items-start gap-[3px] text-[13px]">
+										<span>{r.environmentName}</span>
+										<span
+											class="text-[11px] font-semibold {edgeReaches(ih.state)
+												? 'text-ink-muted'
+												: 'text-[#92400e]'}"
+										>
+											{ingressHostText(ih)}{ih.connection === 'local'
+												? ` · ${m.v06c_host_local()}`
+												: ''}
+										</span>
+									</span>
+								{:else if conflict || !r.gateway?.configured}
 									<span class="text-[13px]">–</span>
 								{:else}
 									<span class="flex flex-col items-start gap-[3px] text-[13px]">
@@ -379,6 +457,48 @@
 								</span>
 							</td>
 						</tr>
+						{#each aliasRows(r) as a (a.name)}
+							{@const av = certViewOf(a.cert)}
+							<tr
+								class="alias {a.cert.status === 'failed' ||
+								a.cert.status === 'expiring' ||
+								a.cert.error
+									? 'bg-[#fffaf0]'
+									: ''}"
+							>
+								<th scope="row" class="font-normal">
+									<span class="flex flex-col gap-1 pl-4">
+										<span class="font-mono text-[13px] break-all">
+											<span class="text-ink-faint" aria-hidden="true">↳ </span>{a.name}
+										</span>
+										<span
+											class="w-fit rounded bg-select px-1.5 py-0.5 text-[11px] font-semibold text-brand-blue"
+										>
+											{r.redirectAliases
+												? m.v06c_alias_redirect({ host: r.hostname })
+												: m.v06c_alias_same({ host: r.hostname })}
+										</span>
+									</span>
+								</th>
+								<td>
+									<span class="text-[13px] text-ink-muted">
+										{r.redirectAliases
+											? m.v06c_alias_target_redirect({ host: r.hostname })
+											: targetText(r)}
+									</span>
+								</td>
+								<td><span class="text-xs text-ink-muted">–</span></td>
+								<td>
+									{#if av}
+										<CertCell view={av} />
+									{:else}
+										<span class="text-xs text-ink-muted">{noCertText(r)}</span>
+									{/if}
+								</td>
+								<td><span class="text-[13px] text-ink-muted">–</span></td>
+								<td></td>
+							</tr>
+						{/each}
 					{:else}
 						<tr>
 							<td colspan="6" class="py-8 text-center text-ink-muted">
@@ -446,6 +566,11 @@
 		padding: 12px 14px;
 		border-bottom: 1px solid var(--color-line-soft);
 		vertical-align: middle;
+	}
+	.dt tbody tr.alias th,
+	.dt tbody tr.alias td {
+		padding-top: 8px;
+		padding-bottom: 8px;
 	}
 	.dt tbody tr:last-child td,
 	.dt tbody tr:last-child th {

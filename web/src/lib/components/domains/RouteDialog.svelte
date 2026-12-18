@@ -3,6 +3,7 @@
 	import { ingress, itext } from '#lib/ingress.svelte.ts';
 	import { ExternalLink } from '@lucide/svelte';
 	import Modal from '#lib/components/Modal.svelte';
+	import RouteCertStatus from '#lib/components/domains/RouteCertStatus.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { m } from '#lib/i18n.ts';
 	import { ago } from '#lib/gatecontrol.ts';
@@ -317,19 +318,7 @@
 						{/if}
 					</p>
 				{/if}
-				{#if route.certificate.status === 'failed'}
-					<p class="flex flex-wrap items-center gap-2 text-xs text-danger-ink">
-						{m.px_cert_failed()}{route.certificate.error ? `: ${route.certificate.error}` : ''}
-						<button
-							type="button"
-							class="font-semibold text-brand-blue"
-							disabled={retrying}
-							onclick={retryCert}
-						>
-							{m.gc_rd_cert_retry()}
-						</button>
-					</p>
-				{/if}
+				<RouteCertStatus cert={route.certificate} {retrying} onretry={retryCert} />
 			{/if}
 			<div class="grid gap-3 sm:grid-cols-2">
 				<label class="flex flex-col gap-1.5">

@@ -651,6 +651,13 @@ func (s *Server) getCertificate(hello *tls.ClientHelloInfo) (*tls.Certificate, e
 		if c := s.o.Certs.Get(name); c != nil {
 			return c, nil
 		}
+		// A name whose certificate the server's own HTTPS obtains
+		// (CertManager.SetExternal) is answered with that one.
+		if s.o.FallbackTLS != nil && s.o.Certs.External(name) {
+			if c, err := s.o.FallbackTLS(hello); err == nil && c != nil {
+				return c, nil
+			}
+		}
 		return nil, fmt.Errorf("noch kein Zertifikat für %s", name)
 	}
 	if s.o.FallbackTLS != nil {

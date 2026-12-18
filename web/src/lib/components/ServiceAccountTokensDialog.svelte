@@ -110,6 +110,7 @@
 		bind:open={createOpen}
 		title={m.sa_token_new({ name: a.username })}
 		description={m.sa_token_new_description()}
+		service
 		create={(body) =>
 			call(
 				api.POST('/service-accounts/{userId}/tokens', { params: { path: { userId: a.id } }, body })
