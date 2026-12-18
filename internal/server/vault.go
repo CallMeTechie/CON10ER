@@ -1179,7 +1179,7 @@ func (h *handlers) vaultHousekeeping(ctx context.Context, now time.Time) {
 				e.Name, e.ExpiresAt.Format("02.01.2006"))
 		}
 		h.notify(store.WithTenant(ctx, e.TenantID), "", message{event: eventVaultExpiring, severity: sevWarning, title: title, body: body,
-			link: "/tresor/" + e.ID})
+			link: "/settings/tenant/tresor/" + e.ID})
 		if err := h.opts.Store.MarkVaultExpiryNotified(ctx, e.ID, now); err != nil {
 			h.log.ErrorContext(ctx, "mark vault reminder", "error", err)
 		}

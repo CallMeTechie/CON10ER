@@ -378,7 +378,7 @@ func (h *handlers) CreateStack(ctx context.Context, req api.CreateStackRequestOb
 	if deref(b.Adopt) {
 		if cs, err := h.projectContainers(ctx, e.ID, b.Name); err == nil && selfProject(cs) {
 			return nil, errStatus(http.StatusConflict, "self_project",
-				"Das ist CON10ER selbst – Updates über Einstellungen › Updates oder install.sh, nicht als Stack übernehmen")
+				"Das ist CON10ER selbst – Updates über Einstellungen › Server › Updates oder install.sh, nicht als Stack übernehmen")
 		}
 	} else {
 		if cs, err := h.projectContainers(ctx, e.ID, b.Name); err == nil && len(cs) > 0 {

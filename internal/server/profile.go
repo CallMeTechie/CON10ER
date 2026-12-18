@@ -39,7 +39,7 @@ const (
 
 var (
 	errMailUnavailable = errStatus(http.StatusConflict, "mail_unavailable",
-		"Der E-Mail-Versand ist nicht eingerichtet: ein Administrator richtet ihn unter Einstellungen › E-Mail-Versand ein")
+		"Der E-Mail-Versand ist nicht eingerichtet: ein Administrator richtet ihn unter Einstellungen › Server › E-Mail-Versand ein")
 	errEmailTaken   = errStatus(http.StatusConflict, "email_taken", "Diese E-Mail-Adresse nutzt bereits ein anderes Konto")
 	errEmailManaged = errStatus(http.StatusConflict, "email_managed",
 		"Die E-Mail-Adresse kommt vom Anmeldeanbieter und wird dort geändert")
@@ -272,7 +272,7 @@ func (h *handlers) sendSystemMail(ctx context.Context, to string, c mailContent)
 func (h *handlers) sendThroughSystemMail(ctx context.Context, to []string, msg notify.Message) error {
 	cfg, ok := h.systemMailConfig(ctx)
 	if !ok {
-		return errors.New("der Server-E-Mail-Versand ist nicht eingerichtet (Einstellungen › E-Mail-Versand)")
+		return errors.New("der Server-E-Mail-Versand ist nicht eingerichtet (Einstellungen › Server › E-Mail-Versand)")
 	}
 	s, err := notify.NewSystemMailSender(cfg, to, h.mailOptions())
 	if err != nil {
@@ -962,7 +962,7 @@ func (h *handlers) TestSystemEmail(ctx context.Context, _ api.TestSystemEmailReq
 		to = u.PendingEmail
 	}
 	if to == "" {
-		return nil, errStatus(http.StatusConflict, "no_email", "Für dein Konto ist keine E-Mail-Adresse hinterlegt. Trag sie unter Mein Konto ein; die Testnachricht geht an diese Adresse")
+		return nil, errStatus(http.StatusConflict, "no_email", "Für dein Konto ist keine E-Mail-Adresse hinterlegt. Trag sie unter Einstellungen › Persönlich › Profil & E-Mail ein; die Testnachricht geht an diese Adresse")
 	}
 	lang := mailLang(u.Locale)
 	c := mailContent{Lang: lang, Event: eventTest,
@@ -1129,7 +1129,7 @@ func (h *handlers) checkDevice(ctx context.Context, u store.User) {
 			{tr(lang, "Gerät", "Device"), label},
 			{tr(lang, "IP-Adresse", "IP address"), ri.meta.IP},
 			{tr(lang, "Zeit", "Time"), mailTime(time.Now(), lang, u.Timezone)},
-		}, h.link(ctx, "/account#sessions")))
+		}, h.link(ctx, "/settings/sessions")))
 }
 
 // securityNotice sends the mandatory notice for security-relevant audit
@@ -1220,7 +1220,7 @@ func (h *handlers) securityNotice(ctx context.Context, e auditEntry) {
 	if ri.meta.UserAgent != "" {
 		facts = append(facts, [2]string{tr(lang, "Gerät", "Device"), describeAgent(ri.meta.UserAgent)})
 	}
-	h.mailLater(ctx, u.Email, securityMail(lang, u.DisplayName, what(lang), facts, h.link(ctx, "/account")))
+	h.mailLater(ctx, u.Email, securityMail(lang, u.DisplayName, what(lang), facts, h.link(ctx, "/settings/profile")))
 }
 
 // ---- personal notifications ----
@@ -1334,7 +1334,7 @@ func (h *handlers) sendUserEmail(ctx context.Context, c store.NotificationChanne
 		return err
 	}
 	if !h.mailAvailable(ctx) {
-		return errors.New("der E-Mail-Versand ist nicht eingerichtet (Einstellungen › E-Mail-Versand)")
+		return errors.New("der E-Mail-Versand ist nicht eingerichtet (Einstellungen › Server › E-Mail-Versand)")
 	}
 	tenant, scoped := store.TenantFrom(ctx)
 	m := message{event: msg.Event, severity: msg.Severity, title: msg.Title, body: strings.TrimSpace(msg.Body)}

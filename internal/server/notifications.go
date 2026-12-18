@@ -221,7 +221,7 @@ func (h *handlers) sendTo(ctx context.Context, c store.NotificationChannel, msg 
 	return s.Send(sctx, msg)
 }
 
-var errSystemMailMissing = badRequest("Der Server-E-Mail-Versand ist nicht eingerichtet: richte ihn unter Einstellungen › E-Mail-Versand ein oder trag einen eigenen SMTP-Server ein")
+var errSystemMailMissing = badRequest("Der Server-E-Mail-Versand ist nicht eingerichtet: richte ihn unter Einstellungen › Server › E-Mail-Versand ein oder trag einen eigenen SMTP-Server ein")
 
 var errSystemMailPlatformOnly = errStatus(http.StatusForbidden, "forbidden",
 	"Nur Server-Administratoren können den Server-E-Mail-Versand für Kanäle freigeben; trag einen eigenen SMTP-Server ein")
@@ -511,7 +511,7 @@ func (h *handlers) TestNotificationChannel(ctx context.Context, req api.TestNoti
 	msg := notify.Message{Title: "CON10ER: Testnachricht", Body: fmt.Sprintf("Testnachricht für den Kanal „%s“, ausgelöst von %s.",
 		c.Name, p.User.Username), Severity: sevInfo, Event: eventTest, Time: time.Now().UTC()}
 	if h.opts.PublicURL != "" {
-		msg.Link = strings.TrimRight(h.opts.PublicURL, "/") + "/notifications"
+		msg.Link = strings.TrimRight(h.opts.PublicURL, "/") + "/settings/tenant/notifications"
 	}
 	err = h.deliver(ctx, c, msg)
 	out := api.NotificationTestResult{Ok: err == nil}

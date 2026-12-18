@@ -809,13 +809,41 @@ func (h *handlers) addressList(ctx context.Context, server []InterfaceAddr) (api
 }
 
 func (h *handlers) ListTenantAddresses(ctx context.Context, _ api.ListTenantAddressesRequestObject) (api.ListTenantAddressesResponseObject, error) {
-	if _, err := requirePlatform(ctx); err != nil {
+	p, err := require(ctx, "")
+	if err != nil {
 		return nil, err
+	}
+	if !p.Grants.PlatformAdmin() {
+		// Everyone else reads the own IPs of their tenant (Einstellungen › Mandant › Eigene IP,
+		// 0.6.0); only the operator changes them and sees the server's interfaces.
+		return h.ownTenantAddresses(ctx, p)
 	}
 	uctx := store.Unscoped(ctx)
 	out, err := h.addressList(uctx, h.serverAddresses())
 	if err != nil {
 		return nil, err
+	}
+	return api.ListTenantAddresses200JSONResponse(out), nil
+}
+
+// ownTenantAddresses lists the addresses of the principal's tenant, without the server's.
+func (h *handlers) ownTenantAddresses(ctx context.Context, p *principal) (api.ListTenantAddressesResponseObject, error) {
+	tenant := p.Grants.Tenant()
+	if tenant == "" {
+		tenant = store.DefaultTenantID
+	}
+	uctx := store.Unscoped(ctx)
+	stored, err := h.opts.Store.ListTenantAddresses(uctx, tenant)
+	if err != nil {
+		return nil, err
+	}
+	name := tenant
+	if t, err := h.opts.Store.GetTenant(uctx, tenant); err == nil {
+		name = t.Name
+	}
+	out := api.TenantAddressList{Addresses: make([]api.TenantAddress, 0, len(stored)), Server: []api.ServerAddress{}, CheckedAt: time.Now().UTC()}
+	for _, a := range stored {
+		out.Addresses = append(out.Addresses, toAPIAddress(a, name))
 	}
 	return api.ListTenantAddresses200JSONResponse(out), nil
 }

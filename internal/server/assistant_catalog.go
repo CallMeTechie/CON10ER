@@ -727,7 +727,7 @@ func licenseSetTool() toolDef {
 		description: "Trägt einen Lizenzschlüssel (CNTR-…) ein, prüft ihn bei ACTIV.8 und bindet ihn an die Installations-ID; ein " +
 			"vorher eingetragener anderer Schlüssel wird freigegeben. Den Schlüssel gibst du nie an: lass key weg, dann plant " +
 			"CON10ER davor einen Schritt, in dem ein Mensch ihn einträgt (DU, kind secret). Ohne Internet geht es nur mit einer " +
-			"signierten Lizenzdatei unter Einstellungen › Lizenz.",
+			"signierten Lizenzdatei unter Einstellungen › Server › Lizenz.",
 		prepare: func(_ context.Context, _ *handlers, args map[string]any, p *toolPrep) error {
 			switch v := args["key"].(type) {
 			case nil:
@@ -736,7 +736,7 @@ func licenseSetTool() toolDef {
 					Instruction: "Lizenzschlüssel eintragen",
 					Detail: "Den Schlüssel (CNTR-…) findest du in der E-Mail nach dem Kauf und im Kundenkonto bei ACTIV.8. " +
 						"Er wird an diese Installation gebunden.",
-					Link: "/settings?tab=license", LinkLabel: "Lizenz öffnen", Perms: []string{auth.PermSettingsManage}})
+					Link: "/settings/server/license", LinkLabel: "Lizenz öffnen", Perms: []string{auth.PermSettingsManage}})
 				args["key"] = secretRefPrefix + ref
 			case string:
 				if !strings.HasPrefix(v, secretRefPrefix) {
@@ -796,7 +796,7 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	// Signing in, sessions and the own account: only people, in their browser.
 	"getAuthStatus": "Anmeldung und Sitzung: nur im Browser eines Menschen",
 	// Profile (0.4.2): the assistant only reads its own profile (get_my_account).
-	"updateMyProfile":            "Eigenes Profil ändert nur der Mensch selbst (Mein Konto)",
+	"updateMyProfile":            "Eigenes Profil ändert nur der Mensch selbst (Einstellungen › Persönlich)",
 	"changeMyEmail":              "E-Mail-Adresse: nur der Mensch selbst, mit Passwort",
 	"resendMyEmailConfirmation":  "E-Mail-Bestätigung: nur der Mensch selbst",
 	"cancelMyEmailChange":        "E-Mail-Adresse: nur der Mensch selbst",
@@ -806,14 +806,14 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"getUserAvatar":              "Bilddatei für die Oberfläche",
 	"forgotPassword":             "Passwort vergessen: nur im Browser eines Menschen",
 	"resetPassword":              "Passwort-Link aus einer E-Mail: nur im Browser eines Menschen",
-	"getSystemEmail":             "E-Mail-Versand richtet ein Admin in der Oberfläche ein (Einstellungen › E-Mail-Versand)",
-	"setSystemEmail":             "E-Mail-Versand richtet ein Admin in der Oberfläche ein (Einstellungen › E-Mail-Versand)",
-	"deleteSystemEmail":          "E-Mail-Versand schaltet ein Admin in der Oberfläche aus (Einstellungen › E-Mail-Versand)",
+	"getSystemEmail":             "E-Mail-Versand richtet ein Admin in der Oberfläche ein (Einstellungen › Server › E-Mail-Versand)",
+	"setSystemEmail":             "E-Mail-Versand richtet ein Admin in der Oberfläche ein (Einstellungen › Server › E-Mail-Versand)",
+	"deleteSystemEmail":          "E-Mail-Versand schaltet ein Admin in der Oberfläche aus (Einstellungen › Server › E-Mail-Versand)",
 	"testSystemEmail":            "Testmail an die eigene Adresse: nur ein Mensch",
 	"getLicenseSummary":          "Kurzfassung der Lizenz für Kennzeichnungen der Oberfläche; license_status enthält alles",
-	"importLicenseFile":          "Offline-Lizenzdatei: lädt ein Mensch im Browser hoch (Einstellungen › Lizenz)",
-	"importLicenseKeysFile":      "Öffentliche Schlüssel von ACTIV.8: lädt ein Mensch im Browser hoch (Einstellungen › Lizenz)",
-	"importLicenseEolFile":       "EOL-Datei von ACTIV.8: lädt ein Mensch im Browser hoch (Einstellungen › Lizenz)",
+	"importLicenseFile":          "Offline-Lizenzdatei: lädt ein Mensch im Browser hoch (Einstellungen › Server › Lizenz)",
+	"importLicenseKeysFile":      "Öffentliche Schlüssel von ACTIV.8: lädt ein Mensch im Browser hoch (Einstellungen › Server › Lizenz)",
+	"importLicenseEolFile":       "EOL-Datei von ACTIV.8: lädt ein Mensch im Browser hoch (Einstellungen › Server › Lizenz)",
 	"setup":                      "Ersteinrichtung: nur ein Mensch",
 	"login":                      "Anmeldung: nur Menschen",
 	"completeLogin":              "Anmeldung (zweiter Faktor): nur Menschen",

@@ -6530,6 +6530,57 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/support/status': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Status and diagnosis of the server for Hilfe & Support (versions, database, licence and update server, disk) */
+		get: operations['getSupportStatus'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/support/bundle': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Support bundle as a ZIP file (redacted logs, status, configuration without secrets; platform administrators) */
+		post: operations['createSupportBundle'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/support/bundle/preview': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Contents of the support bundle as it would be downloaded, to look at before sending it */
+		post: operations['previewSupportBundle'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -13201,6 +13252,71 @@ export interface components {
 			/** Format: date-time */
 			lastAt: string;
 		};
+		SupportStatus: {
+			/** Format: date-time */
+			checkedAt: string;
+			version: string;
+			commit?: string;
+			buildDate?: string;
+			/** Format: date-time */
+			startedAt: string;
+			database: {
+				ok: boolean;
+				driver: string;
+				/** Format: int64 */
+				sizeBytes?: number;
+			};
+			license: {
+				/** @description State of the licence (none, valid, grace, expired, invalid, unverified) */
+				state: string;
+				/**
+				 * @description Result of the last check with the licence server (unknown without online licence)
+				 * @enum {string}
+				 */
+				reachable: 'ok' | 'error' | 'unknown';
+				/** Format: date-time */
+				lastCheckAt?: string;
+				/** Format: date-time */
+				lastCheckOk?: string;
+			};
+			updates: {
+				enabled: boolean;
+				/** @enum {string} */
+				reachable: 'ok' | 'error' | 'unknown';
+				current: string;
+				latest?: string;
+				updateAvailable: boolean;
+				/** Format: date-time */
+				lastCheckAt?: string;
+			};
+			/** @description Space of the data directory */
+			disk?: {
+				/** Format: int64 */
+				totalBytes: number;
+				/** Format: int64 */
+				freeBytes: number;
+				usedPercent: number;
+			};
+		};
+		SupportBundleRequest: {
+			/** @description Log lines of the last 24 hours, redacted */
+			logs: boolean;
+			/** @description Status and diagnosis */
+			status: boolean;
+			/** @description Configuration without secrets and the names of the stored settings */
+			settings: boolean;
+			/** @description Hosts and stacks (names, runtimes, states) */
+			inventory: boolean;
+		};
+		SupportBundlePreview: {
+			files: components['schemas']['SupportBundleFile'][];
+		};
+		SupportBundleFile: {
+			name: string;
+			size: number;
+			content: string;
+			truncated: boolean;
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -15585,6 +15701,8 @@ export interface operations {
 				actor?: string;
 				/** @description Only events of this tenant (platform view; in a tenant only its events are listed) */
 				tenantId?: string;
+				/** @description server lists the events of every tenant and of the server itself, whatever tenant the platform administrator works in (Einstellungen › Server › Server-Audit-Log); only platform administrators. Default tenant. */
+				scope?: 'tenant' | 'server';
 			};
 			header?: never;
 			path?: never;
@@ -23820,6 +23938,74 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['ConversationVaultEntry'][];
+				};
+			};
+		};
+	};
+	getSupportStatus: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Status */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SupportStatus'];
+				};
+			};
+		};
+	};
+	createSupportBundle: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SupportBundleRequest'];
+			};
+		};
+		responses: {
+			/** @description ZIP file */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/zip': string;
+				};
+			};
+		};
+	};
+	previewSupportBundle: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SupportBundleRequest'];
+			};
+		};
+		responses: {
+			/** @description Files of the bundle */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SupportBundlePreview'];
 				};
 			};
 		};

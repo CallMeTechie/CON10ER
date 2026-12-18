@@ -4520,6 +4520,48 @@ func (e SubjectType) Valid() bool {
 	}
 }
 
+// Defines values for SupportStatusLicenseReachable.
+const (
+	SupportStatusLicenseReachableError   SupportStatusLicenseReachable = "error"
+	SupportStatusLicenseReachableOk      SupportStatusLicenseReachable = "ok"
+	SupportStatusLicenseReachableUnknown SupportStatusLicenseReachable = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the SupportStatusLicenseReachable enum.
+func (e SupportStatusLicenseReachable) Valid() bool {
+	switch e {
+	case SupportStatusLicenseReachableError:
+		return true
+	case SupportStatusLicenseReachableOk:
+		return true
+	case SupportStatusLicenseReachableUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportStatusUpdatesReachable.
+const (
+	SupportStatusUpdatesReachableError   SupportStatusUpdatesReachable = "error"
+	SupportStatusUpdatesReachableOk      SupportStatusUpdatesReachable = "ok"
+	SupportStatusUpdatesReachableUnknown SupportStatusUpdatesReachable = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the SupportStatusUpdatesReachable enum.
+func (e SupportStatusUpdatesReachable) Valid() bool {
+	switch e {
+	case SupportStatusUpdatesReachableError:
+		return true
+	case SupportStatusUpdatesReachableOk:
+		return true
+	case SupportStatusUpdatesReachableUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SwarmNodeRole.
 const (
 	SwarmNodeRoleManager SwarmNodeRole = "manager"
@@ -5672,6 +5714,24 @@ func (e ListApprovalsParamsStatus) Valid() bool {
 	case ListApprovalsParamsStatusScheduled:
 		return true
 	case ListApprovalsParamsStatusWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListAuditEventsParamsScope.
+const (
+	ListAuditEventsParamsScopeServer ListAuditEventsParamsScope = "server"
+	ListAuditEventsParamsScopeTenant ListAuditEventsParamsScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the ListAuditEventsParamsScope enum.
+func (e ListAuditEventsParamsScope) Valid() bool {
+	switch e {
+	case ListAuditEventsParamsScopeServer:
+		return true
+	case ListAuditEventsParamsScopeTenant:
 		return true
 	default:
 		return false
@@ -13030,6 +13090,79 @@ type StatusPageInput struct {
 // SubjectType Service accounts are users of kind "service"
 type SubjectType string
 
+// SupportBundleFile defines model for SupportBundleFile.
+type SupportBundleFile struct {
+	Content   string `json:"content"`
+	Name      string `json:"name"`
+	Size      int    `json:"size"`
+	Truncated bool   `json:"truncated"`
+}
+
+// SupportBundlePreview defines model for SupportBundlePreview.
+type SupportBundlePreview struct {
+	Files []SupportBundleFile `json:"files"`
+}
+
+// SupportBundleRequest defines model for SupportBundleRequest.
+type SupportBundleRequest struct {
+	// Inventory Hosts and stacks (names, runtimes, states)
+	Inventory bool `json:"inventory"`
+
+	// Logs Log lines of the last 24 hours, redacted
+	Logs bool `json:"logs"`
+
+	// Settings Configuration without secrets and the names of the stored settings
+	Settings bool `json:"settings"`
+
+	// Status Status and diagnosis
+	Status bool `json:"status"`
+}
+
+// SupportStatus defines model for SupportStatus.
+type SupportStatus struct {
+	BuildDate *string   `json:"buildDate,omitempty"`
+	CheckedAt time.Time `json:"checkedAt"`
+	Commit    *string   `json:"commit,omitempty"`
+	Database  struct {
+		Driver    string `json:"driver"`
+		Ok        bool   `json:"ok"`
+		SizeBytes *int64 `json:"sizeBytes,omitempty"`
+	} `json:"database"`
+
+	// Disk Space of the data directory
+	Disk *struct {
+		FreeBytes   int64   `json:"freeBytes"`
+		TotalBytes  int64   `json:"totalBytes"`
+		UsedPercent float32 `json:"usedPercent"`
+	} `json:"disk,omitempty"`
+	License struct {
+		LastCheckAt *time.Time `json:"lastCheckAt,omitempty"`
+		LastCheckOk *time.Time `json:"lastCheckOk,omitempty"`
+
+		// Reachable Result of the last check with the licence server (unknown without online licence)
+		Reachable SupportStatusLicenseReachable `json:"reachable"`
+
+		// State State of the licence (none, valid, grace, expired, invalid, unverified)
+		State string `json:"state"`
+	} `json:"license"`
+	StartedAt time.Time `json:"startedAt"`
+	Updates   struct {
+		Current         string                        `json:"current"`
+		Enabled         bool                          `json:"enabled"`
+		LastCheckAt     *time.Time                    `json:"lastCheckAt,omitempty"`
+		Latest          *string                       `json:"latest,omitempty"`
+		Reachable       SupportStatusUpdatesReachable `json:"reachable"`
+		UpdateAvailable bool                          `json:"updateAvailable"`
+	} `json:"updates"`
+	Version string `json:"version"`
+}
+
+// SupportStatusLicenseReachable Result of the last check with the licence server (unknown without online licence)
+type SupportStatusLicenseReachable string
+
+// SupportStatusUpdatesReachable defines model for SupportStatus.Updates.Reachable.
+type SupportStatusUpdatesReachable string
+
 // SwarmInfo defines model for SwarmInfo.
 type SwarmInfo struct {
 	ClusterId string `json:"clusterId"`
@@ -14718,7 +14851,13 @@ type ListAuditEventsParams struct {
 
 	// TenantId Only events of this tenant (platform view; in a tenant only its events are listed)
 	TenantId *string `form:"tenantId,omitempty" json:"tenantId,omitempty"`
+
+	// Scope server lists the events of every tenant and of the server itself, whatever tenant the platform administrator works in (Einstellungen › Server › Server-Audit-Log); only platform administrators. Default tenant.
+	Scope *ListAuditEventsParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
 }
+
+// ListAuditEventsParamsScope defines parameters for ListAuditEvents.
+type ListAuditEventsParamsScope string
 
 // ListBackupBindMountsParams defines parameters for ListBackupBindMounts.
 type ListBackupBindMountsParams struct {
@@ -15699,6 +15838,12 @@ type MoveStackSecretToVaultJSONRequestBody = MoveToVaultRequest
 
 // ValidateStackJSONRequestBody defines body for ValidateStack for application/json ContentType.
 type ValidateStackJSONRequestBody = StackContent
+
+// CreateSupportBundleJSONRequestBody defines body for CreateSupportBundle for application/json ContentType.
+type CreateSupportBundleJSONRequestBody = SupportBundleRequest
+
+// PreviewSupportBundleJSONRequestBody defines body for PreviewSupportBundle for application/json ContentType.
+type PreviewSupportBundleJSONRequestBody = SupportBundleRequest
 
 // UpdateServerTLSJSONRequestBody defines body for UpdateServerTLS for application/json ContentType.
 type UpdateServerTLSJSONRequestBody = ServerTlsInput
@@ -16971,6 +17116,15 @@ type ServerInterface interface {
 	// GetStackVariables Variables the saved Compose file expects, with status (never values)
 	// (GET /stacks/{stackId}/variables)
 	GetStackVariables(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// CreateSupportBundle Support bundle as a ZIP file (redacted logs, status, configuration without secrets; platform administrators)
+	// (POST /support/bundle)
+	CreateSupportBundle(w http.ResponseWriter, r *http.Request)
+	// PreviewSupportBundle Contents of the support bundle as it would be downloaded, to look at before sending it
+	// (POST /support/bundle/preview)
+	PreviewSupportBundle(w http.ResponseWriter, r *http.Request)
+	// GetSupportStatus Status and diagnosis of the server for Hilfe & Support (versions, database, licence and update server, disk)
+	// (GET /support/status)
+	GetSupportStatus(w http.ResponseWriter, r *http.Request)
 	// GetSystemHealth Health of the server and its dependencies
 	// (GET /system/health)
 	GetSystemHealth(w http.ResponseWriter, r *http.Request)
@@ -19553,6 +19707,24 @@ func (_ Unimplemented) GetStackVariables(w http.ResponseWriter, r *http.Request,
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// CreateSupportBundle Support bundle as a ZIP file (redacted logs, status, configuration without secrets; platform administrators)
+// (POST /support/bundle)
+func (_ Unimplemented) CreateSupportBundle(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PreviewSupportBundle Contents of the support bundle as it would be downloaded, to look at before sending it
+// (POST /support/bundle/preview)
+func (_ Unimplemented) PreviewSupportBundle(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetSupportStatus Status and diagnosis of the server for Hilfe & Support (versions, database, licence and update server, disk)
+// (GET /support/status)
+func (_ Unimplemented) GetSupportStatus(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetSystemHealth Health of the server and its dependencies
 // (GET /system/health)
 func (_ Unimplemented) GetSystemHealth(w http.ResponseWriter, r *http.Request) {
@@ -20938,6 +21110,19 @@ func (siw *ServerInterfaceWrapper) ListAuditEvents(w http.ResponseWriter, r *htt
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tenantId"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
 		}
 		return
 	}
@@ -30766,6 +30951,48 @@ func (siw *ServerInterfaceWrapper) GetStackVariables(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// CreateSupportBundle operation middleware
+func (siw *ServerInterfaceWrapper) CreateSupportBundle(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSupportBundle(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewSupportBundle operation middleware
+func (siw *ServerInterfaceWrapper) PreviewSupportBundle(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewSupportBundle(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSupportStatus operation middleware
+func (siw *ServerInterfaceWrapper) GetSupportStatus(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSupportStatus(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSystemHealth operation middleware
 func (siw *ServerInterfaceWrapper) GetSystemHealth(w http.ResponseWriter, r *http.Request) {
 
@@ -33222,6 +33449,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/assistant/conversations/{conversationId}/vault", wrapper.ListConversationVault)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/support/status", wrapper.GetSupportStatus)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/support/bundle", wrapper.CreateSupportBundle)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/support/bundle/preview", wrapper.PreviewSupportBundle)
 	})
 
 	return r
@@ -41983,6 +42219,77 @@ func (response GetStackVariables200JSONResponse) VisitGetStackVariablesResponse(
 	return err
 }
 
+type CreateSupportBundleRequestObject struct {
+	Body *CreateSupportBundleJSONRequestBody
+}
+
+type CreateSupportBundleResponseObject interface {
+	VisitCreateSupportBundleResponse(w http.ResponseWriter) error
+}
+
+type CreateSupportBundle200ApplicationzipResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response CreateSupportBundle200ApplicationzipResponse) VisitCreateSupportBundleResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/zip")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type PreviewSupportBundleRequestObject struct {
+	Body *PreviewSupportBundleJSONRequestBody
+}
+
+type PreviewSupportBundleResponseObject interface {
+	VisitPreviewSupportBundleResponse(w http.ResponseWriter) error
+}
+
+type PreviewSupportBundle200JSONResponse SupportBundlePreview
+
+func (response PreviewSupportBundle200JSONResponse) VisitPreviewSupportBundleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSupportStatusRequestObject struct {
+}
+
+type GetSupportStatusResponseObject interface {
+	VisitGetSupportStatusResponse(w http.ResponseWriter) error
+}
+
+type GetSupportStatus200JSONResponse SupportStatus
+
+func (response GetSupportStatus200JSONResponse) VisitGetSupportStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSystemHealthRequestObject struct {
 }
 
@@ -44209,6 +44516,15 @@ type StrictServerInterface interface {
 	// GetStackVariables Variables the saved Compose file expects, with status (never values)
 	// (GET /stacks/{stackId}/variables)
 	GetStackVariables(ctx context.Context, request GetStackVariablesRequestObject) (GetStackVariablesResponseObject, error)
+	// CreateSupportBundle Support bundle as a ZIP file (redacted logs, status, configuration without secrets; platform administrators)
+	// (POST /support/bundle)
+	CreateSupportBundle(ctx context.Context, request CreateSupportBundleRequestObject) (CreateSupportBundleResponseObject, error)
+	// PreviewSupportBundle Contents of the support bundle as it would be downloaded, to look at before sending it
+	// (POST /support/bundle/preview)
+	PreviewSupportBundle(ctx context.Context, request PreviewSupportBundleRequestObject) (PreviewSupportBundleResponseObject, error)
+	// GetSupportStatus Status and diagnosis of the server for Hilfe & Support (versions, database, licence and update server, disk)
+	// (GET /support/status)
+	GetSupportStatus(ctx context.Context, request GetSupportStatusRequestObject) (GetSupportStatusResponseObject, error)
 	// GetSystemHealth Health of the server and its dependencies
 	// (GET /system/health)
 	GetSystemHealth(ctx context.Context, request GetSystemHealthRequestObject) (GetSystemHealthResponseObject, error)
@@ -55950,6 +56266,92 @@ func (sh *strictHandler) GetStackVariables(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetStackVariablesResponseObject); ok {
 		if err := validResponse.VisitGetStackVariablesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSupportBundle operation middleware
+func (sh *strictHandler) CreateSupportBundle(w http.ResponseWriter, r *http.Request) {
+	var request CreateSupportBundleRequestObject
+
+	var body CreateSupportBundleJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateSupportBundle(ctx, request.(CreateSupportBundleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSupportBundle")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSupportBundleResponseObject); ok {
+		if err := validResponse.VisitCreateSupportBundleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewSupportBundle operation middleware
+func (sh *strictHandler) PreviewSupportBundle(w http.ResponseWriter, r *http.Request) {
+	var request PreviewSupportBundleRequestObject
+
+	var body PreviewSupportBundleJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewSupportBundle(ctx, request.(PreviewSupportBundleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewSupportBundle")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewSupportBundleResponseObject); ok {
+		if err := validResponse.VisitPreviewSupportBundleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSupportStatus operation middleware
+func (sh *strictHandler) GetSupportStatus(w http.ResponseWriter, r *http.Request) {
+	var request GetSupportStatusRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSupportStatus(ctx, request.(GetSupportStatusRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSupportStatus")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSupportStatusResponseObject); ok {
+		if err := validResponse.VisitGetSupportStatusResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

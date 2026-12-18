@@ -158,6 +158,12 @@ type Options struct {
 	// backup of the own database).
 	DataDir string
 	DBDSN   string
+	// LogRing holds the most recent log lines for the support bundle (nil:
+	// the bundle has no logs).
+	LogRing interface{ Lines() []string }
+	// Config is the server configuration without secrets, for the support
+	// bundle (0.6.0).
+	Config map[string]any
 	// PGDumpImage overrides the pg_dump image (default
 	// postgres:<server major>-alpine).
 	PGDumpImage string

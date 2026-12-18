@@ -3361,6 +3361,43 @@
   "bodyRequired": true
  },
  {
+  "id": "createSupportBundle",
+  "method": "POST",
+  "path": "/support/bundle",
+  "summary": "Support bundle as a ZIP file (redacted logs, status, configuration without secrets; platform administrators)",
+  "tags": [
+   "support"
+  ],
+  "body": {
+   "properties": {
+    "inventory": {
+     "description": "Hosts and stacks (names, runtimes, states)",
+     "type": "boolean"
+    },
+    "logs": {
+     "description": "Log lines of the last 24 hours, redacted",
+     "type": "boolean"
+    },
+    "settings": {
+     "description": "Configuration without secrets and the names of the stored settings",
+     "type": "boolean"
+    },
+    "status": {
+     "description": "Status and diagnosis",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "logs",
+    "status",
+    "settings",
+    "inventory"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "createSwarmConfig",
   "method": "POST",
   "path": "/environments/{envId}/swarm/configs",
@@ -6388,6 +6425,15 @@
   ]
  },
  {
+  "id": "getSupportStatus",
+  "method": "GET",
+  "path": "/support/status",
+  "summary": "Status and diagnosis of the server for Hilfe \u0026 Support (versions, database, licence and update server, disk)",
+  "tags": [
+   "support"
+  ]
+ },
+ {
   "id": "getSwarmInfo",
   "method": "GET",
   "path": "/environments/{envId}/swarm",
@@ -7214,6 +7260,18 @@
      "type": "string"
     },
     "description": "Only events of this tenant (platform view; in a tenant only its events are listed)"
+   },
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "server lists the events of every tenant and of the server itself, whatever tenant the platform administrator works in (Einstellungen › Server › Server-Audit-Log); only platform administrators. Default tenant."
    }
   ]
  },
@@ -9072,6 +9130,43 @@
    },
    "required": [
     "manifest"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "previewSupportBundle",
+  "method": "POST",
+  "path": "/support/bundle/preview",
+  "summary": "Contents of the support bundle as it would be downloaded, to look at before sending it",
+  "tags": [
+   "support"
+  ],
+  "body": {
+   "properties": {
+    "inventory": {
+     "description": "Hosts and stacks (names, runtimes, states)",
+     "type": "boolean"
+    },
+    "logs": {
+     "description": "Log lines of the last 24 hours, redacted",
+     "type": "boolean"
+    },
+    "settings": {
+     "description": "Configuration without secrets and the names of the stored settings",
+     "type": "boolean"
+    },
+    "status": {
+     "description": "Status and diagnosis",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "logs",
+    "status",
+    "settings",
+    "inventory"
    ],
    "type": "object"
   },

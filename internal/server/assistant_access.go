@@ -199,8 +199,8 @@ func (h *handlers) assistantHousekeeping(ctx context.Context, now time.Time) {
 			}
 			h.notify(ctx, "", message{event: eventAccessExpiring, severity: sevWarning,
 				title: "Zugang läuft ab: " + t.Name,
-				body: fmt.Sprintf("Der Zugang %q (Konto %s) zum KI-Assistenten läuft am %s ab. Erstelle unter Einstellungen › KI-Assistent einen neuen.",
-					t.Name, a.UserName, t.ExpiresAt.Format("02.01.2006")), link: "/settings?tab=assistant"})
+				body: fmt.Sprintf("Der Zugang %q (Konto %s) zum KI-Assistenten läuft am %s ab. Erstelle unter Einstellungen › Server › KI-Anbindung einen neuen.",
+					t.Name, a.UserName, t.ExpiresAt.Format("02.01.2006")), link: "/settings/server/ai"})
 			_ = h.opts.Store.SetAssistantReminded(ctx, a.UserID, now)
 			break
 		}

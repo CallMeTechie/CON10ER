@@ -291,7 +291,7 @@ func (h *handlers) runUpdateCheck(ctx context.Context) error {
 			h.notify(ctx, "", message{event: eventUpdateAvailable, severity: sevInfo,
 				title: "CON10ER " + rel.Version() + " verfügbar",
 				body:  fmt.Sprintf("Für CON10ER ist Version %s verfügbar (installiert: %s). Die Signatur ist geprüft.", rel.Version(), version.Version),
-				link:  "/settings?tab=updates"})
+				link:  "/settings/server/updates"})
 		}
 	}
 	h.saveUpdateCheck(ctx, c)

@@ -59,7 +59,7 @@ func (h *handlers) startLicense() {
 		JWKSCachePath: h.dataPath("license-jwks.json"), Logger: h.log, Override: o.Limits,
 		Notify: func(ctx context.Context, e license.Event) {
 			h.notify(ctx, "", message{event: e.Name, severity: notify.Severity(e.Severity), title: e.Title, body: e.Body,
-				link: "/settings?tab=license"})
+				link: "/settings/server/license"})
 		}}
 	if h.opts.Store != nil {
 		cfg.Store = h.opts.Store
@@ -178,7 +178,7 @@ func (h *handlers) shopLinks() (base, account string, offers []api.LicenseOffer)
 	if base == "" {
 		base = defaultShopURL
 	}
-	ret := strings.TrimRight(h.opts.PublicURL, "/") + "/settings?tab=license&license=return"
+	ret := strings.TrimRight(h.opts.PublicURL, "/") + "/settings/server/license?license=return"
 	link := func(path string, q url.Values) string {
 		if h.opts.PublicURL != "" {
 			q.Set("return", ret)

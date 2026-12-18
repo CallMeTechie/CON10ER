@@ -434,7 +434,7 @@ func (h *handlers) expireScheduled(ctx context.Context, r store.ApprovalRequest,
 // the channels).
 func (h *handlers) limitReached(ctx context.Context, used, limit int, what string) {
 	h.notify(ctx, "", message{event: eventAssistantLimit, severity: sevWarning,
-		title: fmt.Sprintf("KI-Assistent: Tageslimit erreicht (%d von %d)", used, limit), body: what, link: "/settings?tab=assistant&sub=rules"})
+		title: fmt.Sprintf("KI-Assistent: Tageslimit erreicht (%d von %d)", used, limit), body: what, link: "/settings/tenant/maintenance"})
 }
 
 // holdForLimit handles a plan of the assistant that would exceed the

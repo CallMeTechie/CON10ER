@@ -335,6 +335,7 @@ export const ACTIVITY_PARTS: Record<string, readonly [object: string, verb: stri
 	'status_page.create': ['status_page', 'created'],
 	'status_page.delete': ['status_page', 'deleted'],
 	'status_page.update': ['status_page', 'changed'],
+	'support.bundle': ['support_bundle', 'created'],
 	'swarm.config.create': ['swarm_config', 'created'],
 	'swarm.config.remove': ['swarm_config', 'removed'],
 	'swarm.network.create': ['swarm_network', 'created'],

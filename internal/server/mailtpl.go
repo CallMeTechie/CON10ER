@@ -140,8 +140,8 @@ func emailChangeNotice(lang, name, newEmail string) mailContent {
 			tr(lang, "Hallo "+name+",", "Hello "+name+","),
 			tr(lang, "für dein CON10ER-Konto wurde eine neue Adresse angegeben: "+newEmail+". Sie gilt erst, wenn sie über den Link in der Nachricht an die neue Adresse bestätigt wird; bis dahin bleibt diese Adresse gültig.",
 				"A new address was entered for your CON10ER account: "+newEmail+". It only takes effect once it is confirmed with the link sent to the new address; until then this address stays valid."),
-			tr(lang, "Warst du das nicht? Melde dich an, ändere dein Passwort und nimm die Änderung unter Mein Konto zurück.",
-				"Was this not you? Sign in, change your password and withdraw the change under My account."),
+			tr(lang, "Warst du das nicht? Melde dich an, ändere dein Passwort und nimm die Änderung unter Einstellungen › Persönlich zurück.",
+				"Was this not you? Sign in, change your password and withdraw the change under Settings › Personal."),
 		},
 	}
 }
@@ -170,7 +170,7 @@ func securityMail(lang, name, what string, facts [][2]string, link string) mailC
 		what = strings.ToLower(string(r[0])) + string(r[1:])
 	}
 	return mailContent{Lang: lang, Event: "user.security", Link: link, Facts: facts,
-		Button:  tr(lang, "Mein Konto öffnen", "Open my account"),
+		Button:  tr(lang, "Persönliche Einstellungen öffnen", "Open personal settings"),
 		Subject: tr(lang, "Sicherheitshinweis zu deinem CON10ER-Konto", "Security notice for your CON10ER account"),
 		Heading: tr(lang, "Sicherheitshinweis", "Security notice"),
 		Paras: []string{
@@ -194,7 +194,7 @@ func notificationMail(lang, name string, m message, link string) mailContent {
 	return mailContent{Lang: lang, Event: m.event, Link: link,
 		Subject: m.title, Heading: m.title, Paras: paras,
 		Button: tr(lang, "In CON10ER öffnen", "Open in CON10ER"),
-		Note: tr(lang, "Du erhältst diese Nachricht, weil du sie unter Mein Konto › Benachrichtigungen eingeschaltet hast.",
-			"You receive this message because you switched it on under My account › Notifications."),
+		Note: tr(lang, "Du erhältst diese Nachricht, weil du sie unter Einstellungen › Persönlich › Meine Benachrichtigungen eingeschaltet hast.",
+			"You receive this message because you switched it on under Settings › Personal › My notifications."),
 	}
 }
