@@ -41,6 +41,11 @@ func (h *handlers) authenticate(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+		// Requests of the vendor's support arrive over the relay connection (Fernsupport, 0.6.0).
+		if vl := vendorLinkFrom(r.Context()); vl != nil {
+			h.serveVendor(w, r, next, vl)
+			return
+		}
 		if authz := r.Header.Get("Authorization"); authz != "" {
 			scheme, raw, _ := strings.Cut(authz, " ")
 			if !strings.EqualFold(scheme, "Bearer") {
@@ -310,7 +315,8 @@ func (h *handlers) GetMe(ctx context.Context, _ api.GetMeRequestObject) (api.Get
 	if envs := p.Grants.Environments(); len(envs) > 0 {
 		me.EnvironmentPermissions = &envs
 	}
-	if p.User.Kind == store.UserKindUser {
+	// The vendor's support (Fernsupport) has no account on this server.
+	if p.User.Kind == store.UserKindUser && (p.View == nil || p.View.S.Kind != store.ViewAsVendor) {
 		has, err := h.opts.Auth.HasSecondFactor(ctx, p.User)
 		if err != nil {
 			return nil, err

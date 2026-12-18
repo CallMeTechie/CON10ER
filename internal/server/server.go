@@ -230,6 +230,9 @@ type Options struct {
 	MonitoringRootCAs  *x509.CertPool
 	// MonitoringLocation is the time zone of quiet hours (default: local).
 	MonitoringLocation *time.Location
+
+	// RemoteSupport configures Fernsupport through the vendor's relay (0.6.0).
+	RemoteSupport RemoteSupportOptions
 }
 
 // New returns the root HTTP handler.
@@ -291,6 +294,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.wireDNSGateControl()
 	h.startDNS()
 	h.startViewSweeper()
+	h.startRemoteSupport()
 	if o.Hub != nil {
 		o.Hub.SetEventHandler(h.agentEvent)
 	}
@@ -351,6 +355,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 	r.With(h.requestInfo).Get("/edge/sso", h.edgeSSO)
 	r.Handle("/*", spaHandler(o.WebUI))
 	h.startEdge(r)
+	h.root = r
 	return h, r
 }
 
@@ -427,6 +432,9 @@ type handlers struct {
 	kube     *kube.Registry // Kubernetes clients (M22), see kubeRegistry
 
 	plat platformState // Edge and gateways on Swarm and Kubernetes (M31)
+
+	rs   *rsState     // Fernsupport: relay connections of the grants (0.6.0)
+	root http.Handler // the whole router (requests over the relay enter here)
 }
 
 var _ api.StrictServerInterface = (*handlers)(nil)

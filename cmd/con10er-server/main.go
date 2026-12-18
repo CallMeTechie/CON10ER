@@ -34,6 +34,7 @@ import (
 	"github.com/callmetechie/con10er/internal/selfupdate"
 	"github.com/callmetechie/con10er/internal/server"
 	"github.com/callmetechie/con10er/internal/store"
+	"github.com/callmetechie/con10er/internal/supportlink"
 	"github.com/callmetechie/con10er/internal/swarm"
 	"github.com/callmetechie/con10er/internal/tlsserve"
 	"github.com/callmetechie/con10er/internal/version"
@@ -382,6 +383,8 @@ func run(cfg config.Server, log *slog.Logger, restart *atomic.Bool) error {
 			ACMEClient: acmeHTTP, ServerIPs: parseAddrs(cfg.EdgeServerIPs, log), KubeAgentImage: cfg.EdgeKubeAgentImage},
 		License: server.LicenseOptions{BaseURL: cfg.LicenseURL, ShopURL: cfg.ShopURL},
 		Apps:    server.AppOptions{CatalogURL: cfg.AppCatalogURL},
+		RemoteSupport: server.RemoteSupportOptions{RelayURL: cfg.SupportRelayURL,
+			VendorKeys: mustKeys(cfg.SupportVendorKeys)},
 	})
 	tlsMgr.SetHandler(handler)
 	if err := tlsMgr.Start(ctx); err != nil {
@@ -454,4 +457,10 @@ func setupLocalEnvironment(ctx context.Context, db *store.DB, reg *docker.Regist
 		log.Info("connected to local Docker engine", "docker_host", host)
 	}
 	return nil
+}
+
+// mustKeys parses keys the configuration already validated.
+func mustKeys(s string) supportlink.Keys {
+	k, _ := supportlink.ParseKeys(s)
+	return k
 }

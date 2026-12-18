@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5/middleware"
@@ -66,6 +67,12 @@ func (h *handlers) audit(ctx context.Context, e auditEntry) {
 			}
 			e.Details["viewAs"] = map[string]any{"id": v.ID, "kind": v.Kind, "mode": v.Mode, "for": v.TargetName,
 				"forId": v.TargetUserID, "operator": v.OperatorName}
+			if v.Kind == store.ViewAsVendor {
+				// Fernsupport: the vendor's support person, also in the live log of the grant.
+				e.Details["remoteSupport"] = map[string]any{"grantId": strings.TrimPrefix(v.OperatorSessionID, store.VendorSessionPrefix),
+					"vendor": v.OperatorID}
+				defer h.recordVendorAudit(ctx, v, e)
+			}
 		}
 		if p.Token != nil {
 			ev.ActorType = "token"

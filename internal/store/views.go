@@ -138,7 +138,8 @@ func (d *DB) OpenViewSessions(ctx context.Context) ([]ViewSession, error) {
 
 // OrphanedViewSessions returns open views whose operator session no longer exists.
 func (d *DB) OrphanedViewSessions(ctx context.Context) ([]ViewSession, error) {
-	return d.listViews(ctx, `SELECT `+viewColumns+` FROM view_sessions v WHERE ended_at IS NULL
+	// Vendor views (Fernsupport) are bound to their grant and connection, not to a sign-in session.
+	return d.listViews(ctx, `SELECT `+viewColumns+` FROM view_sessions v WHERE ended_at IS NULL AND kind <> 'vendor'
 		AND NOT EXISTS (SELECT 1 FROM sessions s WHERE s.id = v.operator_session_id)`)
 }
 

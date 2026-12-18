@@ -6,7 +6,7 @@ PKG        := github.com/callmetechie/con10er/internal/version
 LDFLAGS    := -s -w -X $(PKG).Version=$(VERSION) -X $(PKG).Commit=$(COMMIT) -X $(PKG).BuildDate=$(BUILD_DATE)
 GOFLAGS    := -trimpath
 
-.PHONY: all build server agent web web-deps generate check-generate test test-race lint fmt run dev-web docker clean
+.PHONY: all build server agent relay docker-relay web web-deps generate check-generate test test-race lint fmt run dev-web docker clean
 
 all: web build
 
@@ -18,6 +18,10 @@ server:
 
 agent:
 	CGO_ENABLED=0 go build $(GOFLAGS) -ldflags "$(LDFLAGS)" -o bin/con10er-agent ./cmd/con10er-agent
+
+## relay: the relay for remote support (support.con10er.com, docs/fernsupport.md)
+relay:
+	CGO_ENABLED=0 go build $(GOFLAGS) -ldflags "$(LDFLAGS)" -o bin/con10er-relay ./cmd/con10er-relay
 
 web-deps:
 	cd web && npm ci
@@ -61,6 +65,9 @@ dev-web:
 
 docker:
 	docker build --build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) -t con10er-server:$(VERSION) .
+
+docker-relay:
+	docker build -f Dockerfile.relay --build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) -t con10er-relay:$(VERSION) .
 
 
 clean:

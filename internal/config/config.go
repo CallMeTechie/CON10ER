@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/callmetechie/con10er/internal/supportlink"
 )
 
 // Database drivers.
@@ -222,6 +224,15 @@ type Server struct {
 	// signed JSON bundle (CON10ER_APP_CATALOG_URL, default none: the
 	// catalog shipped with CON10ER).
 	AppCatalogURL string
+
+	// SupportRelayURL is the vendor's relay for remote support, which the
+	// server dials out to when an administrator grants it
+	// (CON10ER_SUPPORT_RELAY_URL, default https://support.con10er.com).
+	SupportRelayURL string
+	// SupportVendorKeys are the shop's public keys for vendor tokens
+	// (CON10ER_SUPPORT_VENDOR_KEYS, comma-separated ed25519:<base64>;
+	// default: the keys built into the release).
+	SupportVendorKeys string
 
 	// GatewayImage overrides the image of the GateControl gateway on the
 	// hosts (CON10ER_GATEWAY_IMAGE, default pinned by CON10ER).
@@ -444,6 +455,15 @@ func loadServer(getenv func(string) string) (Server, error) {
 	c.ShopURL = strings.TrimRight(get("CON10ER_SHOP_URL", "https://con10er.com"), "/")
 	if u, perr := url.Parse(c.ShopURL); perr != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil {
 		errs = append(errs, fmt.Errorf("CON10ER_SHOP_URL: must be an http(s) URL, got %q", c.ShopURL))
+	}
+	c.SupportRelayURL = strings.TrimRight(get("CON10ER_SUPPORT_RELAY_URL", "https://support.con10er.com"), "/")
+	if u, perr := url.Parse(c.SupportRelayURL); perr != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil ||
+		(u.Path != "" && u.Path != "/") {
+		errs = append(errs, fmt.Errorf("CON10ER_SUPPORT_RELAY_URL: must be an http(s) URL without path, got %q", c.SupportRelayURL))
+	}
+	c.SupportVendorKeys = get("CON10ER_SUPPORT_VENDOR_KEYS", supportlink.DefaultVendorKeys)
+	if _, perr := supportlink.ParseKeys(c.SupportVendorKeys); perr != nil {
+		errs = append(errs, fmt.Errorf("CON10ER_SUPPORT_VENDOR_KEYS: %w", perr))
 	}
 	c.AppCatalogURL = get("CON10ER_APP_CATALOG_URL", "")
 	if c.AppCatalogURL != "" {

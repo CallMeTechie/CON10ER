@@ -80,6 +80,8 @@ func (h *handlers) supportStatus(ctx context.Context) api.SupportStatus {
 		}
 	}
 
+	out.RemoteSupport = h.remoteStatus(ctx)
+
 	if h.opts.DataDir != "" {
 		var st syscall.Statfs_t
 		if err := syscall.Statfs(h.opts.DataDir, &st); err == nil && st.Blocks > 0 {
