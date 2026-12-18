@@ -7300,5 +7300,6 @@
 	"mail_channel_use_system": "Server-E-Mail-Versand verwenden",
 	"mail_channel_use_system_hint": "SMTP-Server und Absender kommen aus Einstellungen › E-Mail-Versand; hier trägst du nur die Empfänger ein.",
 	"mail_channel_use_system_off": "Der E-Mail-Versand des Servers ist nicht eingerichtet; trag unten einen eigenen SMTP-Server ein.",
-	"mail_channel_use_system_missing": "Der E-Mail-Versand des Servers ist zurzeit nicht eingerichtet; dieser Kanal stellt nichts zu."
+	"mail_channel_use_system_missing": "Der E-Mail-Versand des Servers ist zurzeit nicht eingerichtet; dieser Kanal stellt nichts zu.",
+	"mail_username_hint": "Leer = ohne Anmeldung am SMTP-Server."
 }

@@ -251,9 +251,7 @@
 						<input
 							id="{uid}-port"
 							class="input"
-							type="number"
-							min="1"
-							max="65535"
+							inputmode="numeric"
 							bind:value={port}
 							placeholder={String(defaultPort)}
 							disabled={busy}
@@ -280,7 +278,11 @@
 							bind:value={username}
 							autocomplete="off"
 							disabled={busy}
+							aria-describedby="{uid}-user-hint"
 						/>
+						<span id="{uid}-user-hint" class="text-xs text-ink-muted">
+							{m.mail_username_hint()}
+						</span>
 					</div>
 					<div class="flex flex-col gap-1.5">
 						<label
@@ -300,9 +302,6 @@
 						</label>
 						{#if data.passwordSet && pwMode !== 'replace'}
 							<div class="flex min-h-10 flex-wrap items-center gap-2" id="{uid}-pw">
-								<span class="text-[13px] text-ink-muted">
-									{pwMode === 'clear' ? m.notify_secret_will_clear() : m.notify_secret_kept()}
-								</span>
 								<button
 									type="button"
 									class="btn btn-secondary btn-sm"
@@ -359,6 +358,10 @@
 						{#if show('password')}
 							<span id="{uid}-pw-err" class="text-xs font-medium text-danger-ink">
 								{show('password')}
+							</span>
+						{:else if data.passwordSet && pwMode !== 'replace'}
+							<span class="text-xs text-ink-muted">
+								{pwMode === 'clear' ? m.notify_secret_will_clear() : m.notify_secret_kept()}
 							</span>
 						{:else}
 							<span class="text-xs text-ink-muted">{m.mail_password_hint()}</span>
