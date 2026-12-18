@@ -40,7 +40,33 @@ const permissionLabels: Record<string, () => string> = {
 	'backup:manage': m.backup_perm_manage,
 	'backup:restore': m.backup_perm_restore,
 	'proxy:read': m.gc_perm_read,
-	'proxy:manage': m.gc_perm_manage
+	'proxy:manage': m.gc_perm_manage,
+	'git:read': m.tok06_perm_git_read,
+	'git:manage': m.tok06_perm_git_manage,
+	'vault:read': m.tok06_perm_vault_read,
+	'vault:manage': m.tok06_perm_vault_manage,
+	'job:read': m.tok06_perm_job_read,
+	'job:manage': m.tok06_perm_job_manage,
+	'scan:read': m.tok06_perm_scan_read,
+	'scan:run': m.tok06_perm_scan_run,
+	'scan:policy': m.tok06_perm_scan_policy,
+	'scan:override': m.tok06_perm_scan_override,
+	'registry:manage': m.tok06_perm_registry_manage,
+	'swarm:read': m.tok06_perm_swarm_read,
+	'swarm:manage': m.tok06_perm_swarm_manage,
+	'dns:read': m.tok06_perm_dns_read,
+	'dns:manage': m.tok06_perm_dns_manage,
+	'notification:read': m.tok06_perm_notification_read,
+	'notification:manage': m.tok06_perm_notification_manage,
+	'monitoring:read': m.tok06_perm_monitoring_read,
+	'monitoring:manage': m.tok06_perm_monitoring_manage,
+	'approval:decide': m.tok06_perm_approval_decide,
+	'approval:manage': m.tok06_perm_approval_manage,
+	'assistant:use': m.tok06_perm_assistant_use,
+	'assistant:manage': m.tok06_perm_assistant_manage,
+	'system:update': m.tok06_perm_system_update,
+	'tenant:manage': m.tok06_perm_tenant_manage,
+	'support:viewas': m.tok06_perm_support_viewas
 };
 
 const groupLabels: Record<string, () => string> = {
@@ -58,7 +84,21 @@ const groupLabels: Record<string, () => string> = {
 	settings: m.perm_group_admin,
 	host: m.perm_group_host,
 	backup: m.backup_perm_group,
-	proxy: m.gc_perm_group
+	proxy: m.gc_perm_group,
+	git: m.tok06_group_git,
+	vault: m.tok06_group_vault,
+	job: m.tok06_group_job,
+	scan: m.tok06_group_scan,
+	registry: m.perm_group_image,
+	swarm: m.tok06_group_swarm,
+	dns: m.tok06_group_dns,
+	notification: m.tok06_group_notification,
+	monitoring: m.tok06_group_monitoring,
+	approval: m.tok06_group_approval,
+	assistant: m.tok06_group_assistant,
+	system: m.perm_group_admin,
+	tenant: m.perm_group_admin,
+	support: m.perm_group_admin
 };
 
 /** Readable description of a permission; falls back to the server's text. */

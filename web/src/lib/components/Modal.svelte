@@ -69,7 +69,9 @@
 
 <dialog
 	bind:this={dialog}
-	class="{top ? 'mx-auto mt-10 mb-auto' : 'm-auto'} w-[calc(100vw-2rem)] text-left {width[
+	class="{top
+		? 'mx-auto mt-10 mb-auto max-h-[calc(100dvh-3.5rem)]'
+		: 'm-auto max-h-[calc(100dvh-2rem)]'} w-[calc(100vw-2rem)] flex-col overflow-hidden text-left open:flex {width[
 		size
 	]} rounded-[14px] border border-line bg-card p-0 text-ink shadow-xl"
 	aria-labelledby="{id}-title"
@@ -78,7 +80,9 @@
 	oncancel={handleCancel}
 >
 	{#if open}
-		<div class="flex items-start justify-between gap-4 border-b border-line px-6 pt-[22px] pb-4">
+		<div
+			class="flex shrink-0 items-start justify-between gap-4 border-b border-line px-6 pt-[22px] pb-4"
+		>
 			{#if leading}{@render leading()}{/if}
 			<div class={subheader || leading ? 'min-w-0 flex-1' : ''}>
 				<h2 id="{id}-title" class="font-display text-xl leading-tight font-bold">{title}</h2>
@@ -96,12 +100,13 @@
 				<X class="size-4" aria-hidden="true" />
 			</button>
 		</div>
-		<div class="px-6 py-[18px]">
+		<!-- Header and footer stay in view; only the body scrolls when the dialog is taller than the window. -->
+		<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-[18px]">
 			{@render children()}
 		</div>
 		{#if footer}
 			<div
-				class="flex flex-wrap items-center justify-end gap-2 rounded-b-[14px] border-t border-line bg-[#f8fafc] px-6 py-4"
+				class="flex shrink-0 flex-wrap items-center justify-end gap-2 rounded-b-[14px] border-t border-line bg-[#f8fafc] px-6 py-4"
 			>
 				{@render footer()}
 			</div>

@@ -10,6 +10,7 @@
 		'backups/grundlagen',
 		'backups/wiederherstellen',
 		'zugriff/benutzer-und-rollen',
+		'zugriff/api-token-automatisierung',
 		'tresor/ueberblick'
 	];
 	let index = $state<HandbookIndex | undefined>();
