@@ -142,10 +142,13 @@
 				<dl class="vt-kv">
 					<dt>{m.vai_level()}</dt>
 					<dd><span class="vt-bd vt-b-write">{levelLabel(a.level)}</span></dd>
-					<dt>{pending ? m.vai_expires_label() : m.approval_col_expires()}</dt>
-					<dd>
-						{#if pending}{left(a.expiresAt)}{:else}{formatDateTime(a.expiresAt)}{/if}
-					</dd>
+					{#if pending}
+						<dt>{m.vai_expires_label()}</dt>
+						<dd>{left(a.expiresAt)}</dd>
+					{:else if a.executedAt}
+						<dt>{m.approval_executed_at()}</dt>
+						<dd>{formatDateTime(a.executedAt)}</dd>
+					{/if}
 					<dt>{m.vai_needed()}</dt>
 					<dd>
 						{m.vai_needed_value({ count: a.approvalCount, required: a.requiredApprovals })}
