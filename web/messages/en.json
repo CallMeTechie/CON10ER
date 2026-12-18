@@ -1380,7 +1380,7 @@
 	"access_tab_service_accounts": "Service accounts",
 	"access_tab_tokens": "API tokens",
 	"nav_access": "Access",
-	"access_subtitle": "Roles, groups, role bindings, service accounts and API tokens.",
+	"access_subtitle": "Users, roles, groups, role bindings, service accounts and API tokens.",
 	"access_sections": "Access management sections",
 	"users_roles_action": "Role bindings …",
 	"users_reset_mfa": "Reset 2FA …",
@@ -6745,7 +6745,7 @@
 	"oauth_no_permission_text": "You need the permission to manage service accounts and tokens (token:manage). Ask someone with this permission to confirm the connection, or deny the request.",
 	"oauth_killswitch_title": "The AI assistant is locked by the kill switch",
 	"oauth_killswitch_text": "While the kill switch is active, no client can be connected.",
-	"oauth_mfa_text": "Set up a second factor first (Account › Security), then you can consent.",
+	"oauth_mfa_text": "Set up a second factor first (My account › Account security), then you can consent.",
 	"oauth_expires": "The request expires {when}.",
 	"oauth_redirecting": "Continuing to {host} …",
 	"oauth_failed": "The decision could not be saved",
@@ -7302,5 +7302,8 @@
 	"mail_channel_use_system_off": "The server's email delivery is not set up; enter this channel's own SMTP server below.",
 	"mail_channel_use_system_missing": "The server's email delivery is not set up at the moment; this channel delivers nothing.",
 	"mail_username_hint": "Empty = no sign-in at the SMTP server.",
-	"mail_channel_use_system_platform_only": "Only server administrators can let channels use the server's email delivery; enter this channel's own SMTP server below."
+	"mail_channel_use_system_platform_only": "Only server administrators can let channels use the server's email delivery; enter this channel's own SMTP server below.",
+	"v043_account_subtitle": "Your profile, e-mail address, password, sessions and personal notifications.",
+	"v043_nav_admin": "Administration",
+	"v043_approval_tab_rules": "Four-eyes rules"
 }

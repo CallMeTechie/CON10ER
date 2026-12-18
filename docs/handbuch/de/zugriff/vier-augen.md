@@ -3,17 +3,17 @@ title: Vier-Augen-Freigaben
 summary: Wo eine zweite Person zustimmen muss, legst du selbst fest – standardmäßig ist Vier-Augen überall aus.
 order: 65
 related: [assistent/freigaben, zugriff/host-terminal, zugriff/benutzer-und-rollen]
-open_in: /settings?tab=approvals
-open_in_label: Einstellungen › Freigaben
+open_in: /approvals?view=rules
+open_in_label: Freigaben › Vier-Augen-Regeln
 keywords: [vier-augen, four eyes, freigabe, zweite person, antrag, genehmigung, deploy, restore, host-terminal]
-updated: 0.4.0
+updated: 0.4.3
 ---
 
 **Vier-Augen** heißt: Bevor etwas passiert, muss eine zweite Person zustimmen. Das ist **standardmäßig überall aus**. Ein Administrator schaltet es nur dort ein, wo es wirklich schützt.
 
 ## Regeln {#regeln}
 
-Unter **Einstellungen › Freigaben** gibt es pro Mandant vier Schalter:
+Unter **Freigaben › Vier-Augen-Regeln** gibt es pro Mandant vier Schalter:
 
 | Regel | Was sie zurückhält |
 |---|---|

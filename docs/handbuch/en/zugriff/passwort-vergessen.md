@@ -3,10 +3,10 @@ title: Forgot password
 summary: Local accounts with a confirmed e-mail address reset their password themselves with a one-time link.
 order: 16
 related: [zugriff/mein-konto, zugriff/zwei-faktor, zugriff/e-mail-benachrichtigungen]
-open_in: /settings?tab=account
+open_in: /account
 open_in_label: My account
 keywords: [forgot password, reset, link, e-mail, locked out, sign-in]
-updated: 0.4.2
+updated: 0.4.3
 ---
 
 The sign-in page shows **Forgot password?** as soon as an administrator has set up email delivery under Settings › Email delivery.
@@ -25,4 +25,4 @@ The answer is always the same – whether the account exists or not. Nobody can 
 
 ## When no link arrives {#kein-link}
 
-Check your spam folder. Accounts from OIDC or LDAP reset their password at the provider. Without a confirmed address or without e-mail delivery, an administrator sets a new password under **Settings › Users**.
+Check your spam folder. Accounts from OIDC or LDAP reset their password at the provider. Without a confirmed address or without e-mail delivery, an administrator sets a new password under **Access › Users**.

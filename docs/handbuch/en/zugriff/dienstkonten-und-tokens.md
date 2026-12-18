@@ -6,7 +6,7 @@ related: [mcp/einrichten, mcp/rest-api, zugriff/benutzer-und-rollen]
 open_in: /access?tab=service-accounts
 open_in_label: Access › Service accounts
 keywords: [service account, api token, token, c10t, bearer, automation, expiry, limit permissions]
-updated: 0.2.0
+updated: 0.4.3
 ---
 
 A **service account** is a user for programs only. It has no password and signs in only with **API tokens**. That way the audit log shows exactly which program did what.

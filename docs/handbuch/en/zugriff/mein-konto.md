@@ -3,13 +3,13 @@ title: My account
 summary: Profile with display name, e-mail address, language, time zone and picture, plus password, second factor, API tokens and signed-in devices in one place.
 order: 15
 related: [zugriff/passwort-vergessen, zugriff/e-mail-benachrichtigungen, zugriff/zwei-faktor]
-open_in: /settings?tab=account
+open_in: /account
 open_in_label: My account
 keywords: [account, profile, e-mail, address, language, time zone, picture, avatar, sessions, devices, confirm]
-updated: 0.4.2
+updated: 0.4.3
 ---
 
-Under **Settings › My account** you manage everything that only concerns you.
+Under **My account** you manage everything that only concerns you. You open it from the menu with your name at the bottom of the sidebar; it also holds **Account security**, **Change password** and **Sessions**. Things that concern the tenant or the whole server are not here but in the sidebar (for example **Access** or **Settings**).
 
 ## Profile {#profil}
 
@@ -33,6 +33,6 @@ Change your **password** here – every other session ends. The **second factor*
 
 ## For administrators {#admins}
 
-**Settings › Users** shows the addresses of all accounts. When you set an address, the person gets a confirmation link – unless you tick **Treat address as confirmed** because you know for sure it is theirs. Administrators without an address see a hint until they add one or dismiss it.
+**Access › Users** shows the addresses of all accounts. When you set an address, the person gets a confirmation link – unless you tick **Treat address as confirmed** because you know for sure it is theirs. Administrators without an address see a hint until they add one or dismiss it.
 
 The AI assistant only reads its own profile and never sees the addresses of other users.

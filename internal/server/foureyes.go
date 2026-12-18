@@ -17,7 +17,7 @@ import (
 )
 
 // Four-eyes approvals (0.4.0): off by default everywhere. An administrator
-// of a tenant switches rules on (Einstellungen → Freigaben); then a person
+// of a tenant switches rules on (Freigaben → Vier-Augen-Regeln); then a person
 // allowed to grant four-eyes approvals (users.can_approve, set in the user
 // profile) has to approve, never the requester. The feature is part of the
 // Pro edition (licence value four_eyes): without it the rules stay off.

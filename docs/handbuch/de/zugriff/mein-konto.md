@@ -3,13 +3,13 @@ title: Mein Konto
 summary: Profil mit Anzeigename, E-Mail-Adresse, Sprache, Zeitzone und Profilbild, dazu Passwort, zweiter Faktor, API-Tokens und angemeldete Geräte an einem Ort.
 order: 15
 related: [zugriff/passwort-vergessen, zugriff/e-mail-benachrichtigungen, zugriff/zwei-faktor]
-open_in: /settings?tab=account
+open_in: /account
 open_in_label: Mein Konto
 keywords: [konto, profil, e-mail, adresse, sprache, zeitzone, profilbild, avatar, sitzungen, geräte, bestätigen]
-updated: 0.4.2
+updated: 0.4.3
 ---
 
-Unter **Einstellungen › Mein Konto** verwaltest du alles, was nur dich betrifft.
+Unter **Mein Konto** verwaltest du alles, was nur dich betrifft. Du öffnest es über das Menü mit deinem Namen unten in der Seitenleiste; dort stehen auch **Kontosicherheit**, **Passwort ändern** und **Sitzungen**. Was den Mandanten oder den ganzen Server betrifft, liegt nicht hier, sondern in der Seitenleiste (etwa **Zugriff** oder **Einstellungen**).
 
 ## Profil {#profil}
 
@@ -33,6 +33,6 @@ Hier änderst du dein **Passwort** – alle anderen Sitzungen enden dabei. Der *
 
 ## Für Administratoren {#admins}
 
-In **Einstellungen › Benutzer** siehst du die Adressen aller Konten. Setzt du eine Adresse, bekommt die Person einen Bestätigungslink – außer du kreuzt **Adresse gilt als bestätigt** an, weil du sicher weißt, dass sie ihr gehört. Administratoren ohne Adresse sehen einen Hinweis, bis sie eine hinterlegen oder ihn ausblenden.
+Unter **Zugriff › Benutzer** siehst du die Adressen aller Konten. Setzt du eine Adresse, bekommt die Person einen Bestätigungslink – außer du kreuzt **Adresse gilt als bestätigt** an, weil du sicher weißt, dass sie ihr gehört. Administratoren ohne Adresse sehen einen Hinweis, bis sie eine hinterlegen oder ihn ausblenden.
 
 Der KI-Assistent liest nur das eigene Profil und sieht keine Adressen anderer Benutzer.

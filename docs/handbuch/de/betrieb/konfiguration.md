@@ -6,10 +6,10 @@ related: [betrieb/installation, betrieb/reverse-proxy, betrieb/haertung]
 open_in: /settings
 open_in_label: Einstellungen
 keywords: [konfiguration, umgebungsvariable, env, CON10ER_PUBLIC_URL, CON10ER_LISTEN, data dir, einstellungen]
-updated: 0.2.0
+updated: 0.4.3
 ---
 
-Fast alles, was den Server betrifft, stellst du mit **Umgebungsvariablen** ein, etwa in der `.env` neben der Compose-Datei. Was Benutzer betrifft (Anmeldung, Assistent, Registries), stellst du in der Oberfläche unter **Einstellungen** ein.
+Fast alles, was den Server betrifft, stellst du mit **Umgebungsvariablen** ein, etwa in der `.env` neben der Compose-Datei. Was der Server in der Oberfläche anbietet (Anmeldung, Zertifikate, Registries, KI-Assistent, Updates, Lizenz), stellst du unter **Einstellungen** ein; die Seite sehen nur Konten mit einem dieser Rechte. Benutzer verwaltest du unter **Zugriff**, dein eigenes Konto unter **Mein Konto**.
 
 ## Die wichtigsten Variablen {#wichtig}
 

@@ -3,7 +3,7 @@ title: E-mail notifications
 summary: Personal e-mails about requests, alarms and certificates, mandatory security notices and the email delivery CON10ER sends them with.
 order: 17
 related: [zugriff/mein-konto, betrieb/benachrichtigungen, zugriff/vier-augen]
-open_in: /settings?tab=account
+open_in: /account
 open_in_label: My account
 keywords: [notification, e-mail, email delivery, system e-mail, smtp, alarm, four eyes, certificate, security notice, e-mail to users]
 updated: 0.4.3

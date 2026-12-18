@@ -3,7 +3,7 @@ title: Benachrichtigungen per E-Mail
 summary: Persönliche E-Mails zu Anträgen, Alarmen und Zertifikaten, Pflicht-Hinweise zur Sicherheit und der E-Mail-Versand, über den CON10ER sie sendet.
 order: 17
 related: [zugriff/mein-konto, betrieb/benachrichtigungen, zugriff/vier-augen]
-open_in: /settings?tab=account
+open_in: /account
 open_in_label: Mein Konto
 keywords: [benachrichtigung, e-mail, e-mail-versand, system-e-mail, smtp, alarm, vier-augen, zertifikat, sicherheitshinweis, e-mail an benutzer]
 updated: 0.4.3

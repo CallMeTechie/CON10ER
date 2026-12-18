@@ -3,17 +3,17 @@ title: Four-eyes approvals
 summary: You decide where a second person has to agree – by default four eyes are off everywhere.
 order: 65
 related: [assistent/freigaben, zugriff/host-terminal, zugriff/benutzer-und-rollen]
-open_in: /settings?tab=approvals
-open_in_label: Settings › Approvals
+open_in: /approvals?view=rules
+open_in_label: Approvals › Four-eyes rules
 keywords: [four eyes, four-eyes, approval, second person, request, deploy, restore, host terminal]
-updated: 0.4.0
+updated: 0.4.3
 ---
 
 **Four eyes** means a second person has to agree before something happens. This is **off everywhere by default**. An administrator switches it on only where it really protects.
 
 ## Rules {#regeln}
 
-Under **Settings › Approvals** there are four switches per tenant:
+Under **Approvals › Four-eyes rules** there are four switches per tenant:
 
 | Rule | What it holds back |
 |---|---|

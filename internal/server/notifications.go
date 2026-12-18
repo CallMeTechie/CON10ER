@@ -511,7 +511,7 @@ func (h *handlers) TestNotificationChannel(ctx context.Context, req api.TestNoti
 	msg := notify.Message{Title: "CON10ER: Testnachricht", Body: fmt.Sprintf("Testnachricht für den Kanal „%s“, ausgelöst von %s.",
 		c.Name, p.User.Username), Severity: sevInfo, Event: eventTest, Time: time.Now().UTC()}
 	if h.opts.PublicURL != "" {
-		msg.Link = strings.TrimRight(h.opts.PublicURL, "/") + "/settings/notifications"
+		msg.Link = strings.TrimRight(h.opts.PublicURL, "/") + "/notifications"
 	}
 	err = h.deliver(ctx, c, msg)
 	out := api.NotificationTestResult{Ok: err == nil}

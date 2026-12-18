@@ -6,14 +6,14 @@ related: [erste-schritte/erste-anmeldung, zugriff/oidc-ldap, betrieb/haertung]
 open_in: /account/security
 open_in_label: Sicherheit des Kontos
 keywords: [2fa, zweiter faktor, totp, authenticator, passkey, webauthn, sicherheitsschlüssel, wiederherstellungscodes, mfa]
-updated: 0.2.0
+updated: 0.4.3
 ---
 
 Ein zweiter Faktor schützt dein Konto, auch wenn jemand dein Passwort kennt.
 
 ## Authenticator-App (TOTP) {#totp}
 
-1. Öffne **Konto › Sicherheit**. [In CON10ER öffnen: Sicherheit](app:/account/security)
+1. Öffne im Menü mit deinem Namen **Kontosicherheit**. [In CON10ER öffnen: Sicherheit](app:/account/security)
 2. Scanne den QR-Code mit einer App wie Aegis, 2FAS oder Google Authenticator.
 3. Gib den sechsstelligen Code ein.
 4. Speichere die zehn **Wiederherstellungscodes**.

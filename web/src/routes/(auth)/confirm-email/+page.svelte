@@ -46,7 +46,7 @@
 	{/if}
 </div>
 {#if !busy}
-	<a href={session.me ? '/settings?tab=account' : '/login'} class="btn btn-primary mt-6 w-full">
+	<a href={session.me ? '/account' : '/login'} class="btn btn-primary mt-6 w-full">
 		{session.me ? m.prof_to_account() : m.prof_back_to_login()}
 	</a>
 {/if}
