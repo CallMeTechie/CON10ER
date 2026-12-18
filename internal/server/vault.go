@@ -578,7 +578,7 @@ func userActor(ctx context.Context) (string, string) {
 	if p.User.DisplayName != "" {
 		name = p.User.DisplayName
 	}
-	if r := string(p.User.Role); r != "" {
+	if r := p.User.Role; r != "" {
 		detail = strings.ToUpper(r[:1]) + r[1:]
 	} else if name != p.User.Username {
 		detail = p.User.Username

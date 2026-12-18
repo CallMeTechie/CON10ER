@@ -841,7 +841,7 @@ func (h *handlers) activeProject(ctx context.Context, s store.Stack) (compose.Pr
 // on a host, for compose commands that may pull. Without stored
 // credentials it skips reading the images.
 func (h *handlers) withRegistryLogins(ctx context.Context, envID string, p compose.Project) compose.Project {
-	if creds, _ := h.opts.Store.ListRegistryCredentials(ctx); len(creds) > 0 {
+	if creds, _ := h.opts.Store.ListRegistryCredentialsForEnvironment(ctx, envID); len(creds) > 0 {
 		if images, err := h.stackImages(ctx, p); err == nil {
 			p.DockerConfig = h.dockerConfigFor(ctx, envID, refsOf(images))
 		}
