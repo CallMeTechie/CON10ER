@@ -7954,5 +7954,6 @@
 	"ia06_user_menu_settings": "Persönliche Einstellungen",
 	"ia06_users_moved_hint": "Früher war das die eigene Seite Zugriff in der Seitenleiste. Persönliche API-Zugänge liegen jetzt unter Persönlich › Meine API-Zugänge, Dienstkonten des Mandanten hier.",
 	"ia06_users_operator_banner": "Du bearbeitest den Mandanten {name} als Betreiber (deine eigene Rolle).",
-	"ia06_view_end": "Beenden – zurück zu meiner Ansicht"
+	"ia06_view_end": "Beenden – zurück zu meiner Ansicht",
+	"ia06_security_subtitle": "Passwort, zweiter Faktor und Passkeys deines Kontos."
 }

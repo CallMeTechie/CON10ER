@@ -11,7 +11,7 @@
 <svelte:head><title>{m.ia06_s_security()} · CON10ER</title></svelte:head>
 
 <div class="flex flex-col gap-5">
-	<PageHeader title={m.ia06_s_security()} subtitle={m.security_subtitle()} />
+	<PageHeader title={m.ia06_s_security()} subtitle={m.ia06_security_subtitle()} />
 	<AccountPanel part="security" />
 	<SecurityPanel part="factors" />
 </div>
