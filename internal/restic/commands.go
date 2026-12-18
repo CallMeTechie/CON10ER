@@ -276,6 +276,41 @@ func (r *Runner) Forget(ctx context.Context, repo Repository, policy Policy, pru
 	return parseForget(out)
 }
 
+// ForgetSnapshots removes the given snapshots and, with prune, deletes the
+// data no longer referenced.
+func (r *Runner) ForgetSnapshots(ctx context.Context, repo Repository, ids []string, prune bool) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	args := []string{}
+	if prune {
+		args = append(args, "--prune")
+	}
+	args = append(args, "--")
+	for _, id := range ids {
+		if !snapshotIDRe.MatchString(id) || id == "latest" {
+			return fmt.Errorf("restic forget: invalid snapshot id %q", id)
+		}
+		args = append(args, id)
+	}
+	return r.run(ctx, call{op: "forget", args: args, repo: &repo})
+}
+
+// Dump writes the content of one file of a snapshot to w.
+func (r *Runner) Dump(ctx context.Context, repo Repository, snapshotID, file string, w io.Writer) error {
+	if !snapshotIDRe.MatchString(snapshotID) {
+		return fmt.Errorf("restic dump: invalid snapshot id %q", snapshotID)
+	}
+	if err := checkAbs(file); err != nil {
+		return fmt.Errorf("restic dump: %w", err)
+	}
+	return r.run(ctx, call{op: "dump", args: []string{"--", snapshotID, path.Clean(file)}, repo: &repo,
+		stdout: func(rd io.Reader) error {
+			_, err := io.Copy(w, rd)
+			return err
+		}})
+}
+
 func parseForget(out []byte) ([]ForgetGroup, error) {
 	groups := []ForgetGroup{}
 	if len(strings.TrimSpace(string(out))) == 0 {

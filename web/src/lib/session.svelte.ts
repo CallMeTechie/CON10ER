@@ -51,6 +51,8 @@ export type Permission =
 	| 'backup:run'
 	| 'backup:manage'
 	| 'backup:restore'
+	| 'backup:full-export'
+	| 'backup:full-import'
 	| 'notification:read'
 	| 'notification:manage'
 	| 'image:read'

@@ -39,6 +39,8 @@ const permissionLabels: Record<string, () => string> = {
 	'backup:run': m.backup_perm_run,
 	'backup:manage': m.backup_perm_manage,
 	'backup:restore': m.backup_perm_restore,
+	'backup:full-export': m.fb_perm_export,
+	'backup:full-import': m.fb_perm_import,
 	'proxy:read': m.gc_perm_read,
 	'proxy:manage': m.gc_perm_manage,
 	'git:read': m.tok06_perm_git_read,

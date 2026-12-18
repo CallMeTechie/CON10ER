@@ -413,7 +413,24 @@ export const ACTIVITY_PARTS: Record<string, readonly [object: string, verb: stri
 	'viewas.page': ['v060_obj_view_page', 'viewed'],
 	'viewas.start': ['v060_obj_view', 'started'],
 	'viewas.tool': ['v060_obj_view_tool', 'used'],
-	'volume.remove': ['volume', 'removed']
+	'volume.remove': ['volume', 'removed'],
+	// Komplettsicherung (0.7.0)
+	'fullbackup.check': ['v070_obj_fb_file', 'checked'],
+	'fullbackup.create': ['v070_obj_fb_file', 'created'],
+	'fullbackup.delete': ['v070_obj_fb_file', 'deleted'],
+	'fullbackup.download': ['v070_obj_fb_file', 'downloaded'],
+	'fullbackup.import': ['v070_obj_fb_file', 'imported'],
+	'fullbackup.import.unlock': ['v070_obj_fb_file', 'unlocked'],
+	'fullbackup.key.passphrase': ['v070_obj_fb_passphrase', 'changed'],
+	'fullbackup.key.recovery': ['v070_obj_fb_recovery', 'regenerated'],
+	'fullbackup.key.setup': ['v070_obj_fb_key', 'set_up'],
+	'fullbackup.schedule.update': ['v070_obj_fb_schedule', 'changed'],
+	'fullbackup.server.create': ['v070_obj_fb_server_file', 'created'],
+	'fullbackup.server.restore': ['v070_obj_fb_server_file', 'imported'],
+	'fullbackup.tenant.export': ['v070_obj_fb_tenant_file', 'created'],
+	'fullbackup.tenant.remind': ['v070_obj_fb_reminder', 'reminded'],
+	'fullbackup.test_restore': ['v070_obj_fb_file', 'tested'],
+	'fullbackup.undo': ['v070_obj_fb_import', 'rolled_back']
 };
 
 /** Message key of an object: `v041_obj_<object>`, or the object itself when it already is a key (`v050_obj_…`). */

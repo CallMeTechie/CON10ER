@@ -69,6 +69,15 @@ info:
     While the kill switch is off, API tokens of service accounts with the assistant role are
     refused everywhere (503 `assistant_disabled`).
 
+    Komplettsicherung files (0.7.0) travel over plain HTTP endpoints outside this description:
+    `POST /api/v1/full-backups/uploads?scope=tenant|server` takes the raw file (body
+    `application/octet-stream`, at most 5 GB, streamed to disk; optional header `X-File-Name`)
+    and answers `{"uploadId":"…","name":"…","size":…}` for `POST /full-backups/imports` (needs
+    `backup:full-import`). `GET /api/v1/full-backups/files/{fileId}/download` sends a file as
+    attachment (needs `backup:full-export`; fetched from its backup target when no copy is here).
+    On a fresh server, `POST /api/v1/setup/restore/upload` with header `X-Setup-Token` takes a
+    server backup the same way (only while no user exists).
+
     Live log streaming is a WebSocket endpoint outside this description:
     `GET /api/v1/environments/{envId}/containers/{containerId}/logs/stream?tail=200&timestamps=true`
     sends one text message per log line as JSON `{"stream":"stdout|stderr","line":"..."}`.
@@ -124,6 +133,8 @@ tags:
     description: Notification channels and routing rules
   - name: backups
     description: Backups with restic (targets, policies, snapshots, restore)
+  - name: fullbackups
+    description: Komplettsicherung – a tenant, a part of it or the whole server in one encrypted .c10backup file; import with preview
   - name: approvals
     description: Approval requests (plans of tool calls, four-eyes, expiry)
   - name: assistant
@@ -8796,6 +8807,542 @@ paths:
               schema:
                 type: string
                 format: binary
+  /full-backups:
+    get:
+      operationId: getFullBackupOverview
+      tags: [fullbackups]
+      summary: Komplettsicherung of the active tenant or, with scope=server, of the server (needs `backup:read`; scope=server needs a platform administrator)
+      description: |
+        Key status, schedule, the files written (newest first), recent imports and what a
+        file of the tenant contains. Platform administrators see the status of tenant files
+        but cannot open them: tenant files are encrypted for the tenant's backup key.
+      parameters:
+        - $ref: "#/components/parameters/FullBackupScope"
+      responses:
+        "200":
+          description: Overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupOverview"
+    post:
+      operationId: createFullBackup
+      tags: [fullbackups]
+      summary: Write a full or partial backup now (needs `backup:full-export`; runs in the background)
+      description: |
+        Whole tenant (`kind` tenant) or a selection of stacks with their dependencies
+        (`kind` partial; Tresor entries, domains, schedules, backup policies and targets,
+        alert rules come along; shared networks only as reference). Without `withData` the
+        file references the newest snapshots of the backup policies; with it, the data of
+        the volumes and bind mounts (`volumes`, all when empty) is put into the file.
+        `encryption` key uses the backup key of the tenant (or server); `passphrase` an own
+        one-off passphrase (no recovery code). `destination` download keeps the file 24 hours
+        for `GET /api/v1/full-backups/files/{fileId}/download`; target stores it as a restic
+        snapshot in `repositoryId` (path `/c10backup/<folder>/<name>`); both does both.
+        Platform administrators may pass `tenantId` to export another tenant: its admins are
+        told and the file is encrypted for that tenant's key (or an own passphrase).
+      parameters:
+        - $ref: "#/components/parameters/FullBackupScope"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FullBackupCreateRequest"
+      responses:
+        "202":
+          description: Started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupFile"
+  /full-backups/estimate:
+    post:
+      operationId: estimateFullBackup
+      tags: [fullbackups]
+      summary: Estimate size and duration of a backup before writing it (needs `backup:full-export`)
+      parameters:
+        - $ref: "#/components/parameters/FullBackupScope"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FullBackupCreateRequest"
+      responses:
+        "200":
+          description: Estimate
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupEstimate"
+  /full-backups/selection:
+    get:
+      operationId: getFullBackupSelection
+      tags: [fullbackups]
+      summary: What a partial backup can select (stacks with containers and volumes, networks), with what each stack pulls in (needs `backup:full-export`)
+      parameters:
+        - name: stacks
+          in: query
+          description: Selected stack IDs; the answer lists what they pull in
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+      responses:
+        "200":
+          description: Selection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupSelection"
+  /full-backups/files/{fileId}:
+    parameters:
+      - $ref: "#/components/parameters/FullBackupFileId"
+    get:
+      operationId: getFullBackupFile
+      tags: [fullbackups]
+      summary: One backup file (needs `backup:read`)
+      responses:
+        "200":
+          description: File
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupFile"
+    delete:
+      operationId: deleteFullBackupFile
+      tags: [fullbackups]
+      summary: Delete a backup file here and on its target (needs `backup:full-export`)
+      responses:
+        "204":
+          description: Deleted
+  /full-backups/files/{fileId}/check:
+    post:
+      operationId: checkFullBackupFile
+      tags: [fullbackups]
+      summary: Check a file without key – checksum, signature, completeness (needs `backup:read`; fetches it from the target if needed)
+      parameters:
+        - $ref: "#/components/parameters/FullBackupFileId"
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupCheck"
+  /full-backups/files/{fileId}/test-restore:
+    post:
+      operationId: testRestoreFullBackup
+      tags: [fullbackups]
+      summary: Test restore – decrypt with passphrase or recovery code and compute an import preview against the current state; changes nothing (needs `backup:full-import`)
+      parameters:
+        - $ref: "#/components/parameters/FullBackupFileId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FullBackupSecretRequest"
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupTestRestore"
+  /full-backups/key:
+    get:
+      operationId: getFullBackupKey
+      tags: [fullbackups]
+      summary: Backup key status (fingerprint, when the passphrase and recovery code were set; never the key itself)
+      parameters:
+        - $ref: "#/components/parameters/FullBackupScope"
+      responses:
+        "200":
+          description: Key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupKey"
+    put:
+      operationId: setupFullBackupKey
+      tags: [fullbackups]
+      summary: Set up the backup key with a passphrase (needs `backup:full-export`; a session); returns the recovery code once
+      description: |
+        Creates an X25519 key pair; its private half is stored only wrapped with the
+        passphrase and with the recovery code (Argon2id each). The recovery code is shown
+        exactly once. `replace` creates a new key although one exists: older files then
+        need the old passphrase or code.
+      parameters:
+        - $ref: "#/components/parameters/FullBackupScope"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FullBackupKeySetupRequest"
+      responses:
+        "200":
+          description: Key and recovery code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupKeySetup"
+  /full-backups/key/passphrase:
+    post:
+      operationId: changeFullBackupPassphrase
+      tags: [fullbackups]
+      summary: Change the passphrase (with the current passphrase or the recovery code; needs `backup:full-export` and a session)
+      parameters:
+        - $ref: "#/components/parameters/FullBackupScope"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FullBackupPassphraseRequest"
+      responses:
+        "200":
+          description: Key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupKey"
+  /full-backups/key/recovery-code:
+    post:
+      operationId: renewFullBackupRecoveryCode
+      tags: [fullbackups]
+      summary: Issue a new recovery code (with the passphrase; needs `backup:full-export` and a session); the old one stops working for new files
+      parameters:
+        - $ref: "#/components/parameters/FullBackupScope"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FullBackupSecretRequest"
+      responses:
+        "200":
+          description: Key and new recovery code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupKeySetup"
+  /full-backups/schedule:
+    get:
+      operationId: getFullBackupSchedule
+      tags: [fullbackups]
+      summary: Automatic full backup (needs `backup:read`)
+      parameters:
+        - $ref: "#/components/parameters/FullBackupScope"
+      responses:
+        "200":
+          description: Schedule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupSchedule"
+    put:
+      operationId: updateFullBackupSchedule
+      tags: [fullbackups]
+      summary: Set the automatic full backup (needs `backup:full-export`); only own backup targets
+      parameters:
+        - $ref: "#/components/parameters/FullBackupScope"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FullBackupScheduleRequest"
+      responses:
+        "200":
+          description: Schedule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupSchedule"
+  /full-backups/schedule/run:
+    post:
+      operationId: runFullBackupSchedule
+      tags: [fullbackups]
+      summary: Run the automatic full backup once now (needs `backup:full-export`)
+      parameters:
+        - $ref: "#/components/parameters/FullBackupScope"
+      responses:
+        "202":
+          description: Started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupFile"
+  /full-backups/tenants:
+    get:
+      operationId: listFullBackupTenants
+      tags: [fullbackups]
+      summary: Status of every tenant's own full backups (platform administrators; status only, files stay closed)
+      responses:
+        "200":
+          description: Tenants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FullBackupTenantStatus"
+  /full-backups/tenants/{tenantId}/remind:
+    post:
+      operationId: remindFullBackupTenant
+      tags: [fullbackups]
+      summary: Remind the admins of a tenant to set up the automatic full backup (platform administrators)
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Reminded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [notified]
+                properties:
+                  notified:
+                    type: integer
+  /full-backups/imports:
+    get:
+      operationId: listFullBackupImports
+      tags: [fullbackups]
+      summary: Recent imports and test restores (needs `backup:read`)
+      parameters:
+        - $ref: "#/components/parameters/FullBackupScope"
+      responses:
+        "200":
+          description: Runs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FullBackupImport"
+    post:
+      operationId: createFullBackupImport
+      tags: [fullbackups]
+      summary: Open a file for import (needs `backup:full-import`) – uploaded, from the list of files, or fetched from a backup target
+      description: |
+        Upload first with `POST /api/v1/full-backups/uploads` (raw body, up to 5 GB), or name a
+        file of the list (`fileId`; fetched from its target if no copy is here), or a file in a
+        backup target (`repositoryId` + `snapshotId` of a `c10backup` snapshot) for files larger
+        than the browser can upload. The head and end are checked without key; nothing
+        changes until `…/apply`.
+      parameters:
+        - $ref: "#/components/parameters/FullBackupScope"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FullBackupImportRequest"
+      responses:
+        "201":
+          description: Opened
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupImport"
+  /full-backups/imports/{importId}:
+    parameters:
+      - $ref: "#/components/parameters/FullBackupImportId"
+    get:
+      operationId: getFullBackupImport
+      tags: [fullbackups]
+      summary: State, preview, progress and report of an import (needs `backup:read`)
+      parameters:
+        - $ref: "#/components/parameters/FullBackupScope"
+      responses:
+        "200":
+          description: Import
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupImport"
+    delete:
+      operationId: cancelFullBackupImport
+      tags: [fullbackups]
+      summary: Give up an import before Einspielen (the uploaded file is removed)
+      parameters:
+        - $ref: "#/components/parameters/FullBackupScope"
+      responses:
+        "204":
+          description: Canceled
+  /full-backups/imports/{importId}/unlock:
+    post:
+      operationId: unlockFullBackupImport
+      tags: [fullbackups]
+      summary: Unlock with passphrase or recovery code and compute the preview (needs `backup:full-import`); the passphrase is neither stored nor logged
+      parameters:
+        - $ref: "#/components/parameters/FullBackupImportId"
+        - $ref: "#/components/parameters/FullBackupScope"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FullBackupSecretRequest"
+      responses:
+        "200":
+          description: Preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupImport"
+  /full-backups/imports/{importId}/plan:
+    put:
+      operationId: planFullBackupImport
+      tags: [fullbackups]
+      summary: Change mode, mapping and decisions; returns the new preview (dry run; needs `backup:full-import`)
+      parameters:
+        - $ref: "#/components/parameters/FullBackupImportId"
+        - $ref: "#/components/parameters/FullBackupScope"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FullBackupPlanSettings"
+      responses:
+        "200":
+          description: Preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupImport"
+  /full-backups/imports/{importId}/apply:
+    post:
+      operationId: applyFullBackupImport
+      tags: [fullbackups]
+      summary: Einspielen – after a checkpoint of the current state (undo for 7 days); refused while conflicts are open (needs `backup:full-import`)
+      parameters:
+        - $ref: "#/components/parameters/FullBackupImportId"
+        - $ref: "#/components/parameters/FullBackupScope"
+      responses:
+        "202":
+          description: Started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupImport"
+  /full-backups/imports/{importId}/undo:
+    post:
+      operationId: undoFullBackupImport
+      tags: [fullbackups]
+      summary: Undo an import with its checkpoint (within 7 days; changes since the import are lost; needs `backup:full-import`)
+      parameters:
+        - $ref: "#/components/parameters/FullBackupImportId"
+        - $ref: "#/components/parameters/FullBackupScope"
+      responses:
+        "202":
+          description: Started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupImport"
+  /setup/restore:
+    post:
+      operationId: openSetupRestore
+      tags: [fullbackups]
+      security: []
+      summary: Fresh server – open an uploaded server backup instead of creating an administrator (setup token; only while no user exists)
+      description: |
+        Upload the file with `POST /api/v1/setup/restore/upload` (raw body, header
+        `X-Setup-Token`), then open, unlock and apply it here. After the restore the
+        accounts of the backup sign in as before; the setup token is used up.
+      parameters:
+        - $ref: "#/components/parameters/SetupTokenHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [uploadId]
+              properties:
+                uploadId:
+                  type: string
+      responses:
+        "201":
+          description: Opened
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupImport"
+  /setup/restore/{importId}:
+    get:
+      operationId: getSetupRestore
+      tags: [fullbackups]
+      security: []
+      summary: State and report of the restore of a fresh server (setup token, or after the restore a platform administrator's session)
+      parameters:
+        - $ref: "#/components/parameters/FullBackupImportId"
+        - $ref: "#/components/parameters/SetupTokenHeader"
+      responses:
+        "200":
+          description: Restore
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupImport"
+  /setup/restore/{importId}/unlock:
+    post:
+      operationId: unlockSetupRestore
+      tags: [fullbackups]
+      security: []
+      summary: Unlock the server backup with passphrase or recovery code and show what changes with the move
+      parameters:
+        - $ref: "#/components/parameters/FullBackupImportId"
+        - $ref: "#/components/parameters/SetupTokenHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FullBackupSecretRequest"
+      responses:
+        "200":
+          description: Preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupImport"
+  /setup/restore/{importId}/apply:
+    post:
+      operationId: applySetupRestore
+      tags: [fullbackups]
+      security: []
+      summary: Restore the server (or only the dry run with `dryRun`)
+      parameters:
+        - $ref: "#/components/parameters/FullBackupImportId"
+        - $ref: "#/components/parameters/SetupTokenHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                restoreData:
+                  type: boolean
+                  description: Fetch the data of the volumes from the backup targets (default true)
+                dryRun:
+                  type: boolean
+                  description: Only compute the preview
+      responses:
+        "202":
+          description: Started (or preview with dryRun)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullBackupImport"
 components:
   securitySchemes:
     sessionCookie:
@@ -8807,6 +9354,32 @@ components:
       scheme: bearer
       description: API token (`c10t_…`) of a user or service account
   parameters:
+    FullBackupScope:
+      name: scope
+      in: query
+      required: false
+      description: tenant (default, the active tenant) or server (platform administrators)
+      schema:
+        type: string
+        enum: [tenant, server]
+    FullBackupFileId:
+      name: fileId
+      in: path
+      required: true
+      schema:
+        type: string
+    FullBackupImportId:
+      name: importId
+      in: path
+      required: true
+      schema:
+        type: string
+    SetupTokenHeader:
+      name: X-Setup-Token
+      in: header
+      required: false
+      schema:
+        type: string
     SupportRequestNumber:
       name: number
       in: path
@@ -21392,7 +21965,7 @@ components:
           type: string
         kind:
           type: string
-          enum: [viewas, remote_support, support_request]
+          enum: [viewas, remote_support, support_request, fullbackup]
         createdAt:
           type: string
           format: date-time
@@ -22082,3 +22655,998 @@ components:
         handbook:
           type: string
           description: Handbook article that explains it (chapter/article#anchor)
+    FullBackupFile:
+      type: object
+      description: A written .c10backup file (on a backup target, for download here, or both)
+      required: [id, scope, kind, origin, name, status, withData, size, sha256, createdAt, createdBy, downloadable, onTarget, summary]
+      properties:
+        id:
+          type: string
+        scope:
+          type: string
+          description: tenant:<id> or server
+        tenantId:
+          type: string
+        tenantName:
+          type: string
+        kind:
+          type: string
+          enum: [tenant, partial, server, checkpoint]
+        origin:
+          type: string
+          enum: [auto, manual, checkpoint]
+        name:
+          type: string
+        status:
+          type: string
+          enum: [running, ok, failed, expired]
+        error:
+          type: string
+        withData:
+          type: boolean
+        size:
+          type: integer
+          format: int64
+        sha256:
+          type: string
+        keyId:
+          type: string
+          description: Fingerprint of the backup key (empty for an own passphrase)
+        wrapMode:
+          type: string
+          enum: [key, passphrase, local, ""]
+        repositoryId:
+          type: string
+        repositoryName:
+          type: string
+        location:
+          type: string
+        snapshotId:
+          type: string
+        onTarget:
+          type: boolean
+        downloadable:
+          type: boolean
+          description: A copy is here (download until localExpiresAt)
+        localExpiresAt:
+          type: string
+          format: date-time
+        checkStatus:
+          type: string
+          enum: [ok, failed, ""]
+        checkAt:
+          type: string
+          format: date-time
+        checkDetail:
+          type: string
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        durationMs:
+          type: integer
+          format: int64
+        summary:
+          $ref: "#/components/schemas/FullBackupFileSummary"
+    FullBackupFileSummary:
+      type: object
+      required: [description, volumes, snapshots, counts]
+      properties:
+        description:
+          type: string
+          description: "Partial files, e.g. Teil: gitea"
+        stacks:
+          type: array
+          items:
+            type: string
+        volumes:
+          type: integer
+        snapshots:
+          type: integer
+        tenants:
+          type: integer
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+        dependencies:
+          type: array
+          items:
+            type: string
+        hint:
+          type: string
+    FullBackupKey:
+      type: object
+      required: [configured]
+      properties:
+        configured:
+          type: boolean
+        fingerprint:
+          type: string
+        passphraseSetAt:
+          type: string
+          format: date-time
+        passphraseSetBy:
+          type: string
+        recoverySetAt:
+          type: string
+          format: date-time
+        recoveryMask:
+          type: string
+          description: First and last block of the recovery code
+    FullBackupKeySetupRequest:
+      type: object
+      required: [passphrase]
+      properties:
+        passphrase:
+          type: string
+          minLength: 12
+        replace:
+          type: boolean
+    FullBackupKeySetup:
+      type: object
+      required: [key, recoveryCode]
+      properties:
+        key:
+          $ref: "#/components/schemas/FullBackupKey"
+        recoveryCode:
+          type: string
+          description: Shown once – print or store it outside the server
+    FullBackupPassphraseRequest:
+      type: object
+      required: [secret, newPassphrase]
+      properties:
+        secret:
+          type: string
+          description: Current passphrase or recovery code
+        newPassphrase:
+          type: string
+          minLength: 12
+    FullBackupSecretRequest:
+      type: object
+      required: [secret]
+      properties:
+        secret:
+          type: string
+          description: Passphrase or recovery code (never stored or logged)
+    FullBackupSchedule:
+      type: object
+      required: [enabled, frequency, time, weekday, timezone, keepLast, keepMonthly, withData, runPoliciesFirst, includeAudit, includeSubtenants,
+        checkWeekday, folder]
+      properties:
+        enabled:
+          type: boolean
+        frequency:
+          type: string
+          enum: [daily, weekly]
+        time:
+          type: string
+          description: HH:MM in timezone
+        weekday:
+          type: integer
+          description: Weekly runs, 0 = Sunday
+        timezone:
+          type: string
+        skipWindowId:
+          type: string
+          description: Maintenance window during which no backup starts
+        keepLast:
+          type: integer
+        keepMonthly:
+          type: integer
+        repositoryId:
+          type: string
+        secondRepositoryId:
+          type: string
+        folder:
+          type: string
+        withData:
+          type: boolean
+        runPoliciesFirst:
+          type: boolean
+        includeAudit:
+          type: boolean
+        includeSubtenants:
+          type: boolean
+        checkWeekday:
+          type: integer
+          description: Weekly check without key on this day (0 = Sunday, -1 off)
+        notifyChannelId:
+          type: string
+        lastRunAt:
+          type: string
+          format: date-time
+        nextRunAt:
+          type: string
+          format: date-time
+        lastCheckAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        history:
+          type: array
+          description: Outcome of the automatic runs of the last 30 days, oldest first
+          items:
+            $ref: "#/components/schemas/FullBackupDay"
+    FullBackupDay:
+      type: object
+      required: [date, status]
+      properties:
+        date:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [ok, failed, none]
+        error:
+          type: string
+    FullBackupScheduleRequest:
+      type: object
+      required: [enabled, frequency, time, timezone, keepLast, keepMonthly]
+      properties:
+        enabled:
+          type: boolean
+        frequency:
+          type: string
+          enum: [daily, weekly]
+        time:
+          type: string
+        weekday:
+          type: integer
+        timezone:
+          type: string
+        skipWindowId:
+          type: string
+        keepLast:
+          type: integer
+          minimum: 1
+          maximum: 365
+        keepMonthly:
+          type: integer
+          minimum: 0
+          maximum: 120
+        repositoryId:
+          type: string
+        secondRepositoryId:
+          type: string
+        folder:
+          type: string
+        withData:
+          type: boolean
+        runPoliciesFirst:
+          type: boolean
+        includeAudit:
+          type: boolean
+        includeSubtenants:
+          type: boolean
+        checkWeekday:
+          type: integer
+        notifyChannelId:
+          type: string
+    FullBackupCreateRequest:
+      type: object
+      required: [kind, encryption, destination]
+      properties:
+        kind:
+          type: string
+          enum: [tenant, partial, server]
+        tenantId:
+          type: string
+          description: Platform administrators – export this tenant (its admins are told)
+        stacks:
+          type: array
+          description: Partial backups – selected stack IDs
+          items:
+            type: string
+        withData:
+          type: boolean
+        volumes:
+          type: array
+          description: With data – "<envId>/<volume or bind path>"; all of the selection when empty
+          items:
+            type: string
+        includeAudit:
+          type: boolean
+        includeSubtenants:
+          type: boolean
+        encryption:
+          type: string
+          enum: [key, passphrase]
+        passphrase:
+          type: string
+        hint:
+          type: string
+          maxLength: 200
+          description: Readable in the head of the file – never the passphrase itself
+        destination:
+          type: string
+          enum: [download, target, both]
+        repositoryId:
+          type: string
+        folder:
+          type: string
+    FullBackupEstimate:
+      type: object
+      required: [bytes, refBytes, seconds, fileName, volumes]
+      properties:
+        bytes:
+          type: integer
+          format: int64
+          description: Estimated file size
+        refBytes:
+          type: integer
+          format: int64
+          description: Size without data (settings and snapshot references)
+        seconds:
+          type: integer
+        freeOnTarget:
+          type: integer
+          format: int64
+        fileName:
+          type: string
+        volumes:
+          type: array
+          items:
+            $ref: "#/components/schemas/FullBackupVolumeInfo"
+        keyFingerprint:
+          type: string
+    FullBackupVolumeInfo:
+      type: object
+      required: [key, envId, envName, name, bind]
+      properties:
+        key:
+          type: string
+          description: "<envId>/<name>"
+        envId:
+          type: string
+        envName:
+          type: string
+        name:
+          type: string
+        stack:
+          type: string
+        stackId:
+          type: string
+        bind:
+          type: boolean
+        size:
+          type: integer
+          format: int64
+        cache:
+          type: boolean
+          description: Looks like a cache (unticked by default)
+    FullBackupSelection:
+      type: object
+      required: [stacks, networks, dependencies]
+      properties:
+        stacks:
+          type: array
+          items:
+            type: object
+            required: [id, name, envId, envName, containers, volumes]
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              envId:
+                type: string
+              envName:
+                type: string
+              domains:
+                type: array
+                items:
+                  type: string
+              containers:
+                type: array
+                items:
+                  type: object
+                  required: [name, image]
+                  properties:
+                    name:
+                      type: string
+                    image:
+                      type: string
+              volumes:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FullBackupVolumeInfo"
+        networks:
+          type: array
+          items:
+            type: object
+            required: [name, envId, usedBy]
+            properties:
+              name:
+                type: string
+              envId:
+                type: string
+              usedBy:
+                type: integer
+        dependencies:
+          type: array
+          items:
+            $ref: "#/components/schemas/FullBackupDependency"
+    FullBackupDependency:
+      type: object
+      required: [kind, label]
+      properties:
+        kind:
+          type: string
+          description: vault, route, schedule, policy, target, alert, statuspage, channel, network
+        label:
+          type: string
+        note:
+          type: string
+        reference:
+          type: boolean
+          description: Shared – only referenced and mapped on import
+    FullBackupCheck:
+      type: object
+      required: [ok, checksumOk, signatureOk, ownSigner, complete, parts]
+      properties:
+        ok:
+          type: boolean
+        checksumOk:
+          type: boolean
+        signatureOk:
+          type: boolean
+        ownSigner:
+          type: boolean
+          description: Signed by this installation
+        complete:
+          type: boolean
+        parts:
+          type: integer
+        problems:
+          type: array
+          items:
+            type: string
+    FullBackupTestRestore:
+      type: object
+      required: [ok, summary, snapshots, durationMs]
+      properties:
+        ok:
+          type: boolean
+        summary:
+          $ref: "#/components/schemas/FullBackupPlanSummary"
+        snapshots:
+          type: integer
+          description: Snapshot references found
+        durationMs:
+          type: integer
+          format: int64
+        problems:
+          type: array
+          items:
+            type: string
+    FullBackupTenantStatus:
+      type: object
+      required: [tenantId, tenantName, slug, enabled, keyConfigured, subtenants]
+      properties:
+        tenantId:
+          type: string
+        tenantName:
+          type: string
+        slug:
+          type: string
+        provider:
+          type: boolean
+        parentId:
+          type: string
+        enabled:
+          type: boolean
+        frequency:
+          type: string
+        time:
+          type: string
+        repositoryName:
+          type: string
+        ownTarget:
+          type: boolean
+        subtenants:
+          type: boolean
+        keyConfigured:
+          type: boolean
+        lastStatus:
+          type: string
+        lastAt:
+          type: string
+          format: date-time
+    FullBackupOverview:
+      type: object
+      required: [scope, key, files, imports, contents, permissions, targets, windows]
+      properties:
+        scope:
+          type: string
+        tenant:
+          type: object
+          required: [id, name, slug]
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+            slug:
+              type: string
+            provider:
+              type: boolean
+            parentName:
+              type: string
+        key:
+          $ref: "#/components/schemas/FullBackupKey"
+        schedule:
+          $ref: "#/components/schemas/FullBackupSchedule"
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/FullBackupFile"
+        imports:
+          type: array
+          items:
+            $ref: "#/components/schemas/FullBackupImport"
+        contents:
+          type: object
+          description: Counts of what a file holds now (category.table → number)
+          additionalProperties:
+            type: integer
+        lastTestRestore:
+          $ref: "#/components/schemas/FullBackupImport"
+        permissions:
+          type: object
+          required: [export, import]
+          properties:
+            export:
+              type: boolean
+            import:
+              type: boolean
+        targets:
+          type: array
+          items:
+            type: object
+            required: [id, name, kind]
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              kind:
+                type: string
+        windows:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+        server:
+          type: object
+          description: scope=server – what the server part holds
+          additionalProperties: true
+    FullBackupImportRequest:
+      type: object
+      properties:
+        uploadId:
+          type: string
+        fileId:
+          type: string
+        repositoryId:
+          type: string
+        snapshotId:
+          type: string
+    FullBackupPlanSettings:
+      type: object
+      required: [mode]
+      properties:
+        mode:
+          type: string
+          enum: [missing, replace, copy]
+        deleteMissing:
+          type: boolean
+          description: Mode replace – also delete what exists only here
+        environments:
+          type: object
+          description: Host of the file → host here ("" = leave out)
+          additionalProperties:
+            type: string
+        tenants:
+          type: object
+          description: Section of the file (t0, t1, …) → tenant here
+          additionalProperties:
+            type: string
+        dataFrom:
+          type: object
+          description: Backup target of the file → target here (snapshot references)
+          additionalProperties:
+            type: string
+        resolutions:
+          type: object
+          additionalProperties:
+            type: object
+            required: [choice]
+            properties:
+              choice:
+                type: string
+                enum: [file, keep, rename, skip, overwrite]
+              value:
+                type: string
+        notifyUsers:
+          type: object
+          additionalProperties:
+            type: boolean
+        restoreData:
+          type: boolean
+        startStacks:
+          type: boolean
+    FullBackupPlanSummary:
+      type: object
+      required: [new, replace, same, skip, conflicts, open, delete, copy, keep, total, dataBytes, audit]
+      properties:
+        new:
+          type: integer
+        replace:
+          type: integer
+        same:
+          type: integer
+        skip:
+          type: integer
+        conflicts:
+          type: integer
+        open:
+          type: integer
+        delete:
+          type: integer
+        copy:
+          type: integer
+        keep:
+          type: integer
+        total:
+          type: integer
+        dataBytes:
+          type: integer
+          format: int64
+        audit:
+          type: integer
+    FullBackupConflict:
+      type: object
+      required: [type, options]
+      properties:
+        type:
+          type: string
+          enum: [route_owner, taken, volume_exists]
+        owner:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        choice:
+          type: string
+        value:
+          type: string
+    FullBackupPlanItem:
+      type: object
+      required: [id, section, category, table, kind, label, action, detail]
+      properties:
+        id:
+          type: string
+        section:
+          type: string
+        category:
+          type: string
+        table:
+          type: string
+        kind:
+          type: string
+        label:
+          type: string
+        action:
+          type: string
+          enum: [new, replace, same, skip, conflict, copy, delete, keep]
+        reason:
+          type: string
+        newName:
+          type: string
+        notify:
+          type: boolean
+        detail:
+          type: object
+          description: Changed fields, how secrets compare (never their values), compose and .env differences, rights
+          additionalProperties: true
+        conflict:
+          $ref: "#/components/schemas/FullBackupConflict"
+    FullBackupPlanVolume:
+      type: object
+      required: [id, envId, envName, name, source, exists, action]
+      properties:
+        id:
+          type: string
+        envId:
+          type: string
+        envName:
+          type: string
+        name:
+          type: string
+        stack:
+          type: string
+        bind:
+          type: boolean
+        source:
+          type: string
+          enum: [file, snapshot]
+        snapshotId:
+          type: string
+        repositoryId:
+          type: string
+        repository:
+          type: string
+        size:
+          type: integer
+          format: int64
+        exists:
+          type: boolean
+        action:
+          type: string
+        reason:
+          type: string
+        conflict:
+          $ref: "#/components/schemas/FullBackupConflict"
+    FullBackupPlan:
+      type: object
+      required: [items, volumes, onlyHere, summary, warnings]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FullBackupPlanItem"
+        volumes:
+          type: array
+          items:
+            $ref: "#/components/schemas/FullBackupPlanVolume"
+        onlyHere:
+          type: array
+          items:
+            $ref: "#/components/schemas/FullBackupPlanItem"
+        summary:
+          $ref: "#/components/schemas/FullBackupPlanSummary"
+        warnings:
+          type: array
+          items:
+            type: string
+    FullBackupHead:
+      type: object
+      description: The readable head and end of a file (no names of tenants, stacks or users)
+      required: [format, con10er, createdAt, kind, trigger, data, parts, wrapMode, sha256, size, checksumOk, signatureOk, signed, ownSigner,
+        complete, compatible]
+      properties:
+        format:
+          type: integer
+        con10er:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        kind:
+          type: string
+        trigger:
+          type: string
+        data:
+          type: boolean
+        parts:
+          type: integer
+        wrapMode:
+          type: string
+        keyId:
+          type: string
+        keyIsOurs:
+          type: boolean
+          description: Encrypted for the backup key of this tenant or server
+        hint:
+          type: string
+        sha256:
+          type: string
+        size:
+          type: integer
+          format: int64
+        checksumOk:
+          type: boolean
+        signatureOk:
+          type: boolean
+        signed:
+          type: boolean
+        ownSigner:
+          type: boolean
+        complete:
+          type: boolean
+        problems:
+          type: array
+          items:
+            type: string
+        compatible:
+          type: boolean
+        compatibility:
+          type: string
+          description: Why the file cannot be imported here (e.g. needs_update)
+    FullBackupContent:
+      type: object
+      description: What the unlocked file holds
+      required: [sections, environments, snapshots, volumes]
+      properties:
+        sections:
+          type: array
+          items:
+            type: object
+            required: [id, tenantName, tenantSlug, counts]
+            properties:
+              id:
+                type: string
+              tenantId:
+                type: string
+              tenantName:
+                type: string
+              tenantSlug:
+                type: string
+              counts:
+                type: object
+                additionalProperties:
+                  type: integer
+        environments:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              kind:
+                type: string
+              tenantId:
+                type: string
+        snapshots:
+          type: array
+          items:
+            type: object
+            required: [repositoryId, repositoryName, snapshotId, volumes]
+            properties:
+              repositoryId:
+                type: string
+              repositoryName:
+                type: string
+              snapshotId:
+                type: string
+              time:
+                type: string
+                format: date-time
+              volumes:
+                type: array
+                items:
+                  type: string
+        volumes:
+          type: integer
+        server:
+          type: object
+          additionalProperties: true
+    FullBackupImportOptions:
+      type: object
+      description: What the mapping can choose from here
+      required: [environments, repositories, tenants]
+      properties:
+        environments:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              tenantId:
+                type: string
+        repositories:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+        tenants:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+    FullBackupImport:
+      type: object
+      required: [id, scope, kind, status, fileName, createdAt, createdBy, steps, log]
+      properties:
+        id:
+          type: string
+        scope:
+          type: string
+        kind:
+          type: string
+          enum: [import, server_import, undo, test]
+        status:
+          type: string
+          enum: [file, preview, running, done, failed, undone, canceled]
+        fileName:
+          type: string
+        fileSha256:
+          type: string
+        mode:
+          type: string
+        head:
+          $ref: "#/components/schemas/FullBackupHead"
+        unlocked:
+          type: boolean
+        content:
+          $ref: "#/components/schemas/FullBackupContent"
+        settings:
+          $ref: "#/components/schemas/FullBackupPlanSettings"
+        plan:
+          $ref: "#/components/schemas/FullBackupPlan"
+        options:
+          $ref: "#/components/schemas/FullBackupImportOptions"
+        steps:
+          type: array
+          items:
+            type: object
+            required: [key, status, durationMs]
+            properties:
+              key:
+                type: string
+              status:
+                type: string
+              durationMs:
+                type: integer
+                format: int64
+              detail:
+                type: object
+                additionalProperties: true
+        log:
+          type: string
+          description: Protocol (secret values never appear)
+        report:
+          type: object
+          additionalProperties: true
+        checkpointId:
+          type: string
+        undoUntil:
+          type: string
+          format: date-time
+        undoneAt:
+          type: string
+          format: date-time
+        undoable:
+          type: boolean
+        error:
+          type: string
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time

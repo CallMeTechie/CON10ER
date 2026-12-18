@@ -25,6 +25,7 @@
 	import Spinner from '#lib/components/Spinner.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
 	import Tabs, { tabIds, type TabItem } from '#lib/components/Tabs.svelte';
+	import FullBackupTab from '#lib/components/fullbackup/FullBackupTab.svelte';
 	import { api, call, errorMessage, type Environment } from '#lib/api/client.ts';
 	import {
 		formatDuration,
@@ -49,10 +50,12 @@
 
 	useBreadcrumbs(() => [{ label: m.nav_backups() }]);
 
-	type Tab = 'repositories' | 'policies' | 'snapshots';
+	type Tab = 'repositories' | 'policies' | 'snapshots' | 'complete';
 	const initialTab = page.url.searchParams.get('tab');
 	let tab = $state<Tab>(
-		initialTab === 'repositories' || initialTab === 'snapshots' ? initialTab : 'policies'
+		initialTab === 'repositories' || initialTab === 'snapshots' || initialTab === 'complete'
+			? initialTab
+			: 'policies'
 	);
 	function onTab(id: string) {
 		const url = new URL(page.url.href);
@@ -74,7 +77,8 @@
 	const tabs = $derived<TabItem[]>([
 		{ id: 'repositories', label: m.backup_tab_repositories(), count: repositories?.length },
 		{ id: 'policies', label: m.backup_tab_policies(), count: policies?.length },
-		{ id: 'snapshots', label: m.backup_tab_snapshots(), count: overview?.snapshots }
+		{ id: 'snapshots', label: m.backup_tab_snapshots(), count: overview?.snapshots },
+		{ id: 'complete', label: m.fb_tab(), note: m.fb_tab_new() }
 	]);
 
 	const envById = (id: string | undefined) => environments.find((e) => e.id === id);
@@ -501,49 +505,62 @@
 		<Notice kind="error" title={m.backup_load_failed()}>{failure}</Notice>
 	{/if}
 
-	<section aria-label={m.bkp2_kpis()} class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-		<div class="bkp2-kpi">
-			<span class="bkp2-kpi-label">{m.backup_tab_policies()}</span>
-			<span class="bkp2-kpi-value">{overview?.policies ?? '–'}</span>
-			<span class="text-xs text-ink-muted">
-				{m.bkp2_kpi_builtin({ count: overview?.builtinPolicies ?? 0 })}
-			</span>
-		</div>
-		<div class="bkp2-kpi">
-			<span class="bkp2-kpi-label">{m.bkp2_kpi_24h()}</span>
-			<span class="bkp2-kpi-value">
-				{overview?.succeeded24h ?? '–'}
-				<span class="text-sm font-semibold text-success-ink">{m.bkp2_kpi_succeeded()}</span>
-			</span>
-			{#if failedText}
-				<span class="text-xs font-semibold text-danger-ink">{failedText}</span>
-			{:else}
-				<span class="text-xs text-ink-muted">{m.bkp2_kpi_no_failures()}</span>
-			{/if}
-		</div>
-		<div class="bkp2-kpi">
-			<span class="bkp2-kpi-label">{m.backup_tab_snapshots()}</span>
-			<span class="bkp2-kpi-value">{overview?.snapshots ?? '–'}</span>
-			<span class="text-xs text-ink-muted">
-				{m.bkp2_kpi_on_targets({ count: overview?.repositories ?? 0 })}
-			</span>
-		</div>
-		<div class="bkp2-kpi">
-			<span class="bkp2-kpi-label">{m.bkp2_kpi_usage()}</span>
-			<span class="bkp2-kpi-value">{overview ? formatBytes(overview.usedBytes) : '–'}</span>
-			{#if overview?.repositoriesOver80}
-				<span class="text-xs font-semibold text-[#92400e]">
-					{m.bkp2_kpi_over80({ count: overview.repositoriesOver80 })}
+	{#if tab !== 'complete'}
+		<section aria-label={m.bkp2_kpis()} class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+			<div class="bkp2-kpi">
+				<span class="bkp2-kpi-label">{m.backup_tab_policies()}</span>
+				<span class="bkp2-kpi-value">{overview?.policies ?? '–'}</span>
+				<span class="text-xs text-ink-muted">
+					{m.bkp2_kpi_builtin({ count: overview?.builtinPolicies ?? 0 })}
 				</span>
-			{:else}
-				<span class="text-xs text-ink-muted">{m.bkp2_kpi_none_over80()}</span>
-			{/if}
-		</div>
-	</section>
+			</div>
+			<div class="bkp2-kpi">
+				<span class="bkp2-kpi-label">{m.bkp2_kpi_24h()}</span>
+				<span class="bkp2-kpi-value">
+					{overview?.succeeded24h ?? '–'}
+					<span class="text-sm font-semibold text-success-ink">{m.bkp2_kpi_succeeded()}</span>
+				</span>
+				{#if failedText}
+					<span class="text-xs font-semibold text-danger-ink">{failedText}</span>
+				{:else}
+					<span class="text-xs text-ink-muted">{m.bkp2_kpi_no_failures()}</span>
+				{/if}
+			</div>
+			<div class="bkp2-kpi">
+				<span class="bkp2-kpi-label">{m.backup_tab_snapshots()}</span>
+				<span class="bkp2-kpi-value">{overview?.snapshots ?? '–'}</span>
+				<span class="text-xs text-ink-muted">
+					{m.bkp2_kpi_on_targets({ count: overview?.repositories ?? 0 })}
+				</span>
+			</div>
+			<div class="bkp2-kpi">
+				<span class="bkp2-kpi-label">{m.bkp2_kpi_usage()}</span>
+				<span class="bkp2-kpi-value">{overview ? formatBytes(overview.usedBytes) : '–'}</span>
+				{#if overview?.repositoriesOver80}
+					<span class="text-xs font-semibold text-[#92400e]">
+						{m.bkp2_kpi_over80({ count: overview.repositoriesOver80 })}
+					</span>
+				{:else}
+					<span class="text-xs text-ink-muted">{m.bkp2_kpi_none_over80()}</span>
+				{/if}
+			</div>
+		</section>
+	{/if}
 
 	<Tabs items={tabs} bind:value={tab} prefix="bk" label={m.backup_sections()} onchange={onTab} />
 
-	{#if tab === 'policies'}
+	{#if tab === 'complete'}
+		{@const ids = tabIds('bk', 'complete')}
+		<div
+			id={ids.panel}
+			role="tabpanel"
+			aria-labelledby={ids.tab}
+			tabindex="0"
+			class="flex min-w-0 flex-col gap-4"
+		>
+			<FullBackupTab />
+		</div>
+	{:else if tab === 'policies'}
 		{@const ids = tabIds('bk', 'policies')}
 		<div
 			id={ids.panel}
