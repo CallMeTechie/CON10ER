@@ -292,9 +292,13 @@ export function untilText(iso: string, now: number): string {
 	return h > 0 ? m.asst2_in_hours({ h, m: mm }) : m.asst2_in_minutes({ m: mm });
 }
 
-/** "Schritt 1", "Schritte 1 und 2", "Schritte 1, 2 und 3". */
+/** "Schritt 1", "Schritte 1 und 2", "Schritte 1, 3 und 4", "Schritte 1–3". */
 export function stepsText(nums: number[]): string {
 	if (nums.length === 1) return m.asst2_step_one({ n: nums[0] ?? 0 });
+	// Three or more steps in a row read as a range: "Schritte 1–3".
+	if (nums.length > 2 && nums.every((n, i) => i === 0 || n === nums[i - 1]! + 1)) {
+		return m.fx050_steps_range({ from: nums[0] ?? 0, to: nums.at(-1) ?? 0 });
+	}
 	return m.asst2_steps_many({
 		list: nums.slice(0, -1).join(', '),
 		last: nums.at(-1) ?? 0

@@ -621,7 +621,9 @@
 															count: missingRequired.length,
 															total: missing.length
 														})
-													: m.v041_check_missing_optional({ count: missing.length })}
+													: missing.length === 1
+														? m.fx050_missing_optional_one()
+														: m.v041_check_missing_optional({ count: missing.length })}
 										</span>
 									</div>
 									<ul class="flex flex-col gap-1 pl-[18px]">

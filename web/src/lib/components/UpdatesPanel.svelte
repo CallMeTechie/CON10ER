@@ -124,7 +124,11 @@
 					body: ids === 'all' ? { all: true } : { environmentIds: ids }
 				})
 			);
-			toasts.success(m.upd_agents_started({ count: runs.length }));
+			toasts.success(
+				runs.length === 1
+					? m.fx050_agents_started_one()
+					: m.upd_agents_started({ count: runs.length })
+			);
 			await load();
 		} catch (err) {
 			toasts.error(errorMessage(err));

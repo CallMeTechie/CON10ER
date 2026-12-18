@@ -23,6 +23,7 @@
 	import { policyTitle, severityBadge } from '#lib/scanpolicies.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { formatRelative, m } from '#lib/i18n.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	let {
 		open = $bindable(false),
@@ -67,14 +68,15 @@
 	let overrideInput = $state<HTMLInputElement | undefined>();
 	let checkSeq = 0;
 
-	$effect(() => {
-		if (open) {
+	onOpen(
+		() => open,
+		() => {
 			failure = '';
 			overrideReason = '';
 			overrideError = '';
 			void runCheck(true);
 		}
-	});
+	);
 
 	/** Evaluates the policy; with `scan`, missing or old results are scanned first. */
 	async function runCheck(scan: boolean) {

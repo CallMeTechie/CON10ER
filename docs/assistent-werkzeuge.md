@@ -94,6 +94,7 @@ also genau die der API.
 | `createAssistantProgramAccess` | `POST /assistant/access` | – | ausgeschlossen | – | Zugänge des Assistenten legen nur Menschen an |
 | `listAssistantActivity` | `GET /assistant/activity` | `list_assistant_activity` | lesen (automatisch) | – | Aktivität des Assistenten |
 | `sendChatMessage` | `POST /assistant/conversations/{conversationId}/messages` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
+| `listConversationVault` | `GET /assistant/conversations/{conversationId}/vault` | – | ausgeschlossen | – | Chat-Verläufe: Tresor-Zugänge eines Gesprächs zeigt die Oberfläche |
 | `deleteConversation` | `DELETE /assistant/conversations/{conversationId}` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
 | `getConversation` | `GET /assistant/conversations/{conversationId}` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
 | `listConversations` | `GET /assistant/conversations` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
@@ -653,6 +654,13 @@ also genau die der API.
 - `four_eyes_deploy` – Deploy nach Vier-Augen-Freigabe
 - `four_eyes_restore` – Wiederherstellung nach Vier-Augen-Freigabe
 - `four_eyes_stack_action` – Stack-Aktion nach Vier-Augen-Freigabe
+- `github.branch.create` – GitHub-Branch anlegen
+- `github.file.read` – GitHub-Datei
+- `github.file.update` – Datei auf GitHub ändern
+- `github.pull_request.create` – Pull Request anlegen
+- `github.pull_request.open` – Pull Request öffnen
+- `github.pull_request.status` – Pull-Request-Status
+- `github.repo.read` – GitHub-Repositories
 - `host_terminal_unlock` – Host-Terminal freigeben
 - `human_step` – Schritt für einen Menschen
 - `k8s_get_pod_logs` – Pod-Logs
@@ -661,4 +669,4 @@ also genau die der API.
 
 ## Summe
 
-451 Operationen: 301 mit Werkzeug, 150 ausgeschlossen. 322 Werkzeuge.
+452 Operationen: 301 mit Werkzeug, 151 ausgeschlossen. 329 Werkzeuge.

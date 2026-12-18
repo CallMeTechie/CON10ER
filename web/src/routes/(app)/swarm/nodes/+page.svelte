@@ -26,6 +26,11 @@
 	let failure = $state('');
 	let busy = $state('');
 	let drainNode = $state<SwarmNode | undefined>();
+	function drainText(count: number): string {
+		if (count === 0) return m.fx050_drain_none();
+		if (count === 1) return m.fx050_drain_one();
+		return m.swarm_drain_text({ count });
+	}
 	let drainOpen = $state(false);
 
 	const envId = $derived(swarmEnvId(environments, page.url.searchParams.get('env')));
@@ -229,7 +234,7 @@
 <ConfirmDialog
 	bind:open={drainOpen}
 	title={m.swarm_drain_title({ name: drainNode?.name ?? '' })}
-	description={m.swarm_drain_text({ count: drainNode?.tasks ?? 0 })}
+	description={drainText(drainNode?.tasks ?? 0)}
 	confirmLabel={m.swarm_drain_confirm()}
 	busy={!!busy}
 	onconfirm={() => {

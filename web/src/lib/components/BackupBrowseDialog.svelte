@@ -7,6 +7,7 @@
 	import type { BackupRepository, BackupSnapshot, BackupSnapshotEntry } from '#lib/backups.ts';
 	import { formatBytes, formatDateTime, m } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	let {
 		open = $bindable(false),
@@ -51,12 +52,15 @@
 		}
 	}
 
-	$effect(() => {
-		if (!open || !snapshot) return;
-		selected = [];
-		// Start in the only top-level path, e.g. /data/<volume>.
-		void load(snapshot.paths.length === 1 ? snapshot.paths[0]! : '/');
-	});
+	onOpen(
+		() => open && !!snapshot,
+		() => {
+			if (!snapshot) return;
+			selected = [];
+			// Start in the only top-level path, e.g. /data/<volume>.
+			void load(snapshot.paths.length === 1 ? snapshot.paths[0]! : '/');
+		}
+	);
 
 	const crumbs = $derived.by(() => {
 		const parts = dir.split('/').filter(Boolean);

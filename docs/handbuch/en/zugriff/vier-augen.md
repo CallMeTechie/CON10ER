@@ -13,7 +13,7 @@ updated: 0.4.3
 
 ## Rules {#regeln}
 
-Under **Approvals › Four-eyes rules** there are four switches per tenant:
+Under **Approvals › Four-eyes rules** there are five switches per tenant:
 
 | Rule | What it holds back |
 |---|---|
@@ -21,6 +21,7 @@ Under **Approvals › Four-eyes rules** there are four switches per tenant:
 | Deploys on certain hosts or tags | deploying stacks, applying Git, rolling back, starting, stopping, restarting or removing them, including the deploy after a domain change – on every host or only on hosts with certain labels (e.g. `env=prod`) |
 | Critical plans of the AI assistant | plans with steps of the level critical |
 | Restore a backup | restore in place or into a new volume |
+| AI write actions with vault access | write actions of the assistant or MCP (e.g. a pull request on GitHub) with a vault entry that requires approval for write actions – see [GitHub token for the assistant](hb:tresor/ki-github#freigabe) |
 
 Per rule you set when a request expires (default 24 hours).
 

@@ -7,6 +7,7 @@
 	import DotLabel from '#lib/components/domains/DotLabel.svelte';
 	import ModeSelect from '#lib/components/domains/ModeSelect.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 	import { modeLabel } from '#lib/gatecontrol.ts';
 	import { m } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -52,17 +53,20 @@
 	let result = $state<StackDomainApplyResult | undefined>();
 	let now = $state(Date.now());
 
-	// Fresh start every time the wizard opens.
-	$effect(() => {
-		if (!open) return;
-		step = 1;
-		edits = {};
-		result = undefined;
-		failure = '';
-		domain = initialDomain;
-		proposal = undefined;
-		void loadInitial();
-	});
+	// Fresh start every time the wizard opens, and only then: the stack page
+	// refreshes every few seconds and must not clear the domain being typed.
+	onOpen(
+		() => open,
+		() => {
+			step = 1;
+			edits = {};
+			result = undefined;
+			failure = '';
+			domain = initialDomain;
+			proposal = undefined;
+			void loadInitial();
+		}
+	);
 
 	async function loadInitial() {
 		try {

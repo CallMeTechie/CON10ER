@@ -7,6 +7,7 @@
 	import { DEFAULT_COMPOSE, STACK_NAME_RE, stackHref } from '#lib/stacks.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m } from '#lib/i18n.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	let {
 		open = $bindable(false),
@@ -35,13 +36,15 @@
 		touched && name && !STACK_NAME_RE.test(name) ? m.stack_name_invalid() : undefined
 	);
 
-	$effect(() => {
-		if (!open) return;
-		name = adoptName ?? '';
-		compose = DEFAULT_COMPOSE;
-		failure = '';
-		touched = false;
-	});
+	onOpen(
+		() => open,
+		() => {
+			name = adoptName ?? '';
+			compose = DEFAULT_COMPOSE;
+			failure = '';
+			touched = false;
+		}
+	);
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();

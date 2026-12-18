@@ -7,6 +7,7 @@
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m } from '#lib/i18n.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 	import '#lib/vault.css';
 
 	let {
@@ -86,15 +87,16 @@
 	const hint = $derived(value ? formatHint(value) : undefined);
 	const ssh = $derived(isSshKind(entry.kind, entry.authMode));
 
-	$effect(() => {
-		if (open) {
+	onOpen(
+		() => open,
+		() => {
 			value = '';
 			reveal = false;
 			failure = '';
 			expires = '';
 			chosen = Object.fromEntries(restartable.filter((s) => s.running).map((s) => [s.id, true]));
 		}
-	});
+	);
 
 	async function save(restart: boolean) {
 		busy = true;

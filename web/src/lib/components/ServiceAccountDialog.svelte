@@ -6,6 +6,7 @@
 	import { api, call, errorMessage, type User } from '#lib/api/client.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m } from '#lib/i18n.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	let {
 		open = $bindable(false),
@@ -28,14 +29,16 @@
 	let failure = $state('');
 	const id = $props.id();
 
-	$effect(() => {
-		if (!open) return;
-		name = account?.username ?? '';
-		displayName = account?.displayName ?? '';
-		role = account?.role ?? defaultRole;
-		disabled = account?.disabled ?? false;
-		failure = '';
-	});
+	onOpen(
+		() => open,
+		() => {
+			name = account?.username ?? '';
+			displayName = account?.displayName ?? '';
+			role = account?.role ?? defaultRole;
+			disabled = account?.disabled ?? false;
+			failure = '';
+		}
+	);
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();

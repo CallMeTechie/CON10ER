@@ -13,7 +13,7 @@ updated: 0.4.3
 
 ## Regeln {#regeln}
 
-Unter **Freigaben › Vier-Augen-Regeln** gibt es pro Mandant vier Schalter:
+Unter **Freigaben › Vier-Augen-Regeln** gibt es pro Mandant fünf Schalter:
 
 | Regel | Was sie zurückhält |
 |---|---|
@@ -21,6 +21,7 @@ Unter **Freigaben › Vier-Augen-Regeln** gibt es pro Mandant vier Schalter:
 | Deploy auf bestimmte Hosts oder Tags | Stacks deployen, aus Git übernehmen, zurückrollen, starten, stoppen, neu starten oder entfernen, auch das Deploy nach einer Domain-Änderung – auf allen Hosts oder nur auf Hosts mit bestimmten Labels (z. B. `env=prod`) |
 | Kritische Pläne des KI-Assistenten | Pläne mit Schritten der Stufe kritisch |
 | Backup wiederherstellen | Restore in place oder in ein neues Volume |
+| KI-Schreibaktionen mit Tresor-Zugang | Schreibaktionen des Assistenten oder von MCP (z. B. ein Pull Request auf GitHub) mit einem Tresor-Eintrag, der für Schreibaktionen eine Freigabe verlangt – siehe [GitHub-Token für den Assistenten](hb:tresor/ki-github#freigabe) |
 
 Pro Regel stellst du ein, wann ein Antrag verfällt (Standard 24 Stunden).
 

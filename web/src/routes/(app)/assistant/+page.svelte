@@ -14,6 +14,8 @@
 	import ActionMeter from '#lib/components/ActionMeter.svelte';
 	import AssistantDomainSide from '#lib/components/domains/AssistantDomainSide.svelte';
 	import AssistantPlanCard from '#lib/components/AssistantPlanCard.svelte';
+	import AssistantVaultCard from '#lib/components/vault/AssistantVaultCard.svelte';
+	import AssistantVaultSide from '#lib/components/vault/AssistantVaultSide.svelte';
 	import HandbookSources from '#lib/components/HandbookSources.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
@@ -53,6 +55,14 @@
 		type HandbookIndex
 	} from '#lib/handbook.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import {
+		githubPlan,
+		isVaultPlan,
+		joinNames,
+		readsText,
+		toolLabel,
+		type ConversationVaultEntry
+	} from '#lib/vaultai.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { formatDateTime, formatRelative, getLocale, m, roleLabel } from '#lib/i18n.ts';
 
@@ -82,6 +92,8 @@
 	let openTool = $state('');
 	let now = $state(Date.now());
 	let handbook = $state<HandbookIndex | undefined>();
+	/** Tresor entries the assistant used in this conversation (names and counts, never values). */
+	let vaultUsed = $state<ConversationVaultEntry[]>([]);
 
 	const selected = $derived(page.url.searchParams.get('c') ?? '');
 	const canStop = $derived(session.can('settings:manage'));
@@ -121,11 +133,30 @@
 		activity = act ? act.filter(showActivity).slice(0, 6) : (activity ?? []);
 	}
 
+	async function loadVault(id: string) {
+		if (!id) {
+			vaultUsed = [];
+			return;
+		}
+		try {
+			const list = await call(
+				api.GET('/assistant/conversations/{conversationId}/vault', {
+					params: { path: { conversationId: id } }
+				})
+			);
+			if ((current?.id ?? selected) === id) vaultUsed = list;
+		} catch {
+			// The side panel falls back to the default cards.
+		}
+	}
+
 	async function loadConversation(id: string) {
+		vaultUsed = [];
 		if (!id) {
 			current = undefined;
 			return;
 		}
+		void loadVault(id);
 		try {
 			current = await call(
 				api.GET('/assistant/conversations/{conversationId}', {
@@ -196,6 +227,7 @@
 			if (document.visibilityState !== 'visible' || sending) return;
 			void loadPlans();
 			void loadSide();
+			if (current && planIds.some((id) => isVaultPlan(plans[id]))) void loadVault(current.id);
 		}, 5000);
 		return () => {
 			clearInterval(clock);
@@ -258,6 +290,7 @@
 			await loadPlans();
 			void loadList();
 			void loadSide();
+			void loadVault(id);
 		} catch (err) {
 			text = msg;
 			toasts.error(m.ai_chat_send_failed(), errorMessage(err));
@@ -387,6 +420,15 @@
 			.map((id) => plans[id])
 			.find((a) => a?.steps.some((st) => st.tool.startsWith('domains_')))
 	);
+	/** The newest pull request plan of this conversation (for the rules on the side). */
+	const vaultBase = $derived.by(() => {
+		for (let i = planIds.length - 1; i >= 0; i--) {
+			const p = plans[planIds[i] ?? ''];
+			const g = p && isVaultPlan(p) ? githubPlan(p) : undefined;
+			if (g?.base) return g.base;
+		}
+		return 'main';
+	});
 	const waiting = $derived(
 		planIds.some((id) => plans[id]?.status === 'pending' || plans[id]?.status === 'waiting')
 	);
@@ -539,6 +581,12 @@
 				>
 					{m.dom_side_badge()}
 				</span>
+			{:else if vaultUsed.length}
+				<span
+					class="rounded-md bg-line-soft px-2 py-1 text-[11px] font-bold tracking-wide whitespace-nowrap text-ink-muted uppercase"
+				>
+					{m.vai_also_mcp()}
+				</span>
 			{/if}
 			{#if badge.tone === 'error' || badge.tone === 'neutral' || !usage}
 				<span role="status" data-testid="chat-state">
@@ -612,6 +660,7 @@
 										{/each}
 									</div>
 								{:else if seg.kind === 'tools'}
+									{@const reads = readsText(seg.calls)}
 									<div class="flex max-w-[86%] flex-col gap-2">
 										<div class="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
 											{#each seg.calls as c (c.id)}
@@ -619,24 +668,36 @@
 													type="button"
 													class="rounded-md px-2 py-1 font-mono {c.isError
 														? 'bg-chip-error text-danger-ink'
-														: 'bg-page hover:bg-line-soft'} {openTool === c.id
-														? 'ring-1 ring-line-strong'
-														: ''}"
+														: 'bg-page hover:bg-line-soft'} {reads
+														? 'border border-line text-ink'
+														: ''} {openTool === c.id ? 'ring-1 ring-line-strong' : ''}"
 													aria-expanded={openTool === c.id}
 													title={c.isError ? m.ai_chat_tool_error({ tool: c.name }) : undefined}
 													onclick={() => (openTool = openTool === c.id ? '' : c.id)}
 												>
-													{c.name}
+													{toolLabel(c)}
 												</button>
 											{/each}
-											<span>
-												{!allFine(seg.calls)
-													? m.asst_tools_some_failed()
-													: seg.calls.length === 1
-														? m.asst_tools_auto_one()
-														: m.asst_tools_auto({ count: seg.calls.length })}
-											</span>
+											{#if !reads}
+												<span>
+													{!allFine(seg.calls)
+														? m.asst_tools_some_failed()
+														: seg.calls.length === 1
+															? m.asst_tools_auto_one()
+															: m.asst_tools_auto({ count: seg.calls.length })}
+												</span>
+											{/if}
 										</div>
+										{#if reads}
+											<span class="-mt-1 text-xs text-ink-muted">
+												{reads.count === 1
+													? m.vai_reads_one()
+													: m.vai_reads({ count: reads.count })}
+												<b class="font-semibold text-ink">
+													{joinNames(reads.entries)}
+												</b>{m.vai_reads_after()}
+											</span>
+										{/if}
 										{#each seg.calls as c (c.id)}
 											{#if openTool === c.id}
 												<pre
@@ -648,7 +709,14 @@
 									</div>
 								{:else}
 									{@const a = plans[seg.approvalId]}
-									{#if a}
+									{#if a && isVaultPlan(a)}
+										<AssistantVaultCard
+											approval={a}
+											{now}
+											busy={acting === a.id}
+											ondecide={(approve) => decide(a, approve)}
+										/>
+									{:else if a}
 										<div>
 											<AssistantPlanCard
 												approval={a}
@@ -712,7 +780,7 @@
 		</div>
 
 		<div class="flex flex-col gap-2.5 border-t border-line px-5 py-4">
-			{#if ready}
+			{#if ready && !vaultUsed.length}
 				<div class="flex flex-wrap gap-1.5">
 					{#each suggestions as s (s)}
 						<button
@@ -751,13 +819,18 @@
 					<ArrowRight class="size-4" aria-hidden="true" />
 				</button>
 			</form>
+			{#if vaultUsed.length}
+				<p class="text-xs text-ink-muted">{m.vai_input_note()}</p>
+			{/if}
 		</div>
 	</section>
 
 	<!-- A handbook answer shows its sources and the handbook card; other
 	     conversations show plans, approvals, the session frame and the log. -->
 	<aside class="flex flex-col gap-4" aria-label={m.asst_side()}>
-		{#if domainPlan}
+		{#if vaultUsed.length}
+			<AssistantVaultSide entries={vaultUsed} base={vaultBase} />
+		{:else if domainPlan}
 			<AssistantDomainSide approval={domainPlan} {usage} />
 		{:else if lastRefs.length}
 			<section class="card flex flex-col gap-2.5 p-[18px]" aria-labelledby="asst-sources">
@@ -765,8 +838,8 @@
 				<HandbookSources refs={lastRefs} variant="list" />
 			</section>
 		{/if}
-		{#if domainPlan}
-			<!-- the domain plan has its own side -->
+		{#if vaultUsed.length || domainPlan}
+			<!-- the domain plan and the Tresor have their own side -->
 		{:else if !lastRefs.length}
 			<section class="card flex flex-col gap-3 p-[18px]" aria-labelledby="asst-scheduled">
 				<h2 id="asst-scheduled" class="font-display text-base font-bold">

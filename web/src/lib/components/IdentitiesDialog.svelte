@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { Link2, Unlink } from '@lucide/svelte';
-	import { untrack } from 'svelte';
 	import Modal from './Modal.svelte';
 	import Notice from './Notice.svelte';
 	import Spinner from './Spinner.svelte';
@@ -16,6 +15,7 @@
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { formatDateTime, formatRelative, m } from '#lib/i18n.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	let {
 		open = $bindable(false),
@@ -48,10 +48,11 @@
 		}
 	}
 
-	$effect(() => {
-		if (!open || !user) return;
-		const u = user;
-		untrack(() => {
+	onOpen(
+		() => open && !!user,
+		() => {
+			const u = user;
+			if (!u) return;
 			identities = undefined;
 			failure = '';
 			providerId = '';
@@ -62,8 +63,8 @@
 					.then((list) => (providers = list))
 					.catch(() => (providers = []));
 			}
-		});
-	});
+		}
+	);
 
 	async function link(e: SubmitEvent) {
 		e.preventDefault();

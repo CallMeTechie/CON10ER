@@ -107,7 +107,7 @@ func TestTenantsStore(t *testing.T) {
 
 		// Four-eyes rules: off unless stored, upsert works.
 		rules, err := db.ListApprovalRules(ctx, "ta")
-		if err != nil || len(rules) != 4 || rules[1].Rule != RuleDeploy || rules[1].Enabled {
+		if err != nil || len(rules) != 5 || rules[1].Rule != RuleDeploy || rules[1].Enabled {
 			t.Fatalf("rules: %+v %v", rules, err)
 		}
 		for _, on := range []bool{true, false, true} {

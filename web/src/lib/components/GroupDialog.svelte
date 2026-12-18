@@ -5,6 +5,7 @@
 	import { api, call, errorMessage, type Group } from '#lib/api/client.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m } from '#lib/i18n.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	let {
 		open = $bindable(false),
@@ -18,12 +19,14 @@
 	let failure = $state('');
 	const id = $props.id();
 
-	$effect(() => {
-		if (!open) return;
-		name = group?.name ?? '';
-		description = group?.description ?? '';
-		failure = '';
-	});
+	onOpen(
+		() => open,
+		() => {
+			name = group?.name ?? '';
+			description = group?.description ?? '';
+			failure = '';
+		}
+	);
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();

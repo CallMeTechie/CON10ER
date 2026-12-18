@@ -2,7 +2,7 @@
 title: Der Tresor im Überblick
 summary: Alle Zugangsdaten eines Mandanten an einem Ort – Tokens, Passwörter, SSH-Schlüssel, Git- und Registry-Zugänge. Werte sind nur schreibbar und niemand liest sie aus.
 order: 10
-related: [tresor/erneuern, stacks/secrets-und-variablen#tresor, git/zugangsdaten, schwachstellen/registries]
+related: [tresor/ki-github, tresor/erneuern, stacks/secrets-und-variablen#tresor, git/zugangsdaten, schwachstellen/registries]
 open_in: /tresor
 open_in_label: Tresor
 keywords: [tresor, vault, zugangsdaten, keystore, token, api-key, passwort, ssh-schlüssel, nur schreibbar, erlaubte ziele, ki-nutzung, mcp]
@@ -49,8 +49,7 @@ Pro Eintrag stellst du ein, ob der eingebaute Assistent und MCP-Verbindungen (z.
 
 Der Assistent sieht nur Name, Art, Zweck und Ziele – nie den Wert. Er kann die Einträge mit dem Werkzeug `list_vault_entries` auflisten; anlegen, ändern oder erneuern kann nur ein Mensch.
 
-> [!HINWEIS]
-> Die Einstellungen werden gespeichert und angezeigt. Werkzeuge, mit denen der Assistent einen Eintrag tatsächlich nutzt (z. B. GitHub), folgen in einem späteren Release; sie prüfen dann genau diese Regeln.
+Mit einem GitHub-Token liest der Assistent Repositories und Dateien und schlägt Pull Requests vor – Schritt für Schritt erklärt unter [GitHub-Token für den Assistenten](hb:tresor/ki-github). Jede Nutzung prüft genau diese Regeln und steht im Nutzungsprotokoll.
 
 Einträge mit **Lesen und schreiben** lassen sich nicht in Stack-Secrets verwenden. So landet ein Schlüssel, mit dem die KI schreiben darf, nie in einem Container.
 

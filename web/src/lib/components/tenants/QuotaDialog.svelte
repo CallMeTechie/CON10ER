@@ -6,6 +6,7 @@
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import type { Tenant } from '#lib/tenants.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	let {
 		open = $bindable(false),
@@ -24,15 +25,17 @@
 	let failure = $state('');
 	const id = $props.id();
 
-	$effect(() => {
-		if (!open) return;
-		hosts = tenant.quota.hosts ? String(tenant.quota.hosts) : '';
-		stacks = tenant.quota.stacks ? String(tenant.quota.stacks) : '';
-		storageGb = tenant.quota.storageBytes
-			? String(Math.round(tenant.quota.storageBytes / 1024 ** 3))
-			: '';
-		failure = '';
-	});
+	onOpen(
+		() => open,
+		() => {
+			hosts = tenant.quota.hosts ? String(tenant.quota.hosts) : '';
+			stacks = tenant.quota.stacks ? String(tenant.quota.stacks) : '';
+			storageGb = tenant.quota.storageBytes
+				? String(Math.round(tenant.quota.storageBytes / 1024 ** 3))
+				: '';
+			failure = '';
+		}
+	);
 
 	const num = (v: string) => Math.max(0, Math.floor(Number(v) || 0));
 

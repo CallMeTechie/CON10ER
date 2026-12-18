@@ -14,6 +14,7 @@
 	import { roles } from '#lib/roles.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m, roleLabel } from '#lib/i18n.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	let {
 		open = $bindable(false),
@@ -51,14 +52,16 @@
 	const roleDef = $derived(roles.list?.find((r) => r.name === role));
 	const envOnlyRole = $derived(roleDef?.permissions.includes('host:shell') ?? false);
 
-	$effect(() => {
-		if (!open) return;
-		subjectType = subject?.type ?? (users.length ? 'user' : 'group');
-		subjectId = subject?.id ?? '';
-		role = 'viewer';
-		scope = '';
-		failure = '';
-	});
+	onOpen(
+		() => open,
+		() => {
+			subjectType = subject?.type ?? (users.length ? 'user' : 'group');
+			subjectId = subject?.id ?? '';
+			role = 'viewer';
+			scope = '';
+			failure = '';
+		}
+	);
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();

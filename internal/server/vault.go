@@ -739,7 +739,7 @@ func (h *handlers) stackSecretState(ctx context.Context, s store.Stack, names []
 
 func (h *handlers) vaultReferences(ctx context.Context, e store.VaultEntry) (api.VaultReferences, error) {
 	out := api.VaultReferences{Secrets: []api.VaultSecretRef{}, GitSources: []api.VaultGitRef{},
-		ImagePulls: e.Kind == store.VaultRegistry && (e.UsePulls || e.UseScans)}
+		ImagePulls: e.Kind == store.VaultRegistry && (e.UsePulls || e.UseScans), AiTools: h.vaultAITools(e)}
 	refs, err := h.opts.Store.VaultSecretRefs(ctx, e.ID)
 	if err != nil {
 		return out, err

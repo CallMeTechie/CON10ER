@@ -17,6 +17,7 @@
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m, roleLabel } from '#lib/i18n.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	let {
 		open = $bindable(false),
@@ -56,12 +57,14 @@
 		}
 	}
 
-	$effect(() => {
-		if (!open || !subject) return;
-		bindings = undefined;
-		failure = '';
-		void load();
-	});
+	onOpen(
+		() => open && !!subject,
+		() => {
+			bindings = undefined;
+			failure = '';
+			void load();
+		}
+	);
 
 	function askRemove(b: RoleBinding) {
 		removing = b;

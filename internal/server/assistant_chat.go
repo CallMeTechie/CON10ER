@@ -425,7 +425,7 @@ func chatToolName(name string) string { return strings.ReplaceAll(name, ".", "_"
 
 // toolFromChat maps a tool name the model used back to the catalog's name.
 func toolFromChat(name string) string {
-	for _, t := range []string{toolHandbookSearch, toolHandbookRead} {
+	for _, t := range []string{toolHandbookSearch, toolHandbookRead, toolGithubRepo, toolGithubFile, toolGithubPR, toolGithubStatus} {
 		if chatToolName(t) == name {
 			return t
 		}

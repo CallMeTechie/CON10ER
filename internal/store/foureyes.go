@@ -14,10 +14,13 @@ const (
 	RuleDeploy            = "deploy"
 	RuleAssistantCritical = "assistant_critical"
 	RuleBackupRestore     = "backup_restore"
+	// RuleVaultWrite: write actions of the assistant or MCP with a Tresor
+	// entry whose writes need an approval (0.5.0).
+	RuleVaultWrite = "vault_write"
 )
 
 // ApprovalRuleNames lists the rules in the order of the settings page.
-var ApprovalRuleNames = []string{RuleHostTerminal, RuleDeploy, RuleAssistantCritical, RuleBackupRestore}
+var ApprovalRuleNames = []string{RuleHostTerminal, RuleDeploy, RuleAssistantCritical, RuleBackupRestore, RuleVaultWrite}
 
 // ApprovalRule says whether four eyes are needed for one area in one tenant.
 type ApprovalRule struct {

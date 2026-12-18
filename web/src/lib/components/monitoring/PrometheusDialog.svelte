@@ -6,6 +6,7 @@
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { formatDateTime, m } from '#lib/i18n.ts';
 	import type { PrometheusSettings } from '#lib/monitoring.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	/** Prometheus export (optional, off by default): /metrics with a bearer token. */
 	let { open = $bindable(false) }: { open?: boolean } = $props();
@@ -15,13 +16,15 @@
 	let failure = $state('');
 	let busy = $state(false);
 
-	$effect(() => {
-		if (!open) return;
-		token = '';
-		call(api.GET('/monitoring/prometheus'))
-			.then((s) => (settings = s))
-			.catch((err) => (failure = errorMessage(err)));
-	});
+	onOpen(
+		() => open,
+		() => {
+			token = '';
+			call(api.GET('/monitoring/prometheus'))
+				.then((s) => (settings = s))
+				.catch((err) => (failure = errorMessage(err)));
+		}
+	);
 
 	async function save(enabled: boolean, rotateToken = false) {
 		busy = true;

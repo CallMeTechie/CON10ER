@@ -6513,6 +6513,23 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/assistant/conversations/{conversationId}/vault': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Tresor entries the assistant used in a conversation (names, counts and rules, never values) */
+		get: operations['listConversationVault'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8439,6 +8456,7 @@ export interface components {
 			/** @description Actions the step counts against the daily limit */
 			actions?: number;
 			human?: components['schemas']['PlanStepHuman'];
+			vault?: components['schemas']['PlanStepVault'];
 		};
 		ApprovalDecision: {
 			username: string;
@@ -8486,7 +8504,7 @@ export interface components {
 			cannotDecideReason?: string;
 			/** @description Only people allowed to grant four-eyes approvals decide (never the requester) */
 			fourEyes?: boolean;
-			/** @description Four-eyes rule that asked for the request (host_terminal, deploy, assistant_critical, backup_restore) */
+			/** @description Four-eyes rule that asked for the request (host_terminal, deploy, assistant_critical, backup_restore, vault_write) */
 			rule?: string;
 			canCancel: boolean;
 			/** @description Actions the plan counts against the daily limit of the assistant */
@@ -8510,6 +8528,8 @@ export interface components {
 			jobId?: string;
 			canReschedule?: boolean;
 			scheduleOptions?: components['schemas']['ApprovalScheduleOptions'];
+			/** @description Tresor entries the steps use (never their values) */
+			vault?: components['schemas']['ApprovalVaultEntry'][];
 		};
 		ApprovalSummary: {
 			/** @description Pending requests the caller may decide */
@@ -11499,7 +11519,8 @@ export interface components {
 			tenantId: string;
 		};
 		/** @enum {string} */
-		ApprovalRuleName: 'host_terminal' | 'deploy' | 'assistant_critical' | 'backup_restore';
+		ApprovalRuleName:
+			'host_terminal' | 'deploy' | 'assistant_critical' | 'backup_restore' | 'vault_write';
 		ApprovalRule: {
 			rule: components['schemas']['ApprovalRuleName'];
 			enabled: boolean;
@@ -13097,6 +13118,8 @@ export interface components {
 			pollSeconds: number;
 		};
 		VaultReferences: {
+			/** @description Tools of the assistant and MCP that may use the entry with its current settings */
+			aiTools: components['schemas']['VaultAITool'][];
 			secrets: components['schemas']['VaultSecretRef'][];
 			gitSources: components['schemas']['VaultGitRef'][];
 			imagePulls: boolean;
@@ -13135,6 +13158,48 @@ export interface components {
 			stackId: string;
 			stackName: string;
 			secretName: string;
+		};
+		/** @description The Tresor entry a step uses; CON10ER sets the value server-side, the step never contains it */
+		PlanStepVault: {
+			entryId: string;
+			entryName: string;
+			/** @description Host the value is sent to (e.g. api.github.com) */
+			target: string;
+			write: boolean;
+			repo?: string;
+			branch?: string;
+			/** @description Default branch the pull request goes to (never written directly) */
+			base?: string;
+		};
+		ApprovalVaultEntry: {
+			id: string;
+			name: string;
+			kind: components['schemas']['VaultKind'];
+			targets: string[];
+			aiAccess: components['schemas']['VaultAIAccess'];
+			writeNeedsApproval: boolean;
+			usesToday: number;
+			writesToday: number;
+		};
+		VaultAITool: {
+			/** @description Tool name, e.g. github.pull_request.create */
+			tool: string;
+			/** @enum {string} */
+			mode: 'read' | 'write';
+			/** @description Runs only after a person approved it */
+			approval: boolean;
+		};
+		ConversationVaultEntry: {
+			id: string;
+			name: string;
+			kind: components['schemas']['VaultKind'];
+			targets: string[];
+			aiAccess: components['schemas']['VaultAIAccess'];
+			uses: number;
+			writes: number;
+			blocked: number;
+			/** Format: date-time */
+			lastAt: string;
 		};
 	};
 	responses: {
@@ -23733,6 +23798,28 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['MoveToVaultResult'];
+				};
+			};
+		};
+	};
+	listConversationVault: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				conversationId: components['parameters']['ConversationId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Entries */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ConversationVaultEntry'][];
 				};
 			};
 		};

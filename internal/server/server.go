@@ -103,6 +103,12 @@ type Options struct {
 	GitAllowPrivate bool
 	// GitAllowFile permits file:// repositories (tests only).
 	GitAllowFile bool
+	// GitHubAPIURL is the GitHub API the assistant's GitHub tools call
+	// (default https://api.github.com; GitHub Enterprise: https://host/api/v3).
+	// Its host must be an allowed target of the Tresor entry.
+	GitHubAPIURL string
+	// GitHubHTTP replaces the HTTP client of the GitHub tools (tests).
+	GitHubHTTP *http.Client
 
 	// Files configures the container and volume file browser.
 	Files FilesOptions

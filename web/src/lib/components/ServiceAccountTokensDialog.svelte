@@ -9,6 +9,7 @@
 	import { api, call, errorMessage, type ApiToken, type User } from '#lib/api/client.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m } from '#lib/i18n.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	let {
 		open = $bindable(false),
@@ -43,12 +44,14 @@
 		}
 	}
 
-	$effect(() => {
-		if (!open || !account) return;
-		tokens = undefined;
-		void load();
-		if (create) createOpen = true;
-	});
+	onOpen(
+		() => open && !!account,
+		() => {
+			tokens = undefined;
+			void load();
+			if (create) createOpen = true;
+		}
+	);
 
 	function askRevoke(t: ApiToken) {
 		revoking = t;

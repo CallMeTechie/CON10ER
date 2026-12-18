@@ -8,6 +8,7 @@
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m } from '#lib/i18n.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	let {
 		open = $bindable(false),
@@ -40,17 +41,19 @@
 			: undefined
 	);
 
-	$effect(() => {
-		if (!open) return;
-		username = user?.username ?? '';
-		displayName = user?.displayName ?? '';
-		role = user?.role ?? 'viewer';
-		disabled = user?.disabled ?? false;
-		password = '';
-		email = user?.email ?? '';
-		emailVerified = false;
-		failure = '';
-	});
+	onOpen(
+		() => open,
+		() => {
+			username = user?.username ?? '';
+			displayName = user?.displayName ?? '';
+			role = user?.role ?? 'viewer';
+			disabled = user?.disabled ?? false;
+			password = '';
+			email = user?.email ?? '';
+			emailVerified = false;
+			failure = '';
+		}
+	);
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();

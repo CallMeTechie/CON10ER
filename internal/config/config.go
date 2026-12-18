@@ -89,6 +89,9 @@ type Server struct {
 	// GitAllowPrivate permits Git repositories on hosts in private, loopback
 	// or link-local networks (CON10ER_GIT_ALLOW_PRIVATE, default false).
 	GitAllowPrivate bool
+	// GitHubAPIURL is the GitHub API of the assistant's GitHub tools
+	// (CON10ER_GITHUB_API_URL, default https://api.github.com).
+	GitHubAPIURL string
 	// GitPolling enables the Git poller (CON10ER_GIT_POLLING, default true).
 	GitPolling bool
 
@@ -309,6 +312,10 @@ func loadServer(getenv func(string) string) (Server, error) {
 	}
 	if c.TerminalRecording, err = strconv.ParseBool(get("CON10ER_TERMINAL_RECORDING", "true")); err != nil {
 		errs = append(errs, fmt.Errorf("CON10ER_TERMINAL_RECORDING: %w", err))
+	}
+	c.GitHubAPIURL = strings.TrimRight(get("CON10ER_GITHUB_API_URL", "https://api.github.com"), "/")
+	if u, perr := url.Parse(c.GitHubAPIURL); perr != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+		errs = append(errs, fmt.Errorf("CON10ER_GITHUB_API_URL: expected an http(s) URL, got %q", c.GitHubAPIURL))
 	}
 	if c.GitAllowPrivate, err = strconv.ParseBool(get("CON10ER_GIT_ALLOW_PRIVATE", "false")); err != nil {
 		errs = append(errs, fmt.Errorf("CON10ER_GIT_ALLOW_PRIVATE: %w", err))

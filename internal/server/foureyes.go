@@ -142,6 +142,11 @@ func (h *handlers) planFourEyes(ctx context.Context, kind, level string, cfg ass
 			}
 		}
 	}
+	for _, s := range steps {
+		if h.vaultFourEyes(ctx, s) {
+			return true, store.RuleVaultWrite
+		}
+	}
 	if kind == "assistant" && cfg.Levels[level] == modeFourEyes {
 		return true, store.RuleAssistantCritical
 	}

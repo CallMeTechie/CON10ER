@@ -357,7 +357,9 @@
 						{:else}
 							<DotLabel
 								tone={missingRecords.some((r) => r.status === 'mismatch') ? 'error' : 'warn'}
-								label={m.dom_records_missing({ count: missingRecords.length })}
+								label={missingRecords.length === 1
+									? m.fx050_records_missing_one()
+									: m.dom_records_missing({ count: missingRecords.length })}
 							/>
 							<span class="font-mono text-xs">
 								{missingRecords.map((r) => `${r.name} ${r.type}`).join(', ')}

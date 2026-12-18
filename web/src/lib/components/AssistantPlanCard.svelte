@@ -130,6 +130,12 @@
 	const whyNot = $derived(cannotDecideText(a.cannotDecideReason));
 	const tz = $derived(a.scheduleOptions?.timezone);
 
+	/** "Nur Schritt 1 freigeben" or "Nur Schritte 1 + 2 freigeben". */
+	function onlyStepsText(nums: number[]): string {
+		const steps = nums.join(' + ');
+		return nums.length === 1 ? m.asst2_only_steps({ steps }) : m.fx050_only_steps_many({ steps });
+	}
+
 	const whenPhrase = $derived.by(() => {
 		if (!time || time.mode === 'immediate') return m.asst2_at_now();
 		if (time.start) return atText(time.start, now, tz);
@@ -146,7 +152,9 @@
 		const run =
 			allSelected && n > 1
 				? m.asst2_all_run({ when: whenPhrase })
-				: m.asst2_steps_run({ steps: stepsText(selectedNums), when: whenPhrase });
+				: selectedNums.length === 1
+					? m.fx050_step_runs({ n: selectedNums[0] ?? 0, when: whenPhrase })
+					: m.asst2_steps_run({ steps: stepsText(selectedNums), when: whenPhrase });
 		const rest = restNums.length
 			? ' ' +
 				(restNums.length === 1
@@ -376,9 +384,7 @@
 							disabled={busy || !time?.valid}
 							onclick={() => decide(true, firstOnly)}
 						>
-							{m.asst2_only_steps({
-								steps: a.steps.slice(0, firstOnly).map(numberOf).join(' + ')
-							})}
+							{onlyStepsText(a.steps.slice(0, firstOnly).map(numberOf))}
 						</button>
 					{/if}
 					<button
@@ -404,7 +410,7 @@
 						disabled={busy || count === 0 || !time?.valid}
 						onclick={() => decide(true)}
 					>
-						{m.asst2_only_steps({ steps: selectedNums.join(' + ') })}
+						{onlyStepsText(selectedNums)}
 					</button>
 				{/if}
 			{/if}

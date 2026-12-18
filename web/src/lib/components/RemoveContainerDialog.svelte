@@ -2,6 +2,7 @@
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import { removeContainer } from '#lib/container-ops.ts';
 	import { m } from '#lib/i18n.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	let {
 		open = $bindable(false),
@@ -20,12 +21,13 @@
 	let busy = $state(false);
 
 	// Fresh options each time the dialog opens.
-	$effect(() => {
-		if (open) {
+	onOpen(
+		() => open,
+		() => {
 			force = container?.state === 'running';
 			volumes = false;
 		}
-	});
+	);
 
 	async function confirm() {
 		if (!container) return;

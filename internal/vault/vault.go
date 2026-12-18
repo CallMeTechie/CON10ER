@@ -66,6 +66,8 @@ type Purpose struct {
 	// Approved is set when a person approved this write action.
 	Approved bool
 	Resource Resource
+	// Note is shown with a successful line (e.g. who approved the write).
+	Note string
 	// Dedupe leaves out a successful log line when the same actor did the
 	// same within this time (polling).
 	Dedupe time.Duration
@@ -81,6 +83,11 @@ type Material struct {
 	PublicKey  string
 	KnownHosts string
 	Host       string
+	// EntryName is the name of the entry (for results and logs).
+	EntryName string
+	// UsageID is the usage line of this use when the store can update it
+	// later (Finish); 0 otherwise.
+	UsageID int64
 }
 
 // Opener decrypts sealed values (secrets.Box).
@@ -92,6 +99,13 @@ type Opener interface {
 type Store interface {
 	GetVaultEntry(ctx context.Context, id string) (store.VaultEntry, error)
 	AddVaultUsage(ctx context.Context, u store.VaultUsage, dedupe time.Duration) error
+}
+
+// lineStore is implemented by stores that can update a usage line once the
+// action is done (the line then says what happened, e.g. which pull request).
+type lineStore interface {
+	InsertVaultUsage(ctx context.Context, u store.VaultUsage) (int64, error)
+	FinishVaultUsage(ctx context.Context, id int64, action, outcome, reason string) error
 }
 
 // Service uses vault entries.
@@ -180,13 +194,69 @@ func (s *Service) Use(ctx context.Context, entryID string, p Purpose) (*Material
 		line.Reason = "abgelaufen am " + e.ExpiresAt.Format("02.01.2006")
 	}
 	line.Outcome = store.VaultOutcomeOK
-	if err := s.Store.AddVaultUsage(ctx, line, p.Dedupe); err != nil {
+	if p.Note != "" && line.Reason == "" {
+		line.Reason = p.Note
+	}
+	var usageID int64
+	if ls, ok := s.Store.(lineStore); ok && p.Dedupe == 0 {
+		usageID, err = ls.InsertVaultUsage(ctx, line)
+	} else {
+		err = s.Store.AddVaultUsage(ctx, line, p.Dedupe)
+	}
+	if err != nil {
 		clear(plain)
 		return nil, nil, err
 	}
 	m := &Material{Kind: e.Kind, AuthMode: e.AuthMode, Username: e.Username, Secret: plain, PublicKey: e.PublicKey,
-		KnownHosts: e.KnownHosts, Host: e.Host}
+		KnownHosts: e.KnownHosts, Host: e.Host, EntryName: e.Name, UsageID: usageID}
 	return m, func() { clear(m.Secret); m.Secret = nil }, nil
+}
+
+// Finish records how the use of m ended: action is what was done (e.g.
+// "Pull Request #12 in shop angelegt"); a non-nil failure marks the line
+// failed with its message (never containing the value: callers pass
+// scrubbed errors). note replaces the note of a successful line when set.
+func (s *Service) Finish(ctx context.Context, m *Material, action string, failure error, note string) {
+	ls, ok := s.Store.(lineStore)
+	if !ok || m == nil || m.UsageID == 0 {
+		return
+	}
+	outcome, reason := store.VaultOutcomeOK, note
+	if failure != nil {
+		outcome, reason = store.VaultOutcomeFailed, truncate(failure.Error(), 300)
+	}
+	_ = ls.FinishVaultUsage(ctx, m.UsageID, action, outcome, reason)
+}
+
+// Block writes a "blocked" line for a use a caller refuses by its own rule
+// (e.g. writing to the default branch of a repository) and returns the
+// BlockedError to hand on.
+func (s *Service) Block(ctx context.Context, entryID string, p Purpose, reason string) error {
+	e, err := s.Store.GetVaultEntry(ctx, entryID)
+	if errors.Is(err, store.ErrNotFound) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	mode := ModeRead
+	if p.Write {
+		mode = ModeWrite
+	}
+	line := store.VaultUsage{TenantID: e.TenantID, EntryID: e.ID, At: s.now(), ActorKind: p.Actor.Kind, ActorName: p.Actor.Name,
+		ActorDetail: p.Actor.Detail, Action: p.Action, Mode: mode, Target: displayTarget(p.Target), Outcome: store.VaultOutcomeBlocked,
+		Reason: reason, ResourceType: p.Resource.Type, ResourceID: p.Resource.ID, ResourceName: p.Resource.Name}
+	if err := s.Store.AddVaultUsage(ctx, line, 0); err != nil {
+		return err
+	}
+	return &BlockedError{Reason: reason}
+}
+
+func truncate(s string, n int) string {
+	if r := []rune(s); len(r) > n {
+		return string(r[:n]) + "…"
+	}
+	return s
 }
 
 // Check returns why p may not use e at now ("" = allowed). Rules:

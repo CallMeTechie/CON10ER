@@ -14,6 +14,7 @@
 	import { roles } from '#lib/roles.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m, roleLabel } from '#lib/i18n.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	let {
 		open = $bindable(false),
@@ -47,14 +48,16 @@
 	);
 	const hasHostShell = $derived(permissions.includes('host:shell'));
 
-	$effect(() => {
-		if (!open) return;
-		name = role?.name ?? '';
-		description = role ? (role.builtin ? roleDescription(role) : role.description) : '';
-		requireMfa = role?.requireMfa ?? false;
-		permissions = role ? [...role.permissions] : [];
-		failure = '';
-	});
+	onOpen(
+		() => open,
+		() => {
+			name = role?.name ?? '';
+			description = role ? (role.builtin ? roleDescription(role) : role.description) : '';
+			requireMfa = role?.requireMfa ?? false;
+			permissions = role ? [...role.permissions] : [];
+			failure = '';
+		}
+	);
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();
