@@ -80,6 +80,7 @@ const (
 	PermMonitoringManage   = "monitoring:manage"
 	PermVaultRead          = "vault:read"
 	PermVaultManage        = "vault:manage"
+	PermSupportViewAs      = "support:viewas"
 )
 
 // Permission scopes.
@@ -158,10 +159,11 @@ var Catalog = []PermissionInfo{
 	{PermTokenManage, "Dienstkonten und alle API-Tokens verwalten", ScopeGlobal},
 	{PermApprovalDecide, "Freigabe-Anfragen (Pläne) freigeben oder ablehnen; zusätzlich nötig sind die Rechte jedes Schritts", ScopeEnvironment},
 	{PermAssistantUse, "Den eingebauten KI-Chat benutzen (der Assistent erhält höchstens die Rechte des Benutzers und der Rolle Assistent)", ScopeGlobal},
-	{PermAssistantManage, "KI-Assistent einstellen: Not-Aus, Modellanbieter, Freigabestufen (Plattform)", ScopePlatform},
+	{PermAssistantManage, "KI-Assistent des Mandanten einstellen: Not-Aus, Freigabestufen, Werkzeuge, Ausführungsregeln und Wartungsfenster (die KI-Anbindung stellt der Betreiber ein)", ScopeGlobal},
 	{PermSettingsManage, "Sicherheitseinstellungen ändern, z. B. Host-Terminal freischalten, Anmeldung oder HTTPS im Server einrichten (Plattform)", ScopePlatform},
 	{PermSystemUpdate, "Nach Updates suchen, CON10ER-Server und Agenten aktualisieren (Plattform)", ScopePlatform},
 	{PermApprovalManage, "Vier-Augen-Regeln des Mandanten festlegen und Freigebende im Benutzerprofil bestimmen", ScopeGlobal},
+	{PermSupportViewAs, "Ansicht übernehmen: CON10ER für begrenzte Zeit so sehen wie ein Mandanten-Admin, ein Benutzer oder ein Provider (mit Grund, im Audit-Log; Plattform)", ScopePlatform},
 	{PermTenantManage, "Mandanten anlegen, ändern und sperren, Kontingente, Hosts zuweisen, eigene IPs (Plattform-Administrator)", ScopePlatform},
 	{PermHostShell, "Shell direkt auf dem Docker-Host öffnen (nur pro Umgebung bindbar)", ScopeEnvironmentOnly},
 }

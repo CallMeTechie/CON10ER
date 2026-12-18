@@ -57,6 +57,16 @@ func (h *handlers) audit(ctx context.Context, e auditEntry) {
 			}
 			e.Details["platform"] = true
 		}
+		if p.View != nil {
+			// Borrowed view (0.6.0): the operator acts "für" the target, in the target's tenant.
+			v := p.View.S
+			ev.ActorID, ev.ActorName = p.View.Operator.ID, p.View.Operator.Username
+			if e.Details == nil {
+				e.Details = map[string]any{}
+			}
+			e.Details["viewAs"] = map[string]any{"id": v.ID, "kind": v.Kind, "mode": v.Mode, "for": v.TargetName,
+				"forId": v.TargetUserID, "operator": v.OperatorName}
+		}
 		if p.Token != nil {
 			ev.ActorType = "token"
 			if p.User.Kind == store.UserKindService {

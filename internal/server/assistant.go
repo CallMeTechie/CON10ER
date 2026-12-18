@@ -98,7 +98,11 @@ func (c assistantConfig) access() string {
 // plans): read only drops every changing permission, a host list hides all
 // other hosts. Changes still need approval in any case.
 func (h *handlers) limitAssistant(ctx context.Context, g *auth.Grants) (*auth.Grants, error) {
-	cfg, err := h.assistantConfig(store.Unscoped(ctx))
+	tenant := g.Tenant()
+	if tenant == "" {
+		tenant = store.DefaultTenantID
+	}
+	cfg, err := h.assistantConfig(store.WithTenant(ctx, tenant))
 	if err != nil {
 		return nil, err
 	}
@@ -132,18 +136,28 @@ func (h *handlers) assistantConfig(ctx context.Context) (assistantConfig, error)
 	if h.opts.Store == nil {
 		return c, nil
 	}
-	v, ok, err := h.opts.Store.LookupSetting(ctx, settingAssistantConfig)
+	// The connection (provider URL, model) is the server's.
+	sv, sok, err := h.opts.Store.LookupSetting(store.Unscoped(ctx), settingAssistantConfig)
 	if err != nil {
 		return c, err
 	}
-	if !ok {
-		h.applyCriticalRule(ctx, &c)
-		return c, nil
+	var server assistantConfig
+	if sok && json.Unmarshal([]byte(sv), &server) == nil {
+		if server.ProviderURL != "" {
+			c.ProviderURL = server.ProviderURL
+		}
+		c.Model = server.Model
 	}
-	if err := json.Unmarshal([]byte(v), &c); err != nil {
-		c = defaultAssistantConfig()
-		h.applyCriticalRule(ctx, &c)
-		return c, nil
+	// What the assistant may do is the tenant's.
+	v, ok, err := h.tenantSetting(ctx, settingAssistantConfig)
+	if err != nil {
+		return c, err
+	}
+	if ok {
+		var t assistantConfig
+		if json.Unmarshal([]byte(v), &t) == nil {
+			c.Levels, c.ExpiryMinutes, c.Access, c.Environments = t.Levels, t.ExpiryMinutes, t.Access, t.Environments
+		}
 	}
 	def := defaultAssistantConfig()
 	for k, m := range def.Levels {
@@ -183,7 +197,7 @@ func (h *handlers) assistantEnabled(ctx context.Context) bool {
 	if h.opts.Store == nil {
 		return false
 	}
-	v, ok, err := h.opts.Store.LookupSetting(ctx, settingAssistantEnabled)
+	v, ok, err := h.tenantSetting(ctx, settingAssistantEnabled)
 	if err != nil {
 		h.log.ErrorContext(ctx, "read assistant switch", "error", err)
 		return false // fail closed
@@ -251,7 +265,7 @@ func (h *handlers) assistantStatus(ctx context.Context) (api.AssistantStatus, er
 	key, _, _ := h.opts.Store.LookupSetting(ctx, settingAssistantKey)
 	st := api.AssistantStatus{Enabled: h.assistantEnabled(ctx), ChatConfigured: key != "" && cfg.Model != "", McpUrl: h.mcpURL(ctx),
 		Model: ptr(cfg.Model)}
-	if v, ok, _ := h.opts.Store.LookupSetting(ctx, settingAssistantChanged); ok {
+	if v, ok, _ := h.tenantSetting(ctx, settingAssistantChanged); ok {
 		var c struct {
 			By string    `json:"by"`
 			At time.Time `json:"at"`
@@ -275,18 +289,19 @@ func (h *handlers) GetAssistantStatus(ctx context.Context, _ api.GetAssistantSta
 }
 
 func (h *handlers) SetAssistantEnabled(ctx context.Context, req api.SetAssistantEnabledRequestObject) (api.SetAssistantEnabledResponseObject, error) {
-	p, err := require(ctx, auth.PermSettingsManage)
+	// The emergency stop of the tenant (0.6.0): its administrators switch it.
+	p, err := require(ctx, auth.PermAssistantManage)
 	if err != nil {
 		return nil, err
 	}
 	h.assistant.mu.Lock()
 	defer h.assistant.mu.Unlock()
 	was := h.assistantEnabled(ctx)
-	if err := h.opts.Store.SetSetting(ctx, settingAssistantEnabled, strconv.FormatBool(req.Body.Enabled)); err != nil {
+	if err := h.setTenantSetting(ctx, settingAssistantEnabled, strconv.FormatBool(req.Body.Enabled)); err != nil {
 		return nil, err
 	}
 	b, _ := json.Marshal(map[string]any{"by": p.User.Username, "at": time.Now().UTC()})
-	if err := h.opts.Store.SetSetting(ctx, settingAssistantChanged, string(b)); err != nil {
+	if err := h.setTenantSetting(ctx, settingAssistantChanged, string(b)); err != nil {
 		return nil, err
 	}
 	action := "assistant.enable"
@@ -311,7 +326,7 @@ func (h *handlers) toAPIAssistantSettings(ctx context.Context) (api.AssistantSet
 	if err != nil {
 		return api.AssistantSettings{}, err
 	}
-	key, _, err := h.opts.Store.LookupSetting(ctx, settingAssistantKey)
+	key, _, err := h.opts.Store.LookupSetting(store.Unscoped(ctx), settingAssistantKey)
 	if err != nil {
 		return api.AssistantSettings{}, err
 	}
@@ -340,8 +355,15 @@ func validLevel(m api.LevelMode) bool {
 }
 
 func (h *handlers) UpdateAssistantSettings(ctx context.Context, req api.UpdateAssistantSettingsRequestObject) (api.UpdateAssistantSettingsResponseObject, error) {
-	if _, err := require(ctx, auth.PermAssistantManage); err != nil {
+	p, err := require(ctx, auth.PermAssistantManage)
+	if err != nil {
 		return nil, err
+	}
+	b := req.Body
+	// The connection to the model provider is the server's: only platform administrators.
+	serverPart := b.ProviderUrl != nil || b.Model != nil || deref(b.ClearApiKey) || strings.TrimSpace(deref(b.ApiKey)) != ""
+	if serverPart && (!p.Grants.PlatformAdmin() || !p.Grants.Has(auth.PermSettingsManage)) {
+		return nil, errStatus(http.StatusForbidden, "forbidden", "Die KI-Anbindung (Anbieter, Modell, Schlüssel) stellt nur der Betreiber ein")
 	}
 	h.assistant.mu.Lock()
 	defer h.assistant.mu.Unlock()
@@ -349,7 +371,6 @@ func (h *handlers) UpdateAssistantSettings(ctx context.Context, req api.UpdateAs
 	if err != nil {
 		return nil, err
 	}
-	b := req.Body
 	changed := []string{}
 	if b.Levels != nil {
 		if !validLevel(b.Levels.Change) || !validLevel(b.Levels.Critical) {
@@ -424,7 +445,14 @@ func (h *handlers) UpdateAssistantSettings(ctx context.Context, req api.UpdateAs
 		changed = append(changed, "model")
 	}
 	data, _ := json.Marshal(cfg)
-	if err := h.opts.Store.SetSetting(ctx, settingAssistantConfig, string(data)); err != nil {
+	if b.ProviderUrl != nil || b.Model != nil {
+		server := assistantConfig{ProviderURL: cfg.ProviderURL, Model: cfg.Model}
+		sdata, _ := json.Marshal(server)
+		if err := h.opts.Store.SetSetting(store.Unscoped(ctx), settingAssistantConfig, string(sdata)); err != nil {
+			return nil, err
+		}
+	}
+	if err := h.setTenantSetting(ctx, settingAssistantConfig, string(data)); err != nil {
 		return nil, err
 	}
 	switch {

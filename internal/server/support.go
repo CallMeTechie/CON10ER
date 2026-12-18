@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/callmetechie/con10er/internal/api"
+	"github.com/callmetechie/con10er/internal/assistant"
 	"github.com/callmetechie/con10er/internal/selfupdate"
 	"github.com/callmetechie/con10er/internal/store"
 	"github.com/callmetechie/con10er/internal/version"
@@ -174,12 +175,16 @@ func (h *handlers) supportFiles(ctx context.Context, r api.SupportBundleRequest)
 	files := []supportFile{{name: "README.txt", data: []byte(fmt.Sprintf(
 		"CON10ER support bundle\nVersion: %s\nCreated: %s\n\nPasswords, tokens, Tresor values and e-mail addresses were removed.\n",
 		version.Version, time.Now().UTC().Format(time.RFC3339)))}}
+	// Every value the server knows as secret (Tresor, stack secrets, credentials of every
+	// tenant: the same list the assistant's filter uses) goes first, then the patterns.
+	values := assistant.NewRedactor(h.knownSecrets(store.Unscoped(context.WithoutCancel(ctx))))
+	clean := func(s string) string { return redactSupport(values.Redact(s)) }
 	jsonFile := func(name string, v any) {
 		b, err := json.MarshalIndent(v, "", "  ")
 		if err != nil {
 			b = []byte(err.Error())
 		}
-		files = append(files, supportFile{name: name, data: []byte(redactSupport(string(b)))})
+		files = append(files, supportFile{name: name, data: []byte(clean(string(b)))})
 	}
 	if r.Status {
 		jsonFile("status.json", h.supportStatus(ctx))
@@ -193,7 +198,7 @@ func (h *handlers) supportFiles(ctx context.Context, r api.SupportBundleRequest)
 		jsonFile("settings-keys.json", h.settingKeys(ctx))
 	}
 	if r.Logs {
-		files = append(files, supportFile{name: "logs.txt", data: []byte(redactSupport(strings.Join(h.recentLogs(24*time.Hour), "\n")))})
+		files = append(files, supportFile{name: "logs.txt", data: []byte(clean(strings.Join(h.recentLogs(24*time.Hour), "\n")))})
 	}
 	if r.Inventory {
 		jsonFile("inventory.json", h.supportInventory(ctx))

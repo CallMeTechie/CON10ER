@@ -60,9 +60,12 @@ func labelsJSON(l []string) string {
 	return string(b)
 }
 
-// ListMaintenanceWindows returns all windows ordered by name.
+// ListMaintenanceWindows returns the windows of the tenant of ctx (0.6.0:
+// windows belong to a tenant; unscoped: every tenant) ordered by start and name.
 func (d *DB) ListMaintenanceWindows(ctx context.Context) ([]MaintenanceWindow, error) {
-	rows, err := d.QueryContext(ctx, `SELECT `+windowColumns+` FROM maintenance_windows ORDER BY start_minute, name`)
+	cond, args := tenantCond(ctx, "tenant_id")
+	rows, err := d.QueryContext(ctx, d.q(`SELECT `+windowColumns+` FROM maintenance_windows WHERE 1 = 1`+cond+
+		` ORDER BY start_minute, name`), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -80,15 +83,17 @@ func (d *DB) ListMaintenanceWindows(ctx context.Context) ([]MaintenanceWindow, e
 
 // GetMaintenanceWindow returns one window.
 func (d *DB) GetMaintenanceWindow(ctx context.Context, id string) (MaintenanceWindow, error) {
-	return scanWindow(d.QueryRowContext(ctx, d.q(`SELECT `+windowColumns+` FROM maintenance_windows WHERE id = ?`), id))
+	cond, args := tenantCond(ctx, "tenant_id")
+	return scanWindow(d.QueryRowContext(ctx, d.q(`SELECT `+windowColumns+` FROM maintenance_windows WHERE id = ?`+cond),
+		append([]any{id}, args...)...))
 }
 
 // CreateMaintenanceWindow stores a new window; a duplicate name returns
 // ErrConflict.
 func (d *DB) CreateMaintenanceWindow(ctx context.Context, w MaintenanceWindow) error {
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO maintenance_windows (`+windowColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`), w.ID, w.Name, w.StartMinute, w.EndMinute, w.Weekdays, w.WeekOfMonth,
-		labelsJSON(w.Labels), w.Enabled, w.CreatedBy, micros(w.CreatedAt), w.UpdatedBy, micros(w.UpdatedAt))
+	_, err := d.ExecContext(ctx, d.q(`INSERT INTO maintenance_windows (`+windowColumns+`, tenant_id)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`), w.ID, w.Name, w.StartMinute, w.EndMinute, w.Weekdays, w.WeekOfMonth,
+		labelsJSON(w.Labels), w.Enabled, w.CreatedBy, micros(w.CreatedAt), w.UpdatedBy, micros(w.UpdatedAt), tenantOf(ctx))
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -98,8 +103,9 @@ func (d *DB) CreateMaintenanceWindow(ctx context.Context, w MaintenanceWindow) e
 // UpdateMaintenanceWindow replaces the fields of a window.
 func (d *DB) UpdateMaintenanceWindow(ctx context.Context, w MaintenanceWindow) error {
 	res, err := d.ExecContext(ctx, d.q(`UPDATE maintenance_windows SET name = ?, start_minute = ?, end_minute = ?, weekdays = ?,
-		week_of_month = ?, labels = ?, enabled = ?, updated_by = ?, updated_at = ? WHERE id = ?`), w.Name, w.StartMinute, w.EndMinute,
-		w.Weekdays, w.WeekOfMonth, labelsJSON(w.Labels), w.Enabled, w.UpdatedBy, micros(w.UpdatedAt), w.ID)
+		week_of_month = ?, labels = ?, enabled = ?, updated_by = ?, updated_at = ? WHERE id = ?`+windowCond(ctx)), append([]any{w.Name,
+		w.StartMinute, w.EndMinute, w.Weekdays, w.WeekOfMonth, labelsJSON(w.Labels), w.Enabled, w.UpdatedBy, micros(w.UpdatedAt), w.ID},
+		windowArgs(ctx)...)...)
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -114,7 +120,7 @@ func (d *DB) UpdateMaintenanceWindow(ctx context.Context, w MaintenanceWindow) e
 
 // DeleteMaintenanceWindow removes a window.
 func (d *DB) DeleteMaintenanceWindow(ctx context.Context, id string) error {
-	res, err := d.ExecContext(ctx, d.q(`DELETE FROM maintenance_windows WHERE id = ?`), id)
+	res, err := d.ExecContext(ctx, d.q(`DELETE FROM maintenance_windows WHERE id = ?`+windowCond(ctx)), append([]any{id}, windowArgs(ctx)...)...)
 	if err != nil {
 		return err
 	}
@@ -154,4 +160,14 @@ func (d *DB) AddAssistantUsage(ctx context.Context, day string, n int) (int, err
 func (d *DB) DeleteAssistantUsageBefore(ctx context.Context, day string) error {
 	_, err := d.ExecContext(ctx, d.q(`DELETE FROM assistant_usage WHERE day < ?`), day)
 	return err
+}
+
+func windowCond(ctx context.Context) string {
+	c, _ := tenantCond(ctx, "tenant_id")
+	return c
+}
+
+func windowArgs(ctx context.Context) []any {
+	_, a := tenantCond(ctx, "tenant_id")
+	return a
 }

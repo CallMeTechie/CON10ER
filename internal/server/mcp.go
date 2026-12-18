@@ -166,7 +166,11 @@ func (h *handlers) serveMCP(w http.ResponseWriter, r *http.Request) {
 		mcp.WriteError(w, http.StatusForbidden, mcp.CodeInvalidRequest, "only API tokens of service accounts may use MCP")
 		return
 	}
-	if !h.assistantEnabled(ctx) {
+	mcpTenant := tok.TenantID
+	if mcpTenant == "" {
+		mcpTenant = homeTenant(u)
+	}
+	if !h.assistantEnabled(store.WithTenant(ctx, mcpTenant)) {
 		mcp.WriteError(w, http.StatusServiceUnavailable, mcp.CodeInvalidRequest, "the assistant is switched off (kill switch)")
 		return
 	}

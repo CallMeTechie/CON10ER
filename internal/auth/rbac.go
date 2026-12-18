@@ -91,7 +91,12 @@ func (s *Service) GrantsIn(ctx context.Context, u store.User, restrict []string,
 	if home == "" {
 		home = store.DefaultTenantID
 	}
-	if !platform || (tenant == "" && u.Kind == store.UserKindService) {
+	switch {
+	case platform && (tenant != "" || u.Kind != store.UserKindService):
+	case !platform && tenant != "" && tenant != home && s.providerAdminFor(ctx, u, bindings, tenant):
+		// Provider administrators (0.6.0) administer the sub-tenants of their provider.
+		bindings = append(bindings, Binding{Role: RoleAdministrator, TenantID: tenant})
+	default:
 		tenant = home
 	}
 	envTenants, err := s.db.EnvironmentTenants(ctx)
