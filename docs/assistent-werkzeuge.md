@@ -285,10 +285,10 @@ also genau die der API.
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
 | `estimateFullBackup` | `POST /full-backups/estimate` | `estimate_full_backup` | lesen (automatisch) | – | Größe einer Komplettsicherung schätzen |
-| `checkFullBackupFile` | `POST /full-backups/files/{fileId}/check` | `check_full_backup_file` | lesen (automatisch) | – | Sicherungsdatei prüfen |
+| `checkFullBackupFile` | `POST /full-backups/files/{fileId}/check` | `check_full_backup` | lesen (automatisch) | – | Sicherungsdatei prüfen |
 | `testRestoreFullBackup` | `POST /full-backups/files/{fileId}/test-restore` | – | ausgeschlossen | – | Probe-Wiederherstellung braucht die Passphrase – nur ein Mensch |
 | `deleteFullBackupFile` | `DELETE /full-backups/files/{fileId}` | `full_backup_delete` | Freigabe (kritisch) | hoch | Sicherungsdatei löschen |
-| `getFullBackupFile` | `GET /full-backups/files/{fileId}` | `get_full_backup_file` | lesen (automatisch) | – | Sicherungsdatei |
+| `getFullBackupFile` | `GET /full-backups/files/{fileId}` | `get_full_backup` | lesen (automatisch) | – | Sicherungsdatei |
 | `applyFullBackupImport` | `POST /full-backups/imports/{importId}/apply` | – | ausgeschlossen | – | Einspielen entscheidet ein Mensch nach der Vorschau (mit Sicherungspunkt) |
 | `planFullBackupImport` | `PUT /full-backups/imports/{importId}/plan` | `full_backup_import_preview` | lesen (automatisch) | – | Import-Vorschau neu rechnen |
 | `undoFullBackupImport` | `POST /full-backups/imports/{importId}/undo` | – | ausgeschlossen | – | Rückgängig machen entscheidet ein Mensch |
