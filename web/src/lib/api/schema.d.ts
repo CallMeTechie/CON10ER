@@ -4907,7 +4907,9 @@ export interface paths {
 		put?: never;
 		/**
 		 * Ask GateControl to try a certificate again now (needs `proxy:manage` for the host of the hostname), audited
-		 * @description Mind the rate limits of Let's Encrypt (5 identical certificates per week).
+		 * @description Mind the rate limits of Let's Encrypt (5 identical certificates per week). With CON10ER Edge a rate limit
+		 *     of the CA is respected: until the time the CA named the answer is 409 `rate_limited` (the certificate in
+		 *     use stays served; CON10ER Edge tries again by itself).
 		 */
 		post: operations['retryProxyCertificate'];
 		delete?: never;
@@ -10784,6 +10786,8 @@ export interface components {
 			sync: components['schemas']['ProxyRouteSync'];
 			protection?: components['schemas']['ProxyRouteProtection'];
 			certificate: components['schemas']['ProxyRouteCertificate'];
+			/** @description Certificates of the aliases (CON10ER Edge obtains one per alias), in the order of aliases */
+			aliasCertificates?: components['schemas']['ProxyRouteCertificate'][];
 			dns?: components['schemas']['DomainDnsStatus'];
 			/** @description Stack the route belongs to (source stack) */
 			stackId?: string;
@@ -10795,7 +10799,7 @@ export interface components {
 		};
 		ProxyRouteCertificate: {
 			/**
-			 * @description From the certificate cache of GateControl; none: TLS none or a TCP route
+			 * @description From the certificate cache of GateControl or CON10ER Edge; none: TLS none or a TCP route. valid while a certificate is served, even when its renewal failed (error and nextAttempt say so)
 			 * @enum {string}
 			 */
 			status: 'none' | 'pending' | 'valid' | 'expiring' | 'failed' | 'paused';
@@ -10804,7 +10808,19 @@ export interface components {
 			issuer?: string;
 			/** Format: date-time */
 			notAfter?: string;
+			/** @description Last failure in plain words (German); with status valid a renewal that failed */
 			error?: string;
+			/** @description Raw error of the CA (for a details view) */
+			detail?: string;
+			/** Format: date-time */
+			lastAttempt?: string;
+			/**
+			 * Format: date-time
+			 * @description When CON10ER Edge tries again (after a failure or a rate limit of the CA)
+			 */
+			nextAttempt?: string;
+			/** @description The CA refused because of a rate limit; the next attempt waits until the time it named */
+			rateLimited?: boolean;
 		};
 		ProxyCertificate: {
 			/** @description Hostname (one certificate per hostname) */

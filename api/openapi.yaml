@@ -6242,7 +6242,10 @@ paths:
       operationId: retryProxyCertificate
       tags: [proxy]
       summary: Ask GateControl to try a certificate again now (needs `proxy:manage` for the host of the hostname), audited
-      description: Mind the rate limits of Let's Encrypt (5 identical certificates per week).
+      description: |
+        Mind the rate limits of Let's Encrypt (5 identical certificates per week). With CON10ER Edge a rate limit
+        of the CA is respected: until the time the CA named the answer is 409 `rate_limited` (the certificate in
+        use stays served; CON10ER Edge tries again by itself).
       responses:
         "202":
           description: Started
@@ -15540,6 +15543,11 @@ components:
           $ref: "#/components/schemas/ProxyRouteProtection"
         certificate:
           $ref: "#/components/schemas/ProxyRouteCertificate"
+        aliasCertificates:
+          type: array
+          description: Certificates of the aliases (CON10ER Edge obtains one per alias), in the order of aliases
+          items:
+            $ref: "#/components/schemas/ProxyRouteCertificate"
         dns:
           $ref: "#/components/schemas/DomainDnsStatus"
         stackId:
@@ -15560,7 +15568,9 @@ components:
         status:
           type: string
           enum: [none, pending, valid, expiring, failed, paused]
-          description: "From the certificate cache of GateControl; none: TLS none or a TCP route"
+          description: >-
+            From the certificate cache of GateControl or CON10ER Edge; none: TLS none or a TCP route. valid while a
+            certificate is served, even when its renewal failed (error and nextAttempt say so)
         name:
           type: string
           description: Hostname of the certificate
@@ -15571,6 +15581,20 @@ components:
           format: date-time
         error:
           type: string
+          description: Last failure in plain words (German); with status valid a renewal that failed
+        detail:
+          type: string
+          description: Raw error of the CA (for a details view)
+        lastAttempt:
+          type: string
+          format: date-time
+        nextAttempt:
+          type: string
+          format: date-time
+          description: When CON10ER Edge tries again (after a failure or a rate limit of the CA)
+        rateLimited:
+          type: boolean
+          description: The CA refused because of a rate limit; the next attempt waits until the time it named
     ProxyCertificate:
       type: object
       required: [name, status]

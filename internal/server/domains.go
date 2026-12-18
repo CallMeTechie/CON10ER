@@ -560,6 +560,7 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 	if err != nil {
 		return out, nil, err
 	}
+	adoptRouteAliases(dc, in.domain, cs, in.choices)
 	// Changes of the services since the domain was applied.
 	if dc.saved != nil {
 		known := map[string]bool{}
@@ -1019,6 +1020,7 @@ func (h *handlers) prepareDomainApply(ctx context.Context, stackID string, in do
 	if err != nil {
 		return nil, nil, err
 	}
+	adoptRouteAliases(dc, in.domain, cs, in.choices)
 	if err := domains.Check(in.domain, cs); err != nil {
 		return nil, nil, badRequest(err.Error())
 	}
@@ -1319,6 +1321,90 @@ func (h *handlers) routeStacks(ctx context.Context) map[string]string {
 		}
 	}
 	return out
+}
+
+// adoptRouteAliases keeps the aliases of a stack's route that its saved
+// decision does not know (added on the route before route edits were
+// written back to the decision): applying the domain again must not drop
+// them. Aliases the request sets explicitly win.
+func adoptRouteAliases(dc *domainContext, domain string, cs []domains.Choice, input []savedChoice) {
+	for i, c := range cs {
+		if len(c.Aliases) > 0 || (c.Mode != domains.ModeMain && c.Mode != domains.ModeSubdomain) {
+			continue
+		}
+		if slices.ContainsFunc(input, func(in savedChoice) bool { return in.Service == c.Service && in.Aliases != nil }) {
+			continue
+		}
+		host := domains.Hostname(domain, c)
+		for _, r := range dc.routes {
+			if r.TargetService != c.Service || r.Kind != routes.KindHTTP || r.PathPrefix != "" || r.Hostname != host {
+				continue
+			}
+			if o := toRoute(r).Options; len(o.Aliases) > 0 {
+				cs[i].Aliases, cs[i].RedirectAliases = slices.Clone(o.Aliases), o.RedirectAliases
+			}
+			break
+		}
+	}
+}
+
+// syncStackAliases writes the aliases of a stack's route edited directly
+// (PUT /proxy/routes/{id}) back into the saved domain decision of the
+// stack, so that the decision stays the one source the Domains wizard and
+// "domains apply" rebuild the routes from.
+func (h *handlers) syncStackAliases(ctx context.Context, r store.ProxyRoute) error {
+	if r.Source != "stack" || r.TargetKind != routes.TargetService || r.Kind != routes.KindHTTP || r.PathPrefix != "" {
+		return nil
+	}
+	stacks, err := h.opts.Store.ListStacks(ctx, r.EnvironmentID)
+	if err != nil {
+		return err
+	}
+	i := slices.IndexFunc(stacks, func(s store.Stack) bool { return s.Name == r.TargetProject })
+	if i < 0 {
+		return nil
+	}
+	sd, err := h.opts.Store.GetStackDomain(ctx, stacks[i].ID)
+	if isStoreNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var saved []savedChoice
+	if err := json.Unmarshal([]byte(sd.Choices), &saved); err != nil {
+		return err
+	}
+	o := toRoute(r).Options
+	changed := false
+	for j, c := range saved {
+		if c.Service != r.TargetService || (c.Mode != api.StackDomainChoiceMode(domains.ModeMain) && c.Mode != api.StackDomainChoiceMode(domains.ModeSubdomain)) {
+			continue
+		}
+		var before []string
+		if c.Aliases != nil {
+			before = *c.Aliases
+		}
+		redirect := c.RedirectAliases != nil && *c.RedirectAliases
+		if slices.Equal(before, o.Aliases) && (len(o.Aliases) == 0 || redirect == o.RedirectAliases) {
+			continue
+		}
+		if len(o.Aliases) > 0 {
+			saved[j].Aliases, saved[j].RedirectAliases = ptr(slices.Clone(o.Aliases)), ptr(o.RedirectAliases)
+		} else {
+			saved[j].Aliases, saved[j].RedirectAliases = ptr([]string{}), nil
+		}
+		changed = true
+	}
+	if !changed {
+		return nil
+	}
+	data, err := json.Marshal(saved)
+	if err != nil {
+		return err
+	}
+	sd.Choices = string(data)
+	return h.opts.Store.PutStackDomain(ctx, sd)
 }
 
 // routesDNS adds the DNS state to routes (in parallel, answers are cached).

@@ -32,28 +32,64 @@ func routeCertificate(r store.ProxyRoute, certs []store.ProxyCertificate, now ti
 	if r.TLSMode == routes.TLSNone {
 		return api.ProxyRouteCertificate{Status: "none"}
 	}
+	return certificateFor(r.Hostname, certs, now)
+}
+
+// certificateFor finds the certificate of a hostname in the cache: its own
+// or a wildcard certificate of CON10ER Edge (M36) that covers it.
+func certificateFor(name string, certs []store.ProxyCertificate, now time.Time) api.ProxyRouteCertificate {
+	conv := func(c store.ProxyCertificate) api.ProxyRouteCertificate {
+		out := api.ProxyRouteCertificate{Status: api.ProxyRouteCertificateStatus(certStatus(c, now)), Name: ptr(c.Name),
+			NotAfter: c.NotAfter, Issuer: nonEmpty(c.Issuer), LastAttempt: c.LastAttempt}
+		if c.LastError != "" {
+			out.Error = ptr(c.LastError)
+		}
+		return out
+	}
 	for _, c := range certs {
-		if c.Name == r.Hostname {
-			out := api.ProxyRouteCertificate{Status: api.ProxyRouteCertificateStatus(certStatus(c, now)), Name: ptr(c.Name),
-				NotAfter: c.NotAfter, Issuer: nonEmpty(c.Issuer)}
-			if c.LastError != "" {
-				out.Error = ptr(c.LastError)
-			}
-			return out
+		if c.Name == name {
+			return conv(c)
 		}
 	}
-	// A wildcard certificate of CON10ER Edge (M36) covers the hostname.
 	for _, c := range certs {
-		if d, ok := strings.CutPrefix(c.Name, "*."); ok && edge.Covers(d, r.Hostname) && c.Status != "pending" {
-			out := api.ProxyRouteCertificate{Status: api.ProxyRouteCertificateStatus(certStatus(c, now)), Name: ptr(c.Name),
-				NotAfter: c.NotAfter, Issuer: nonEmpty(c.Issuer)}
-			if c.LastError != "" {
-				out.Error = ptr(c.LastError)
-			}
-			return out
+		if d, ok := strings.CutPrefix(c.Name, "*."); ok && edge.Covers(d, name) && c.Status != "pending" {
+			return conv(c)
 		}
 	}
-	return api.ProxyRouteCertificate{Status: "pending", Name: ptr(r.Hostname)}
+	return api.ProxyRouteCertificate{Status: "pending", Name: ptr(name)}
+}
+
+// withEdgeState adds what only the running CON10ER Edge knows to a
+// certificate: the next attempt, a rate limit and the raw error.
+func withEdgeState(c api.ProxyRouteCertificate, live map[string]edge.CertStatus) api.ProxyRouteCertificate {
+	if c.Name == nil {
+		return c
+	}
+	st, ok := live[*c.Name]
+	if !ok {
+		return c
+	}
+	c.NextAttempt = st.NextAttempt
+	if st.RateLimited {
+		c.RateLimited = ptr(true)
+	}
+	if st.Detail != "" && st.Error != "" {
+		c.Detail = ptr(st.Detail)
+	}
+	return c
+}
+
+// edgeCertStates are the states of the certificates of CON10ER Edge by name
+// (nil when Edge is not the entrance).
+func (h *handlers) edgeCertStates() map[string]edge.CertStatus {
+	if h.edge == nil || h.edge.certs == nil || h.lastIngress() != IngressEdge {
+		return nil
+	}
+	out := map[string]edge.CertStatus{}
+	for _, st := range h.edge.certs.Status() {
+		out[st.Name] = st
+	}
+	return out
 }
 
 func toAPIRouteSync(s store.RouteSync) api.ProxyRouteSync {
@@ -81,6 +117,8 @@ func (h *handlers) toAPIRoute(r store.ProxyRoute, env store.Environment, certs [
 		Target:        api.ProxyRouteTarget{Kind: api.ProxyRouteTargetKind(r.TargetKind)},
 		RedirectHttps: pr.Options.RedirectHTTPS, Hsts: pr.Options.HSTS, MaxUploadMb: pr.Options.MaxUploadMB, Waf: pr.Options.WAF,
 		Certificate: routeCertificate(r, certs, time.Now()), Sync: toAPIRouteSync(r.Sync), Protection: toAPIProtection(r.Sync.Protection)}
+	live := h.edgeCertStates()
+	out.Certificate = withEdgeState(out.Certificate, live)
 	if out.IpAllow == nil {
 		out.IpAllow = []string{}
 	}
@@ -97,6 +135,13 @@ func (h *handlers) toAPIRoute(r store.ProxyRoute, env store.Environment, certs [
 	}
 	if len(pr.Options.Aliases) > 0 {
 		out.Aliases, out.RedirectAliases = ptr(append([]string{}, pr.Options.Aliases...)), ptr(pr.Options.RedirectAliases)
+		if r.TLSMode != routes.TLSNone && r.Kind == routes.KindHTTP && r.PathPrefix == "" {
+			list := make([]api.ProxyRouteCertificate, 0, len(pr.Options.Aliases))
+			for _, a := range pr.Options.Aliases {
+				list = append(list, withEdgeState(certificateFor(a, certs, time.Now()), live))
+			}
+			out.AliasCertificates = &list
+		}
 	}
 	if r.Note != "" {
 		out.Note = ptr(r.Note)
@@ -397,6 +442,10 @@ func (h *handlers) UpdateProxyRoute(ctx context.Context, req api.UpdateProxyRout
 	}
 	h.audit(ctx, auditEntry{Action: "proxy.route.update", ResourceType: "proxy-route", ResourceID: r.ID, ResourceName: r.Hostname,
 		EnvironmentID: env.ID, Outcome: outcomeSuccess, Details: routeAuditDetails(r)})
+	// Aliases of a stack's route belong to the stack's domain decision.
+	if err := h.syncStackAliases(ctx, r); err != nil {
+		h.log.Warn("route aliases not written back to the stack's domain", "route", r.ID, "error", err)
+	}
 	h.kickRoutes(env.ID)
 	out, err := h.routeResponse(ctx, r, env)
 	if err != nil {
@@ -495,6 +544,11 @@ func (h *handlers) RetryProxyCertificate(ctx context.Context, req api.RetryProxy
 		return nil, errStatus(http.StatusNotFound, "not_found", "Keine Route mit diesem Hostnamen, die du ändern darfst")
 	}
 	if h.ingressMode(store.Unscoped(ctx)) == IngressEdge && h.edge != nil && h.edge.certs != nil {
+		if until, limited := h.edge.certs.RateLimitedUntil(name); limited {
+			return nil, errStatus(http.StatusConflict, "rate_limited", "Die Zertifizierungsstelle hat ihr Limit für "+name+
+				" erreicht; CON10ER Edge versucht es ab "+until.In(time.Local).Format("02.01.2006 15:04 MST")+" selbst wieder. "+
+				"Das gültige Zertifikat wird bis dahin weiter verwendet.")
+		}
 		h.edge.certs.Retry(name)
 		h.audit(ctx, auditEntry{Action: "proxy.certificate.retry", ResourceType: "proxy-certificate", ResourceID: name, ResourceName: name,
 			EnvironmentID: env.ID, Outcome: outcomeSuccess, Details: map[string]any{"ingress": IngressEdge}})
