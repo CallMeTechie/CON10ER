@@ -1,0 +1,47 @@
+# Rocket.Chat mit MongoDB als Replica Set (rs0); der Healthcheck legt das Replica Set beim ersten Start an.
+services:
+  rocketchat:
+    image: rocketchat/rocket.chat:9.1.0
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:3000"
+# @endif
+    environment:
+      PORT: "3000"
+# @if RC_URL
+      ROOT_URL: ${RC_URL}
+# @endif
+# @if !RC_URL
+      ROOT_URL: http://localhost:3000
+# @endif
+      MONGO_URL: mongodb://mongodb:27017/rocketchat?replicaSet=rs0
+      DEPLOY_METHOD: docker
+      ADMIN_USERNAME: ${ADMIN_USERNAME}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASS: ${ADMIN_PASS}
+      OVERWRITE_SETTING_Show_Setup_Wizard: completed
+    mem_limit: ${RC_MEMORY}
+  mongodb:
+    image: mongo:8.2.12
+    restart: unless-stopped
+    command: [mongod, --replSet, rs0, --bind_ip_all]
+    volumes:
+      - ${RC_MONGO}:/data/db
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { rs.status().ok } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongodb:27017'}]}).ok }"
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+volumes:
+  mongodb:

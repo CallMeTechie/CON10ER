@@ -1,0 +1,57 @@
+id: stirling-pdf
+name: Stirling-PDF
+description:
+  de: PDFs bearbeiten, umwandeln und zusammenführen
+  en: Edit, convert and merge PDFs
+details:
+  de: Stirling-PDF bündelt über 50 PDF-Werkzeuge im Browser – zusammenführen, teilen, drehen, komprimieren, OCR, Signaturen und Umwandlung. Die Dateien bleiben auf deinem Server. Die Vorlage nutzt das offizielle Image ohne eigene Anmeldung; schütze die Domain deshalb mit dem Routen-Login.
+  en: Stirling-PDF bundles more than 50 PDF tools in the browser – merge, split, rotate, compress, OCR, signatures and conversion. The files stay on your server. The template uses the official image without its own login, so protect the domain with the route login.
+category: productivity
+icon: {svg: logo.svg, text: SP, color: red}
+homepage: https://www.stirlingpdf.com
+license: MIT
+keywords: [pdf, ocr, dokumente, documents, convert]
+version: 1
+appVersion: 3.6.2
+minCon10er: 0.6.1
+stackName: pdf
+parameters:
+  - name: LANGS
+    type: select
+    label: {de: "Sprache der Oberfläche", en: "Interface language"}
+    options:
+      - {value: de_DE, label: Deutsch}
+      - {value: en_GB, label: English}
+  - name: SPDF_CONFIGS
+    type: volume
+    label: configs
+    description: {de: "Einstellungen", en: "Settings"}
+    default: configs
+    service: stirling-pdf
+  - name: SPDF_MEMORY
+    type: string
+    group: resources
+    label: {de: "RAM stirling-pdf", en: "RAM stirling-pdf"}
+    default: 2g
+    required: true
+    pattern: "[0-9]+[mg]"
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    description: {de: "Leer lassen, wenn die App über eine Domain erreichbar ist", en: "Leave empty when the app is reached through a domain"}
+    service: stirling-pdf
+    port: 8080
+domain:
+  routes:
+    - service: stirling-pdf
+      port: 8080
+      login: recommended
+      note: {de: "Ohne eigene Anmeldung: der Routen-Login schützt die Werkzeuge", en: "No login of its own: the route login protects the tools"}
+backup:
+  volumes: [SPDF_CONFIGS]
+  retention: {daily: 7, weekly: 4}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 2048
+  cpus: 2
+  diskGB: 3

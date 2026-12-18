@@ -58,7 +58,7 @@ const (
 )
 
 // Categories in the order of the filter.
-var Categories = []string{"productivity", "development", "databases", "media", "smarthome", "web", "security", "operations"}
+var Categories = []string{"productivity", "communication", "development", "databases", "media", "smarthome", "web", "security", "operations"}
 
 // Colors are the icon colours a template may use (the web interface maps
 // them to its palette).
@@ -111,10 +111,15 @@ func (t Text) In(lang string) string {
 	return t.DE
 }
 
-// Icon is the tile icon: up to three letters on a coloured square.
+// Icon is the tile icon: up to three letters on a coloured square, or the
+// logo of the app. Text and colour stay the fallback when there is no
+// logo or it does not pass CheckSVG.
 type Icon struct {
 	Text  string `yaml:"text" json:"text"`
 	Color string `yaml:"color" json:"color"`
+	// SVG names a logo file in the directory of the app (e.g. logo.svg).
+	// It is part of the catalog and covered by MANIFEST.
+	SVG string `yaml:"svg" json:"svg,omitempty"`
 }
 
 // Option is a choice of a select parameter.
@@ -154,6 +159,10 @@ type Parameter struct {
 	Service string `yaml:"service"`
 	// Port is the container port of a host port parameter (display).
 	Port int `yaml:"port"`
+	// Protocol of a host port parameter: tcp (default), udp or tcp+udp.
+	// Together with type hostport it marks the ports a host must have free
+	// (port check at installation).
+	Protocol string `yaml:"protocol"`
 
 	pattern *regexp.Regexp
 }
@@ -172,6 +181,28 @@ type DomainRoute struct {
 	Path    string `yaml:"path" json:"path"`
 	Login   string `yaml:"login" json:"login"`
 	Note    Text   `yaml:"note" json:"note"`
+}
+
+// Protocols of host port parameters.
+const (
+	ProtoTCP    = "tcp"
+	ProtoUDP    = "udp"
+	ProtoTCPUDP = "tcp+udp"
+)
+
+// Note levels.
+const (
+	NoteInfo    = "info"
+	NoteWarning = "warning"
+)
+
+// Note is a hint the install form shows above the parameters, e.g. that
+// an app needs port 53 or a USB device; Handbook links the article that
+// explains it (chapter/article#anchor of the integrated handbook).
+type Note struct {
+	Level    string `yaml:"level" json:"level"`
+	Text     Text   `yaml:"text" json:"text"`
+	Handbook string `yaml:"handbook" json:"handbook,omitempty"`
 }
 
 // Domain holds the domain hints.
@@ -223,25 +254,31 @@ type Resources struct {
 
 // Template is one app of a catalog.
 type Template struct {
-	ID          string      `yaml:"id"`
-	Name        string      `yaml:"name"`
-	Description Text        `yaml:"description"`
-	Details     Text        `yaml:"details"`
-	Category    string      `yaml:"category"`
-	Icon        Icon        `yaml:"icon"`
-	Homepage    string      `yaml:"homepage"`
-	License     string      `yaml:"license"`
-	Version     int         `yaml:"version"`
-	AppVersion  string      `yaml:"appVersion"`
-	MinCon10er  string      `yaml:"minCon10er"`
-	StackName   string      `yaml:"stackName"`
-	Parameters  []Parameter `yaml:"parameters"`
-	Domain      Domain      `yaml:"domain"`
-	Backup      Backup      `yaml:"backup"`
-	Resources   Resources   `yaml:"resources"`
+	ID          string `yaml:"id"`
+	Name        string `yaml:"name"`
+	Description Text   `yaml:"description"`
+	Details     Text   `yaml:"details"`
+	Category    string `yaml:"category"`
+	Icon        Icon   `yaml:"icon"`
+	Homepage    string `yaml:"homepage"`
+	License     string `yaml:"license"`
+	// Keywords are extra search terms (e.g. "chat", "s3").
+	Keywords   []string    `yaml:"keywords"`
+	Version    int         `yaml:"version"`
+	AppVersion string      `yaml:"appVersion"`
+	MinCon10er string      `yaml:"minCon10er"`
+	StackName  string      `yaml:"stackName"`
+	Parameters []Parameter `yaml:"parameters"`
+	// Notes are shown above the install form (special requirements).
+	Notes     []Note    `yaml:"notes"`
+	Domain    Domain    `yaml:"domain"`
+	Backup    Backup    `yaml:"backup"`
+	Resources Resources `yaml:"resources"`
 
 	// Compose is compose.yaml of the template.
 	Compose string `yaml:"-"`
+	// Logo is the checked logo (Icon.SVG), nil without one. Load fills it.
+	Logo []byte `yaml:"-"`
 }
 
 // Param returns a parameter by name.
@@ -259,6 +296,9 @@ var (
 	versionRe   = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
 	serviceRe   = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]{0,62}$`)
 	iconRe      = regexp.MustCompile(`^[A-Z0-9]{1,3}$`)
+	handbookRe  = regexp.MustCompile(`^[a-z0-9-]+/[a-z0-9-]+(#[a-z0-9-]+)?$`)
+	logoNameRe  = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,62}\.svg$`)
+	keywordRe   = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{N} .+-]{0,39}$`)
 	stackNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,62}$`)
 	// varRefRe finds ${NAME}, ${NAME:-x}, ${NAME-x}, ${NAME:?x} and $NAME
 	// (not $$, which is a literal dollar).
@@ -273,6 +313,7 @@ const (
 	maxOptions   = 50
 	maxValueLen  = 512
 	maxSecretLen = 256
+	maxKeywords  = 20
 )
 
 // ParseTemplate reads template.yaml and compose.yaml of one app and checks
@@ -313,6 +354,17 @@ func (t *Template) check() error {
 	if !iconRe.MatchString(t.Icon.Text) || !slices.Contains(Colors, t.Icon.Color) {
 		return fmt.Errorf("icon: 1-3 capital letters and one of the colours %v", Colors)
 	}
+	if t.Icon.SVG != "" && !logoNameRe.MatchString(t.Icon.SVG) {
+		return errors.New("icon.svg: name of an .svg file in the directory of the app (e.g. logo.svg)")
+	}
+	if len(t.Keywords) > maxKeywords {
+		return fmt.Errorf("at most %d keywords", maxKeywords)
+	}
+	for _, k := range t.Keywords {
+		if !keywordRe.MatchString(k) {
+			return fmt.Errorf("invalid keyword %q", k)
+		}
+	}
 	if t.Homepage != "" && !strings.HasPrefix(t.Homepage, "https://") {
 		return errors.New("homepage must be an https URL")
 	}
@@ -330,6 +382,20 @@ func (t *Template) check() error {
 	}
 	if !stackNameRe.MatchString(t.StackName) {
 		return fmt.Errorf("invalid stackName %q", t.StackName)
+	}
+	if len(t.Notes) > 10 {
+		return errors.New("at most 10 notes")
+	}
+	for _, n := range t.Notes {
+		if n.Level != NoteInfo && n.Level != NoteWarning {
+			return fmt.Errorf("note: level must be info or warning, got %q", n.Level)
+		}
+		if n.Text.DE == "" || len(n.Text.DE) > 600 || len(n.Text.EN) > 600 {
+			return errors.New("note: text missing or longer than 600 characters")
+		}
+		if n.Handbook != "" && !handbookRe.MatchString(n.Handbook) {
+			return fmt.Errorf("note: handbook must look like chapter/article#anchor, got %q", n.Handbook)
+		}
 	}
 	if len(t.Parameters) > maxParams {
 		return errors.New("too many parameters")
@@ -478,8 +544,18 @@ func (p *Parameter) check() error {
 		if p.Port < 1 || p.Port > 65535 {
 			return errors.New("host ports need the container port (port)")
 		}
+		switch p.Protocol {
+		case "":
+			p.Protocol = ProtoTCP
+		case ProtoTCP, ProtoUDP, ProtoTCPUDP:
+		default:
+			return fmt.Errorf("protocol must be tcp, udp or tcp+udp, got %q", p.Protocol)
+		}
 	default:
 		return fmt.Errorf("unknown type %q", p.Type)
+	}
+	if p.Protocol != "" && p.Type != TypeHostPort {
+		return errors.New("protocol is only for host ports")
 	}
 	if p.Default != "" && p.Type != TypeSelect && p.Type != TypeBool {
 		if _, err := p.Validate(p.Default); err != nil {

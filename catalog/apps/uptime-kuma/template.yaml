@@ -7,9 +7,10 @@ details:
   de: Uptime Kuma prüft Websites und Dienste, meldet Ausfälle und zeigt öffentliche Statusseiten. Für einfache Prüfungen hat CON10ER ab 0.4.0 eigene Uptime-Checks (Monitoring).
   en: Uptime Kuma checks websites and services, reports outages and shows public status pages. For simple checks CON10ER has its own uptime checks from 0.4.0 (monitoring).
 category: operations
-icon: {text: US, color: cyan}
+icon: {svg: logo.svg, text: US, color: cyan}
 homepage: https://uptime.kuma.pet
 license: MIT
+keywords: [monitoring, uptime, status, statusseite]
 version: 1
 appVersion: 2.5.13
 minCon10er: 0.4.0

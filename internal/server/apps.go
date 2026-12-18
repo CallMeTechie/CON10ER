@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"crypto/sha256"
@@ -10,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"sync"
@@ -304,9 +306,46 @@ func optText(t appcatalog.Text) *api.AppText {
 }
 
 func (h *handlers) appSummary(c loadedCatalog, t *appcatalog.Template, installed int) api.AppSummary {
-	return api.AppSummary{Id: t.ID, SourceId: c.id, SourceName: c.name, Name: t.Name, Description: appText(t.Description),
-		Category: api.AppCategory(t.Category), Icon: api.AppIcon{Text: t.Icon.Text, Color: t.Icon.Color}, AppVersion: t.AppVersion,
+	s := api.AppSummary{Id: t.ID, SourceId: c.id, SourceName: c.name, Name: t.Name, Description: appText(t.Description),
+		Category: api.AppCategory(t.Category), Icon: appIcon(c.id, t), AppVersion: t.AppVersion,
 		TemplateVersion: t.Version, Homepage: nonEmpty(t.Homepage), License: nonEmpty(t.License), Installed: installed, Signed: c.signed}
+	if len(t.Keywords) > 0 {
+		s.Keywords = ptr(slices.Clone(t.Keywords))
+	}
+	return s
+}
+
+// appIcon is the icon of a template; with a checked logo it carries the
+// URL of GET /apps/{appId}/logo (versioned by the hash of the logo, so the
+// browser may cache it).
+func appIcon(sourceID string, t *appcatalog.Template) api.AppIcon {
+	icon := api.AppIcon{Text: t.Icon.Text, Color: t.Icon.Color}
+	if len(t.Logo) > 0 {
+		sum := sha256.Sum256(t.Logo)
+		u := "/api/v1/apps/" + url.PathEscape(t.ID) + "/logo?v=" + hex.EncodeToString(sum[:6])
+		if sourceID != officialSource {
+			u += "&sourceId=" + url.QueryEscape(sourceID)
+		}
+		icon.LogoUrl = &u
+	}
+	return icon
+}
+
+// GetAppLogo returns the checked logo of a template. Logos are shown as
+// <img> only; the API's CSP (default-src 'none') applies as well.
+func (h *handlers) GetAppLogo(ctx context.Context, req api.GetAppLogoRequestObject) (api.GetAppLogoResponseObject, error) {
+	if _, err := require(ctx, ""); err != nil {
+		return nil, err
+	}
+	_, t, err := h.findApp(ctx, deref(req.Params.SourceId), req.AppId)
+	if err != nil {
+		return nil, err
+	}
+	if len(t.Logo) == 0 {
+		return nil, errStatus(http.StatusNotFound, "not_found", "Die Vorlage hat kein Logo")
+	}
+	return api.GetAppLogo200ImagesvgXmlResponse{Body: bytes.NewReader(t.Logo), ContentLength: int64(len(t.Logo)),
+		Headers: api.GetAppLogo200ResponseHeaders{CacheControl: ptr("private, max-age=86400")}}, nil
 }
 
 // installCounts counts the stacks of the tenant per source/app.
@@ -341,7 +380,7 @@ func (h *handlers) ListApps(ctx context.Context, req api.ListAppsRequestObject) 
 			if cat := deref(req.Params.Category); cat != "" && cat != t.Category {
 				continue
 			}
-			if q != "" && !strings.Contains(strings.ToLower(t.Name+" "+t.Description.DE+" "+t.Description.EN+" "+t.ID), q) {
+			if q != "" && !strings.Contains(strings.ToLower(t.Name+" "+t.Description.DE+" "+t.Description.EN+" "+t.ID+" "+strings.Join(t.Keywords, " ")), q) {
 				continue
 			}
 			seen[t.Category] = true
@@ -388,7 +427,7 @@ func (h *handlers) GetApp(ctx context.Context, req api.GetAppRequestObject) (api
 	s := h.appSummary(c, t, h.installCounts(ctx)[c.id+"/"+t.ID])
 	out := api.AppDetail{Id: s.Id, SourceId: s.SourceId, SourceName: s.SourceName, Name: s.Name, Description: s.Description,
 		Category: s.Category, Icon: s.Icon, AppVersion: s.AppVersion, TemplateVersion: s.TemplateVersion, Homepage: s.Homepage,
-		License: s.License, Installed: s.Installed, Signed: s.Signed, Details: optText(t.Details), StackName: t.StackName,
+		License: s.License, Installed: s.Installed, Signed: s.Signed, Keywords: s.Keywords, Details: optText(t.Details), StackName: t.StackName,
 		Parameters: []api.AppParameter{}, Services: t.Services(), Compose: t.Compose, DomainRoutes: []api.AppDomainRoute{},
 		InternalServices: append([]string{}, t.Domain.Internal...), TcpServices: append([]string{}, t.Domain.TCP...),
 		BackupVolumes: append([]string{}, t.Backup.Volumes...), BackupHooks: toAPIHooks(t.Backup.Hooks),
@@ -403,6 +442,9 @@ func (h *handlers) GetApp(ctx context.Context, req api.GetAppRequestObject) (api
 		ap := api.AppParameter{Name: p.Name, Type: api.AppParameterType(p.Type), Label: appText(p.Label), Description: optText(p.Description),
 			Group: api.AppParameterGroup(p.Group), Default: nonEmpty(p.Default), Required: p.Required, Pattern: nonEmpty(p.Pattern),
 			Min: p.Min, Max: p.Max, ShowOnce: p.ShowOnce, Service: nonEmpty(p.Service), Port: ptrIf(p.Port)}
+		if p.Type == appcatalog.TypeHostPort {
+			ap.Protocol = ptr(api.AppParameterProtocol(p.Protocol))
+		}
 		if p.Type == appcatalog.TypePassword {
 			ap.Length = ptr(p.Generate.Length)
 		}
@@ -414,6 +456,13 @@ func (h *handlers) GetApp(ctx context.Context, req api.GetAppRequestObject) (api
 			ap.Options = &opts
 		}
 		out.Parameters = append(out.Parameters, ap)
+	}
+	if len(t.Notes) > 0 {
+		notes := make([]api.AppNote, 0, len(t.Notes))
+		for _, n := range t.Notes {
+			notes = append(notes, api.AppNote{Level: api.AppNoteLevel(n.Level), Text: appText(n.Text), Handbook: nonEmpty(n.Handbook)})
+		}
+		out.Notes = &notes
 	}
 	for _, r := range t.Domain.Routes {
 		out.DomainRoutes = append(out.DomainRoutes, api.AppDomainRoute{Service: r.Service, Port: r.Port, Path: nonEmpty(r.Path),

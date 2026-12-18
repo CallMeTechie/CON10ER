@@ -133,6 +133,7 @@ Erreichbar sein muss `activ8.dev` (für Weitergaben an den Hersteller auch `con1
 | `CON10ER_FILES_READ_ONLY` | `false` | Datei-Browser serverweit nur lesend. |
 | `CON10ER_FILES_MAX_UPLOAD` | `512MiB` | Größte Upload-Anfrage des Datei-Browsers (> 0). |
 | `CON10ER_FILES_HELPER_IMAGE` | `busybox:1.37` | Image der kurzlebigen Hilfscontainer für Volumes (braucht `rm` und `mv`). |
+| `CON10ER_PORT_PROBE` | `on` | Portprüfung vor Installation und Deploy: `on` startet für Ports, die kein Container belegt, kurz einen Prüf-Container aus dem Image von `CON10ER_FILES_HELPER_IMAGE` (braucht `true`), der genau diese Ports veröffentlicht – so findet CON10ER auch Programme außerhalb von Docker. `off`: solche Ports gelten als „unbekannt“. |
 
 ### Jobs, Scans und Updates
 

@@ -1,0 +1,56 @@
+# Vikunja mit PostgreSQL nach der Docker-Anleitung des Projekts.
+services:
+  # Vikunja läuft als Benutzer 1000; der kurze Init-Container gibt ihm das Verzeichnis der Anhänge.
+  files-owner:
+    image: postgres:18.7-alpine
+    restart: "no"
+    entrypoint: [chown, "1000:1000", /files]
+    volumes:
+      - ${VIKUNJA_FILES}:/files
+  vikunja:
+    image: vikunja/vikunja:2.9.1
+    restart: unless-stopped
+    depends_on:
+      files-owner:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:3456"
+# @endif
+    volumes:
+      - ${VIKUNJA_FILES}:/app/vikunja/files
+    environment:
+# @if VIKUNJA_URL
+      VIKUNJA_SERVICE_PUBLICURL: ${VIKUNJA_URL}/
+# @endif
+# @if !VIKUNJA_URL
+      VIKUNJA_SERVICE_PUBLICURL: http://localhost:3456/
+# @endif
+      VIKUNJA_SERVICE_SECRET: ${JWT_SECRET}
+      VIKUNJA_SERVICE_ENABLEREGISTRATION: ${ENABLE_REGISTRATION}
+      VIKUNJA_SERVICE_TIMEZONE: ${TZ}
+      VIKUNJA_DATABASE_TYPE: postgres
+      VIKUNJA_DATABASE_HOST: db
+      VIKUNJA_DATABASE_DATABASE: vikunja
+      VIKUNJA_DATABASE_USER: vikunja
+      VIKUNJA_DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+  db:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    volumes:
+      - ${VIKUNJA_DB}:/var/lib/postgresql
+    environment:
+      POSTGRES_DB: vikunja
+      POSTGRES_USER: vikunja
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U vikunja -d vikunja"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  files:
+  db:

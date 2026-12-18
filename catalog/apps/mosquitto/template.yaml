@@ -7,9 +7,10 @@ details:
   de: Eclipse Mosquitto vermittelt MQTT-Nachrichten zwischen Sensoren, Schaltern und Hausautomation. Die Vorlage legt einen Benutzer mit Passwort an; anonymer Zugang ist aus.
   en: Eclipse Mosquitto relays MQTT messages between sensors, switches and home automation. The template creates a user with a password; anonymous access is off.
 category: smarthome
-icon: {text: MQ, color: slate}
+icon: {svg: logo.svg, text: MQ, color: slate}
 homepage: https://mosquitto.org
 license: EPL-2.0
+keywords: [mqtt, broker, iot]
 version: 1
 appVersion: 2.1.4
 minCon10er: 0.4.0
@@ -34,12 +35,19 @@ parameters:
     default: "1883"
     service: mosquitto
     port: 1883
+    protocol: tcp
   - name: MOSQUITTO_DATA
     type: volume
     label: data
     description: {de: "Gespeicherte Nachrichten und Abos", en: "Retained messages and subscriptions"}
     default: data
     service: mosquitto
+notes:
+  - level: info
+    text:
+      de: "Der MQTT-Port 1883 wird direkt auf dem Host veröffentlicht (Standard). Gib ihn in der Firewall nur für dein Heimnetz frei; MQTT von außen besser über eine TCP-Route mit TLS oder ein VPN."
+      en: "The MQTT port 1883 is published directly on the host (default). Open it in the firewall for your home network only; MQTT from outside is better through a TCP route with TLS or a VPN."
+    handbook: app-vorlagen/besondere-anforderungen#firewall
 domain:
   tcp: [mosquitto]
 backup:

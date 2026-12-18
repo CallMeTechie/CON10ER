@@ -1,0 +1,23 @@
+# Mealie mit SQLite nach der Installationsanleitung des Projekts.
+services:
+  mealie:
+    image: ghcr.io/mealie-recipes/mealie:v3.33.0
+    restart: unless-stopped
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:9000"
+# @endif
+    volumes:
+      - ${MEALIE_DATA}:/app/data
+    environment:
+      ALLOW_SIGNUP: ${ALLOW_SIGNUP}
+      TZ: ${TZ}
+      PUID: "1000"
+      PGID: "1000"
+# @if MEALIE_URL
+      BASE_URL: ${MEALIE_URL}
+# @endif
+    mem_limit: ${MEALIE_MEMORY}
+
+volumes:
+  data:

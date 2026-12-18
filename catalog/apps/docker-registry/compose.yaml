@@ -1,0 +1,33 @@
+# Registry (CNCF Distribution) mit htpasswd-Anmeldung; die Datei schreibt der Init-Container bei jedem Start neu.
+services:
+  htpasswd:
+    image: httpd:2.4.72-alpine
+    restart: "no"
+    command: [sh, -c, 'htpasswd -Bbn "$$REGISTRY_USER" "$$REGISTRY_PASSWORD" > /auth/htpasswd']
+    volumes:
+      - auth:/auth
+    environment:
+      REGISTRY_USER: ${REGISTRY_USER}
+      REGISTRY_PASSWORD: ${REGISTRY_PASSWORD}
+  registry:
+    image: registry:3.1.4
+    restart: unless-stopped
+    depends_on:
+      htpasswd:
+        condition: service_completed_successfully
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:5000"
+# @endif
+    volumes:
+      - ${REGISTRY_DATA}:/var/lib/registry
+      - auth:/auth:ro
+    environment:
+      REGISTRY_AUTH: htpasswd
+      REGISTRY_AUTH_HTPASSWD_REALM: Registry
+      REGISTRY_AUTH_HTPASSWD_PATH: /auth/htpasswd
+      REGISTRY_STORAGE_DELETE_ENABLED: "true"
+
+volumes:
+  data:
+  auth:

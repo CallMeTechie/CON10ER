@@ -1,0 +1,41 @@
+# Woodpecker-Server mit SQLite und ein Agent mit Docker-Backend nach der Anleitung des Projekts.
+services:
+  server:
+    image: woodpeckerci/woodpecker-server:v3.21.0
+    restart: unless-stopped
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:8000"
+# @endif
+    volumes:
+      - ${WOODPECKER_DATA}:/var/lib/woodpecker
+    environment:
+      - WOODPECKER_OPEN=false
+# @if WOODPECKER_URL
+      - WOODPECKER_HOST=${WOODPECKER_URL}
+# @endif
+# @if !WOODPECKER_URL
+      - WOODPECKER_HOST=http://localhost:8000
+# @endif
+      - WOODPECKER_AGENT_SECRET=${AGENT_SECRET}
+      - WOODPECKER_ADMIN=${WOODPECKER_ADMIN}
+      - WOODPECKER_${FORGE}=true
+      - WOODPECKER_${FORGE}_URL=${FORGE_URL:-https://github.com}
+      - WOODPECKER_${FORGE}_CLIENT=${FORGE_CLIENT}
+      - WOODPECKER_${FORGE}_SECRET=${FORGE_SECRET}
+  agent:
+    image: woodpeckerci/woodpecker-agent:v3.21.0
+    restart: unless-stopped
+    command: agent
+    depends_on: [server]
+    volumes:
+      - agent-config:/etc/woodpecker
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      WOODPECKER_SERVER: server:9000
+      WOODPECKER_AGENT_SECRET: ${AGENT_SECRET}
+      WOODPECKER_MAX_WORKFLOWS: "2"
+
+volumes:
+  data:
+  agent-config:

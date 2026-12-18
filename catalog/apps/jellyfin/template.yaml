@@ -7,9 +7,10 @@ details:
   de: Jellyfin spielt Filme, Serien und Musik auf Fernseher, Handy und Browser ab. Die Mediathek liegt auf dem Host und wird nur gelesen.
   en: Jellyfin plays films, series and music on TVs, phones and browsers. The library stays on the host and is mounted read-only.
 category: media
-icon: {text: JF, color: purple}
+icon: {svg: logo.svg, text: JF, color: purple}
 homepage: https://jellyfin.org
 license: GPL-2.0-only
+keywords: [filme, movies, serien, tv, streaming]
 version: 1
 appVersion: "12.4"
 minCon10er: 0.4.0

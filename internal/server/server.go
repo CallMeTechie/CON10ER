@@ -215,6 +215,8 @@ type Options struct {
 	License LicenseOptions
 	// Apps configures the app catalogs (M33).
 	Apps AppOptions
+	// PortProbe configures the port check before installs and deploys.
+	PortProbe PortProbeOptions
 
 	// HostLoadInterval is how often the CPU and memory usage of the hosts
 	// is recorded for the dashboard (default 1 minute; negative disables).
@@ -431,8 +433,9 @@ type handlers struct {
 
 	prof profileState // rate limits of profile e-mails (0.4.2)
 
-	apps *appState // app templates (M33)
-	mon  *monState // monitoring (M32)
+	apps  *appState // app templates (M33)
+	ports portState // port check: one probe per host at a time
+	mon   *monState // monitoring (M32)
 
 	kubeOnce sync.Once
 	kube     *kube.Registry // Kubernetes clients (M22), see kubeRegistry

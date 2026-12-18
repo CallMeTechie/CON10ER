@@ -1,0 +1,43 @@
+# Joplin Server mit PostgreSQL nach der Anleitung des Projekts.
+services:
+  joplin:
+    image: joplin/server:3.7.6
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:22300"
+# @endif
+    environment:
+      APP_PORT: "22300"
+# @if JOPLIN_URL
+      APP_BASE_URL: ${JOPLIN_URL}
+# @endif
+# @if !JOPLIN_URL
+      APP_BASE_URL: http://localhost:22300
+# @endif
+      DB_CLIENT: pg
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DATABASE: joplin
+      POSTGRES_USER: joplin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  db:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    volumes:
+      - ${JOPLIN_DB}:/var/lib/postgresql
+    environment:
+      POSTGRES_DB: joplin
+      POSTGRES_USER: joplin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U joplin -d joplin"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  db:

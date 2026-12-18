@@ -7,7 +7,7 @@ related: [vorlagen-schreiben/signieren, app-vorlagen/eigene-kataloge, app-vorlag
 open_in: /apps
 open_in_label: Apps
 keywords: [vorlage schreiben, template.yaml, compose.yaml, catalog.yaml, parameter, platzhalter, @if, hostport, volume, password, domain-hinweis, backup-hinweis]
-updated: 0.4.0
+updated: 0.6.1
 questions: Wie schreibe ich eine eigene App-Vorlage?
 ---
 
@@ -40,8 +40,9 @@ order: [intranet, fristen]   # optional: Reihenfolge der Kacheln
 id: intranet                 # gleich dem Verzeichnisnamen
 name: Kanzlei-Intranet
 description: {de: "Startseite mit Links", en: "Start page with links"}
-category: web                # productivity, development, databases, media, smarthome, web, security, operations
-icon: {text: KI, color: orange}
+category: web                # productivity, communication, development, databases, media, smarthome, web, security, operations
+icon: {svg: logo.svg, text: KI, color: orange}   # svg optional (Logo im App-Verzeichnis); text und color sind der Ersatz
+keywords: [intranet, links]  # zusätzliche Suchbegriffe
 homepage: https://example.org
 license: MIT                 # Lizenz der App
 version: 2                   # Version der Vorlage: bei jeder Änderung erhöhen
@@ -49,6 +50,7 @@ appVersion: "1.27.4"
 minCon10er: 0.4.0
 stackName: intranet          # vorgeschlagener Stack-Name
 parameters: [...]
+notes: [...]                 # Hinweise über dem Formular
 domain: {...}
 backup: {...}
 resources: {memoryMB: 256, cpus: 1, diskGB: 1}
@@ -68,9 +70,22 @@ Jeder Parameter ist eine Compose-Variable. Sein `name` (Großbuchstaben, Ziffern
 | `bool` | `true` oder `false` |
 | `select` | eine der `options` (`value`, `label`) |
 | `volume` | Default ist ein Volume aus `volumes:` der compose.yaml oder ein absoluter Pfad; der Nutzer kann einen Host-Pfad wählen |
-| `hostport` | optionaler Host-Port (`port` ist der Port im Container); leer = nicht veröffentlicht |
+| `hostport` | optionaler Host-Port (`port` ist der Port im Container, `protocol` ist `tcp` (Standard), `udp` oder `tcp+udp`); leer = nicht veröffentlicht. Die `/udp`-Endung schreibst du in der compose.yaml selbst |
 
 `group: resources` stellt einen Parameter unter **Ressourcen**. `from: domain`, `from: url` und `from: stack` füllt CON10ER selbst (Domain, `https://<domain>`, Stack-Name); das Formular zeigt sie nicht.
+
+## Logo und Hinweise {#logo}
+
+`icon.svg` nennt eine SVG-Datei im Verzeichnis der App (z. B. `logo.svg`, höchstens 32 KiB). Sie gehört zum Katalog und zur Signatur. CON10ER prüft sie beim Lesen gegen eine Positivliste: nur Formen, Gruppen, Verläufe, Clip-Pfade und Masken mit Geometrie- und Darstellungsattributen; keine Skripte, Event-Attribute, `style`, `class`, Texte, Bilder oder externen Verweise. Ein abgelehntes Logo steht unter den Problemen des Katalogs; die App zeigt dann `text` und `color`. Die Oberfläche zeigt Logos nur als Bild.
+
+`notes` sind Hinweise über dem Installationsformular, etwa für Ports oder USB-Geräte:
+
+```yaml
+notes:
+  - level: warning              # info oder warning
+    text: {de: "…", en: "…"}    # höchstens 600 Zeichen
+    handbook: app-vorlagen/besondere-anforderungen#port-53   # optional: Kapitel/Artikel#Anker
+```
 
 ## compose.yaml {#compose}
 

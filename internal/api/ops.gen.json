@@ -958,6 +958,73 @@
   ]
  },
  {
+  "id": "checkHostPorts",
+  "method": "POST",
+  "path": "/environments/{envId}/ports/check",
+  "summary": "Check whether host ports are free on a host (needs `stack:read` on the host), read-only",
+  "tags": [
+   "environments"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "ports": {
+     "items": {
+      "properties": {
+       "hostIp": {
+        "description": "Publish on this address only (empty = all addresses)",
+        "type": "string"
+       },
+       "port": {
+        "maximum": 65535,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "protocol": {
+        "enum": [
+         "tcp",
+         "udp",
+         "tcp+udp"
+        ],
+        "type": "string"
+       }
+      },
+      "required": [
+       "port",
+       "protocol"
+      ],
+      "type": "object"
+     },
+     "maxItems": 256,
+     "type": "array"
+    },
+    "stackId": {
+     "description": "Containers of this stack do not count as conflicts (a redeploy replaces them)",
+     "type": "string"
+    },
+    "suggest": {
+     "default": true,
+     "description": "Propose the next free port for busy ports",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "ports"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "checkImageUpdates",
   "method": "POST",
   "path": "/environments/{envId}/image-updates/check",
@@ -6074,6 +6141,33 @@
   ]
  },
  {
+  "id": "getAppLogo",
+  "method": "GET",
+  "path": "/apps/{appId}/logo",
+  "summary": "Logo of an app template as SVG (signed in); only logos that passed the check of the catalog",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "appId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "sourceId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Catalog of the app (`official`, the default, or the id of a catalog source)"
+   }
+  ]
+ },
+ {
   "id": "getApproval",
   "method": "GET",
   "path": "/approvals/{approvalId}",
@@ -8382,7 +8476,7 @@
     "schema": {
      "type": "string"
     },
-    "description": "Search in name and description"
+    "description": "Search in name, description and keywords"
    },
    {
     "name": "category",

@@ -1,0 +1,60 @@
+id: prometheus
+name: Prometheus
+description:
+  de: Metriken sammeln und abfragen
+  en: Collect and query metrics
+details:
+  de: Prometheus fragt Metriken von Exportern und Anwendungen ab, speichert sie als Zeitreihen und wertet Alarmregeln aus. Die Vorlage nutzt das offizielle Image; die Konfiguration fragt zunächst nur Prometheus selbst ab – weitere Ziele trägst du in der Stack-Datei unter configs ein. Prometheus hat keine Anmeldung; schütze die Domain mit dem Routen-Login.
+  en: Prometheus scrapes metrics from exporters and applications, stores them as time series and evaluates alerting rules. The template uses the official image; the configuration only scrapes Prometheus itself at first – add further targets in the stack file under configs. Prometheus has no login; protect the domain with the route login.
+category: operations
+icon: {svg: logo.svg, text: PR, color: orange}
+homepage: https://prometheus.io
+license: Apache-2.0
+keywords: [metrics, metriken, monitoring, alerting, tsdb]
+version: 1
+appVersion: 3.17.0
+minCon10er: 0.6.1
+stackName: prometheus
+parameters:
+  - name: RETENTION
+    type: string
+    label: {de: "Aufbewahrung", en: "Retention"}
+    description: {de: "z. B. 15d, 30d oder 1y", en: "e.g. 15d, 30d or 1y"}
+    default: 30d
+    required: true
+    pattern: "[0-9]+[hdwy]"
+  - name: PROM_DATA
+    type: volume
+    label: data
+    description: {de: "Zeitreihen-Datenbank", en: "Time series database"}
+    default: data
+    service: prometheus
+  - name: PROM_MEMORY
+    type: string
+    group: resources
+    label: {de: "RAM prometheus", en: "RAM prometheus"}
+    default: 2g
+    required: true
+    pattern: "[0-9]+[mg]"
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: prometheus
+    port: 9090
+  - name: PROM_URL
+    type: string
+    from: url
+domain:
+  routes:
+    - service: prometheus
+      port: 9090
+      login: recommended
+      note: {de: "Prometheus hat keine Anmeldung", en: "Prometheus has no login"}
+backup:
+  volumes: [PROM_DATA]
+  retention: {daily: 7, weekly: 4}
+  schedule: "0 3 * * *"
+resources:
+  memoryMB: 2048
+  cpus: 1
+  diskGB: 20

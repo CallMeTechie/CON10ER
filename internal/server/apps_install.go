@@ -36,14 +36,24 @@ type appPlan struct {
 	choices   []savedChoice
 	repo      *store.BackupRepository
 	preview   api.AppInstallPreview
+	// portProblem is the first busy host port ("" when none).
+	portProblem string
 }
 
 // templateChoices turns the domain hints into decisions for the domain
 // engine: the first route is the main domain, further ones subdomains
-// (or the path of the hint); internal services stay internal.
-func templateChoices(t *appcatalog.Template, login *bool) []savedChoice {
+// (or the path of the hint); internal services stay internal. Hints for
+// services the rendered compose.yaml does not have (an optional service
+// dropped by an @if block) are left out.
+func templateChoices(t *appcatalog.Template, login *bool, svcs []domains.Service) []savedChoice {
+	present := func(name string) bool {
+		return slices.ContainsFunc(svcs, func(s domains.Service) bool { return s.Name == name })
+	}
 	var out []savedChoice
 	for i, r := range t.Domain.Routes {
+		if !present(r.Service) {
+			continue
+		}
 		c := savedChoice{Service: r.Service, Mode: api.StackDomainChoiceMode(domains.ModeMain), Port: ptr(r.Port)}
 		switch {
 		case r.Path != "" && r.Path != "/":
@@ -59,6 +69,9 @@ func templateChoices(t *appcatalog.Template, login *bool) []savedChoice {
 		out = append(out, c)
 	}
 	for _, s := range t.Domain.Internal {
+		if !present(s) {
+			continue
+		}
 		out = append(out, savedChoice{Service: s, Mode: api.StackDomainChoiceMode(domains.ModeInternal)})
 	}
 	return out
@@ -258,11 +271,29 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 					problem("", msg)
 				}
 				for _, is := range v.Issues {
-					if is.Severity == "warning" {
+					// tcp and udp of one port give the same warning twice.
+					if is.Severity == "warning" && !slices.Contains(warnings, is.Message) {
 						warnings = append(warnings, is.Message)
 					}
 				}
 			}
+		}
+		// Port check: busy host ports block the installation, the rest
+		// are hints.
+		bs := h.composeBindings(ctx, compose.Project{Name: safeProject(p.stackName), Compose: p.rendered.Compose,
+			Env: p.rendered.Env, Secrets: placeholderSecrets(t)})
+		tagParams(bs, t, p.rendered.Values)
+		pc := h.checkPorts(ctx, env, bs, "", true)
+		pv.Ports = &pc
+		for _, e := range pc.Ports {
+			if e.State != api.PortCheckEntryStateBusy {
+				continue
+			}
+			msg := portProblem(e, env.Name)
+			if p.portProblem == "" {
+				p.portProblem = msg
+			}
+			problem(deref(e.Param), msg)
 		}
 	}
 
@@ -278,7 +309,7 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 		svcs, perr := domains.ParseServices(p.rendered.Compose, p.rendered.Env)
 		if perr == nil {
 			proposal := domains.Propose(svcs, domains.Options{ClientIP: clientAddr(ctx)})
-			cs, cerr := effectiveChoices(proposal, nil, templateChoices(t, b.RouteLogin))
+			cs, cerr := effectiveChoices(proposal, nil, templateChoices(t, b.RouteLogin, svcs))
 			if cerr == nil {
 				for _, sc := range toSavedChoices(cs) {
 					if sc.Mode == api.StackDomainChoiceMode(domains.ModeInternal) {
@@ -290,7 +321,7 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 						dom.RouteLogin = ptr(true)
 					}
 				}
-				p.choices = templateChoices(t, b.RouteLogin)
+				p.choices = templateChoices(t, b.RouteLogin, svcs)
 			}
 		}
 		if dom.RouteLogin == nil {
@@ -420,6 +451,9 @@ func (h *handlers) InstallApp(ctx context.Context, req api.InstallAppRequestObje
 	}
 	if err := h.sourceUsable(p.cat); err != nil {
 		return nil, err
+	}
+	if p.portProblem != "" {
+		return nil, errStatus(http.StatusConflict, "port_in_use", p.portProblem)
 	}
 	if !p.preview.Valid {
 		pb := p.preview.Problems[0]

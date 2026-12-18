@@ -10,6 +10,7 @@ category: smarthome
 icon: {text: HA, color: sky}
 homepage: https://www.home-assistant.io
 license: Apache-2.0
+keywords: [smart home, hausautomation, home automation, iot]
 version: 1
 appVersion: 2026.12.2
 minCon10er: 0.4.0
@@ -32,6 +33,12 @@ parameters:
     label: {de: "Host-Port (optional)", en: "Host port (optional)"}
     service: homeassistant
     port: 8123
+notes:
+  - level: info
+    text:
+      de: "Home Assistant läuft im Projektnetz. Geräte, die sich per mDNS/SSDP melden (z. B. Chromecast, Sonos, HomeKit) oder Bluetooth brauchen, findet es nur im Host-Netz – das stellst du nach der Installation in der Stack-Datei um."
+      en: "Home Assistant runs in the project network. Devices announcing themselves via mDNS/SSDP (e.g. Chromecast, Sonos, HomeKit) or needing Bluetooth are only found in the host network – switch to it in the stack file after the installation."
+    handbook: app-vorlagen/besondere-anforderungen#home-assistant
 domain:
   routes:
     - service: homeassistant

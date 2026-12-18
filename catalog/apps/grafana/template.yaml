@@ -1,0 +1,58 @@
+id: grafana
+name: Grafana
+description:
+  de: Dashboards für Metriken und Logs
+  en: Dashboards for metrics and logs
+details:
+  de: Grafana zeigt Metriken, Logs und Traces aus Prometheus, Loki, Datenbanken und vielen weiteren Quellen in Dashboards und schickt Alarme. Die Vorlage nutzt das offizielle OSS-Image und legt den Administrator an.
+  en: Grafana shows metrics, logs and traces from Prometheus, Loki, databases and many more sources in dashboards and sends alerts. The template uses the official OSS image and creates the administrator.
+category: operations
+icon: {svg: logo.svg, text: GF, color: orange}
+homepage: https://grafana.com/oss/grafana/
+license: AGPL-3.0-only
+keywords: [dashboard, monitoring, metriken, metrics, alerting]
+version: 1
+appVersion: 13.3.3
+minCon10er: 0.6.1
+stackName: grafana
+parameters:
+  - name: GF_ADMIN_USER
+    type: string
+    label: {de: "Admin-Benutzer", en: "Admin user"}
+    default: admin
+    required: true
+    pattern: "[A-Za-z0-9_.@-]{1,64}"
+  - name: GF_ADMIN_PASSWORD
+    type: password
+    label: {de: "Admin-Passwort", en: "Admin password"}
+    description: {de: "wird nach der Installation einmal angezeigt", en: "shown once after the installation"}
+    generate: {length: 24}
+    showOnce: true
+  - name: GRAFANA_DATA
+    type: volume
+    label: data
+    description: {de: "Dashboards, Datenquellen und Benutzer", en: "Dashboards, data sources and users"}
+    default: data
+    service: grafana
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: grafana
+    port: 3000
+  - name: GRAFANA_URL
+    type: string
+    from: url
+domain:
+  routes:
+    - service: grafana
+      port: 3000
+      login: none
+      note: {de: "Grafana hat eine eigene Anmeldung", en: "Grafana has its own login"}
+backup:
+  volumes: [GRAFANA_DATA]
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 512
+  cpus: 1
+  diskGB: 2

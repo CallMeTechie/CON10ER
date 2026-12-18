@@ -689,7 +689,11 @@
 					{:else if validation && !validation.valid}
 						<p class="text-[13px] text-ink-muted">{m.stk_plan_invalid()}</p>
 					{:else if plan}
-						<StackPlanSummary {plan} activeRevision={stack.activeRevision} />
+						<StackPlanSummary
+							{plan}
+							activeRevision={stack.activeRevision}
+							envId={stack.environmentId}
+						/>
 					{:else}
 						<p class="text-[13px] text-ink-muted">
 							{planning ? m.stk_plan_running() : m.stk_plan_pending()}

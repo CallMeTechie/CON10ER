@@ -1,0 +1,18 @@
+# Dozzle nach der Anleitung des Projekts; Docker-Socket nur lesend.
+services:
+  dozzle:
+    image: amir20/dozzle:v11.6.3
+    restart: unless-stopped
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:8080"
+# @endif
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      DOZZLE_NO_ANALYTICS: "true"
+    healthcheck:
+      test: [CMD, /dozzle, healthcheck]
+      interval: 30s
+      timeout: 5s
+      retries: 3

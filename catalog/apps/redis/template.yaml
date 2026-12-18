@@ -10,6 +10,7 @@ category: databases
 icon: {text: RD, color: red}
 homepage: https://redis.io
 license: AGPL-3.0-only
+keywords: [cache, queue, key-value]
 version: 1
 appVersion: 8.12.2
 minCon10er: 0.4.0

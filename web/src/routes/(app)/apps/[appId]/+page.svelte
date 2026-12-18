@@ -5,6 +5,8 @@
 	import CopyButton from '#lib/components/CopyButton.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import Notice from '#lib/components/Notice.svelte';
+	import PortCheckList from '#lib/components/PortCheckList.svelte';
+	import { handbookHref } from '#lib/handbook.ts';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import Toggle from '#lib/components/Toggle.svelte';
 	import LiveHelp from '#lib/components/tenants/LiveHelp.svelte';
@@ -22,6 +24,7 @@
 	import { canInEnvironment } from '#lib/git.ts';
 	import { m } from '#lib/i18n.ts';
 	import { badgeKind, badgeLabel } from '#lib/runtimes.ts';
+	import { entriesFor } from '#lib/portcheck.ts';
 	import { environmentSelection } from '#lib/shell.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 
@@ -254,7 +257,7 @@
 {:else}
 	<div class="flex flex-col gap-5">
 		<div class="flex items-center gap-3.5">
-			<AppIcon text={app.icon.text} color={app.icon.color} size="lg" />
+			<AppIcon text={app.icon.text} color={app.icon.color} logo={app.icon.logoUrl} size="xl" />
 			<div class="min-w-0">
 				<h1 class="font-display text-[28px] leading-tight font-bold">
 					{m.app_install_title({ name: app.name })}
@@ -275,6 +278,19 @@
 		{#if hosts.length === 0}
 			<Notice kind="warning">{m.app_no_hosts()}</Notice>
 		{/if}
+		{#each app.notes ?? [] as n, i (i)}
+			<Notice kind={n.level === 'warning' ? 'warning' : 'info'}>
+				{appText(n.text)}
+				{#if n.handbook}
+					<a
+						href={handbookHref(n.handbook)}
+						class="ml-1 font-semibold text-brand-blue hover:underline"
+					>
+						{m.c40_note_handbook()}
+					</a>
+				{/if}
+			</Notice>
+		{/each}
 
 		<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
 			<form
@@ -324,8 +340,19 @@
 						<div class="grid gap-x-3 gap-y-3.5 sm:grid-cols-2">
 							{#each valueParams as p (p.name)}
 								{@const err = problemFor(p.name)}
+								{@const ports = p.type === 'hostport' ? entriesFor(preview?.ports, p.name) : []}
+								{@const portBusy = ports.some((e) => e.state === 'busy')}
 								<div class="flex flex-col gap-1.5">
-									<label for="{id}-{p.name}" class="text-xs font-semibold">{paramLabel(p)}</label>
+									<label for="{id}-{p.name}" class="text-xs font-semibold">
+										{paramLabel(p)}
+										{#if p.type === 'hostport' && p.protocol}
+											<span
+												class="ml-1 rounded bg-[#EEF2FF] px-1.5 py-px font-mono text-[10.5px] font-bold text-[#3730A3]"
+											>
+												{p.protocol.toUpperCase()}{p.port ? ` → ${p.port}` : ''}
+											</span>
+										{/if}
+									</label>
 									{#if p.type === 'bool'}
 										<span id="{id}-{p.name}" class="flex h-10 items-center">
 											<Toggle
@@ -359,10 +386,19 @@
 											autocomplete="off"
 										/>
 									{/if}
-									{#if err}
+									{#if err && !portBusy}
 										<p class="text-xs font-medium text-danger-ink">{err}</p>
 									{:else if p.description}
 										<p class="text-xs text-ink-faint">{appText(p.description)}</p>
+									{/if}
+									{#if ports.length && preview?.ports}
+										<PortCheckList
+											check={preview.ports}
+											entries={ports}
+											envId={hostId}
+											checking={previewing}
+											onsuggest={(port) => setValue(p.name, String(port))}
+										/>
 									{/if}
 								</div>
 							{/each}
@@ -437,7 +473,16 @@
 							{#each resourceParams as p (p.name)}
 								{@const err = problemFor(p.name)}
 								<div class="flex flex-col gap-1.5">
-									<label for="{id}-{p.name}" class="text-xs font-semibold">{paramLabel(p)}</label>
+									<label for="{id}-{p.name}" class="text-xs font-semibold">
+										{paramLabel(p)}
+										{#if p.type === 'hostport' && p.protocol}
+											<span
+												class="ml-1 rounded bg-[#EEF2FF] px-1.5 py-px font-mono text-[10.5px] font-bold text-[#3730A3]"
+											>
+												{p.protocol.toUpperCase()}{p.port ? ` → ${p.port}` : ''}
+											</span>
+										{/if}
+									</label>
 									<input
 										id="{id}-{p.name}"
 										class="input"
@@ -576,13 +621,26 @@
 						{#each generalProblems as p, i (i)}
 							<Notice kind="error">{p.message}</Notice>
 						{/each}
+						{#if preview.ports?.ports.length}
+							<div class="flex flex-col gap-1.5 border-t border-line-soft pt-3">
+								<h3 class="text-[13px] font-semibold">{m.pc_title()}</h3>
+								<PortCheckList
+									check={preview.ports}
+									entries={preview.ports.ports}
+									envId={hostId}
+									checking={previewing}
+									showHints={preview.ports.ports.some((e) => !e.param)}
+									howto
+								/>
+							</div>
+						{/if}
 						{#if preview.warnings?.length}
 							<details class="text-xs text-warning-ink">
 								<summary class="cursor-pointer font-semibold">
 									{m.app_warnings({ count: preview.warnings.length })}
 								</summary>
 								<ul class="mt-1 list-disc pl-4">
-									{#each preview.warnings as w (w)}<li>{w}</li>{/each}
+									{#each preview.warnings as w, i (i)}<li>{w}</li>{/each}
 								</ul>
 							</details>
 						{/if}
@@ -592,6 +650,9 @@
 					<p class="text-xs leading-[1.55] text-ink-muted">
 						{preview?.signed ? m.app_preview_note_signed() : m.app_preview_note_unsigned()}
 					</p>
+					{#if preview?.ports?.blocking}
+						<p class="text-xs font-medium text-danger-ink">{m.pc_blocks_install()}</p>
+					{/if}
 					<button
 						type="button"
 						class="btn btn-primary h-10 justify-center"

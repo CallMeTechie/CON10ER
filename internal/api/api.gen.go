@@ -184,19 +184,22 @@ func (e AppCatalogSourceSignature) Valid() bool {
 
 // Defines values for AppCategory.
 const (
-	AppCategoryDatabases    AppCategory = "databases"
-	AppCategoryDevelopment  AppCategory = "development"
-	AppCategoryMedia        AppCategory = "media"
-	AppCategoryOperations   AppCategory = "operations"
-	AppCategoryProductivity AppCategory = "productivity"
-	AppCategorySecurity     AppCategory = "security"
-	AppCategorySmarthome    AppCategory = "smarthome"
-	AppCategoryWeb          AppCategory = "web"
+	AppCategoryCommunication AppCategory = "communication"
+	AppCategoryDatabases     AppCategory = "databases"
+	AppCategoryDevelopment   AppCategory = "development"
+	AppCategoryMedia         AppCategory = "media"
+	AppCategoryOperations    AppCategory = "operations"
+	AppCategoryProductivity  AppCategory = "productivity"
+	AppCategorySecurity      AppCategory = "security"
+	AppCategorySmarthome     AppCategory = "smarthome"
+	AppCategoryWeb           AppCategory = "web"
 )
 
 // Valid indicates whether the value is a known member of the AppCategory enum.
 func (e AppCategory) Valid() bool {
 	switch e {
+	case AppCategoryCommunication:
+		return true
 	case AppCategoryDatabases:
 		return true
 	case AppCategoryDevelopment:
@@ -257,6 +260,24 @@ func (e AppHookWhen) Valid() bool {
 	}
 }
 
+// Defines values for AppNoteLevel.
+const (
+	AppNoteLevelInfo    AppNoteLevel = "info"
+	AppNoteLevelWarning AppNoteLevel = "warning"
+)
+
+// Valid indicates whether the value is a known member of the AppNoteLevel enum.
+func (e AppNoteLevel) Valid() bool {
+	switch e {
+	case AppNoteLevelInfo:
+		return true
+	case AppNoteLevelWarning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AppParameterGroup.
 const (
 	AppParameterGroupResources AppParameterGroup = "resources"
@@ -269,6 +290,27 @@ func (e AppParameterGroup) Valid() bool {
 	case AppParameterGroupResources:
 		return true
 	case AppParameterGroupValues:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AppParameterProtocol.
+const (
+	AppParameterProtocolTcp    AppParameterProtocol = "tcp"
+	AppParameterProtocolTcpUdp AppParameterProtocol = "tcp+udp"
+	AppParameterProtocolUdp    AppParameterProtocol = "udp"
+)
+
+// Valid indicates whether the value is a known member of the AppParameterProtocol enum.
+func (e AppParameterProtocol) Valid() bool {
+	switch e {
+	case AppParameterProtocolTcp:
+		return true
+	case AppParameterProtocolTcpUdp:
+		return true
+	case AppParameterProtocolUdp:
 		return true
 	default:
 		return false
@@ -3692,6 +3734,156 @@ func (e PlanStepHumanKind) Valid() bool {
 	case PlanStepHumanKindManual:
 		return true
 	case PlanStepHumanKindSecret:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PortCheckProbe.
+const (
+	PortCheckProbeDone        PortCheckProbe = "done"
+	PortCheckProbeFailed      PortCheckProbe = "failed"
+	PortCheckProbeNone        PortCheckProbe = "none"
+	PortCheckProbeOff         PortCheckProbe = "off"
+	PortCheckProbeUnsupported PortCheckProbe = "unsupported"
+)
+
+// Valid indicates whether the value is a known member of the PortCheckProbe enum.
+func (e PortCheckProbe) Valid() bool {
+	switch e {
+	case PortCheckProbeDone:
+		return true
+	case PortCheckProbeFailed:
+		return true
+	case PortCheckProbeNone:
+		return true
+	case PortCheckProbeOff:
+		return true
+	case PortCheckProbeUnsupported:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PortCheckEntryHints.
+const (
+	PortCheckEntryHintsCon10er    PortCheckEntryHints = "con10er"
+	PortCheckEntryHintsCon10erDns PortCheckEntryHints = "con10er_dns"
+	PortCheckEntryHintsEdge       PortCheckEntryHints = "edge"
+	PortCheckEntryHintsPort53     PortCheckEntryHints = "port53"
+	PortCheckEntryHintsPrivileged PortCheckEntryHints = "privileged"
+	PortCheckEntryHintsRange      PortCheckEntryHints = "range"
+	PortCheckEntryHintsUdp        PortCheckEntryHints = "udp"
+)
+
+// Valid indicates whether the value is a known member of the PortCheckEntryHints enum.
+func (e PortCheckEntryHints) Valid() bool {
+	switch e {
+	case PortCheckEntryHintsCon10er:
+		return true
+	case PortCheckEntryHintsCon10erDns:
+		return true
+	case PortCheckEntryHintsEdge:
+		return true
+	case PortCheckEntryHintsPort53:
+		return true
+	case PortCheckEntryHintsPrivileged:
+		return true
+	case PortCheckEntryHintsRange:
+		return true
+	case PortCheckEntryHintsUdp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PortCheckEntryProtocol.
+const (
+	PortCheckEntryProtocolTcp PortCheckEntryProtocol = "tcp"
+	PortCheckEntryProtocolUdp PortCheckEntryProtocol = "udp"
+)
+
+// Valid indicates whether the value is a known member of the PortCheckEntryProtocol enum.
+func (e PortCheckEntryProtocol) Valid() bool {
+	switch e {
+	case PortCheckEntryProtocolTcp:
+		return true
+	case PortCheckEntryProtocolUdp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PortCheckEntryState.
+const (
+	PortCheckEntryStateBusy    PortCheckEntryState = "busy"
+	PortCheckEntryStateFree    PortCheckEntryState = "free"
+	PortCheckEntryStateOwn     PortCheckEntryState = "own"
+	PortCheckEntryStateUnknown PortCheckEntryState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the PortCheckEntryState enum.
+func (e PortCheckEntryState) Valid() bool {
+	switch e {
+	case PortCheckEntryStateBusy:
+		return true
+	case PortCheckEntryStateFree:
+		return true
+	case PortCheckEntryStateOwn:
+		return true
+	case PortCheckEntryStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PortCheckPortProtocol.
+const (
+	PortCheckPortProtocolTcp    PortCheckPortProtocol = "tcp"
+	PortCheckPortProtocolTcpUdp PortCheckPortProtocol = "tcp+udp"
+	PortCheckPortProtocolUdp    PortCheckPortProtocol = "udp"
+)
+
+// Valid indicates whether the value is a known member of the PortCheckPortProtocol enum.
+func (e PortCheckPortProtocol) Valid() bool {
+	switch e {
+	case PortCheckPortProtocolTcp:
+		return true
+	case PortCheckPortProtocolTcpUdp:
+		return true
+	case PortCheckPortProtocolUdp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PortHolderKind.
+const (
+	PortHolderKindCon10er   PortHolderKind = "con10er"
+	PortHolderKindContainer PortHolderKind = "container"
+	PortHolderKindDenied    PortHolderKind = "denied"
+	PortHolderKindFile      PortHolderKind = "file"
+	PortHolderKindProcess   PortHolderKind = "process"
+)
+
+// Valid indicates whether the value is a known member of the PortHolderKind enum.
+func (e PortHolderKind) Valid() bool {
+	switch e {
+	case PortHolderKindCon10er:
+		return true
+	case PortHolderKindContainer:
+		return true
+	case PortHolderKindDenied:
+		return true
+	case PortHolderKindFile:
+		return true
+	case PortHolderKindProcess:
 		return true
 	default:
 		return false
@@ -7945,14 +8137,20 @@ type AppDetail struct {
 	Id           string           `json:"id"`
 
 	// Installed Stacks of the active tenant installed from this app
-	Installed        int            `json:"installed"`
-	InternalServices []string       `json:"internalServices"`
-	License          *string        `json:"license,omitempty"`
-	MinCon10er       *string        `json:"minCon10er,omitempty"`
-	Name             string         `json:"name"`
-	Parameters       []AppParameter `json:"parameters"`
-	Resources        AppResources   `json:"resources"`
-	Services         []string       `json:"services"`
+	Installed        int      `json:"installed"`
+	InternalServices []string `json:"internalServices"`
+
+	// Keywords Extra search terms of the template
+	Keywords   *[]string `json:"keywords,omitempty"`
+	License    *string   `json:"license,omitempty"`
+	MinCon10er *string   `json:"minCon10er,omitempty"`
+	Name       string    `json:"name"`
+
+	// Notes Special requirements of the app (ports, devices, host network), shown above the install form
+	Notes      *[]AppNote     `json:"notes,omitempty"`
+	Parameters []AppParameter `json:"parameters"`
+	Resources  AppResources   `json:"resources"`
+	Services   []string       `json:"services"`
 
 	// Signed The catalog is signed with a trusted key
 	Signed bool `json:"signed"`
@@ -7994,7 +8192,10 @@ type AppHookWhen string
 type AppIcon struct {
 	// Color Name of a colour of the palette (blue, green, royal, forest, indigo, cyan, steel, red, slate, sky, purple, ocean, orange, gray)
 	Color string `json:"color"`
-	Text  string `json:"text"`
+
+	// LogoUrl Same-origin URL of the checked SVG logo (show it as an image; text and colour are the fallback). Absent without logo.
+	LogoUrl *string `json:"logoUrl,omitempty"`
+	Text    string  `json:"text"`
 }
 
 // AppInstallInput defines model for AppInstallInput.
@@ -8026,6 +8227,7 @@ type AppInstallPreview struct {
 	Env             string            `json:"env"`
 	EnvironmentId   string            `json:"environmentId"`
 	EnvironmentName string            `json:"environmentName"`
+	Ports           *PortCheck        `json:"ports,omitempty"`
 	Problems        []AppProblem      `json:"problems"`
 
 	// Routes Routes the domain creates
@@ -8069,6 +8271,17 @@ type AppList struct {
 	Categories []string `json:"categories"`
 }
 
+// AppNote defines model for AppNote.
+type AppNote struct {
+	// Handbook Handbook article that explains it (chapter/article#anchor)
+	Handbook *string      `json:"handbook,omitempty"`
+	Level    AppNoteLevel `json:"level"`
+	Text     AppText      `json:"text"`
+}
+
+// AppNoteLevel defines model for AppNote.Level.
+type AppNoteLevel string
+
 // AppOption defines model for AppOption.
 type AppOption struct {
 	Label AppText `json:"label"`
@@ -8093,9 +8306,12 @@ type AppParameter struct {
 	Pattern *string      `json:"pattern,omitempty"`
 
 	// Port Container port of a host port parameter
-	Port     *int    `json:"port,omitempty"`
-	Required bool    `json:"required"`
-	Service  *string `json:"service,omitempty"`
+	Port *int `json:"port,omitempty"`
+
+	// Protocol Protocol of a host port parameter (type hostport); marks the host ports the port check looks at
+	Protocol *AppParameterProtocol `json:"protocol,omitempty"`
+	Required bool                  `json:"required"`
+	Service  *string               `json:"service,omitempty"`
 
 	// ShowOnce The generated password is shown once after the installation
 	ShowOnce bool             `json:"showOnce"`
@@ -8104,6 +8320,9 @@ type AppParameter struct {
 
 // AppParameterGroup defines model for AppParameter.Group.
 type AppParameterGroup string
+
+// AppParameterProtocol Protocol of a host port parameter (type hostport); marks the host ports the port check looks at
+type AppParameterProtocol string
 
 // AppParameterType defines model for AppParameter.Type.
 type AppParameterType string
@@ -8207,9 +8426,12 @@ type AppSummary struct {
 	Id          string      `json:"id"`
 
 	// Installed Stacks of the active tenant installed from this app
-	Installed int     `json:"installed"`
-	License   *string `json:"license,omitempty"`
-	Name      string  `json:"name"`
+	Installed int `json:"installed"`
+
+	// Keywords Extra search terms of the template
+	Keywords *[]string `json:"keywords,omitempty"`
+	License  *string   `json:"license,omitempty"`
+	Name     string    `json:"name"`
 
 	// Signed The catalog is signed with a trusted key
 	Signed bool `json:"signed"`
@@ -13498,6 +13720,115 @@ type PlanStepVault struct {
 	Write  bool   `json:"write"`
 }
 
+// PortCheck defines model for PortCheck.
+type PortCheck struct {
+	// Blocking At least one port is definitely taken
+	Blocking bool `json:"blocking"`
+
+	// Checked The containers of the host were read
+	Checked bool `json:"checked"`
+
+	// Error Why the host could not be checked
+	Error *string          `json:"error,omitempty"`
+	Ports []PortCheckEntry `json:"ports"`
+
+	// Probe How ports without container were checked for programs outside Docker
+	Probe PortCheckProbe `json:"probe"`
+}
+
+// PortCheckProbe How ports without container were checked for programs outside Docker
+type PortCheckProbe string
+
+// PortCheckEntry defines model for PortCheckEntry.
+type PortCheckEntry struct {
+	// Detail Message of the engine for busy or unknown ports
+	Detail *string `json:"detail,omitempty"`
+
+	// Hints Special cases with an article in the handbook (app-vorlagen/besondere-anforderungen)
+	Hints  []PortCheckEntryHints `json:"hints"`
+	Holder *PortHolder           `json:"holder,omitempty"`
+
+	// HostIp Address the port is published on (empty = all addresses)
+	HostIp *string `json:"hostIp,omitempty"`
+
+	// Param Template parameter of the port (installation only)
+	Param *string `json:"param,omitempty"`
+	Port  int     `json:"port"`
+
+	// PortEnd End of a host range Docker picks one port of
+	PortEnd  *int                   `json:"portEnd,omitempty"`
+	Protocol PortCheckEntryProtocol `json:"protocol"`
+	Service  *string                `json:"service,omitempty"`
+
+	// State free: nothing holds it; busy: definitely taken (blocks the installation); unknown: could not be checked;
+	// own: a container of the same stack holds it (a redeploy replaces it)
+	State PortCheckEntryState `json:"state"`
+
+	// Suggestion Next free port (busy ports with suggest)
+	Suggestion *int `json:"suggestion,omitempty"`
+
+	// Target Port in the container
+	Target *int `json:"target,omitempty"`
+}
+
+// PortCheckEntryHints defines model for PortCheckEntry.Hints.
+type PortCheckEntryHints string
+
+// PortCheckEntryProtocol defines model for PortCheckEntry.Protocol.
+type PortCheckEntryProtocol string
+
+// PortCheckEntryState free: nothing holds it; busy: definitely taken (blocks the installation); unknown: could not be checked;
+// own: a container of the same stack holds it (a redeploy replaces it)
+type PortCheckEntryState string
+
+// PortCheckPort defines model for PortCheckPort.
+type PortCheckPort struct {
+	// HostIp Publish on this address only (empty = all addresses)
+	HostIp   *string               `json:"hostIp,omitempty"`
+	Port     int                   `json:"port"`
+	Protocol PortCheckPortProtocol `json:"protocol"`
+}
+
+// PortCheckPortProtocol defines model for PortCheckPort.Protocol.
+type PortCheckPortProtocol string
+
+// PortCheckRequest defines model for PortCheckRequest.
+type PortCheckRequest struct {
+	Ports []PortCheckPort `json:"ports"`
+
+	// StackId Containers of this stack do not count as conflicts (a redeploy replaces them)
+	StackId *string `json:"stackId,omitempty"`
+
+	// Suggest Propose the next free port for busy ports
+	Suggest *bool `json:"suggest,omitempty"`
+}
+
+// PortHolder defines model for PortHolder.
+type PortHolder struct {
+	// ContainerId Only when the caller may see the containers of the host
+	ContainerId *string `json:"containerId,omitempty"`
+
+	// ContainerName Only when the caller may see the containers of the host
+	ContainerName *string `json:"containerName,omitempty"`
+
+	// Kind container: another container on the host; con10er: CON10ER itself; process: a program outside Docker;
+	// denied: the host does not allow the port (e.g. rootless engine below 1024); file: another entry of the
+	// same Compose file
+	Kind PortHolderKind `json:"kind"`
+
+	// StackId Stack of the container, when the caller may see it
+	StackId   *string `json:"stackId,omitempty"`
+	StackName *string `json:"stackName,omitempty"`
+
+	// What Part of CON10ER (server, tls, edge, dns, route) or the service of the other entry (file)
+	What *string `json:"what,omitempty"`
+}
+
+// PortHolderKind container: another container on the host; con10er: CON10ER itself; process: a program outside Docker;
+// denied: the host does not allow the port (e.g. rootless engine below 1024); file: another entry of the
+// same Compose file
+type PortHolderKind string
+
 // PortMapping defines model for PortMapping.
 type PortMapping struct {
 	Ip          *string `json:"ip,omitempty"`
@@ -15205,7 +15536,8 @@ type StackPlan struct {
 	DraftEnv      *string `json:"draftEnv,omitempty"`
 
 	// Output Output of "docker compose up --dry-run"
-	Output string `json:"output"`
+	Output string     `json:"output"`
+	Ports  *PortCheck `json:"ports,omitempty"`
 
 	// Services What the deploy does per service (from the dry run and the normalized configurations)
 	Services *[]StackPlanService `json:"services,omitempty"`
@@ -17704,7 +18036,7 @@ type ListAppsParams struct {
 	// SourceId Only this catalog (`official` or the id of a catalog source)
 	SourceId *string `form:"sourceId,omitempty" json:"sourceId,omitempty"`
 
-	// Q Search in name and description
+	// Q Search in name, description and keywords
 	Q        *string `form:"q,omitempty" json:"q,omitempty"`
 	Category *string `form:"category,omitempty" json:"category,omitempty"`
 }
@@ -17717,6 +18049,12 @@ type GetAppParams struct {
 
 // InstallAppParams defines parameters for InstallApp.
 type InstallAppParams struct {
+	// SourceId Catalog of the app (`official`, the default, or the id of a catalog source)
+	SourceId *AppSourceId `form:"sourceId,omitempty" json:"sourceId,omitempty"`
+}
+
+// GetAppLogoParams defines parameters for GetAppLogo.
+type GetAppLogoParams struct {
 	// SourceId Catalog of the app (`official`, the default, or the id of a catalog source)
 	SourceId *AppSourceId `form:"sourceId,omitempty" json:"sourceId,omitempty"`
 }
@@ -18726,6 +19064,9 @@ type PreviewKubernetesManifestJSONRequestBody = KubernetesManifestRequest
 // ScaleKubernetesWorkloadJSONRequestBody defines body for ScaleKubernetesWorkload for application/json ContentType.
 type ScaleKubernetesWorkloadJSONRequestBody ScaleKubernetesWorkloadJSONBody
 
+// CheckHostPortsJSONRequestBody defines body for CheckHostPorts for application/json ContentType.
+type CheckHostPortsJSONRequestBody = PortCheckRequest
+
 // PruneResourcesJSONRequestBody defines body for PruneResources for application/json ContentType.
 type PruneResourcesJSONRequestBody = PruneRequest
 
@@ -19178,6 +19519,9 @@ type ServerInterface interface {
 	// InstallApp Install an app as a normal stack (needs `stack:write`, for the deploy `stack:deploy`), audited
 	// (POST /apps/{appId}/install)
 	InstallApp(w http.ResponseWriter, r *http.Request, appId AppId, params InstallAppParams)
+	// GetAppLogo Logo of an app template as SVG (signed in); only logos that passed the check of the catalog
+	// (GET /apps/{appId}/logo)
+	GetAppLogo(w http.ResponseWriter, r *http.Request, appId AppId, params GetAppLogoParams)
 	// PreviewAppInstall Preview an installation without changing anything (needs `stack:read` on the host)
 	// (POST /apps/{appId}/preview)
 	PreviewAppInstall(w http.ResponseWriter, r *http.Request, appId AppId, params PreviewAppInstallParams)
@@ -19691,6 +20035,9 @@ type ServerInterface interface {
 	// RemoveNetwork Remove a network
 	// (DELETE /environments/{envId}/networks/{networkId})
 	RemoveNetwork(w http.ResponseWriter, r *http.Request, envId EnvId, networkId string)
+	// CheckHostPorts Check whether host ports are free on a host (needs `stack:read` on the host), read-only
+	// (POST /environments/{envId}/ports/check)
+	CheckHostPorts(w http.ResponseWriter, r *http.Request, envId EnvId)
 	// PruneResources Remove unused images, networks or volumes
 	// (POST /environments/{envId}/prune)
 	PruneResources(w http.ResponseWriter, r *http.Request, envId EnvId)
@@ -20803,6 +21150,12 @@ func (_ Unimplemented) InstallApp(w http.ResponseWriter, r *http.Request, appId 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetAppLogo Logo of an app template as SVG (signed in); only logos that passed the check of the catalog
+// (GET /apps/{appId}/logo)
+func (_ Unimplemented) GetAppLogo(w http.ResponseWriter, r *http.Request, appId AppId, params GetAppLogoParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // PreviewAppInstall Preview an installation without changing anything (needs `stack:read` on the host)
 // (POST /apps/{appId}/preview)
 func (_ Unimplemented) PreviewAppInstall(w http.ResponseWriter, r *http.Request, appId AppId, params PreviewAppInstallParams) {
@@ -21826,6 +22179,12 @@ func (_ Unimplemented) ListNetworks(w http.ResponseWriter, r *http.Request, envI
 // RemoveNetwork Remove a network
 // (DELETE /environments/{envId}/networks/{networkId})
 func (_ Unimplemented) RemoveNetwork(w http.ResponseWriter, r *http.Request, envId EnvId, networkId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckHostPorts Check whether host ports are free on a host (needs `stack:read` on the host), read-only
+// (POST /environments/{envId}/ports/check)
+func (_ Unimplemented) CheckHostPorts(w http.ResponseWriter, r *http.Request, envId EnvId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -24374,6 +24733,48 @@ func (siw *ServerInterfaceWrapper) InstallApp(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.InstallApp(w, r, appId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAppLogo operation middleware
+func (siw *ServerInterfaceWrapper) GetAppLogo(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId AppId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAppLogoParams
+
+	// ------------- Optional query parameter "sourceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sourceId", r.URL.Query(), &params.SourceId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sourceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sourceId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAppLogo(w, r, appId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -28950,6 +29351,32 @@ func (siw *ServerInterfaceWrapper) RemoveNetwork(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RemoveNetwork(w, r, envId, networkId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckHostPorts operation middleware
+func (siw *ServerInterfaceWrapper) CheckHostPorts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckHostPorts(w, r, envId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -37754,6 +38181,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/environments/{envId}/stats", wrapper.GetHostStats)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/ports/check", wrapper.CheckHostPorts)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/terminal-sessions", wrapper.ListTerminalSessions)
 	})
 	r.Group(func(r chi.Router) {
@@ -39107,6 +39537,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/support/vendor", wrapper.GetVendorSupport)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/apps/{appId}/logo", wrapper.GetAppLogo)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/full-backups", wrapper.GetFullBackupOverview)
 	})
 	r.Group(func(r chi.Router) {
@@ -39673,6 +40106,49 @@ func (response InstallApp201JSONResponse) VisitInstallAppResponse(w http.Respons
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(201)
 	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAppLogoRequestObject struct {
+	AppId  AppId `json:"appId"`
+	Params GetAppLogoParams
+}
+
+type GetAppLogoResponseObject interface {
+	VisitGetAppLogoResponse(w http.ResponseWriter) error
+}
+
+type GetAppLogo200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type GetAppLogo200ImagesvgXmlResponse struct {
+	Body          io.Reader
+	Headers       GetAppLogo200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetAppLogo200ImagesvgXmlResponse) VisitGetAppLogoResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/svg+xml")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
 	return err
 }
 
@@ -43352,6 +43828,29 @@ type RemoveNetwork204Response struct {
 func (response RemoveNetwork204Response) VisitRemoveNetworkResponse(w http.ResponseWriter) error {
 	w.WriteHeader(204)
 	return nil
+}
+
+type CheckHostPortsRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *CheckHostPortsJSONRequestBody
+}
+
+type CheckHostPortsResponseObject interface {
+	VisitCheckHostPortsResponse(w http.ResponseWriter) error
+}
+
+type CheckHostPorts200JSONResponse PortCheck
+
+func (response CheckHostPorts200JSONResponse) VisitCheckHostPortsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type PruneResourcesRequestObject struct {
@@ -50496,6 +50995,9 @@ type StrictServerInterface interface {
 	// InstallApp Install an app as a normal stack (needs `stack:write`, for the deploy `stack:deploy`), audited
 	// (POST /apps/{appId}/install)
 	InstallApp(ctx context.Context, request InstallAppRequestObject) (InstallAppResponseObject, error)
+	// GetAppLogo Logo of an app template as SVG (signed in); only logos that passed the check of the catalog
+	// (GET /apps/{appId}/logo)
+	GetAppLogo(ctx context.Context, request GetAppLogoRequestObject) (GetAppLogoResponseObject, error)
 	// PreviewAppInstall Preview an installation without changing anything (needs `stack:read` on the host)
 	// (POST /apps/{appId}/preview)
 	PreviewAppInstall(ctx context.Context, request PreviewAppInstallRequestObject) (PreviewAppInstallResponseObject, error)
@@ -51009,6 +51511,9 @@ type StrictServerInterface interface {
 	// RemoveNetwork Remove a network
 	// (DELETE /environments/{envId}/networks/{networkId})
 	RemoveNetwork(ctx context.Context, request RemoveNetworkRequestObject) (RemoveNetworkResponseObject, error)
+	// CheckHostPorts Check whether host ports are free on a host (needs `stack:read` on the host), read-only
+	// (POST /environments/{envId}/ports/check)
+	CheckHostPorts(ctx context.Context, request CheckHostPortsRequestObject) (CheckHostPortsResponseObject, error)
 	// PruneResources Remove unused images, networks or volumes
 	// (POST /environments/{envId}/prune)
 	PruneResources(ctx context.Context, request PruneResourcesRequestObject) (PruneResourcesResponseObject, error)
@@ -52654,6 +53159,33 @@ func (sh *strictHandler) InstallApp(w http.ResponseWriter, r *http.Request, appI
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(InstallAppResponseObject); ok {
 		if err := validResponse.VisitInstallAppResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAppLogo operation middleware
+func (sh *strictHandler) GetAppLogo(w http.ResponseWriter, r *http.Request, appId AppId, params GetAppLogoParams) {
+	var request GetAppLogoRequestObject
+
+	request.AppId = appId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAppLogo(ctx, request.(GetAppLogoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAppLogo")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAppLogoResponseObject); ok {
+		if err := validResponse.VisitGetAppLogoResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -57499,6 +58031,39 @@ func (sh *strictHandler) RemoveNetwork(w http.ResponseWriter, r *http.Request, e
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RemoveNetworkResponseObject); ok {
 		if err := validResponse.VisitRemoveNetworkResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckHostPorts operation middleware
+func (sh *strictHandler) CheckHostPorts(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request CheckHostPortsRequestObject
+
+	request.EnvId = envId
+
+	var body CheckHostPortsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckHostPorts(ctx, request.(CheckHostPortsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckHostPorts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckHostPortsResponseObject); ok {
+		if err := validResponse.VisitCheckHostPortsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

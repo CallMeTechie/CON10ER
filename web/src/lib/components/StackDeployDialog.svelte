@@ -551,7 +551,11 @@
 			<section class="flex flex-col gap-2" aria-labelledby="stk-deploy-plan">
 				<h3 id="stk-deploy-plan" class="text-sm font-semibold">{m.stk_plan_title()}</h3>
 				{#if plan}
-					<StackPlanSummary {plan} activeRevision={stack.activeRevision} />
+					<StackPlanSummary
+						{plan}
+						activeRevision={stack.activeRevision}
+						envId={stack.environmentId}
+					/>
 				{:else if !invalid}
 					<Spinner label={m.stk_plan_running()} />
 				{/if}

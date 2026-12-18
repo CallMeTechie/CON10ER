@@ -584,6 +584,11 @@ func (h *handlers) PlanStack(ctx context.Context, req api.PlanStackRequestObject
 	if services := h.planServices(ctx, s, sec, out); services != nil {
 		out.Services = &services
 	}
+	// Port check: the containers of this stack hold its ports already.
+	if bs := h.composeBindings(ctx, compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec}); len(bs) > 0 {
+		pc := h.checkPorts(ctx, e, bs, s.Name, true)
+		out.Ports = &pc
+	}
 	return api.PlanStack200JSONResponse(out), nil
 }
 

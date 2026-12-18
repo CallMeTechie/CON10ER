@@ -1,0 +1,50 @@
+# BookStack mit dem Image von LinuxServer.io (in der BookStack-Doku verlinkt) und MariaDB.
+services:
+  bookstack:
+    image: lscr.io/linuxserver/bookstack:v26.12.1-ls306
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:80"
+# @endif
+    volumes:
+      - ${BOOKSTACK_CONFIG}:/config
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: ${TZ}
+      APP_KEY: ${APP_KEY}
+# @if BOOKSTACK_URL
+      APP_URL: ${BOOKSTACK_URL}
+# @endif
+# @if !BOOKSTACK_URL
+      APP_URL: http://localhost
+# @endif
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: bookstack
+      DB_USERNAME: bookstack
+      DB_PASSWORD: ${DB_PASSWORD}
+  db:
+    image: mariadb:12.3.4
+    restart: unless-stopped
+    volumes:
+      - ${BOOKSTACK_DB}:/var/lib/mysql
+    environment:
+      MARIADB_DATABASE: bookstack
+      MARIADB_USER: bookstack
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+volumes:
+  config:
+  db:

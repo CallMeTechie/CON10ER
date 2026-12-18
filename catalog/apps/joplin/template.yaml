@@ -1,0 +1,57 @@
+id: joplin
+name: Joplin Server
+description:
+  de: Synchronisation für Joplin-Notizen
+  en: Sync for Joplin notes
+details:
+  de: Joplin Server synchronisiert Notizen und Notizbücher zwischen den Joplin-Apps auf Desktop und Handy und teilt Notizen. Die Vorlage nutzt das offizielle Image mit PostgreSQL. Erste Anmeldung admin@localhost mit dem Passwort „admin“ – ändere beides sofort. Beim Start prüft Joplin die Uhrzeit per NTP (UDP 123, pool.ntp.org); ohne ausgehendes NTP startet der Server nicht.
+  en: Joplin Server syncs notes and notebooks between the Joplin apps on desktop and phone and shares notes. The template uses the official image with PostgreSQL. First login admin@localhost with the password “admin” – change both right away. At start Joplin checks the time via NTP (UDP 123, pool.ntp.org); without outgoing NTP the server does not start.
+category: productivity
+icon: {text: JO, color: royal}
+homepage: https://joplinapp.org
+license: AGPL-3.0-or-later
+keywords: [notizen, notes, markdown, sync]
+version: 1
+appVersion: 3.7.6
+minCon10er: 0.6.1
+stackName: joplin
+parameters:
+  - name: POSTGRES_PASSWORD
+    type: password
+    label: {de: "Datenbank-Passwort", en: "Database password"}
+    generate: {length: 32}
+  - name: JOPLIN_DB
+    type: volume
+    label: db
+    description: {de: "Datenbank mit allen Notizen", en: "Database with all notes"}
+    default: db
+    service: db
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: joplin
+    port: 22300
+  - name: JOPLIN_URL
+    type: string
+    from: url
+domain:
+  routes:
+    - service: joplin
+      port: 22300
+      login: none
+      note: {de: "Die Joplin-Apps synchronisieren direkt; ein Routen-Login stört sie", en: "The Joplin apps sync directly; a route login breaks them"}
+  internal: [db]
+backup:
+  volumes: [JOPLIN_DB]
+  hooks:
+    - service: db
+      when: before
+      command: [sh, -c, 'pg_dump -U joplin joplin > /var/lib/postgresql/con10er-dump.sql']
+      timeout: 900
+      note: {de: "Datenbank per pg_dump vor dem Backup", en: "Database via pg_dump before the backup"}
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 768
+  cpus: 1
+  diskGB: 5

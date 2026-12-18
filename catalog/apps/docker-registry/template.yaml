@@ -1,0 +1,57 @@
+id: docker-registry
+name: Docker Registry
+description:
+  de: Eigene Registry für Container-Images
+  en: Your own registry for container images
+details:
+  de: Die offizielle Registry (CNCF Distribution) speichert deine Container-Images für docker push und pull. Die Vorlage schützt sie mit Benutzer und Passwort (htpasswd, bcrypt); die Datei schreibt ein kurzer Init-Container mit dem offiziellen httpd-Image. Docker verlangt HTTPS – nutze eine Domain.
+  en: The official registry (CNCF Distribution) stores your container images for docker push and pull. The template protects it with a user and password (htpasswd, bcrypt); a short init container with the official httpd image writes the file. Docker requires HTTPS – use a domain.
+category: development
+icon: {svg: logo.svg, text: REG, color: cyan}
+homepage: https://distribution.github.io/distribution/
+license: Apache-2.0
+keywords: [registry, docker, oci, images, container]
+version: 1
+appVersion: 3.1.4
+minCon10er: 0.6.1
+stackName: registry
+parameters:
+  - name: REGISTRY_USER
+    type: string
+    label: {de: "Benutzer", en: "User"}
+    default: registry
+    required: true
+    pattern: "[A-Za-z0-9_.-]{1,64}"
+  - name: REGISTRY_PASSWORD
+    type: password
+    label: {de: "Passwort", en: "Password"}
+    description: {de: "für docker login; wird nach der Installation einmal angezeigt", en: "for docker login; shown once after the installation"}
+    generate: {length: 32}
+    showOnce: true
+  - name: REGISTRY_DATA
+    type: volume
+    label: data
+    description: {de: "Images", en: "Images"}
+    default: data
+    service: registry
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    description: {de: "Ohne HTTPS nur als insecure-registry nutzbar", en: "Without HTTPS only usable as insecure registry"}
+    service: registry
+    port: 5000
+domain:
+  routes:
+    - service: registry
+      port: 5000
+      login: none
+      note: {de: "docker login nutzt die Anmeldung der Registry; setz die maximale Upload-Größe der Route hoch genug für große Image-Schichten", en: "docker login uses the registry's own login; set the route's maximum upload size high enough for large image layers"}
+  internal: [htpasswd]
+backup:
+  volumes: [REGISTRY_DATA]
+  retention: {daily: 7, weekly: 4}
+  schedule: "0 3 * * *"
+resources:
+  memoryMB: 256
+  cpus: 1
+  diskGB: 20

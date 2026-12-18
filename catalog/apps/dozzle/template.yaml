@@ -1,0 +1,38 @@
+id: dozzle
+name: Dozzle
+description:
+  de: Container-Logs live im Browser
+  en: Live container logs in the browser
+details:
+  de: Dozzle zeigt die Logs aller Container eines Hosts live im Browser, mit Suche, Filtern und Statistiken. Die Vorlage nutzt das offizielle Image und liest den Docker-Socket nur lesend. Dozzle selbst hat hier keine Anmeldung; schütze die Domain mit dem Routen-Login.
+  en: Dozzle shows the logs of all containers of a host live in the browser, with search, filters and statistics. The template uses the official image and mounts the Docker socket read-only. Dozzle itself has no login here; protect the domain with the route login.
+category: operations
+icon: {svg: logo.svg, text: DZ, color: cyan}
+homepage: https://dozzle.dev
+license: MIT
+keywords: [logs, docker, container, monitoring]
+version: 1
+appVersion: 11.6.3
+minCon10er: 0.6.1
+stackName: dozzle
+parameters:
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: dozzle
+    port: 8080
+notes:
+  - level: warning
+    text:
+      de: "Dozzle liest über den Docker-Socket die Logs aller Container dieses Hosts – auch von Stacks anderer Mandanten. Gib die Oberfläche nur mit Routen-Login frei."
+      en: "Through the Docker socket Dozzle reads the logs of all containers of this host – including stacks of other tenants. Publish the interface only with route login."
+domain:
+  routes:
+    - service: dozzle
+      port: 8080
+      login: recommended
+      note: {de: "Ohne Anmeldung: Logs aller Container", en: "No login: logs of every container"}
+resources:
+  memoryMB: 128
+  cpus: 1
+  diskGB: 1

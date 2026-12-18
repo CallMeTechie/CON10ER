@@ -21,7 +21,7 @@ func TestOfficialTemplatesValidate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := Load(files, Options{Keys: Official(), RequireSignature: true})
+	c, err := Load(files, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

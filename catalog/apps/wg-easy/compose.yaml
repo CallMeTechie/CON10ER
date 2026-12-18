@@ -1,0 +1,44 @@
+# wg-easy (WireGuard) nach der Docker-Anleitung des Projekts; Einrichtung ohne Assistent über INIT_*.
+services:
+  wg-easy:
+    image: ghcr.io/wg-easy/wg-easy:15.5.0
+    restart: unless-stopped
+# @if WG_PORT
+    ports:
+      - "${WG_PORT}:${WG_PORT}/udp"
+# @if HTTP_PORT
+      - "${HTTP_PORT}:51821/tcp"
+# @endif
+# @endif
+# @if !WG_PORT
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:51821/tcp"
+# @endif
+# @endif
+    volumes:
+      - ${WG_DATA}:/etc/wireguard
+      - /lib/modules:/lib/modules:ro
+    environment:
+      DISABLE_IPV6: "true"
+# @if !WG_URL
+      INSECURE: "true"
+# @endif
+# @if WG_HOST
+# @if WG_PORT
+      INIT_ENABLED: "true"
+      INIT_USERNAME: ${WG_ADMIN}
+      INIT_PASSWORD: ${WG_ADMIN_PASSWORD}
+      INIT_HOST: ${WG_HOST}
+      INIT_PORT: ${WG_PORT}
+# @endif
+# @endif
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    sysctls:
+      - net.ipv4.ip_forward=1
+      - net.ipv4.conf.all.src_valid_mark=1
+
+volumes:
+  etc-wireguard:

@@ -1,0 +1,48 @@
+# Mattermost Team Edition mit PostgreSQL nach der Docker-Anleitung von Mattermost.
+services:
+  mattermost:
+    image: mattermost/mattermost-team-edition:12.1.2
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 200
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:8065"
+# @endif
+    volumes:
+      - ${MM_CONFIG}:/mattermost/config
+      - ${MM_DATA}:/mattermost/data
+      - ${MM_PLUGINS}:/mattermost/plugins
+    environment:
+      TZ: ${TZ}
+      MM_SQLSETTINGS_DRIVERNAME: postgres
+      MM_SQLSETTINGS_DATASOURCE: postgres://mattermost:${POSTGRES_PASSWORD}@db:5432/mattermost?sslmode=disable&connect_timeout=10
+      MM_BLEVESETTINGS_INDEXDIR: /mattermost/data/bleve-indexes
+# @if MM_URL
+      MM_SERVICESETTINGS_SITEURL: ${MM_URL}
+# @endif
+    mem_limit: ${MM_MEMORY}
+  db:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    volumes:
+      - ${MM_DB}:/var/lib/postgresql
+    environment:
+      POSTGRES_DB: mattermost
+      POSTGRES_USER: mattermost
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U mattermost -d mattermost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  config:
+  data:
+  plugins:
+  db:

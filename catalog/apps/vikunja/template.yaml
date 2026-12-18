@@ -1,0 +1,78 @@
+id: vikunja
+name: Vikunja
+description:
+  de: Aufgaben, Listen und Kanban-Boards
+  en: Tasks, lists and kanban boards
+details:
+  de: Vikunja organisiert Aufgaben in Projekten mit Listen, Kanban, Gantt und Tabellen, mit Teams, Erinnerungen und CalDAV. Die Vorlage nutzt das offizielle Image mit PostgreSQL; die Selbst-Registrierung ist aus, bis du sie einschaltest – den ersten Benutzer legst du mit eingeschalteter Registrierung an.
+  en: Vikunja organises tasks in projects with lists, kanban, Gantt and tables, with teams, reminders and CalDAV. The template uses the official image with PostgreSQL; self-registration stays off until you switch it on – create the first user with registration switched on.
+category: productivity
+icon: {svg: logo.svg, text: VK, color: indigo}
+homepage: https://vikunja.io
+license: AGPL-3.0-or-later
+keywords: [todo, aufgaben, tasks, kanban, caldav]
+version: 1
+appVersion: 2.9.1
+minCon10er: 0.6.1
+stackName: aufgaben
+parameters:
+  - name: ENABLE_REGISTRATION
+    type: bool
+    label: {de: "Selbst-Registrierung erlauben", en: "Allow self-registration"}
+    description: {de: "Für den ersten Benutzer an, danach wieder aus", en: "On for the first user, then off again"}
+    default: "true"
+  - name: TZ
+    type: string
+    label: {de: "Zeitzone", en: "Time zone"}
+    default: Europe/Berlin
+    required: true
+    pattern: "[A-Za-z_]+(/[A-Za-z0-9_+-]+)*"
+  - name: JWT_SECRET
+    type: password
+    label: {de: "Sitzungsschlüssel", en: "Session secret"}
+    generate: {length: 48}
+  - name: POSTGRES_PASSWORD
+    type: password
+    label: {de: "Datenbank-Passwort", en: "Database password"}
+    generate: {length: 32}
+  - name: VIKUNJA_FILES
+    type: volume
+    label: files
+    description: {de: "Anhänge", en: "Attachments"}
+    default: files
+    service: vikunja
+  - name: VIKUNJA_DB
+    type: volume
+    label: db
+    description: {de: "Datenbank", en: "Database"}
+    default: db
+    service: db
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: vikunja
+    port: 3456
+  - name: VIKUNJA_URL
+    type: string
+    from: url
+domain:
+  routes:
+    - service: vikunja
+      port: 3456
+      login: none
+      note: {de: "Vikunja hat eine eigene Anmeldung; die Apps brauchen freien Zugang", en: "Vikunja has its own login; the apps need open access"}
+  internal: [db, files-owner]
+backup:
+  volumes: [VIKUNJA_FILES, VIKUNJA_DB]
+  hooks:
+    - service: db
+      when: before
+      command: [sh, -c, 'pg_dump -U vikunja vikunja > /var/lib/postgresql/con10er-dump.sql']
+      timeout: 600
+      note: {de: "Datenbank per pg_dump vor dem Backup", en: "Database via pg_dump before the backup"}
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 512
+  cpus: 1
+  diskGB: 2

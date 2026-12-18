@@ -1,0 +1,21 @@
+# Zigbee2MQTT nach der Docker-Anleitung des Projekts; Einrichtung im Onboarding-Assistenten.
+services:
+  zigbee2mqtt:
+    image: ghcr.io/koenkk/zigbee2mqtt:2.14.4
+    restart: unless-stopped
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:8080"
+# @endif
+    volumes:
+      - ${Z2M_DATA}:/app/data
+# @if ZIGBEE_DEVICE
+      - /run/udev:/run/udev:ro
+    devices:
+      - ${ZIGBEE_DEVICE}:/dev/ttyACM0
+# @endif
+    environment:
+      TZ: ${TZ}
+
+volumes:
+  data:

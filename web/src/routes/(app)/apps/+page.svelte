@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { RefreshCw, Search } from '@lucide/svelte';
+	import AppIcon from '#lib/components/apps/AppIcon.svelte';
 	import AppTile from '#lib/components/apps/AppTile.svelte';
 	import CatalogSourceDialog from '#lib/components/apps/CatalogSourceDialog.svelte';
 	import Notice from '#lib/components/Notice.svelte';
@@ -66,7 +67,9 @@
 				(!category || a.category === category) &&
 				(!source || a.sourceId === source) &&
 				(!q ||
-					`${a.name} ${a.description.de} ${a.description.en} ${a.id}`.toLowerCase().includes(q))
+					`${a.name} ${a.description.de} ${a.description.en} ${a.id} ${(a.keywords ?? []).join(' ')}`
+						.toLowerCase()
+						.includes(q))
 		);
 	});
 	const canManage = $derived(session.can('git:manage'));
@@ -293,9 +296,18 @@
 					<p class="text-[13px] text-ink-muted">{m.app_updates_none()}</p>
 				{/if}
 				{#each updates as u (u.stackId)}
+					{@const ua = apps?.find((a) => a.id === u.appId && a.sourceId === u.sourceId)}
 					<div class="flex flex-col gap-1">
-						<div class="flex justify-between gap-2 text-[13px]">
-							<span><b>{u.appName}</b> {u.fromVersion} → {u.toVersion}</span>
+						<div class="flex items-center justify-between gap-2 text-[13px]">
+							<span class="flex min-w-0 items-center gap-2">
+								{#if ua}<AppIcon
+										text={ua.icon.text}
+										color={ua.icon.color}
+										logo={ua.icon.logoUrl}
+										size="sm"
+									/>{/if}
+								<span><b>{u.appName}</b> {u.fromVersion} → {u.toVersion}</span>
+							</span>
 							<a href="/stacks/{u.stackId}?app=update" class="font-semibold">{m.app_preview()}</a>
 						</div>
 						<span class="text-xs text-ink-muted">

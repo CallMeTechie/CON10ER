@@ -7,9 +7,10 @@ details:
   de: Immich sichert Fotos und Videos vom Handy und zeigt sie mit Suche, Gesichtern und Karten. Die Vorlage folgt der offiziellen Compose-Datei (Server, Machine Learning, Valkey, PostgreSQL mit VectorChord).
   en: Immich backs up photos and videos from your phone and shows them with search, faces and maps. The template follows the official compose file (server, machine learning, Valkey, PostgreSQL with VectorChord).
 category: media
-icon: {text: IM, color: indigo}
+icon: {svg: logo.svg, text: IM, color: indigo}
 homepage: https://immich.app
 license: AGPL-3.0-only
+keywords: [fotos, photos, videos, galerie, backup]
 version: 1
 appVersion: 3.4.3
 minCon10er: 0.4.0

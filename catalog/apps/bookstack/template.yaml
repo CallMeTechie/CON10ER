@@ -1,0 +1,79 @@
+id: bookstack
+name: BookStack
+description:
+  de: Wiki und Dokumentation in Büchern
+  en: Wiki and documentation in books
+details:
+  de: BookStack ordnet Wissen in Regalen, Büchern, Kapiteln und Seiten – mit WYSIWYG- und Markdown-Editor, Suche und Rechten. BookStack bietet kein Hersteller-Image; die Vorlage nutzt das in der BookStack-Doku empfohlene Image von LinuxServer.io und MariaDB. Erste Anmeldung admin@admin.com mit dem Passwort „password“ – ändere beides sofort.
+  en: BookStack organises knowledge in shelves, books, chapters and pages – with a WYSIWYG and Markdown editor, search and permissions. BookStack has no image of its own; the template uses the LinuxServer.io image recommended in the BookStack documentation and MariaDB. First login admin@admin.com with the password “password” – change both right away.
+category: productivity
+icon: {text: BS, color: blue}
+homepage: https://www.bookstackapp.com
+license: MIT
+keywords: [wiki, dokumentation, documentation, knowledge base]
+version: 1
+appVersion: 26.12.1
+minCon10er: 0.6.1
+stackName: wiki
+parameters:
+  - name: TZ
+    type: string
+    label: {de: "Zeitzone", en: "Time zone"}
+    default: Europe/Berlin
+    required: true
+    pattern: "[A-Za-z_]+(/[A-Za-z0-9_+-]+)*"
+  - name: APP_KEY
+    type: password
+    label: {de: "Anwendungsschlüssel", en: "Application key"}
+    description: {de: "verschlüsselt Sitzungen; 32 Zeichen", en: "encrypts sessions; 32 characters"}
+    generate: {length: 32}
+  - name: DB_PASSWORD
+    type: password
+    label: {de: "Datenbank-Passwort", en: "Database password"}
+    generate: {length: 32}
+  - name: DB_ROOT_PASSWORD
+    type: password
+    label: {de: "Datenbank-Root-Passwort", en: "Database root password"}
+    generate: {length: 32}
+  - name: BOOKSTACK_CONFIG
+    type: volume
+    label: config
+    description: {de: "Einstellungen, Uploads und Bilder", en: "Settings, uploads and images"}
+    default: config
+    service: bookstack
+  - name: BOOKSTACK_DB
+    type: volume
+    label: db
+    description: {de: "Datenbank", en: "Database"}
+    default: db
+    service: db
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    description: {de: "Leer lassen, wenn die App über eine Domain erreichbar ist", en: "Leave empty when the app is reached through a domain"}
+    service: bookstack
+    port: 80
+  - name: BOOKSTACK_URL
+    type: string
+    from: url
+domain:
+  routes:
+    - service: bookstack
+      port: 80
+      login: optional
+      note: {de: "BookStack hat eine eigene Anmeldung", en: "BookStack has its own login"}
+  internal: [db]
+backup:
+  volumes: [BOOKSTACK_CONFIG, BOOKSTACK_DB]
+  hooks:
+    - service: db
+      when: before
+      command: [sh, -c, 'mariadb-dump -u root -p"$MARIADB_ROOT_PASSWORD" --single-transaction bookstack > /var/lib/mysql/con10er-dump.sql']
+      timeout: 600
+      note: {de: "Datenbank per mariadb-dump vor dem Backup", en: "Database via mariadb-dump before the backup"}
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 1024
+  cpus: 1
+  diskGB: 5

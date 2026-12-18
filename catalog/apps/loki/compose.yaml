@@ -1,0 +1,17 @@
+# Grafana Loki als Einzelknoten mit der Konfiguration aus dem offiziellen Image (ohne Shell, daher ohne Healthcheck;
+# Bereitschaft unter /ready).
+services:
+  loki:
+    image: grafana/loki:3.7.11
+    restart: unless-stopped
+    command: -config.file=/etc/loki/local-config.yaml
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:3100"
+# @endif
+    volumes:
+      - ${LOKI_DATA}:/loki
+    mem_limit: ${LOKI_MEMORY}
+
+volumes:
+  data:

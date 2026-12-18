@@ -7,7 +7,7 @@ related: [app-vorlagen/installieren, app-vorlagen/eigene-kataloge, vorlagen-schr
 open_in: /apps
 open_in_label: Apps
 keywords: [apps, app-katalog, vorlage, template, nextcloud, gitea, vaultwarden, paperless, immich, wordpress, signiert, katalog]
-updated: 0.4.0
+updated: 0.6.1
 questions: Welche Apps kann ich mit einem Klick installieren? | Was bedeutet „signiert“ beim Katalog?
 ---
 
@@ -15,11 +15,11 @@ Unter **Apps** findest du fertige Stacks: Vorlagen, aus denen CON10ER mit wenige
 
 ## Die Apps nutzen offizielle Images {#images}
 
-CON10ER liefert keine Fremdsoftware mit. Jede Vorlage nutzt das **offizielle Image** des Herstellers, immer mit festem Tag (nie `latest`). Erst wenn du installierst, lädt der Host das Image aus der Registry des Herstellers. Du entscheidest also bewusst, welche Software läuft.
+CON10ER liefert keine Fremdsoftware mit. Jede Vorlage nutzt das **offizielle Image** des Herstellers, immer mit festem Tag (nie `latest`). Einzige Ausnahme ist BookStack: Das Projekt bietet kein eigenes Image und verweist in seiner Dokumentation auf das Image von LinuxServer.io, das die Vorlage nutzt. Erst wenn du installierst, lädt der Host das Image aus der Registry des Herstellers. Du entscheidest also bewusst, welche Software läuft.
 
 ## Der offizielle Katalog {#offiziell}
 
-Der offizielle Katalog ist Teil von CON10ER. Er enthält zwölf Apps:
+Der offizielle Katalog ist Teil von CON10ER. Er enthält 40 Apps:
 
 | App | Kategorie | Wofür |
 |---|---|---|
@@ -35,8 +35,36 @@ Der offizielle Katalog ist Teil von CON10ER. Er enthält zwölf Apps:
 | Home Assistant | Smart Home | Hausautomation |
 | Jellyfin | Medien | Medienserver |
 | WordPress | Web | Website und Blog (mit MariaDB) |
+| Stirling-PDF | Produktivität | PDFs bearbeiten, umwandeln und zusammenführen |
+| BookStack | Produktivität | Wiki in Büchern (mit MariaDB; Image von LinuxServer.io, siehe unten) |
+| Vikunja | Produktivität | Aufgaben und Kanban (mit PostgreSQL) |
+| Joplin Server | Produktivität | Synchronisation für Joplin-Notizen (mit PostgreSQL) |
+| Mealie | Produktivität | Rezepte, Wochenplan, Einkaufsliste |
+| FreshRSS | Produktivität | Feed-Reader für RSS und Atom |
+| Matrix Synapse | Kommunikation | Matrix-Server (mit PostgreSQL, optional Element Web) |
+| Mattermost | Kommunikation | Team-Chat (mit PostgreSQL) |
+| Rocket.Chat | Kommunikation | Chat für Teams und Communitys (mit MongoDB) |
+| Forgejo | Entwicklung | Git-Server (mit PostgreSQL) |
+| Woodpecker CI | Entwicklung | CI/CD für Gitea, Forgejo und GitHub |
+| Docker Registry | Entwicklung | Eigene Registry mit Anmeldung |
+| n8n | Entwicklung | Workflows und Automatisierung |
+| Grafana | Betrieb | Dashboards und Alarme |
+| Prometheus | Betrieb | Metriken sammeln und abfragen |
+| Loki | Betrieb | Logs sammeln und durchsuchen |
+| Dozzle | Betrieb | Container-Logs live im Browser |
+| Homepage | Betrieb | Startseite für deine Dienste |
+| Navidrome | Medien | Musik-Streaming |
+| Audiobookshelf | Medien | Hörbücher und Podcasts |
+| AdGuard Home | Sicherheit | DNS-Werbeblocker (Port 53, siehe [besondere Anforderungen](hb:app-vorlagen/besondere-anforderungen#port-53)) |
+| Pi-hole | Sicherheit | DNS-Werbeblocker (Port 53) |
+| WireGuard (wg-easy) | Sicherheit | VPN mit Weboberfläche (UDP-Port, siehe [WireGuard](hb:app-vorlagen/besondere-anforderungen#wireguard)) |
+| authentik | Sicherheit | Single Sign-on (mit PostgreSQL) |
+| Node-RED | Smart Home | Abläufe für Smart Home und IoT |
+| Zigbee2MQTT | Smart Home | Zigbee-Geräte per MQTT (USB-Adapter, siehe [USB-Geräte](hb:app-vorlagen/besondere-anforderungen#usb)) |
+| Ghost | Web | Blog und Newsletter (mit MySQL) |
+| MariaDB | Datenbanken | MySQL-kompatible Datenbank |
 
-Die Kachel zeigt die Version der App und wie oft sie in deinem Mandanten installiert ist.
+Die Kachel zeigt das Logo der App (sonst ihr Kürzel), ihre Version und wie oft sie in deinem Mandanten installiert ist. Die Logos sind Teil des signierten Katalogs und stammen aus den offiziellen Quellen der Projekte. Apps mit besonderen Anforderungen – UDP-Ports, Port 53, USB-Geräte, Host-Netz – zeigen auf der Installationsseite einen Hinweis; mehr unter [Apps mit besonderen Anforderungen](hb:app-vorlagen/besondere-anforderungen).
 
 ## Signiert {#signiert}
 
@@ -46,4 +74,4 @@ Neuere Versionen des offiziellen Katalogs kommen mit jedem Update von CON10ER. W
 
 ## Suchen und filtern {#filter}
 
-Oben suchst du nach Namen und Beschreibung, darunter filterst du nach Kategorie. **Katalog** schränkt auf den offiziellen oder einen eigenen Katalog ein. Eigene Kataloge aus Git stehen unter [Eigene Kataloge](hb:app-vorlagen/eigene-kataloge).
+Oben suchst du nach Namen, Beschreibung und Stichworten (z. B. „vpn“, „werbeblocker“), darunter filterst du nach Kategorie. **Katalog** schränkt auf den offiziellen oder einen eigenen Katalog ein. Eigene Kataloge aus Git stehen unter [Eigene Kataloge](hb:app-vorlagen/eigene-kataloge).

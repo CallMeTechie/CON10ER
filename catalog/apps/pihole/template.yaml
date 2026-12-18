@@ -1,0 +1,73 @@
+id: pihole
+name: Pi-hole
+description:
+  de: DNS-Werbeblocker fürs Heimnetz
+  en: DNS ad blocker for your home network
+details:
+  de: Pi-hole beantwortet die DNS-Anfragen deines Netzes und blockiert dabei Werbung und Tracker für alle Geräte, mit Weboberfläche, Statistiken und Gruppen. Die Vorlage nutzt das offizielle Image; die Weboberfläche liegt unter /admin und ist mit dem erzeugten Passwort geschützt.
+  en: Pi-hole answers the DNS queries of your network and blocks ads and trackers for every device, with a web interface, statistics and groups. The template uses the official image; the web interface is at /admin and protected with the generated password.
+category: security
+icon: {svg: logo.svg, text: PH, color: red}
+homepage: https://pi-hole.net
+license: EUPL-1.2
+keywords: [dns, werbeblocker, adblock, tracker, adguard]
+version: 1
+appVersion: 2026.11.0
+minCon10er: 0.6.1
+stackName: pihole
+parameters:
+  - name: TZ
+    type: string
+    label: {de: "Zeitzone", en: "Time zone"}
+    default: Europe/Berlin
+    required: true
+    pattern: "[A-Za-z_]+(/[A-Za-z0-9_+-]+)*"
+  - name: WEB_PASSWORD
+    type: password
+    label: {de: "Passwort der Weboberfläche", en: "Web interface password"}
+    description: {de: "wird nach der Installation einmal angezeigt", en: "shown once after the installation"}
+    generate: {length: 24}
+    showOnce: true
+  - name: DNS_PORT
+    type: hostport
+    label: {de: "Host-Port DNS", en: "Host port DNS"}
+    description: {de: "53, damit Geräte im Netz Pi-hole als DNS nutzen; leer = nur intern. Vorher Port 53 auf dem Host freimachen (Handbuch).", en: "53 so that devices on the network use Pi-hole as DNS; empty = internal only. Free port 53 on the host first (handbook)."}
+    service: pihole
+    port: 53
+    protocol: tcp+udp
+  - name: PIHOLE_ETC
+    type: volume
+    label: etc-pihole
+    description: {de: "Einstellungen, Listen und Abfrage-Datenbank", en: "Settings, lists and query database"}
+    default: etc-pihole
+    service: pihole
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port Web (optional)", en: "Host port web (optional)"}
+    service: pihole
+    port: 80
+notes:
+  - level: warning
+    text:
+      de: "Pi-hole braucht Port 53 (UDP und TCP) auf dem Host. Auf Debian/Ubuntu belegt systemd-resolved diesen Port, und CON10ERs eigener DNS-Server kann ihn ebenfalls nutzen. Gib Port 53 nur im Heimnetz oder VPN frei – nie als offenen Resolver im Internet."
+      en: "Pi-hole needs port 53 (UDP and TCP) on the host. On Debian/Ubuntu systemd-resolved uses this port, and CON10ER's own DNS server may use it as well. Open port 53 only in your home network or VPN – never as an open resolver on the internet."
+    handbook: app-vorlagen/besondere-anforderungen#port-53
+  - level: info
+    text:
+      de: "UDP läuft nicht über CON10ER Edge: Der DNS-Port wird direkt auf dem Host veröffentlicht und muss in der Firewall offen sein. DHCP von Pi-hole braucht das Host-Netz und ist in dieser Vorlage aus."
+      en: "UDP does not go through CON10ER Edge: the DNS port is published directly on the host and must be open in the firewall. Pi-hole's DHCP needs the host network and is off in this template."
+    handbook: app-vorlagen/besondere-anforderungen#firewall
+domain:
+  routes:
+    - service: pihole
+      port: 80
+      login: none
+      note: {de: "Pi-hole hat eine eigene Anmeldung; die Oberfläche liegt unter /admin", en: "Pi-hole has its own login; the interface is at /admin"}
+backup:
+  volumes: [PIHOLE_ETC]
+  retention: {daily: 7, weekly: 4}
+  schedule: "0 3 * * *"
+resources:
+  memoryMB: 256
+  cpus: 1
+  diskGB: 1

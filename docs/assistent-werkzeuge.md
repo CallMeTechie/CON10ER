@@ -78,6 +78,7 @@ also genau die der API.
 | `createAppCatalogSource` | `POST /app-catalogs` | `app_catalog_source_create` | Freigabe | mittel | App-Katalog aus Git hinzufügen |
 | `listAppUpdates` | `GET /app-updates` | `app_update_check` | lesen (automatisch) | – | Neue Vorlagen-Versionen |
 | `installApp` | `POST /apps/{appId}/install` | `app_install` | Freigabe | mittel | App installieren |
+| `getAppLogo` | `GET /apps/{appId}/logo` | – | ausgeschlossen | – | Logo einer App-Vorlage: Bilddatei für die Oberfläche |
 | `previewAppInstall` | `POST /apps/{appId}/preview` | `app_install_preview` | lesen (automatisch) | – | Installation vorab prüfen |
 | `getApp` | `GET /apps/{appId}` | `app_get` | lesen (automatisch) | – | App-Vorlage |
 | `listApps` | `GET /apps` | `app_catalog_list` | lesen (automatisch) | – | App-Katalog |
@@ -253,6 +254,7 @@ also genau die der API.
 | `getHostLoadHistory` | `GET /dashboard/host-load` | `get_dashboard_load` | lesen (automatisch) | – | CPU- und Speicherverlauf |
 | `testEnvironmentConnection` | `POST /environment-connection-tests` | `test_environment_connection` | lesen (automatisch) | – | Verbindung testen |
 | `createEnrollment` | `POST /environments/{envId}/enrollment` | – | ausgeschlossen | – | Das Einmal-Token des Agenten ist ein Secret: den Befehl holt ein Mensch (Schritt nach environment_create) |
+| `checkHostPorts` | `POST /environments/{envId}/ports/check` | `host_ports_check` | lesen (automatisch) | – | Host-Ports prüfen |
 | `getHostStats` | `GET /environments/{envId}/stats` | `get_host_stats` | lesen (automatisch) | – | Host-Statistik |
 | `deleteEnvironment` | `DELETE /environments/{envId}` | `environment_delete` | Freigabe (kritisch) | kritisch | Umgebung entfernen |
 | `getEnvironment` | `GET /environments/{envId}` | `get_environment` | lesen (automatisch) | – | Umgebung |
@@ -745,4 +747,4 @@ also genau die der API.
 
 ## Summe
 
-518 Operationen: 318 mit Werkzeug, 200 ausgeschlossen. 346 Werkzeuge.
+520 Operationen: 319 mit Werkzeug, 201 ausgeschlossen. 347 Werkzeuge.

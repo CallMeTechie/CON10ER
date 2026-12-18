@@ -7,7 +7,7 @@ related: [vorlagen-schreiben/signieren, app-vorlagen/eigene-kataloge, app-vorlag
 open_in: /apps
 open_in_label: Apps
 keywords: [write template, template.yaml, compose.yaml, catalog.yaml, parameter, placeholder, @if, hostport, volume, password, domain hint, backup hint]
-updated: 0.4.0
+updated: 0.6.1
 questions: How do I write my own app template?
 ---
 
@@ -40,8 +40,9 @@ order: [intranet, deadlines]   # optional: order of the tiles
 id: intranet                 # same as the directory name
 name: Company intranet
 description: {de: "Startseite mit Links", en: "Start page with links"}
-category: web                # productivity, development, databases, media, smarthome, web, security, operations
-icon: {text: KI, color: orange}
+category: web                # productivity, communication, development, databases, media, smarthome, web, security, operations
+icon: {svg: logo.svg, text: KI, color: orange}   # svg optional (logo in the app directory); text and color are the fallback
+keywords: [intranet, links]  # extra search terms
 homepage: https://example.org
 license: MIT                 # licence of the app
 version: 2                   # version of the template: raise it with every change
@@ -49,6 +50,7 @@ appVersion: "1.27.4"
 minCon10er: 0.4.0
 stackName: intranet          # proposed stack name
 parameters: [...]
+notes: [...]                 # hints above the form
 domain: {...}
 backup: {...}
 resources: {memoryMB: 256, cpus: 1, diskGB: 1}
@@ -68,9 +70,22 @@ Every parameter is a Compose variable. Its `name` (upper-case letters, digits, `
 | `bool` | `true` or `false` |
 | `select` | one of the `options` (`value`, `label`) |
 | `volume` | default is a volume from `volumes:` of compose.yaml or an absolute path; the user may choose a host path |
-| `hostport` | optional host port (`port` is the port in the container); empty = not published |
+| `hostport` | optional host port (`port` is the port in the container, `protocol` is `tcp` (default), `udp` or `tcp+udp`); empty = not published. You write the `/udp` suffix in compose.yaml yourself |
 
 `group: resources` puts a parameter under **Resources**. CON10ER fills `from: domain`, `from: url` and `from: stack` itself (domain, `https://<domain>`, stack name); the form does not show them.
+
+## Logo and notes {#logo}
+
+`icon.svg` names an SVG file in the directory of the app (e.g. `logo.svg`, at most 32 KiB). It belongs to the catalog and its signature. CON10ER checks it against an allowlist when reading: only shapes, groups, gradients, clip paths and masks with geometry and presentation attributes; no scripts, event attributes, `style`, `class`, text, images or external references. A refused logo is listed among the problems of the catalog; the app then shows `text` and `color`. The interface shows logos as images only.
+
+`notes` are hints above the install form, e.g. for ports or USB devices:
+
+```yaml
+notes:
+  - level: warning              # info or warning
+    text: {de: "…", en: "…"}    # at most 600 characters
+    handbook: app-vorlagen/besondere-anforderungen#port-53   # optional: chapter/article#anchor
+```
 
 ## compose.yaml {#compose}
 

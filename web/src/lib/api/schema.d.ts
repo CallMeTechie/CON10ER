@@ -552,6 +552,32 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/environments/{envId}/ports/check': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Check whether host ports are free on a host (needs `stack:read` on the host), read-only
+		 * @description Per port and protocol: held by a running container of the host (named with a link when the caller may see
+		 *     containers there), by CON10ER itself (web interface, Edge, DNS server, TCP routes on this server's machine),
+		 *     by a program outside Docker, or free. Ports no container holds are probed with a short-lived container that
+		 *     publishes exactly these ports through the Docker API of the host (this server, agent and TCP hosts alike);
+		 *     Docker binds them like the deploy does. Without probe (`CON10ER_PORT_PROBE=off`, runtimes other than Docker
+		 *     and Podman, host offline) such ports stay `unknown`. Hints name special cases (port 53, ports below 1024,
+		 *     UDP, ports of CON10ER Edge). With `suggest` busy ports get the next free port.
+		 */
+		post: operations['checkHostPorts'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/terminal-sessions': {
 		parameters: {
 			query?: never;
@@ -7124,6 +7150,31 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/apps/{appId}/logo': {
+		parameters: {
+			query?: {
+				/** @description Catalog of the app (`official`, the default, or the id of a catalog source) */
+				sourceId?: components['parameters']['AppSourceId'];
+			};
+			header?: never;
+			path: {
+				appId: components['parameters']['AppId'];
+			};
+			cookie?: never;
+		};
+		/**
+		 * Logo of an app template as SVG (signed in); only logos that passed the check of the catalog
+		 * @description The logo is part of the (signed) catalog and checked against an allowlist when the catalog is read. The web interface shows it as an image only.
+		 */
+		get: operations['getAppLogo'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/full-backups': {
 		parameters: {
 			query?: never;
@@ -8077,6 +8128,7 @@ export interface components {
 			draftEnv?: string;
 			/** @description What the deploy does per service (from the dry run and the normalized configurations) */
 			services?: components['schemas']['StackPlanService'][];
+			ports?: components['schemas']['PortCheck'];
 		};
 		StackPlanService: {
 			name: string;
@@ -12892,6 +12944,7 @@ export interface components {
 		/** @enum {string} */
 		AppCategory:
 			| 'productivity'
+			| 'communication'
 			| 'development'
 			| 'databases'
 			| 'media'
@@ -12903,6 +12956,8 @@ export interface components {
 			text: string;
 			/** @description Name of a colour of the palette (blue, green, royal, forest, indigo, cyan, steel, red, slate, sky, purple, ocean, orange, gray) */
 			color: string;
+			/** @description Same-origin URL of the checked SVG logo (show it as an image; text and colour are the fallback). Absent without logo. */
+			logoUrl?: string;
 		};
 		AppSummary: {
 			id: string;
@@ -12921,6 +12976,8 @@ export interface components {
 			installed: number;
 			/** @description The catalog is signed with a trusted key */
 			signed: boolean;
+			/** @description Extra search terms of the template */
+			keywords?: string[];
 		};
 		AppList: {
 			apps: components['schemas']['AppSummary'][];
@@ -12953,6 +13010,11 @@ export interface components {
 			service?: string;
 			/** @description Container port of a host port parameter */
 			port?: number;
+			/**
+			 * @description Protocol of a host port parameter (type hostport); marks the host ports the port check looks at
+			 * @enum {string}
+			 */
+			protocol?: 'tcp' | 'udp' | 'tcp+udp';
 		};
 		AppDomainRoute: {
 			service: string;
@@ -12982,6 +13044,8 @@ export interface components {
 		};
 		AppDetail: components['schemas']['AppSummary'] & {
 			details?: components['schemas']['AppText'];
+			/** @description Special requirements of the app (ports, devices, host network), shown above the install form */
+			notes?: components['schemas']['AppNote'][];
 			/** @description Proposed stack name */
 			stackName: string;
 			parameters: components['schemas']['AppParameter'][];
@@ -13094,6 +13158,83 @@ export interface components {
 			domain?: components['schemas']['AppPreviewDomain'];
 			backup?: components['schemas']['AppPreviewBackup'];
 			validation?: components['schemas']['ValidationResult'];
+			ports?: components['schemas']['PortCheck'];
+		};
+		PortCheckPort: {
+			port: number;
+			/** @enum {string} */
+			protocol: 'tcp' | 'udp' | 'tcp+udp';
+			/** @description Publish on this address only (empty = all addresses) */
+			hostIp?: string;
+		};
+		PortCheckRequest: {
+			ports: components['schemas']['PortCheckPort'][];
+			/** @description Containers of this stack do not count as conflicts (a redeploy replaces them) */
+			stackId?: string;
+			/**
+			 * @description Propose the next free port for busy ports
+			 * @default true
+			 */
+			suggest: boolean;
+		};
+		PortHolder: {
+			/**
+			 * @description container: another container on the host; con10er: CON10ER itself; process: a program outside Docker;
+			 *     denied: the host does not allow the port (e.g. rootless engine below 1024); file: another entry of the
+			 *     same Compose file
+			 * @enum {string}
+			 */
+			kind: 'container' | 'con10er' | 'process' | 'denied' | 'file';
+			/** @description Part of CON10ER (server, tls, edge, dns, route) or the service of the other entry (file) */
+			what?: string;
+			/** @description Only when the caller may see the containers of the host */
+			containerId?: string;
+			/** @description Only when the caller may see the containers of the host */
+			containerName?: string;
+			/** @description Stack of the container, when the caller may see it */
+			stackId?: string;
+			stackName?: string;
+		};
+		PortCheckEntry: {
+			/** @description Template parameter of the port (installation only) */
+			param?: string;
+			service?: string;
+			/** @description Address the port is published on (empty = all addresses) */
+			hostIp?: string;
+			port: number;
+			/** @description End of a host range Docker picks one port of */
+			portEnd?: number;
+			/** @description Port in the container */
+			target?: number;
+			/** @enum {string} */
+			protocol: 'tcp' | 'udp';
+			/**
+			 * @description free: nothing holds it; busy: definitely taken (blocks the installation); unknown: could not be checked;
+			 *     own: a container of the same stack holds it (a redeploy replaces it)
+			 * @enum {string}
+			 */
+			state: 'free' | 'busy' | 'unknown' | 'own';
+			holder?: components['schemas']['PortHolder'];
+			/** @description Special cases with an article in the handbook (app-vorlagen/besondere-anforderungen) */
+			hints: ('port53' | 'privileged' | 'udp' | 'edge' | 'con10er_dns' | 'con10er' | 'range')[];
+			/** @description Next free port (busy ports with suggest) */
+			suggestion?: number;
+			/** @description Message of the engine for busy or unknown ports */
+			detail?: string;
+		};
+		PortCheck: {
+			/** @description The containers of the host were read */
+			checked: boolean;
+			/** @description At least one port is definitely taken */
+			blocking: boolean;
+			/**
+			 * @description How ports without container were checked for programs outside Docker
+			 * @enum {string}
+			 */
+			probe: 'done' | 'off' | 'unsupported' | 'failed' | 'none';
+			/** @description Why the host could not be checked */
+			error?: string;
+			ports: components['schemas']['PortCheckEntry'][];
 		};
 		AppShownSecret: {
 			name: string;
@@ -14840,6 +14981,13 @@ export interface components {
 			/** @description Tenants the vendor named, as far as they exist here */
 			tenantIds: string[];
 		};
+		AppNote: {
+			/** @enum {string} */
+			level: 'info' | 'warning';
+			text: components['schemas']['AppText'];
+			/** @description Handbook article that explains it (chapter/article#anchor) */
+			handbook?: string;
+		};
 		/** @description A written .c10backup file (on a backup target, for download here, or both) */
 		FullBackupFile: {
 			id: string;
@@ -16294,6 +16442,32 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['HostStats'];
+				};
+			};
+		};
+	};
+	checkHostPorts: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['PortCheckRequest'];
+			};
+		};
+		responses: {
+			/** @description Result per port and protocol */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PortCheck'];
 				};
 			};
 		};
@@ -24240,7 +24414,7 @@ export interface operations {
 			query?: {
 				/** @description Only this catalog (`official` or the id of a catalog source) */
 				sourceId?: string;
-				/** @description Search in name and description */
+				/** @description Search in name, description and keywords */
 				q?: string;
 				category?: string;
 			};
@@ -26834,6 +27008,32 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['VendorSupport'];
+				};
+			};
+		};
+	};
+	getAppLogo: {
+		parameters: {
+			query?: {
+				/** @description Catalog of the app (`official`, the default, or the id of a catalog source) */
+				sourceId?: components['parameters']['AppSourceId'];
+			};
+			header?: never;
+			path: {
+				appId: components['parameters']['AppId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Logo */
+			200: {
+				headers: {
+					'Cache-Control'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'image/svg+xml': string;
 				};
 			};
 		};

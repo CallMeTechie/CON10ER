@@ -1,0 +1,67 @@
+id: ghost
+name: Ghost
+description:
+  de: Blog und Newsletter
+  en: Blog and newsletter
+details:
+  de: Ghost ist eine Plattform für Blogs, Magazine und Newsletter mit Mitgliedschaften und Abos. Die Vorlage nutzt das offizielle Image mit MySQL 8, wie Ghost es verlangt. Den Besitzer legst du unter /ghost an – direkt nach der Installation. Für Newsletter und Anmelde-Mails trägst du später einen Mailversand in der Konfiguration ein.
+  en: Ghost is a platform for blogs, magazines and newsletters with memberships and subscriptions. The template uses the official image with MySQL 8, as Ghost requires. Create the owner at /ghost – right after the installation. For newsletters and sign-in mails, add mail delivery to the configuration later.
+category: web
+icon: {svg: logo.svg, text: GH, color: slate}
+homepage: https://ghost.org
+license: MIT
+keywords: [blog, cms, newsletter, website]
+version: 1
+appVersion: 6.84.2
+minCon10er: 0.6.1
+stackName: blog
+parameters:
+  - name: DB_PASSWORD
+    type: password
+    label: {de: "Datenbank-Passwort", en: "Database password"}
+    generate: {length: 32}
+  - name: DB_ROOT_PASSWORD
+    type: password
+    label: {de: "Datenbank-Root-Passwort", en: "Database root password"}
+    generate: {length: 32}
+  - name: GHOST_CONTENT
+    type: volume
+    label: content
+    description: {de: "Bilder, Themes und Einstellungen", en: "Images, themes and settings"}
+    default: content
+    service: ghost
+  - name: GHOST_DB
+    type: volume
+    label: db
+    description: {de: "Datenbank", en: "Database"}
+    default: db
+    service: db
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: ghost
+    port: 2368
+  - name: GHOST_URL
+    type: string
+    from: url
+domain:
+  routes:
+    - service: ghost
+      port: 2368
+      login: none
+      note: {de: "Öffentliche Website; der Admin-Bereich /ghost hat eine eigene Anmeldung", en: "Public website; the admin area /ghost has its own login"}
+  internal: [db]
+backup:
+  volumes: [GHOST_CONTENT, GHOST_DB]
+  hooks:
+    - service: db
+      when: before
+      command: [sh, -c, 'mysqldump -u root -p"$MYSQL_ROOT_PASSWORD" --single-transaction ghost > /var/lib/mysql/con10er-dump.sql']
+      timeout: 600
+      note: {de: "Datenbank per mysqldump vor dem Backup", en: "Database via mysqldump before the backup"}
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 1536
+  cpus: 1
+  diskGB: 5

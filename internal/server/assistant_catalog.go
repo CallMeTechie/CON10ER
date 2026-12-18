@@ -237,7 +237,11 @@ func apiToolCatalog() []toolDef {
 		readTool("app_get", "getApp", "", "App-Vorlage",
 			withDesc("Eine App-Vorlage mit Parametern, Domain-, Backup- und Ressourcen-Hinweisen und compose.yaml.")),
 		readTool("app_install_preview", "previewAppInstall", auth.PermStackRead, "Installation vorab prüfen",
-			withDesc("Rendert die Vorlage mit den Werten, ohne etwas zu ändern: compose.yaml, .env, erzeugte Geheimnisse, Domain-Vorschlag, Backup-Vorschlag und Probleme.")),
+			withDesc("Rendert die Vorlage mit den Werten, ohne etwas zu ändern: compose.yaml, .env, erzeugte Geheimnisse, Domain-Vorschlag, Backup-Vorschlag, "+
+				"Portprüfung (ports: belegt/frei/unbekannt je Host-Port und Protokoll mit Vorschlag) und Probleme. Belegte Ports verhindern die Installation.")),
+		readTool("host_ports_check", "checkHostPorts", auth.PermStackRead, "Host-Ports prüfen",
+			withDesc("Prüft je Port und Protokoll (tcp, udp, tcp+udp), ob ein Host-Port auf einem Host frei ist: belegt durch einen Container, "+
+				"CON10ER selbst (Edge, DNS, Oberfläche) oder ein Programm außerhalb von Docker; mit Hinweisen (Port 53, unter 1024, UDP) und dem nächsten freien Port.")),
 		changeTool("app_install", "installApp", auth.PermStackWrite, "App installieren",
 			"App {appId} als Stack {stackName} auf {environmentId} installieren (Domain {domain}, Backup-Ziel {backupRepositoryId})",
 			withRisk(medium), withDesc("Installiert eine App als normalen Stack mit Revision. Vorher app_install_preview aufrufen und die Vorschau zeigen; "+
@@ -849,6 +853,7 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"setMyAvatar":               "Profilbild lädt der Mensch selbst hoch",
 	"deleteMyAvatar":            "Profilbild: nur der Mensch selbst",
 	"getUserAvatar":             "Bilddatei für die Oberfläche",
+	"getAppLogo":                "Logo einer App-Vorlage: Bilddatei für die Oberfläche",
 	"forgotPassword":            "Passwort vergessen: nur im Browser eines Menschen",
 	"resetPassword":             "Passwort-Link aus einer E-Mail: nur im Browser eines Menschen",
 	"getSystemEmail":            "E-Mail-Versand richtet ein Admin in der Oberfläche ein (Einstellungen › Server › E-Mail-Versand)",

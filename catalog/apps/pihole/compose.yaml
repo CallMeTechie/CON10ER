@@ -1,0 +1,30 @@
+# Pi-hole nach der Docker-Anleitung des Projekts (ohne DHCP); DNS (53) und Weboberfläche (80) als Host-Ports.
+services:
+  pihole:
+    image: pihole/pihole:2026.11.0
+    restart: unless-stopped
+# @if DNS_PORT
+    ports:
+      - "${DNS_PORT}:53/tcp"
+      - "${DNS_PORT}:53/udp"
+# @if HTTP_PORT
+      - "${HTTP_PORT}:80/tcp"
+# @endif
+# @endif
+# @if !DNS_PORT
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:80/tcp"
+# @endif
+# @endif
+    volumes:
+      - ${PIHOLE_ETC}:/etc/pihole
+    environment:
+      TZ: ${TZ}
+      FTLCONF_webserver_api_password: ${WEB_PASSWORD}
+      FTLCONF_dns_listeningMode: ALL
+    cap_add:
+      - SYS_NICE
+
+volumes:
+  etc-pihole:

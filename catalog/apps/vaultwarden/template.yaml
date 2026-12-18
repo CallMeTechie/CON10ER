@@ -7,9 +7,10 @@ details:
   de: Vaultwarden ist ein schlanker Server für die Bitwarden-Apps und -Browsererweiterungen. Er braucht HTTPS – richte eine Domain ein.
   en: Vaultwarden is a lightweight server for the Bitwarden apps and browser extensions. It needs HTTPS – set up a domain.
 category: security
-icon: {text: VW, color: royal}
+icon: {svg: logo.svg, text: VW, color: royal}
 homepage: https://github.com/dani-garcia/vaultwarden
 license: AGPL-3.0-only
+keywords: [passwort, password, bitwarden, passwortmanager]
 version: 1
 appVersion: 1.37.5
 minCon10er: 0.4.0

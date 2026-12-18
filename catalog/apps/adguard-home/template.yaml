@@ -1,0 +1,67 @@
+id: adguard-home
+name: AdGuard Home
+description:
+  de: Werbe- und Tracking-Blocker fürs ganze Netz
+  en: Ad and tracker blocker for the whole network
+details:
+  de: AdGuard Home ist ein DNS-Server, der Werbung, Tracker und Schadseiten für alle Geräte im Netz blockiert, mit DNS-over-HTTPS, Statistiken und Regeln pro Gerät. Die Vorlage nutzt das offizielle Image. Beim ersten Aufruf führt dich ein Assistent durch die Einrichtung – lass die Weboberfläche dort auf Port 3000, damit Domain und Host-Port weiter passen.
+  en: AdGuard Home is a DNS server that blocks ads, trackers and malicious sites for every device on the network, with DNS-over-HTTPS, statistics and rules per device. The template uses the official image. On the first visit a wizard guides you through the setup – keep the web interface on port 3000 there so that domain and host port keep working.
+category: security
+icon: {svg: logo.svg, text: AG, color: green}
+homepage: https://adguard.com/adguard-home/overview.html
+license: GPL-3.0-only
+keywords: [dns, werbeblocker, adblock, tracker, pi-hole]
+version: 1
+appVersion: 1.0.2
+minCon10er: 0.6.1
+stackName: adguard
+parameters:
+  - name: DNS_PORT
+    type: hostport
+    label: {de: "Host-Port DNS", en: "Host port DNS"}
+    description: {de: "53, damit Geräte im Netz AdGuard als DNS nutzen; leer = nur intern. Vorher Port 53 auf dem Host freimachen (Handbuch).", en: "53 so that devices on the network use AdGuard as DNS; empty = internal only. Free port 53 on the host first (handbook)."}
+    service: adguardhome
+    port: 53
+    protocol: tcp+udp
+  - name: ADGUARD_WORK
+    type: volume
+    label: work
+    description: {de: "Statistiken, Abfrage-Log und Filterlisten", en: "Statistics, query log and filter lists"}
+    default: work
+    service: adguardhome
+  - name: ADGUARD_CONF
+    type: volume
+    label: conf
+    description: {de: "Konfiguration", en: "Configuration"}
+    default: conf
+    service: adguardhome
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port Web (optional)", en: "Host port web (optional)"}
+    service: adguardhome
+    port: 3000
+notes:
+  - level: warning
+    text:
+      de: "AdGuard Home braucht Port 53 (UDP und TCP) auf dem Host. Auf Debian/Ubuntu belegt systemd-resolved diesen Port, und CON10ERs eigener DNS-Server kann ihn ebenfalls nutzen. Gib Port 53 nur im Heimnetz oder VPN frei – nie als offenen Resolver im Internet."
+      en: "AdGuard Home needs port 53 (UDP and TCP) on the host. On Debian/Ubuntu systemd-resolved uses this port, and CON10ER's own DNS server may use it as well. Open port 53 only in your home network or VPN – never as an open resolver on the internet."
+    handbook: app-vorlagen/besondere-anforderungen#port-53
+  - level: info
+    text:
+      de: "UDP läuft nicht über CON10ER Edge: Der DNS-Port wird direkt auf dem Host veröffentlicht und muss in der Firewall offen sein."
+      en: "UDP does not go through CON10ER Edge: the DNS port is published directly on the host and must be open in the firewall."
+    handbook: app-vorlagen/besondere-anforderungen#firewall
+domain:
+  routes:
+    - service: adguardhome
+      port: 3000
+      login: none
+      note: {de: "AdGuard Home hat eine eigene Anmeldung", en: "AdGuard Home has its own login"}
+backup:
+  volumes: [ADGUARD_CONF, ADGUARD_WORK]
+  retention: {daily: 7, weekly: 4}
+  schedule: "0 3 * * *"
+resources:
+  memoryMB: 256
+  cpus: 1
+  diskGB: 1
