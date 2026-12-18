@@ -466,10 +466,7 @@
 				{#if !myEmail}
 					<Notice kind="info">
 						{m.mail_test_no_email()}
-						<a
-							href="/account#acc-email"
-							class="font-semibold text-brand-blue hover:underline"
-						>
+						<a href="/account#acc-email" class="font-semibold text-brand-blue hover:underline">
 							{m.mail_test_no_email_link()}
 						</a>
 					</Notice>

@@ -50,7 +50,16 @@
 	}
 
 	const requested = page.url.searchParams.get('tab');
-	const ORDER = ['login', 'mail', 'tls', 'registries', 'assistant', 'updates', 'license', 'network'];
+	const ORDER = [
+		'login',
+		'mail',
+		'tls',
+		'registries',
+		'assistant',
+		'updates',
+		'license',
+		'network'
+	];
 	let tab = $state(allowed(requested) ? requested! : (ORDER.find((t) => allowed(t)) ?? ''));
 
 	const current = $derived(tabs.find((t) => t.id === tab));
