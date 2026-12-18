@@ -1,14 +1,12 @@
 import { redirect } from '@sveltejs/kit';
-import { movedSettingsTarget } from '#lib/legacy-links.ts';
-import { canOpenSettings } from '#lib/nav.ts';
+import { legacyTarget } from '#lib/legacy-links.ts';
+import { firstSettingsPage } from '#lib/settings-nav.ts';
+import { isPlatformAdmin } from '#lib/tenants.ts';
 import type { PageLoad } from './$types';
 
-// Einstellungen holds only server settings since 0.4.3: old tabs (Mein Konto, Benutzer,
-// Freigaben) moved to their own pages, and users without a settings permission land on
-// their account.
+// Einstellungen (0.6.0) has one page per entry of the sub-navigation: old tabs
+// (?tab=license …) lead to their page, the bare address to the first page the user may open.
 export const load: PageLoad = async ({ parent, url }) => {
 	await parent();
-	const moved = movedSettingsTarget(url);
-	if (moved) redirect(307, moved);
-	if (!canOpenSettings()) redirect(307, '/account');
+	redirect(307, legacyTarget(url, isPlatformAdmin()) ?? firstSettingsPage());
 };

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { BookText, Languages, Layers, LogOut, Search, Server } from '@lucide/svelte';
+	import { BookText, Languages, Layers, LogOut, Search, Server, Settings } from '@lucide/svelte';
 	import type { Component } from 'svelte';
 	import AssistantIcon from './icons/AssistantIcon.svelte';
 	import ContainerIcon from './icons/ContainerIcon.svelte';
@@ -8,13 +8,14 @@
 	import { api, call, type ContainerSummary, type StackSummary } from '#lib/api/client.ts';
 	import {
 		accountNav,
-		adminNav,
+		bottomNav,
 		currentNavRuntime,
 		navForRuntime,
 		secondaryNav,
 		visibleNav
 	} from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import { visibleSettings } from '#lib/settings-nav.ts';
 	import { shellData } from '#lib/shell.svelte.ts';
 	import { stackHref } from '#lib/stacks.ts';
 	import { handbookHref, loadHandbookIndex, type HandbookIndex } from '#lib/handbook.ts';
@@ -106,7 +107,7 @@
 		const pages: Entry[] = [
 			...visibleNav(navForRuntime(currentNavRuntime())),
 			...visibleNav(secondaryNav),
-			...visibleNav(adminNav),
+			...visibleNav(bottomNav),
 			...accountNav
 		].map((n) => ({
 			key: `page:${n.href}`,
@@ -115,6 +116,19 @@
 			icon: n.icon,
 			href: n.href
 		}));
+		// Every settings page the user may open, named with its level (0.6.0).
+		for (const g of visibleSettings()) {
+			for (const i of g.items) {
+				if (pages.some((p) => p.href === i.href)) continue;
+				pages.push({
+					key: `page:${i.href}`,
+					group: 'pages',
+					label: `${i.label()} · ${g.title()}`,
+					icon: Settings,
+					href: i.href
+				});
+			}
+		}
 		if (session.can('assistant:use')) {
 			pages.push({
 				key: 'page:/assistant',

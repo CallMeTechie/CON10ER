@@ -42,7 +42,7 @@
 	const job = $derived(detail?.job);
 
 	useBreadcrumbs(() => [
-		{ label: m.jobs_title(), href: '/jobs' },
+		{ label: m.jobs_title(), href: '/schedules?tab=jobs' },
 		{ label: job ? jobTypeLabel(job.type) : jobId.slice(0, 8) }
 	]);
 
@@ -176,7 +176,9 @@
 	{#if failure}
 		<Notice kind="error" title={notFound ? m.jobs_not_found() : m.jobs_load_failed()}>
 			{failure}
-			<a href="/jobs" class="ml-1 font-semibold text-brand-blue underline">{m.jobs_back()}</a>
+			<a href="/schedules?tab=jobs" class="ml-1 font-semibold text-brand-blue underline">
+				{m.jobs_back()}
+			</a>
 		</Notice>
 	{:else}
 		<Spinner label={m.common_loading()} />

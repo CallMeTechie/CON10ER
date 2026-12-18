@@ -24,7 +24,7 @@
 		</span>
 		<span class="font-semibold">{m.ai_killswitch_banner()}</span>
 		{#if session.canAny(['settings:manage'])}
-			<a href="/settings?tab=assistant" class="font-semibold text-brand-blue underline">
+			<a href="/settings/server/ai" class="font-semibold text-brand-blue underline">
 				{m.ai_killswitch_banner_link()}
 			</a>
 		{/if}

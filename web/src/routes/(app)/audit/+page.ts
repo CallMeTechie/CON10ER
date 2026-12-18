@@ -1,9 +1,4 @@
-import { error } from '@sveltejs/kit';
-import { m } from '#lib/i18n.ts';
-import { session } from '#lib/session.svelte.ts';
-import type { PageLoad } from './$types';
+import { legacyLoad } from '#lib/legacy-load.ts';
 
-export const load: PageLoad = async ({ parent }) => {
-	await parent();
-	if (!session.can('audit:read')) error(403, m.audit_forbidden());
-};
+// the audit log is split into Mandant › Audit-Log and Server › Server-Audit-Log
+export const load = legacyLoad;

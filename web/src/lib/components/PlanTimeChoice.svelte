@@ -116,7 +116,7 @@
 		<span class="text-[13px] font-semibold" id="{name}-label">{m.asst2_time_title()}</span>
 		{#if manageWindows}
 			<a
-				href="/settings?tab=assistant&sub=rules"
+				href="/settings/tenant/maintenance"
 				class="text-xs font-semibold text-brand-blue hover:underline"
 			>
 				{m.asst2_manage_windows()}

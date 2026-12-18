@@ -325,7 +325,10 @@
 				s.vaultEntryId &&
 				(s.vaultStatus === 'expiring' || s.vaultStatus === 'expired')
 			)
-				return { label: m.v050_ss_rotate_in_vault(), href: `/tresor/${s.vaultEntryId}?erneuern=1` };
+				return {
+					label: m.v050_ss_rotate_in_vault(),
+					href: `/settings/tenant/tresor/${s.vaultEntryId}?erneuern=1`
+				};
 			return { label: m.v050_ss_change(), run: () => openEdit(s) };
 		}
 		if (canVault && s.sameValueIn?.length)
@@ -338,7 +341,10 @@
 		if (s.source === 'own' && canReveal)
 			items.push({ label: m.secret_reveal(), icon: Eye, onselect: () => openReveal(s.name) });
 		if (s.source === 'vault' && s.vaultEntryId && canVaultRead)
-			items.push({ label: m.v050_ss_open_entry(), href: `/tresor/${s.vaultEntryId}` });
+			items.push({
+				label: m.v050_ss_open_entry(),
+				href: `/settings/tenant/tresor/${s.vaultEntryId}`
+			});
 		if (canWrite) {
 			items.push({
 				label: s.source === 'vault' ? m.v050_ss_change() : m.secret_replace(),
@@ -451,7 +457,10 @@
 											<span class="text-[13px]">
 												{m.v050_ss_from_vault()}
 												{#if s.vaultEntryName && canVaultRead}
-													<a href="/tresor/{s.vaultEntryId}" class="font-semibold text-brand-blue">
+													<a
+														href="/settings/tenant/tresor/{s.vaultEntryId}"
+														class="font-semibold text-brand-blue"
+													>
 														{s.vaultEntryName}
 													</a>
 												{:else}
@@ -708,7 +717,7 @@
 							</div>
 							<div class="border-t border-line px-3 py-2 text-xs text-[#6b7488]">
 								{m.v050_ss_not_there()}
-								<a href="/tresor/neu" class="font-semibold text-brand-blue">
+								<a href="/settings/tenant/tresor/neu" class="font-semibold text-brand-blue">
 									{m.v050_ss_new_entry()}
 								</a>
 							</div>

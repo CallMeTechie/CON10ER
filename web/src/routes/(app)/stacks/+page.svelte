@@ -261,7 +261,7 @@
 									<a href={stackHref(s.id)} class="btn btn-secondary btn-sm">{m.stack_open()}</a>
 								{:else if s.self}
 									{#if session.can('system:update')}
-										<a href="/settings?tab=updates" class="btn btn-ghost btn-sm">
+										<a href="/settings/server/updates" class="btn btn-ghost btn-sm">
 											{m.v041_self_updates()}
 										</a>
 									{/if}

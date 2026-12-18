@@ -1,1 +1,1 @@
-<!-- Redirects to /notifications (see +page.ts). -->
+<!-- Redirects to /settings/tenant/notifications (see +page.ts). -->

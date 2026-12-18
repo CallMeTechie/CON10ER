@@ -83,7 +83,7 @@
 			<Notice kind="warning" title={m.stepup_no_factor_title()}>
 				{m.stepup_no_factor()}
 				<a
-					href="/account/security"
+					href="/settings/security"
 					class="font-semibold text-brand-blue underline"
 					onclick={() => (open = false)}
 				>

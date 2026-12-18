@@ -319,7 +319,7 @@
 					{#if locked}
 						<Notice kind="warning" title={m.wc_license_title()}>
 							{m.wc_license_text()}
-							<a href="/settings/license" class="font-semibold text-brand-blue">
+							<a href="/settings/server/license" class="font-semibold text-brand-blue">
 								{m.wc_license_link()}
 							</a>
 						</Notice>

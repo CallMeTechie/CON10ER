@@ -158,7 +158,7 @@
 					<dd>
 						{#if entry?.writeNeedsApproval}
 							{m.vai_why_entry_full_before()}{#if session.can('vault:read')}<a
-									href="/tresor/{entry.id}"
+									href="/settings/tenant/tresor/{entry.id}"
 									class="font-semibold text-brand-blue hover:underline"
 								>
 									{entry.name}
@@ -334,7 +334,7 @@
 					</dl>
 					{#if session.can('vault:read')}
 						<a
-							href="/tresor/{entry.id}"
+							href="/settings/tenant/tresor/{entry.id}"
 							class="text-[13px] font-semibold text-brand-blue hover:underline"
 						>
 							{m.vai_open_entry()}

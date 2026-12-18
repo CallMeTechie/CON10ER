@@ -15,7 +15,9 @@
 	} = $props();
 
 	const active = $derived(
-		item.href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(item.href)
+		item.href === '/'
+			? page.url.pathname === '/'
+			: [item.href, ...(item.match ?? [])].some((h) => page.url.pathname.startsWith(h))
 	);
 	const Icon = $derived(item.icon);
 	const count = $derived(item.count?.());

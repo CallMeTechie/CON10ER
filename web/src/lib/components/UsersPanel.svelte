@@ -169,7 +169,10 @@
 						{@const self = u.id === session.user?.id}
 						<tr>
 							<td class="font-medium">
-								<a href="/access?tab=users&user={encodeURIComponent(u.id)}" class="hover:underline">
+								<a
+									href="/settings/tenant/users?tab=users&user={encodeURIComponent(u.id)}"
+									class="hover:underline"
+								>
 									{u.username}
 								</a>
 								{#if self}<span class="ml-1 text-xs text-ink-faint">{m.users_you()}</span>{/if}

@@ -104,8 +104,8 @@
 				<div class="mb-6">
 					<Notice kind="warning" title={m.mfa_setup_required_title()}>
 						{m.mfa_setup_required_text()}
-						{#if !page.url.pathname.startsWith('/account/security')}
-							<a href="/account/security" class="font-semibold text-brand-blue underline">
+						{#if !page.url.pathname.startsWith('/settings/security')}
+							<a href="/settings/security" class="font-semibold text-brand-blue underline">
 								{m.mfa_setup_required_link()}
 							</a>
 						{/if}

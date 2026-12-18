@@ -125,7 +125,7 @@
 			toasts.success(
 				editing ? m.v050_saved({ name: saved.name }) : m.v050_created({ name: saved.name })
 			);
-			await goto(`/tresor/${saved.id}`);
+			await goto(`/settings/tenant/tresor/${saved.id}`);
 		} catch (err) {
 			failure = errorMessage(err);
 			busy = false;
@@ -148,7 +148,7 @@
 <form class="flex flex-col gap-5" onsubmit={save} novalidate>
 	<div class="flex flex-col gap-1.5">
 		<a
-			href={editing ? `/tresor/${e0!.id}` : '/tresor'}
+			href={editing ? `/settings/tenant/tresor/${e0!.id}` : '/settings/tenant/tresor'}
 			class="flex items-center gap-1.5 text-[13px] font-semibold text-brand-blue"
 		>
 			<ArrowLeft class="size-[15px]" aria-hidden="true" />{editing
@@ -515,7 +515,7 @@
 			<div class="flex justify-end gap-2">
 				<a
 					class="btn btn-neutral h-[38px] font-semibold"
-					href={editing ? `/tresor/${e0!.id}` : '/tresor'}
+					href={editing ? `/settings/tenant/tresor/${e0!.id}` : '/settings/tenant/tresor'}
 				>
 					{m.common_cancel()}
 				</a>

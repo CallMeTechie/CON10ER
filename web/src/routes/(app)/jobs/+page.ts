@@ -1,9 +1,4 @@
-import { error } from '@sveltejs/kit';
-import { canAnywhere } from '#lib/git.ts';
-import { m } from '#lib/i18n.ts';
-import type { PageLoad } from './$types';
+import { legacyLoad } from '#lib/legacy-load.ts';
 
-export const load: PageLoad = async ({ parent }) => {
-	await parent();
-	if (!canAnywhere('job:read')) error(403, m.jobs_forbidden());
-};
+// Jobs is a tab of Zeitpläne & Jobs
+export const load = legacyLoad;

@@ -6,6 +6,8 @@
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import JobsList from '#lib/components/JobsList.svelte';
+	import Tabs, { tabIds, type TabItem } from '#lib/components/Tabs.svelte';
 	import ScheduleDialog from '#lib/components/ScheduleDialog.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
@@ -26,7 +28,21 @@
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { formatDateTime, formatRelative, getLocale, m } from '#lib/i18n.ts';
 
-	useBreadcrumbs(() => [{ label: m.nav_schedules() }]);
+	// Zeitpläne & Jobs (0.6.0): jobs are a tab here, no longer an entry of their own.
+	const tab = $derived(page.url.searchParams.get('tab') === 'jobs' ? 'jobs' : 'schedules');
+	const tabItems: TabItem[] = $derived([
+		{ id: 'schedules', label: m.nav_schedules() },
+		{ id: 'jobs', label: m.jobs_title() }
+	]);
+	function onTab(id: string) {
+		const url = new URL(page.url.origin + page.url.pathname);
+		if (id === 'jobs') url.searchParams.set('tab', 'jobs');
+		void goto(url, { replace: true });
+	}
+	useBreadcrumbs(() => [
+		{ label: m.ia06_nav_schedules(), href: '/schedules' },
+		{ label: tab === 'jobs' ? m.jobs_title() : m.nav_schedules() }
+	]);
 
 	let environments = $state<Environment[] | undefined>();
 	let jobTypes = $state<JobTypeInfo[] | undefined>();
@@ -148,7 +164,7 @@
 			{
 				label: m.schedules_show_jobs(),
 				icon: ListChecks,
-				href: `/jobs?schedule=${encodeURIComponent(s.id)}`
+				href: `/schedules?tab=jobs&schedule=${encodeURIComponent(s.id)}`
 			},
 			'separator',
 			{
@@ -164,15 +180,12 @@
 	}
 </script>
 
-<svelte:head><title>{m.nav_schedules()} · CON10ER</title></svelte:head>
+<svelte:head><title>{m.ia06_nav_schedules()} · CON10ER</title></svelte:head>
 
 <div class="flex flex-col gap-5">
-	<PageHeader title={m.nav_schedules()} subtitle={m.schedules_subtitle()}>
+	<PageHeader title={m.ia06_nav_schedules()} subtitle={m.schedules_subtitle()}>
 		{#snippet actions()}
-			<a href="/jobs" class="btn btn-secondary">
-				<ListChecks class="size-4" aria-hidden="true" />{m.jobs_title()}
-			</a>
-			{#if canCreate}
+			{#if canCreate && tab === 'schedules'}
 				<button type="button" class="btn btn-primary" onclick={openCreate}>
 					<Plus class="size-4" aria-hidden="true" />{m.schedules_new()}
 				</button>
@@ -180,129 +193,144 @@
 		{/snippet}
 	</PageHeader>
 
-	{#if (environments?.length ?? 0) > 1}
-		<label class="flex items-center gap-2 text-sm">
-			<span class="font-medium">{m.containers_host()}</span>
-			<select
-				class="input h-9 w-auto"
-				value={envFilter}
-				onchange={(e) => pickEnv(e.currentTarget.value)}
-			>
-				<option value="">{m.jobs_filter_all_hosts()}</option>
-				{#each environments ?? [] as e (e.id)}
-					<option value={e.id}>{e.name}</option>
-				{/each}
-			</select>
-		</label>
-	{/if}
+	<Tabs
+		items={tabItems}
+		value={tab}
+		prefix="schedules"
+		label={m.ia06_schedules_tabs()}
+		onchange={onTab}
+	/>
 
-	{#if failure}
-		<Notice kind="error" title={m.schedules_load_failed()}>{failure}</Notice>
-	{/if}
+	{#if tab === 'jobs'}
+		{@const ids = tabIds('schedules', 'jobs')}
+		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab}>
+			<JobsList />
+		</div>
+	{:else}
+		{#if (environments?.length ?? 0) > 1}
+			<label class="flex items-center gap-2 text-sm">
+				<span class="font-medium">{m.containers_host()}</span>
+				<select
+					class="input h-9 w-auto"
+					value={envFilter}
+					onchange={(e) => pickEnv(e.currentTarget.value)}
+				>
+					<option value="">{m.jobs_filter_all_hosts()}</option>
+					{#each environments ?? [] as e (e.id)}
+						<option value={e.id}>{e.name}</option>
+					{/each}
+				</select>
+			</label>
+		{/if}
 
-	<div class="card overflow-x-auto">
-		{#if !items}
-			{#if !failure}<div class="p-6"><Spinner label={m.common_loading()} /></div>{/if}
-		{:else}
-			<table class="data-table min-w-[1100px]">
-				<caption class="sr-only">{m.schedules_caption()}</caption>
-				<thead>
-					<tr>
-						<th scope="col">{m.col_name()}</th>
-						<th scope="col">{m.jobs_col_type()}</th>
-						<th scope="col">{m.jobs_col_host()}</th>
-						<th scope="col">{m.schedules_col_when()}</th>
-						<th scope="col">{m.schedules_col_next()}</th>
-						<th scope="col">{m.schedules_col_last()}</th>
-						<th scope="col">{m.schedules_col_enabled()}</th>
-						<th scope="col"><span class="sr-only">{m.col_actions()}</span></th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each items as s (s.id)}
-						{@const manage = session.canEnv('job:manage', s.environmentId)}
+		{#if failure}
+			<Notice kind="error" title={m.schedules_load_failed()}>{failure}</Notice>
+		{/if}
+
+		<div class="card overflow-x-auto">
+			{#if !items}
+				{#if !failure}<div class="p-6"><Spinner label={m.common_loading()} /></div>{/if}
+			{:else}
+				<table class="data-table min-w-[1100px]">
+					<caption class="sr-only">{m.schedules_caption()}</caption>
+					<thead>
 						<tr>
-							<td class="max-w-64">
-								<a
-									href="/schedules/{encodeURIComponent(s.id)}"
-									class="font-semibold break-words text-ink hover:text-brand-blue hover:underline"
-								>
-									{s.name}
-								</a>
-							</td>
-							<td class="whitespace-nowrap">{jobTypeLabel(s.jobType)}</td>
-							<td class="whitespace-nowrap">{envName(s.environmentId)}</td>
-							<td class="max-w-72">
-								<div>{s.description}</div>
-								<div class="font-mono text-xs text-ink-faint">
-									{s.cron} · {s.timezone}{s.jitterSeconds
-										? ` · ${m.schedules_jitter_short({ seconds: s.jitterSeconds })}`
-										: ''}
-								</div>
-							</td>
-							<td class="whitespace-nowrap text-ink-muted">
-								{#if s.nextRunAt}
-									<time datetime={s.nextRunAt} title={formatDateTime(s.nextRunAt)}>
-										{formatRelative(s.nextRunAt)}
-									</time>
-								{:else}–{/if}
-							</td>
-							<td class="whitespace-nowrap">
-								{#if s.lastJobId && s.lastJobStatus}
+							<th scope="col">{m.col_name()}</th>
+							<th scope="col">{m.jobs_col_type()}</th>
+							<th scope="col">{m.jobs_col_host()}</th>
+							<th scope="col">{m.schedules_col_when()}</th>
+							<th scope="col">{m.schedules_col_next()}</th>
+							<th scope="col">{m.schedules_col_last()}</th>
+							<th scope="col">{m.schedules_col_enabled()}</th>
+							<th scope="col"><span class="sr-only">{m.col_actions()}</span></th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each items as s (s.id)}
+							{@const manage = session.canEnv('job:manage', s.environmentId)}
+							<tr>
+								<td class="max-w-64">
 									<a
-										href={jobHref(s.lastJobId)}
-										class="inline-flex items-center gap-2 hover:underline"
+										href="/schedules/{encodeURIComponent(s.id)}"
+										class="font-semibold break-words text-ink hover:text-brand-blue hover:underline"
 									>
+										{s.name}
+									</a>
+								</td>
+								<td class="whitespace-nowrap">{jobTypeLabel(s.jobType)}</td>
+								<td class="whitespace-nowrap">{envName(s.environmentId)}</td>
+								<td class="max-w-72">
+									<div>{s.description}</div>
+									<div class="font-mono text-xs text-ink-faint">
+										{s.cron} · {s.timezone}{s.jitterSeconds
+											? ` · ${m.schedules_jitter_short({ seconds: s.jitterSeconds })}`
+											: ''}
+									</div>
+								</td>
+								<td class="whitespace-nowrap text-ink-muted">
+									{#if s.nextRunAt}
+										<time datetime={s.nextRunAt} title={formatDateTime(s.nextRunAt)}>
+											{formatRelative(s.nextRunAt)}
+										</time>
+									{:else}–{/if}
+								</td>
+								<td class="whitespace-nowrap">
+									{#if s.lastJobId && s.lastJobStatus}
+										<a
+											href={jobHref(s.lastJobId)}
+											class="inline-flex items-center gap-2 hover:underline"
+										>
+											<StatusChip
+												small
+												tone={jobStatusTone(s.lastJobStatus)}
+												label={jobStatusLabel(s.lastJobStatus)}
+											/>
+											{#if s.lastRunAt}
+												<time class="text-xs text-ink-muted" datetime={s.lastRunAt}>
+													{formatRelative(s.lastRunAt)}
+												</time>
+											{/if}
+										</a>
+									{:else}
+										<span class="text-ink-faint">{m.schedules_never_run()}</span>
+									{/if}
+								</td>
+								<td>
+									{#if manage}
+										<Toggle
+											checked={s.enabled}
+											label={m.schedules_enabled_label({ name: s.name })}
+											disabled={busyId === s.id}
+											onchange={(on) => setEnabled(s, on)}
+										/>
+									{:else}
 										<StatusChip
 											small
-											tone={jobStatusTone(s.lastJobStatus)}
-											label={jobStatusLabel(s.lastJobStatus)}
+											tone={s.enabled ? 'ok' : 'neutral'}
+											label={s.enabled ? m.schedules_on() : m.schedules_off()}
 										/>
-										{#if s.lastRunAt}
-											<time class="text-xs text-ink-muted" datetime={s.lastRunAt}>
-												{formatRelative(s.lastRunAt)}
-											</time>
-										{/if}
-									</a>
-								{:else}
-									<span class="text-ink-faint">{m.schedules_never_run()}</span>
-								{/if}
-							</td>
-							<td>
-								{#if manage}
-									<Toggle
-										checked={s.enabled}
-										label={m.schedules_enabled_label({ name: s.name })}
-										disabled={busyId === s.id}
-										onchange={(on) => setEnabled(s, on)}
-									/>
-								{:else}
-									<StatusChip
-										small
-										tone={s.enabled ? 'ok' : 'neutral'}
-										label={s.enabled ? m.schedules_on() : m.schedules_off()}
-									/>
-								{/if}
-							</td>
-							<td class="w-12 text-right">
-								{#if manage}
-									<Menu label={m.schedules_actions({ name: s.name })} items={menu(s)}>
-										{#snippet trigger()}
-											<EllipsisVertical class="size-[18px]" aria-hidden="true" />
-										{/snippet}
-									</Menu>
-								{/if}
-							</td>
-						</tr>
-					{:else}
-						<tr>
-							<td colspan="8" class="py-10 text-center text-ink-muted">{m.schedules_empty()}</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		{/if}
-	</div>
+									{/if}
+								</td>
+								<td class="w-12 text-right">
+									{#if manage}
+										<Menu label={m.schedules_actions({ name: s.name })} items={menu(s)}>
+											{#snippet trigger()}
+												<EllipsisVertical class="size-[18px]" aria-hidden="true" />
+											{/snippet}
+										</Menu>
+									{/if}
+								</td>
+							</tr>
+						{:else}
+							<tr>
+								<td colspan="8" class="py-10 text-center text-ink-muted">{m.schedules_empty()}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			{/if}
+		</div>
+	{/if}
 </div>
 
 <ScheduleDialog

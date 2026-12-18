@@ -2,11 +2,16 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Search } from '@lucide/svelte';
+	import HelpHeader from '#lib/components/help/HelpHeader.svelte';
+	import { useCrumbPrefix } from '#lib/breadcrumbs.svelte.ts';
 	import { loadHandbookIndex, type HandbookIndex } from '#lib/handbook.ts';
 	import { getLocale, m } from '#lib/i18n.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// The handbook is the tab "Handbuch" of Hilfe & Support (0.6.0).
+	useCrumbPrefix(() => [{ label: m.ia06_nav_help(), href: '/help' }]);
 
 	let index = $state<HandbookIndex | undefined>();
 	let input: HTMLInputElement | undefined = $state();
@@ -44,6 +49,7 @@
 </script>
 
 <div class="flex flex-col gap-5">
+	<HelpHeader search={false} />
 	<div class="no-print flex flex-wrap items-center gap-3">
 		<form
 			role="search"

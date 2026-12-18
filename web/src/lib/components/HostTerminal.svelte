@@ -216,7 +216,7 @@
 			<ShieldAlert class="mt-0.5 size-4 shrink-0 text-status-warning" aria-hidden="true" />
 			<p>
 				{m.host_terminal_needs_mfa()}
-				<a href="/account/security" class="font-semibold text-brand-cyan underline">
+				<a href="/settings/security" class="font-semibold text-brand-cyan underline">
 					{m.mfa_setup_required_link()}
 				</a>
 			</p>

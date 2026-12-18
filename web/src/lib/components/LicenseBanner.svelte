@@ -9,9 +9,7 @@
 	// Says why Pro functions are (about to be) locked: grace period, expired, invalid.
 	const s = $derived(licenseInfo.summary);
 	const until = $derived(formatDay(s?.graceUntil));
-	const onLicensePage = $derived(
-		page.url.pathname === '/settings' && page.url.searchParams.get('tab') === 'license'
-	);
+	const onLicensePage = $derived(page.url.pathname === '/settings/server/license');
 	// End of support of the vendor (verified EOL file): for those who run the server.
 	const eol = $derived(
 		s?.eol && !onLicensePage && session.canAny(['settings:manage', 'system:update'])
@@ -20,10 +18,7 @@
 				: s.eol.de
 			: ''
 	);
-	const showLink = $derived(
-		session.can('settings:manage') &&
-			!(page.url.pathname === '/settings' && page.url.searchParams.get('tab') === 'license')
-	);
+	const showLink = $derived(session.can('settings:manage') && !onLicensePage);
 </script>
 
 {#if s && (s.state === 'grace' || s.state === 'expired' || s.state === 'invalid' || s.state === 'unverified')}
@@ -44,7 +39,7 @@
 				{m.lic_banner_unverified()}
 			{/if}
 			{#if showLink}
-				<a href="/settings?tab=license" class="font-semibold text-brand-blue underline">
+				<a href="/settings/server/license" class="font-semibold text-brand-blue underline">
 					{m.lic_banner_link()}
 				</a>
 			{/if}
@@ -57,7 +52,7 @@
 		<Notice kind="warning" title={m.lics_banner_eol_title()}>
 			{eol}
 			{#if showLink}
-				<a href="/settings?tab=license" class="font-semibold text-brand-blue underline">
+				<a href="/settings/server/license" class="font-semibold text-brand-blue underline">
 					{m.lic_banner_link()}
 				</a>
 			{/if}
