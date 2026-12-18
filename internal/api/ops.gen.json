@@ -2858,6 +2858,43 @@
   "bodyRequired": true
  },
  {
+  "id": "createRemoteSupportGrant",
+  "method": "POST",
+  "path": "/remote-support/grants",
+  "summary": "Grant the vendor's support access for a limited time; the server dials out to the relay and gets a code, audited",
+  "tags": [
+   "support"
+  ],
+  "body": {
+   "properties": {
+    "minutes": {
+     "description": "60, 1440 or 10080",
+     "type": "integer"
+    },
+    "mode": {
+     "enum": [
+      "read",
+      "write"
+     ],
+     "type": "string"
+    },
+    "tenantIds": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "minutes",
+    "mode",
+    "tenantIds"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "createRole",
   "method": "POST",
   "path": "/roles",
@@ -5156,6 +5193,25 @@
   ]
  },
  {
+  "id": "endRemoteSupportGrant",
+  "method": "DELETE",
+  "path": "/remote-support/grants/{grantId}",
+  "summary": "Withdraw a grant and disconnect the support at once (\"Sofort trennen\"), audited",
+  "tags": [
+   "support"
+  ],
+  "params": [
+   {
+    "name": "grantId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "endViewSession",
   "method": "DELETE",
   "path": "/view-sessions/{viewId}",
@@ -6275,6 +6331,15 @@
      "type": "string"
     }
    }
+  ]
+ },
+ {
+  "id": "getRemoteSupport",
+  "method": "GET",
+  "path": "/remote-support",
+  "summary": "Fernsupport of the vendor - state, open grants with their live log and earlier grants",
+  "tags": [
+   "support"
   ]
  },
  {
@@ -11340,6 +11405,28 @@
   "bodyRequired": true
  },
  {
+  "id": "sendVendorNote",
+  "method": "POST",
+  "path": "/view-sessions/current/note",
+  "summary": "The vendor's support leaves a note for the customer (\"Notiz an Kunden\"; vendor views only)",
+  "tags": [
+   "support"
+  ],
+  "body": {
+   "properties": {
+    "text": {
+     "maxLength": 500,
+     "type": "string"
+    }
+   },
+   "required": [
+    "text"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "setAssistantEnabled",
   "method": "PUT",
   "path": "/assistant/enabled",
@@ -15147,6 +15234,14 @@
     },
     "reasonRequired": {
      "type": "boolean"
+    },
+    "vendorEnabled": {
+     "description": "Fernsupport - the vendor's support may be granted access at all (default on)",
+     "type": "boolean"
+    },
+    "vendorTenantAdmins": {
+     "description": "Tenant administrators may grant it for their own tenant too (default off; operators always may)",
+     "type": "boolean"
     }
    },
    "required": [
@@ -15155,7 +15250,9 @@
     "reasonRequired",
     "allowChanges",
     "notifyUser",
-    "notifyAdmins"
+    "notifyAdmins",
+    "vendorEnabled",
+    "vendorTenantAdmins"
    ],
    "type": "object"
   },

@@ -19,9 +19,11 @@ export interface ViewFrame {
 	/** Small pills after the text: the mode and the remaining time. */
 	chips?: { icon: 'eye' | 'pencil' | 'clock'; text: string }[];
 	/** Buttons before "Beenden", e.g. "+15 Min" or a support tool. */
-	actions?: { label: string; onclick: () => void; icon?: 'wrench'; solid?: boolean }[];
+	actions?: { label: string; onclick: () => void; icon?: 'wrench' | 'mail'; solid?: boolean }[];
 	/** Ends the borrowed view (the bar shows a button when set). */
 	end?: () => void;
+	/** Label of the end button (default "Beenden – zurück zu meiner Ansicht"). */
+	endLabel?: string;
 }
 
 class ViewFrameState {
