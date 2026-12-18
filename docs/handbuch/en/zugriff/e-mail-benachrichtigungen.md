@@ -32,7 +32,7 @@ The server sends all these mails through **one SMTP account** that applies to th
 
 **Test to me** sends a sample to the address in **My account**; if delivery fails, CON10ER shows the SMTP server's answer. **Turn delivery off** deletes the account. Without email delivery, confirmation links, “Forgot password” and personal mails are off, and the interface says so.
 
-E-mail channels under **Notifications** can use the same account: with **Use the server's email delivery** you only enter the recipients there.
+E-mail channels under **Notifications** can use the same account: with **Use the server's email delivery** you only enter the recipients there. Only server administrators may switch this on; administrators of a tenant enter their own SMTP server.
 
 > [!NOTE]
 > Up to 0.4.2 an administrator chose an e-mail channel under Notifications for this. On update CON10ER copies SMTP server, sender and password of that channel into the email delivery automatically; the channel itself stays as it is.

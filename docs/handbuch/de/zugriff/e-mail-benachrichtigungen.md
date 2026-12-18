@@ -32,7 +32,7 @@ Alle diese Mails verschickt der Server über **einen SMTP-Zugang**, der für die
 
 Mit **Test an mich** schickst du dir eine Probe an die Adresse aus **Mein Konto**; scheitert die Zustellung, zeigt CON10ER die Antwort des SMTP-Servers. **Versand ausschalten** löscht den Zugang. Ohne E-Mail-Versand sind Bestätigungslinks, „Passwort vergessen“ und persönliche Mails aus, und die Oberfläche weist darauf hin.
 
-E-Mail-Kanäle unter **Benachrichtigungen** können denselben Zugang nutzen: Mit **Server-E-Mail-Versand verwenden** trägst du dort nur noch die Empfänger ein.
+E-Mail-Kanäle unter **Benachrichtigungen** können denselben Zugang nutzen: Mit **Server-E-Mail-Versand verwenden** trägst du dort nur noch die Empfänger ein. Freigeben dürfen das nur Server-Administratoren; Admins eines Mandanten tragen einen eigenen SMTP-Server ein.
 
 > [!HINWEIS]
 > Bis 0.4.2 wählte ein Admin dafür einen E-Mail-Kanal unter Benachrichtigungen aus. Beim Update übernimmt CON10ER SMTP-Server, Absender und Passwort dieses Kanals automatisch in den E-Mail-Versand; der Kanal selbst bleibt unverändert.

@@ -15,6 +15,7 @@
 		type FieldDef,
 		type NotificationChannel
 	} from '#lib/notify.ts';
+	import { isPlatformAdmin } from '#lib/tenants.ts';
 	import { m } from '#lib/i18n.ts';
 
 	let {
@@ -45,6 +46,12 @@
 	// then only the recipients are asked.
 	let useSystem = $state(false);
 	let mailAvailable = $state<boolean | undefined>();
+	// Only platform administrators may let a channel use the server's SMTP
+	// account; a channel that already does keeps it.
+	const mayUseSystem = $derived(isPlatformAdmin());
+	const usedBefore = $derived(
+		channel?.kind === 'email' && (channel.config as Record<string, unknown>).useSystemMail === true
+	);
 
 	const fields = $derived(
 		kind === 'email' && useSystem
@@ -87,7 +94,9 @@
 				v[f.key] = raw == null ? '' : String(raw);
 			}
 		}
-		useSystem = k === 'email' && (c ? cfg.useSystemMail === true : mailAvailable === true);
+		useSystem =
+			k === 'email' &&
+			(c ? cfg.useSystemMail === true : mailAvailable === true && isPlatformAdmin());
 		values = v;
 		secretMode = modes;
 		headers = hdrs;
@@ -98,7 +107,7 @@
 		try {
 			const p = await call(api.GET('/auth/me/profile'));
 			mailAvailable = p.mailAvailable;
-			if (!channel && kind === 'email' && mailAvailable) useSystem = true;
+			if (!channel && kind === 'email' && mailAvailable && isPlatformAdmin()) useSystem = true;
 		} catch {
 			mailAvailable = false;
 		}
@@ -292,14 +301,16 @@
 					type="checkbox"
 					class="mt-0.5 size-4 accent-brand-blue"
 					bind:checked={useSystem}
-					disabled={busy || (!mailAvailable && !useSystem)}
+					disabled={busy || (!useSystem && (!mailAvailable || !(mayUseSystem || usedBefore)))}
 				/>
 				<span>
 					<span class="font-medium">{m.mail_channel_use_system()}</span>
 					<span class="block text-ink-muted">
-						{mailAvailable === false && !useSystem
-							? m.mail_channel_use_system_off()
-							: m.mail_channel_use_system_hint()}
+						{!useSystem && !mayUseSystem && !usedBefore
+							? m.mail_channel_use_system_platform_only()
+							: mailAvailable === false && !useSystem
+								? m.mail_channel_use_system_off()
+								: m.mail_channel_use_system_hint()}
 					</span>
 					{#if mailAvailable === false && useSystem}
 						<span class="mt-1 block text-xs font-medium text-warning-ink">

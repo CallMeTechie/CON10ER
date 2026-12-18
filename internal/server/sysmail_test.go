@@ -269,3 +269,47 @@ func TestChannelUsesSystemMail(t *testing.T) {
 		t.Fatalf("test off: %d %+v", code, res)
 	}
 }
+
+// TestSystemMailChannelPlatformOnly: only platform administrators may let
+// a channel send through the server's SMTP account; tenant administrators
+// enter their own SMTP server. Channels that already use it keep working.
+func TestSystemMailChannelPlatformOnly(t *testing.T) {
+	f := newTenantFixture(t)
+	if code := f.admin.do("PUT", "/settings/system-email", api.SystemEmailRequest{Host: "127.0.0.1", Port: ptr(2525), Tls: api.SystemEmailTlsNone,
+		From: "noreply@example.com"}, nil); code != 200 {
+		t.Fatalf("put: %d", code)
+	}
+	sys := map[string]any{"useSystemMail": true, "to": []string{"kanzlei@example.com"}}
+	var er api.Error
+	if code := f.adminA.do("POST", "/notification-channels", api.NotificationChannelRequest{Name: "kanzlei", Kind: api.NotificationChannelRequestKindEmail,
+		Config: sys}, &er); code != 403 || !strings.Contains(er.Message, "Server-Administratoren") {
+		t.Fatalf("tenant admin: %d %+v", code, er)
+	}
+	// Own SMTP works for the tenant administrator.
+	var own api.NotificationChannel
+	if code := f.adminA.do("POST", "/notification-channels", api.NotificationChannelRequest{Name: "eigen", Kind: api.NotificationChannelRequestKindEmail,
+		Config: map[string]any{"host": "smtp.example.com", "tls": "starttls", "from": "a@example.com", "to": []string{"b@example.com"}}}, &own); code != 201 {
+		t.Fatalf("own smtp: %d", code)
+	}
+	// ... but may not switch it to the system mail.
+	if code := f.adminA.do("PUT", "/notification-channels/"+own.Id, api.NotificationChannelRequest{Name: "eigen", Kind: api.NotificationChannelRequestKindEmail,
+		Config: sys}, nil); code != 403 {
+		t.Fatalf("switch: %d", code)
+	}
+	// A channel of the tenant that already uses it stays editable.
+	ctx := store.WithTenant(context.Background(), f.a.Id)
+	now := time.Now().UTC()
+	if err := f.e.db.CreateNotificationChannel(ctx, store.NotificationChannel{ID: "c-legacy", Name: "alt", Kind: "email", Enabled: true,
+		Config: `{"useSystemMail":true,"to":["kanzlei@example.com"]}`, CreatedBy: "admin", CreatedAt: now, UpdatedBy: "admin", UpdatedAt: now}); err != nil {
+		t.Fatal(err)
+	}
+	if code := f.adminA.do("PUT", "/notification-channels/c-legacy", api.NotificationChannelRequest{Name: "alt", Kind: api.NotificationChannelRequestKindEmail,
+		Config: sys, Enabled: ptr(false)}, nil); code != 200 {
+		t.Fatalf("edit existing: %d", code)
+	}
+	// The platform administrator may.
+	if code := f.admin.do("POST", "/notification-channels", api.NotificationChannelRequest{Name: "plattform", Kind: api.NotificationChannelRequestKindEmail,
+		Config: sys}, nil); code != 201 {
+		t.Fatalf("platform admin: %d", code)
+	}
+}

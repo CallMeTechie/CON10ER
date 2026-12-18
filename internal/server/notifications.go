@@ -223,6 +223,23 @@ func (h *handlers) sendTo(ctx context.Context, c store.NotificationChannel, msg 
 
 var errSystemMailMissing = badRequest("Der Server-E-Mail-Versand ist nicht eingerichtet: richte ihn unter Einstellungen › E-Mail-Versand ein oder trag einen eigenen SMTP-Server ein")
 
+var errSystemMailPlatformOnly = errStatus(http.StatusForbidden, "forbidden",
+	"Nur Server-Administratoren können den Server-E-Mail-Versand für Kanäle freigeben; trag einen eigenen SMTP-Server ein")
+
+// allowSystemMailChannel checks that a channel may be switched to the
+// server's system mail: only platform administrators may (the SMTP account
+// belongs to the whole installation), and only while it is set up.
+// Channels that already use it keep working for everyone.
+func (h *handlers) allowSystemMailChannel(ctx context.Context, p *principal) error {
+	if !p.Grants.PlatformAdmin() {
+		return errSystemMailPlatformOnly
+	}
+	if !h.mailAvailable(ctx) {
+		return errSystemMailMissing
+	}
+	return nil
+}
+
 func channelAAD(id string) string { return "notification-channel/" + id }
 
 func (h *handlers) channelSecrets(c store.NotificationChannel) (map[string]string, error) {
@@ -401,8 +418,10 @@ func (h *handlers) CreateNotificationChannel(ctx context.Context, req api.Create
 	if err := h.applyChannelConfig(&c, b.Config, nil); err != nil {
 		return nil, err
 	}
-	if use, _ := notify.UsesSystemMail(c.Kind, []byte(c.Config)); use && !h.mailAvailable(ctx) {
-		return nil, errSystemMailMissing
+	if use, _ := notify.UsesSystemMail(c.Kind, []byte(c.Config)); use {
+		if err := h.allowSystemMailChannel(ctx, p); err != nil {
+			return nil, err
+		}
 	}
 	if err := h.opts.Store.CreateNotificationChannel(ctx, c); err != nil {
 		if errors.Is(err, store.ErrConflict) {
@@ -441,8 +460,10 @@ func (h *handlers) UpdateNotificationChannel(ctx context.Context, req api.Update
 	if err := h.applyChannelConfig(&c, b.Config, deref(b.ClearSecrets)); err != nil {
 		return nil, err
 	}
-	if use, _ := notify.UsesSystemMail(c.Kind, []byte(c.Config)); use && !usedBefore && !h.mailAvailable(ctx) {
-		return nil, errSystemMailMissing
+	if use, _ := notify.UsesSystemMail(c.Kind, []byte(c.Config)); use && !usedBefore {
+		if err := h.allowSystemMailChannel(ctx, p); err != nil {
+			return nil, err
+		}
 	}
 	c.UpdatedBy, c.UpdatedAt = p.User.Username, time.Now().UTC()
 	if err := h.opts.Store.UpdateNotificationChannel(ctx, c); err != nil {

@@ -7301,5 +7301,6 @@
 	"mail_channel_use_system_hint": "SMTP server and sender come from Settings › Email delivery; here you only enter the recipients.",
 	"mail_channel_use_system_off": "The server's email delivery is not set up; enter this channel's own SMTP server below.",
 	"mail_channel_use_system_missing": "The server's email delivery is not set up at the moment; this channel delivers nothing.",
-	"mail_username_hint": "Empty = no sign-in at the SMTP server."
+	"mail_username_hint": "Empty = no sign-in at the SMTP server.",
+	"mail_channel_use_system_platform_only": "Only server administrators can let channels use the server's email delivery; enter this channel's own SMTP server below."
 }
