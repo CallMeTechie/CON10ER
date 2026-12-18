@@ -1,5 +1,5 @@
 <script lang="ts">
-	import RemoteCard from '#lib/components/help/RemoteCard.svelte';
+	import RemoteSupportPanel from '#lib/components/help/RemoteSupportPanel.svelte';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 
@@ -8,6 +8,6 @@
 
 <svelte:head><title>{m.ia06_remote()} · CON10ER</title></svelte:head>
 
-<div class="max-w-[760px]">
-	<RemoteCard />
+<div class="flex flex-col gap-4">
+	<RemoteSupportPanel />
 </div>

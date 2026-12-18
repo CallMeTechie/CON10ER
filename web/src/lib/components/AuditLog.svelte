@@ -63,8 +63,10 @@
 	// ?action= preselects a filter (e.g. "vault." from the Tresor).
 	const initialAction = page.url.searchParams.get('action') ?? '';
 	let actionFilter = $state(initialAction);
-	let actorFilter = $state('');
-	let applied = $state({ action: initialAction, actor: '' });
+	// ?actor= preselects a person, e.g. "Hersteller-Support (Marc Backes)" from Fernsupport.
+	const initialActor = page.url.searchParams.get('actor') ?? '';
+	let actorFilter = $state(initialActor);
+	let applied = $state({ action: initialAction, actor: initialActor });
 	let expanded = $state<Set<number>>(new Set());
 	let verifying = $state(false);
 	let verification = $state<AuditVerification | undefined>();
@@ -359,7 +361,7 @@
 												aria-hidden="true"
 											/>
 										{/if}
-										{#if (viewAs(e) || e.action.startsWith('viewas.')) && scope === 'tenant' && !isPlatformAdmin()}
+										{#if (viewAs(e) || e.action.startsWith('viewas.')) && viewAs(e)?.kind !== 'vendor' && scope === 'tenant' && !isPlatformAdmin()}
 											{m.vb06_audit_operator_support({ name: actor(e) })}
 										{:else}
 											{actor(e)}
@@ -367,14 +369,16 @@
 										{#if viewAs(e)}
 											{@const va = viewAs(e)}
 											<span class="block text-xs text-lv-me">
-												{va?.kind === 'user'
-													? m.vb06_audit_for({ name: va.for })
-													: m.vb06_audit_as({
-															name:
-																va?.kind === 'provider'
-																	? m.vb06_role_provider()
-																	: m.vb06_role_tenant()
-														})}
+												{va?.kind === 'vendor'
+													? m.rs06_audit_remote()
+													: va?.kind === 'user'
+														? m.vb06_audit_for({ name: va.for })
+														: m.vb06_audit_as({
+																name:
+																	va?.kind === 'provider'
+																		? m.vb06_role_provider()
+																		: m.vb06_role_tenant()
+															})}
 											</span>
 										{/if}
 										{#if e.sourceIp}<span class="block text-xs text-ink-faint">

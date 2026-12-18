@@ -10,21 +10,31 @@
 	let { view }: { view: ViewSession } = $props();
 	const level = $derived(viewLevel(view));
 	const title = $derived(
-		view.kind === 'user'
-			? view.targetName
-			: view.kind === 'provider'
-				? m.vb06_card_provider()
-				: m.vb06_card_tenant()
+		view.kind === 'vendor'
+			? (view.remote?.vendorName ?? view.operatorName)
+			: view.kind === 'user'
+				? view.targetName
+				: view.kind === 'provider'
+					? m.vb06_card_provider()
+					: m.vb06_card_tenant()
 	);
 	const sub = $derived(
-		view.kind === 'user'
-			? m.vb06_card_user_sub({ role: m.vb06_role_user(), tenant: view.tenantName })
-			: view.kind === 'provider'
-				? m.vb06_role_provider()
-				: m.vb06_role_tenant()
+		view.kind === 'vendor'
+			? m.rs06_card_vendor_sub()
+			: view.kind === 'user'
+				? m.vb06_card_user_sub({ role: m.vb06_role_user(), tenant: view.tenantName })
+				: view.kind === 'provider'
+					? m.vb06_role_provider()
+					: m.vb06_role_tenant()
 	);
 	const initials = $derived(
-		tenantInitials(view.kind === 'user' ? view.targetName : view.tenantName)
+		tenantInitials(
+			view.kind === 'vendor'
+				? (view.remote?.vendorName ?? view.operatorName)
+				: view.kind === 'user'
+					? view.targetName
+					: view.tenantName
+		)
 	);
 	let busy = $state(false);
 </script>

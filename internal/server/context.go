@@ -39,6 +39,7 @@ func actorName(ctx context.Context) string {
 			if p.View.S.Kind == store.ViewAsUser {
 				return p.View.Operator.Username + " für " + p.User.Username
 			}
+			// Vendor views: "Hersteller-Support (<Name>)".
 			return p.View.Operator.Username
 		}
 		return p.User.Username

@@ -3590,6 +3590,99 @@ func (e PublicStatusServiceStatus) Valid() bool {
 	}
 }
 
+// Defines values for RemoteSupportEventKind.
+const (
+	RemoteSupportEventKindAction     RemoteSupportEventKind = "action"
+	RemoteSupportEventKindBlocked    RemoteSupportEventKind = "blocked"
+	RemoteSupportEventKindConnect    RemoteSupportEventKind = "connect"
+	RemoteSupportEventKindDisconnect RemoteSupportEventKind = "disconnect"
+	RemoteSupportEventKindNote       RemoteSupportEventKind = "note"
+	RemoteSupportEventKindPage       RemoteSupportEventKind = "page"
+)
+
+// Valid indicates whether the value is a known member of the RemoteSupportEventKind enum.
+func (e RemoteSupportEventKind) Valid() bool {
+	switch e {
+	case RemoteSupportEventKindAction:
+		return true
+	case RemoteSupportEventKindBlocked:
+		return true
+	case RemoteSupportEventKindConnect:
+		return true
+	case RemoteSupportEventKindDisconnect:
+		return true
+	case RemoteSupportEventKindNote:
+		return true
+	case RemoteSupportEventKindPage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RemoteSupportGrantMode.
+const (
+	RemoteSupportGrantModeRead  RemoteSupportGrantMode = "read"
+	RemoteSupportGrantModeWrite RemoteSupportGrantMode = "write"
+)
+
+// Valid indicates whether the value is a known member of the RemoteSupportGrantMode enum.
+func (e RemoteSupportGrantMode) Valid() bool {
+	switch e {
+	case RemoteSupportGrantModeRead:
+		return true
+	case RemoteSupportGrantModeWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RemoteSupportGrantStatus.
+const (
+	RemoteSupportGrantStatusConnected  RemoteSupportGrantStatus = "connected"
+	RemoteSupportGrantStatusConnecting RemoteSupportGrantStatus = "connecting"
+	RemoteSupportGrantStatusEnded      RemoteSupportGrantStatus = "ended"
+	RemoteSupportGrantStatusError      RemoteSupportGrantStatus = "error"
+	RemoteSupportGrantStatusWaiting    RemoteSupportGrantStatus = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the RemoteSupportGrantStatus enum.
+func (e RemoteSupportGrantStatus) Valid() bool {
+	switch e {
+	case RemoteSupportGrantStatusConnected:
+		return true
+	case RemoteSupportGrantStatusConnecting:
+		return true
+	case RemoteSupportGrantStatusEnded:
+		return true
+	case RemoteSupportGrantStatusError:
+		return true
+	case RemoteSupportGrantStatusWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RemoteSupportGrantRequestMode.
+const (
+	RemoteSupportGrantRequestModeRead  RemoteSupportGrantRequestMode = "read"
+	RemoteSupportGrantRequestModeWrite RemoteSupportGrantRequestMode = "write"
+)
+
+// Valid indicates whether the value is a known member of the RemoteSupportGrantRequestMode enum.
+func (e RemoteSupportGrantRequestMode) Valid() bool {
+	switch e {
+	case RemoteSupportGrantRequestModeRead:
+		return true
+	case RemoteSupportGrantRequestModeWrite:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RoleBindingScope.
 const (
 	RoleBindingScopeEnvironment RoleBindingScope = "environment"
@@ -4541,6 +4634,27 @@ func (e SupportStatusLicenseReachable) Valid() bool {
 	}
 }
 
+// Defines values for SupportStatusRemoteSupportReachable.
+const (
+	SupportStatusRemoteSupportReachableError   SupportStatusRemoteSupportReachable = "error"
+	SupportStatusRemoteSupportReachableOk      SupportStatusRemoteSupportReachable = "ok"
+	SupportStatusRemoteSupportReachableUnknown SupportStatusRemoteSupportReachable = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the SupportStatusRemoteSupportReachable enum.
+func (e SupportStatusRemoteSupportReachable) Valid() bool {
+	switch e {
+	case SupportStatusRemoteSupportReachableError:
+		return true
+	case SupportStatusRemoteSupportReachableOk:
+		return true
+	case SupportStatusRemoteSupportReachableUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SupportStatusUpdatesReachable.
 const (
 	SupportStatusUpdatesReachableError   SupportStatusUpdatesReachable = "error"
@@ -5341,12 +5455,15 @@ func (e UserKind) Valid() bool {
 
 // Defines values for UserNoticeKind.
 const (
-	UserNoticeKindViewas UserNoticeKind = "viewas"
+	UserNoticeKindRemoteSupport UserNoticeKind = "remote_support"
+	UserNoticeKindViewas        UserNoticeKind = "viewas"
 )
 
 // Valid indicates whether the value is a known member of the UserNoticeKind enum.
 func (e UserNoticeKind) Valid() bool {
 	switch e {
+	case UserNoticeKindRemoteSupport:
+		return true
 	case UserNoticeKindViewas:
 		return true
 	default:
@@ -5650,6 +5767,7 @@ const (
 	ViewSessionKindProvider ViewSessionKind = "provider"
 	ViewSessionKindTenant   ViewSessionKind = "tenant"
 	ViewSessionKindUser     ViewSessionKind = "user"
+	ViewSessionKindVendor   ViewSessionKind = "vendor"
 )
 
 // Valid indicates whether the value is a known member of the ViewSessionKind enum.
@@ -5660,6 +5778,8 @@ func (e ViewSessionKind) Valid() bool {
 	case ViewSessionKindTenant:
 		return true
 	case ViewSessionKindUser:
+		return true
+	case ViewSessionKindVendor:
 		return true
 	default:
 		return false
@@ -11982,6 +12102,92 @@ type RegistryTestResult struct {
 	TestedAt time.Time `json:"testedAt"`
 }
 
+// RemoteSupportEvent defines model for RemoteSupportEvent.
+type RemoteSupportEvent struct {
+	Action     *string                `json:"action,omitempty"`
+	At         time.Time              `json:"at"`
+	Kind       RemoteSupportEventKind `json:"kind"`
+	Outcome    *string                `json:"outcome,omitempty"`
+	Path       *string                `json:"path,omitempty"`
+	Resource   *string                `json:"resource,omitempty"`
+	Text       *string                `json:"text,omitempty"`
+	Title      *string                `json:"title,omitempty"`
+	VendorName *string                `json:"vendorName,omitempty"`
+}
+
+// RemoteSupportEventKind defines model for RemoteSupportEvent.Kind.
+type RemoteSupportEventKind string
+
+// RemoteSupportGrant defines model for RemoteSupportGrant.
+type RemoteSupportGrant struct {
+	// Code The support code (open grants only)
+	Code *string `json:"code,omitempty"`
+
+	// ConnectedSeconds How long the support was connected in total
+	ConnectedSeconds int `json:"connectedSeconds"`
+
+	// ConnectedSince The support is connected right now since then
+	ConnectedSince *time.Time `json:"connectedSince,omitempty"`
+	CreatedAt      time.Time  `json:"createdAt"`
+	CreatedByName  string     `json:"createdByName"`
+
+	// EndReason expired, revoked (by the customer), disconnected or error
+	EndReason   *string    `json:"endReason,omitempty"`
+	EndedAt     *time.Time `json:"endedAt,omitempty"`
+	EndedByName *string    `json:"endedByName,omitempty"`
+
+	// Events Live log (open grants)
+	Events      []RemoteSupportEvent     `json:"events"`
+	ExpiresAt   time.Time                `json:"expiresAt"`
+	Id          string                   `json:"id"`
+	Minutes     int                      `json:"minutes"`
+	Mode        RemoteSupportGrantMode   `json:"mode"`
+	RelayError  *string                  `json:"relayError,omitempty"`
+	Status      RemoteSupportGrantStatus `json:"status"`
+	Tenants     []ViewExplainEnv         `json:"tenants"`
+	VendorEmail *string                  `json:"vendorEmail,omitempty"`
+	VendorName  *string                  `json:"vendorName,omitempty"`
+}
+
+// RemoteSupportGrantMode defines model for RemoteSupportGrant.Mode.
+type RemoteSupportGrantMode string
+
+// RemoteSupportGrantStatus defines model for RemoteSupportGrant.Status.
+type RemoteSupportGrantStatus string
+
+// RemoteSupportGrantRequest defines model for RemoteSupportGrantRequest.
+type RemoteSupportGrantRequest struct {
+	// Minutes 60, 1440 or 10080
+	Minutes   int                           `json:"minutes"`
+	Mode      RemoteSupportGrantRequestMode `json:"mode"`
+	TenantIds []string                      `json:"tenantIds"`
+}
+
+// RemoteSupportGrantRequestMode defines model for RemoteSupportGrantRequest.Mode.
+type RemoteSupportGrantRequestMode string
+
+// RemoteSupportState defines model for RemoteSupportState.
+type RemoteSupportState struct {
+	Active []RemoteSupportGrant `json:"active"`
+
+	// AllowChanges Whether "Ändern erlauben" is possible (server rule)
+	AllowChanges bool `json:"allowChanges"`
+
+	// Available The relay and the vendor's keys are configured on this server
+	Available bool `json:"available"`
+
+	// CanGrant The caller may grant access
+	CanGrant bool `json:"canGrant"`
+
+	// Enabled The server rules allow Fernsupport (Server › Support-Zugänge)
+	Enabled   bool                 `json:"enabled"`
+	History   []RemoteSupportGrant `json:"history"`
+	RelayHost string               `json:"relayHost"`
+
+	// Tenants Tenants the caller may grant access to
+	Tenants []ViewExplainEnv `json:"tenants"`
+}
+
 // RenameWebAuthnRequest defines model for RenameWebAuthnRequest.
 type RenameWebAuthnRequest struct {
 	Name string `json:"name"`
@@ -13263,6 +13469,12 @@ type SupportAccessRules struct {
 	// ProvidersMay Provider administrators may take over views of their own sub-tenants
 	ProvidersMay   bool `json:"providersMay"`
 	ReasonRequired bool `json:"reasonRequired"`
+
+	// VendorEnabled Fernsupport - the vendor's support may be granted access at all (default on)
+	VendorEnabled bool `json:"vendorEnabled"`
+
+	// VendorTenantAdmins Tenant administrators may grant it for their own tenant too (default off; operators always may)
+	VendorTenantAdmins bool `json:"vendorTenantAdmins"`
 }
 
 // SupportBundleFile defines model for SupportBundleFile.
@@ -13320,6 +13532,16 @@ type SupportStatus struct {
 		// State State of the licence (none, valid, grace, expired, invalid, unverified)
 		State string `json:"state"`
 	} `json:"license"`
+
+	// RemoteSupport The connection to the relay of the vendor's remote support
+	RemoteSupport *struct {
+		Configured bool `json:"configured"`
+
+		// Connected A grant is registered at the relay right now
+		Connected bool                                `json:"connected"`
+		Reachable SupportStatusRemoteSupportReachable `json:"reachable"`
+		RelayHost string                              `json:"relayHost"`
+	} `json:"remoteSupport,omitempty"`
 	StartedAt time.Time `json:"startedAt"`
 	Updates   struct {
 		Current         string                        `json:"current"`
@@ -13334,6 +13556,9 @@ type SupportStatus struct {
 
 // SupportStatusLicenseReachable Result of the last check with the licence server (unknown without online licence)
 type SupportStatusLicenseReachable string
+
+// SupportStatusRemoteSupportReachable defines model for SupportStatus.RemoteSupport.Reachable.
+type SupportStatusRemoteSupportReachable string
 
 // SupportStatusUpdatesReachable defines model for SupportStatus.Updates.Reachable.
 type SupportStatusUpdatesReachable string
@@ -14805,6 +15030,11 @@ type VaultUsedBy struct {
 	Stacks []string `json:"stacks"`
 }
 
+// VendorNote defines model for VendorNote.
+type VendorNote struct {
+	Text string `json:"text"`
+}
+
 // ViewEvent defines model for ViewEvent.
 type ViewEvent struct {
 	Kind  ViewEventKind `json:"kind"`
@@ -14850,6 +15080,14 @@ type ViewExplanation struct {
 	Role         string                  `json:"role"`
 }
 
+// ViewRemote Vendor views - who connected through which relay for which customer
+type ViewRemote struct {
+	Customer   string           `json:"customer"`
+	RelayHost  string           `json:"relayHost"`
+	Tenants    []ViewExplainEnv `json:"tenants"`
+	VendorName string           `json:"vendorName"`
+}
+
 // ViewSession defines model for ViewSession.
 type ViewSession struct {
 	// ActiveTenantId Sub-tenant a provider view works in
@@ -14871,9 +15109,12 @@ type ViewSession struct {
 	OperatorId string    `json:"operatorId"`
 
 	// OperatorName Display name of the operator
-	OperatorName string    `json:"operatorName"`
-	Reason       string    `json:"reason"`
-	StartedAt    time.Time `json:"startedAt"`
+	OperatorName string `json:"operatorName"`
+	Reason       string `json:"reason"`
+
+	// Remote Vendor views - who connected through which relay for which customer
+	Remote    *ViewRemote `json:"remote,omitempty"`
+	StartedAt time.Time   `json:"startedAt"`
 
 	// TargetName The person, or the tenant for kinds tenant and provider
 	TargetName   string  `json:"targetName"`
@@ -16107,6 +16348,9 @@ type TestRegistryCredentialJSONRequestBody = RegistryTestRequest
 // UpdateRegistryCredentialJSONRequestBody defines body for UpdateRegistryCredential for application/json ContentType.
 type UpdateRegistryCredentialJSONRequestBody = RegistryCredentialInput
 
+// CreateRemoteSupportGrantJSONRequestBody defines body for CreateRemoteSupportGrant for application/json ContentType.
+type CreateRemoteSupportGrantJSONRequestBody = RemoteSupportGrantRequest
+
 // CreateRoleBindingJSONRequestBody defines body for CreateRoleBinding for application/json ContentType.
 type CreateRoleBindingJSONRequestBody = CreateRoleBindingRequest
 
@@ -16262,6 +16506,9 @@ type StartViewSessionJSONRequestBody = ViewSessionStart
 
 // RecordViewEventJSONRequestBody defines body for RecordViewEvent for application/json ContentType.
 type RecordViewEventJSONRequestBody = ViewEvent
+
+// SendVendorNoteJSONRequestBody defines body for SendVendorNote for application/json ContentType.
+type SendVendorNoteJSONRequestBody = VendorNote
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -17279,6 +17526,15 @@ type ServerInterface interface {
 	// UpdateRegistryCredential Change a registry credential; an empty password keeps the stored one (needs `registry:manage`)
 	// (PUT /registry-credentials/{credentialId})
 	UpdateRegistryCredential(w http.ResponseWriter, r *http.Request, credentialId string)
+	// GetRemoteSupport Fernsupport of the vendor - state, open grants with their live log and earlier grants
+	// (GET /remote-support)
+	GetRemoteSupport(w http.ResponseWriter, r *http.Request)
+	// CreateRemoteSupportGrant Grant the vendor's support access for a limited time; the server dials out to the relay and gets a code, audited
+	// (POST /remote-support/grants)
+	CreateRemoteSupportGrant(w http.ResponseWriter, r *http.Request)
+	// EndRemoteSupportGrant Withdraw a grant and disconnect the support at once ("Sofort trennen"), audited
+	// (DELETE /remote-support/grants/{grantId})
+	EndRemoteSupportGrant(w http.ResponseWriter, r *http.Request, grantId string)
 	// ListRoleBindings Role bindings (permission role:manage)
 	// (GET /role-bindings)
 	ListRoleBindings(w http.ResponseWriter, r *http.Request, params ListRoleBindingsParams)
@@ -17675,6 +17931,9 @@ type ServerInterface interface {
 	// ExtendCurrentViewSession Extend the own view by 15 minutes, up to the longest duration of the rules, audited
 	// (POST /view-sessions/current/extend)
 	ExtendCurrentViewSession(w http.ResponseWriter, r *http.Request)
+	// SendVendorNote The vendor's support leaves a note for the customer ("Notiz an Kunden"; vendor views only)
+	// (POST /view-sessions/current/note)
+	SendVendorNote(w http.ResponseWriter, r *http.Request)
 	// GetViewTargets Whom the caller may take over in a tenant (for the dialog) and the rules that apply
 	// (GET /view-sessions/targets)
 	GetViewTargets(w http.ResponseWriter, r *http.Request, params GetViewTargetsParams)
@@ -19714,6 +19973,24 @@ func (_ Unimplemented) UpdateRegistryCredential(w http.ResponseWriter, r *http.R
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetRemoteSupport Fernsupport of the vendor - state, open grants with their live log and earlier grants
+// (GET /remote-support)
+func (_ Unimplemented) GetRemoteSupport(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateRemoteSupportGrant Grant the vendor's support access for a limited time; the server dials out to the relay and gets a code, audited
+// (POST /remote-support/grants)
+func (_ Unimplemented) CreateRemoteSupportGrant(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// EndRemoteSupportGrant Withdraw a grant and disconnect the support at once ("Sofort trennen"), audited
+// (DELETE /remote-support/grants/{grantId})
+func (_ Unimplemented) EndRemoteSupportGrant(w http.ResponseWriter, r *http.Request, grantId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListRoleBindings Role bindings (permission role:manage)
 // (GET /role-bindings)
 func (_ Unimplemented) ListRoleBindings(w http.ResponseWriter, r *http.Request, params ListRoleBindingsParams) {
@@ -20503,6 +20780,12 @@ func (_ Unimplemented) ExplainViewPermissions(w http.ResponseWriter, r *http.Req
 // ExtendCurrentViewSession Extend the own view by 15 minutes, up to the longest duration of the rules, audited
 // (POST /view-sessions/current/extend)
 func (_ Unimplemented) ExtendCurrentViewSession(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SendVendorNote The vendor's support leaves a note for the customer ("Notiz an Kunden"; vendor views only)
+// (POST /view-sessions/current/note)
+func (_ Unimplemented) SendVendorNote(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -29460,6 +29743,60 @@ func (siw *ServerInterfaceWrapper) UpdateRegistryCredential(w http.ResponseWrite
 	handler.ServeHTTP(w, r)
 }
 
+// GetRemoteSupport operation middleware
+func (siw *ServerInterfaceWrapper) GetRemoteSupport(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRemoteSupport(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateRemoteSupportGrant operation middleware
+func (siw *ServerInterfaceWrapper) CreateRemoteSupportGrant(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateRemoteSupportGrant(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EndRemoteSupportGrant operation middleware
+func (siw *ServerInterfaceWrapper) EndRemoteSupportGrant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "grantId" -------------
+	var grantId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "grantId", chi.URLParam(r, "grantId"), &grantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "grantId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EndRemoteSupportGrant(w, r, grantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListRoleBindings operation middleware
 func (siw *ServerInterfaceWrapper) ListRoleBindings(w http.ResponseWriter, r *http.Request) {
 
@@ -32756,6 +33093,20 @@ func (siw *ServerInterfaceWrapper) ExtendCurrentViewSession(w http.ResponseWrite
 	handler.ServeHTTP(w, r)
 }
 
+// SendVendorNote operation middleware
+func (siw *ServerInterfaceWrapper) SendVendorNote(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendVendorNote(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetViewTargets operation middleware
 func (siw *ServerInterfaceWrapper) GetViewTargets(w http.ResponseWriter, r *http.Request) {
 
@@ -34344,6 +34695,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/provider/sub-tenants/{tenantId}/users", wrapper.CreateSubTenantUser)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/remote-support", wrapper.GetRemoteSupport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/remote-support/grants", wrapper.CreateRemoteSupportGrant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/remote-support/grants/{grantId}", wrapper.EndRemoteSupportGrant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/view-sessions/current/note", wrapper.SendVendorNote)
 	})
 
 	return r
@@ -41640,6 +42003,65 @@ func (response UpdateRegistryCredential200JSONResponse) VisitUpdateRegistryCrede
 	return err
 }
 
+type GetRemoteSupportRequestObject struct {
+}
+
+type GetRemoteSupportResponseObject interface {
+	VisitGetRemoteSupportResponse(w http.ResponseWriter) error
+}
+
+type GetRemoteSupport200JSONResponse RemoteSupportState
+
+func (response GetRemoteSupport200JSONResponse) VisitGetRemoteSupportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRemoteSupportGrantRequestObject struct {
+	Body *CreateRemoteSupportGrantJSONRequestBody
+}
+
+type CreateRemoteSupportGrantResponseObject interface {
+	VisitCreateRemoteSupportGrantResponse(w http.ResponseWriter) error
+}
+
+type CreateRemoteSupportGrant201JSONResponse RemoteSupportGrant
+
+func (response CreateRemoteSupportGrant201JSONResponse) VisitCreateRemoteSupportGrantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EndRemoteSupportGrantRequestObject struct {
+	GrantId string `json:"grantId"`
+}
+
+type EndRemoteSupportGrantResponseObject interface {
+	VisitEndRemoteSupportGrantResponse(w http.ResponseWriter) error
+}
+
+type EndRemoteSupportGrant204Response struct {
+}
+
+func (response EndRemoteSupportGrant204Response) VisitEndRemoteSupportGrantResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
 type ListRoleBindingsRequestObject struct {
 	Params ListRoleBindingsParams
 }
@@ -44485,6 +44907,22 @@ func (response ExtendCurrentViewSession200JSONResponse) VisitExtendCurrentViewSe
 	return err
 }
 
+type SendVendorNoteRequestObject struct {
+	Body *SendVendorNoteJSONRequestBody
+}
+
+type SendVendorNoteResponseObject interface {
+	VisitSendVendorNoteResponse(w http.ResponseWriter) error
+}
+
+type SendVendorNote204Response struct {
+}
+
+func (response SendVendorNote204Response) VisitSendVendorNoteResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
 type GetViewTargetsRequestObject struct {
 	Params GetViewTargetsParams
 }
@@ -45539,6 +45977,15 @@ type StrictServerInterface interface {
 	// UpdateRegistryCredential Change a registry credential; an empty password keeps the stored one (needs `registry:manage`)
 	// (PUT /registry-credentials/{credentialId})
 	UpdateRegistryCredential(ctx context.Context, request UpdateRegistryCredentialRequestObject) (UpdateRegistryCredentialResponseObject, error)
+	// GetRemoteSupport Fernsupport of the vendor - state, open grants with their live log and earlier grants
+	// (GET /remote-support)
+	GetRemoteSupport(ctx context.Context, request GetRemoteSupportRequestObject) (GetRemoteSupportResponseObject, error)
+	// CreateRemoteSupportGrant Grant the vendor's support access for a limited time; the server dials out to the relay and gets a code, audited
+	// (POST /remote-support/grants)
+	CreateRemoteSupportGrant(ctx context.Context, request CreateRemoteSupportGrantRequestObject) (CreateRemoteSupportGrantResponseObject, error)
+	// EndRemoteSupportGrant Withdraw a grant and disconnect the support at once ("Sofort trennen"), audited
+	// (DELETE /remote-support/grants/{grantId})
+	EndRemoteSupportGrant(ctx context.Context, request EndRemoteSupportGrantRequestObject) (EndRemoteSupportGrantResponseObject, error)
 	// ListRoleBindings Role bindings (permission role:manage)
 	// (GET /role-bindings)
 	ListRoleBindings(ctx context.Context, request ListRoleBindingsRequestObject) (ListRoleBindingsResponseObject, error)
@@ -45935,6 +46382,9 @@ type StrictServerInterface interface {
 	// ExtendCurrentViewSession Extend the own view by 15 minutes, up to the longest duration of the rules, audited
 	// (POST /view-sessions/current/extend)
 	ExtendCurrentViewSession(ctx context.Context, request ExtendCurrentViewSessionRequestObject) (ExtendCurrentViewSessionResponseObject, error)
+	// SendVendorNote The vendor's support leaves a note for the customer ("Notiz an Kunden"; vendor views only)
+	// (POST /view-sessions/current/note)
+	SendVendorNote(ctx context.Context, request SendVendorNoteRequestObject) (SendVendorNoteResponseObject, error)
 	// GetViewTargets Whom the caller may take over in a tenant (for the dialog) and the rules that apply
 	// (GET /view-sessions/targets)
 	GetViewTargets(ctx context.Context, request GetViewTargetsRequestObject) (GetViewTargetsResponseObject, error)
@@ -55557,6 +56007,87 @@ func (sh *strictHandler) UpdateRegistryCredential(w http.ResponseWriter, r *http
 	}
 }
 
+// GetRemoteSupport operation middleware
+func (sh *strictHandler) GetRemoteSupport(w http.ResponseWriter, r *http.Request) {
+	var request GetRemoteSupportRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetRemoteSupport(ctx, request.(GetRemoteSupportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetRemoteSupport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetRemoteSupportResponseObject); ok {
+		if err := validResponse.VisitGetRemoteSupportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateRemoteSupportGrant operation middleware
+func (sh *strictHandler) CreateRemoteSupportGrant(w http.ResponseWriter, r *http.Request) {
+	var request CreateRemoteSupportGrantRequestObject
+
+	var body CreateRemoteSupportGrantJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateRemoteSupportGrant(ctx, request.(CreateRemoteSupportGrantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateRemoteSupportGrant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateRemoteSupportGrantResponseObject); ok {
+		if err := validResponse.VisitCreateRemoteSupportGrantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// EndRemoteSupportGrant operation middleware
+func (sh *strictHandler) EndRemoteSupportGrant(w http.ResponseWriter, r *http.Request, grantId string) {
+	var request EndRemoteSupportGrantRequestObject
+
+	request.GrantId = grantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.EndRemoteSupportGrant(ctx, request.(EndRemoteSupportGrantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EndRemoteSupportGrant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EndRemoteSupportGrantResponseObject); ok {
+		if err := validResponse.VisitEndRemoteSupportGrantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListRoleBindings operation middleware
 func (sh *strictHandler) ListRoleBindings(w http.ResponseWriter, r *http.Request, params ListRoleBindingsParams) {
 	var request ListRoleBindingsRequestObject
@@ -59287,6 +59818,37 @@ func (sh *strictHandler) ExtendCurrentViewSession(w http.ResponseWriter, r *http
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ExtendCurrentViewSessionResponseObject); ok {
 		if err := validResponse.VisitExtendCurrentViewSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SendVendorNote operation middleware
+func (sh *strictHandler) SendVendorNote(w http.ResponseWriter, r *http.Request) {
+	var request SendVendorNoteRequestObject
+
+	var body SendVendorNoteJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SendVendorNote(ctx, request.(SendVendorNoteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SendVendorNote")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SendVendorNoteResponseObject); ok {
+		if err := validResponse.VisitSendVendorNoteResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

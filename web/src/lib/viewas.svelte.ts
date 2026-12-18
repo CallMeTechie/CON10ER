@@ -17,8 +17,12 @@ export type ViewExplanation = S['ViewExplanation'];
 export type SupportAccessRules = S['SupportAccessRules'];
 export type UserNotice = S['UserNotice'];
 
-/** Colour of a view: green a user, indigo a tenant administrator, purple a provider. */
+/**
+ * Colour of a view: green a user, indigo a tenant administrator, purple a provider, red the
+ * vendor's remote support (Fernsupport).
+ */
 export function viewLevel(v: Pick<ViewSession, 'kind'>): Level {
+	if (v.kind === 'vendor') return 'vendor';
 	return v.kind === 'user' ? 'me' : v.kind === 'provider' ? 'provider' : 'tenant';
 }
 
@@ -26,7 +30,8 @@ export function viewLevel(v: Pick<ViewSession, 'kind'>): Level {
 export const VIEW_LIGHT: Record<string, string> = {
 	me: 'text-[#86efac]',
 	tenant: 'text-[#a5b4fc]',
-	provider: 'text-[#d8b4fe]'
+	provider: 'text-[#d8b4fe]',
+	vendor: 'text-[#fda4af]'
 };
 
 /** The view of the session, if any. */
@@ -55,6 +60,7 @@ export function minutesLeft(v: ViewSession, now = viewClock.now): number {
 
 /** Name of the role a view shows, e.g. "Mandanten-Admin" or "Benutzerin". */
 export function viewRoleLabel(v: ViewSession): string {
+	if (v.kind === 'vendor') return m.rs06_role_vendor();
 	if (v.kind === 'provider') return m.vb06_role_provider();
 	if (v.kind === 'tenant') return m.vb06_role_tenant();
 	return m.vb06_role_user();
@@ -67,6 +73,26 @@ export async function endView(to = '/'): Promise<void> {
 	} finally {
 		window.location.assign(to);
 	}
+}
+
+/** The last note the vendor's support left in this view (shown in the banner). */
+class VendorNotes {
+	last = $state('');
+}
+export const vendorNotes = new VendorNotes();
+
+/** "Notiz an Kunden": the vendor's support leaves a note for the customer (Fernsupport). */
+export async function sendVendorNote(text: string): Promise<void> {
+	await call(api.POST('/view-sessions/current/note', { body: { text } }));
+	vendorNotes.last = text;
+}
+
+/** "noch 54 Min", "noch 5 Std.", "noch 6 Tage" (grants of the vendor last up to 7 days). */
+export function leftLabel(v: ViewSession, now = viewClock.now): string {
+	const min = minutesLeft(v, now);
+	if (min < 120) return m.vb06_left({ minutes: min });
+	if (min < 48 * 60) return m.rs06_left_hours({ n: Math.floor(min / 60) });
+	return m.rs06_left_days({ n: Math.floor(min / 1440) });
 }
 
 /** "+15 Min". */

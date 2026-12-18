@@ -6836,6 +6836,78 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/remote-support': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Fernsupport of the vendor - state, open grants with their live log and earlier grants
+		 * @description Platform administrators see every grant; tenant administrators (when the server rules let them grant)
+		 *     the grants of their tenant. Not available in a borrowed view.
+		 */
+		get: operations['getRemoteSupport'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/remote-support/grants': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Grant the vendor's support access for a limited time; the server dials out to the relay and gets a code, audited */
+		post: operations['createRemoteSupportGrant'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/remote-support/grants/{grantId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Withdraw a grant and disconnect the support at once ("Sofort trennen"), audited */
+		delete: operations['endRemoteSupportGrant'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/view-sessions/current/note': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** The vendor's support leaves a note for the customer ("Notiz an Kunden"; vendor views only) */
+		post: operations['sendVendorNote'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -13568,6 +13640,15 @@ export interface components {
 				/** Format: date-time */
 				lastCheckAt?: string;
 			};
+			/** @description The connection to the relay of the vendor's remote support */
+			remoteSupport?: {
+				configured: boolean;
+				relayHost: string;
+				/** @enum {string} */
+				reachable: 'ok' | 'error' | 'unknown';
+				/** @description A grant is registered at the relay right now */
+				connected: boolean;
+			};
 			/** @description Space of the data directory */
 			disk?: {
 				/** Format: int64 */
@@ -13608,6 +13689,10 @@ export interface components {
 			notifyUser: boolean;
 			/** @description The tenant's administrators get the notice; tenants cannot switch it off */
 			notifyAdmins: boolean;
+			/** @description Fernsupport - the vendor's support may be granted access at all (default on) */
+			vendorEnabled: boolean;
+			/** @description Tenant administrators may grant it for their own tenant too (default off; operators always may) */
+			vendorTenantAdmins: boolean;
 		};
 		ViewSessionStart: {
 			/** @enum {string} */
@@ -13628,9 +13713,10 @@ export interface components {
 			/** @description Display name of the operator */
 			operatorName: string;
 			/** @enum {string} */
-			kind: 'user' | 'tenant' | 'provider';
+			kind: 'user' | 'tenant' | 'provider' | 'vendor';
 			tenantId: string;
 			tenantName: string;
+			remote?: components['schemas']['ViewRemote'];
 			/** @description Sub-tenant a provider view works in */
 			activeTenantId?: string;
 			activeTenantName?: string;
@@ -13704,7 +13790,7 @@ export interface components {
 		UserNotice: {
 			id: string;
 			/** @enum {string} */
-			kind: 'viewas';
+			kind: 'viewas' | 'remote_support';
 			/** Format: date-time */
 			createdAt: string;
 			/** Format: date-time */
@@ -13726,6 +13812,84 @@ export interface components {
 			hosts: number;
 			/** Format: int64 */
 			storageBytes: number;
+		};
+		RemoteSupportState: {
+			/** @description The relay and the vendor's keys are configured on this server */
+			available: boolean;
+			/** @description The server rules allow Fernsupport (Server › Support-Zugänge) */
+			enabled: boolean;
+			/** @description The caller may grant access */
+			canGrant: boolean;
+			/** @description Whether "Ändern erlauben" is possible (server rule) */
+			allowChanges: boolean;
+			relayHost: string;
+			/** @description Tenants the caller may grant access to */
+			tenants: components['schemas']['ViewExplainEnv'][];
+			active: components['schemas']['RemoteSupportGrant'][];
+			history: components['schemas']['RemoteSupportGrant'][];
+		};
+		RemoteSupportGrantRequest: {
+			/** @description 60, 1440 or 10080 */
+			minutes: number;
+			/** @enum {string} */
+			mode: 'read' | 'write';
+			tenantIds: string[];
+		};
+		RemoteSupportGrant: {
+			id: string;
+			/** @description The support code (open grants only) */
+			code?: string;
+			/** @enum {string} */
+			status: 'connecting' | 'waiting' | 'connected' | 'ended' | 'error';
+			relayError?: string;
+			/** @enum {string} */
+			mode: 'read' | 'write';
+			minutes: number;
+			tenants: components['schemas']['ViewExplainEnv'][];
+			createdByName: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			expiresAt: string;
+			/** Format: date-time */
+			endedAt?: string;
+			/** @description expired, revoked (by the customer), disconnected or error */
+			endReason?: string;
+			endedByName?: string;
+			vendorName?: string;
+			vendorEmail?: string;
+			/**
+			 * Format: date-time
+			 * @description The support is connected right now since then
+			 */
+			connectedSince?: string;
+			/** @description How long the support was connected in total */
+			connectedSeconds: number;
+			/** @description Live log (open grants) */
+			events: components['schemas']['RemoteSupportEvent'][];
+		};
+		RemoteSupportEvent: {
+			/** Format: date-time */
+			at: string;
+			/** @enum {string} */
+			kind: 'connect' | 'disconnect' | 'page' | 'action' | 'blocked' | 'note';
+			vendorName?: string;
+			path?: string;
+			title?: string;
+			action?: string;
+			resource?: string;
+			outcome?: string;
+			text?: string;
+		};
+		/** @description Vendor views - who connected through which relay for which customer */
+		ViewRemote: {
+			customer: string;
+			relayHost: string;
+			vendorName: string;
+			tenants: components['schemas']['ViewExplainEnv'][];
+		};
+		VendorNote: {
+			text: string;
 		};
 	};
 	responses: {
@@ -24783,6 +24947,92 @@ export interface operations {
 				content: {
 					'application/json': components['schemas']['User'];
 				};
+			};
+		};
+	};
+	getRemoteSupport: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description State */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RemoteSupportState'];
+				};
+			};
+		};
+	};
+	createRemoteSupportGrant: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['RemoteSupportGrantRequest'];
+			};
+		};
+		responses: {
+			/** @description Granted; the code follows as soon as the relay answers */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RemoteSupportGrant'];
+				};
+			};
+		};
+	};
+	endRemoteSupportGrant: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				grantId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Ended; the relay connection is closed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	sendVendorNote: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['VendorNote'];
+			};
+		};
+		responses: {
+			/** @description Delivered to the person who granted the access and in the live log */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};

@@ -1,0 +1,25 @@
+# CON10ER relay for remote support – stack for con10er-prod (docs/fernsupport.md).
+# CON10ER Edge terminates TLS for support.con10er.com and the session hosts
+# and forwards to this service on port 8080 in the stack network.
+services:
+  relay:
+    image: ghcr.io/callmetechie/con10er-relay:0.6.0
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      CON10ER_RELAY_DOMAIN: support.con10er.com
+      # Session hosts: either a wildcard (needs *.support.con10er.com in DNS and
+      # a wildcard route/certificate in front) ...
+      # CON10ER_RELAY_SESSION_DOMAIN: support.con10er.com
+      # ... or a fixed pool, one Edge route and certificate per host:
+      CON10ER_RELAY_SESSION_POOL: s1.support.con10er.com,s2.support.con10er.com,s3.support.con10er.com,s4.support.con10er.com,s5.support.con10er.com
+      # Public key(s) of the shop (con10er-relay keygen); several during a key change.
+      CON10ER_RELAY_SHOP_KEYS: ${CON10ER_RELAY_SHOP_KEYS:?public key of the shop}
+      # CON10ER Edge on the same host: only it may set X-Forwarded-For.
+      CON10ER_RELAY_TRUSTED_PROXIES: 172.16.0.0/12,10.0.0.0/8
+      CON10ER_RELAY_LOG_FORMAT: json
+    expose: ["8080"]
+    healthcheck:
+      disable: true # distroless has no shell; CON10ER monitors https://support.con10er.com/healthz

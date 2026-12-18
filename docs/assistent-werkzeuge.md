@@ -546,6 +546,9 @@ also genau die der API.
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
+| `endRemoteSupportGrant` | `DELETE /remote-support/grants/{grantId}` | – | ausgeschlossen | – | Fernsupport trennt der Mensch, der ihn freigegeben hat, oder der Betreiber |
+| `createRemoteSupportGrant` | `POST /remote-support/grants` | – | ausgeschlossen | – | Fernsupport gibt nur ein Mensch frei (Hilfe & Support › Fernsupport), nie ein Assistent |
+| `getRemoteSupport` | `GET /remote-support` | – | ausgeschlossen | – | Fernsupport gibt nur ein Mensch frei (Hilfe & Support › Fernsupport), nie ein Assistent |
 | `getSupportAccess` | `GET /support-access` | – | ausgeschlossen | – | Support-Zugänge sind Sache des Betreibers, nicht des Assistenten |
 | `updateSupportAccess` | `PUT /support-access` | – | ausgeschlossen | – | Support-Zugänge sind Sache des Betreibers, nicht des Assistenten |
 | `previewSupportBundle` | `POST /support/bundle/preview` | – | ausgeschlossen | – | Support-Paket sieht sich ein Betreiber im Browser an, bevor er es verschickt |
@@ -554,6 +557,7 @@ also genau die der API.
 | `recordViewEvent` | `POST /view-sessions/current/events` | – | ausgeschlossen | – | Protokoll der übernommenen Ansicht eines Menschen |
 | `explainViewPermissions` | `GET /view-sessions/current/explain` | – | ausgeschlossen | – | Support-Werkzeug der übernommenen Ansicht eines Menschen |
 | `extendCurrentViewSession` | `POST /view-sessions/current/extend` | – | ausgeschlossen | – | Gehört zur übernommenen Ansicht eines Menschen |
+| `sendVendorNote` | `POST /view-sessions/current/note` | – | ausgeschlossen | – | Notiz des Hersteller-Supports in seiner Fernsupport-Ansicht |
 | `endCurrentViewSession` | `DELETE /view-sessions/current` | – | ausgeschlossen | – | Gehört zur übernommenen Ansicht eines Menschen |
 | `getCurrentViewSession` | `GET /view-sessions/current` | – | ausgeschlossen | – | Gehört zur übernommenen Ansicht eines Menschen |
 | `getViewTargets` | `GET /view-sessions/targets` | – | ausgeschlossen | – | Dialog „Ansicht übernehmen“ eines Menschen |
@@ -694,4 +698,4 @@ also genau die der API.
 
 ## Summe
 
-472 Operationen: 302 mit Werkzeug, 170 ausgeschlossen. 330 Werkzeuge.
+476 Operationen: 302 mit Werkzeug, 174 ausgeschlossen. 330 Werkzeuge.

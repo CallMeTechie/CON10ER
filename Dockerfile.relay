@@ -1,0 +1,27 @@
+# syntax=docker/dockerfile:1.7
+# CON10ER relay for remote support ("Fernsupport"): runs once, at the vendor
+# (support.con10er.com behind CON10ER Edge). It keeps no data on disk.
+
+FROM --platform=$BUILDPLATFORM golang:1.26-bookworm AS build
+ARG TARGETOS TARGETARCH
+ARG VERSION=0.6.0-dev COMMIT=unknown
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod go mod download
+COPY cmd/ cmd/
+COPY internal/ internal/
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
+      -ldflags "-s -w -X github.com/callmetechie/con10er/internal/version.Version=${VERSION} -X github.com/callmetechie/con10er/internal/version.Commit=${COMMIT} -X github.com/callmetechie/con10er/internal/version.BuildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+      -o /out/con10er-relay ./cmd/con10er-relay
+
+FROM gcr.io/distroless/static-debian12:nonroot
+LABEL org.opencontainers.image.title="CON10ER relay" \
+      org.opencontainers.image.description="Relay for CON10ER remote support: forwards bytes, stores nothing." \
+      org.opencontainers.image.source="https://github.com/CallMeTechie/CON10ER" \
+      io.con10er.role="relay"
+COPY --from=build /out/con10er-relay /usr/local/bin/con10er-relay
+USER nonroot:nonroot
+ENV CON10ER_RELAY_LISTEN=:8080
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/con10er-relay"]
