@@ -180,24 +180,63 @@
 		}
 	}
 
+	// Shrinks any picture in the browser to a square of at most 512 px (centre crop)
+	// and re-encodes it, so large photos work and the upload stays under the
+	// server limit of 256 KB.
+	async function shrinkAvatar(file: File): Promise<Blob> {
+		const img = await createImageBitmap(file);
+		const side = Math.min(img.width, img.height);
+		const size = Math.min(512, side);
+		const canvas = document.createElement('canvas');
+		canvas.width = size;
+		canvas.height = size;
+		const ctx = canvas.getContext('2d');
+		if (!ctx) throw new Error(m.prof_avatar_invalid());
+		ctx.drawImage(
+			img,
+			(img.width - side) / 2,
+			(img.height - side) / 2,
+			side,
+			side,
+			0,
+			0,
+			size,
+			size
+		);
+		img.close();
+		for (const q of [0.9, 0.8, 0.65, 0.5]) {
+			const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/webp', q));
+			const out =
+				blob && blob.type === 'image/webp'
+					? blob
+					: await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', q));
+			if (out && out.size <= 256 * 1024) return out;
+		}
+		throw new Error(m.prof_avatar_invalid());
+	}
+
 	async function uploadAvatar(e: Event) {
 		const file = (e.currentTarget as HTMLInputElement).files?.[0];
 		if (!file) return;
 		avatarFailure = '';
-		if (file.size > 256 * 1024 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+		if (file.size > 20 * 1024 * 1024 || !file.type.startsWith('image/')) {
 			avatarFailure = m.prof_avatar_invalid();
 			if (fileInput) fileInput.value = '';
 			return;
 		}
 		avatarBusy = true;
 		try {
-			const bytes = new Uint8Array(await file.arrayBuffer());
+			const small = await shrinkAvatar(file);
+			const bytes = new Uint8Array(await small.arrayBuffer());
 			let bin = '';
 			for (const b of bytes) bin += String.fromCharCode(b);
 			apply(await call(api.PUT('/auth/me/avatar', { body: { image: btoa(bin) } })));
 			await session.refresh();
 		} catch (err) {
-			avatarFailure = errorMessage(err);
+			avatarFailure =
+				err instanceof Error && err.message === m.prof_avatar_invalid()
+					? err.message
+					: errorMessage(err);
 		} finally {
 			avatarBusy = false;
 			if (fileInput) fileInput.value = '';
@@ -313,7 +352,7 @@
 								<input
 									bind:this={fileInput}
 									type="file"
-									accept="image/png,image/jpeg,image/webp"
+									accept="image/*"
 									class="sr-only"
 									disabled={avatarBusy}
 									onchange={uploadAvatar}

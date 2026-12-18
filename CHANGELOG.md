@@ -12,6 +12,7 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 - Fernsupport: Der erste Seitenaufruf über support.con10er.com scheiterte mit „500 – Internal Error“, weil das Relay die vielen gleichzeitig geladenen Programmdateien der Oberfläche als zu viele Anfragen abwies (429). Statische Dateien sind jetzt vom Limit ausgenommen, das Limit für übrige Anfragen ist höher, und Ablehnungen sowie Verbindungsfehler stehen im Relay-Log.
 - Das Web-App-Manifest wird mit Anmeldedaten geladen (kein 401 mehr in der Konsole bei Fernsupport-Sitzungen).
+- Profilbild: Bilder bis 20 MB werden im Browser quadratisch zugeschnitten und verkleinert, statt mit „bis 256 KB“ abgelehnt zu werden.
 - Anmeldung mit zweitem Faktor: Die Auswahl „Sicherheitsschlüssel / Authenticator-App / Wiederherstellungscode“ läuft nicht mehr aus der Karte, die Verfahren stehen untereinander.
 
 ## [0.6.0] – 2026-12-18
