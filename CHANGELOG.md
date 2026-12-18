@@ -6,6 +6,29 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+## [0.5.0] – 2026-12-18
+
+### Hinzugefügt
+
+- **Tresor** – alle Zugangsdaten eines Mandanten an einem Ort (Token, Benutzer + Passwort, SSH-Schlüssel, Registry- und Git-Zugänge, sonstige Secrets). Werte sind nur schreibbar und werden nie wieder angezeigt, auch nicht Administratoren.
+- Stack-Secrets können auf einen Tresor-Eintrag verweisen (auch Benutzername oder Passwort einzeln); der Wert wird erst beim Deploy auf dem Server eingesetzt.
+- „Wert erneuern“ zeigt die betroffenen Stacks und startet sie auf Wunsch gleich neu; der Secrets-Tab meldet neue Werte mit „Jetzt neu starten“. Gleiche Werte in mehreren Stacks lassen sich „In Tresor verschieben“.
+- Erlaubte Ziele, KI-Nutzung (Aus / Nur lesen / Lesen und schreiben, Freigabe für Schreibaktionen, eingebauter Assistent / MCP) und Ablaufdatum mit Erinnerung (Ereignis `vault.expiring`) pro Eintrag; Nutzungsprotokoll je Eintrag.
+- **Tresor für KI:** Der Assistent und MCP-Clients (z. B. Claude Code) nutzen GitHub-Tokens aus dem Tresor, ohne den Wert je zu sehen – `github.repo.read`, `github.file.read` und `github.pull_request.status` lesen ohne Rückfrage, `github.pull_request.create` legt nach Freigabe einen eigenen Branch `c10/…` an, committet dort und öffnet einen Pull Request. Direkt auf `main` schreibt CON10ER nie; Versuche stehen als „blockiert“ im Nutzungsprotokoll.
+- Chat-Karten zeigen Repository, Branch, die geänderten Zeilen und den genutzten Tresor-Eintrag, Freigeben/Ablehnen direkt im Chat und danach den Link zum Pull Request.
+- Freigaben: eigene Ansicht für KI- und MCP-Schreibaktionen mit Tresor-Zugang; neue Vier-Augen-Regel „KI-Schreibaktionen mit Tresor-Zugang“.
+- Neu: `CON10ER_GITHUB_API_URL` für GitHub Enterprise. Handbuch-Artikel „Tresor“ und „GitHub-Token für den Assistenten“.
+
+### Geändert
+
+- Git- und Registry-Zugangsdaten wurden beim Update in den Tresor übernommen (gleiche ID, gleicher Wert); Stacks, App-Kataloge und Image-Pulls arbeiten unverändert weiter. Registry-Zugangsdaten gehören jetzt zum Mandanten. „Git-Zugangsdaten“ in der Seitenleiste heißt jetzt „Tresor“; Einstellungen › Registries verweist dorthin.
+- Neue Rechte `vault:read` und `vault:manage`; wer Git-Zugangsdaten sehen oder verwalten durfte, behält den Zugriff.
+
+### Behoben
+
+- Domain-Assistent und Dialoge: Eingaben bleiben erhalten, während die Seite im Hintergrund neu lädt (eingetippte Domain wurde nach wenigen Sekunden geleert; ebenso Image-Feld der grafischen Ansicht, Begründung im Deploy-Dialog und Alarmregel-Editor).
+- Texte: korrekte Einzahl/Mehrzahl, z. B. „Schritt 1 wird sofort ausgeführt.“ bzw. „Schritte 1–3 werden …“, sowie bei weiteren Zählern.
+
 ## [0.4.3] – 2026-12-18
 
 ### Hinzugefügt
@@ -385,7 +408,8 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/CallMeTechie/CON10ER/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/CallMeTechie/CON10ER/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.4.0...v0.4.1
