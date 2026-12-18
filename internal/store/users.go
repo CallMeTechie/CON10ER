@@ -197,6 +197,9 @@ func (d *DB) DeleteUser(ctx context.Context, id string) error {
 		if _, err := tx.ExecContext(ctx, d.q(`DELETE FROM role_bindings WHERE subject_type = ? AND subject_id = ?`), SubjectUser, id); err != nil {
 			return err
 		}
+		if _, err := tx.ExecContext(ctx, d.q(`DELETE FROM user_notices WHERE user_id = ?`), id); err != nil {
+			return err
+		}
 		cond, args := tenantCond(ctx, "tenant_id")
 		res, err := tx.ExecContext(ctx, d.q(`DELETE FROM users WHERE id = ?`+cond), append([]any{id}, args...)...)
 		if err != nil {

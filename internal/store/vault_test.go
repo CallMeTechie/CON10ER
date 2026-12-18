@@ -23,9 +23,10 @@ func TestVaultMigrationTakesOverCredentials(t *testing.T) {
 			t.Fatal(err)
 		}
 		now := time.Date(2026, 11, 2, 9, 0, 0, 0, time.UTC)
+		// Raw rows: CreateTenant knows columns of later migrations.
 		for _, tn := range []Tenant{{ID: "t2", Name: "Zwei", Slug: "zwei"}, {ID: "t3", Name: "Drei", Slug: "drei"}} {
-			tn.CreatedAt, tn.UpdatedAt = now, now
-			if err := db.CreateTenant(ctx, tn); err != nil {
+			if _, err := db.ExecContext(ctx, db.q(`INSERT INTO tenants (id, name, slug, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`),
+				tn.ID, tn.Name, tn.Slug, micros(now), micros(now)); err != nil {
 				t.Fatal(err)
 			}
 		}

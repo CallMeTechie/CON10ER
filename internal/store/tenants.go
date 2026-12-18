@@ -83,10 +83,16 @@ type Tenant struct {
 	CreatedAt    time.Time
 	UpdatedBy    string
 	UpdatedAt    time.Time
+	// Provider marks a tenant that owns sub-tenants (0.6.0).
+	Provider bool
+	// ParentID is the provider a sub-tenant belongs to ("" for none).
+	ParentID string
+	// QuotaTenants is the number of sub-tenants a provider may have (0 = unlimited).
+	QuotaTenants int
 }
 
 const tenantColumns = `id, name, slug, quota_hosts, quota_stacks, quota_storage_bytes, status, contact_email,
-	created_by, created_at, updated_by, updated_at`
+	created_by, created_at, updated_by, updated_at, provider, parent_id, quota_tenants`
 
 func scanTenant(row interface{ Scan(...any) error }) (Tenant, error) {
 	var (
@@ -94,7 +100,7 @@ func scanTenant(row interface{ Scan(...any) error }) (Tenant, error) {
 		created, updated int64
 	)
 	err := row.Scan(&t.ID, &t.Name, &t.Slug, &t.QuotaHosts, &t.QuotaStacks, &t.QuotaStorage, &t.Status, &t.ContactEmail,
-		&t.CreatedBy, &created, &t.UpdatedBy, &updated)
+		&t.CreatedBy, &created, &t.UpdatedBy, &updated, &t.Provider, &t.ParentID, &t.QuotaTenants)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Tenant{}, ErrNotFound
 	}
@@ -133,9 +139,9 @@ func (d *DB) CreateTenant(ctx context.Context, t Tenant) error {
 	if t.Status == "" {
 		t.Status = TenantActive
 	}
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO tenants (`+tenantColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+	_, err := d.ExecContext(ctx, d.q(`INSERT INTO tenants (`+tenantColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 		t.ID, t.Name, t.Slug, t.QuotaHosts, t.QuotaStacks, t.QuotaStorage, t.Status, t.ContactEmail,
-		t.CreatedBy, micros(t.CreatedAt), t.UpdatedBy, micros(t.UpdatedAt))
+		t.CreatedBy, micros(t.CreatedAt), t.UpdatedBy, micros(t.UpdatedAt), t.Provider, t.ParentID, t.QuotaTenants)
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -145,8 +151,9 @@ func (d *DB) CreateTenant(ctx context.Context, t Tenant) error {
 // UpdateTenant writes name, quotas, status and contact of t.
 func (d *DB) UpdateTenant(ctx context.Context, t Tenant) error {
 	res, err := d.ExecContext(ctx, d.q(`UPDATE tenants SET name = ?, quota_hosts = ?, quota_stacks = ?, quota_storage_bytes = ?,
-		status = ?, contact_email = ?, updated_by = ?, updated_at = ? WHERE id = ?`),
-		t.Name, t.QuotaHosts, t.QuotaStacks, t.QuotaStorage, t.Status, t.ContactEmail, t.UpdatedBy, micros(t.UpdatedAt), t.ID)
+		status = ?, contact_email = ?, updated_by = ?, updated_at = ?, provider = ?, quota_tenants = ? WHERE id = ?`),
+		t.Name, t.QuotaHosts, t.QuotaStacks, t.QuotaStorage, t.Status, t.ContactEmail, t.UpdatedBy, micros(t.UpdatedAt),
+		t.Provider, t.QuotaTenants, t.ID)
 	if err != nil {
 		return err
 	}
@@ -172,6 +179,13 @@ func (d *DB) DeleteTenant(ctx context.Context, id string) error {
 		if n > 0 {
 			return ErrTenantNotEmpty
 		}
+		// A provider keeps its sub-tenants: they must go first.
+		if err := tx.QueryRowContext(ctx, d.q(`SELECT COUNT(*) FROM tenants WHERE parent_id = ?`), id).Scan(&n); err != nil {
+			return err
+		}
+		if n > 0 {
+			return ErrTenantNotEmpty
+		}
 		for _, q := range []string{
 			`DELETE FROM role_bindings WHERE tenant_id = ?`,
 			`DELETE FROM user_groups WHERE tenant_id = ?`,
@@ -180,6 +194,8 @@ func (d *DB) DeleteTenant(ctx context.Context, id string) error {
 			`DELETE FROM notification_channels WHERE tenant_id = ?`,
 			`DELETE FROM approval_grants WHERE tenant_id = ?`,
 			`DELETE FROM app_catalog_sources WHERE tenant_id = ?`,
+			`DELETE FROM tenant_settings WHERE tenant_id = ?`,
+			`DELETE FROM maintenance_windows WHERE tenant_id = ?`,
 		} {
 			if _, err := tx.ExecContext(ctx, d.q(q), id); err != nil {
 				return err

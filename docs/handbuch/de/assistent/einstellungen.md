@@ -13,13 +13,13 @@ Seit 0.6.0 liegen die Einstellungen des Assistenten an drei Stellen unter **Eins
 
 ## Die Bereiche {#bereiche}
 
-- **KI-Anbindung** (Server): der Chat in CON10ER (Anbieter, Schlüssel, Modell), **Was darf der Assistent?**, **Mit Claude, Codex & Co. verbinden** mit den verbundenen Clients und ganz unten **Erweitert** für Dienstkonten und Tokens von Hand.
-- **KI-Assistent › Freigabe-Stufen** (Mandant): welche Stufe automatisch läuft und welche wie viele Freigaben braucht.
+- **KI-Anbindung** (Server): der Chat in CON10ER (Anbieter, Schlüssel, Modell), **Mit Claude, Codex & Co. verbinden** mit den verbundenen Clients und ganz unten **Erweitert** für Dienstkonten und Tokens von Hand.
+- **KI-Assistent › Freigabe-Stufen** (Mandant): **Was darf der Assistent?** und welche Stufe wie viele Freigaben braucht.
 - **Wartungsfenster** (Mandant): Zeitfenster, Tageslimit und Sicherheitsnetze, siehe [Regeln](hb:assistent/regeln).
 - **KI-Assistent › Werkzeuge** (Mandant): alle Werkzeuge mit Stufe und benötigtem Recht.
 - **KI-Assistent › Not-Aus** (Mandant): den Assistenten sofort sperren.
 
-Heute speichert CON10ER diese Werte einmal für den ganzen Server; mit mehreren Mandanten gelten sie für alle.
+Freigabe-Stufen, Werkzeuge, Not-Aus, „Was darf der Assistent?“ und die Wartungsfenster gelten je Mandant: Die Admins eines Mandanten stellen sie für ihren Mandanten ein (Recht `assistant:manage`), ohne andere Mandanten zu berühren. Nur die KI-Anbindung (Anbieter, Modell, Schlüssel) gilt für den ganzen Server und gehört dem Betreiber.
 
 ## Was darf der Assistent? {#rechte}
 
@@ -42,7 +42,7 @@ Die Liste zeigt jedes Werkzeug mit Beschreibung, Stufe und dem Recht, das es bra
 - MCP, Chat und die Tokens von Assistent-Dienstkonten werden abgewiesen.
 - Offene Anfragen werden abgebrochen, laufende Pläne angehalten.
 
-Wieder einschalten darf nur, wer `settings:manage` hat. Der Not-Aus steht im Audit-Log.
+Der Not-Aus gilt für den Mandanten, in dem du ihn umlegst; ein- und ausschalten darf, wer dort `assistant:manage` hat (die Admins des Mandanten). Der Not-Aus steht im Audit-Log.
 
 > [!TIPP]
 > Verhält sich ein Assistent merkwürdig, sperre ihn zuerst und schau dann ins Audit-Log. Das kostet dich nichts.

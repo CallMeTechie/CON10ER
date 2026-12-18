@@ -5339,6 +5339,21 @@ func (e UserKind) Valid() bool {
 	}
 }
 
+// Defines values for UserNoticeKind.
+const (
+	UserNoticeKindViewas UserNoticeKind = "viewas"
+)
+
+// Valid indicates whether the value is a known member of the UserNoticeKind enum.
+func (e UserNoticeKind) Valid() bool {
+	switch e {
+	case UserNoticeKindViewas:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ValidationIssueSeverity.
 const (
 	ValidationIssueSeverityError   ValidationIssueSeverity = "error"
@@ -5606,6 +5621,120 @@ func (e VaultUsageLineOutcome) Valid() bool {
 	case VaultUsageLineOutcomeFailed:
 		return true
 	case VaultUsageLineOutcomeOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ViewEventKind.
+const (
+	ViewEventKindPage ViewEventKind = "page"
+	ViewEventKindTool ViewEventKind = "tool"
+)
+
+// Valid indicates whether the value is a known member of the ViewEventKind enum.
+func (e ViewEventKind) Valid() bool {
+	switch e {
+	case ViewEventKindPage:
+		return true
+	case ViewEventKindTool:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ViewSessionKind.
+const (
+	ViewSessionKindProvider ViewSessionKind = "provider"
+	ViewSessionKindTenant   ViewSessionKind = "tenant"
+	ViewSessionKindUser     ViewSessionKind = "user"
+)
+
+// Valid indicates whether the value is a known member of the ViewSessionKind enum.
+func (e ViewSessionKind) Valid() bool {
+	switch e {
+	case ViewSessionKindProvider:
+		return true
+	case ViewSessionKindTenant:
+		return true
+	case ViewSessionKindUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ViewSessionMode.
+const (
+	ViewSessionModeRead  ViewSessionMode = "read"
+	ViewSessionModeWrite ViewSessionMode = "write"
+)
+
+// Valid indicates whether the value is a known member of the ViewSessionMode enum.
+func (e ViewSessionMode) Valid() bool {
+	switch e {
+	case ViewSessionModeRead:
+		return true
+	case ViewSessionModeWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ViewSessionStartKind.
+const (
+	ViewSessionStartKindProvider ViewSessionStartKind = "provider"
+	ViewSessionStartKindTenant   ViewSessionStartKind = "tenant"
+	ViewSessionStartKindUser     ViewSessionStartKind = "user"
+)
+
+// Valid indicates whether the value is a known member of the ViewSessionStartKind enum.
+func (e ViewSessionStartKind) Valid() bool {
+	switch e {
+	case ViewSessionStartKindProvider:
+		return true
+	case ViewSessionStartKindTenant:
+		return true
+	case ViewSessionStartKindUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ViewSessionStartMode.
+const (
+	ViewSessionStartModeRead  ViewSessionStartMode = "read"
+	ViewSessionStartModeWrite ViewSessionStartMode = "write"
+)
+
+// Valid indicates whether the value is a known member of the ViewSessionStartMode enum.
+func (e ViewSessionStartMode) Valid() bool {
+	switch e {
+	case ViewSessionStartModeRead:
+		return true
+	case ViewSessionStartModeWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ViewTargetsWriteConfirm.
+const (
+	ViewTargetsWriteConfirmMfa      ViewTargetsWriteConfirm = "mfa"
+	ViewTargetsWriteConfirmPassword ViewTargetsWriteConfirm = "password"
+)
+
+// Valid indicates whether the value is a known member of the ViewTargetsWriteConfirm enum.
+func (e ViewTargetsWriteConfirm) Valid() bool {
+	switch e {
+	case ViewTargetsWriteConfirmMfa:
+		return true
+	case ViewTargetsWriteConfirmPassword:
 		return true
 	default:
 		return false
@@ -10723,9 +10852,10 @@ type Me struct {
 	// Permissions Effective global permissions
 	//
 	// Example: ["container:read","container:logs"]
-	Permissions []string  `json:"permissions"`
-	Tenant      *MeTenant `json:"tenant,omitempty"`
-	User        User      `json:"user"`
+	Permissions []string     `json:"permissions"`
+	Tenant      *MeTenant    `json:"tenant,omitempty"`
+	User        User         `json:"user"`
+	View        *ViewSession `json:"view,omitempty"`
 }
 
 // MeAuthMethod defines model for Me.AuthMethod.
@@ -10749,9 +10879,15 @@ type MeMfa struct {
 // MeTenant defines model for MeTenant.
 type MeTenant struct {
 	// ActiveId Active tenant ("" is the platform view "Alle Mandanten")
-	ActiveId   string  `json:"activeId"`
-	ActiveName string  `json:"activeName"`
-	ActiveSlug *string `json:"activeSlug,omitempty"`
+	ActiveId   string `json:"activeId"`
+	ActiveName string `json:"activeName"`
+
+	// ActiveParentId Provider of the active tenant when it is a sub-tenant
+	ActiveParentId *string `json:"activeParentId,omitempty"`
+
+	// ActiveProvider The active tenant is a provider
+	ActiveProvider *bool   `json:"activeProvider,omitempty"`
+	ActiveSlug     *string `json:"activeSlug,omitempty"`
 
 	// HomeId Home tenant of the user
 	HomeId string `json:"homeId"`
@@ -10759,7 +10895,10 @@ type MeTenant struct {
 	// PlatformAdmin Holds `tenant:manage` through a global binding (may switch tenants)
 	PlatformAdmin bool `json:"platformAdmin"`
 
-	// Tenants Tenants the user may switch to (platform administrators)
+	// ProviderId Provider the user administers (switches between it and its sub-tenants)
+	ProviderId *string `json:"providerId,omitempty"`
+
+	// Tenants Tenants the user may switch to (platform administrators; provider administrators their provider and its sub-tenants)
 	Tenants *[]TenantRef `json:"tenants,omitempty"`
 }
 
@@ -11360,6 +11499,23 @@ type PrometheusSettingsInput struct {
 
 	// RotateToken Issue a new token (the old one stops working)
 	RotateToken *bool `json:"rotateToken,omitempty"`
+}
+
+// ProviderOverview defines model for ProviderOverview.
+type ProviderOverview struct {
+	// Branding The licence includes own branding
+	Branding   *bool         `json:"branding,omitempty"`
+	Provider   Tenant        `json:"provider"`
+	Quota      ProviderQuota `json:"quota"`
+	SubTenants []Tenant      `json:"subTenants"`
+	Usage      ProviderQuota `json:"usage"`
+}
+
+// ProviderQuota defines model for ProviderQuota.
+type ProviderQuota struct {
+	Hosts        int   `json:"hosts"`
+	StorageBytes int64 `json:"storageBytes"`
+	Tenants      int   `json:"tenants"`
 }
 
 // ProxyAccessEntry defines model for ProxyAccessEntry.
@@ -13090,6 +13246,25 @@ type StatusPageInput struct {
 // SubjectType Service accounts are users of kind "service"
 type SubjectType string
 
+// SupportAccessRules defines model for SupportAccessRules.
+type SupportAccessRules struct {
+	// AllowChanges Whether "Ändern erlauben" is possible at all (always with a new confirmation)
+	AllowChanges bool `json:"allowChanges"`
+
+	// MaxMinutes Longest duration of a view (15, 30, 60 or 240 minutes)
+	MaxMinutes int `json:"maxMinutes"`
+
+	// NotifyAdmins The tenant's administrators get the notice; tenants cannot switch it off
+	NotifyAdmins bool `json:"notifyAdmins"`
+
+	// NotifyUser The viewed person gets a notice in the Eingang and by e-mail
+	NotifyUser bool `json:"notifyUser"`
+
+	// ProvidersMay Provider administrators may take over views of their own sub-tenants
+	ProvidersMay   bool `json:"providersMay"`
+	ReasonRequired bool `json:"reasonRequired"`
+}
+
 // SupportBundleFile defines model for SupportBundleFile.
 type SupportBundleFile struct {
 	Content   string `json:"content"`
@@ -13577,9 +13752,16 @@ type Tenant struct {
 	Id           string    `json:"id"`
 
 	// IsDefault The tenant every installation has; data from before 0.4.0 belongs to it
-	IsDefault bool        `json:"isDefault"`
-	Name      string      `json:"name"`
-	Quota     TenantQuota `json:"quota"`
+	IsDefault bool   `json:"isDefault"`
+	Name      string `json:"name"`
+
+	// ParentId Provider of a sub-tenant
+	ParentId   *string `json:"parentId,omitempty"`
+	ParentName *string `json:"parentName,omitempty"`
+
+	// Provider The tenant is a provider with sub-tenants (Provider edition)
+	Provider *bool       `json:"provider,omitempty"`
+	Quota    TenantQuota `json:"quota"`
 
 	// Slug Short name, unique on the instance
 	Slug   string       `json:"slug"`
@@ -13668,9 +13850,16 @@ type TenantDetail struct {
 	Id           string             `json:"id"`
 
 	// IsDefault The tenant every installation has; data from before 0.4.0 belongs to it
-	IsDefault bool        `json:"isDefault"`
-	Name      string      `json:"name"`
-	Quota     TenantQuota `json:"quota"`
+	IsDefault bool   `json:"isDefault"`
+	Name      string `json:"name"`
+
+	// ParentId Provider of a sub-tenant
+	ParentId   *string `json:"parentId,omitempty"`
+	ParentName *string `json:"parentName,omitempty"`
+
+	// Provider The tenant is a provider with sub-tenants (Provider edition)
+	Provider *bool       `json:"provider,omitempty"`
+	Quota    TenantQuota `json:"quota"`
 
 	// Slug Short name, unique on the instance
 	Slug   string             `json:"slug"`
@@ -13699,9 +13888,15 @@ type TenantHostStatus string
 
 // TenantInput defines model for TenantInput.
 type TenantInput struct {
-	ContactEmail *string      `json:"contactEmail,omitempty"`
-	Name         string       `json:"name"`
-	Quota        *TenantQuota `json:"quota,omitempty"`
+	ContactEmail *string `json:"contactEmail,omitempty"`
+	Name         string  `json:"name"`
+
+	// ParentId Provider the new tenant belongs to (platform administrators)
+	ParentId *string `json:"parentId,omitempty"`
+
+	// Provider Create the tenant as a provider (Provider edition)
+	Provider *bool        `json:"provider,omitempty"`
+	Quota    *TenantQuota `json:"quota,omitempty"`
 
 	// Slug Derived from the name when empty
 	Slug *string `json:"slug,omitempty"`
@@ -13727,10 +13922,13 @@ type TenantList struct {
 
 // TenantPatch defines model for TenantPatch.
 type TenantPatch struct {
-	ContactEmail *string            `json:"contactEmail,omitempty"`
-	Name         *string            `json:"name,omitempty"`
-	Quota        *TenantQuota       `json:"quota,omitempty"`
-	Status       *TenantPatchStatus `json:"status,omitempty"`
+	ContactEmail *string `json:"contactEmail,omitempty"`
+	Name         *string `json:"name,omitempty"`
+
+	// Provider Make the tenant a provider or end that (platform administrators; Provider edition)
+	Provider *bool              `json:"provider,omitempty"`
+	Quota    *TenantQuota       `json:"quota,omitempty"`
+	Status   *TenantPatchStatus `json:"status,omitempty"`
 }
 
 // TenantPatchStatus defines model for TenantPatch.Status.
@@ -13746,14 +13944,19 @@ type TenantQuota struct {
 
 	// StorageBytes Backup storage of the tenant; 0 is unlimited
 	StorageBytes int64 `json:"storageBytes"`
+
+	// Tenants Sub-tenants a provider may have; 0 is unlimited
+	Tenants *int `json:"tenants,omitempty"`
 }
 
 // TenantRef defines model for TenantRef.
 type TenantRef struct {
-	Id     string          `json:"id"`
-	Name   string          `json:"name"`
-	Slug   string          `json:"slug"`
-	Status TenantRefStatus `json:"status"`
+	Id       string          `json:"id"`
+	Name     string          `json:"name"`
+	ParentId *string         `json:"parentId,omitempty"`
+	Provider *bool           `json:"provider,omitempty"`
+	Slug     string          `json:"slug"`
+	Status   TenantRefStatus `json:"status"`
 }
 
 // TenantRefStatus defines model for TenantRef.Status.
@@ -13767,7 +13970,10 @@ type TenantUsage struct {
 
 	// StorageBytes Size of the tenant's backup repositories (last measurement)
 	StorageBytes int64 `json:"storageBytes"`
-	Users        int   `json:"users"`
+
+	// Tenants Sub-tenants of a provider
+	Tenants *int `json:"tenants,omitempty"`
+	Users   int  `json:"users"`
 }
 
 // TenantUser defines model for TenantUser.
@@ -14298,6 +14504,18 @@ type UserIdentity struct {
 // UserKind user: a person who signs in; service: a service account that only uses API tokens
 type UserKind string
 
+// UserNotice defines model for UserNotice.
+type UserNotice struct {
+	CreatedAt time.Time      `json:"createdAt"`
+	Data      map[string]any `json:"data"`
+	Id        string         `json:"id"`
+	Kind      UserNoticeKind `json:"kind"`
+	ReadAt    *time.Time     `json:"readAt,omitempty"`
+}
+
+// UserNoticeKind defines model for UserNotice.Kind.
+type UserNoticeKind string
+
 // ValidationIssue defines model for ValidationIssue.
 type ValidationIssue struct {
 	Line     *int                    `json:"line,omitempty"`
@@ -14586,6 +14804,130 @@ type VaultUsedBy struct {
 	// Stacks Names of the stacks whose secrets refer to the entry
 	Stacks []string `json:"stacks"`
 }
+
+// ViewEvent defines model for ViewEvent.
+type ViewEvent struct {
+	Kind  ViewEventKind `json:"kind"`
+	Path  string        `json:"path"`
+	Title *string       `json:"title,omitempty"`
+}
+
+// ViewEventKind defines model for ViewEvent.Kind.
+type ViewEventKind string
+
+// ViewExplainEnv defines model for ViewExplainEnv.
+type ViewExplainEnv struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// ViewExplainPermission defines model for ViewExplainPermission.
+type ViewExplainPermission struct {
+	// Environments Hosts where it is held through a host binding
+	Environments []ViewExplainEnv `json:"environments"`
+
+	// Global Held for every host of the tenant
+	Global bool `json:"global"`
+
+	// Missing Hosts of the tenant where it is missing
+	Missing    []ViewExplainEnv `json:"missing"`
+	Permission string           `json:"permission"`
+
+	// Sources Where it comes from, as key=value pairs joined by ";" (role=viewer, group=Sekretariat;role=operator;host=kw-app-01)
+	Sources []string `json:"sources"`
+}
+
+// ViewExplanation defines model for ViewExplanation.
+type ViewExplanation struct {
+	// Admins Administrators of the tenant who can change it
+	Admins *[]string `json:"admins,omitempty"`
+
+	// Environments Hosts the person can reach
+	Environments []ViewExplainEnv        `json:"environments"`
+	Groups       []string                `json:"groups"`
+	Name         string                  `json:"name"`
+	Permissions  []ViewExplainPermission `json:"permissions"`
+	Role         string                  `json:"role"`
+}
+
+// ViewSession defines model for ViewSession.
+type ViewSession struct {
+	// ActiveTenantId Sub-tenant a provider view works in
+	ActiveTenantId   *string         `json:"activeTenantId,omitempty"`
+	ActiveTenantName *string         `json:"activeTenantName,omitempty"`
+	ConfirmedAt      *time.Time      `json:"confirmedAt,omitempty"`
+	EndReason        *string         `json:"endReason,omitempty"`
+	EndedAt          *time.Time      `json:"endedAt,omitempty"`
+	ExpiresAt        time.Time       `json:"expiresAt"`
+	Id               string          `json:"id"`
+	Kind             ViewSessionKind `json:"kind"`
+
+	// MaxMinutes Longest duration of the rules (for "+15 Min")
+	MaxMinutes int             `json:"maxMinutes"`
+	Mode       ViewSessionMode `json:"mode"`
+
+	// Notified Display names of the people who got the notice
+	Notified   *[]string `json:"notified,omitempty"`
+	OperatorId string    `json:"operatorId"`
+
+	// OperatorName Display name of the operator
+	OperatorName string    `json:"operatorName"`
+	Reason       string    `json:"reason"`
+	StartedAt    time.Time `json:"startedAt"`
+
+	// TargetName The person, or the tenant for kinds tenant and provider
+	TargetName   string  `json:"targetName"`
+	TargetRole   *string `json:"targetRole,omitempty"`
+	TargetUserId *string `json:"targetUserId,omitempty"`
+	TenantId     string  `json:"tenantId"`
+	TenantName   string  `json:"tenantName"`
+}
+
+// ViewSessionKind defines model for ViewSession.Kind.
+type ViewSessionKind string
+
+// ViewSessionMode defines model for ViewSession.Mode.
+type ViewSessionMode string
+
+// ViewSessionStart defines model for ViewSessionStart.
+type ViewSessionStart struct {
+	Kind    ViewSessionStartKind `json:"kind"`
+	Minutes int                  `json:"minutes"`
+	Mode    ViewSessionStartMode `json:"mode"`
+
+	// Password Own password to confirm "Ändern erlauben" when no second factor is set up
+	Password *string `json:"password,omitempty"`
+	Reason   string  `json:"reason"`
+	TenantId string  `json:"tenantId"`
+
+	// UserId The person (kind user)
+	UserId *string `json:"userId,omitempty"`
+}
+
+// ViewSessionStartKind defines model for ViewSessionStart.Kind.
+type ViewSessionStartKind string
+
+// ViewSessionStartMode defines model for ViewSessionStart.Mode.
+type ViewSessionStartMode string
+
+// ViewTargets defines model for ViewTargets.
+type ViewTargets struct {
+	// Admins Display names of the tenant's administrators (they get the notice)
+	Admins []string `json:"admins"`
+
+	// Provider The tenant is a provider (kind provider is possible)
+	Provider   bool               `json:"provider"`
+	Rules      SupportAccessRules `json:"rules"`
+	TenantId   string             `json:"tenantId"`
+	TenantName string             `json:"tenantName"`
+	Users      []TenantUser       `json:"users"`
+
+	// WriteConfirm How "Ändern erlauben" is confirmed for the caller
+	WriteConfirm ViewTargetsWriteConfirm `json:"writeConfirm"`
+}
+
+// ViewTargetsWriteConfirm How "Ändern erlauben" is confirmed for the caller
+type ViewTargetsWriteConfirm string
 
 // VolumeSummary defines model for VolumeSummary.
 type VolumeSummary struct {
@@ -15362,6 +15704,16 @@ type ListVaultUsageParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ExplainViewPermissionsParams defines parameters for ExplainViewPermissions.
+type ExplainViewPermissionsParams struct {
+	Perm []string `form:"perm" json:"perm"`
+}
+
+// GetViewTargetsParams defines parameters for GetViewTargets.
+type GetViewTargetsParams struct {
+	TenantId string `form:"tenantId" json:"tenantId"`
+}
+
 // CreateAppCatalogSourceJSONRequestBody defines body for CreateAppCatalogSource for application/json ContentType.
 type CreateAppCatalogSourceJSONRequestBody = AppCatalogSourceInput
 
@@ -15728,6 +16080,15 @@ type UpdateNotificationRuleJSONRequestBody = NotificationRuleRequest
 // ApproveOAuthRequestJSONRequestBody defines body for ApproveOAuthRequest for application/json ContentType.
 type ApproveOAuthRequestJSONRequestBody = OAuthApproveRequest
 
+// CreateSubTenantJSONRequestBody defines body for CreateSubTenant for application/json ContentType.
+type CreateSubTenantJSONRequestBody = TenantInput
+
+// UpdateSubTenantJSONRequestBody defines body for UpdateSubTenant for application/json ContentType.
+type UpdateSubTenantJSONRequestBody = TenantPatch
+
+// CreateSubTenantUserJSONRequestBody defines body for CreateSubTenantUser for application/json ContentType.
+type CreateSubTenantUserJSONRequestBody = CreateUserRequest
+
 // CreateProxyRouteJSONRequestBody defines body for CreateProxyRoute for application/json ContentType.
 type CreateProxyRouteJSONRequestBody = ProxyRouteInput
 
@@ -15839,6 +16200,9 @@ type MoveStackSecretToVaultJSONRequestBody = MoveToVaultRequest
 // ValidateStackJSONRequestBody defines body for ValidateStack for application/json ContentType.
 type ValidateStackJSONRequestBody = StackContent
 
+// UpdateSupportAccessJSONRequestBody defines body for UpdateSupportAccess for application/json ContentType.
+type UpdateSupportAccessJSONRequestBody = SupportAccessRules
+
 // CreateSupportBundleJSONRequestBody defines body for CreateSupportBundle for application/json ContentType.
 type CreateSupportBundleJSONRequestBody = SupportBundleRequest
 
@@ -15892,6 +16256,12 @@ type UpdateVaultEntryJSONRequestBody = VaultEntryInput
 
 // RotateVaultEntryJSONRequestBody defines body for RotateVaultEntry for application/json ContentType.
 type RotateVaultEntryJSONRequestBody = VaultRotateRequest
+
+// StartViewSessionJSONRequestBody defines body for StartViewSession for application/json ContentType.
+type StartViewSessionJSONRequestBody = ViewSessionStart
+
+// RecordViewEventJSONRequestBody defines body for RecordViewEvent for application/json ContentType.
+type RecordViewEventJSONRequestBody = ViewEvent
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -16075,6 +16445,12 @@ type ServerInterface interface {
 	// ResendMyEmailConfirmation Send the confirmation link again (pending or unconfirmed address)
 	// (POST /auth/me/email/resend)
 	ResendMyEmailConfirmation(w http.ResponseWriter, r *http.Request)
+	// ListMyNotices Notices for the signed-in person in the Eingang (e.g. a taken-over view)
+	// (GET /auth/me/notices)
+	ListMyNotices(w http.ResponseWriter, r *http.Request)
+	// MarkMyNoticesRead Mark every notice of the signed-in person as read
+	// (POST /auth/me/notices/read)
+	MarkMyNoticesRead(w http.ResponseWriter, r *http.Request)
 	// ChangeOwnPassword Change the own password; ends all other sessions
 	// (PUT /auth/me/password)
 	ChangeOwnPassword(w http.ResponseWriter, r *http.Request)
@@ -16846,6 +17222,18 @@ type ServerInterface interface {
 	// ListPermissions Every permission the server knows, with description and scope
 	// (GET /permissions)
 	ListPermissions(w http.ResponseWriter, r *http.Request)
+	// GetProviderOverview The provider the caller administers with its sub-tenants, quota and usage
+	// (GET /provider)
+	GetProviderOverview(w http.ResponseWriter, r *http.Request)
+	// CreateSubTenant Create a sub-tenant of the caller's provider (provider administrators), audited
+	// (POST /provider/sub-tenants)
+	CreateSubTenant(w http.ResponseWriter, r *http.Request)
+	// UpdateSubTenant Rename, suspend or give quotas to a sub-tenant within the provider's quota, audited
+	// (PATCH /provider/sub-tenants/{tenantId})
+	UpdateSubTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// CreateSubTenantUser Create a user (e.g. the administrator) in a sub-tenant (provider administrators), audited
+	// (POST /provider/sub-tenants/{tenantId}/users)
+	CreateSubTenantUser(w http.ResponseWriter, r *http.Request, tenantId TenantId)
 	// ListProxyCertificates Certificates GateControl holds for the routes (cache of GET certificates, needs `proxy:read` for a host of the hostname)
 	// (GET /proxy/certificates)
 	ListProxyCertificates(w http.ResponseWriter, r *http.Request)
@@ -17116,6 +17504,12 @@ type ServerInterface interface {
 	// GetStackVariables Variables the saved Compose file expects, with status (never values)
 	// (GET /stacks/{stackId}/variables)
 	GetStackVariables(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// GetSupportAccess Rules for "Ansicht übernehmen" (platform administrators)
+	// (GET /support-access)
+	GetSupportAccess(w http.ResponseWriter, r *http.Request)
+	// UpdateSupportAccess Change the rules for "Ansicht übernehmen" (platform administrators), audited
+	// (PUT /support-access)
+	UpdateSupportAccess(w http.ResponseWriter, r *http.Request)
 	// CreateSupportBundle Support bundle as a ZIP file (redacted logs, status, configuration without secrets; platform administrators)
 	// (POST /support/bundle)
 	CreateSupportBundle(w http.ResponseWriter, r *http.Request)
@@ -17260,6 +17654,33 @@ type ServerInterface interface {
 	// ListVaultUsage Usage log of an entry, newest first (who used it for what; never the value); needs `vault:read`
 	// (GET /vault/{entryId}/usage)
 	ListVaultUsage(w http.ResponseWriter, r *http.Request, entryId string, params ListVaultUsageParams)
+	// ListViewSessions Active borrowed views (platform administrators all, provider administrators their own)
+	// (GET /view-sessions)
+	ListViewSessions(w http.ResponseWriter, r *http.Request)
+	// StartViewSession Take over the view of a tenant administrator, a user or a provider ("Ansicht übernehmen"), audited
+	// (POST /view-sessions)
+	StartViewSession(w http.ResponseWriter, r *http.Request)
+	// EndCurrentViewSession End the own view and return to the own view ("Beenden – zurück zu meiner Ansicht"), audited
+	// (DELETE /view-sessions/current)
+	EndCurrentViewSession(w http.ResponseWriter, r *http.Request)
+	// GetCurrentViewSession The view the caller's session works in
+	// (GET /view-sessions/current)
+	GetCurrentViewSession(w http.ResponseWriter, r *http.Request)
+	// RecordViewEvent Record a page or support tool opened during the own view in the audit log
+	// (POST /view-sessions/current/events)
+	RecordViewEvent(w http.ResponseWriter, r *http.Request)
+	// ExplainViewPermissions Why the viewed person sees what they see ("Warum sieht sie das?") for the given permissions
+	// (GET /view-sessions/current/explain)
+	ExplainViewPermissions(w http.ResponseWriter, r *http.Request, params ExplainViewPermissionsParams)
+	// ExtendCurrentViewSession Extend the own view by 15 minutes, up to the longest duration of the rules, audited
+	// (POST /view-sessions/current/extend)
+	ExtendCurrentViewSession(w http.ResponseWriter, r *http.Request)
+	// GetViewTargets Whom the caller may take over in a tenant (for the dialog) and the rules that apply
+	// (GET /view-sessions/targets)
+	GetViewTargets(w http.ResponseWriter, r *http.Request, params GetViewTargetsParams)
+	// EndViewSession End a view of someone else (platform administrators; provider administrators their own), audited
+	// (DELETE /view-sessions/{viewId})
+	EndViewSession(w http.ResponseWriter, r *http.Request, viewId string)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -17622,6 +18043,18 @@ func (_ Unimplemented) CancelMyEmailChange(w http.ResponseWriter, r *http.Reques
 // ResendMyEmailConfirmation Send the confirmation link again (pending or unconfirmed address)
 // (POST /auth/me/email/resend)
 func (_ Unimplemented) ResendMyEmailConfirmation(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListMyNotices Notices for the signed-in person in the Eingang (e.g. a taken-over view)
+// (GET /auth/me/notices)
+func (_ Unimplemented) ListMyNotices(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// MarkMyNoticesRead Mark every notice of the signed-in person as read
+// (POST /auth/me/notices/read)
+func (_ Unimplemented) MarkMyNoticesRead(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -19167,6 +19600,30 @@ func (_ Unimplemented) ListPermissions(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetProviderOverview The provider the caller administers with its sub-tenants, quota and usage
+// (GET /provider)
+func (_ Unimplemented) GetProviderOverview(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateSubTenant Create a sub-tenant of the caller's provider (provider administrators), audited
+// (POST /provider/sub-tenants)
+func (_ Unimplemented) CreateSubTenant(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateSubTenant Rename, suspend or give quotas to a sub-tenant within the provider's quota, audited
+// (PATCH /provider/sub-tenants/{tenantId})
+func (_ Unimplemented) UpdateSubTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateSubTenantUser Create a user (e.g. the administrator) in a sub-tenant (provider administrators), audited
+// (POST /provider/sub-tenants/{tenantId}/users)
+func (_ Unimplemented) CreateSubTenantUser(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListProxyCertificates Certificates GateControl holds for the routes (cache of GET certificates, needs `proxy:read` for a host of the hostname)
 // (GET /proxy/certificates)
 func (_ Unimplemented) ListProxyCertificates(w http.ResponseWriter, r *http.Request) {
@@ -19707,6 +20164,18 @@ func (_ Unimplemented) GetStackVariables(w http.ResponseWriter, r *http.Request,
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetSupportAccess Rules for "Ansicht übernehmen" (platform administrators)
+// (GET /support-access)
+func (_ Unimplemented) GetSupportAccess(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateSupportAccess Change the rules for "Ansicht übernehmen" (platform administrators), audited
+// (PUT /support-access)
+func (_ Unimplemented) UpdateSupportAccess(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // CreateSupportBundle Support bundle as a ZIP file (redacted logs, status, configuration without secrets; platform administrators)
 // (POST /support/bundle)
 func (_ Unimplemented) CreateSupportBundle(w http.ResponseWriter, r *http.Request) {
@@ -19992,6 +20461,60 @@ func (_ Unimplemented) TestVaultEntry(w http.ResponseWriter, r *http.Request, en
 // ListVaultUsage Usage log of an entry, newest first (who used it for what; never the value); needs `vault:read`
 // (GET /vault/{entryId}/usage)
 func (_ Unimplemented) ListVaultUsage(w http.ResponseWriter, r *http.Request, entryId string, params ListVaultUsageParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListViewSessions Active borrowed views (platform administrators all, provider administrators their own)
+// (GET /view-sessions)
+func (_ Unimplemented) ListViewSessions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartViewSession Take over the view of a tenant administrator, a user or a provider ("Ansicht übernehmen"), audited
+// (POST /view-sessions)
+func (_ Unimplemented) StartViewSession(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// EndCurrentViewSession End the own view and return to the own view ("Beenden – zurück zu meiner Ansicht"), audited
+// (DELETE /view-sessions/current)
+func (_ Unimplemented) EndCurrentViewSession(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetCurrentViewSession The view the caller's session works in
+// (GET /view-sessions/current)
+func (_ Unimplemented) GetCurrentViewSession(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RecordViewEvent Record a page or support tool opened during the own view in the audit log
+// (POST /view-sessions/current/events)
+func (_ Unimplemented) RecordViewEvent(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ExplainViewPermissions Why the viewed person sees what they see ("Warum sieht sie das?") for the given permissions
+// (GET /view-sessions/current/explain)
+func (_ Unimplemented) ExplainViewPermissions(w http.ResponseWriter, r *http.Request, params ExplainViewPermissionsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ExtendCurrentViewSession Extend the own view by 15 minutes, up to the longest duration of the rules, audited
+// (POST /view-sessions/current/extend)
+func (_ Unimplemented) ExtendCurrentViewSession(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetViewTargets Whom the caller may take over in a tenant (for the dialog) and the rules that apply
+// (GET /view-sessions/targets)
+func (_ Unimplemented) GetViewTargets(w http.ResponseWriter, r *http.Request, params GetViewTargetsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// EndViewSession End a view of someone else (platform administrators; provider administrators their own), audited
+// (DELETE /view-sessions/{viewId})
+func (_ Unimplemented) EndViewSession(w http.ResponseWriter, r *http.Request, viewId string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -21337,6 +21860,34 @@ func (siw *ServerInterfaceWrapper) ResendMyEmailConfirmation(w http.ResponseWrit
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ResendMyEmailConfirmation(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMyNotices operation middleware
+func (siw *ServerInterfaceWrapper) ListMyNotices(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMyNotices(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MarkMyNoticesRead operation middleware
+func (siw *ServerInterfaceWrapper) MarkMyNoticesRead(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MarkMyNoticesRead(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -28490,6 +29041,86 @@ func (siw *ServerInterfaceWrapper) ListPermissions(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// GetProviderOverview operation middleware
+func (siw *ServerInterfaceWrapper) GetProviderOverview(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProviderOverview(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSubTenant operation middleware
+func (siw *ServerInterfaceWrapper) CreateSubTenant(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSubTenant(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateSubTenant operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSubTenant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateSubTenant(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSubTenantUser operation middleware
+func (siw *ServerInterfaceWrapper) CreateSubTenantUser(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSubTenantUser(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListProxyCertificates operation middleware
 func (siw *ServerInterfaceWrapper) ListProxyCertificates(w http.ResponseWriter, r *http.Request) {
 
@@ -30951,6 +31582,34 @@ func (siw *ServerInterfaceWrapper) GetStackVariables(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// GetSupportAccess operation middleware
+func (siw *ServerInterfaceWrapper) GetSupportAccess(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSupportAccess(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateSupportAccess operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSupportAccess(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateSupportAccess(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CreateSupportBundle operation middleware
 func (siw *ServerInterfaceWrapper) CreateSupportBundle(w http.ResponseWriter, r *http.Request) {
 
@@ -31971,6 +32630,182 @@ func (siw *ServerInterfaceWrapper) ListVaultUsage(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListVaultUsage(w, r, entryId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListViewSessions operation middleware
+func (siw *ServerInterfaceWrapper) ListViewSessions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListViewSessions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartViewSession operation middleware
+func (siw *ServerInterfaceWrapper) StartViewSession(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartViewSession(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EndCurrentViewSession operation middleware
+func (siw *ServerInterfaceWrapper) EndCurrentViewSession(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EndCurrentViewSession(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCurrentViewSession operation middleware
+func (siw *ServerInterfaceWrapper) GetCurrentViewSession(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCurrentViewSession(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RecordViewEvent operation middleware
+func (siw *ServerInterfaceWrapper) RecordViewEvent(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecordViewEvent(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExplainViewPermissions operation middleware
+func (siw *ServerInterfaceWrapper) ExplainViewPermissions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ExplainViewPermissionsParams
+
+	// ------------- Required query parameter "perm" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "perm", r.URL.Query(), &params.Perm, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "perm"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "perm", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExplainViewPermissions(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExtendCurrentViewSession operation middleware
+func (siw *ServerInterfaceWrapper) ExtendCurrentViewSession(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExtendCurrentViewSession(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetViewTargets operation middleware
+func (siw *ServerInterfaceWrapper) GetViewTargets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetViewTargetsParams
+
+	// ------------- Required query parameter "tenantId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "tenantId", r.URL.Query(), &params.TenantId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tenantId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetViewTargets(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EndViewSession operation middleware
+func (siw *ServerInterfaceWrapper) EndViewSession(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "viewId" -------------
+	var viewId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "viewId", chi.URLParam(r, "viewId"), &viewId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "viewId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EndViewSession(w, r, viewId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -33459,6 +34294,57 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/support/bundle/preview", wrapper.PreviewSupportBundle)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/support-access", wrapper.GetSupportAccess)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/support-access", wrapper.UpdateSupportAccess)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/view-sessions", wrapper.ListViewSessions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/view-sessions", wrapper.StartViewSession)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/view-sessions/targets", wrapper.GetViewTargets)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/view-sessions/current", wrapper.EndCurrentViewSession)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/view-sessions/current", wrapper.GetCurrentViewSession)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/view-sessions/current/extend", wrapper.ExtendCurrentViewSession)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/view-sessions/current/events", wrapper.RecordViewEvent)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/view-sessions/current/explain", wrapper.ExplainViewPermissions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/view-sessions/{viewId}", wrapper.EndViewSession)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/auth/me/notices", wrapper.ListMyNotices)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/auth/me/notices/read", wrapper.MarkMyNoticesRead)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/provider", wrapper.GetProviderOverview)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/provider/sub-tenants", wrapper.CreateSubTenant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/provider/sub-tenants/{tenantId}", wrapper.UpdateSubTenant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/provider/sub-tenants/{tenantId}/users", wrapper.CreateSubTenantUser)
+	})
 
 	return r
 }
@@ -34767,6 +35653,42 @@ type ResendMyEmailConfirmation204Response struct {
 }
 
 func (response ResendMyEmailConfirmation204Response) VisitResendMyEmailConfirmationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ListMyNoticesRequestObject struct {
+}
+
+type ListMyNoticesResponseObject interface {
+	VisitListMyNoticesResponse(w http.ResponseWriter) error
+}
+
+type ListMyNotices200JSONResponse []UserNotice
+
+func (response ListMyNotices200JSONResponse) VisitListMyNoticesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MarkMyNoticesReadRequestObject struct {
+}
+
+type MarkMyNoticesReadResponseObject interface {
+	VisitMarkMyNoticesReadResponse(w http.ResponseWriter) error
+}
+
+type MarkMyNoticesRead204Response struct {
+}
+
+func (response MarkMyNoticesRead204Response) VisitMarkMyNoticesReadResponse(w http.ResponseWriter) error {
 	w.WriteHeader(204)
 	return nil
 }
@@ -40318,6 +41240,95 @@ func (response ListPermissions200JSONResponse) VisitListPermissionsResponse(w ht
 	return err
 }
 
+type GetProviderOverviewRequestObject struct {
+}
+
+type GetProviderOverviewResponseObject interface {
+	VisitGetProviderOverviewResponse(w http.ResponseWriter) error
+}
+
+type GetProviderOverview200JSONResponse ProviderOverview
+
+func (response GetProviderOverview200JSONResponse) VisitGetProviderOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSubTenantRequestObject struct {
+	Body *CreateSubTenantJSONRequestBody
+}
+
+type CreateSubTenantResponseObject interface {
+	VisitCreateSubTenantResponse(w http.ResponseWriter) error
+}
+
+type CreateSubTenant201JSONResponse Tenant
+
+func (response CreateSubTenant201JSONResponse) VisitCreateSubTenantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSubTenantRequestObject struct {
+	TenantId TenantId `json:"tenantId"`
+	Body     *UpdateSubTenantJSONRequestBody
+}
+
+type UpdateSubTenantResponseObject interface {
+	VisitUpdateSubTenantResponse(w http.ResponseWriter) error
+}
+
+type UpdateSubTenant200JSONResponse Tenant
+
+func (response UpdateSubTenant200JSONResponse) VisitUpdateSubTenantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSubTenantUserRequestObject struct {
+	TenantId TenantId `json:"tenantId"`
+	Body     *CreateSubTenantUserJSONRequestBody
+}
+
+type CreateSubTenantUserResponseObject interface {
+	VisitCreateSubTenantUserResponse(w http.ResponseWriter) error
+}
+
+type CreateSubTenantUser201JSONResponse User
+
+func (response CreateSubTenantUser201JSONResponse) VisitCreateSubTenantUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListProxyCertificatesRequestObject struct {
 }
 
@@ -42219,6 +43230,49 @@ func (response GetStackVariables200JSONResponse) VisitGetStackVariablesResponse(
 	return err
 }
 
+type GetSupportAccessRequestObject struct {
+}
+
+type GetSupportAccessResponseObject interface {
+	VisitGetSupportAccessResponse(w http.ResponseWriter) error
+}
+
+type GetSupportAccess200JSONResponse SupportAccessRules
+
+func (response GetSupportAccess200JSONResponse) VisitGetSupportAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSupportAccessRequestObject struct {
+	Body *UpdateSupportAccessJSONRequestBody
+}
+
+type UpdateSupportAccessResponseObject interface {
+	VisitUpdateSupportAccessResponse(w http.ResponseWriter) error
+}
+
+type UpdateSupportAccess200JSONResponse SupportAccessRules
+
+func (response UpdateSupportAccess200JSONResponse) VisitUpdateSupportAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CreateSupportBundleRequestObject struct {
 	Body *CreateSupportBundleJSONRequestBody
 }
@@ -43293,6 +44347,182 @@ func (response ListVaultUsage200JSONResponse) VisitListVaultUsageResponse(w http
 	return err
 }
 
+type ListViewSessionsRequestObject struct {
+}
+
+type ListViewSessionsResponseObject interface {
+	VisitListViewSessionsResponse(w http.ResponseWriter) error
+}
+
+type ListViewSessions200JSONResponse []ViewSession
+
+func (response ListViewSessions200JSONResponse) VisitListViewSessionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartViewSessionRequestObject struct {
+	Body *StartViewSessionJSONRequestBody
+}
+
+type StartViewSessionResponseObject interface {
+	VisitStartViewSessionResponse(w http.ResponseWriter) error
+}
+
+type StartViewSession201JSONResponse ViewSession
+
+func (response StartViewSession201JSONResponse) VisitStartViewSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EndCurrentViewSessionRequestObject struct {
+}
+
+type EndCurrentViewSessionResponseObject interface {
+	VisitEndCurrentViewSessionResponse(w http.ResponseWriter) error
+}
+
+type EndCurrentViewSession204Response struct {
+}
+
+func (response EndCurrentViewSession204Response) VisitEndCurrentViewSessionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetCurrentViewSessionRequestObject struct {
+}
+
+type GetCurrentViewSessionResponseObject interface {
+	VisitGetCurrentViewSessionResponse(w http.ResponseWriter) error
+}
+
+type GetCurrentViewSession200JSONResponse ViewSession
+
+func (response GetCurrentViewSession200JSONResponse) VisitGetCurrentViewSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordViewEventRequestObject struct {
+	Body *RecordViewEventJSONRequestBody
+}
+
+type RecordViewEventResponseObject interface {
+	VisitRecordViewEventResponse(w http.ResponseWriter) error
+}
+
+type RecordViewEvent204Response struct {
+}
+
+func (response RecordViewEvent204Response) VisitRecordViewEventResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ExplainViewPermissionsRequestObject struct {
+	Params ExplainViewPermissionsParams
+}
+
+type ExplainViewPermissionsResponseObject interface {
+	VisitExplainViewPermissionsResponse(w http.ResponseWriter) error
+}
+
+type ExplainViewPermissions200JSONResponse ViewExplanation
+
+func (response ExplainViewPermissions200JSONResponse) VisitExplainViewPermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExtendCurrentViewSessionRequestObject struct {
+}
+
+type ExtendCurrentViewSessionResponseObject interface {
+	VisitExtendCurrentViewSessionResponse(w http.ResponseWriter) error
+}
+
+type ExtendCurrentViewSession200JSONResponse ViewSession
+
+func (response ExtendCurrentViewSession200JSONResponse) VisitExtendCurrentViewSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetViewTargetsRequestObject struct {
+	Params GetViewTargetsParams
+}
+
+type GetViewTargetsResponseObject interface {
+	VisitGetViewTargetsResponse(w http.ResponseWriter) error
+}
+
+type GetViewTargets200JSONResponse ViewTargets
+
+func (response GetViewTargets200JSONResponse) VisitGetViewTargetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EndViewSessionRequestObject struct {
+	ViewId string `json:"viewId"`
+}
+
+type EndViewSessionResponseObject interface {
+	VisitEndViewSessionResponse(w http.ResponseWriter) error
+}
+
+type EndViewSession204Response struct {
+}
+
+func (response EndViewSession204Response) VisitEndViewSessionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// ListAllTokens All API tokens of all users and service accounts (permission token:manage)
@@ -43475,6 +44705,12 @@ type StrictServerInterface interface {
 	// ResendMyEmailConfirmation Send the confirmation link again (pending or unconfirmed address)
 	// (POST /auth/me/email/resend)
 	ResendMyEmailConfirmation(ctx context.Context, request ResendMyEmailConfirmationRequestObject) (ResendMyEmailConfirmationResponseObject, error)
+	// ListMyNotices Notices for the signed-in person in the Eingang (e.g. a taken-over view)
+	// (GET /auth/me/notices)
+	ListMyNotices(ctx context.Context, request ListMyNoticesRequestObject) (ListMyNoticesResponseObject, error)
+	// MarkMyNoticesRead Mark every notice of the signed-in person as read
+	// (POST /auth/me/notices/read)
+	MarkMyNoticesRead(ctx context.Context, request MarkMyNoticesReadRequestObject) (MarkMyNoticesReadResponseObject, error)
 	// ChangeOwnPassword Change the own password; ends all other sessions
 	// (PUT /auth/me/password)
 	ChangeOwnPassword(ctx context.Context, request ChangeOwnPasswordRequestObject) (ChangeOwnPasswordResponseObject, error)
@@ -44246,6 +45482,18 @@ type StrictServerInterface interface {
 	// ListPermissions Every permission the server knows, with description and scope
 	// (GET /permissions)
 	ListPermissions(ctx context.Context, request ListPermissionsRequestObject) (ListPermissionsResponseObject, error)
+	// GetProviderOverview The provider the caller administers with its sub-tenants, quota and usage
+	// (GET /provider)
+	GetProviderOverview(ctx context.Context, request GetProviderOverviewRequestObject) (GetProviderOverviewResponseObject, error)
+	// CreateSubTenant Create a sub-tenant of the caller's provider (provider administrators), audited
+	// (POST /provider/sub-tenants)
+	CreateSubTenant(ctx context.Context, request CreateSubTenantRequestObject) (CreateSubTenantResponseObject, error)
+	// UpdateSubTenant Rename, suspend or give quotas to a sub-tenant within the provider's quota, audited
+	// (PATCH /provider/sub-tenants/{tenantId})
+	UpdateSubTenant(ctx context.Context, request UpdateSubTenantRequestObject) (UpdateSubTenantResponseObject, error)
+	// CreateSubTenantUser Create a user (e.g. the administrator) in a sub-tenant (provider administrators), audited
+	// (POST /provider/sub-tenants/{tenantId}/users)
+	CreateSubTenantUser(ctx context.Context, request CreateSubTenantUserRequestObject) (CreateSubTenantUserResponseObject, error)
 	// ListProxyCertificates Certificates GateControl holds for the routes (cache of GET certificates, needs `proxy:read` for a host of the hostname)
 	// (GET /proxy/certificates)
 	ListProxyCertificates(ctx context.Context, request ListProxyCertificatesRequestObject) (ListProxyCertificatesResponseObject, error)
@@ -44516,6 +45764,12 @@ type StrictServerInterface interface {
 	// GetStackVariables Variables the saved Compose file expects, with status (never values)
 	// (GET /stacks/{stackId}/variables)
 	GetStackVariables(ctx context.Context, request GetStackVariablesRequestObject) (GetStackVariablesResponseObject, error)
+	// GetSupportAccess Rules for "Ansicht übernehmen" (platform administrators)
+	// (GET /support-access)
+	GetSupportAccess(ctx context.Context, request GetSupportAccessRequestObject) (GetSupportAccessResponseObject, error)
+	// UpdateSupportAccess Change the rules for "Ansicht übernehmen" (platform administrators), audited
+	// (PUT /support-access)
+	UpdateSupportAccess(ctx context.Context, request UpdateSupportAccessRequestObject) (UpdateSupportAccessResponseObject, error)
 	// CreateSupportBundle Support bundle as a ZIP file (redacted logs, status, configuration without secrets; platform administrators)
 	// (POST /support/bundle)
 	CreateSupportBundle(ctx context.Context, request CreateSupportBundleRequestObject) (CreateSupportBundleResponseObject, error)
@@ -44660,6 +45914,33 @@ type StrictServerInterface interface {
 	// ListVaultUsage Usage log of an entry, newest first (who used it for what; never the value); needs `vault:read`
 	// (GET /vault/{entryId}/usage)
 	ListVaultUsage(ctx context.Context, request ListVaultUsageRequestObject) (ListVaultUsageResponseObject, error)
+	// ListViewSessions Active borrowed views (platform administrators all, provider administrators their own)
+	// (GET /view-sessions)
+	ListViewSessions(ctx context.Context, request ListViewSessionsRequestObject) (ListViewSessionsResponseObject, error)
+	// StartViewSession Take over the view of a tenant administrator, a user or a provider ("Ansicht übernehmen"), audited
+	// (POST /view-sessions)
+	StartViewSession(ctx context.Context, request StartViewSessionRequestObject) (StartViewSessionResponseObject, error)
+	// EndCurrentViewSession End the own view and return to the own view ("Beenden – zurück zu meiner Ansicht"), audited
+	// (DELETE /view-sessions/current)
+	EndCurrentViewSession(ctx context.Context, request EndCurrentViewSessionRequestObject) (EndCurrentViewSessionResponseObject, error)
+	// GetCurrentViewSession The view the caller's session works in
+	// (GET /view-sessions/current)
+	GetCurrentViewSession(ctx context.Context, request GetCurrentViewSessionRequestObject) (GetCurrentViewSessionResponseObject, error)
+	// RecordViewEvent Record a page or support tool opened during the own view in the audit log
+	// (POST /view-sessions/current/events)
+	RecordViewEvent(ctx context.Context, request RecordViewEventRequestObject) (RecordViewEventResponseObject, error)
+	// ExplainViewPermissions Why the viewed person sees what they see ("Warum sieht sie das?") for the given permissions
+	// (GET /view-sessions/current/explain)
+	ExplainViewPermissions(ctx context.Context, request ExplainViewPermissionsRequestObject) (ExplainViewPermissionsResponseObject, error)
+	// ExtendCurrentViewSession Extend the own view by 15 minutes, up to the longest duration of the rules, audited
+	// (POST /view-sessions/current/extend)
+	ExtendCurrentViewSession(ctx context.Context, request ExtendCurrentViewSessionRequestObject) (ExtendCurrentViewSessionResponseObject, error)
+	// GetViewTargets Whom the caller may take over in a tenant (for the dialog) and the rules that apply
+	// (GET /view-sessions/targets)
+	GetViewTargets(ctx context.Context, request GetViewTargetsRequestObject) (GetViewTargetsResponseObject, error)
+	// EndViewSession End a view of someone else (platform administrators; provider administrators their own), audited
+	// (DELETE /view-sessions/{viewId})
+	EndViewSession(ctx context.Context, request EndViewSessionRequestObject) (EndViewSessionResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -46378,6 +47659,54 @@ func (sh *strictHandler) ResendMyEmailConfirmation(w http.ResponseWriter, r *htt
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ResendMyEmailConfirmationResponseObject); ok {
 		if err := validResponse.VisitResendMyEmailConfirmationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListMyNotices operation middleware
+func (sh *strictHandler) ListMyNotices(w http.ResponseWriter, r *http.Request) {
+	var request ListMyNoticesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListMyNotices(ctx, request.(ListMyNoticesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMyNotices")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMyNoticesResponseObject); ok {
+		if err := validResponse.VisitListMyNoticesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// MarkMyNoticesRead operation middleware
+func (sh *strictHandler) MarkMyNoticesRead(w http.ResponseWriter, r *http.Request) {
+	var request MarkMyNoticesReadRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.MarkMyNoticesRead(ctx, request.(MarkMyNoticesReadRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MarkMyNoticesRead")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MarkMyNoticesReadResponseObject); ok {
+		if err := validResponse.VisitMarkMyNoticesReadResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -53689,6 +55018,127 @@ func (sh *strictHandler) ListPermissions(w http.ResponseWriter, r *http.Request)
 	}
 }
 
+// GetProviderOverview operation middleware
+func (sh *strictHandler) GetProviderOverview(w http.ResponseWriter, r *http.Request) {
+	var request GetProviderOverviewRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetProviderOverview(ctx, request.(GetProviderOverviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProviderOverview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProviderOverviewResponseObject); ok {
+		if err := validResponse.VisitGetProviderOverviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSubTenant operation middleware
+func (sh *strictHandler) CreateSubTenant(w http.ResponseWriter, r *http.Request) {
+	var request CreateSubTenantRequestObject
+
+	var body CreateSubTenantJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateSubTenant(ctx, request.(CreateSubTenantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSubTenant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSubTenantResponseObject); ok {
+		if err := validResponse.VisitCreateSubTenantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateSubTenant operation middleware
+func (sh *strictHandler) UpdateSubTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request UpdateSubTenantRequestObject
+
+	request.TenantId = tenantId
+
+	var body UpdateSubTenantJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateSubTenant(ctx, request.(UpdateSubTenantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateSubTenant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateSubTenantResponseObject); ok {
+		if err := validResponse.VisitUpdateSubTenantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSubTenantUser operation middleware
+func (sh *strictHandler) CreateSubTenantUser(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request CreateSubTenantUserRequestObject
+
+	request.TenantId = tenantId
+
+	var body CreateSubTenantUserJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateSubTenantUser(ctx, request.(CreateSubTenantUserRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSubTenantUser")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSubTenantUserResponseObject); ok {
+		if err := validResponse.VisitCreateSubTenantUserResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListProxyCertificates operation middleware
 func (sh *strictHandler) ListProxyCertificates(w http.ResponseWriter, r *http.Request) {
 	var request ListProxyCertificatesRequestObject
@@ -56273,6 +57723,61 @@ func (sh *strictHandler) GetStackVariables(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// GetSupportAccess operation middleware
+func (sh *strictHandler) GetSupportAccess(w http.ResponseWriter, r *http.Request) {
+	var request GetSupportAccessRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSupportAccess(ctx, request.(GetSupportAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSupportAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSupportAccessResponseObject); ok {
+		if err := validResponse.VisitGetSupportAccessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateSupportAccess operation middleware
+func (sh *strictHandler) UpdateSupportAccess(w http.ResponseWriter, r *http.Request) {
+	var request UpdateSupportAccessRequestObject
+
+	var body UpdateSupportAccessJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateSupportAccess(ctx, request.(UpdateSupportAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateSupportAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateSupportAccessResponseObject); ok {
+		if err := validResponse.VisitUpdateSupportAccessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // CreateSupportBundle operation middleware
 func (sh *strictHandler) CreateSupportBundle(w http.ResponseWriter, r *http.Request) {
 	var request CreateSupportBundleRequestObject
@@ -57598,6 +59103,242 @@ func (sh *strictHandler) ListVaultUsage(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListVaultUsageResponseObject); ok {
 		if err := validResponse.VisitListVaultUsageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListViewSessions operation middleware
+func (sh *strictHandler) ListViewSessions(w http.ResponseWriter, r *http.Request) {
+	var request ListViewSessionsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListViewSessions(ctx, request.(ListViewSessionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListViewSessions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListViewSessionsResponseObject); ok {
+		if err := validResponse.VisitListViewSessionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartViewSession operation middleware
+func (sh *strictHandler) StartViewSession(w http.ResponseWriter, r *http.Request) {
+	var request StartViewSessionRequestObject
+
+	var body StartViewSessionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StartViewSession(ctx, request.(StartViewSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartViewSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartViewSessionResponseObject); ok {
+		if err := validResponse.VisitStartViewSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// EndCurrentViewSession operation middleware
+func (sh *strictHandler) EndCurrentViewSession(w http.ResponseWriter, r *http.Request) {
+	var request EndCurrentViewSessionRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.EndCurrentViewSession(ctx, request.(EndCurrentViewSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EndCurrentViewSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EndCurrentViewSessionResponseObject); ok {
+		if err := validResponse.VisitEndCurrentViewSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCurrentViewSession operation middleware
+func (sh *strictHandler) GetCurrentViewSession(w http.ResponseWriter, r *http.Request) {
+	var request GetCurrentViewSessionRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetCurrentViewSession(ctx, request.(GetCurrentViewSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCurrentViewSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCurrentViewSessionResponseObject); ok {
+		if err := validResponse.VisitGetCurrentViewSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RecordViewEvent operation middleware
+func (sh *strictHandler) RecordViewEvent(w http.ResponseWriter, r *http.Request) {
+	var request RecordViewEventRequestObject
+
+	var body RecordViewEventJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RecordViewEvent(ctx, request.(RecordViewEventRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RecordViewEvent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RecordViewEventResponseObject); ok {
+		if err := validResponse.VisitRecordViewEventResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExplainViewPermissions operation middleware
+func (sh *strictHandler) ExplainViewPermissions(w http.ResponseWriter, r *http.Request, params ExplainViewPermissionsParams) {
+	var request ExplainViewPermissionsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ExplainViewPermissions(ctx, request.(ExplainViewPermissionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExplainViewPermissions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExplainViewPermissionsResponseObject); ok {
+		if err := validResponse.VisitExplainViewPermissionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExtendCurrentViewSession operation middleware
+func (sh *strictHandler) ExtendCurrentViewSession(w http.ResponseWriter, r *http.Request) {
+	var request ExtendCurrentViewSessionRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ExtendCurrentViewSession(ctx, request.(ExtendCurrentViewSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExtendCurrentViewSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExtendCurrentViewSessionResponseObject); ok {
+		if err := validResponse.VisitExtendCurrentViewSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetViewTargets operation middleware
+func (sh *strictHandler) GetViewTargets(w http.ResponseWriter, r *http.Request, params GetViewTargetsParams) {
+	var request GetViewTargetsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetViewTargets(ctx, request.(GetViewTargetsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetViewTargets")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetViewTargetsResponseObject); ok {
+		if err := validResponse.VisitGetViewTargetsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// EndViewSession operation middleware
+func (sh *strictHandler) EndViewSession(w http.ResponseWriter, r *http.Request, viewId string) {
+	var request EndViewSessionRequestObject
+
+	request.ViewId = viewId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.EndViewSession(ctx, request.(EndViewSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EndViewSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EndViewSessionResponseObject); ok {
+		if err := validResponse.VisitEndViewSessionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

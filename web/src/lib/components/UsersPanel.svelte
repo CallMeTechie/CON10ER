@@ -11,6 +11,8 @@
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import IdentitiesDialog from './IdentitiesDialog.svelte';
 	import Menu, { type MenuEntry } from './Menu.svelte';
+	import ViewAsButton from './viewas/ViewAsButton.svelte';
+	import { isPlatformAdmin, meTenant } from '#lib/tenants.ts';
 	import Notice from './Notice.svelte';
 	import Spinner from './Spinner.svelte';
 	import StatusChip from './StatusChip.svelte';
@@ -36,6 +38,9 @@
 	let identitiesOf = $state<User | undefined>();
 
 	const canBind = $derived(session.can('role:manage'));
+
+	// "Ansicht übernehmen" is an operator tool (orange, 0.6.0).
+	const canViewAs = $derived(isPlatformAdmin() && session.can('support:viewas'));
 
 	function moreActions(u: User, self: boolean): MenuEntry[] {
 		return [
@@ -220,6 +225,16 @@
 								{/if}
 							</td>
 							<td class="text-right whitespace-nowrap">
+								{#if canViewAs && !self && !u.disabled && u.kind === 'user'}
+									{@const tid = u.tenantId || meTenant()?.activeId || 'default'}
+									<span class="mr-1 inline-block align-middle">
+										<ViewAsButton
+											tenantId={tid}
+											tenantName={meTenant()?.tenants?.find((x) => x.id === tid)?.name ?? ''}
+											userId={u.id}
+										/>
+									</span>
+								{/if}
 								<button
 									type="button"
 									class="btn-ghost inline-grid size-8 place-items-center rounded-md"

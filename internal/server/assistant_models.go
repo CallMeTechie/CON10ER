@@ -12,7 +12,6 @@ import (
 
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/assistant"
-	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/netguard"
 )
 
@@ -34,7 +33,8 @@ var errNoProviderKey = errStatus(http.StatusBadRequest, "provider_key_missing",
 	"Kein API-Schlüssel: Gib einen Schlüssel ein oder speichere zuerst einen.")
 
 func (h *handlers) ListAssistantModels(ctx context.Context, req api.ListAssistantModelsRequestObject) (api.ListAssistantModelsResponseObject, error) {
-	if _, err := require(ctx, auth.PermAssistantManage); err != nil {
+	// The connection is the server's (0.6.0): only platform administrators.
+	if _, err := requirePlatform(ctx); err != nil {
 		return nil, err
 	}
 	cfg, err := h.assistantConfig(ctx)

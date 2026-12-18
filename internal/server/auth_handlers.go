@@ -58,7 +58,12 @@ func (h *handlers) authenticate(next http.Handler) http.Handler {
 				return
 			}
 			if u.Kind == store.UserKindService && h.isAssistantAccount(r.Context(), u) {
-				if !h.assistantEnabled(r.Context()) {
+				// The emergency stop of the token's tenant (0.6.0).
+				tokTenant := tok.TenantID
+				if tokTenant == "" {
+					tokTenant = homeTenant(u)
+				}
+				if !h.assistantEnabled(store.WithTenant(r.Context(), tokTenant)) {
 					writeError(w, r, http.StatusServiceUnavailable, "assistant_disabled", "Der KI-Assistent ist per Not-Aus abgeschaltet")
 					return
 				}
@@ -89,7 +94,7 @@ func (h *handlers) authenticate(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		h.serveAs(w, r, next, &principal{User: u, Session: sess}, nil)
+		h.serveSession(w, r, next, u, sess)
 	})
 }
 
@@ -277,10 +282,17 @@ func (h *handlers) Logout(ctx context.Context, _ api.LogoutRequestObject) (api.L
 	if err != nil {
 		return nil, err
 	}
-	if err := h.opts.Store.DeleteSession(ctx, p.User.ID, p.Session.ID); err != nil && !isStoreNotFound(err) {
+	owner := p.User
+	if p.View != nil {
+		// Signing out in a borrowed view ends the view and the operator's own session.
+		owner = p.View.Operator
+		h.finishView(ctx, p.View.S, &owner, "signed_out")
+		ctx = store.WithTenant(context.WithValue(ctx, ctxPrincipal, &principal{User: owner, Session: p.Session}), "")
+	}
+	if err := h.opts.Store.DeleteSession(ctx, owner.ID, p.Session.ID); err != nil && !isStoreNotFound(err) {
 		return nil, err
 	}
-	h.audit(ctx, auditEntry{Action: "auth.logout", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.Username, Outcome: outcomeSuccess})
+	h.audit(ctx, auditEntry{Action: "auth.logout", ResourceType: "user", ResourceID: owner.ID, ResourceName: owner.Username, Outcome: outcomeSuccess})
 	ri := reqFrom(ctx)
 	h.clearCookie(ri.w, ri.secure)
 	return api.Logout204Response{}, nil
@@ -307,6 +319,10 @@ func (h *handlers) GetMe(ctx context.Context, _ api.GetMeRequestObject) (api.Get
 			VerifiedAt: p.Session.MFAAt}
 	}
 	me.Tenant = h.meTenant(ctx, p)
+	if p.View != nil {
+		v := h.toAPIView(ctx, p.View.S)
+		me.View = &v
+	}
 	return api.GetMe200JSONResponse(me), nil
 }
 

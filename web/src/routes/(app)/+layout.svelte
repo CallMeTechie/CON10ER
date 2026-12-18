@@ -10,6 +10,8 @@
 	import StepUpDialog from '#lib/components/StepUpDialog.svelte';
 	import Topbar from '#lib/components/Topbar.svelte';
 	import ViewFrameBar from '#lib/components/settings/ViewFrameBar.svelte';
+	import ViewAsBanner from '#lib/components/viewas/ViewAsBanner.svelte';
+	import ViewAsShell from '#lib/components/viewas/ViewAsShell.svelte';
 	import { LEVELS } from '#lib/settings-nav.ts';
 	import { viewFrame } from '#lib/viewframe.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -79,58 +81,61 @@
 </a>
 
 <!-- A borrowed view (waves B and C) gets a frame in the colour of its level. -->
-<ViewFrameBar />
-<div
-	class="flex min-h-screen bg-page {viewFrame.current
-		? `border-[6px] ${LEVELS[viewFrame.current.level].frame}`
-		: ''}"
->
-	<!-- The dark column runs the full page height; the sidebar itself stays in view. -->
-	<aside class="hidden w-62 shrink-0 bg-nav md:block">
-		<div class="sticky top-0 h-screen"><Sidebar /></div>
-	</aside>
+<div class={viewFrame.current ? `border-[6px] ${LEVELS[viewFrame.current.level].frame}` : ''}>
+	<ViewFrameBar />
+	<div class="flex min-h-screen bg-page">
+		<!-- The dark column runs the full page height; the sidebar itself stays in view. -->
+		<aside class="hidden w-62 shrink-0 bg-nav md:block">
+			<div class="sticky top-0 h-screen"><Sidebar /></div>
+		</aside>
 
-	<dialog
-		bind:this={drawer}
-		id="mobile-nav"
-		class="m-0 h-full max-h-none w-72 max-w-[85vw] bg-nav p-0 md:hidden"
-		aria-label={m.nav_main_label()}
-		onclose={() => (mobileNav = false)}
-	>
-		<Sidebar onnavigate={() => (mobileNav = false)} />
-	</dialog>
-
-	<div class="flex min-w-0 flex-1 flex-col">
-		<Topbar menuOpen={mobileNav} onmenu={() => (mobileNav = !mobileNav)} />
-		<main
-			id="main"
-			class="mx-auto w-full max-w-[1360px] flex-1 p-4 sm:p-6 lg:px-8 lg:pt-7 lg:pb-8 {helpDocked
-				? 'lg:pr-[472px]'
-				: ''}"
-			tabindex="-1"
+		<dialog
+			bind:this={drawer}
+			id="mobile-nav"
+			class="m-0 h-full max-h-none w-72 max-w-[85vw] bg-nav p-0 md:hidden"
+			aria-label={m.nav_main_label()}
+			onclose={() => (mobileNav = false)}
 		>
-			{#if session.mfaSetupRequired}
-				<div class="mb-6">
-					<Notice kind="warning" title={m.mfa_setup_required_title()}>
-						{m.mfa_setup_required_text()}
-						{#if !page.url.pathname.startsWith('/settings/security')}
-							<a href="/settings/security" class="font-semibold text-brand-blue underline">
-								{m.mfa_setup_required_link()}
-							</a>
-						{/if}
-					</Notice>
-				</div>
-			{/if}
-			<AssistantOffBanner />
-			<LicenseBanner />
-			<EmailMissingBanner />
-			<!-- The sidebar's host switcher restarts host-bound pages with the new host. -->
-			{#key environmentSelection.version}
-				{@render children()}
-			{/key}
-		</main>
+			<Sidebar onnavigate={() => (mobileNav = false)} />
+		</dialog>
+
+		<div class="flex min-w-0 flex-1 flex-col">
+			<Topbar menuOpen={mobileNav} onmenu={() => (mobileNav = !mobileNav)} />
+			<main
+				id="main"
+				class="mx-auto w-full max-w-[1360px] flex-1 p-4 sm:p-6 lg:px-8 lg:pt-7 lg:pb-8 {helpDocked
+					? 'lg:pr-[472px]'
+					: ''}"
+				tabindex="-1"
+			>
+				{#if session.mfaSetupRequired}
+					<div class="mb-6">
+						<Notice kind="warning" title={m.mfa_setup_required_title()}>
+							{m.mfa_setup_required_text()}
+							{#if !page.url.pathname.startsWith('/settings/security')}
+								<a href="/settings/security" class="font-semibold text-brand-blue underline">
+									{m.mfa_setup_required_link()}
+								</a>
+							{/if}
+						</Notice>
+					</div>
+				{/if}
+				<ViewAsBanner />
+				<!-- The operator's own banners stay out of a borrowed view (0.6.0). -->
+				{#if !session.view}
+					<AssistantOffBanner />
+					<LicenseBanner />
+					<EmailMissingBanner />
+				{/if}
+				<!-- The sidebar's host switcher restarts host-bound pages with the new host. -->
+				{#key environmentSelection.version}
+					{@render children()}
+				{/key}
+			</main>
+		</div>
 	</div>
 </div>
 
+<ViewAsShell />
 <StepUpDialog />
 <HelpPanel bind:docked={helpDocked} />

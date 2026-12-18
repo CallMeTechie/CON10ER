@@ -169,10 +169,26 @@ func (v tenantView) toAPI(t store.Tenant) api.Tenant {
 	if addrs == nil {
 		addrs = []api.TenantAddress{}
 	}
-	return api.Tenant{Id: t.ID, Name: t.Name, Slug: t.Slug, Status: api.TenantStatus(t.Status), ContactEmail: nonEmpty(t.ContactEmail),
+	out := api.Tenant{Id: t.ID, Name: t.Name, Slug: t.Slug, Status: api.TenantStatus(t.Status), ContactEmail: nonEmpty(t.ContactEmail),
 		IsDefault: t.ID == store.DefaultTenantID, CreatedAt: t.CreatedAt, CreatedBy: nonEmpty(t.CreatedBy), Admins: admins, Addresses: addrs,
-		Quota: api.TenantQuota{Hosts: t.QuotaHosts, Stacks: t.QuotaStacks, StorageBytes: t.QuotaStorage},
-		Usage: api.TenantUsage{Hosts: u.Hosts, Stacks: u.Stacks, Users: u.Users, Addresses: u.Addresses, StorageBytes: u.StorageBytes}}
+		Quota:    api.TenantQuota{Hosts: t.QuotaHosts, Stacks: t.QuotaStacks, StorageBytes: t.QuotaStorage},
+		Usage:    api.TenantUsage{Hosts: u.Hosts, Stacks: u.Stacks, Users: u.Users, Addresses: u.Addresses, StorageBytes: u.StorageBytes},
+		ParentId: nonEmpty(t.ParentID)}
+	if t.Provider {
+		out.Provider = ptr(true)
+		out.Quota.Tenants = ptr(t.QuotaTenants)
+		n := 0
+		for _, x := range v.tenants {
+			if x.ParentID == t.ID {
+				n++
+			}
+		}
+		out.Usage.Tenants = ptr(n)
+	}
+	if t.ParentID != "" {
+		out.ParentName = ptr(v.tenants[t.ParentID].Name)
+	}
+	return out
 }
 
 func (h *handlers) tenantLimits() api.TenantLimits {
@@ -187,7 +203,10 @@ func (h *handlers) SwitchTenant(ctx context.Context, req api.SwitchTenantRequest
 		return nil, err
 	}
 	target := strings.TrimSpace(req.Body.TenantId)
-	if !p.Grants.PlatformAdmin() && target != p.User.TenantID {
+	if p.View != nil {
+		return h.switchViewTenant(ctx, p, target)
+	}
+	if !p.Grants.PlatformAdmin() && target != p.User.TenantID && !h.providerMaySwitch(ctx, p.User, target) {
 		return nil, errStatus(http.StatusForbidden, "forbidden", "Nur Plattform-Admins wechseln den Mandanten")
 	}
 	if target != "" {
@@ -226,17 +245,103 @@ func (h *handlers) meTenant(ctx context.Context, p *principal) *api.MeTenant {
 			out.ActiveName, out.ActiveSlug = t.Name, ptr(t.Slug)
 		}
 	}
-	if out.PlatformAdmin {
-		ts, err := h.opts.Store.ListTenants(uctx)
-		if err == nil {
-			refs := make([]api.TenantRef, 0, len(ts))
-			for _, t := range ts {
-				refs = append(refs, api.TenantRef{Id: t.ID, Name: t.Name, Slug: t.Slug, Status: api.TenantRefStatus(t.Status)})
-			}
-			out.Tenants = &refs
+	var active store.Tenant
+	if out.ActiveId != "" {
+		if t, err := h.opts.Store.GetTenant(uctx, out.ActiveId); err == nil {
+			active = t
+			out.ActiveProvider = ptr(t.Provider)
+			out.ActiveParentId = nonEmpty(t.ParentID)
 		}
 	}
+	ref := func(t store.Tenant) api.TenantRef {
+		r := api.TenantRef{Id: t.ID, Name: t.Name, Slug: t.Slug, Status: api.TenantRefStatus(t.Status), ParentId: nonEmpty(t.ParentID)}
+		if t.Provider {
+			r.Provider = ptr(true)
+		}
+		return r
+	}
+	// The provider tree a provider administrator (or a provider view) moves in.
+	prov := ""
+	switch {
+	case p.View != nil && p.View.S.Kind == store.ViewAsProvider:
+		prov = p.View.S.TenantID
+	case p.View == nil && !out.PlatformAdmin:
+		prov, _ = h.opts.Auth.ProviderOf(ctx, p.User)
+	}
+	ts, err := h.opts.Store.ListTenants(uctx)
+	switch {
+	case err != nil:
+	case out.PlatformAdmin && p.View == nil:
+		refs := make([]api.TenantRef, 0, len(ts))
+		for _, t := range ts {
+			refs = append(refs, ref(t))
+		}
+		out.Tenants = &refs
+	case prov != "":
+		out.ProviderId = ptr(prov)
+		refs := []api.TenantRef{}
+		for _, t := range ts {
+			if t.ID == prov {
+				refs = append([]api.TenantRef{ref(t)}, refs...)
+			} else if t.ParentID == prov {
+				refs = append(refs, ref(t))
+			}
+		}
+		out.Tenants = &refs
+	case p.View != nil && active.ID != "":
+		out.Tenants = &[]api.TenantRef{ref(active)}
+	}
 	return out
+}
+
+// providerMaySwitch reports whether u administers the provider target belongs to (or is).
+func (h *handlers) providerMaySwitch(ctx context.Context, u store.User, target string) bool {
+	prov, err := h.opts.Auth.ProviderOf(ctx, u)
+	if err != nil || prov == "" || target == "" {
+		return false
+	}
+	if target == prov {
+		return true
+	}
+	t, err := h.opts.Store.GetTenant(store.Unscoped(ctx), target)
+	return err == nil && t.ParentID == prov
+}
+
+// switchViewTenant moves a provider view between the provider and its sub-tenants.
+func (h *handlers) switchViewTenant(ctx context.Context, p *principal, target string) (api.SwitchTenantResponseObject, error) {
+	v := p.View.S
+	if v.Kind != store.ViewAsProvider {
+		return nil, errStatus(http.StatusForbidden, "view_blocked", "In dieser Ansicht ist der Mandant fest")
+	}
+	uctx := store.Unscoped(ctx)
+	if target != v.TenantID {
+		t, err := h.opts.Store.GetTenant(uctx, target)
+		if err != nil || t.ParentID != v.TenantID {
+			return nil, errStatus(http.StatusForbidden, "forbidden", "Nur der Provider und seine Unter-Mandanten")
+		}
+	}
+	active := target
+	if active == v.TenantID {
+		active = ""
+	}
+	nv := v
+	nv.ActiveTenantID = active
+	g, vu, err := h.viewGrants(ctx, nv, p.View.Operator)
+	if err != nil {
+		return nil, errForbidden
+	}
+	if err := h.opts.Store.SetViewActiveTenant(uctx, v.ID, active); err != nil {
+		return nil, err
+	}
+	np := &principal{User: vu, Session: p.Session, Grants: g, View: &viewCtx{S: nv, Operator: p.View.Operator}}
+	nctx := store.WithTenant(context.WithValue(ctx, ctxPrincipal, np), g.Tenant())
+	h.audit(nctx, auditEntry{Action: "tenant.switch", ResourceType: "tenant", ResourceID: target, Outcome: outcomeSuccess,
+		Details: map[string]any{"from": v.WorkTenant(), "to": target}})
+	me, err := h.GetMe(nctx, api.GetMeRequestObject{})
+	if err != nil {
+		return nil, err
+	}
+	return api.SwitchTenant200JSONResponse(me.(api.GetMe200JSONResponse)), nil
 }
 
 func (h *handlers) ListTenants(ctx context.Context, _ api.ListTenantsRequestObject) (api.ListTenantsResponseObject, error) {
@@ -269,6 +374,28 @@ func (h *handlers) CreateTenant(ctx context.Context, req api.CreateTenantRequest
 		return nil, err
 	}
 	b := req.Body
+	if parent := strings.TrimSpace(deref(b.ParentId)); parent != "" {
+		// A sub-tenant of a provider, created by the operator.
+		prov, err := h.opts.Store.GetTenant(store.Unscoped(ctx), parent)
+		if err != nil {
+			return nil, tenantNotFound(err)
+		}
+		if deref(b.Provider) {
+			return nil, badRequest("Unter-Mandanten können keine Provider sein")
+		}
+		t, err := h.createSubTenant(ctx, p, prov, *b)
+		if err != nil {
+			return nil, err
+		}
+		v, err := h.loadTenantView(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return api.CreateTenant201JSONResponse(v.toAPI(t)), nil
+	}
+	if deref(b.Provider) && !h.providerEdition() {
+		return nil, errProviderEdition
+	}
 	name, err := validName(b.Name, "Name")
 	if err != nil {
 		return nil, err
@@ -299,7 +426,10 @@ func (h *handlers) CreateTenant(ctx context.Context, req api.CreateTenantRequest
 	now := time.Now().UTC()
 	t := store.Tenant{ID: uuid.NewString(), Name: name, Slug: slug, QuotaHosts: hosts, QuotaStacks: stacks, QuotaStorage: storage,
 		Status: store.TenantActive, ContactEmail: strings.TrimSpace(deref(b.ContactEmail)), CreatedBy: p.User.Username, CreatedAt: now,
-		UpdatedBy: p.User.Username, UpdatedAt: now}
+		UpdatedBy: p.User.Username, UpdatedAt: now, Provider: deref(b.Provider)}
+	if t.Provider && b.Quota != nil {
+		t.QuotaTenants = max(0, deref(b.Quota.Tenants))
+	}
 	if len(t.ContactEmail) > 254 {
 		return nil, badRequest("E-Mail-Adresse zu lang")
 	}
@@ -310,7 +440,8 @@ func (h *handlers) CreateTenant(ctx context.Context, req api.CreateTenantRequest
 		return nil, err
 	}
 	h.audit(ctx, auditEntry{Action: "tenant.create", ResourceType: "tenant", ResourceID: t.ID, ResourceName: t.Name, Outcome: outcomeSuccess,
-		TenantID: t.ID, Details: map[string]any{"slug": t.Slug, "quota": map[string]any{"hosts": hosts, "stacks": stacks, "storageBytes": storage}}})
+		TenantID: t.ID, Details: map[string]any{"slug": t.Slug, "provider": t.Provider,
+			"quota": map[string]any{"hosts": hosts, "stacks": stacks, "storageBytes": storage, "tenants": t.QuotaTenants}}})
 	v, err := h.loadTenantView(ctx)
 	if err != nil {
 		return nil, err
@@ -334,7 +465,8 @@ func (h *handlers) GetTenant(ctx context.Context, req api.GetTenantRequestObject
 	base := v.toAPI(t)
 	out := api.TenantDetail{Id: base.Id, Name: base.Name, Slug: base.Slug, Status: api.TenantDetailStatus(base.Status),
 		ContactEmail: base.ContactEmail, IsDefault: base.IsDefault, CreatedAt: base.CreatedAt, CreatedBy: base.CreatedBy, Admins: base.Admins,
-		Addresses: base.Addresses, Quota: base.Quota, Usage: base.Usage}
+		Addresses: base.Addresses, Quota: base.Quota, Usage: base.Usage, Provider: base.Provider, ParentId: base.ParentId,
+		ParentName: base.ParentName}
 	tctx := store.WithTenant(uctx, t.ID)
 	if out.Hosts, err = h.tenantHosts(tctx); err != nil {
 		return nil, err
@@ -492,14 +624,50 @@ func (h *handlers) UpdateTenant(ctx context.Context, req api.UpdateTenantRequest
 			t.Status = st
 		}
 	}
+	if b.Provider != nil && *b.Provider != t.Provider {
+		switch {
+		case *b.Provider && !h.providerEdition():
+			return nil, errProviderEdition
+		case *b.Provider && (t.ParentID != "" || t.ID == store.DefaultTenantID):
+			return nil, badRequest("Unter-Mandanten und der Standard-Mandant können keine Provider sein")
+		case !*b.Provider:
+			subs, err := h.subTenants(ctx, t.ID)
+			if err != nil {
+				return nil, err
+			}
+			if len(subs) > 0 {
+				return nil, errStatus(http.StatusConflict, "has_sub_tenants", "Der Provider hat noch Unter-Mandanten")
+			}
+		}
+		changes["provider"] = map[string]any{"from": t.Provider, "to": *b.Provider}
+		t.Provider = *b.Provider
+	}
 	if b.Quota != nil {
 		hosts, stacks, storage, err := quotaFromAPI(b.Quota)
 		if err != nil {
 			return nil, err
 		}
-		changes["quota"] = map[string]any{"from": map[string]any{"hosts": t.QuotaHosts, "stacks": t.QuotaStacks, "storageBytes": t.QuotaStorage},
-			"to": map[string]any{"hosts": hosts, "stacks": stacks, "storageBytes": storage}}
-		t.QuotaHosts, t.QuotaStacks, t.QuotaStorage = hosts, stacks, storage
+		if t.ParentID != "" {
+			// The provider distributes its quota; the operator may set it as well, within it.
+			prov, err := h.opts.Store.GetTenant(uctx, t.ParentID)
+			if err != nil {
+				return nil, err
+			}
+			subs, err := h.subTenants(ctx, prov.ID)
+			if err != nil {
+				return nil, err
+			}
+			if err := checkSubQuota(prov, subs, t.ID, hosts, storage); err != nil {
+				return nil, err
+			}
+		}
+		tenants := t.QuotaTenants
+		if b.Quota.Tenants != nil && t.Provider {
+			tenants = max(0, *b.Quota.Tenants)
+		}
+		changes["quota"] = map[string]any{"from": map[string]any{"hosts": t.QuotaHosts, "stacks": t.QuotaStacks, "storageBytes": t.QuotaStorage,
+			"tenants": t.QuotaTenants}, "to": map[string]any{"hosts": hosts, "stacks": stacks, "storageBytes": storage, "tenants": tenants}}
+		t.QuotaHosts, t.QuotaStacks, t.QuotaStorage, t.QuotaTenants = hosts, stacks, storage, tenants
 	}
 	t.UpdatedBy, t.UpdatedAt = p.User.Username, time.Now().UTC()
 	if err := h.opts.Store.UpdateTenant(uctx, t); err != nil {
@@ -601,18 +769,34 @@ func (h *handlers) AssignTenantHost(ctx context.Context, req api.AssignTenantHos
 	return nil, errNotFound
 }
 
-// checkHostQuota refuses n more hosts above the host quota of t.
+// checkHostQuota refuses n more hosts above the host quota of t and, for a
+// sub-tenant, above the quota of its provider (which counts its whole tree).
 func (h *handlers) checkHostQuota(ctx context.Context, t store.Tenant, n int) error {
-	if t.QuotaHosts <= 0 {
-		return nil
-	}
 	usage, err := h.opts.Store.TenantUsages(store.Unscoped(ctx))
 	if err != nil {
 		return err
 	}
-	if have := usage[t.ID].Hosts; have+n > t.QuotaHosts {
+	if have := usage[t.ID].Hosts; t.QuotaHosts > 0 && have+n > t.QuotaHosts {
 		return errQuota(fmt.Sprintf("Das Host-Kontingent von %s ist ausgeschöpft (%d von %d Hosts). Erhöhe zuerst das Kontingent.",
 			t.Name, have, t.QuotaHosts))
+	}
+	prov := t
+	if t.ParentID != "" {
+		if prov, err = h.opts.Store.GetTenant(store.Unscoped(ctx), t.ParentID); err != nil {
+			return nil //nolint:nilerr // no provider row: no provider quota
+		}
+	}
+	if !prov.Provider || prov.QuotaHosts <= 0 {
+		return nil
+	}
+	subs, err := h.subTenants(ctx, prov.ID)
+	if err != nil {
+		return err
+	}
+	used, _ := providerUsage(prov, subs, usage)
+	if used.Hosts+n > prov.QuotaHosts {
+		return errQuota(fmt.Sprintf("Das Host-Kontingent des Providers %s ist ausgeschöpft (%d von %d Hosts).",
+			prov.Name, used.Hosts, prov.QuotaHosts))
 	}
 	return nil
 }

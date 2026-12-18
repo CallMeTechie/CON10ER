@@ -10,6 +10,8 @@
 	import TenantCreateDialog from '#lib/components/tenants/TenantCreateDialog.svelte';
 	import TenantStatus from '#lib/components/tenants/TenantStatus.svelte';
 	import AddressCheck from '#lib/components/tenants/AddressCheck.svelte';
+	import ViewAsButton from '#lib/components/viewas/ViewAsButton.svelte';
+	import { session } from '#lib/session.svelte.ts';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { formatBytes, formatNumber, m } from '#lib/i18n.ts';
@@ -42,6 +44,21 @@
 	const plan = $derived(m.ten_plan({ name: editionName(edition) }));
 
 	const tenants = $derived(list?.tenants ?? []);
+	// The tree (0.6.0): every provider followed by its sub-tenants, indented.
+	const tree = $derived.by(() => {
+		const all = list?.tenants ?? [];
+		const out: { t: (typeof all)[number]; sub: boolean }[] = [];
+		for (const t of all) {
+			if (t.parentId && all.some((x) => x.id === t.parentId)) continue;
+			out.push({ t, sub: false });
+			for (const c of all) if (c.parentId === t.id) out.push({ t: c, sub: true });
+		}
+		return out;
+	});
+	const providers = $derived(
+		tenants.filter((t) => t.provider).map((t) => ({ id: t.id, name: t.name }))
+	);
+	const canViewAs = $derived(isPlatformAdmin() && session.can('support:viewas'));
 	const max = $derived(list?.limits.maxTenants ?? -1);
 	const hosts = $derived(tenants.reduce((n, t) => n + t.usage.hosts, 0));
 	const addresses = $derived(tenants.flatMap((t) => t.addresses));
@@ -132,28 +149,44 @@
 							<th scope="col" class="w-[15%]">{m.ten_storage()}</th>
 							<th scope="col" class="w-[22%]">{m.ten_col_ip()}</th>
 							<th scope="col" class="w-[12%]">{m.ten_col_status()}</th>
+							{#if canViewAs}<th scope="col">
+									<span class="sr-only">{m.col_actions()}</span>
+								</th>{/if}
 						</tr>
 					</thead>
 					<tbody>
-						{#each tenants as t (t.id)}
+						{#each tree as row (row.t.id)}
+							{@const t = row.t}
 							<tr>
 								<th
 									scope="row"
 									class="border-b border-line-soft text-sm font-normal tracking-normal normal-case"
 								>
-									<span class="flex items-center gap-2.5">
+									<span class="flex items-center gap-2.5 {row.sub ? 'pl-7' : ''}">
+										{#if row.sub}<span class="-ml-4 text-ink-faint" aria-hidden="true">└</span>{/if}
 										<TenantBadge id={t.id} name={t.name} size="lg" />
 										<span class="flex flex-col gap-px">
-											{#if isPlatformAdmin()}
-												<a
-													href="/settings/server/tenants/{t.id}"
-													class="text-sm font-semibold text-ink"
-												>
-													{t.name}
-												</a>
-											{:else}
-												<span class="text-sm font-semibold">{t.name}</span>
-											{/if}
+											<span class="flex flex-wrap items-center gap-2">
+												{#if isPlatformAdmin()}
+													<a
+														href="/settings/server/tenants/{t.id}"
+														class="text-sm font-semibold text-ink"
+													>
+														{t.name}
+													</a>
+												{:else}
+													<span class="text-sm font-semibold">{t.name}</span>
+												{/if}
+												{#if t.provider}
+													<span
+														class="rounded-full bg-lv-provider-bg px-2 py-px text-[11px] font-semibold tracking-wide text-lv-provider uppercase"
+													>
+														{m.vb06_kind_provider()}
+													</span>
+												{:else if row.sub}
+													<span class="text-xs text-ink-muted">{m.vb06_sub_tenant()}</span>
+												{/if}
+											</span>
 											<span class="text-xs text-ink-muted">
 												{t.isDefault
 													? m.ten_platform_admins()
@@ -166,6 +199,12 @@
 								</th>
 								<td>
 									<span class="block text-xs leading-[1.6] text-ink-muted">
+										{#if t.provider}{m.vb06_n_sub_tenants({
+												used: t.usage.tenants ?? 0,
+												max: t.quota.tenants ? String(t.quota.tenants) : '∞'
+											})}<br />{:else if row.sub}{m.vb06_from_provider({
+												name: t.parentName ?? ''
+											})}<br />{/if}
 										{t.quota.hosts ? m.ten_n_hosts({ n: t.quota.hosts }) : m.ten_unlimited()}<br />
 										{t.quota.stacks ? m.ten_n_stacks({ n: t.quota.stacks }) : m.ten_unlimited()}<br
 										/>
@@ -200,6 +239,11 @@
 									{/if}
 								</td>
 								<td><TenantStatus tenant={t} /></td>
+								{#if canViewAs}
+									<td class="text-right">
+										{#if !t.isDefault}<ViewAsButton tenantId={t.id} tenantName={t.name} />{/if}
+									</td>
+								{/if}
 							</tr>
 						{/each}
 					</tbody>
@@ -223,4 +267,4 @@
 	/>
 </div>
 
-<TenantCreateDialog bind:open={createOpen} oncreated={load} />
+<TenantCreateDialog bind:open={createOpen} oncreated={load} {providers} />

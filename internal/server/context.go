@@ -34,6 +34,13 @@ func withActor(ctx context.Context, a actor) context.Context {
 // actorName is the name recorded as author of drafts, revisions and operations.
 func actorName(ctx context.Context) string {
 	if p, ok := principalFrom(ctx); ok {
+		if p.View != nil {
+			// Changes in a borrowed view carry both names.
+			if p.View.S.Kind == store.ViewAsUser {
+				return p.View.Operator.Username + " für " + p.User.Username
+			}
+			return p.View.Operator.Username
+		}
 		return p.User.Username
 	}
 	if a, ok := ctx.Value(ctxActor).(actor); ok {
@@ -52,6 +59,9 @@ type principal struct {
 	Grants *auth.Grants
 	// OAuthClient is the client ID when Token belongs to an OAuth grant.
 	OAuthClient string
+	// View is set while the session works in a borrowed view ("Ansicht
+	// übernehmen", 0.6.0): User and Grants are then those of the view.
+	View *viewCtx
 }
 
 // reqInfo gives strict handlers access to the raw request and response.

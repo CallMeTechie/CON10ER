@@ -14,6 +14,12 @@ export interface ViewFrame {
 	level: Level;
 	/** Text of the bar, e.g. "Ansicht als Benutzerin Lena Fischer". */
 	label: string;
+	/** The same text in parts, some of them bold (wave B: "Du siehst CON10ER als **…**"). */
+	parts?: { text: string; bold?: boolean }[];
+	/** Small pills after the text: the mode and the remaining time. */
+	chips?: { icon: 'eye' | 'pencil' | 'clock'; text: string }[];
+	/** Buttons before "Beenden", e.g. "+15 Min" or a support tool. */
+	actions?: { label: string; onclick: () => void; icon?: 'wrench'; solid?: boolean }[];
 	/** Ends the borrowed view (the bar shows a button when set). */
 	end?: () => void;
 }

@@ -97,7 +97,7 @@ func (h *handlers) assistantRules(ctx context.Context) (assistantRules, error) {
 	if h.opts.Store == nil {
 		return r, nil
 	}
-	v, ok, err := h.opts.Store.LookupSetting(ctx, settingAssistantRules)
+	v, ok, err := h.tenantSetting(ctx, settingAssistantRules)
 	if err != nil || !ok {
 		return r, err
 	}
@@ -232,7 +232,7 @@ func (h *handlers) UpdateAssistantRules(ctx context.Context, req api.UpdateAssis
 		}
 	}
 	data, _ := json.Marshal(r)
-	if err := h.opts.Store.SetSetting(ctx, settingAssistantRules, string(data)); err != nil {
+	if err := h.setTenantSetting(ctx, settingAssistantRules, string(data)); err != nil {
 		return nil, err
 	}
 	h.audit(ctx, auditEntry{Action: "assistant.rules.update", ResourceType: "settings", ResourceID: "assistant.rules",

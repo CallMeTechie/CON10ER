@@ -228,6 +228,7 @@
 	"status_page.create",
 	"status_page.delete",
 	"status_page.update",
+	"support.access.update",
 	"support.bundle",
 	"swarm.config.create",
 	"swarm.config.remove",
@@ -284,5 +285,12 @@
 	"vault.entry.test",
 	"vault.entry.update",
 	"vault.entry.use",
+	"viewas.blocked",
+	"viewas.confirm",
+	"viewas.end",
+	"viewas.extend",
+	"viewas.page",
+	"viewas.start",
+	"viewas.tool",
 	"volume.remove"
 ]

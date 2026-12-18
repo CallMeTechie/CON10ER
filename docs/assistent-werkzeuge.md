@@ -138,6 +138,8 @@ also genau die der API.
 | `cancelMyEmailChange` | `DELETE /auth/me/email/pending` | – | ausgeschlossen | – | E-Mail-Adresse: nur der Mensch selbst |
 | `resendMyEmailConfirmation` | `POST /auth/me/email/resend` | – | ausgeschlossen | – | E-Mail-Bestätigung: nur der Mensch selbst |
 | `changeMyEmail` | `PUT /auth/me/email` | – | ausgeschlossen | – | E-Mail-Adresse: nur der Mensch selbst, mit Passwort |
+| `markMyNoticesRead` | `POST /auth/me/notices/read` | – | ausgeschlossen | – | Persönliche Hinweise im Eingang eines Menschen |
+| `listMyNotices` | `GET /auth/me/notices` | – | ausgeschlossen | – | Persönliche Hinweise im Eingang eines Menschen |
 | `changeOwnPassword` | `PUT /auth/me/password` | – | ausgeschlossen | – | Eigenes Passwort: nur der Mensch selbst |
 | `getMyProfile` | `GET /auth/me/profile` | `get_my_account` | lesen (automatisch) | – | Eigenes Profil |
 | `updateMyProfile` | `PATCH /auth/me/profile` | – | ausgeschlossen | – | Eigenes Profil ändert nur der Mensch selbst (Einstellungen › Persönlich) |
@@ -544,9 +546,20 @@ also genau die der API.
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
+| `getSupportAccess` | `GET /support-access` | – | ausgeschlossen | – | Support-Zugänge sind Sache des Betreibers, nicht des Assistenten |
+| `updateSupportAccess` | `PUT /support-access` | – | ausgeschlossen | – | Support-Zugänge sind Sache des Betreibers, nicht des Assistenten |
 | `previewSupportBundle` | `POST /support/bundle/preview` | – | ausgeschlossen | – | Support-Paket sieht sich ein Betreiber im Browser an, bevor er es verschickt |
 | `createSupportBundle` | `POST /support/bundle` | – | ausgeschlossen | – | Support-Paket lädt ein Betreiber im Browser herunter (Hilfe & Support › Support-Paket) |
 | `getSupportStatus` | `GET /support/status` | `get_support_status` | lesen (automatisch) | – | Status und Diagnose des Servers (Datenbank, Lizenz- und Update-Server, Speicher) |
+| `recordViewEvent` | `POST /view-sessions/current/events` | – | ausgeschlossen | – | Protokoll der übernommenen Ansicht eines Menschen |
+| `explainViewPermissions` | `GET /view-sessions/current/explain` | – | ausgeschlossen | – | Support-Werkzeug der übernommenen Ansicht eines Menschen |
+| `extendCurrentViewSession` | `POST /view-sessions/current/extend` | – | ausgeschlossen | – | Gehört zur übernommenen Ansicht eines Menschen |
+| `endCurrentViewSession` | `DELETE /view-sessions/current` | – | ausgeschlossen | – | Gehört zur übernommenen Ansicht eines Menschen |
+| `getCurrentViewSession` | `GET /view-sessions/current` | – | ausgeschlossen | – | Gehört zur übernommenen Ansicht eines Menschen |
+| `getViewTargets` | `GET /view-sessions/targets` | – | ausgeschlossen | – | Dialog „Ansicht übernehmen“ eines Menschen |
+| `endViewSession` | `DELETE /view-sessions/{viewId}` | – | ausgeschlossen | – | Support-Zugänge sind Sache des Betreibers, nicht des Assistenten |
+| `listViewSessions` | `GET /view-sessions` | – | ausgeschlossen | – | Support-Zugänge sind Sache des Betreibers, nicht des Assistenten |
+| `startViewSession` | `POST /view-sessions` | – | ausgeschlossen | – | Ansicht übernehmen startet nur ein Mensch in seiner Anmeldesitzung, nie ein Assistent |
 
 ### swarm
 
@@ -586,6 +599,10 @@ also genau die der API.
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
 | `switchTenant` | `PUT /auth/me/tenant` | – | ausgeschlossen | – | Mandant der Sitzung eines Menschen; der Assistent bleibt im Mandanten seines Tokens |
+| `createSubTenantUser` | `POST /provider/sub-tenants/{tenantId}/users` | – | ausgeschlossen | – | Benutzer anlegen ändert den Zugriff; das tun nur Menschen |
+| `updateSubTenant` | `PATCH /provider/sub-tenants/{tenantId}` | – | ausgeschlossen | – | Provider-Verwaltung bleibt bei den Provider-Admins (0.6.0), noch ohne Assistent |
+| `createSubTenant` | `POST /provider/sub-tenants` | – | ausgeschlossen | – | Provider-Verwaltung bleibt bei den Provider-Admins (0.6.0), noch ohne Assistent |
+| `getProviderOverview` | `GET /provider` | – | ausgeschlossen | – | Provider-Verwaltung bleibt bei den Provider-Admins (0.6.0), noch ohne Assistent |
 | `checkTenantAddresses` | `POST /tenant-addresses/check` | `tenant_address_check` | lesen (automatisch) | – | Eigene IPs prüfen |
 | `deleteTenantAddress` | `DELETE /tenant-addresses/{addressId}` | `tenant_address_delete` | Freigabe | mittel | Eigene IP entfernen |
 | `updateTenantAddress` | `PATCH /tenant-addresses/{addressId}` | `tenant_address_update` | Freigabe | mittel | Eigene IP umhängen |
@@ -677,4 +694,4 @@ also genau die der API.
 
 ## Summe
 
-455 Operationen: 302 mit Werkzeug, 153 ausgeschlossen. 330 Werkzeuge.
+472 Operationen: 302 mit Werkzeug, 170 ausgeschlossen. 330 Werkzeuge.

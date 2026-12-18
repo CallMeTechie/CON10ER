@@ -8162,6 +8162,264 @@ paths:
               schema:
                 $ref: "#/components/schemas/SupportBundlePreview"
 
+  /support-access:
+    get:
+      operationId: getSupportAccess
+      tags: [support]
+      summary: Rules for "Ansicht übernehmen" (platform administrators)
+      responses:
+        "200":
+          description: Rules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportAccessRules"
+    put:
+      operationId: updateSupportAccess
+      tags: [support]
+      summary: Change the rules for "Ansicht übernehmen" (platform administrators), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupportAccessRules"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportAccessRules"
+  /view-sessions:
+    get:
+      operationId: listViewSessions
+      tags: [support]
+      summary: Active borrowed views (platform administrators all, provider administrators their own)
+      responses:
+        "200":
+          description: Active views, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ViewSession"
+    post:
+      operationId: startViewSession
+      tags: [support]
+      summary: Take over the view of a tenant administrator, a user or a provider ("Ansicht übernehmen"), audited
+      description: |
+        Only with a sign-in session (never with an API token) and `support:viewas` (platform administrators;
+        provider administrators for their own sub-tenants when the rules allow it). The view is bound to the
+        caller's session and ends with it. "Ändern erlauben" (mode write) is refused with `view_changes_off`
+        when the rules do not allow it and needs a recent second factor (`step_up_required`) or, without a
+        second factor, the password. The affected people get a notice.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ViewSessionStart"
+      responses:
+        "201":
+          description: Started; the session now works in the view
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ViewSession"
+  /view-sessions/targets:
+    get:
+      operationId: getViewTargets
+      tags: [support]
+      summary: Whom the caller may take over in a tenant (for the dialog) and the rules that apply
+      parameters:
+        - name: tenantId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Targets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ViewTargets"
+  /view-sessions/current:
+    get:
+      operationId: getCurrentViewSession
+      tags: [support]
+      summary: The view the caller's session works in
+      responses:
+        "200":
+          description: Current view
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ViewSession"
+    delete:
+      operationId: endCurrentViewSession
+      tags: [support]
+      summary: End the own view and return to the own view ("Beenden – zurück zu meiner Ansicht"), audited
+      responses:
+        "204":
+          description: Ended
+  /view-sessions/current/extend:
+    post:
+      operationId: extendCurrentViewSession
+      tags: [support]
+      summary: Extend the own view by 15 minutes, up to the longest duration of the rules, audited
+      responses:
+        "200":
+          description: Extended
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ViewSession"
+  /view-sessions/current/events:
+    post:
+      operationId: recordViewEvent
+      tags: [support]
+      summary: Record a page or support tool opened during the own view in the audit log
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ViewEvent"
+      responses:
+        "204":
+          description: Recorded
+  /view-sessions/current/explain:
+    get:
+      operationId: explainViewPermissions
+      tags: [support]
+      summary: Why the viewed person sees what they see ("Warum sieht sie das?") for the given permissions
+      parameters:
+        - name: perm
+          in: query
+          required: true
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+      responses:
+        "200":
+          description: Explanation from the real role bindings of the person
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ViewExplanation"
+  /view-sessions/{viewId}:
+    delete:
+      operationId: endViewSession
+      tags: [support]
+      summary: End a view of someone else (platform administrators; provider administrators their own), audited
+      parameters:
+        - name: viewId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Ended
+  /auth/me/notices:
+    get:
+      operationId: listMyNotices
+      tags: [auth]
+      summary: Notices for the signed-in person in the Eingang (e.g. a taken-over view)
+      responses:
+        "200":
+          description: Newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserNotice"
+  /auth/me/notices/read:
+    post:
+      operationId: markMyNoticesRead
+      tags: [auth]
+      summary: Mark every notice of the signed-in person as read
+      responses:
+        "204":
+          description: Marked
+  /provider:
+    get:
+      operationId: getProviderOverview
+      tags: [tenants]
+      summary: The provider the caller administers with its sub-tenants, quota and usage
+      responses:
+        "200":
+          description: Provider
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderOverview"
+  /provider/sub-tenants:
+    post:
+      operationId: createSubTenant
+      tags: [tenants]
+      summary: Create a sub-tenant of the caller's provider (provider administrators), audited
+      description: Refused with `tenant_limit` above the licence and `quota_exceeded` above the provider's quota.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TenantInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenant"
+  /provider/sub-tenants/{tenantId}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    patch:
+      operationId: updateSubTenant
+      tags: [tenants]
+      summary: Rename, suspend or give quotas to a sub-tenant within the provider's quota, audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TenantPatch"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenant"
+  /provider/sub-tenants/{tenantId}/users:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: createSubTenantUser
+      tags: [tenants]
+      summary: Create a user (e.g. the administrator) in a sub-tenant (provider administrators), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
 components:
   securitySchemes:
     sessionCookie:
@@ -8636,6 +8894,8 @@ components:
           $ref: "#/components/schemas/MeMfa"
         tenant:
           $ref: "#/components/schemas/MeTenant"
+        view:
+          $ref: "#/components/schemas/ViewSession"
     MeMfa:
       type: object
       required: [enabled, required, setupRequired]
@@ -16787,9 +17047,18 @@ components:
           description: Holds `tenant:manage` through a global binding (may switch tenants)
         tenants:
           type: array
-          description: Tenants the user may switch to (platform administrators)
+          description: Tenants the user may switch to (platform administrators; provider administrators their provider and its sub-tenants)
           items:
             $ref: "#/components/schemas/TenantRef"
+        providerId:
+          type: string
+          description: Provider the user administers (switches between it and its sub-tenants)
+        activeProvider:
+          type: boolean
+          description: The active tenant is a provider
+        activeParentId:
+          type: string
+          description: Provider of the active tenant when it is a sub-tenant
     TenantRef:
       type: object
       required: [id, name, slug, status]
@@ -16803,6 +17072,10 @@ components:
         status:
           type: string
           enum: [active, suspended]
+        provider:
+          type: boolean
+        parentId:
+          type: string
     SwitchTenantRequest:
       type: object
       required: [tenantId]
@@ -16824,6 +17097,9 @@ components:
           type: integer
           format: int64
           description: Backup storage of the tenant; 0 is unlimited
+        tenants:
+          type: integer
+          description: Sub-tenants a provider may have; 0 is unlimited
     TenantUsage:
       type: object
       required: [hosts, stacks, users, addresses, storageBytes]
@@ -16840,6 +17116,9 @@ components:
           type: integer
           format: int64
           description: Size of the tenant's backup repositories (last measurement)
+        tenants:
+          type: integer
+          description: Sub-tenants of a provider
     Tenant:
       type: object
       required: [id, name, slug, status, quota, usage, isDefault, createdAt, admins, addresses]
@@ -16877,6 +17156,14 @@ components:
           format: date-time
         createdBy:
           type: string
+        provider:
+          type: boolean
+          description: The tenant is a provider with sub-tenants (Provider edition)
+        parentId:
+          type: string
+          description: Provider of a sub-tenant
+        parentName:
+          type: string
     TenantList:
       type: object
       required: [tenants, limits]
@@ -16913,6 +17200,12 @@ components:
           type: string
         quota:
           $ref: "#/components/schemas/TenantQuota"
+        provider:
+          type: boolean
+          description: Create the tenant as a provider (Provider edition)
+        parentId:
+          type: string
+          description: Provider the new tenant belongs to (platform administrators)
     TenantPatch:
       type: object
       properties:
@@ -16925,6 +17218,9 @@ components:
           enum: [active, suspended]
         quota:
           $ref: "#/components/schemas/TenantQuota"
+        provider:
+          type: boolean
+          description: Make the tenant a provider or end that (platform administrators; Provider edition)
     TenantHost:
       type: object
       required: [id, name, runtime, status, tenantId]
@@ -20309,3 +20605,244 @@ components:
           type: string
         truncated:
           type: boolean
+    SupportAccessRules:
+      type: object
+      required: [providersMay, maxMinutes, reasonRequired, allowChanges, notifyUser, notifyAdmins]
+      properties:
+        providersMay:
+          type: boolean
+          description: Provider administrators may take over views of their own sub-tenants
+        maxMinutes:
+          type: integer
+          description: Longest duration of a view (15, 30, 60 or 240 minutes)
+        reasonRequired:
+          type: boolean
+        allowChanges:
+          type: boolean
+          description: Whether "Ändern erlauben" is possible at all (always with a new confirmation)
+        notifyUser:
+          type: boolean
+          description: The viewed person gets a notice in the Eingang and by e-mail
+        notifyAdmins:
+          type: boolean
+          description: The tenant's administrators get the notice; tenants cannot switch it off
+    ViewSessionStart:
+      type: object
+      required: [kind, tenantId, reason, minutes, mode]
+      properties:
+        kind:
+          type: string
+          enum: [user, tenant, provider]
+        tenantId:
+          type: string
+        userId:
+          type: string
+          description: The person (kind user)
+        reason:
+          type: string
+        minutes:
+          type: integer
+        mode:
+          type: string
+          enum: [read, write]
+        password:
+          type: string
+          description: Own password to confirm "Ändern erlauben" when no second factor is set up
+    ViewSession:
+      type: object
+      required: [id, operatorId, operatorName, kind, tenantId, tenantName, targetName, mode, reason, startedAt, expiresAt, maxMinutes]
+      properties:
+        id:
+          type: string
+        operatorId:
+          type: string
+        operatorName:
+          type: string
+          description: Display name of the operator
+        kind:
+          type: string
+          enum: [user, tenant, provider]
+        tenantId:
+          type: string
+        tenantName:
+          type: string
+        activeTenantId:
+          type: string
+          description: Sub-tenant a provider view works in
+        activeTenantName:
+          type: string
+        targetUserId:
+          type: string
+        targetName:
+          type: string
+          description: The person, or the tenant for kinds tenant and provider
+        targetRole:
+          type: string
+        mode:
+          type: string
+          enum: [read, write]
+        reason:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        confirmedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: string
+          format: date-time
+        endReason:
+          type: string
+        maxMinutes:
+          type: integer
+          description: Longest duration of the rules (for "+15 Min")
+        notified:
+          type: array
+          description: Display names of the people who got the notice
+          items:
+            type: string
+    ViewTargets:
+      type: object
+      required: [tenantId, tenantName, provider, users, admins, rules, writeConfirm]
+      properties:
+        tenantId:
+          type: string
+        tenantName:
+          type: string
+        provider:
+          type: boolean
+          description: The tenant is a provider (kind provider is possible)
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/TenantUser"
+        admins:
+          type: array
+          description: Display names of the tenant's administrators (they get the notice)
+          items:
+            type: string
+        rules:
+          $ref: "#/components/schemas/SupportAccessRules"
+        writeConfirm:
+          type: string
+          enum: [mfa, password]
+          description: How "Ändern erlauben" is confirmed for the caller
+    ViewEvent:
+      type: object
+      required: [kind, path]
+      properties:
+        kind:
+          type: string
+          enum: [page, tool]
+        path:
+          type: string
+        title:
+          type: string
+    ViewExplanation:
+      type: object
+      required: [name, role, groups, environments, permissions]
+      properties:
+        name:
+          type: string
+        role:
+          type: string
+        groups:
+          type: array
+          items:
+            type: string
+        environments:
+          type: array
+          description: Hosts the person can reach
+          items:
+            $ref: "#/components/schemas/ViewExplainEnv"
+        permissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ViewExplainPermission"
+        admins:
+          type: array
+          description: Administrators of the tenant who can change it
+          items:
+            type: string
+    ViewExplainEnv:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    ViewExplainPermission:
+      type: object
+      required: [permission, global, environments, missing, sources]
+      properties:
+        permission:
+          type: string
+        global:
+          type: boolean
+          description: Held for every host of the tenant
+        environments:
+          type: array
+          description: Hosts where it is held through a host binding
+          items:
+            $ref: "#/components/schemas/ViewExplainEnv"
+        missing:
+          type: array
+          description: Hosts of the tenant where it is missing
+          items:
+            $ref: "#/components/schemas/ViewExplainEnv"
+        sources:
+          type: array
+          description: Where it comes from, as key=value pairs joined by ";" (role=viewer, group=Sekretariat;role=operator;host=kw-app-01)
+          items:
+            type: string
+    UserNotice:
+      type: object
+      required: [id, kind, createdAt, data]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [viewas]
+        createdAt:
+          type: string
+          format: date-time
+        readAt:
+          type: string
+          format: date-time
+        data:
+          type: object
+          additionalProperties: true
+    ProviderOverview:
+      type: object
+      required: [provider, subTenants, quota, usage]
+      properties:
+        provider:
+          $ref: "#/components/schemas/Tenant"
+        subTenants:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tenant"
+        quota:
+          $ref: "#/components/schemas/ProviderQuota"
+        usage:
+          $ref: "#/components/schemas/ProviderQuota"
+        branding:
+          type: boolean
+          description: The licence includes own branding
+    ProviderQuota:
+      type: object
+      required: [tenants, hosts, storageBytes]
+      properties:
+        tenants:
+          type: integer
+        hosts:
+          type: integer
+        storageBytes:
+          type: integer
+          format: int64

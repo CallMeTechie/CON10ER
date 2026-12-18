@@ -3361,6 +3361,124 @@
   "bodyRequired": true
  },
  {
+  "id": "createSubTenant",
+  "method": "POST",
+  "path": "/provider/sub-tenants",
+  "summary": "Create a sub-tenant of the caller's provider (provider administrators), audited",
+  "tags": [
+   "tenants"
+  ],
+  "body": {
+   "properties": {
+    "contactEmail": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "parentId": {
+     "description": "Provider the new tenant belongs to (platform administrators)",
+     "type": "string"
+    },
+    "provider": {
+     "description": "Create the tenant as a provider (Provider edition)",
+     "type": "boolean"
+    },
+    "quota": {
+     "properties": {
+      "hosts": {
+       "description": "Hosts the tenant may have; 0 is unlimited",
+       "type": "integer"
+      },
+      "stacks": {
+       "description": "Stacks the tenant may have; 0 is unlimited",
+       "type": "integer"
+      },
+      "storageBytes": {
+       "description": "Backup storage of the tenant; 0 is unlimited",
+       "format": "int64",
+       "type": "integer"
+      },
+      "tenants": {
+       "description": "Sub-tenants a provider may have; 0 is unlimited",
+       "type": "integer"
+      }
+     },
+     "required": [
+      "hosts",
+      "stacks",
+      "storageBytes"
+     ],
+     "type": "object"
+    },
+    "slug": {
+     "description": "Derived from the name when empty",
+     "type": "string"
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "createSubTenantUser",
+  "method": "POST",
+  "path": "/provider/sub-tenants/{tenantId}/users",
+  "summary": "Create a user (e.g. the administrator) in a sub-tenant (provider administrators), audited",
+  "tags": [
+   "tenants"
+  ],
+  "params": [
+   {
+    "name": "tenantId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "displayName": {
+     "type": "string"
+    },
+    "email": {
+     "description": "Optional e-mail address",
+     "type": "string"
+    },
+    "emailVerified": {
+     "description": "Treat the address as confirmed at once. Otherwise the user gets a confirmation\ne-mail (when the system e-mail is set up).\n",
+     "type": "boolean"
+    },
+    "password": {
+     "type": "string"
+    },
+    "role": {
+     "description": "Name of a role (see `GET /roles`). Built-in: administrator, operator, deployer,\nviewer, auditor, assistant; custom roles are possible.\n",
+     "type": "string"
+    },
+    "tenantId": {
+     "description": "Home tenant (platform administrators; default is the active tenant)",
+     "type": "string"
+    },
+    "username": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "username",
+    "password",
+    "role"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "createSupportBundle",
   "method": "POST",
   "path": "/support/bundle",
@@ -3633,6 +3751,14 @@
     "name": {
      "type": "string"
     },
+    "parentId": {
+     "description": "Provider the new tenant belongs to (platform administrators)",
+     "type": "string"
+    },
+    "provider": {
+     "description": "Create the tenant as a provider (Provider edition)",
+     "type": "boolean"
+    },
     "quota": {
      "properties": {
       "hosts": {
@@ -3646,6 +3772,10 @@
       "storageBytes": {
        "description": "Backup storage of the tenant; 0 is unlimited",
        "format": "int64",
+       "type": "integer"
+      },
+      "tenants": {
+       "description": "Sub-tenants a provider may have; 0 is unlimited",
        "type": "integer"
       }
      },
@@ -5017,6 +5147,65 @@
   ]
  },
  {
+  "id": "endCurrentViewSession",
+  "method": "DELETE",
+  "path": "/view-sessions/current",
+  "summary": "End the own view and return to the own view (\"Beenden – zurück zu meiner Ansicht\"), audited",
+  "tags": [
+   "support"
+  ]
+ },
+ {
+  "id": "endViewSession",
+  "method": "DELETE",
+  "path": "/view-sessions/{viewId}",
+  "summary": "End a view of someone else (platform administrators; provider administrators their own), audited",
+  "tags": [
+   "support"
+  ],
+  "params": [
+   {
+    "name": "viewId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "explainViewPermissions",
+  "method": "GET",
+  "path": "/view-sessions/current/explain",
+  "summary": "Why the viewed person sees what they see (\"Warum sieht sie das?\") for the given permissions",
+  "tags": [
+   "support"
+  ],
+  "params": [
+   {
+    "name": "perm",
+    "in": "query",
+    "required": true,
+    "schema": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   }
+  ]
+ },
+ {
+  "id": "extendCurrentViewSession",
+  "method": "POST",
+  "path": "/view-sessions/current/extend",
+  "summary": "Extend the own view by 15 minutes, up to the longest duration of the rules, audited",
+  "tags": [
+   "support"
+  ]
+ },
+ {
   "id": "forgotPassword",
   "method": "POST",
   "path": "/auth/password/forgot",
@@ -5388,6 +5577,15 @@
      "type": "string"
     }
    }
+  ]
+ },
+ {
+  "id": "getCurrentViewSession",
+  "method": "GET",
+  "path": "/view-sessions/current",
+  "summary": "The view the caller's session works in",
+  "tags": [
+   "support"
   ]
  },
  {
@@ -6024,6 +6222,15 @@
   ]
  },
  {
+  "id": "getProviderOverview",
+  "method": "GET",
+  "path": "/provider",
+  "summary": "The provider the caller administers with its sub-tenants, quota and usage",
+  "tags": [
+   "tenants"
+  ]
+ },
+ {
   "id": "getProxyRoute",
   "method": "GET",
   "path": "/proxy/routes/{routeId}",
@@ -6425,6 +6632,15 @@
   ]
  },
  {
+  "id": "getSupportAccess",
+  "method": "GET",
+  "path": "/support-access",
+  "summary": "Rules for \"Ansicht übernehmen\" (platform administrators)",
+  "tags": [
+   "support"
+  ]
+ },
+ {
   "id": "getSupportStatus",
   "method": "GET",
   "path": "/support/status",
@@ -6722,6 +6938,25 @@
    {
     "name": "entryId",
     "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getViewTargets",
+  "method": "GET",
+  "path": "/view-sessions/targets",
+  "summary": "Whom the caller may take over in a tenant (for the dialog) and the rules that apply",
+  "tags": [
+   "support"
+  ],
+  "params": [
+   {
+    "name": "tenantId",
+    "in": "query",
     "required": true,
     "schema": {
      "type": "string"
@@ -8021,6 +8256,15 @@
   ]
  },
  {
+  "id": "listMyNotices",
+  "method": "GET",
+  "path": "/auth/me/notices",
+  "summary": "Notices for the signed-in person in the Eingang (e.g. a taken-over view)",
+  "tags": [
+   "auth"
+  ]
+ },
+ {
   "id": "listNetworks",
   "method": "GET",
   "path": "/environments/{envId}/networks",
@@ -8718,6 +8962,15 @@
   ]
  },
  {
+  "id": "listViewSessions",
+  "method": "GET",
+  "path": "/view-sessions",
+  "summary": "Active borrowed views (platform administrators all, provider administrators their own)",
+  "tags": [
+   "support"
+  ]
+ },
+ {
   "id": "listVolumeFiles",
   "method": "GET",
   "path": "/environments/{envId}/volumes/{volumeName}/files",
@@ -8872,6 +9125,15 @@
    "type": "object"
   },
   "bodyRequired": true
+ },
+ {
+  "id": "markMyNoticesRead",
+  "method": "POST",
+  "path": "/auth/me/notices/read",
+  "summary": "Mark every notice of the signed-in person as read",
+  "tags": [
+   "auth"
+  ]
  },
  {
   "id": "moveStackSecretToVault",
@@ -9625,6 +9887,38 @@
     "description": "Absolute path (for volumes relative to the volume root)"
    }
   ]
+ },
+ {
+  "id": "recordViewEvent",
+  "method": "POST",
+  "path": "/view-sessions/current/events",
+  "summary": "Record a page or support tool opened during the own view in the audit log",
+  "tags": [
+   "support"
+  ],
+  "body": {
+   "properties": {
+    "kind": {
+     "enum": [
+      "page",
+      "tool"
+     ],
+     "type": "string"
+    },
+    "path": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "kind",
+    "path"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "refreshAppCatalogSource",
@@ -11521,6 +11815,60 @@
    },
    "required": [
     "image"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "startViewSession",
+  "method": "POST",
+  "path": "/view-sessions",
+  "summary": "Take over the view of a tenant administrator, a user or a provider (\"Ansicht übernehmen\"), audited",
+  "tags": [
+   "support"
+  ],
+  "body": {
+   "properties": {
+    "kind": {
+     "enum": [
+      "user",
+      "tenant",
+      "provider"
+     ],
+     "type": "string"
+    },
+    "minutes": {
+     "type": "integer"
+    },
+    "mode": {
+     "enum": [
+      "read",
+      "write"
+     ],
+     "type": "string"
+    },
+    "password": {
+     "description": "Own password to confirm \"Ändern erlauben\" when no second factor is set up",
+     "type": "string"
+    },
+    "reason": {
+     "type": "string"
+    },
+    "tenantId": {
+     "type": "string"
+    },
+    "userId": {
+     "description": "The person (kind user)",
+     "type": "string"
+    }
+   },
+   "required": [
+    "kind",
+    "tenantId",
+    "reason",
+    "minutes",
+    "mode"
    ],
    "type": "object"
   },
@@ -14699,6 +15047,121 @@
   "bodyRequired": true
  },
  {
+  "id": "updateSubTenant",
+  "method": "PATCH",
+  "path": "/provider/sub-tenants/{tenantId}",
+  "summary": "Rename, suspend or give quotas to a sub-tenant within the provider's quota, audited",
+  "tags": [
+   "tenants"
+  ],
+  "params": [
+   {
+    "name": "tenantId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "contactEmail": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "provider": {
+     "description": "Make the tenant a provider or end that (platform administrators; Provider edition)",
+     "type": "boolean"
+    },
+    "quota": {
+     "properties": {
+      "hosts": {
+       "description": "Hosts the tenant may have; 0 is unlimited",
+       "type": "integer"
+      },
+      "stacks": {
+       "description": "Stacks the tenant may have; 0 is unlimited",
+       "type": "integer"
+      },
+      "storageBytes": {
+       "description": "Backup storage of the tenant; 0 is unlimited",
+       "format": "int64",
+       "type": "integer"
+      },
+      "tenants": {
+       "description": "Sub-tenants a provider may have; 0 is unlimited",
+       "type": "integer"
+      }
+     },
+     "required": [
+      "hosts",
+      "stacks",
+      "storageBytes"
+     ],
+     "type": "object"
+    },
+    "status": {
+     "enum": [
+      "active",
+      "suspended"
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateSupportAccess",
+  "method": "PUT",
+  "path": "/support-access",
+  "summary": "Change the rules for \"Ansicht übernehmen\" (platform administrators), audited",
+  "tags": [
+   "support"
+  ],
+  "body": {
+   "properties": {
+    "allowChanges": {
+     "description": "Whether \"Ändern erlauben\" is possible at all (always with a new confirmation)",
+     "type": "boolean"
+    },
+    "maxMinutes": {
+     "description": "Longest duration of a view (15, 30, 60 or 240 minutes)",
+     "type": "integer"
+    },
+    "notifyAdmins": {
+     "description": "The tenant's administrators get the notice; tenants cannot switch it off",
+     "type": "boolean"
+    },
+    "notifyUser": {
+     "description": "The viewed person gets a notice in the Eingang and by e-mail",
+     "type": "boolean"
+    },
+    "providersMay": {
+     "description": "Provider administrators may take over views of their own sub-tenants",
+     "type": "boolean"
+    },
+    "reasonRequired": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "providersMay",
+    "maxMinutes",
+    "reasonRequired",
+    "allowChanges",
+    "notifyUser",
+    "notifyAdmins"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "updateSwarmNode",
   "method": "PATCH",
   "path": "/environments/{envId}/swarm/nodes/{nodeId}",
@@ -14768,6 +15231,10 @@
     "name": {
      "type": "string"
     },
+    "provider": {
+     "description": "Make the tenant a provider or end that (platform administrators; Provider edition)",
+     "type": "boolean"
+    },
     "quota": {
      "properties": {
       "hosts": {
@@ -14781,6 +15248,10 @@
       "storageBytes": {
        "description": "Backup storage of the tenant; 0 is unlimited",
        "format": "int64",
+       "type": "integer"
+      },
+      "tenants": {
+       "description": "Sub-tenants a provider may have; 0 is unlimited",
        "type": "integer"
       }
      },

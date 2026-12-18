@@ -290,6 +290,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.startGatewayLoop()
 	h.wireDNSGateControl()
 	h.startDNS()
+	h.startViewSweeper()
 	if o.Hub != nil {
 		o.Hub.SetEventHandler(h.agentEvent)
 	}

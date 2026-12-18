@@ -11,8 +11,15 @@
 	let {
 		open = $bindable(false),
 		tenant,
-		oncreated
-	}: { open?: boolean; tenant: Pick<Tenant, 'id' | 'name'>; oncreated: () => void } = $props();
+		oncreated,
+		providerMode = false
+	}: {
+		open?: boolean;
+		tenant: Pick<Tenant, 'id' | 'name'>;
+		oncreated: () => void;
+		/** A provider administrator creates the person in a sub-tenant (0.6.0). */
+		providerMode?: boolean;
+	} = $props();
 
 	let username = $state('');
 	let displayName = $state('');
@@ -35,17 +42,16 @@
 		busy = true;
 		failure = '';
 		try {
-			const u = await call(
-				api.POST('/tenants/{tenantId}/users', {
-					params: { path: { tenantId: tenant.id } },
-					body: {
-						username: username.trim(),
-						displayName: displayName.trim() || undefined,
-						password,
-						role
-					}
-				})
-			);
+			const body = {
+				username: username.trim(),
+				displayName: displayName.trim() || undefined,
+				password,
+				role
+			};
+			const params = { path: { tenantId: tenant.id } };
+			const u = providerMode
+				? await call(api.POST('/provider/sub-tenants/{tenantId}/users', { params, body }))
+				: await call(api.POST('/tenants/{tenantId}/users', { params, body }));
 			toasts.success(m.ten_invited({ name: u.username, tenant: tenant.name }));
 			open = false;
 			oncreated();

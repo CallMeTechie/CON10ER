@@ -13,13 +13,13 @@ Since 0.6.0 the assistant's settings are in three places under **Settings**: the
 
 ## The sections {#bereiche}
 
-- **AI connection** (server): the chat in CON10ER (provider, key, model), **What may the assistant do?**, **Connect Claude, Codex & co.** with the connected clients and, at the bottom, **Advanced** for service accounts and tokens by hand.
-- **AI assistant › Approval levels** (tenant): which level runs automatically and which needs how many approvals.
+- **AI connection** (server): the chat in CON10ER (provider, key, model), **Connect Claude, Codex & co.** with the connected clients and, at the bottom, **Advanced** for service accounts and tokens by hand.
+- **AI assistant › Approval levels** (tenant): **What may the assistant do?** and which level needs how many approvals.
 - **Maintenance windows** (tenant): time windows, daily limit and safety nets, see [Rules](hb:assistent/regeln).
 - **AI assistant › Tools** (tenant): all tools with level and required permission.
 - **AI assistant › Kill switch** (tenant): lock the assistant right away.
 
-Today CON10ER stores these values once for the whole server; with several tenants they apply to all of them.
+Approval levels, tools, the kill switch, “What may the assistant do?” and the maintenance windows apply per tenant: a tenant’s administrators set them for their tenant (permission `assistant:manage`) without touching other tenants. Only the AI connection (provider, model, key) applies to the whole server and belongs to the operator.
 
 ## What may the assistant do? {#rechte}
 
@@ -42,7 +42,7 @@ The list shows every tool with description, level and the permission it needs. A
 - MCP, chat and the tokens of assistant service accounts are rejected.
 - Open requests are cancelled, running plans paused.
 
-Only whoever has `settings:manage` may switch it on again. The kill switch is recorded in the audit log.
+The kill switch applies to the tenant you switch it in; whoever holds `assistant:manage` there (the tenant’s administrators) may switch it off and on. The kill switch is recorded in the audit log.
 
 > [!TIP]
 > If an assistant behaves oddly, lock it first and look into the audit log afterwards. It costs you nothing.
