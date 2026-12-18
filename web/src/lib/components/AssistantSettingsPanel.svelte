@@ -112,7 +112,8 @@
 		});
 	});
 
-	const canToggle = $derived(session.can('settings:manage'));
+	// The emergency stop belongs to the tenant (0.6.0): its administrators switch it.
+	const canToggle = $derived(session.can('assistant:manage'));
 	const canManage = $derived(session.can('assistant:manage'));
 	const canTokens = $derived(session.can('token:manage'));
 
@@ -460,7 +461,8 @@
 				</Notice>
 			{/if}
 
-			<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
+			<!-- What the assistant may do belongs to the tenant (0.6.0): Mandant › KI-Assistent. -->
+			<div class="grid items-start gap-4">
 				<div class="flex flex-col gap-4">
 					{#if canManage && settings}
 						<form
@@ -596,9 +598,6 @@
 							<p class="text-[13px]">{m.asst_auto_chat_info()}</p>
 						</section>
 					{/if}
-				</div>
-				<div class="flex flex-col gap-4">
-					<AssistantRightsPanel />
 				</div>
 			</div>
 			<AssistantConnectPanel mcpUrl={status.mcpUrl} />
@@ -841,7 +840,8 @@
 				</div>
 			</details>
 		{:else if sub === 'levels'}
-			<div class="max-w-[960px]">
+			<div class="flex max-w-[960px] flex-col gap-4">
+				<AssistantRightsPanel />
 				<form class="card p-5" onsubmit={saveRules} aria-labelledby="asst-rules">
 					<h3 id="asst-rules" class="flex items-center gap-1.5 font-display text-base font-bold">
 						{m.asst_set_rules_title()}

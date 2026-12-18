@@ -317,7 +317,8 @@ class AssistantState {
 	status = $state<AssistantStatus | undefined>();
 
 	async refresh(): Promise<void> {
-		if (!session.can('assistant:use')) {
+		// The assistant is off in a borrowed view (0.6.0).
+		if (!session.can('assistant:use') || session.view) {
 			this.status = undefined;
 			return;
 		}

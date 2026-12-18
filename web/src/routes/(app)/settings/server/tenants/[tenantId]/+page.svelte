@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ViewAsButton from '#lib/components/viewas/ViewAsButton.svelte';
 	import { page } from '$app/state';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import { session } from '#lib/session.svelte.ts';
@@ -106,6 +107,28 @@
 		}
 	}
 
+	// Provider (0.6.0): the operator makes a tenant a provider with sub-tenants (Provider edition).
+	async function setProvider(on: boolean) {
+		if (!t) return;
+		busy = true;
+		try {
+			await call(
+				api.PATCH('/tenants/{tenantId}', {
+					params: { path: { tenantId: t.id } },
+					body: { provider: on }
+				})
+			);
+			toasts.success(
+				on ? m.vb06_provider_on({ name: t.name }) : m.vb06_provider_off({ name: t.name })
+			);
+			await load();
+		} catch (err) {
+			toasts.error(m.vb06_provider_failed(), errorMessage(err));
+		} finally {
+			busy = false;
+		}
+	}
+
 	async function viewAs(to = '/') {
 		if (!t) return;
 		try {
@@ -171,6 +194,19 @@
 				<button type="button" class="btn btn-neutral" onclick={() => viewAs()}>
 					{m.ten_view_as()}
 				</button>
+				{#if !t.isDefault && session.can('support:viewas')}
+					<ViewAsButton tenantId={t.id} tenantName={t.name} />
+				{/if}
+				{#if !t.isDefault && !t.parentId}
+					<button
+						type="button"
+						class="btn btn-secondary text-lv-provider"
+						disabled={busy}
+						onclick={() => setProvider(!t?.provider)}
+					>
+						{t.provider ? m.vb06_provider_end() : m.vb06_provider_make()}
+					</button>
+				{/if}
 				<button
 					type="button"
 					class="btn btn-secondary text-brand-blue"

@@ -3,7 +3,7 @@
  * they live here rather than in api/client.ts to keep the Git UI self-contained.
  */
 import type { components } from './api/schema';
-import { session, type Permission } from '#lib/session.svelte.ts';
+import { isReadPermission, session, type Permission } from '#lib/session.svelte.ts';
 import { m } from '#lib/i18n.ts';
 
 type Schemas = components['schemas'];
@@ -19,13 +19,13 @@ export type GitWebhookSecret = Schemas['GitWebhookSecret'];
  * environment-scoped binding (Git rights can be granted per environment).
  */
 export function canInEnvironment(permission: Permission, environmentId: string): boolean {
-	if (session.can(permission)) return true;
-	return session.me?.environmentPermissions?.[environmentId]?.includes(permission) ?? false;
+	return session.canEnv(permission, environmentId);
 }
 
 /** Whether the user holds `permission` globally or for at least one environment. */
 export function canAnywhere(permission: Permission): boolean {
 	if (session.can(permission)) return true;
+	if (session.readOnlyView && !isReadPermission(permission)) return false;
 	const envs = session.me?.environmentPermissions ?? {};
 	return Object.values(envs).some((perms) => perms.includes(permission));
 }

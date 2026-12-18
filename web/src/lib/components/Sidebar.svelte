@@ -5,6 +5,7 @@
 	import TenantSwitcher from './tenants/TenantSwitcher.svelte';
 	import NavLink from './NavLink.svelte';
 	import UserMenu from './UserMenu.svelte';
+	import ViewAsSidebarCard from './viewas/ViewAsSidebarCard.svelte';
 	import {
 		bottomNav,
 		currentNavRuntime,
@@ -49,7 +50,7 @@
 		<img src={logo} alt="CON10ER" class="h-7 w-auto" />
 	</a>
 	<!-- Mandant (M35): platform administrators switch; others see their tenant (not the default one). -->
-	{#if isPlatformAdmin() || (meTenant()?.activeId ?? DEFAULT_TENANT) !== DEFAULT_TENANT}
+	{#if isPlatformAdmin() || session.view || meTenant()?.providerId || (meTenant()?.activeId ?? DEFAULT_TENANT) !== DEFAULT_TENANT}
 		<TenantSwitcher {onnavigate} />
 	{/if}
 	{#if session.can('environment:read')}
@@ -79,7 +80,12 @@
 		{/each}
 	</nav>
 	<div class="flex flex-col gap-2.5 pt-3">
-		<AssistantCard {onnavigate} />
-		<UserMenu sidebar {onnavigate} />
+		{#if session.view}
+			<!-- A borrowed view (0.6.0): no assistant, no own user menu, the way back instead. -->
+			<ViewAsSidebarCard view={session.view} />
+		{:else}
+			<AssistantCard {onnavigate} />
+			<UserMenu sidebar {onnavigate} />
+		{/if}
 	</div>
 </div>

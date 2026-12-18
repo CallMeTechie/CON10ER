@@ -14833,7 +14833,7 @@ type ViewExplainPermission struct {
 	Missing    []ViewExplainEnv `json:"missing"`
 	Permission string           `json:"permission"`
 
-	// Sources Where it comes from ("Rolle viewer", "Gruppe Sekretariat · Host kw-app-01")
+	// Sources Where it comes from, as key=value pairs joined by ";" (role=viewer, group=Sekretariat;role=operator;host=kw-app-01)
 	Sources []string `json:"sources"`
 }
 

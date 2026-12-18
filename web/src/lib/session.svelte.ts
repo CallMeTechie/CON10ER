@@ -85,7 +85,17 @@ export type Permission =
 	| 'monitoring:read'
 	| 'monitoring:manage'
 	| 'vault:read'
-	| 'vault:manage';
+	| 'vault:manage'
+	| 'support:viewas';
+
+/**
+ * Permissions that only read (0.6.0): in a borrowed view with "Nur ansehen" every other
+ * permission counts as missing, so buttons that change something are disabled or hidden.
+ * The server refuses those requests anyway.
+ */
+export function isReadPermission(p: string): boolean {
+	return p.endsWith(':read') || p === 'container:logs';
+}
 
 /** How recent a second-factor confirmation must be for sensitive actions (server: 5 min). */
 export const STEP_UP_WINDOW_MS = 5 * 60 * 1000;
@@ -102,7 +112,18 @@ class SessionStore {
 		return this.me?.user;
 	}
 
+	/** The borrowed view the session works in ("Ansicht übernehmen", 0.6.0). */
+	get view() {
+		return this.me?.view;
+	}
+
+	/** In a borrowed view with "Nur ansehen". */
+	get readOnlyView(): boolean {
+		return this.me?.view?.mode === 'read';
+	}
+
 	can(permission: Permission): boolean {
+		if (this.readOnlyView && !isReadPermission(permission)) return false;
 		return this.me?.permissions.includes(permission) ?? false;
 	}
 
@@ -113,6 +134,7 @@ class SessionStore {
 
 	/** Permission for one environment: global or through an environment-scoped binding. */
 	canEnv(permission: Permission, envId: string): boolean {
+		if (this.readOnlyView && !isReadPermission(permission)) return false;
 		return (
 			this.can(permission) ||
 			(this.me?.environmentPermissions?.[envId]?.includes(permission) ?? false)

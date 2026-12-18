@@ -436,7 +436,7 @@ func TestViewAsExplain(t *testing.T) {
 	if ex.Name != "Lena Fischer" || ex.Role != auth.RoleViewer || len(ex.Permissions) != 2 || len(ex.Environments) != 1 {
 		t.Fatalf("explanation: %+v", ex)
 	}
-	if p := ex.Permissions[0]; !p.Global || !slices.Contains(p.Sources, "Rolle viewer") {
+	if p := ex.Permissions[0]; !p.Global || !slices.Contains(p.Sources, "role=viewer") {
 		t.Fatalf("backup:read: %+v", p)
 	}
 	if p := ex.Permissions[1]; p.Global || len(p.Missing) != 1 || len(p.Sources) != 0 {

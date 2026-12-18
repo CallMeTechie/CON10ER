@@ -876,7 +876,7 @@ func (h *handlers) ExplainViewPermissions(ctx context.Context, req api.ExplainVi
 		if tg, err = h.opts.Auth.GrantsIn(uctx, tu, nil, work); err != nil {
 			return nil, err
 		}
-		sources = append(sources, source{role: tu.Role, label: "Rolle " + tu.Role})
+		sources = append(sources, source{role: tu.Role, label: "role=" + tu.Role})
 		groups, err := h.opts.Store.ListUserGroups(uctx, tu.ID)
 		if err != nil {
 			return nil, err
@@ -894,12 +894,12 @@ func (h *handlers) ExplainViewPermissions(ctx context.Context, req api.ExplainVi
 			if b.Global || (b.TenantID != work && b.EnvironmentID == "") || (b.EnvironmentID != "" && envName[b.EnvironmentID] == "") {
 				continue
 			}
-			label := "Rolle " + b.Role
+			label := "role=" + b.Role
 			if b.SubjectType == store.SubjectGroup {
-				label = "Gruppe " + gname[b.SubjectID] + " · " + label
+				label = "group=" + gname[b.SubjectID] + ";" + label
 			}
 			if b.EnvironmentID != "" {
-				label += " · Host " + envName[b.EnvironmentID]
+				label += ";host=" + envName[b.EnvironmentID]
 			}
 			sources = append(sources, source{role: b.Role, label: label, env: b.EnvironmentID})
 		}
@@ -907,7 +907,7 @@ func (h *handlers) ExplainViewPermissions(ctx context.Context, req api.ExplainVi
 		if tg, err = h.opts.Auth.RoleGrantsIn(uctx, auth.RoleAdministrator, work); err != nil {
 			return nil, err
 		}
-		sources = append(sources, source{role: auth.RoleAdministrator, label: "Rolle " + auth.RoleAdministrator})
+		sources = append(sources, source{role: auth.RoleAdministrator, label: "role=" + auth.RoleAdministrator})
 	}
 	for _, e := range envs {
 		if tg.HasEnv(auth.PermEnvironmentRead, e.ID) {

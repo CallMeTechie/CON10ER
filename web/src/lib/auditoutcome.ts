@@ -335,6 +335,7 @@ export const ACTIVITY_PARTS: Record<string, readonly [object: string, verb: stri
 	'status_page.create': ['status_page', 'created'],
 	'status_page.delete': ['status_page', 'deleted'],
 	'status_page.update': ['status_page', 'changed'],
+	'support.access.update': ['v060_obj_support_rules', 'changed'],
 	'support.bundle': ['support_bundle', 'created'],
 	'swarm.config.create': ['swarm_config', 'created'],
 	'swarm.config.remove': ['swarm_config', 'removed'],
@@ -389,6 +390,13 @@ export const ACTIVITY_PARTS: Record<string, readonly [object: string, verb: stri
 	'vault.entry.test': ['v050_obj_vault_entry', 'tested'],
 	'vault.entry.use': ['v050_obj_vault_entry', 'used'],
 	'vault.entry.update': ['v050_obj_vault_entry', 'changed'],
+	'viewas.blocked': ['v060_obj_view_request', 'executed'],
+	'viewas.confirm': ['v060_obj_view_password', 'confirmed'],
+	'viewas.end': ['v060_obj_view', 'ended'],
+	'viewas.extend': ['v060_obj_view', 'extended'],
+	'viewas.page': ['v060_obj_view_page', 'viewed'],
+	'viewas.start': ['v060_obj_view', 'started'],
+	'viewas.tool': ['v060_obj_view_tool', 'used'],
 	'volume.remove': ['volume', 'removed']
 };
 

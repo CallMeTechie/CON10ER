@@ -77,7 +77,10 @@
 			class="flex items-center gap-2.5 rounded-[10px] border border-lv-server-line bg-lv-server-bg px-3.5 py-2.5 text-[13px]"
 		>
 			<LevelIcon level="server" />
-			<span>{m.ia06_users_operator_banner({ name: meTenant()?.activeName ?? '' })}</span>
+			<span>
+				{m.ia06_users_operator_banner({ name: meTenant()?.activeName ?? '' })}
+				{m.vb06_users_operator_tools()}
+			</span>
 		</div>
 	{/if}
 	<Tabs

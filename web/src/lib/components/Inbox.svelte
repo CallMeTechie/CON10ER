@@ -11,6 +11,7 @@
 	import { shellData } from '#lib/shell.svelte.ts';
 	import { updateHint } from '#lib/sysupdate.svelte.ts';
 	import { formatRelative, m } from '#lib/i18n.ts';
+	import { loadNotices, type UserNotice } from '#lib/viewas.svelte.ts';
 
 	/**
 	 * Eingang (0.6.0, replaces the bell): approvals that wait for the user and notices such as
@@ -18,6 +19,21 @@
 	 * is what waits: open approvals plus notices not marked as read.
 	 */
 	usePolling(() => approvalSummary.refresh(), 20000);
+
+	// Notices for this person from the server (0.6.0): a taken-over view, which the tenant
+	// cannot switch off.
+	let personal = $state<UserNotice[]>([]);
+	usePolling(async () => {
+		try {
+			personal = await loadNotices();
+		} catch {
+			// optional
+		}
+	}, 60_000);
+	const clock = (v: unknown) =>
+		typeof v === 'string'
+			? new Intl.DateTimeFormat(m.vb06_locale(), { timeStyle: 'short' }).format(new Date(v))
+			: '';
 
 	const id = $props.id();
 	const READ_KEY = 'c10.inbox.read';
@@ -41,6 +57,32 @@
 	// marked as read comes back when it changes (e.g. one more expiring entry).
 	const notices = $derived.by((): Notice[] => {
 		const out: Notice[] = [];
+		for (const n of personal) {
+			if (n.kind !== 'viewas') continue;
+			const d = n.data as Record<string, string | undefined>;
+			const own =
+				d.kind === 'user' && d.target === (session.user?.displayName || session.user?.username);
+			const ended = d.endedAt ? m.vb06_notice_ended({ time: clock(d.endedAt) }) : '';
+			out.push({
+				key: `viewas:${n.id}:${d.endedAt ? 'e' : 'o'}`,
+				title: own
+					? m.vb06_notice_own({ time: clock(d.startedAt), operator: d.operator ?? '' })
+					: m.vb06_notice_other({
+							time: clock(d.startedAt),
+							operator: d.operator ?? '',
+							target: d.target ?? ''
+						}),
+				meta: [
+					d.mode === 'write' ? m.vb06_notice_write() : m.vb06_notice_read(),
+					d.reason ? m.vb06_notice_reason({ reason: d.reason }) : '',
+					ended
+				]
+					.filter(Boolean)
+					.join(' · '),
+				href: session.can('audit:read') ? '/settings/tenant/audit?action=viewas' : '/',
+				tone: 'info'
+			});
+		}
 		const vault = shellData.vaultAttention ?? 0;
 		if (vault > 0 && session.can('vault:read'))
 			out.push({

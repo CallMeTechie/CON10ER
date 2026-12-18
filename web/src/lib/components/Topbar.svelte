@@ -84,7 +84,7 @@
 	>
 		<Search class="size-5" />
 	</button>
-	{#if session.can('assistant:use')}
+	{#if session.can('assistant:use') && !session.view}
 		<a
 			href="/assistant"
 			class="hidden h-[38px] shrink-0 items-center gap-2 rounded-lg border border-chip-info-line bg-chip-info px-3.5 text-sm font-semibold whitespace-nowrap text-ink hover:border-brand-cyan sm:inline-flex"
@@ -96,7 +96,7 @@
 	<div class="hidden sm:block"><LanguageSwitch variant="topbar" /></div>
 	<Inbox />
 	<!-- From md up the user block sits at the bottom of the sidebar (language included). -->
-	<div class="md:hidden"><UserMenu /></div>
+	{#if !session.view}<div class="md:hidden"><UserMenu /></div>{/if}
 </header>
 
 <CommandPalette bind:open={paletteOpen} />

@@ -164,7 +164,46 @@
 		return e.actorName;
 	}
 
+	// "Ansicht übernehmen" (0.6.0): the operator acted "für" the viewed person or tenant.
+	function viewAs(e: AuditEvent): { for: string; kind: string; mode: string } | undefined {
+		const v = e.details?.['viewAs'] as Record<string, string> | undefined;
+		return v ? { for: v['for'] ?? '', kind: v['kind'] ?? '', mode: v['mode'] ?? '' } : undefined;
+	}
+	function duration(sec: number): string {
+		const min = Math.floor(sec / 60);
+		return min > 0 ? m.vb06_duration_min({ min, sec: sec % 60 }) : m.vb06_duration_sec({ sec });
+	}
+	function viewAsText(e: AuditEvent): string | undefined {
+		const d = e.details ?? {};
+		const str = (k: string) => (typeof d[k] === 'string' ? (d[k] as string) : '');
+		switch (e.action) {
+			case 'viewas.start':
+				return m.vb06_audit_start({
+					target:
+						str('kind') === 'user'
+							? (e.resourceName ?? '')
+							: `${str('kind') === 'provider' ? m.vb06_role_provider() : m.vb06_role_tenant()} · ${e.resourceName ?? ''}`,
+					mode: str('mode') === 'write' ? m.vb06_mode_write() : m.vb06_mode_read(),
+					minutes: String(d['minutes'] ?? ''),
+					reason: str('reason') || '–'
+				});
+			case 'viewas.end':
+				return m.vb06_audit_end({ duration: duration(Number(d['durationSeconds'] ?? 0)) });
+			case 'viewas.page':
+				return m.vb06_audit_page({ path: str('path') });
+			case 'viewas.tool':
+				return m.vb06_audit_tool();
+			case 'viewas.blocked':
+				return m.vb06_audit_blocked({ request: e.resourceName ?? '' });
+			case 'viewas.extend':
+				return m.vb06_audit_extend();
+		}
+		return undefined;
+	}
+
 	function resource(e: AuditEvent): string {
+		const v = viewAsText(e);
+		if (v) return v;
 		const name = e.resourceName || e.resourceId;
 		return name ? `${e.resourceType}: ${name}` : e.resourceType;
 	}
@@ -320,18 +359,43 @@
 												aria-hidden="true"
 											/>
 										{/if}
-										{actor(e)}
+										{#if (viewAs(e) || e.action.startsWith('viewas.')) && scope === 'tenant' && !isPlatformAdmin()}
+											{m.vb06_audit_operator_support({ name: actor(e) })}
+										{:else}
+											{actor(e)}
+										{/if}
+										{#if viewAs(e)}
+											{@const va = viewAs(e)}
+											<span class="block text-xs text-lv-me">
+												{va?.kind === 'user'
+													? m.vb06_audit_for({ name: va.for })
+													: m.vb06_audit_as({
+															name:
+																va?.kind === 'provider'
+																	? m.vb06_role_provider()
+																	: m.vb06_role_tenant()
+														})}
+											</span>
+										{/if}
 										{#if e.sourceIp}<span class="block text-xs text-ink-faint">
 												{e.sourceIp}
 											</span>{/if}
 									</td>
 									<td class="font-mono text-[13px]">{e.action}</td>
-									<td class="max-w-72 truncate" title={resource(e)}>{resource(e)}</td>
+									<td
+										class={viewAsText(e) ? 'max-w-96 text-[13px]' : 'max-w-72 truncate'}
+										title={resource(e)}
+									>
+										{resource(e)}
+									</td>
 									<td>
 										<StatusChip
 											small
 											tone={outcome[e.outcome].tone}
-											label={outcome[e.outcome].label()}
+											label={e.action === 'viewas.blocked' &&
+											e.details?.['code'] === 'view_read_only'
+												? m.vb06_audit_blocked_ro()
+												: outcome[e.outcome].label()}
 										/>
 									</td>
 								</tr>

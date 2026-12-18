@@ -100,6 +100,8 @@ export interface SettingsGroup {
 	items: SettingsItem[];
 	/** Small solid badge in the head of the group ("nur Betreiber"). */
 	tag?: () => string;
+	/** Whether the group is shown at all (e.g. not the own settings in a borrowed view). */
+	visible?: () => boolean;
 }
 
 const S = '/settings';
@@ -130,8 +132,17 @@ export const SETTINGS = {
 	network: `${S}/server/network`,
 	ai: `${S}/server/ai`,
 	supportAccess: `${S}/server/support-access`,
-	serverAudit: `${S}/server/audit`
+	serverAudit: `${S}/server/audit`,
+	subTenants: `${S}/provider/sub-tenants`,
+	branding: `${S}/provider/branding`,
+	providerQuotas: `${S}/provider/quotas`
 } as const;
+
+/** Name of the provider the user administers (or a provider view shows). */
+export function providerName(): string {
+	const t = meTenant();
+	return t?.tenants?.find((x) => x.id === t.providerId)?.name ?? '';
+}
 
 /** Name of the active tenant for the group title. */
 export function tenantName(): string {
@@ -142,6 +153,8 @@ export function tenantName(): string {
 export const settingsGroups: SettingsGroup[] = [
 	{
 		level: 'me',
+		// The operator's own settings are hidden in a borrowed view (0.6.0).
+		visible: () => !session.view,
 		title: m.ia06_lv_me,
 		applies: m.ia06_applies_me,
 		badge: () => m.ia06_badge({ level: m.ia06_lv_me(), applies: m.ia06_applies_me() }),
@@ -202,7 +215,28 @@ export const settingsGroups: SettingsGroup[] = [
 		]
 	},
 	{
+		level: 'provider',
+		visible: () => !!meTenant()?.providerId,
+		title: m.vb06_lv_provider,
+		applies: m.vb06_applies_provider,
+		badge: () => m.ia06_badge({ level: m.vb06_lv_provider(), applies: m.vb06_applies_provider() }),
+		items: [
+			{
+				href: SETTINGS.subTenants,
+				label: m.vb06_s_sub_tenants,
+				hint: () => {
+					const t = meTenant();
+					const n = (t?.tenants ?? []).filter((x) => x.id !== t?.providerId).length;
+					return String(n);
+				}
+			},
+			{ href: SETTINGS.branding, label: m.vb06_s_branding },
+			{ href: SETTINGS.providerQuotas, label: m.vb06_s_quotas }
+		]
+	},
+	{
 		level: 'server',
+		visible: () => !session.view,
 		title: m.ia06_lv_server,
 		applies: m.ia06_applies_server_short,
 		badge: () => m.ia06_badge({ level: m.ia06_lv_server(), applies: m.ia06_applies_server() }),
@@ -237,7 +271,8 @@ export const settingsGroups: SettingsGroup[] = [
 			{
 				href: SETTINGS.ai,
 				label: m.ia06_s_ai,
-				visible: () => session.canAny(['assistant:manage', 'settings:manage'])
+				// The connection to the model provider is the operator's (0.6.0).
+				visible: () => isPlatformAdmin() && session.can('settings:manage')
 			},
 			{ href: SETTINGS.supportAccess, label: m.ia06_s_support_access, visible: isPlatformAdmin },
 			{
@@ -252,6 +287,7 @@ export const settingsGroups: SettingsGroup[] = [
 /** Groups with the entries the user may open; groups without any are left out. */
 export function visibleSettings(): SettingsGroup[] {
 	return settingsGroups
+		.filter((g) => !g.visible || g.visible())
 		.map((g) => ({ ...g, items: g.items.filter((i) => !i.visible || i.visible()) }))
 		.filter((g) => g.items.length > 0);
 }
@@ -279,5 +315,9 @@ export function firstSettingsPage(): string {
 /** Whether the user may open a settings address (hidden pages are not linked either). */
 export function canOpenSettingsPage(pathname: string): boolean {
 	const hit = settingsPage(pathname);
-	return !!hit && (!hit.item.visible || hit.item.visible());
+	return (
+		!!hit &&
+		(!hit.group.visible || hit.group.visible()) &&
+		(!hit.item.visible || hit.item.visible())
+	);
 }

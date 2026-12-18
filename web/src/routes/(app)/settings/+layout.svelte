@@ -37,7 +37,9 @@
 				? m.ia06_crumb_tenant({ name: tenantName() })
 				: hit.group.level === 'server'
 					? m.ia06_lv_server()
-					: m.ia06_lv_me();
+					: hit.group.level === 'provider'
+						? m.vb06_lv_provider()
+						: m.ia06_lv_me();
 		return [...crumbs, { label: group, href: hit.group.items[0]?.href }];
 	});
 </script>

@@ -11,6 +11,7 @@
 		children,
 		footer,
 		subheader,
+		leading,
 		onclose,
 		onbeforeclose,
 		top = false
@@ -23,6 +24,8 @@
 		footer?: Snippet;
 		/** Rendered in the header below the description (e.g. the steps of a wizard). */
 		subheader?: Snippet;
+		/** Rendered left of the title (e.g. an icon). */
+		leading?: Snippet;
 		onclose?: () => void;
 		/** Asked before the user closes the dialog (Escape, close button); false keeps it open. */
 		onbeforeclose?: () => boolean;
@@ -66,7 +69,7 @@
 
 <dialog
 	bind:this={dialog}
-	class="{top ? 'mx-auto mt-10 mb-auto' : 'm-auto'} w-[calc(100vw-2rem)] {width[
+	class="{top ? 'mx-auto mt-10 mb-auto' : 'm-auto'} w-[calc(100vw-2rem)] text-left {width[
 		size
 	]} rounded-[14px] border border-line bg-card p-0 text-ink shadow-xl"
 	aria-labelledby="{id}-title"
@@ -76,7 +79,8 @@
 >
 	{#if open}
 		<div class="flex items-start justify-between gap-4 border-b border-line px-6 pt-[22px] pb-4">
-			<div class={subheader ? 'min-w-0 flex-1' : ''}>
+			{#if leading}{@render leading()}{/if}
+			<div class={subheader || leading ? 'min-w-0 flex-1' : ''}>
 				<h2 id="{id}-title" class="font-display text-xl leading-tight font-bold">{title}</h2>
 				{#if description}
 					<p id="{id}-desc" class="mt-1.5 text-[13px] text-ink-muted">{description}</p>

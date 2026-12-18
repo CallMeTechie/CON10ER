@@ -6581,6 +6581,261 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/support-access': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Rules for "Ansicht übernehmen" (platform administrators) */
+		get: operations['getSupportAccess'];
+		/** Change the rules for "Ansicht übernehmen" (platform administrators), audited */
+		put: operations['updateSupportAccess'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/view-sessions': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Active borrowed views (platform administrators all, provider administrators their own) */
+		get: operations['listViewSessions'];
+		put?: never;
+		/**
+		 * Take over the view of a tenant administrator, a user or a provider ("Ansicht übernehmen"), audited
+		 * @description Only with a sign-in session (never with an API token) and `support:viewas` (platform administrators;
+		 *     provider administrators for their own sub-tenants when the rules allow it). The view is bound to the
+		 *     caller's session and ends with it. "Ändern erlauben" (mode write) is refused with `view_changes_off`
+		 *     when the rules do not allow it and needs a recent second factor (`step_up_required`) or, without a
+		 *     second factor, the password. The affected people get a notice.
+		 */
+		post: operations['startViewSession'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/view-sessions/targets': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Whom the caller may take over in a tenant (for the dialog) and the rules that apply */
+		get: operations['getViewTargets'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/view-sessions/current': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** The view the caller's session works in */
+		get: operations['getCurrentViewSession'];
+		put?: never;
+		post?: never;
+		/** End the own view and return to the own view ("Beenden – zurück zu meiner Ansicht"), audited */
+		delete: operations['endCurrentViewSession'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/view-sessions/current/extend': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Extend the own view by 15 minutes, up to the longest duration of the rules, audited */
+		post: operations['extendCurrentViewSession'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/view-sessions/current/events': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Record a page or support tool opened during the own view in the audit log */
+		post: operations['recordViewEvent'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/view-sessions/current/explain': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Why the viewed person sees what they see ("Warum sieht sie das?") for the given permissions */
+		get: operations['explainViewPermissions'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/view-sessions/{viewId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** End a view of someone else (platform administrators; provider administrators their own), audited */
+		delete: operations['endViewSession'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/me/notices': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Notices for the signed-in person in the Eingang (e.g. a taken-over view) */
+		get: operations['listMyNotices'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/me/notices/read': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Mark every notice of the signed-in person as read */
+		post: operations['markMyNoticesRead'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/provider': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** The provider the caller administers with its sub-tenants, quota and usage */
+		get: operations['getProviderOverview'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/provider/sub-tenants': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Create a sub-tenant of the caller's provider (provider administrators), audited
+		 * @description Refused with `tenant_limit` above the licence and `quota_exceeded` above the provider's quota.
+		 */
+		post: operations['createSubTenant'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/provider/sub-tenants/{tenantId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				tenantId: components['parameters']['TenantId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		/** Rename, suspend or give quotas to a sub-tenant within the provider's quota, audited */
+		patch: operations['updateSubTenant'];
+		trace?: never;
+	};
+	'/provider/sub-tenants/{tenantId}/users': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				tenantId: components['parameters']['TenantId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Create a user (e.g. the administrator) in a sub-tenant (provider administrators), audited */
+		post: operations['createSubTenantUser'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6707,6 +6962,7 @@ export interface components {
 			};
 			mfa?: components['schemas']['MeMfa'];
 			tenant?: components['schemas']['MeTenant'];
+			view?: components['schemas']['ViewSession'];
 		};
 		MeMfa: {
 			/** @description A second factor is set up */
@@ -11381,8 +11637,14 @@ export interface components {
 			homeId: string;
 			/** @description Holds `tenant:manage` through a global binding (may switch tenants) */
 			platformAdmin: boolean;
-			/** @description Tenants the user may switch to (platform administrators) */
+			/** @description Tenants the user may switch to (platform administrators; provider administrators their provider and its sub-tenants) */
 			tenants?: components['schemas']['TenantRef'][];
+			/** @description Provider the user administers (switches between it and its sub-tenants) */
+			providerId?: string;
+			/** @description The active tenant is a provider */
+			activeProvider?: boolean;
+			/** @description Provider of the active tenant when it is a sub-tenant */
+			activeParentId?: string;
 		};
 		TenantRef: {
 			id: string;
@@ -11390,6 +11652,8 @@ export interface components {
 			slug: string;
 			/** @enum {string} */
 			status: 'active' | 'suspended';
+			provider?: boolean;
+			parentId?: string;
 		};
 		SwitchTenantRequest: {
 			/** @description Tenant to work in; "" for the platform view */
@@ -11405,6 +11669,8 @@ export interface components {
 			 * @description Backup storage of the tenant; 0 is unlimited
 			 */
 			storageBytes: number;
+			/** @description Sub-tenants a provider may have; 0 is unlimited */
+			tenants?: number;
 		};
 		TenantUsage: {
 			hosts: number;
@@ -11416,6 +11682,8 @@ export interface components {
 			 * @description Size of the tenant's backup repositories (last measurement)
 			 */
 			storageBytes: number;
+			/** @description Sub-tenants of a provider */
+			tenants?: number;
 		};
 		Tenant: {
 			id: string;
@@ -11435,6 +11703,11 @@ export interface components {
 			/** Format: date-time */
 			createdAt: string;
 			createdBy?: string;
+			/** @description The tenant is a provider with sub-tenants (Provider edition) */
+			provider?: boolean;
+			/** @description Provider of a sub-tenant */
+			parentId?: string;
+			parentName?: string;
 		};
 		TenantList: {
 			tenants: components['schemas']['Tenant'][];
@@ -11454,6 +11727,10 @@ export interface components {
 			slug?: string;
 			contactEmail?: string;
 			quota?: components['schemas']['TenantQuota'];
+			/** @description Create the tenant as a provider (Provider edition) */
+			provider?: boolean;
+			/** @description Provider the new tenant belongs to (platform administrators) */
+			parentId?: string;
 		};
 		TenantPatch: {
 			name?: string;
@@ -11461,6 +11738,8 @@ export interface components {
 			/** @enum {string} */
 			status?: 'active' | 'suspended';
 			quota?: components['schemas']['TenantQuota'];
+			/** @description Make the tenant a provider or end that (platform administrators; Provider edition) */
+			provider?: boolean;
 		};
 		TenantHost: {
 			id: string;
@@ -13316,6 +13595,137 @@ export interface components {
 			size: number;
 			content: string;
 			truncated: boolean;
+		};
+		SupportAccessRules: {
+			/** @description Provider administrators may take over views of their own sub-tenants */
+			providersMay: boolean;
+			/** @description Longest duration of a view (15, 30, 60 or 240 minutes) */
+			maxMinutes: number;
+			reasonRequired: boolean;
+			/** @description Whether "Ändern erlauben" is possible at all (always with a new confirmation) */
+			allowChanges: boolean;
+			/** @description The viewed person gets a notice in the Eingang and by e-mail */
+			notifyUser: boolean;
+			/** @description The tenant's administrators get the notice; tenants cannot switch it off */
+			notifyAdmins: boolean;
+		};
+		ViewSessionStart: {
+			/** @enum {string} */
+			kind: 'user' | 'tenant' | 'provider';
+			tenantId: string;
+			/** @description The person (kind user) */
+			userId?: string;
+			reason: string;
+			minutes: number;
+			/** @enum {string} */
+			mode: 'read' | 'write';
+			/** @description Own password to confirm "Ändern erlauben" when no second factor is set up */
+			password?: string;
+		};
+		ViewSession: {
+			id: string;
+			operatorId: string;
+			/** @description Display name of the operator */
+			operatorName: string;
+			/** @enum {string} */
+			kind: 'user' | 'tenant' | 'provider';
+			tenantId: string;
+			tenantName: string;
+			/** @description Sub-tenant a provider view works in */
+			activeTenantId?: string;
+			activeTenantName?: string;
+			targetUserId?: string;
+			/** @description The person, or the tenant for kinds tenant and provider */
+			targetName: string;
+			targetRole?: string;
+			/** @enum {string} */
+			mode: 'read' | 'write';
+			reason: string;
+			/** Format: date-time */
+			startedAt: string;
+			/** Format: date-time */
+			expiresAt: string;
+			/** Format: date-time */
+			confirmedAt?: string;
+			/** Format: date-time */
+			endedAt?: string;
+			endReason?: string;
+			/** @description Longest duration of the rules (for "+15 Min") */
+			maxMinutes: number;
+			/** @description Display names of the people who got the notice */
+			notified?: string[];
+		};
+		ViewTargets: {
+			tenantId: string;
+			tenantName: string;
+			/** @description The tenant is a provider (kind provider is possible) */
+			provider: boolean;
+			users: components['schemas']['TenantUser'][];
+			/** @description Display names of the tenant's administrators (they get the notice) */
+			admins: string[];
+			rules: components['schemas']['SupportAccessRules'];
+			/**
+			 * @description How "Ändern erlauben" is confirmed for the caller
+			 * @enum {string}
+			 */
+			writeConfirm: 'mfa' | 'password';
+		};
+		ViewEvent: {
+			/** @enum {string} */
+			kind: 'page' | 'tool';
+			path: string;
+			title?: string;
+		};
+		ViewExplanation: {
+			name: string;
+			role: string;
+			groups: string[];
+			/** @description Hosts the person can reach */
+			environments: components['schemas']['ViewExplainEnv'][];
+			permissions: components['schemas']['ViewExplainPermission'][];
+			/** @description Administrators of the tenant who can change it */
+			admins?: string[];
+		};
+		ViewExplainEnv: {
+			id: string;
+			name: string;
+		};
+		ViewExplainPermission: {
+			permission: string;
+			/** @description Held for every host of the tenant */
+			global: boolean;
+			/** @description Hosts where it is held through a host binding */
+			environments: components['schemas']['ViewExplainEnv'][];
+			/** @description Hosts of the tenant where it is missing */
+			missing: components['schemas']['ViewExplainEnv'][];
+			/** @description Where it comes from, as key=value pairs joined by ";" (role=viewer, group=Sekretariat;role=operator;host=kw-app-01) */
+			sources: string[];
+		};
+		UserNotice: {
+			id: string;
+			/** @enum {string} */
+			kind: 'viewas';
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			readAt?: string;
+			data: {
+				[key: string]: unknown;
+			};
+		};
+		ProviderOverview: {
+			provider: components['schemas']['Tenant'];
+			subTenants: components['schemas']['Tenant'][];
+			quota: components['schemas']['ProviderQuota'];
+			usage: components['schemas']['ProviderQuota'];
+			/** @description The licence includes own branding */
+			branding?: boolean;
+		};
+		ProviderQuota: {
+			tenants: number;
+			hosts: number;
+			/** Format: int64 */
+			storageBytes: number;
 		};
 	};
 	responses: {
@@ -24006,6 +24416,372 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['SupportBundlePreview'];
+				};
+			};
+		};
+	};
+	getSupportAccess: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Rules */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SupportAccessRules'];
+				};
+			};
+		};
+	};
+	updateSupportAccess: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SupportAccessRules'];
+			};
+		};
+		responses: {
+			/** @description Saved */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SupportAccessRules'];
+				};
+			};
+		};
+	};
+	listViewSessions: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Active views, newest first */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ViewSession'][];
+				};
+			};
+		};
+	};
+	startViewSession: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ViewSessionStart'];
+			};
+		};
+		responses: {
+			/** @description Started; the session now works in the view */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ViewSession'];
+				};
+			};
+		};
+	};
+	getViewTargets: {
+		parameters: {
+			query: {
+				tenantId: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Targets */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ViewTargets'];
+				};
+			};
+		};
+	};
+	getCurrentViewSession: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Current view */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ViewSession'];
+				};
+			};
+		};
+	};
+	endCurrentViewSession: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Ended */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	extendCurrentViewSession: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Extended */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ViewSession'];
+				};
+			};
+		};
+	};
+	recordViewEvent: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ViewEvent'];
+			};
+		};
+		responses: {
+			/** @description Recorded */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	explainViewPermissions: {
+		parameters: {
+			query: {
+				perm: string[];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Explanation from the real role bindings of the person */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ViewExplanation'];
+				};
+			};
+		};
+	};
+	endViewSession: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				viewId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Ended */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	listMyNotices: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Newest first */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UserNotice'][];
+				};
+			};
+		};
+	};
+	markMyNoticesRead: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Marked */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	getProviderOverview: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Provider */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProviderOverview'];
+				};
+			};
+		};
+	};
+	createSubTenant: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TenantInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Tenant'];
+				};
+			};
+		};
+	};
+	updateSubTenant: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				tenantId: components['parameters']['TenantId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TenantPatch'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Tenant'];
+				};
+			};
+		};
+	};
+	createSubTenantUser: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				tenantId: components['parameters']['TenantId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateUserRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['User'];
 				};
 			};
 		};
