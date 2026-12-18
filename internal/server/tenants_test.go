@@ -27,9 +27,15 @@ type tenantFixture struct {
 	userAID, userBID string
 }
 
-func newTenantFixture(t *testing.T) *tenantFixture {
+func newTenantFixture(t *testing.T) *tenantFixture { return newTenantFixtureWith(t, nil) }
+
+// newTenantFixtureWith lets a test adjust the server options as well.
+func newTenantFixtureWith(t *testing.T, mod func(*Options)) *tenantFixture {
 	t.Helper()
 	e := newEnvWith(t, func(o *Options) {
+		if mod != nil {
+			mod(o)
+		}
 		o.InterfaceAddrs = func() ([]InterfaceAddr, error) {
 			return []InterfaceAddr{
 				{IP: netip.MustParseAddr("203.0.113.10"), Prefix: 24, Interface: "ens3"},

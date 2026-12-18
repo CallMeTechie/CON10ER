@@ -288,6 +288,13 @@ func (h *handlers) meTenant(ctx context.Context, p *principal) *api.MeTenant {
 			}
 		}
 		out.Tenants = &refs
+	case p.View != nil && p.View.S.Kind == store.ViewAsVendor:
+		// Fernsupport moves between the granted tenants.
+		refs := []api.TenantRef{}
+		for _, t := range h.grantTenants(ctx, p.View.S) {
+			refs = append(refs, ref(t))
+		}
+		out.Tenants = &refs
 	case p.View != nil && active.ID != "":
 		out.Tenants = &[]api.TenantRef{ref(active)}
 	}
@@ -310,11 +317,15 @@ func (h *handlers) providerMaySwitch(ctx context.Context, u store.User, target s
 // switchViewTenant moves a provider view between the provider and its sub-tenants.
 func (h *handlers) switchViewTenant(ctx context.Context, p *principal, target string) (api.SwitchTenantResponseObject, error) {
 	v := p.View.S
-	if v.Kind != store.ViewAsProvider {
-		return nil, errStatus(http.StatusForbidden, "view_blocked", "In dieser Ansicht ist der Mandant fest")
-	}
 	uctx := store.Unscoped(ctx)
-	if target != v.TenantID {
+	switch {
+	case v.Kind == store.ViewAsVendor:
+		if !slices.ContainsFunc(h.grantTenants(ctx, v), func(t store.Tenant) bool { return t.ID == target }) {
+			return nil, errStatus(http.StatusForbidden, "forbidden", "Nur die freigegebenen Mandanten")
+		}
+	case v.Kind != store.ViewAsProvider:
+		return nil, errStatus(http.StatusForbidden, "view_blocked", "In dieser Ansicht ist der Mandant fest")
+	case target != v.TenantID:
 		t, err := h.opts.Store.GetTenant(uctx, target)
 		if err != nil || t.ParentID != v.TenantID {
 			return nil, errStatus(http.StatusForbidden, "forbidden", "Nur der Provider und seine Unter-Mandanten")

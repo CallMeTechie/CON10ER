@@ -5,6 +5,7 @@
 		Eye,
 		Headset,
 		LogOut,
+		Mail,
 		Network,
 		Pencil,
 		Server,
@@ -71,6 +72,10 @@
 							class="size-[15px]"
 							strokeWidth={2.2}
 							aria-hidden="true"
+						/>{:else if a.icon === 'mail'}<Mail
+							class="size-[15px]"
+							strokeWidth={2.2}
+							aria-hidden="true"
 						/>{/if}
 					{a.label}
 				</button>
@@ -87,7 +92,7 @@
 						class="size-[15px] -scale-x-100"
 						strokeWidth={2.2}
 						aria-hidden="true"
-					/>{m.ia06_view_end()}
+					/>{f.endLabel ?? m.ia06_view_end()}
 				</button>
 			{/if}
 		</span>

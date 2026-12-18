@@ -47,8 +47,11 @@ var viewDurations = []int{15, 30, 60, 240}
 // viewExtendStep is what "+15 Min" adds.
 const viewExtendStep = 15 * time.Minute
 
+// defaultSupportRules: Fernsupport may be granted by operators; tenant
+// administrators only when the operator allows it (0.6.0).
 func defaultSupportRules() api.SupportAccessRules {
-	return api.SupportAccessRules{MaxMinutes: 60, ReasonRequired: true, AllowChanges: true, NotifyUser: true, NotifyAdmins: true}
+	return api.SupportAccessRules{MaxMinutes: 60, ReasonRequired: true, AllowChanges: true, NotifyUser: true, NotifyAdmins: true,
+		VendorEnabled: true, VendorTenantAdmins: false}
 }
 
 // supportRules returns the rules of Server › Support-Zugänge.
@@ -89,6 +92,10 @@ func (h *handlers) UpdateSupportAccess(ctx context.Context, req api.UpdateSuppor
 	}
 	h.audit(ctx, auditEntry{Action: "support.access.update", ResourceType: "settings", ResourceID: settingSupportAccess,
 		Outcome: outcomeSuccess, Details: map[string]any{"from": before, "to": r}})
+	if before.VendorEnabled && !r.VendorEnabled && h.rs != nil {
+		// Switching Fernsupport off disconnects every grant at once.
+		h.sweepGrants(ctx, false)
+	}
 	return api.UpdateSupportAccess200JSONResponse(r), nil
 }
 
@@ -138,13 +145,16 @@ func (h *handlers) serveSession(w http.ResponseWriter, r *http.Request, next htt
 		writeError(w, r, http.StatusForbidden, code, msg)
 		return
 	}
-	next.ServeHTTP(w, r.WithContext(vctx))
+	next.ServeHTTP(h.trackViewConn(w, r, v), r.WithContext(vctx))
 }
 
 // viewGrants computes the permissions of a view: the target's, never more
 // than the operator holds in that tenant, nothing of the platform. It fails
 // when the target, the tenant or the operator's right to the view is gone.
 func (h *handlers) viewGrants(ctx context.Context, v store.ViewSession, op store.User) (*auth.Grants, store.User, error) {
+	if v.Kind == store.ViewAsVendor {
+		return h.vendorViewGrants(ctx, v)
+	}
 	uctx := store.Unscoped(ctx)
 	work := v.WorkTenant()
 	t, err := h.opts.Store.GetTenant(uctx, work)
@@ -227,6 +237,21 @@ func viewRefusal(v store.ViewSession, method, path string) (string, string) {
 	blockedMsg := "In einer übernommenen Ansicht nicht möglich. Beende die Ansicht, um das selbst zu tun."
 	readOnlyMsg := "Nur ansehen: In dieser Ansicht ist nichts änderbar."
 	safe := method == http.MethodGet || method == http.MethodHead || method == http.MethodOptions
+	if v.Kind == store.ViewAsVendor {
+		// Fernsupport: the vendor leaves notes, never extends the grant and never reaches the
+		// support tools of the installation (bundle, rules, grants); Status & Diagnose may be read.
+		switch {
+		case path == "/view-sessions/current/note" && method == http.MethodPost:
+			return "", ""
+		case path == "/view-sessions/current/extend",
+			strings.HasPrefix(path, "/remote-support"),
+			strings.HasPrefix(path, "/support-access"),
+			strings.HasPrefix(path, "/support/") && path != "/support/status":
+			return blocked, blockedMsg
+		case path == "/auth/me/tenant" && method == http.MethodPut:
+			return "", ""
+		}
+	}
 	// The view itself, sign-out and the own status always work.
 	switch {
 	case path == "/view-sessions/current" && (safe || method == http.MethodDelete),
@@ -247,6 +272,7 @@ func viewRefusal(v store.ViewSession, method, path string) (string, string) {
 	case strings.HasPrefix(path, "/auth/"),
 		strings.HasPrefix(path, "/view-sessions"),
 		strings.HasPrefix(path, "/support-access") && !safe,
+		strings.HasPrefix(path, "/remote-support") && !safe,
 		strings.HasPrefix(path, "/assistant"),
 		strings.HasPrefix(path, "/support/bundle"),
 		strings.HasPrefix(path, "/approvals") && !safe,
@@ -295,6 +321,11 @@ func (h *handlers) finishView(ctx context.Context, v store.ViewSession, ender *s
 			"viewId": v.ID, "kind": v.Kind, "mode": v.Mode, "reason": reason, "operator": v.OperatorName, "operatorId": v.OperatorID,
 			"durationSeconds": int(now.Sub(v.StartedAt).Seconds())}})
 	h.updateViewNotices(wctx, v)
+	// Terminals and streams of the view end with it.
+	closeViewConns(v.ID)
+	if v.Kind == store.ViewAsVendor {
+		h.vendorViewEnded(wctx, v, reason)
+	}
 	return true
 }
 
@@ -551,6 +582,14 @@ func (h *handlers) toAPIView(ctx context.Context, v store.ViewSession) api.ViewS
 		if u, err := h.opts.Store.GetUser(uctx, v.TargetUserID); err == nil {
 			out.TargetRole = ptr(u.Role)
 		}
+	}
+	if v.Kind == store.ViewAsVendor {
+		rem := &api.ViewRemote{Customer: v.TargetName, RelayHost: h.relayHost(), VendorName: v.OperatorName, Tenants: []api.ViewExplainEnv{}}
+		for _, t := range h.grantTenants(ctx, v) {
+			rem.Tenants = append(rem.Tenants, api.ViewExplainEnv{Id: t.ID, Name: t.Name})
+		}
+		out.Remote = rem
+		out.MaxMinutes = int(time.Until(v.ExpiresAt).Minutes())
 	}
 	return out
 }

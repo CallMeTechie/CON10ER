@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Building2, Network, UserRound } from '@lucide/svelte';
+	import { Building2, Headset, Network, UserRound } from '@lucide/svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
@@ -21,7 +21,7 @@
 	} from '#lib/viewas.svelte.ts';
 
 	// Server › Support-Zugänge (0.6.0): the views operators work in right now and the rules for
-	// "Ansicht übernehmen". The vendor's remote support follows (wave C).
+	// "Ansicht übernehmen", and whether the vendor's remote support may be granted (Fernsupport).
 	useBreadcrumbs(() => [{ label: m.ia06_s_support_access() }]);
 
 	let views = $state<ViewSession[] | undefined>();
@@ -70,7 +70,22 @@
 
 	const time = (v: string) =>
 		new Intl.DateTimeFormat(m.vb06_locale(), { timeStyle: 'short' }).format(new Date(v));
-	const kindIcon = { user: UserRound, tenant: Building2, provider: Network };
+	const kindIcon = { user: UserRound, tenant: Building2, provider: Network, vendor: Headset };
+
+	// Fernsupport switches save at once (only these two values change).
+	let remoteBusy = $state(false);
+	async function saveRemote(patch: Partial<SupportAccessRules>) {
+		if (!rules) return;
+		remoteBusy = true;
+		try {
+			rules = await call(api.PUT('/support-access', { body: { ...rules, ...patch } }));
+			toasts.success(m.vb06_sa_saved());
+		} catch (err) {
+			toasts.error(m.vb06_sa_save_failed(), errorMessage(err));
+		} finally {
+			remoteBusy = false;
+		}
+	}
 	function seenAs(v: ViewSession): string {
 		return v.kind === 'user' ? `${viewRoleLabel(v)} ${v.targetName}` : viewRoleLabel(v);
 	}
@@ -123,7 +138,10 @@
 								<td>
 									<span class="flex items-center gap-2.5">
 										<span
-											class="grid size-7 shrink-0 place-items-center rounded-full bg-lv-server text-[11px] font-semibold text-white"
+											class="grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold text-white {v.kind ===
+											'vendor'
+												? 'bg-lv-vendor'
+												: 'bg-lv-server'}"
 											aria-hidden="true"
 										>
 											{tenantInitials(v.operatorName)}
@@ -301,16 +319,39 @@
 			<h2 id="sa-remote" class="font-display text-base font-bold">{m.ia06_sa_remote_title()}</h2>
 			<LevelBadge level="vendor" text={m.ia06_remote()} />
 		</div>
-		<p class="text-[13px] text-ink-muted">{m.vb06_sa_remote_text()}</p>
-		<div class="flex flex-wrap items-center gap-2 text-sm">
-			<Toggle
-				checked={false}
-				label={m.vb06_sa_remote_switch()}
-				disabled
-				onchange={() => undefined}
-			/>
-			<span><b>{m.vb06_sa_remote_switch()}</b> – {m.vb06_sa_remote_switch_text()}</span>
-			<span class="text-xs text-ink-muted">({m.vb06_sa_remote_later()})</span>
-		</div>
+		<p class="text-[13px] text-ink-muted">
+			{m.rs06_sa_text()}
+			<a href="/help/remote" class="text-brand-blue hover:underline">{m.rs06_sa_link()}</a>.
+		</p>
+		{#if rules}
+			<div class="flex flex-wrap items-center gap-2.5 text-sm">
+				<Toggle
+					checked={rules.vendorEnabled}
+					label={m.vb06_sa_remote_switch()}
+					disabled={remoteBusy}
+					onchange={(on: boolean) => saveRemote({ vendorEnabled: on })}
+				/>
+				<span>
+					<b>{m.vb06_sa_remote_switch()}</b> –
+					{rules.vendorTenantAdmins ? m.rs06_sa_who_admins() : m.vb06_sa_remote_switch_text()}
+				</span>
+			</div>
+			{#if rules.vendorEnabled}
+				<label class="flex cursor-pointer items-start gap-2.5 text-[13px]">
+					<input
+						type="checkbox"
+						class="mt-0.5 size-4 accent-brand-blue"
+						checked={rules.vendorTenantAdmins}
+						disabled={remoteBusy}
+						onchange={(ev) =>
+							saveRemote({ vendorTenantAdmins: (ev.currentTarget as HTMLInputElement).checked })}
+					/>
+					<span>
+						<b>{m.rs06_sa_admins()}</b>
+						<span class="block text-ink-muted">{m.rs06_sa_admins_text()}</span>
+					</span>
+				</label>
+			{/if}
+		{/if}
 	</section>
 </div>

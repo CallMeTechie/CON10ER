@@ -99,6 +99,20 @@
 						? 'warn'
 						: 'ok'
 		});
+		const rs = s.remoteSupport;
+		if (rs?.configured)
+			out.push({
+				label: m.rs06_status_label({ host: rs.relayHost }),
+				value:
+					(rs.reachable === 'ok'
+						? m.rs06_status_reachable()
+						: rs.reachable === 'error'
+							? m.ia06_status_unreachable()
+							: m.ia06_status_not_checked()) +
+					' · ' +
+					(rs.connected ? m.rs06_status_connected() : m.rs06_status_not_connected()),
+				tone: rs.reachable === 'ok' ? 'ok' : rs.reachable === 'error' ? 'warn' : 'unknown'
+			});
 		if (s.disk) {
 			const p = Math.round(s.disk.usedPercent);
 			out.push({
