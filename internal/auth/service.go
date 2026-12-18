@@ -187,6 +187,22 @@ func (s *Service) PendingSetupToken() string {
 	return s.setupToken
 }
 
+// CheckSetupToken reports whether token is the pending setup token.
+func (s *Service) CheckSetupToken(token string) bool {
+	s.setupMu.Lock()
+	expected := s.setupToken
+	s.setupMu.Unlock()
+	return expected != "" && subtle.ConstantTimeCompare([]byte(token), []byte(expected)) == 1
+}
+
+// FinishSetup ends the setup without creating an administrator (the
+// restore of a server backup brought the accounts).
+func (s *Service) FinishSetup() {
+	s.setupMu.Lock()
+	s.setupToken = ""
+	s.setupMu.Unlock()
+}
+
 // Setup creates the first administrator and signs them in.
 func (s *Service) Setup(ctx context.Context, token, username, displayName, password string, meta ClientMeta) (store.User, string, error) {
 	s.setupMu.Lock()

@@ -463,6 +463,36 @@ func apiToolCatalog() []toolDef {
 		criticalTool("backup_policy_delete", "deleteBackupPolicy", auth.PermBackupManage, "Backup-Richtlinie löschen",
 			"Richtlinie {policy} löschen (Snapshots bleiben)", withRisk(high)),
 
+		// Komplettsicherung (0.7.0): reading, writing files and the preview
+		// of an import a person unlocked. Passphrases and Einspielen stay
+		// with people.
+		readTool("get_full_backup_overview", "getFullBackupOverview", auth.PermBackupRead, "Komplettsicherung im Überblick",
+			withDesc("Sicherungsschlüssel (nur Fingerabdruck), Zeitplan, Sicherungsdateien, letzte Importe und was eine Datei enthält.")),
+		readTool("get_full_backup_file", "getFullBackupFile", auth.PermBackupRead, "Sicherungsdatei"),
+		readTool("get_full_backup_key", "getFullBackupKey", auth.PermBackupRead, "Sicherungsschlüssel (Status)"),
+		readTool("get_full_backup_schedule", "getFullBackupSchedule", auth.PermBackupRead, "Automatische Komplettsicherung"),
+		readTool("estimate_full_backup", "estimateFullBackup", auth.PermBackupFullExport, "Größe einer Komplettsicherung schätzen"),
+		readTool("get_full_backup_selection", "getFullBackupSelection", auth.PermBackupFullExport, "Auswahl für eine Teilsicherung",
+			withDesc("Stacks mit Containern und Volumes; mit stacks die Abhängigkeiten, die automatisch mitkommen.")),
+		readTool("check_full_backup_file", "checkFullBackupFile", auth.PermBackupRead, "Sicherungsdatei prüfen",
+			withDesc("Prüft Prüfsumme, Signatur und Vollständigkeit ohne Schlüssel.")),
+		readTool("list_full_backup_imports", "listFullBackupImports", auth.PermBackupRead, "Importe und Probe-Wiederherstellungen"),
+		readTool("get_full_backup_import", "getFullBackupImport", auth.PermBackupRead, "Import: Vorschau, Fortschritt, Bericht"),
+		readTool("full_backup_import_preview", "planFullBackupImport", auth.PermBackupFullImport, "Import-Vorschau neu rechnen",
+			withDesc("Probelauf eines Imports, den ein Mensch entsperrt hat: Modus (missing, replace, copy), Zuordnungen und "+
+				"Entscheidungen setzen und sehen, was neu, ersetzt, unverändert oder Konflikt wäre. Ändert nichts.")),
+		readTool("list_full_backup_tenants", "listFullBackupTenants", auth.PermTenantManage, "Komplettsicherung der Mandanten (Status)"),
+		changeTool("full_backup_create", "createFullBackup", auth.PermBackupFullExport, "Komplettsicherung erstellen",
+			"Komplettsicherung ({kind}) erstellen, Ziel {destination}", withRisk(low), withSecrets("passphrase")),
+		changeTool("full_backup_run_schedule", "runFullBackupSchedule", auth.PermBackupFullExport, "Automatische Komplettsicherung jetzt ausführen",
+			"Automatische Komplettsicherung einmal jetzt ausführen", withRisk(low)),
+		changeTool("full_backup_schedule_update", "updateFullBackupSchedule", auth.PermBackupFullExport,
+			"Automatische Komplettsicherung einstellen", "Automatische Komplettsicherung: an {enabled}, {frequency} um {time}", withRisk(medium)),
+		criticalTool("full_backup_delete", "deleteFullBackupFile", auth.PermBackupFullExport, "Sicherungsdatei löschen",
+			"Sicherungsdatei {fileId} löschen (auch auf dem Backup-Ziel)", withRisk(high)),
+		changeTool("full_backup_remind_tenant", "remindFullBackupTenant", auth.PermTenantManage, "Mandanten an Komplettsicherung erinnern",
+			"Admins von Mandant {tenantId} an die Komplettsicherung erinnern", withRisk(low)),
+
 		// The assistant itself (reading only).
 		readTool("get_assistant_status", "getAssistantStatus", "", "Status des Assistenten"),
 		readTool("get_assistant_usage", "getAssistantUsage", "", "Tageslimit und Sicherheitsnetze",
@@ -794,6 +824,20 @@ func newRef() string { return uuid.NewString() }
 
 // excludedOperations are API operations without a tool, with the reason.
 var excludedOperations = map[string]string{ //nolint:gosec // reasons, not credentials
+	// Komplettsicherung (0.7.0): passphrases, recovery codes and Einspielen stay with people.
+	"setupFullBackupKey":          "Passphrase und Wiederherstellungscode legt nur ein Mensch fest",
+	"changeFullBackupPassphrase":  "Passphrase ändert nur ein Mensch",
+	"renewFullBackupRecoveryCode": "Wiederherstellungscode erzeugt und notiert nur ein Mensch",
+	"testRestoreFullBackup":       "Probe-Wiederherstellung braucht die Passphrase – nur ein Mensch",
+	"createFullBackupImport":      "Import öffnen und hochladen: nur im Browser eines Menschen",
+	"unlockFullBackupImport":      "Entsperren braucht die Passphrase – nur ein Mensch",
+	"applyFullBackupImport":       "Einspielen entscheidet ein Mensch nach der Vorschau (mit Sicherungspunkt)",
+	"undoFullBackupImport":        "Rückgängig machen entscheidet ein Mensch",
+	"cancelFullBackupImport":      "Import abbrechen: nur der Mensch, der ihn begonnen hat",
+	"openSetupRestore":            "Ersteinrichtung eines leeren Servers: nur im Browser mit Setup-Token",
+	"getSetupRestore":             "Ersteinrichtung eines leeren Servers: nur im Browser mit Setup-Token",
+	"unlockSetupRestore":          "Ersteinrichtung eines leeren Servers: nur im Browser mit Setup-Token",
+	"applySetupRestore":           "Ersteinrichtung eines leeren Servers: nur im Browser mit Setup-Token",
 	// Signing in, sessions and the own account: only people, in their browser.
 	"getAuthStatus": "Anmeldung und Sitzung: nur im Browser eines Menschen",
 	// Profile (0.4.2): the assistant only reads its own profile (get_my_account).

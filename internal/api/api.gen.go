@@ -1931,6 +1931,417 @@ func (e FileEntryType) Valid() bool {
 	}
 }
 
+// Defines values for FullBackupConflictType.
+const (
+	FullBackupConflictTypeRouteOwner   FullBackupConflictType = "route_owner"
+	FullBackupConflictTypeTaken        FullBackupConflictType = "taken"
+	FullBackupConflictTypeVolumeExists FullBackupConflictType = "volume_exists"
+)
+
+// Valid indicates whether the value is a known member of the FullBackupConflictType enum.
+func (e FullBackupConflictType) Valid() bool {
+	switch e {
+	case FullBackupConflictTypeRouteOwner:
+		return true
+	case FullBackupConflictTypeTaken:
+		return true
+	case FullBackupConflictTypeVolumeExists:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FullBackupCreateRequestDestination.
+const (
+	FullBackupCreateRequestDestinationBoth     FullBackupCreateRequestDestination = "both"
+	FullBackupCreateRequestDestinationDownload FullBackupCreateRequestDestination = "download"
+	FullBackupCreateRequestDestinationTarget   FullBackupCreateRequestDestination = "target"
+)
+
+// Valid indicates whether the value is a known member of the FullBackupCreateRequestDestination enum.
+func (e FullBackupCreateRequestDestination) Valid() bool {
+	switch e {
+	case FullBackupCreateRequestDestinationBoth:
+		return true
+	case FullBackupCreateRequestDestinationDownload:
+		return true
+	case FullBackupCreateRequestDestinationTarget:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FullBackupCreateRequestEncryption.
+const (
+	FullBackupCreateRequestEncryptionKey        FullBackupCreateRequestEncryption = "key"
+	FullBackupCreateRequestEncryptionPassphrase FullBackupCreateRequestEncryption = "passphrase"
+)
+
+// Valid indicates whether the value is a known member of the FullBackupCreateRequestEncryption enum.
+func (e FullBackupCreateRequestEncryption) Valid() bool {
+	switch e {
+	case FullBackupCreateRequestEncryptionKey:
+		return true
+	case FullBackupCreateRequestEncryptionPassphrase:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FullBackupCreateRequestKind.
+const (
+	FullBackupCreateRequestKindPartial FullBackupCreateRequestKind = "partial"
+	FullBackupCreateRequestKindServer  FullBackupCreateRequestKind = "server"
+	FullBackupCreateRequestKindTenant  FullBackupCreateRequestKind = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the FullBackupCreateRequestKind enum.
+func (e FullBackupCreateRequestKind) Valid() bool {
+	switch e {
+	case FullBackupCreateRequestKindPartial:
+		return true
+	case FullBackupCreateRequestKindServer:
+		return true
+	case FullBackupCreateRequestKindTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FullBackupDayStatus.
+const (
+	FullBackupDayStatusFailed FullBackupDayStatus = "failed"
+	FullBackupDayStatusNone   FullBackupDayStatus = "none"
+	FullBackupDayStatusOk     FullBackupDayStatus = "ok"
+)
+
+// Valid indicates whether the value is a known member of the FullBackupDayStatus enum.
+func (e FullBackupDayStatus) Valid() bool {
+	switch e {
+	case FullBackupDayStatusFailed:
+		return true
+	case FullBackupDayStatusNone:
+		return true
+	case FullBackupDayStatusOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FullBackupFileCheckStatus.
+const (
+	FullBackupFileCheckStatusEmpty  FullBackupFileCheckStatus = ""
+	FullBackupFileCheckStatusFailed FullBackupFileCheckStatus = "failed"
+	FullBackupFileCheckStatusOk     FullBackupFileCheckStatus = "ok"
+)
+
+// Valid indicates whether the value is a known member of the FullBackupFileCheckStatus enum.
+func (e FullBackupFileCheckStatus) Valid() bool {
+	switch e {
+	case FullBackupFileCheckStatusEmpty:
+		return true
+	case FullBackupFileCheckStatusFailed:
+		return true
+	case FullBackupFileCheckStatusOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FullBackupFileKind.
+const (
+	FullBackupFileKindCheckpoint FullBackupFileKind = "checkpoint"
+	FullBackupFileKindPartial    FullBackupFileKind = "partial"
+	FullBackupFileKindServer     FullBackupFileKind = "server"
+	FullBackupFileKindTenant     FullBackupFileKind = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the FullBackupFileKind enum.
+func (e FullBackupFileKind) Valid() bool {
+	switch e {
+	case FullBackupFileKindCheckpoint:
+		return true
+	case FullBackupFileKindPartial:
+		return true
+	case FullBackupFileKindServer:
+		return true
+	case FullBackupFileKindTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FullBackupFileOrigin.
+const (
+	FullBackupFileOriginAuto       FullBackupFileOrigin = "auto"
+	FullBackupFileOriginCheckpoint FullBackupFileOrigin = "checkpoint"
+	FullBackupFileOriginManual     FullBackupFileOrigin = "manual"
+)
+
+// Valid indicates whether the value is a known member of the FullBackupFileOrigin enum.
+func (e FullBackupFileOrigin) Valid() bool {
+	switch e {
+	case FullBackupFileOriginAuto:
+		return true
+	case FullBackupFileOriginCheckpoint:
+		return true
+	case FullBackupFileOriginManual:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FullBackupFileStatus.
+const (
+	FullBackupFileStatusExpired FullBackupFileStatus = "expired"
+	FullBackupFileStatusFailed  FullBackupFileStatus = "failed"
+	FullBackupFileStatusOk      FullBackupFileStatus = "ok"
+	FullBackupFileStatusRunning FullBackupFileStatus = "running"
+)
+
+// Valid indicates whether the value is a known member of the FullBackupFileStatus enum.
+func (e FullBackupFileStatus) Valid() bool {
+	switch e {
+	case FullBackupFileStatusExpired:
+		return true
+	case FullBackupFileStatusFailed:
+		return true
+	case FullBackupFileStatusOk:
+		return true
+	case FullBackupFileStatusRunning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FullBackupFileWrapMode.
+const (
+	FullBackupFileWrapModeEmpty      FullBackupFileWrapMode = ""
+	FullBackupFileWrapModeKey        FullBackupFileWrapMode = "key"
+	FullBackupFileWrapModeLocal      FullBackupFileWrapMode = "local"
+	FullBackupFileWrapModePassphrase FullBackupFileWrapMode = "passphrase"
+)
+
+// Valid indicates whether the value is a known member of the FullBackupFileWrapMode enum.
+func (e FullBackupFileWrapMode) Valid() bool {
+	switch e {
+	case FullBackupFileWrapModeEmpty:
+		return true
+	case FullBackupFileWrapModeKey:
+		return true
+	case FullBackupFileWrapModeLocal:
+		return true
+	case FullBackupFileWrapModePassphrase:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FullBackupImportKind.
+const (
+	FullBackupImportKindImport       FullBackupImportKind = "import"
+	FullBackupImportKindServerImport FullBackupImportKind = "server_import"
+	FullBackupImportKindTest         FullBackupImportKind = "test"
+	FullBackupImportKindUndo         FullBackupImportKind = "undo"
+)
+
+// Valid indicates whether the value is a known member of the FullBackupImportKind enum.
+func (e FullBackupImportKind) Valid() bool {
+	switch e {
+	case FullBackupImportKindImport:
+		return true
+	case FullBackupImportKindServerImport:
+		return true
+	case FullBackupImportKindTest:
+		return true
+	case FullBackupImportKindUndo:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FullBackupImportStatus.
+const (
+	FullBackupImportStatusCanceled FullBackupImportStatus = "canceled"
+	FullBackupImportStatusDone     FullBackupImportStatus = "done"
+	FullBackupImportStatusFailed   FullBackupImportStatus = "failed"
+	FullBackupImportStatusFile     FullBackupImportStatus = "file"
+	FullBackupImportStatusPreview  FullBackupImportStatus = "preview"
+	FullBackupImportStatusRunning  FullBackupImportStatus = "running"
+	FullBackupImportStatusUndone   FullBackupImportStatus = "undone"
+)
+
+// Valid indicates whether the value is a known member of the FullBackupImportStatus enum.
+func (e FullBackupImportStatus) Valid() bool {
+	switch e {
+	case FullBackupImportStatusCanceled:
+		return true
+	case FullBackupImportStatusDone:
+		return true
+	case FullBackupImportStatusFailed:
+		return true
+	case FullBackupImportStatusFile:
+		return true
+	case FullBackupImportStatusPreview:
+		return true
+	case FullBackupImportStatusRunning:
+		return true
+	case FullBackupImportStatusUndone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FullBackupPlanItemAction.
+const (
+	FullBackupPlanItemActionConflict FullBackupPlanItemAction = "conflict"
+	FullBackupPlanItemActionCopy     FullBackupPlanItemAction = "copy"
+	FullBackupPlanItemActionDelete   FullBackupPlanItemAction = "delete"
+	FullBackupPlanItemActionKeep     FullBackupPlanItemAction = "keep"
+	FullBackupPlanItemActionNew      FullBackupPlanItemAction = "new"
+	FullBackupPlanItemActionReplace  FullBackupPlanItemAction = "replace"
+	FullBackupPlanItemActionSame     FullBackupPlanItemAction = "same"
+	FullBackupPlanItemActionSkip     FullBackupPlanItemAction = "skip"
+)
+
+// Valid indicates whether the value is a known member of the FullBackupPlanItemAction enum.
+func (e FullBackupPlanItemAction) Valid() bool {
+	switch e {
+	case FullBackupPlanItemActionConflict:
+		return true
+	case FullBackupPlanItemActionCopy:
+		return true
+	case FullBackupPlanItemActionDelete:
+		return true
+	case FullBackupPlanItemActionKeep:
+		return true
+	case FullBackupPlanItemActionNew:
+		return true
+	case FullBackupPlanItemActionReplace:
+		return true
+	case FullBackupPlanItemActionSame:
+		return true
+	case FullBackupPlanItemActionSkip:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FullBackupPlanSettingsMode.
+const (
+	FullBackupPlanSettingsModeCopy    FullBackupPlanSettingsMode = "copy"
+	FullBackupPlanSettingsModeMissing FullBackupPlanSettingsMode = "missing"
+	FullBackupPlanSettingsModeReplace FullBackupPlanSettingsMode = "replace"
+)
+
+// Valid indicates whether the value is a known member of the FullBackupPlanSettingsMode enum.
+func (e FullBackupPlanSettingsMode) Valid() bool {
+	switch e {
+	case FullBackupPlanSettingsModeCopy:
+		return true
+	case FullBackupPlanSettingsModeMissing:
+		return true
+	case FullBackupPlanSettingsModeReplace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FullBackupPlanSettingsResolutionsChoice.
+const (
+	FullBackupPlanSettingsResolutionsChoiceFile      FullBackupPlanSettingsResolutionsChoice = "file"
+	FullBackupPlanSettingsResolutionsChoiceKeep      FullBackupPlanSettingsResolutionsChoice = "keep"
+	FullBackupPlanSettingsResolutionsChoiceOverwrite FullBackupPlanSettingsResolutionsChoice = "overwrite"
+	FullBackupPlanSettingsResolutionsChoiceRename    FullBackupPlanSettingsResolutionsChoice = "rename"
+	FullBackupPlanSettingsResolutionsChoiceSkip      FullBackupPlanSettingsResolutionsChoice = "skip"
+)
+
+// Valid indicates whether the value is a known member of the FullBackupPlanSettingsResolutionsChoice enum.
+func (e FullBackupPlanSettingsResolutionsChoice) Valid() bool {
+	switch e {
+	case FullBackupPlanSettingsResolutionsChoiceFile:
+		return true
+	case FullBackupPlanSettingsResolutionsChoiceKeep:
+		return true
+	case FullBackupPlanSettingsResolutionsChoiceOverwrite:
+		return true
+	case FullBackupPlanSettingsResolutionsChoiceRename:
+		return true
+	case FullBackupPlanSettingsResolutionsChoiceSkip:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FullBackupPlanVolumeSource.
+const (
+	FullBackupPlanVolumeSourceFile     FullBackupPlanVolumeSource = "file"
+	FullBackupPlanVolumeSourceSnapshot FullBackupPlanVolumeSource = "snapshot"
+)
+
+// Valid indicates whether the value is a known member of the FullBackupPlanVolumeSource enum.
+func (e FullBackupPlanVolumeSource) Valid() bool {
+	switch e {
+	case FullBackupPlanVolumeSourceFile:
+		return true
+	case FullBackupPlanVolumeSourceSnapshot:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FullBackupScheduleFrequency.
+const (
+	FullBackupScheduleFrequencyDaily  FullBackupScheduleFrequency = "daily"
+	FullBackupScheduleFrequencyWeekly FullBackupScheduleFrequency = "weekly"
+)
+
+// Valid indicates whether the value is a known member of the FullBackupScheduleFrequency enum.
+func (e FullBackupScheduleFrequency) Valid() bool {
+	switch e {
+	case FullBackupScheduleFrequencyDaily:
+		return true
+	case FullBackupScheduleFrequencyWeekly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FullBackupScheduleRequestFrequency.
+const (
+	FullBackupScheduleRequestFrequencyDaily  FullBackupScheduleRequestFrequency = "daily"
+	FullBackupScheduleRequestFrequencyWeekly FullBackupScheduleRequestFrequency = "weekly"
+)
+
+// Valid indicates whether the value is a known member of the FullBackupScheduleRequestFrequency enum.
+func (e FullBackupScheduleRequestFrequency) Valid() bool {
+	switch e {
+	case FullBackupScheduleRequestFrequencyDaily:
+		return true
+	case FullBackupScheduleRequestFrequencyWeekly:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GateControlConflictKind.
 const (
 	GateControlConflictKindHttp GateControlConflictKind = "http"
@@ -5959,6 +6370,7 @@ func (e UserKind) Valid() bool {
 
 // Defines values for UserNoticeKind.
 const (
+	UserNoticeKindFullbackup     UserNoticeKind = "fullbackup"
 	UserNoticeKindRemoteSupport  UserNoticeKind = "remote_support"
 	UserNoticeKindSupportRequest UserNoticeKind = "support_request"
 	UserNoticeKindViewas         UserNoticeKind = "viewas"
@@ -5967,6 +6379,8 @@ const (
 // Valid indicates whether the value is a known member of the UserNoticeKind enum.
 func (e UserNoticeKind) Valid() bool {
 	switch e {
+	case UserNoticeKindFullbackup:
+		return true
 	case UserNoticeKindRemoteSupport:
 		return true
 	case UserNoticeKindSupportRequest:
@@ -6446,6 +6860,24 @@ func (e VulnerabilitySeverity) Valid() bool {
 	}
 }
 
+// Defines values for FullBackupScope.
+const (
+	FullBackupScopeServer FullBackupScope = "server"
+	FullBackupScopeTenant FullBackupScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the FullBackupScope enum.
+func (e FullBackupScope) Valid() bool {
+	switch e {
+	case FullBackupScopeServer:
+		return true
+	case FullBackupScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HandbookLang.
 const (
 	HandbookLangDe HandbookLang = "de"
@@ -6719,6 +7151,330 @@ func (e GetKubernetesObjectYamlParamsKind) Valid() bool {
 	case GetKubernetesObjectYamlParamsKindService:
 		return true
 	case GetKubernetesObjectYamlParamsKindStatefulSet:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetFullBackupOverviewParamsScope.
+const (
+	GetFullBackupOverviewParamsScopeServer GetFullBackupOverviewParamsScope = "server"
+	GetFullBackupOverviewParamsScopeTenant GetFullBackupOverviewParamsScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the GetFullBackupOverviewParamsScope enum.
+func (e GetFullBackupOverviewParamsScope) Valid() bool {
+	switch e {
+	case GetFullBackupOverviewParamsScopeServer:
+		return true
+	case GetFullBackupOverviewParamsScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateFullBackupParamsScope.
+const (
+	CreateFullBackupParamsScopeServer CreateFullBackupParamsScope = "server"
+	CreateFullBackupParamsScopeTenant CreateFullBackupParamsScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the CreateFullBackupParamsScope enum.
+func (e CreateFullBackupParamsScope) Valid() bool {
+	switch e {
+	case CreateFullBackupParamsScopeServer:
+		return true
+	case CreateFullBackupParamsScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EstimateFullBackupParamsScope.
+const (
+	EstimateFullBackupParamsScopeServer EstimateFullBackupParamsScope = "server"
+	EstimateFullBackupParamsScopeTenant EstimateFullBackupParamsScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the EstimateFullBackupParamsScope enum.
+func (e EstimateFullBackupParamsScope) Valid() bool {
+	switch e {
+	case EstimateFullBackupParamsScopeServer:
+		return true
+	case EstimateFullBackupParamsScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListFullBackupImportsParamsScope.
+const (
+	ListFullBackupImportsParamsScopeServer ListFullBackupImportsParamsScope = "server"
+	ListFullBackupImportsParamsScopeTenant ListFullBackupImportsParamsScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the ListFullBackupImportsParamsScope enum.
+func (e ListFullBackupImportsParamsScope) Valid() bool {
+	switch e {
+	case ListFullBackupImportsParamsScopeServer:
+		return true
+	case ListFullBackupImportsParamsScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateFullBackupImportParamsScope.
+const (
+	CreateFullBackupImportParamsScopeServer CreateFullBackupImportParamsScope = "server"
+	CreateFullBackupImportParamsScopeTenant CreateFullBackupImportParamsScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the CreateFullBackupImportParamsScope enum.
+func (e CreateFullBackupImportParamsScope) Valid() bool {
+	switch e {
+	case CreateFullBackupImportParamsScopeServer:
+		return true
+	case CreateFullBackupImportParamsScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CancelFullBackupImportParamsScope.
+const (
+	CancelFullBackupImportParamsScopeServer CancelFullBackupImportParamsScope = "server"
+	CancelFullBackupImportParamsScopeTenant CancelFullBackupImportParamsScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the CancelFullBackupImportParamsScope enum.
+func (e CancelFullBackupImportParamsScope) Valid() bool {
+	switch e {
+	case CancelFullBackupImportParamsScopeServer:
+		return true
+	case CancelFullBackupImportParamsScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetFullBackupImportParamsScope.
+const (
+	GetFullBackupImportParamsScopeServer GetFullBackupImportParamsScope = "server"
+	GetFullBackupImportParamsScopeTenant GetFullBackupImportParamsScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the GetFullBackupImportParamsScope enum.
+func (e GetFullBackupImportParamsScope) Valid() bool {
+	switch e {
+	case GetFullBackupImportParamsScopeServer:
+		return true
+	case GetFullBackupImportParamsScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApplyFullBackupImportParamsScope.
+const (
+	ApplyFullBackupImportParamsScopeServer ApplyFullBackupImportParamsScope = "server"
+	ApplyFullBackupImportParamsScopeTenant ApplyFullBackupImportParamsScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the ApplyFullBackupImportParamsScope enum.
+func (e ApplyFullBackupImportParamsScope) Valid() bool {
+	switch e {
+	case ApplyFullBackupImportParamsScopeServer:
+		return true
+	case ApplyFullBackupImportParamsScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PlanFullBackupImportParamsScope.
+const (
+	PlanFullBackupImportParamsScopeServer PlanFullBackupImportParamsScope = "server"
+	PlanFullBackupImportParamsScopeTenant PlanFullBackupImportParamsScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the PlanFullBackupImportParamsScope enum.
+func (e PlanFullBackupImportParamsScope) Valid() bool {
+	switch e {
+	case PlanFullBackupImportParamsScopeServer:
+		return true
+	case PlanFullBackupImportParamsScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UndoFullBackupImportParamsScope.
+const (
+	UndoFullBackupImportParamsScopeServer UndoFullBackupImportParamsScope = "server"
+	UndoFullBackupImportParamsScopeTenant UndoFullBackupImportParamsScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the UndoFullBackupImportParamsScope enum.
+func (e UndoFullBackupImportParamsScope) Valid() bool {
+	switch e {
+	case UndoFullBackupImportParamsScopeServer:
+		return true
+	case UndoFullBackupImportParamsScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnlockFullBackupImportParamsScope.
+const (
+	UnlockFullBackupImportParamsScopeServer UnlockFullBackupImportParamsScope = "server"
+	UnlockFullBackupImportParamsScopeTenant UnlockFullBackupImportParamsScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the UnlockFullBackupImportParamsScope enum.
+func (e UnlockFullBackupImportParamsScope) Valid() bool {
+	switch e {
+	case UnlockFullBackupImportParamsScopeServer:
+		return true
+	case UnlockFullBackupImportParamsScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetFullBackupKeyParamsScope.
+const (
+	GetFullBackupKeyParamsScopeServer GetFullBackupKeyParamsScope = "server"
+	GetFullBackupKeyParamsScopeTenant GetFullBackupKeyParamsScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the GetFullBackupKeyParamsScope enum.
+func (e GetFullBackupKeyParamsScope) Valid() bool {
+	switch e {
+	case GetFullBackupKeyParamsScopeServer:
+		return true
+	case GetFullBackupKeyParamsScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetupFullBackupKeyParamsScope.
+const (
+	SetupFullBackupKeyParamsScopeServer SetupFullBackupKeyParamsScope = "server"
+	SetupFullBackupKeyParamsScopeTenant SetupFullBackupKeyParamsScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the SetupFullBackupKeyParamsScope enum.
+func (e SetupFullBackupKeyParamsScope) Valid() bool {
+	switch e {
+	case SetupFullBackupKeyParamsScopeServer:
+		return true
+	case SetupFullBackupKeyParamsScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ChangeFullBackupPassphraseParamsScope.
+const (
+	ChangeFullBackupPassphraseParamsScopeServer ChangeFullBackupPassphraseParamsScope = "server"
+	ChangeFullBackupPassphraseParamsScopeTenant ChangeFullBackupPassphraseParamsScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the ChangeFullBackupPassphraseParamsScope enum.
+func (e ChangeFullBackupPassphraseParamsScope) Valid() bool {
+	switch e {
+	case ChangeFullBackupPassphraseParamsScopeServer:
+		return true
+	case ChangeFullBackupPassphraseParamsScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RenewFullBackupRecoveryCodeParamsScope.
+const (
+	RenewFullBackupRecoveryCodeParamsScopeServer RenewFullBackupRecoveryCodeParamsScope = "server"
+	RenewFullBackupRecoveryCodeParamsScopeTenant RenewFullBackupRecoveryCodeParamsScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the RenewFullBackupRecoveryCodeParamsScope enum.
+func (e RenewFullBackupRecoveryCodeParamsScope) Valid() bool {
+	switch e {
+	case RenewFullBackupRecoveryCodeParamsScopeServer:
+		return true
+	case RenewFullBackupRecoveryCodeParamsScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetFullBackupScheduleParamsScope.
+const (
+	GetFullBackupScheduleParamsScopeServer GetFullBackupScheduleParamsScope = "server"
+	GetFullBackupScheduleParamsScopeTenant GetFullBackupScheduleParamsScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the GetFullBackupScheduleParamsScope enum.
+func (e GetFullBackupScheduleParamsScope) Valid() bool {
+	switch e {
+	case GetFullBackupScheduleParamsScopeServer:
+		return true
+	case GetFullBackupScheduleParamsScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateFullBackupScheduleParamsScope.
+const (
+	UpdateFullBackupScheduleParamsScopeServer UpdateFullBackupScheduleParamsScope = "server"
+	UpdateFullBackupScheduleParamsScopeTenant UpdateFullBackupScheduleParamsScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the UpdateFullBackupScheduleParamsScope enum.
+func (e UpdateFullBackupScheduleParamsScope) Valid() bool {
+	switch e {
+	case UpdateFullBackupScheduleParamsScopeServer:
+		return true
+	case UpdateFullBackupScheduleParamsScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RunFullBackupScheduleParamsScope.
+const (
+	RunFullBackupScheduleParamsScopeServer RunFullBackupScheduleParamsScope = "server"
+	RunFullBackupScheduleParamsScopeTenant RunFullBackupScheduleParamsScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the RunFullBackupScheduleParamsScope enum.
+func (e RunFullBackupScheduleParamsScope) Valid() bool {
+	switch e {
+	case RunFullBackupScheduleParamsScopeServer:
+		return true
+	case RunFullBackupScheduleParamsScopeTenant:
 		return true
 	default:
 		return false
@@ -9886,6 +10642,598 @@ type FileWriteRequest struct {
 type ForgotPasswordRequest struct {
 	// Login Username or e-mail address
 	Login string `json:"login"`
+}
+
+// FullBackupCheck defines model for FullBackupCheck.
+type FullBackupCheck struct {
+	ChecksumOk bool `json:"checksumOk"`
+	Complete   bool `json:"complete"`
+	Ok         bool `json:"ok"`
+
+	// OwnSigner Signed by this installation
+	OwnSigner   bool      `json:"ownSigner"`
+	Parts       int       `json:"parts"`
+	Problems    *[]string `json:"problems,omitempty"`
+	SignatureOk bool      `json:"signatureOk"`
+}
+
+// FullBackupConflict defines model for FullBackupConflict.
+type FullBackupConflict struct {
+	Choice  *string                `json:"choice,omitempty"`
+	Options []string               `json:"options"`
+	Owner   *string                `json:"owner,omitempty"`
+	Type    FullBackupConflictType `json:"type"`
+	Value   *string                `json:"value,omitempty"`
+}
+
+// FullBackupConflictType defines model for FullBackupConflict.Type.
+type FullBackupConflictType string
+
+// FullBackupContent What the unlocked file holds
+type FullBackupContent struct {
+	Environments []struct {
+		Id       string  `json:"id"`
+		Kind     *string `json:"kind,omitempty"`
+		Name     string  `json:"name"`
+		TenantId *string `json:"tenantId,omitempty"`
+	} `json:"environments"`
+	Sections []struct {
+		Counts     map[string]int `json:"counts"`
+		Id         string         `json:"id"`
+		TenantId   *string        `json:"tenantId,omitempty"`
+		TenantName string         `json:"tenantName"`
+		TenantSlug string         `json:"tenantSlug"`
+	} `json:"sections"`
+	Server    *map[string]any `json:"server,omitempty"`
+	Snapshots []struct {
+		RepositoryId   string     `json:"repositoryId"`
+		RepositoryName string     `json:"repositoryName"`
+		SnapshotId     string     `json:"snapshotId"`
+		Time           *time.Time `json:"time,omitempty"`
+		Volumes        []string   `json:"volumes"`
+	} `json:"snapshots"`
+	Volumes int `json:"volumes"`
+}
+
+// FullBackupCreateRequest defines model for FullBackupCreateRequest.
+type FullBackupCreateRequest struct {
+	Destination FullBackupCreateRequestDestination `json:"destination"`
+	Encryption  FullBackupCreateRequestEncryption  `json:"encryption"`
+	Folder      *string                            `json:"folder,omitempty"`
+
+	// Hint Readable in the head of the file – never the passphrase itself
+	Hint              *string                     `json:"hint,omitempty"`
+	IncludeAudit      *bool                       `json:"includeAudit,omitempty"`
+	IncludeSubtenants *bool                       `json:"includeSubtenants,omitempty"`
+	Kind              FullBackupCreateRequestKind `json:"kind"`
+	Passphrase        *string                     `json:"passphrase,omitempty"`
+	RepositoryId      *string                     `json:"repositoryId,omitempty"`
+
+	// Stacks Partial backups – selected stack IDs
+	Stacks *[]string `json:"stacks,omitempty"`
+
+	// TenantId Platform administrators – export this tenant (its admins are told)
+	TenantId *string `json:"tenantId,omitempty"`
+
+	// Volumes With data – "<envId>/<volume or bind path>"; all of the selection when empty
+	Volumes  *[]string `json:"volumes,omitempty"`
+	WithData *bool     `json:"withData,omitempty"`
+}
+
+// FullBackupCreateRequestDestination defines model for FullBackupCreateRequest.Destination.
+type FullBackupCreateRequestDestination string
+
+// FullBackupCreateRequestEncryption defines model for FullBackupCreateRequest.Encryption.
+type FullBackupCreateRequestEncryption string
+
+// FullBackupCreateRequestKind defines model for FullBackupCreateRequest.Kind.
+type FullBackupCreateRequestKind string
+
+// FullBackupDay defines model for FullBackupDay.
+type FullBackupDay struct {
+	Date   openapi_types.Date  `json:"date"`
+	Error  *string             `json:"error,omitempty"`
+	Status FullBackupDayStatus `json:"status"`
+}
+
+// FullBackupDayStatus defines model for FullBackupDay.Status.
+type FullBackupDayStatus string
+
+// FullBackupDependency defines model for FullBackupDependency.
+type FullBackupDependency struct {
+	// Kind vault, route, schedule, policy, target, alert, statuspage, channel, network
+	Kind  string  `json:"kind"`
+	Label string  `json:"label"`
+	Note  *string `json:"note,omitempty"`
+
+	// Reference Shared – only referenced and mapped on import
+	Reference *bool `json:"reference,omitempty"`
+}
+
+// FullBackupEstimate defines model for FullBackupEstimate.
+type FullBackupEstimate struct {
+	// Bytes Estimated file size
+	Bytes          int64   `json:"bytes"`
+	FileName       string  `json:"fileName"`
+	FreeOnTarget   *int64  `json:"freeOnTarget,omitempty"`
+	KeyFingerprint *string `json:"keyFingerprint,omitempty"`
+
+	// RefBytes Size without data (settings and snapshot references)
+	RefBytes int64                  `json:"refBytes"`
+	Seconds  int                    `json:"seconds"`
+	Volumes  []FullBackupVolumeInfo `json:"volumes"`
+}
+
+// FullBackupFile A written .c10backup file (on a backup target, for download here, or both)
+type FullBackupFile struct {
+	CheckAt     *time.Time                 `json:"checkAt,omitempty"`
+	CheckDetail *string                    `json:"checkDetail,omitempty"`
+	CheckStatus *FullBackupFileCheckStatus `json:"checkStatus,omitempty"`
+	CreatedAt   time.Time                  `json:"createdAt"`
+	CreatedBy   string                     `json:"createdBy"`
+
+	// Downloadable A copy is here (download until localExpiresAt)
+	Downloadable bool       `json:"downloadable"`
+	DurationMs   *int64     `json:"durationMs,omitempty"`
+	Error        *string    `json:"error,omitempty"`
+	FinishedAt   *time.Time `json:"finishedAt,omitempty"`
+	Id           string     `json:"id"`
+
+	// KeyId Fingerprint of the backup key (empty for an own passphrase)
+	KeyId          *string              `json:"keyId,omitempty"`
+	Kind           FullBackupFileKind   `json:"kind"`
+	LocalExpiresAt *time.Time           `json:"localExpiresAt,omitempty"`
+	Location       *string              `json:"location,omitempty"`
+	Name           string               `json:"name"`
+	OnTarget       bool                 `json:"onTarget"`
+	Origin         FullBackupFileOrigin `json:"origin"`
+	RepositoryId   *string              `json:"repositoryId,omitempty"`
+	RepositoryName *string              `json:"repositoryName,omitempty"`
+
+	// Scope tenant:<id> or server
+	Scope      string                  `json:"scope"`
+	Sha256     string                  `json:"sha256"`
+	Size       int64                   `json:"size"`
+	SnapshotId *string                 `json:"snapshotId,omitempty"`
+	Status     FullBackupFileStatus    `json:"status"`
+	Summary    FullBackupFileSummary   `json:"summary"`
+	TenantId   *string                 `json:"tenantId,omitempty"`
+	TenantName *string                 `json:"tenantName,omitempty"`
+	WithData   bool                    `json:"withData"`
+	WrapMode   *FullBackupFileWrapMode `json:"wrapMode,omitempty"`
+}
+
+// FullBackupFileCheckStatus defines model for FullBackupFile.CheckStatus.
+type FullBackupFileCheckStatus string
+
+// FullBackupFileKind defines model for FullBackupFile.Kind.
+type FullBackupFileKind string
+
+// FullBackupFileOrigin defines model for FullBackupFile.Origin.
+type FullBackupFileOrigin string
+
+// FullBackupFileStatus defines model for FullBackupFile.Status.
+type FullBackupFileStatus string
+
+// FullBackupFileWrapMode defines model for FullBackupFile.WrapMode.
+type FullBackupFileWrapMode string
+
+// FullBackupFileSummary defines model for FullBackupFileSummary.
+type FullBackupFileSummary struct {
+	Counts       map[string]int `json:"counts"`
+	Dependencies *[]string      `json:"dependencies,omitempty"`
+
+	// Description Partial files, e.g. Teil: gitea
+	Description string    `json:"description"`
+	Hint        *string   `json:"hint,omitempty"`
+	Snapshots   int       `json:"snapshots"`
+	Stacks      *[]string `json:"stacks,omitempty"`
+	Tenants     *int      `json:"tenants,omitempty"`
+	Volumes     int       `json:"volumes"`
+}
+
+// FullBackupHead The readable head and end of a file (no names of tenants, stacks or users)
+type FullBackupHead struct {
+	ChecksumOk bool `json:"checksumOk"`
+
+	// Compatibility Why the file cannot be imported here (e.g. needs_update)
+	Compatibility *string   `json:"compatibility,omitempty"`
+	Compatible    bool      `json:"compatible"`
+	Complete      bool      `json:"complete"`
+	Con10er       string    `json:"con10er"`
+	CreatedAt     time.Time `json:"createdAt"`
+	Data          bool      `json:"data"`
+	Format        int       `json:"format"`
+	Hint          *string   `json:"hint,omitempty"`
+	KeyId         *string   `json:"keyId,omitempty"`
+
+	// KeyIsOurs Encrypted for the backup key of this tenant or server
+	KeyIsOurs   *bool     `json:"keyIsOurs,omitempty"`
+	Kind        string    `json:"kind"`
+	OwnSigner   bool      `json:"ownSigner"`
+	Parts       int       `json:"parts"`
+	Problems    *[]string `json:"problems,omitempty"`
+	Sha256      string    `json:"sha256"`
+	SignatureOk bool      `json:"signatureOk"`
+	Signed      bool      `json:"signed"`
+	Size        int64     `json:"size"`
+	Trigger     string    `json:"trigger"`
+	WrapMode    string    `json:"wrapMode"`
+}
+
+// FullBackupImport defines model for FullBackupImport.
+type FullBackupImport struct {
+	CheckpointId *string `json:"checkpointId,omitempty"`
+
+	// Content What the unlocked file holds
+	Content    *FullBackupContent `json:"content,omitempty"`
+	CreatedAt  time.Time          `json:"createdAt"`
+	CreatedBy  string             `json:"createdBy"`
+	Error      *string            `json:"error,omitempty"`
+	FileName   string             `json:"fileName"`
+	FileSha256 *string            `json:"fileSha256,omitempty"`
+	FinishedAt *time.Time         `json:"finishedAt,omitempty"`
+
+	// Head The readable head and end of a file (no names of tenants, stacks or users)
+	Head *FullBackupHead      `json:"head,omitempty"`
+	Id   string               `json:"id"`
+	Kind FullBackupImportKind `json:"kind"`
+
+	// Log Protocol (secret values never appear)
+	Log  string  `json:"log"`
+	Mode *string `json:"mode,omitempty"`
+
+	// Options What the mapping can choose from here
+	Options  *FullBackupImportOptions `json:"options,omitempty"`
+	Plan     *FullBackupPlan          `json:"plan,omitempty"`
+	Report   *map[string]any          `json:"report,omitempty"`
+	Scope    string                   `json:"scope"`
+	Settings *FullBackupPlanSettings  `json:"settings,omitempty"`
+	Status   FullBackupImportStatus   `json:"status"`
+	Steps    []struct {
+		Detail     *map[string]any `json:"detail,omitempty"`
+		DurationMs int64           `json:"durationMs"`
+		Key        string          `json:"key"`
+		Status     string          `json:"status"`
+	} `json:"steps"`
+	UndoUntil *time.Time `json:"undoUntil,omitempty"`
+	Undoable  *bool      `json:"undoable,omitempty"`
+	UndoneAt  *time.Time `json:"undoneAt,omitempty"`
+	Unlocked  *bool      `json:"unlocked,omitempty"`
+}
+
+// FullBackupImportKind defines model for FullBackupImport.Kind.
+type FullBackupImportKind string
+
+// FullBackupImportStatus defines model for FullBackupImport.Status.
+type FullBackupImportStatus string
+
+// FullBackupImportOptions What the mapping can choose from here
+type FullBackupImportOptions struct {
+	Environments []struct {
+		Id       string  `json:"id"`
+		Name     string  `json:"name"`
+		TenantId *string `json:"tenantId,omitempty"`
+	} `json:"environments"`
+	Repositories []struct {
+		Id   string `json:"id"`
+		Name string `json:"name"`
+	} `json:"repositories"`
+	Tenants []struct {
+		Id   string `json:"id"`
+		Name string `json:"name"`
+	} `json:"tenants"`
+}
+
+// FullBackupImportRequest defines model for FullBackupImportRequest.
+type FullBackupImportRequest struct {
+	FileId       *string `json:"fileId,omitempty"`
+	RepositoryId *string `json:"repositoryId,omitempty"`
+	SnapshotId   *string `json:"snapshotId,omitempty"`
+	UploadId     *string `json:"uploadId,omitempty"`
+}
+
+// FullBackupKey defines model for FullBackupKey.
+type FullBackupKey struct {
+	Configured      bool       `json:"configured"`
+	Fingerprint     *string    `json:"fingerprint,omitempty"`
+	PassphraseSetAt *time.Time `json:"passphraseSetAt,omitempty"`
+	PassphraseSetBy *string    `json:"passphraseSetBy,omitempty"`
+
+	// RecoveryMask First and last block of the recovery code
+	RecoveryMask  *string    `json:"recoveryMask,omitempty"`
+	RecoverySetAt *time.Time `json:"recoverySetAt,omitempty"`
+}
+
+// FullBackupKeySetup defines model for FullBackupKeySetup.
+type FullBackupKeySetup struct {
+	Key FullBackupKey `json:"key"`
+
+	// RecoveryCode Shown once – print or store it outside the server
+	RecoveryCode string `json:"recoveryCode"`
+}
+
+// FullBackupKeySetupRequest defines model for FullBackupKeySetupRequest.
+type FullBackupKeySetupRequest struct {
+	Passphrase string `json:"passphrase"`
+	Replace    *bool  `json:"replace,omitempty"`
+}
+
+// FullBackupOverview defines model for FullBackupOverview.
+type FullBackupOverview struct {
+	// Contents Counts of what a file holds now (category.table → number)
+	Contents        map[string]int     `json:"contents"`
+	Files           []FullBackupFile   `json:"files"`
+	Imports         []FullBackupImport `json:"imports"`
+	Key             FullBackupKey      `json:"key"`
+	LastTestRestore *FullBackupImport  `json:"lastTestRestore,omitempty"`
+	Permissions     struct {
+		Export bool `json:"export"`
+		Import bool `json:"import"`
+	} `json:"permissions"`
+	Schedule *FullBackupSchedule `json:"schedule,omitempty"`
+	Scope    string              `json:"scope"`
+
+	// Server scope=server – what the server part holds
+	Server  *map[string]any `json:"server,omitempty"`
+	Targets []struct {
+		Id   string `json:"id"`
+		Kind string `json:"kind"`
+		Name string `json:"name"`
+	} `json:"targets"`
+	Tenant *struct {
+		Id         string  `json:"id"`
+		Name       string  `json:"name"`
+		ParentName *string `json:"parentName,omitempty"`
+		Provider   *bool   `json:"provider,omitempty"`
+		Slug       string  `json:"slug"`
+	} `json:"tenant,omitempty"`
+	Windows []struct {
+		Id   string `json:"id"`
+		Name string `json:"name"`
+	} `json:"windows"`
+}
+
+// FullBackupPassphraseRequest defines model for FullBackupPassphraseRequest.
+type FullBackupPassphraseRequest struct {
+	NewPassphrase string `json:"newPassphrase"`
+
+	// Secret Current passphrase or recovery code
+	Secret string `json:"secret"`
+}
+
+// FullBackupPlan defines model for FullBackupPlan.
+type FullBackupPlan struct {
+	Items    []FullBackupPlanItem   `json:"items"`
+	OnlyHere []FullBackupPlanItem   `json:"onlyHere"`
+	Summary  FullBackupPlanSummary  `json:"summary"`
+	Volumes  []FullBackupPlanVolume `json:"volumes"`
+	Warnings []string               `json:"warnings"`
+}
+
+// FullBackupPlanItem defines model for FullBackupPlanItem.
+type FullBackupPlanItem struct {
+	Action   FullBackupPlanItemAction `json:"action"`
+	Category string                   `json:"category"`
+	Conflict *FullBackupConflict      `json:"conflict,omitempty"`
+
+	// Detail Changed fields, how secrets compare (never their values), compose and .env differences, rights
+	Detail  map[string]any `json:"detail"`
+	Id      string         `json:"id"`
+	Kind    string         `json:"kind"`
+	Label   string         `json:"label"`
+	NewName *string        `json:"newName,omitempty"`
+	Notify  *bool          `json:"notify,omitempty"`
+	Reason  *string        `json:"reason,omitempty"`
+	Section string         `json:"section"`
+	Table   string         `json:"table"`
+}
+
+// FullBackupPlanItemAction defines model for FullBackupPlanItem.Action.
+type FullBackupPlanItemAction string
+
+// FullBackupPlanSettings defines model for FullBackupPlanSettings.
+type FullBackupPlanSettings struct {
+	// DataFrom Backup target of the file → target here (snapshot references)
+	DataFrom *map[string]string `json:"dataFrom,omitempty"`
+
+	// DeleteMissing Mode replace – also delete what exists only here
+	DeleteMissing *bool `json:"deleteMissing,omitempty"`
+
+	// Environments Host of the file → host here ("" = leave out)
+	Environments *map[string]string         `json:"environments,omitempty"`
+	Mode         FullBackupPlanSettingsMode `json:"mode"`
+	NotifyUsers  *map[string]bool           `json:"notifyUsers,omitempty"`
+	Resolutions  *map[string]struct {
+		Choice FullBackupPlanSettingsResolutionsChoice `json:"choice"`
+		Value  *string                                 `json:"value,omitempty"`
+	} `json:"resolutions,omitempty"`
+	RestoreData *bool `json:"restoreData,omitempty"`
+	StartStacks *bool `json:"startStacks,omitempty"`
+
+	// Tenants Section of the file (t0, t1, …) → tenant here
+	Tenants *map[string]string `json:"tenants,omitempty"`
+}
+
+// FullBackupPlanSettingsMode defines model for FullBackupPlanSettings.Mode.
+type FullBackupPlanSettingsMode string
+
+// FullBackupPlanSettingsResolutionsChoice defines model for FullBackupPlanSettings.Resolutions.Choice.
+type FullBackupPlanSettingsResolutionsChoice string
+
+// FullBackupPlanSummary defines model for FullBackupPlanSummary.
+type FullBackupPlanSummary struct {
+	Audit     int   `json:"audit"`
+	Conflicts int   `json:"conflicts"`
+	Copy      int   `json:"copy"`
+	DataBytes int64 `json:"dataBytes"`
+	Delete    int   `json:"delete"`
+	Keep      int   `json:"keep"`
+	New       int   `json:"new"`
+	Open      int   `json:"open"`
+	Replace   int   `json:"replace"`
+	Same      int   `json:"same"`
+	Skip      int   `json:"skip"`
+	Total     int   `json:"total"`
+}
+
+// FullBackupPlanVolume defines model for FullBackupPlanVolume.
+type FullBackupPlanVolume struct {
+	Action       string                     `json:"action"`
+	Bind         *bool                      `json:"bind,omitempty"`
+	Conflict     *FullBackupConflict        `json:"conflict,omitempty"`
+	EnvId        string                     `json:"envId"`
+	EnvName      string                     `json:"envName"`
+	Exists       bool                       `json:"exists"`
+	Id           string                     `json:"id"`
+	Name         string                     `json:"name"`
+	Reason       *string                    `json:"reason,omitempty"`
+	Repository   *string                    `json:"repository,omitempty"`
+	RepositoryId *string                    `json:"repositoryId,omitempty"`
+	Size         *int64                     `json:"size,omitempty"`
+	SnapshotId   *string                    `json:"snapshotId,omitempty"`
+	Source       FullBackupPlanVolumeSource `json:"source"`
+	Stack        *string                    `json:"stack,omitempty"`
+}
+
+// FullBackupPlanVolumeSource defines model for FullBackupPlanVolume.Source.
+type FullBackupPlanVolumeSource string
+
+// FullBackupSchedule defines model for FullBackupSchedule.
+type FullBackupSchedule struct {
+	// CheckWeekday Weekly check without key on this day (0 = Sunday, -1 off)
+	CheckWeekday int                         `json:"checkWeekday"`
+	Enabled      bool                        `json:"enabled"`
+	Folder       string                      `json:"folder"`
+	Frequency    FullBackupScheduleFrequency `json:"frequency"`
+
+	// History Outcome of the automatic runs of the last 30 days, oldest first
+	History            *[]FullBackupDay `json:"history,omitempty"`
+	IncludeAudit       bool             `json:"includeAudit"`
+	IncludeSubtenants  bool             `json:"includeSubtenants"`
+	KeepLast           int              `json:"keepLast"`
+	KeepMonthly        int              `json:"keepMonthly"`
+	LastCheckAt        *time.Time       `json:"lastCheckAt,omitempty"`
+	LastRunAt          *time.Time       `json:"lastRunAt,omitempty"`
+	NextRunAt          *time.Time       `json:"nextRunAt,omitempty"`
+	NotifyChannelId    *string          `json:"notifyChannelId,omitempty"`
+	RepositoryId       *string          `json:"repositoryId,omitempty"`
+	RunPoliciesFirst   bool             `json:"runPoliciesFirst"`
+	SecondRepositoryId *string          `json:"secondRepositoryId,omitempty"`
+
+	// SkipWindowId Maintenance window during which no backup starts
+	SkipWindowId *string `json:"skipWindowId,omitempty"`
+
+	// Time HH:MM in timezone
+	Time      string     `json:"time"`
+	Timezone  string     `json:"timezone"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
+	UpdatedBy *string    `json:"updatedBy,omitempty"`
+
+	// Weekday Weekly runs, 0 = Sunday
+	Weekday  int  `json:"weekday"`
+	WithData bool `json:"withData"`
+}
+
+// FullBackupScheduleFrequency defines model for FullBackupSchedule.Frequency.
+type FullBackupScheduleFrequency string
+
+// FullBackupScheduleRequest defines model for FullBackupScheduleRequest.
+type FullBackupScheduleRequest struct {
+	CheckWeekday       *int                               `json:"checkWeekday,omitempty"`
+	Enabled            bool                               `json:"enabled"`
+	Folder             *string                            `json:"folder,omitempty"`
+	Frequency          FullBackupScheduleRequestFrequency `json:"frequency"`
+	IncludeAudit       *bool                              `json:"includeAudit,omitempty"`
+	IncludeSubtenants  *bool                              `json:"includeSubtenants,omitempty"`
+	KeepLast           int                                `json:"keepLast"`
+	KeepMonthly        int                                `json:"keepMonthly"`
+	NotifyChannelId    *string                            `json:"notifyChannelId,omitempty"`
+	RepositoryId       *string                            `json:"repositoryId,omitempty"`
+	RunPoliciesFirst   *bool                              `json:"runPoliciesFirst,omitempty"`
+	SecondRepositoryId *string                            `json:"secondRepositoryId,omitempty"`
+	SkipWindowId       *string                            `json:"skipWindowId,omitempty"`
+	Time               string                             `json:"time"`
+	Timezone           string                             `json:"timezone"`
+	Weekday            *int                               `json:"weekday,omitempty"`
+	WithData           *bool                              `json:"withData,omitempty"`
+}
+
+// FullBackupScheduleRequestFrequency defines model for FullBackupScheduleRequest.Frequency.
+type FullBackupScheduleRequestFrequency string
+
+// FullBackupSecretRequest defines model for FullBackupSecretRequest.
+type FullBackupSecretRequest struct {
+	// Secret Passphrase or recovery code (never stored or logged)
+	Secret string `json:"secret"`
+}
+
+// FullBackupSelection defines model for FullBackupSelection.
+type FullBackupSelection struct {
+	Dependencies []FullBackupDependency `json:"dependencies"`
+	Networks     []struct {
+		EnvId  string `json:"envId"`
+		Name   string `json:"name"`
+		UsedBy int    `json:"usedBy"`
+	} `json:"networks"`
+	Stacks []struct {
+		Containers []struct {
+			Image string `json:"image"`
+			Name  string `json:"name"`
+		} `json:"containers"`
+		Domains *[]string              `json:"domains,omitempty"`
+		EnvId   string                 `json:"envId"`
+		EnvName string                 `json:"envName"`
+		Id      string                 `json:"id"`
+		Name    string                 `json:"name"`
+		Volumes []FullBackupVolumeInfo `json:"volumes"`
+	} `json:"stacks"`
+}
+
+// FullBackupTenantStatus defines model for FullBackupTenantStatus.
+type FullBackupTenantStatus struct {
+	Enabled        bool       `json:"enabled"`
+	Frequency      *string    `json:"frequency,omitempty"`
+	KeyConfigured  bool       `json:"keyConfigured"`
+	LastAt         *time.Time `json:"lastAt,omitempty"`
+	LastStatus     *string    `json:"lastStatus,omitempty"`
+	OwnTarget      *bool      `json:"ownTarget,omitempty"`
+	ParentId       *string    `json:"parentId,omitempty"`
+	Provider       *bool      `json:"provider,omitempty"`
+	RepositoryName *string    `json:"repositoryName,omitempty"`
+	Slug           string     `json:"slug"`
+	Subtenants     bool       `json:"subtenants"`
+	TenantId       string     `json:"tenantId"`
+	TenantName     string     `json:"tenantName"`
+	Time           *string    `json:"time,omitempty"`
+}
+
+// FullBackupTestRestore defines model for FullBackupTestRestore.
+type FullBackupTestRestore struct {
+	DurationMs int64     `json:"durationMs"`
+	Ok         bool      `json:"ok"`
+	Problems   *[]string `json:"problems,omitempty"`
+
+	// Snapshots Snapshot references found
+	Snapshots int                   `json:"snapshots"`
+	Summary   FullBackupPlanSummary `json:"summary"`
+}
+
+// FullBackupVolumeInfo defines model for FullBackupVolumeInfo.
+type FullBackupVolumeInfo struct {
+	Bind bool `json:"bind"`
+
+	// Cache Looks like a cache (unticked by default)
+	Cache   *bool  `json:"cache,omitempty"`
+	EnvId   string `json:"envId"`
+	EnvName string `json:"envName"`
+
+	// Key <envId>/<name>
+	Key     string  `json:"key"`
+	Name    string  `json:"name"`
+	Size    *int64  `json:"size,omitempty"`
+	Stack   *string `json:"stack,omitempty"`
+	StackId *string `json:"stackId,omitempty"`
 }
 
 // GateControlConflict defines model for GateControlConflict.
@@ -16233,6 +17581,15 @@ type EnvId = string
 // FilePath defines model for FilePath.
 type FilePath = string
 
+// FullBackupFileId defines model for FullBackupFileId.
+type FullBackupFileId = string
+
+// FullBackupImportId defines model for FullBackupImportId.
+type FullBackupImportId = string
+
+// FullBackupScope defines model for FullBackupScope.
+type FullBackupScope string
+
 // GitCredentialId defines model for GitCredentialId.
 type GitCredentialId = string
 
@@ -16289,6 +17646,9 @@ type ScheduleId = string
 
 // SessionId defines model for SessionId.
 type SessionId = string
+
+// SetupTokenHeader defines model for SetupTokenHeader.
+type SetupTokenHeader = string
 
 // SnapshotId defines model for SnapshotId.
 type SnapshotId = string
@@ -16670,6 +18030,174 @@ type StatVolumeFileParams struct {
 	Path FilePath `form:"path" json:"path"`
 }
 
+// GetFullBackupOverviewParams defines parameters for GetFullBackupOverview.
+type GetFullBackupOverviewParams struct {
+	// Scope tenant (default, the active tenant) or server (platform administrators)
+	Scope *GetFullBackupOverviewParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+}
+
+// GetFullBackupOverviewParamsScope defines parameters for GetFullBackupOverview.
+type GetFullBackupOverviewParamsScope string
+
+// CreateFullBackupParams defines parameters for CreateFullBackup.
+type CreateFullBackupParams struct {
+	// Scope tenant (default, the active tenant) or server (platform administrators)
+	Scope *CreateFullBackupParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+}
+
+// CreateFullBackupParamsScope defines parameters for CreateFullBackup.
+type CreateFullBackupParamsScope string
+
+// EstimateFullBackupParams defines parameters for EstimateFullBackup.
+type EstimateFullBackupParams struct {
+	// Scope tenant (default, the active tenant) or server (platform administrators)
+	Scope *EstimateFullBackupParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+}
+
+// EstimateFullBackupParamsScope defines parameters for EstimateFullBackup.
+type EstimateFullBackupParamsScope string
+
+// ListFullBackupImportsParams defines parameters for ListFullBackupImports.
+type ListFullBackupImportsParams struct {
+	// Scope tenant (default, the active tenant) or server (platform administrators)
+	Scope *ListFullBackupImportsParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+}
+
+// ListFullBackupImportsParamsScope defines parameters for ListFullBackupImports.
+type ListFullBackupImportsParamsScope string
+
+// CreateFullBackupImportParams defines parameters for CreateFullBackupImport.
+type CreateFullBackupImportParams struct {
+	// Scope tenant (default, the active tenant) or server (platform administrators)
+	Scope *CreateFullBackupImportParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+}
+
+// CreateFullBackupImportParamsScope defines parameters for CreateFullBackupImport.
+type CreateFullBackupImportParamsScope string
+
+// CancelFullBackupImportParams defines parameters for CancelFullBackupImport.
+type CancelFullBackupImportParams struct {
+	// Scope tenant (default, the active tenant) or server (platform administrators)
+	Scope *CancelFullBackupImportParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+}
+
+// CancelFullBackupImportParamsScope defines parameters for CancelFullBackupImport.
+type CancelFullBackupImportParamsScope string
+
+// GetFullBackupImportParams defines parameters for GetFullBackupImport.
+type GetFullBackupImportParams struct {
+	// Scope tenant (default, the active tenant) or server (platform administrators)
+	Scope *GetFullBackupImportParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+}
+
+// GetFullBackupImportParamsScope defines parameters for GetFullBackupImport.
+type GetFullBackupImportParamsScope string
+
+// ApplyFullBackupImportParams defines parameters for ApplyFullBackupImport.
+type ApplyFullBackupImportParams struct {
+	// Scope tenant (default, the active tenant) or server (platform administrators)
+	Scope *ApplyFullBackupImportParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+}
+
+// ApplyFullBackupImportParamsScope defines parameters for ApplyFullBackupImport.
+type ApplyFullBackupImportParamsScope string
+
+// PlanFullBackupImportParams defines parameters for PlanFullBackupImport.
+type PlanFullBackupImportParams struct {
+	// Scope tenant (default, the active tenant) or server (platform administrators)
+	Scope *PlanFullBackupImportParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+}
+
+// PlanFullBackupImportParamsScope defines parameters for PlanFullBackupImport.
+type PlanFullBackupImportParamsScope string
+
+// UndoFullBackupImportParams defines parameters for UndoFullBackupImport.
+type UndoFullBackupImportParams struct {
+	// Scope tenant (default, the active tenant) or server (platform administrators)
+	Scope *UndoFullBackupImportParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+}
+
+// UndoFullBackupImportParamsScope defines parameters for UndoFullBackupImport.
+type UndoFullBackupImportParamsScope string
+
+// UnlockFullBackupImportParams defines parameters for UnlockFullBackupImport.
+type UnlockFullBackupImportParams struct {
+	// Scope tenant (default, the active tenant) or server (platform administrators)
+	Scope *UnlockFullBackupImportParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+}
+
+// UnlockFullBackupImportParamsScope defines parameters for UnlockFullBackupImport.
+type UnlockFullBackupImportParamsScope string
+
+// GetFullBackupKeyParams defines parameters for GetFullBackupKey.
+type GetFullBackupKeyParams struct {
+	// Scope tenant (default, the active tenant) or server (platform administrators)
+	Scope *GetFullBackupKeyParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+}
+
+// GetFullBackupKeyParamsScope defines parameters for GetFullBackupKey.
+type GetFullBackupKeyParamsScope string
+
+// SetupFullBackupKeyParams defines parameters for SetupFullBackupKey.
+type SetupFullBackupKeyParams struct {
+	// Scope tenant (default, the active tenant) or server (platform administrators)
+	Scope *SetupFullBackupKeyParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+}
+
+// SetupFullBackupKeyParamsScope defines parameters for SetupFullBackupKey.
+type SetupFullBackupKeyParamsScope string
+
+// ChangeFullBackupPassphraseParams defines parameters for ChangeFullBackupPassphrase.
+type ChangeFullBackupPassphraseParams struct {
+	// Scope tenant (default, the active tenant) or server (platform administrators)
+	Scope *ChangeFullBackupPassphraseParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+}
+
+// ChangeFullBackupPassphraseParamsScope defines parameters for ChangeFullBackupPassphrase.
+type ChangeFullBackupPassphraseParamsScope string
+
+// RenewFullBackupRecoveryCodeParams defines parameters for RenewFullBackupRecoveryCode.
+type RenewFullBackupRecoveryCodeParams struct {
+	// Scope tenant (default, the active tenant) or server (platform administrators)
+	Scope *RenewFullBackupRecoveryCodeParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+}
+
+// RenewFullBackupRecoveryCodeParamsScope defines parameters for RenewFullBackupRecoveryCode.
+type RenewFullBackupRecoveryCodeParamsScope string
+
+// GetFullBackupScheduleParams defines parameters for GetFullBackupSchedule.
+type GetFullBackupScheduleParams struct {
+	// Scope tenant (default, the active tenant) or server (platform administrators)
+	Scope *GetFullBackupScheduleParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+}
+
+// GetFullBackupScheduleParamsScope defines parameters for GetFullBackupSchedule.
+type GetFullBackupScheduleParamsScope string
+
+// UpdateFullBackupScheduleParams defines parameters for UpdateFullBackupSchedule.
+type UpdateFullBackupScheduleParams struct {
+	// Scope tenant (default, the active tenant) or server (platform administrators)
+	Scope *UpdateFullBackupScheduleParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+}
+
+// UpdateFullBackupScheduleParamsScope defines parameters for UpdateFullBackupSchedule.
+type UpdateFullBackupScheduleParamsScope string
+
+// RunFullBackupScheduleParams defines parameters for RunFullBackupSchedule.
+type RunFullBackupScheduleParams struct {
+	// Scope tenant (default, the active tenant) or server (platform administrators)
+	Scope *RunFullBackupScheduleParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+}
+
+// RunFullBackupScheduleParamsScope defines parameters for RunFullBackupSchedule.
+type RunFullBackupScheduleParamsScope string
+
+// GetFullBackupSelectionParams defines parameters for GetFullBackupSelection.
+type GetFullBackupSelectionParams struct {
+	// Stacks Selected stack IDs; the answer lists what they pull in
+	Stacks *[]string `form:"stacks,omitempty" json:"stacks,omitempty"`
+}
+
 // DisconnectGateControlParams defines parameters for DisconnectGateControl.
 type DisconnectGateControlParams struct {
 	Cleanup *bool `form:"cleanup,omitempty" json:"cleanup,omitempty"`
@@ -16857,6 +18385,40 @@ type UpdateScheduleParams struct {
 
 // UpdateScheduleParamsLang defines parameters for UpdateSchedule.
 type UpdateScheduleParamsLang string
+
+// OpenSetupRestoreJSONBody defines body for OpenSetupRestore for application/json ContentType.
+type OpenSetupRestoreJSONBody struct {
+	UploadId string `json:"uploadId"`
+}
+
+// OpenSetupRestoreParams defines parameters for OpenSetupRestore.
+type OpenSetupRestoreParams struct {
+	XSetupToken *SetupTokenHeader `json:"X-Setup-Token,omitempty"`
+}
+
+// GetSetupRestoreParams defines parameters for GetSetupRestore.
+type GetSetupRestoreParams struct {
+	XSetupToken *SetupTokenHeader `json:"X-Setup-Token,omitempty"`
+}
+
+// ApplySetupRestoreJSONBody defines body for ApplySetupRestore for application/json ContentType.
+type ApplySetupRestoreJSONBody struct {
+	// DryRun Only compute the preview
+	DryRun *bool `json:"dryRun,omitempty"`
+
+	// RestoreData Fetch the data of the volumes from the backup targets (default true)
+	RestoreData *bool `json:"restoreData,omitempty"`
+}
+
+// ApplySetupRestoreParams defines parameters for ApplySetupRestore.
+type ApplySetupRestoreParams struct {
+	XSetupToken *SetupTokenHeader `json:"X-Setup-Token,omitempty"`
+}
+
+// UnlockSetupRestoreParams defines parameters for UnlockSetupRestore.
+type UnlockSetupRestoreParams struct {
+	XSetupToken *SetupTokenHeader `json:"X-Setup-Token,omitempty"`
+}
 
 // DeleteStackParams defines parameters for DeleteStack.
 type DeleteStackParams struct {
@@ -17203,6 +18765,36 @@ type CreateVolumeDirectoryJSONRequestBody = FileMkdirRequest
 // RenameVolumeFileJSONRequestBody defines body for RenameVolumeFile for application/json ContentType.
 type RenameVolumeFileJSONRequestBody = FileRenameRequest
 
+// CreateFullBackupJSONRequestBody defines body for CreateFullBackup for application/json ContentType.
+type CreateFullBackupJSONRequestBody = FullBackupCreateRequest
+
+// EstimateFullBackupJSONRequestBody defines body for EstimateFullBackup for application/json ContentType.
+type EstimateFullBackupJSONRequestBody = FullBackupCreateRequest
+
+// TestRestoreFullBackupJSONRequestBody defines body for TestRestoreFullBackup for application/json ContentType.
+type TestRestoreFullBackupJSONRequestBody = FullBackupSecretRequest
+
+// CreateFullBackupImportJSONRequestBody defines body for CreateFullBackupImport for application/json ContentType.
+type CreateFullBackupImportJSONRequestBody = FullBackupImportRequest
+
+// PlanFullBackupImportJSONRequestBody defines body for PlanFullBackupImport for application/json ContentType.
+type PlanFullBackupImportJSONRequestBody = FullBackupPlanSettings
+
+// UnlockFullBackupImportJSONRequestBody defines body for UnlockFullBackupImport for application/json ContentType.
+type UnlockFullBackupImportJSONRequestBody = FullBackupSecretRequest
+
+// SetupFullBackupKeyJSONRequestBody defines body for SetupFullBackupKey for application/json ContentType.
+type SetupFullBackupKeyJSONRequestBody = FullBackupKeySetupRequest
+
+// ChangeFullBackupPassphraseJSONRequestBody defines body for ChangeFullBackupPassphrase for application/json ContentType.
+type ChangeFullBackupPassphraseJSONRequestBody = FullBackupPassphraseRequest
+
+// RenewFullBackupRecoveryCodeJSONRequestBody defines body for RenewFullBackupRecoveryCode for application/json ContentType.
+type RenewFullBackupRecoveryCodeJSONRequestBody = FullBackupSecretRequest
+
+// UpdateFullBackupScheduleJSONRequestBody defines body for UpdateFullBackupSchedule for application/json ContentType.
+type UpdateFullBackupScheduleJSONRequestBody = FullBackupScheduleRequest
+
 // ConnectGateControlJSONRequestBody defines body for ConnectGateControl for application/json ContentType.
 type ConnectGateControlJSONRequestBody = GateControlConnectInput
 
@@ -17376,6 +18968,15 @@ type UpdateAuthSettingsJSONRequestBody = AuthSettings
 
 // SetSystemEmailJSONRequestBody defines body for SetSystemEmail for application/json ContentType.
 type SetSystemEmailJSONRequestBody = SystemEmailRequest
+
+// OpenSetupRestoreJSONRequestBody defines body for OpenSetupRestore for application/json ContentType.
+type OpenSetupRestoreJSONRequestBody OpenSetupRestoreJSONBody
+
+// ApplySetupRestoreJSONRequestBody defines body for ApplySetupRestore for application/json ContentType.
+type ApplySetupRestoreJSONRequestBody ApplySetupRestoreJSONBody
+
+// UnlockSetupRestoreJSONRequestBody defines body for UnlockSetupRestore for application/json ContentType.
+type UnlockSetupRestoreJSONRequestBody = FullBackupSecretRequest
 
 // StackActionJSONRequestBody defines body for StackAction for application/json ContentType.
 type StackActionJSONRequestBody = StackActionRequest
@@ -18198,6 +19799,81 @@ type ServerInterface interface {
 	// StatVolumeFile Describe a file system object in a volume (symlinks are not followed)
 	// (GET /environments/{envId}/volumes/{volumeName}/files/stat)
 	StatVolumeFile(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName, params StatVolumeFileParams)
+	// GetFullBackupOverview Komplettsicherung of the active tenant or, with scope=server, of the server (needs `backup:read`; scope=server needs a platform administrator)
+	// (GET /full-backups)
+	GetFullBackupOverview(w http.ResponseWriter, r *http.Request, params GetFullBackupOverviewParams)
+	// CreateFullBackup Write a full or partial backup now (needs `backup:full-export`; runs in the background)
+	// (POST /full-backups)
+	CreateFullBackup(w http.ResponseWriter, r *http.Request, params CreateFullBackupParams)
+	// EstimateFullBackup Estimate size and duration of a backup before writing it (needs `backup:full-export`)
+	// (POST /full-backups/estimate)
+	EstimateFullBackup(w http.ResponseWriter, r *http.Request, params EstimateFullBackupParams)
+	// DeleteFullBackupFile Delete a backup file here and on its target (needs `backup:full-export`)
+	// (DELETE /full-backups/files/{fileId})
+	DeleteFullBackupFile(w http.ResponseWriter, r *http.Request, fileId FullBackupFileId)
+	// GetFullBackupFile One backup file (needs `backup:read`)
+	// (GET /full-backups/files/{fileId})
+	GetFullBackupFile(w http.ResponseWriter, r *http.Request, fileId FullBackupFileId)
+	// CheckFullBackupFile Check a file without key – checksum, signature, completeness (needs `backup:read`; fetches it from the target if needed)
+	// (POST /full-backups/files/{fileId}/check)
+	CheckFullBackupFile(w http.ResponseWriter, r *http.Request, fileId FullBackupFileId)
+	// TestRestoreFullBackup Test restore – decrypt with passphrase or recovery code and compute an import preview against the current state; changes nothing (needs `backup:full-import`)
+	// (POST /full-backups/files/{fileId}/test-restore)
+	TestRestoreFullBackup(w http.ResponseWriter, r *http.Request, fileId FullBackupFileId)
+	// ListFullBackupImports Recent imports and test restores (needs `backup:read`)
+	// (GET /full-backups/imports)
+	ListFullBackupImports(w http.ResponseWriter, r *http.Request, params ListFullBackupImportsParams)
+	// CreateFullBackupImport Open a file for import (needs `backup:full-import`) – uploaded, from the list of files, or fetched from a backup target
+	// (POST /full-backups/imports)
+	CreateFullBackupImport(w http.ResponseWriter, r *http.Request, params CreateFullBackupImportParams)
+	// CancelFullBackupImport Give up an import before Einspielen (the uploaded file is removed)
+	// (DELETE /full-backups/imports/{importId})
+	CancelFullBackupImport(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params CancelFullBackupImportParams)
+	// GetFullBackupImport State, preview, progress and report of an import (needs `backup:read`)
+	// (GET /full-backups/imports/{importId})
+	GetFullBackupImport(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params GetFullBackupImportParams)
+	// ApplyFullBackupImport Einspielen – after a checkpoint of the current state (undo for 7 days); refused while conflicts are open (needs `backup:full-import`)
+	// (POST /full-backups/imports/{importId}/apply)
+	ApplyFullBackupImport(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params ApplyFullBackupImportParams)
+	// PlanFullBackupImport Change mode, mapping and decisions; returns the new preview (dry run; needs `backup:full-import`)
+	// (PUT /full-backups/imports/{importId}/plan)
+	PlanFullBackupImport(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params PlanFullBackupImportParams)
+	// UndoFullBackupImport Undo an import with its checkpoint (within 7 days; changes since the import are lost; needs `backup:full-import`)
+	// (POST /full-backups/imports/{importId}/undo)
+	UndoFullBackupImport(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params UndoFullBackupImportParams)
+	// UnlockFullBackupImport Unlock with passphrase or recovery code and compute the preview (needs `backup:full-import`); the passphrase is neither stored nor logged
+	// (POST /full-backups/imports/{importId}/unlock)
+	UnlockFullBackupImport(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params UnlockFullBackupImportParams)
+	// GetFullBackupKey Backup key status (fingerprint, when the passphrase and recovery code were set; never the key itself)
+	// (GET /full-backups/key)
+	GetFullBackupKey(w http.ResponseWriter, r *http.Request, params GetFullBackupKeyParams)
+	// SetupFullBackupKey Set up the backup key with a passphrase (needs `backup:full-export`; a session); returns the recovery code once
+	// (PUT /full-backups/key)
+	SetupFullBackupKey(w http.ResponseWriter, r *http.Request, params SetupFullBackupKeyParams)
+	// ChangeFullBackupPassphrase Change the passphrase (with the current passphrase or the recovery code; needs `backup:full-export` and a session)
+	// (POST /full-backups/key/passphrase)
+	ChangeFullBackupPassphrase(w http.ResponseWriter, r *http.Request, params ChangeFullBackupPassphraseParams)
+	// RenewFullBackupRecoveryCode Issue a new recovery code (with the passphrase; needs `backup:full-export` and a session); the old one stops working for new files
+	// (POST /full-backups/key/recovery-code)
+	RenewFullBackupRecoveryCode(w http.ResponseWriter, r *http.Request, params RenewFullBackupRecoveryCodeParams)
+	// GetFullBackupSchedule Automatic full backup (needs `backup:read`)
+	// (GET /full-backups/schedule)
+	GetFullBackupSchedule(w http.ResponseWriter, r *http.Request, params GetFullBackupScheduleParams)
+	// UpdateFullBackupSchedule Set the automatic full backup (needs `backup:full-export`); only own backup targets
+	// (PUT /full-backups/schedule)
+	UpdateFullBackupSchedule(w http.ResponseWriter, r *http.Request, params UpdateFullBackupScheduleParams)
+	// RunFullBackupSchedule Run the automatic full backup once now (needs `backup:full-export`)
+	// (POST /full-backups/schedule/run)
+	RunFullBackupSchedule(w http.ResponseWriter, r *http.Request, params RunFullBackupScheduleParams)
+	// GetFullBackupSelection What a partial backup can select (stacks with containers and volumes, networks), with what each stack pulls in (needs `backup:full-export`)
+	// (GET /full-backups/selection)
+	GetFullBackupSelection(w http.ResponseWriter, r *http.Request, params GetFullBackupSelectionParams)
+	// ListFullBackupTenants Status of every tenant's own full backups (platform administrators; status only, files stay closed)
+	// (GET /full-backups/tenants)
+	ListFullBackupTenants(w http.ResponseWriter, r *http.Request)
+	// RemindFullBackupTenant Remind the admins of a tenant to set up the automatic full backup (platform administrators)
+	// (POST /full-backups/tenants/{tenantId}/remind)
+	RemindFullBackupTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId)
 	// DisconnectGateControl Disconnect from GateControl (needs `proxy:manage` globally), audited
 	// (DELETE /gatecontrol)
 	DisconnectGateControl(w http.ResponseWriter, r *http.Request, params DisconnectGateControlParams)
@@ -18651,6 +20327,18 @@ type ServerInterface interface {
 	// TestSystemEmail Send a test message to the own address (confirmed or not yet confirmed)
 	// (POST /settings/system-email/test)
 	TestSystemEmail(w http.ResponseWriter, r *http.Request)
+	// OpenSetupRestore Fresh server – open an uploaded server backup instead of creating an administrator (setup token; only while no user exists)
+	// (POST /setup/restore)
+	OpenSetupRestore(w http.ResponseWriter, r *http.Request, params OpenSetupRestoreParams)
+	// GetSetupRestore State and report of the restore of a fresh server (setup token, or after the restore a platform administrator's session)
+	// (GET /setup/restore/{importId})
+	GetSetupRestore(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params GetSetupRestoreParams)
+	// ApplySetupRestore Restore the server (or only the dry run with `dryRun`)
+	// (POST /setup/restore/{importId}/apply)
+	ApplySetupRestore(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params ApplySetupRestoreParams)
+	// UnlockSetupRestore Unlock the server backup with passphrase or recovery code and show what changes with the move
+	// (POST /setup/restore/{importId}/unlock)
+	UnlockSetupRestore(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params UnlockSetupRestoreParams)
 	// DeleteStack Delete a stack (optionally run "down" first)
 	// (DELETE /stacks/{stackId})
 	DeleteStack(w http.ResponseWriter, r *http.Request, stackId StackId, params DeleteStackParams)
@@ -20357,6 +22045,156 @@ func (_ Unimplemented) StatVolumeFile(w http.ResponseWriter, r *http.Request, en
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetFullBackupOverview Komplettsicherung of the active tenant or, with scope=server, of the server (needs `backup:read`; scope=server needs a platform administrator)
+// (GET /full-backups)
+func (_ Unimplemented) GetFullBackupOverview(w http.ResponseWriter, r *http.Request, params GetFullBackupOverviewParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateFullBackup Write a full or partial backup now (needs `backup:full-export`; runs in the background)
+// (POST /full-backups)
+func (_ Unimplemented) CreateFullBackup(w http.ResponseWriter, r *http.Request, params CreateFullBackupParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// EstimateFullBackup Estimate size and duration of a backup before writing it (needs `backup:full-export`)
+// (POST /full-backups/estimate)
+func (_ Unimplemented) EstimateFullBackup(w http.ResponseWriter, r *http.Request, params EstimateFullBackupParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteFullBackupFile Delete a backup file here and on its target (needs `backup:full-export`)
+// (DELETE /full-backups/files/{fileId})
+func (_ Unimplemented) DeleteFullBackupFile(w http.ResponseWriter, r *http.Request, fileId FullBackupFileId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetFullBackupFile One backup file (needs `backup:read`)
+// (GET /full-backups/files/{fileId})
+func (_ Unimplemented) GetFullBackupFile(w http.ResponseWriter, r *http.Request, fileId FullBackupFileId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckFullBackupFile Check a file without key – checksum, signature, completeness (needs `backup:read`; fetches it from the target if needed)
+// (POST /full-backups/files/{fileId}/check)
+func (_ Unimplemented) CheckFullBackupFile(w http.ResponseWriter, r *http.Request, fileId FullBackupFileId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// TestRestoreFullBackup Test restore – decrypt with passphrase or recovery code and compute an import preview against the current state; changes nothing (needs `backup:full-import`)
+// (POST /full-backups/files/{fileId}/test-restore)
+func (_ Unimplemented) TestRestoreFullBackup(w http.ResponseWriter, r *http.Request, fileId FullBackupFileId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListFullBackupImports Recent imports and test restores (needs `backup:read`)
+// (GET /full-backups/imports)
+func (_ Unimplemented) ListFullBackupImports(w http.ResponseWriter, r *http.Request, params ListFullBackupImportsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateFullBackupImport Open a file for import (needs `backup:full-import`) – uploaded, from the list of files, or fetched from a backup target
+// (POST /full-backups/imports)
+func (_ Unimplemented) CreateFullBackupImport(w http.ResponseWriter, r *http.Request, params CreateFullBackupImportParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CancelFullBackupImport Give up an import before Einspielen (the uploaded file is removed)
+// (DELETE /full-backups/imports/{importId})
+func (_ Unimplemented) CancelFullBackupImport(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params CancelFullBackupImportParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetFullBackupImport State, preview, progress and report of an import (needs `backup:read`)
+// (GET /full-backups/imports/{importId})
+func (_ Unimplemented) GetFullBackupImport(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params GetFullBackupImportParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApplyFullBackupImport Einspielen – after a checkpoint of the current state (undo for 7 days); refused while conflicts are open (needs `backup:full-import`)
+// (POST /full-backups/imports/{importId}/apply)
+func (_ Unimplemented) ApplyFullBackupImport(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params ApplyFullBackupImportParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PlanFullBackupImport Change mode, mapping and decisions; returns the new preview (dry run; needs `backup:full-import`)
+// (PUT /full-backups/imports/{importId}/plan)
+func (_ Unimplemented) PlanFullBackupImport(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params PlanFullBackupImportParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UndoFullBackupImport Undo an import with its checkpoint (within 7 days; changes since the import are lost; needs `backup:full-import`)
+// (POST /full-backups/imports/{importId}/undo)
+func (_ Unimplemented) UndoFullBackupImport(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params UndoFullBackupImportParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UnlockFullBackupImport Unlock with passphrase or recovery code and compute the preview (needs `backup:full-import`); the passphrase is neither stored nor logged
+// (POST /full-backups/imports/{importId}/unlock)
+func (_ Unimplemented) UnlockFullBackupImport(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params UnlockFullBackupImportParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetFullBackupKey Backup key status (fingerprint, when the passphrase and recovery code were set; never the key itself)
+// (GET /full-backups/key)
+func (_ Unimplemented) GetFullBackupKey(w http.ResponseWriter, r *http.Request, params GetFullBackupKeyParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetupFullBackupKey Set up the backup key with a passphrase (needs `backup:full-export`; a session); returns the recovery code once
+// (PUT /full-backups/key)
+func (_ Unimplemented) SetupFullBackupKey(w http.ResponseWriter, r *http.Request, params SetupFullBackupKeyParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ChangeFullBackupPassphrase Change the passphrase (with the current passphrase or the recovery code; needs `backup:full-export` and a session)
+// (POST /full-backups/key/passphrase)
+func (_ Unimplemented) ChangeFullBackupPassphrase(w http.ResponseWriter, r *http.Request, params ChangeFullBackupPassphraseParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RenewFullBackupRecoveryCode Issue a new recovery code (with the passphrase; needs `backup:full-export` and a session); the old one stops working for new files
+// (POST /full-backups/key/recovery-code)
+func (_ Unimplemented) RenewFullBackupRecoveryCode(w http.ResponseWriter, r *http.Request, params RenewFullBackupRecoveryCodeParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetFullBackupSchedule Automatic full backup (needs `backup:read`)
+// (GET /full-backups/schedule)
+func (_ Unimplemented) GetFullBackupSchedule(w http.ResponseWriter, r *http.Request, params GetFullBackupScheduleParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateFullBackupSchedule Set the automatic full backup (needs `backup:full-export`); only own backup targets
+// (PUT /full-backups/schedule)
+func (_ Unimplemented) UpdateFullBackupSchedule(w http.ResponseWriter, r *http.Request, params UpdateFullBackupScheduleParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RunFullBackupSchedule Run the automatic full backup once now (needs `backup:full-export`)
+// (POST /full-backups/schedule/run)
+func (_ Unimplemented) RunFullBackupSchedule(w http.ResponseWriter, r *http.Request, params RunFullBackupScheduleParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetFullBackupSelection What a partial backup can select (stacks with containers and volumes, networks), with what each stack pulls in (needs `backup:full-export`)
+// (GET /full-backups/selection)
+func (_ Unimplemented) GetFullBackupSelection(w http.ResponseWriter, r *http.Request, params GetFullBackupSelectionParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListFullBackupTenants Status of every tenant's own full backups (platform administrators; status only, files stay closed)
+// (GET /full-backups/tenants)
+func (_ Unimplemented) ListFullBackupTenants(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemindFullBackupTenant Remind the admins of a tenant to set up the automatic full backup (platform administrators)
+// (POST /full-backups/tenants/{tenantId}/remind)
+func (_ Unimplemented) RemindFullBackupTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // DisconnectGateControl Disconnect from GateControl (needs `proxy:manage` globally), audited
 // (DELETE /gatecontrol)
 func (_ Unimplemented) DisconnectGateControl(w http.ResponseWriter, r *http.Request, params DisconnectGateControlParams) {
@@ -21260,6 +23098,30 @@ func (_ Unimplemented) SetSystemEmail(w http.ResponseWriter, r *http.Request) {
 // TestSystemEmail Send a test message to the own address (confirmed or not yet confirmed)
 // (POST /settings/system-email/test)
 func (_ Unimplemented) TestSystemEmail(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// OpenSetupRestore Fresh server – open an uploaded server backup instead of creating an administrator (setup token; only while no user exists)
+// (POST /setup/restore)
+func (_ Unimplemented) OpenSetupRestore(w http.ResponseWriter, r *http.Request, params OpenSetupRestoreParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetSetupRestore State and report of the restore of a fresh server (setup token, or after the restore a platform administrator's session)
+// (GET /setup/restore/{importId})
+func (_ Unimplemented) GetSetupRestore(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params GetSetupRestoreParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApplySetupRestore Restore the server (or only the dry run with `dryRun`)
+// (POST /setup/restore/{importId}/apply)
+func (_ Unimplemented) ApplySetupRestore(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params ApplySetupRestoreParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UnlockSetupRestore Unlock the server backup with passphrase or recovery code and show what changes with the move
+// (POST /setup/restore/{importId}/unlock)
+func (_ Unimplemented) UnlockSetupRestore(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params UnlockSetupRestoreParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -28330,6 +30192,831 @@ func (siw *ServerInterfaceWrapper) StatVolumeFile(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetFullBackupOverview operation middleware
+func (siw *ServerInterfaceWrapper) GetFullBackupOverview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetFullBackupOverviewParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFullBackupOverview(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateFullBackup operation middleware
+func (siw *ServerInterfaceWrapper) CreateFullBackup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateFullBackupParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateFullBackup(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EstimateFullBackup operation middleware
+func (siw *ServerInterfaceWrapper) EstimateFullBackup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params EstimateFullBackupParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EstimateFullBackup(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteFullBackupFile operation middleware
+func (siw *ServerInterfaceWrapper) DeleteFullBackupFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "fileId" -------------
+	var fileId FullBackupFileId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "fileId", chi.URLParam(r, "fileId"), &fileId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fileId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteFullBackupFile(w, r, fileId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetFullBackupFile operation middleware
+func (siw *ServerInterfaceWrapper) GetFullBackupFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "fileId" -------------
+	var fileId FullBackupFileId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "fileId", chi.URLParam(r, "fileId"), &fileId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fileId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFullBackupFile(w, r, fileId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckFullBackupFile operation middleware
+func (siw *ServerInterfaceWrapper) CheckFullBackupFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "fileId" -------------
+	var fileId FullBackupFileId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "fileId", chi.URLParam(r, "fileId"), &fileId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fileId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckFullBackupFile(w, r, fileId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestRestoreFullBackup operation middleware
+func (siw *ServerInterfaceWrapper) TestRestoreFullBackup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "fileId" -------------
+	var fileId FullBackupFileId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "fileId", chi.URLParam(r, "fileId"), &fileId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fileId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestRestoreFullBackup(w, r, fileId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListFullBackupImports operation middleware
+func (siw *ServerInterfaceWrapper) ListFullBackupImports(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListFullBackupImportsParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListFullBackupImports(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateFullBackupImport operation middleware
+func (siw *ServerInterfaceWrapper) CreateFullBackupImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateFullBackupImportParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateFullBackupImport(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CancelFullBackupImport operation middleware
+func (siw *ServerInterfaceWrapper) CancelFullBackupImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId FullBackupImportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", chi.URLParam(r, "importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CancelFullBackupImportParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelFullBackupImport(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetFullBackupImport operation middleware
+func (siw *ServerInterfaceWrapper) GetFullBackupImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId FullBackupImportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", chi.URLParam(r, "importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetFullBackupImportParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFullBackupImport(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApplyFullBackupImport operation middleware
+func (siw *ServerInterfaceWrapper) ApplyFullBackupImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId FullBackupImportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", chi.URLParam(r, "importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ApplyFullBackupImportParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApplyFullBackupImport(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PlanFullBackupImport operation middleware
+func (siw *ServerInterfaceWrapper) PlanFullBackupImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId FullBackupImportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", chi.URLParam(r, "importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PlanFullBackupImportParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PlanFullBackupImport(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UndoFullBackupImport operation middleware
+func (siw *ServerInterfaceWrapper) UndoFullBackupImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId FullBackupImportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", chi.URLParam(r, "importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UndoFullBackupImportParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UndoFullBackupImport(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnlockFullBackupImport operation middleware
+func (siw *ServerInterfaceWrapper) UnlockFullBackupImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId FullBackupImportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", chi.URLParam(r, "importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UnlockFullBackupImportParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnlockFullBackupImport(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetFullBackupKey operation middleware
+func (siw *ServerInterfaceWrapper) GetFullBackupKey(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetFullBackupKeyParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFullBackupKey(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetupFullBackupKey operation middleware
+func (siw *ServerInterfaceWrapper) SetupFullBackupKey(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SetupFullBackupKeyParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetupFullBackupKey(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ChangeFullBackupPassphrase operation middleware
+func (siw *ServerInterfaceWrapper) ChangeFullBackupPassphrase(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ChangeFullBackupPassphraseParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChangeFullBackupPassphrase(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RenewFullBackupRecoveryCode operation middleware
+func (siw *ServerInterfaceWrapper) RenewFullBackupRecoveryCode(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RenewFullBackupRecoveryCodeParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenewFullBackupRecoveryCode(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetFullBackupSchedule operation middleware
+func (siw *ServerInterfaceWrapper) GetFullBackupSchedule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetFullBackupScheduleParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFullBackupSchedule(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateFullBackupSchedule operation middleware
+func (siw *ServerInterfaceWrapper) UpdateFullBackupSchedule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateFullBackupScheduleParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateFullBackupSchedule(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RunFullBackupSchedule operation middleware
+func (siw *ServerInterfaceWrapper) RunFullBackupSchedule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RunFullBackupScheduleParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RunFullBackupSchedule(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetFullBackupSelection operation middleware
+func (siw *ServerInterfaceWrapper) GetFullBackupSelection(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetFullBackupSelectionParams
+
+	// ------------- Optional query parameter "stacks" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "stacks", r.URL.Query(), &params.Stacks, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "stacks"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stacks", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFullBackupSelection(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListFullBackupTenants operation middleware
+func (siw *ServerInterfaceWrapper) ListFullBackupTenants(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListFullBackupTenants(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemindFullBackupTenant operation middleware
+func (siw *ServerInterfaceWrapper) RemindFullBackupTenant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemindFullBackupTenant(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DisconnectGateControl operation middleware
 func (siw *ServerInterfaceWrapper) DisconnectGateControl(w http.ResponseWriter, r *http.Request) {
 
@@ -31966,6 +34653,197 @@ func (siw *ServerInterfaceWrapper) TestSystemEmail(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.TestSystemEmail(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// OpenSetupRestore operation middleware
+func (siw *ServerInterfaceWrapper) OpenSetupRestore(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params OpenSetupRestoreParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Setup-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Setup-Token")]; found {
+		var XSetupToken SetupTokenHeader
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Setup-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Setup-Token", valueList[0], &XSetupToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Setup-Token", Err: err})
+			return
+		}
+
+		params.XSetupToken = &XSetupToken
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.OpenSetupRestore(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSetupRestore operation middleware
+func (siw *ServerInterfaceWrapper) GetSetupRestore(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId FullBackupImportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", chi.URLParam(r, "importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSetupRestoreParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Setup-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Setup-Token")]; found {
+		var XSetupToken SetupTokenHeader
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Setup-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Setup-Token", valueList[0], &XSetupToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Setup-Token", Err: err})
+			return
+		}
+
+		params.XSetupToken = &XSetupToken
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSetupRestore(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApplySetupRestore operation middleware
+func (siw *ServerInterfaceWrapper) ApplySetupRestore(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId FullBackupImportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", chi.URLParam(r, "importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ApplySetupRestoreParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Setup-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Setup-Token")]; found {
+		var XSetupToken SetupTokenHeader
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Setup-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Setup-Token", valueList[0], &XSetupToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Setup-Token", Err: err})
+			return
+		}
+
+		params.XSetupToken = &XSetupToken
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApplySetupRestore(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnlockSetupRestore operation middleware
+func (siw *ServerInterfaceWrapper) UnlockSetupRestore(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId FullBackupImportId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", chi.URLParam(r, "importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UnlockSetupRestoreParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Setup-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Setup-Token")]; found {
+		var XSetupToken SetupTokenHeader
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Setup-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Setup-Token", valueList[0], &XSetupToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Setup-Token", Err: err})
+			return
+		}
+
+		params.XSetupToken = &XSetupToken
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnlockSetupRestore(w, r, importId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -36227,6 +39105,93 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/support/vendor", wrapper.GetVendorSupport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/full-backups", wrapper.GetFullBackupOverview)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/full-backups", wrapper.CreateFullBackup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/full-backups/estimate", wrapper.EstimateFullBackup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/full-backups/selection", wrapper.GetFullBackupSelection)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/full-backups/files/{fileId}", wrapper.DeleteFullBackupFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/full-backups/files/{fileId}", wrapper.GetFullBackupFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/full-backups/files/{fileId}/check", wrapper.CheckFullBackupFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/full-backups/files/{fileId}/test-restore", wrapper.TestRestoreFullBackup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/full-backups/key", wrapper.GetFullBackupKey)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/full-backups/key", wrapper.SetupFullBackupKey)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/full-backups/key/passphrase", wrapper.ChangeFullBackupPassphrase)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/full-backups/key/recovery-code", wrapper.RenewFullBackupRecoveryCode)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/full-backups/schedule", wrapper.GetFullBackupSchedule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/full-backups/schedule", wrapper.UpdateFullBackupSchedule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/full-backups/schedule/run", wrapper.RunFullBackupSchedule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/full-backups/tenants", wrapper.ListFullBackupTenants)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/full-backups/tenants/{tenantId}/remind", wrapper.RemindFullBackupTenant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/full-backups/imports", wrapper.ListFullBackupImports)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/full-backups/imports", wrapper.CreateFullBackupImport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/full-backups/imports/{importId}", wrapper.CancelFullBackupImport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/full-backups/imports/{importId}", wrapper.GetFullBackupImport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/full-backups/imports/{importId}/unlock", wrapper.UnlockFullBackupImport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/full-backups/imports/{importId}/plan", wrapper.PlanFullBackupImport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/full-backups/imports/{importId}/apply", wrapper.ApplyFullBackupImport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/full-backups/imports/{importId}/undo", wrapper.UndoFullBackupImport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/setup/restore", wrapper.OpenSetupRestore)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/setup/restore/{importId}", wrapper.GetSetupRestore)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/setup/restore/{importId}/unlock", wrapper.UnlockSetupRestore)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/setup/restore/{importId}/apply", wrapper.ApplySetupRestore)
 	})
 
 	return r
@@ -41179,6 +44144,561 @@ func (response StatVolumeFile200JSONResponse) VisitStatVolumeFileResponse(w http
 	return err
 }
 
+type GetFullBackupOverviewRequestObject struct {
+	Params GetFullBackupOverviewParams
+}
+
+type GetFullBackupOverviewResponseObject interface {
+	VisitGetFullBackupOverviewResponse(w http.ResponseWriter) error
+}
+
+type GetFullBackupOverview200JSONResponse FullBackupOverview
+
+func (response GetFullBackupOverview200JSONResponse) VisitGetFullBackupOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFullBackupRequestObject struct {
+	Params CreateFullBackupParams
+	Body   *CreateFullBackupJSONRequestBody
+}
+
+type CreateFullBackupResponseObject interface {
+	VisitCreateFullBackupResponse(w http.ResponseWriter) error
+}
+
+type CreateFullBackup202JSONResponse FullBackupFile
+
+func (response CreateFullBackup202JSONResponse) VisitCreateFullBackupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EstimateFullBackupRequestObject struct {
+	Params EstimateFullBackupParams
+	Body   *EstimateFullBackupJSONRequestBody
+}
+
+type EstimateFullBackupResponseObject interface {
+	VisitEstimateFullBackupResponse(w http.ResponseWriter) error
+}
+
+type EstimateFullBackup200JSONResponse FullBackupEstimate
+
+func (response EstimateFullBackup200JSONResponse) VisitEstimateFullBackupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFullBackupFileRequestObject struct {
+	FileId FullBackupFileId `json:"fileId"`
+}
+
+type DeleteFullBackupFileResponseObject interface {
+	VisitDeleteFullBackupFileResponse(w http.ResponseWriter) error
+}
+
+type DeleteFullBackupFile204Response struct {
+}
+
+func (response DeleteFullBackupFile204Response) VisitDeleteFullBackupFileResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetFullBackupFileRequestObject struct {
+	FileId FullBackupFileId `json:"fileId"`
+}
+
+type GetFullBackupFileResponseObject interface {
+	VisitGetFullBackupFileResponse(w http.ResponseWriter) error
+}
+
+type GetFullBackupFile200JSONResponse FullBackupFile
+
+func (response GetFullBackupFile200JSONResponse) VisitGetFullBackupFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckFullBackupFileRequestObject struct {
+	FileId FullBackupFileId `json:"fileId"`
+}
+
+type CheckFullBackupFileResponseObject interface {
+	VisitCheckFullBackupFileResponse(w http.ResponseWriter) error
+}
+
+type CheckFullBackupFile200JSONResponse FullBackupCheck
+
+func (response CheckFullBackupFile200JSONResponse) VisitCheckFullBackupFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestRestoreFullBackupRequestObject struct {
+	FileId FullBackupFileId `json:"fileId"`
+	Body   *TestRestoreFullBackupJSONRequestBody
+}
+
+type TestRestoreFullBackupResponseObject interface {
+	VisitTestRestoreFullBackupResponse(w http.ResponseWriter) error
+}
+
+type TestRestoreFullBackup200JSONResponse FullBackupTestRestore
+
+func (response TestRestoreFullBackup200JSONResponse) VisitTestRestoreFullBackupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFullBackupImportsRequestObject struct {
+	Params ListFullBackupImportsParams
+}
+
+type ListFullBackupImportsResponseObject interface {
+	VisitListFullBackupImportsResponse(w http.ResponseWriter) error
+}
+
+type ListFullBackupImports200JSONResponse []FullBackupImport
+
+func (response ListFullBackupImports200JSONResponse) VisitListFullBackupImportsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFullBackupImportRequestObject struct {
+	Params CreateFullBackupImportParams
+	Body   *CreateFullBackupImportJSONRequestBody
+}
+
+type CreateFullBackupImportResponseObject interface {
+	VisitCreateFullBackupImportResponse(w http.ResponseWriter) error
+}
+
+type CreateFullBackupImport201JSONResponse FullBackupImport
+
+func (response CreateFullBackupImport201JSONResponse) VisitCreateFullBackupImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelFullBackupImportRequestObject struct {
+	ImportId FullBackupImportId `json:"importId"`
+	Params   CancelFullBackupImportParams
+}
+
+type CancelFullBackupImportResponseObject interface {
+	VisitCancelFullBackupImportResponse(w http.ResponseWriter) error
+}
+
+type CancelFullBackupImport204Response struct {
+}
+
+func (response CancelFullBackupImport204Response) VisitCancelFullBackupImportResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetFullBackupImportRequestObject struct {
+	ImportId FullBackupImportId `json:"importId"`
+	Params   GetFullBackupImportParams
+}
+
+type GetFullBackupImportResponseObject interface {
+	VisitGetFullBackupImportResponse(w http.ResponseWriter) error
+}
+
+type GetFullBackupImport200JSONResponse FullBackupImport
+
+func (response GetFullBackupImport200JSONResponse) VisitGetFullBackupImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyFullBackupImportRequestObject struct {
+	ImportId FullBackupImportId `json:"importId"`
+	Params   ApplyFullBackupImportParams
+}
+
+type ApplyFullBackupImportResponseObject interface {
+	VisitApplyFullBackupImportResponse(w http.ResponseWriter) error
+}
+
+type ApplyFullBackupImport202JSONResponse FullBackupImport
+
+func (response ApplyFullBackupImport202JSONResponse) VisitApplyFullBackupImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PlanFullBackupImportRequestObject struct {
+	ImportId FullBackupImportId `json:"importId"`
+	Params   PlanFullBackupImportParams
+	Body     *PlanFullBackupImportJSONRequestBody
+}
+
+type PlanFullBackupImportResponseObject interface {
+	VisitPlanFullBackupImportResponse(w http.ResponseWriter) error
+}
+
+type PlanFullBackupImport200JSONResponse FullBackupImport
+
+func (response PlanFullBackupImport200JSONResponse) VisitPlanFullBackupImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UndoFullBackupImportRequestObject struct {
+	ImportId FullBackupImportId `json:"importId"`
+	Params   UndoFullBackupImportParams
+}
+
+type UndoFullBackupImportResponseObject interface {
+	VisitUndoFullBackupImportResponse(w http.ResponseWriter) error
+}
+
+type UndoFullBackupImport202JSONResponse FullBackupImport
+
+func (response UndoFullBackupImport202JSONResponse) VisitUndoFullBackupImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockFullBackupImportRequestObject struct {
+	ImportId FullBackupImportId `json:"importId"`
+	Params   UnlockFullBackupImportParams
+	Body     *UnlockFullBackupImportJSONRequestBody
+}
+
+type UnlockFullBackupImportResponseObject interface {
+	VisitUnlockFullBackupImportResponse(w http.ResponseWriter) error
+}
+
+type UnlockFullBackupImport200JSONResponse FullBackupImport
+
+func (response UnlockFullBackupImport200JSONResponse) VisitUnlockFullBackupImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFullBackupKeyRequestObject struct {
+	Params GetFullBackupKeyParams
+}
+
+type GetFullBackupKeyResponseObject interface {
+	VisitGetFullBackupKeyResponse(w http.ResponseWriter) error
+}
+
+type GetFullBackupKey200JSONResponse FullBackupKey
+
+func (response GetFullBackupKey200JSONResponse) VisitGetFullBackupKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetupFullBackupKeyRequestObject struct {
+	Params SetupFullBackupKeyParams
+	Body   *SetupFullBackupKeyJSONRequestBody
+}
+
+type SetupFullBackupKeyResponseObject interface {
+	VisitSetupFullBackupKeyResponse(w http.ResponseWriter) error
+}
+
+type SetupFullBackupKey200JSONResponse FullBackupKeySetup
+
+func (response SetupFullBackupKey200JSONResponse) VisitSetupFullBackupKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeFullBackupPassphraseRequestObject struct {
+	Params ChangeFullBackupPassphraseParams
+	Body   *ChangeFullBackupPassphraseJSONRequestBody
+}
+
+type ChangeFullBackupPassphraseResponseObject interface {
+	VisitChangeFullBackupPassphraseResponse(w http.ResponseWriter) error
+}
+
+type ChangeFullBackupPassphrase200JSONResponse FullBackupKey
+
+func (response ChangeFullBackupPassphrase200JSONResponse) VisitChangeFullBackupPassphraseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenewFullBackupRecoveryCodeRequestObject struct {
+	Params RenewFullBackupRecoveryCodeParams
+	Body   *RenewFullBackupRecoveryCodeJSONRequestBody
+}
+
+type RenewFullBackupRecoveryCodeResponseObject interface {
+	VisitRenewFullBackupRecoveryCodeResponse(w http.ResponseWriter) error
+}
+
+type RenewFullBackupRecoveryCode200JSONResponse FullBackupKeySetup
+
+func (response RenewFullBackupRecoveryCode200JSONResponse) VisitRenewFullBackupRecoveryCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFullBackupScheduleRequestObject struct {
+	Params GetFullBackupScheduleParams
+}
+
+type GetFullBackupScheduleResponseObject interface {
+	VisitGetFullBackupScheduleResponse(w http.ResponseWriter) error
+}
+
+type GetFullBackupSchedule200JSONResponse FullBackupSchedule
+
+func (response GetFullBackupSchedule200JSONResponse) VisitGetFullBackupScheduleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFullBackupScheduleRequestObject struct {
+	Params UpdateFullBackupScheduleParams
+	Body   *UpdateFullBackupScheduleJSONRequestBody
+}
+
+type UpdateFullBackupScheduleResponseObject interface {
+	VisitUpdateFullBackupScheduleResponse(w http.ResponseWriter) error
+}
+
+type UpdateFullBackupSchedule200JSONResponse FullBackupSchedule
+
+func (response UpdateFullBackupSchedule200JSONResponse) VisitUpdateFullBackupScheduleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RunFullBackupScheduleRequestObject struct {
+	Params RunFullBackupScheduleParams
+}
+
+type RunFullBackupScheduleResponseObject interface {
+	VisitRunFullBackupScheduleResponse(w http.ResponseWriter) error
+}
+
+type RunFullBackupSchedule202JSONResponse FullBackupFile
+
+func (response RunFullBackupSchedule202JSONResponse) VisitRunFullBackupScheduleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFullBackupSelectionRequestObject struct {
+	Params GetFullBackupSelectionParams
+}
+
+type GetFullBackupSelectionResponseObject interface {
+	VisitGetFullBackupSelectionResponse(w http.ResponseWriter) error
+}
+
+type GetFullBackupSelection200JSONResponse FullBackupSelection
+
+func (response GetFullBackupSelection200JSONResponse) VisitGetFullBackupSelectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFullBackupTenantsRequestObject struct {
+}
+
+type ListFullBackupTenantsResponseObject interface {
+	VisitListFullBackupTenantsResponse(w http.ResponseWriter) error
+}
+
+type ListFullBackupTenants200JSONResponse []FullBackupTenantStatus
+
+func (response ListFullBackupTenants200JSONResponse) VisitListFullBackupTenantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemindFullBackupTenantRequestObject struct {
+	TenantId TenantId `json:"tenantId"`
+}
+
+type RemindFullBackupTenantResponseObject interface {
+	VisitRemindFullBackupTenantResponse(w http.ResponseWriter) error
+}
+
+type RemindFullBackupTenant200JSONResponse struct {
+	Notified int `json:"notified"`
+}
+
+func (response RemindFullBackupTenant200JSONResponse) VisitRemindFullBackupTenantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DisconnectGateControlRequestObject struct {
 	Params DisconnectGateControlParams
 }
@@ -44383,6 +47903,100 @@ func (response TestSystemEmail204Response) VisitTestSystemEmailResponse(w http.R
 	return nil
 }
 
+type OpenSetupRestoreRequestObject struct {
+	Params OpenSetupRestoreParams
+	Body   *OpenSetupRestoreJSONRequestBody
+}
+
+type OpenSetupRestoreResponseObject interface {
+	VisitOpenSetupRestoreResponse(w http.ResponseWriter) error
+}
+
+type OpenSetupRestore201JSONResponse FullBackupImport
+
+func (response OpenSetupRestore201JSONResponse) VisitOpenSetupRestoreResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSetupRestoreRequestObject struct {
+	ImportId FullBackupImportId `json:"importId"`
+	Params   GetSetupRestoreParams
+}
+
+type GetSetupRestoreResponseObject interface {
+	VisitGetSetupRestoreResponse(w http.ResponseWriter) error
+}
+
+type GetSetupRestore200JSONResponse FullBackupImport
+
+func (response GetSetupRestore200JSONResponse) VisitGetSetupRestoreResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplySetupRestoreRequestObject struct {
+	ImportId FullBackupImportId `json:"importId"`
+	Params   ApplySetupRestoreParams
+	Body     *ApplySetupRestoreJSONRequestBody
+}
+
+type ApplySetupRestoreResponseObject interface {
+	VisitApplySetupRestoreResponse(w http.ResponseWriter) error
+}
+
+type ApplySetupRestore202JSONResponse FullBackupImport
+
+func (response ApplySetupRestore202JSONResponse) VisitApplySetupRestoreResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockSetupRestoreRequestObject struct {
+	ImportId FullBackupImportId `json:"importId"`
+	Params   UnlockSetupRestoreParams
+	Body     *UnlockSetupRestoreJSONRequestBody
+}
+
+type UnlockSetupRestoreResponseObject interface {
+	VisitUnlockSetupRestoreResponse(w http.ResponseWriter) error
+}
+
+type UnlockSetupRestore200JSONResponse FullBackupImport
+
+func (response UnlockSetupRestore200JSONResponse) VisitUnlockSetupRestoreResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteStackRequestObject struct {
 	StackId StackId `json:"stackId"`
 	Params  DeleteStackParams
@@ -47503,6 +51117,81 @@ type StrictServerInterface interface {
 	// StatVolumeFile Describe a file system object in a volume (symlinks are not followed)
 	// (GET /environments/{envId}/volumes/{volumeName}/files/stat)
 	StatVolumeFile(ctx context.Context, request StatVolumeFileRequestObject) (StatVolumeFileResponseObject, error)
+	// GetFullBackupOverview Komplettsicherung of the active tenant or, with scope=server, of the server (needs `backup:read`; scope=server needs a platform administrator)
+	// (GET /full-backups)
+	GetFullBackupOverview(ctx context.Context, request GetFullBackupOverviewRequestObject) (GetFullBackupOverviewResponseObject, error)
+	// CreateFullBackup Write a full or partial backup now (needs `backup:full-export`; runs in the background)
+	// (POST /full-backups)
+	CreateFullBackup(ctx context.Context, request CreateFullBackupRequestObject) (CreateFullBackupResponseObject, error)
+	// EstimateFullBackup Estimate size and duration of a backup before writing it (needs `backup:full-export`)
+	// (POST /full-backups/estimate)
+	EstimateFullBackup(ctx context.Context, request EstimateFullBackupRequestObject) (EstimateFullBackupResponseObject, error)
+	// DeleteFullBackupFile Delete a backup file here and on its target (needs `backup:full-export`)
+	// (DELETE /full-backups/files/{fileId})
+	DeleteFullBackupFile(ctx context.Context, request DeleteFullBackupFileRequestObject) (DeleteFullBackupFileResponseObject, error)
+	// GetFullBackupFile One backup file (needs `backup:read`)
+	// (GET /full-backups/files/{fileId})
+	GetFullBackupFile(ctx context.Context, request GetFullBackupFileRequestObject) (GetFullBackupFileResponseObject, error)
+	// CheckFullBackupFile Check a file without key – checksum, signature, completeness (needs `backup:read`; fetches it from the target if needed)
+	// (POST /full-backups/files/{fileId}/check)
+	CheckFullBackupFile(ctx context.Context, request CheckFullBackupFileRequestObject) (CheckFullBackupFileResponseObject, error)
+	// TestRestoreFullBackup Test restore – decrypt with passphrase or recovery code and compute an import preview against the current state; changes nothing (needs `backup:full-import`)
+	// (POST /full-backups/files/{fileId}/test-restore)
+	TestRestoreFullBackup(ctx context.Context, request TestRestoreFullBackupRequestObject) (TestRestoreFullBackupResponseObject, error)
+	// ListFullBackupImports Recent imports and test restores (needs `backup:read`)
+	// (GET /full-backups/imports)
+	ListFullBackupImports(ctx context.Context, request ListFullBackupImportsRequestObject) (ListFullBackupImportsResponseObject, error)
+	// CreateFullBackupImport Open a file for import (needs `backup:full-import`) – uploaded, from the list of files, or fetched from a backup target
+	// (POST /full-backups/imports)
+	CreateFullBackupImport(ctx context.Context, request CreateFullBackupImportRequestObject) (CreateFullBackupImportResponseObject, error)
+	// CancelFullBackupImport Give up an import before Einspielen (the uploaded file is removed)
+	// (DELETE /full-backups/imports/{importId})
+	CancelFullBackupImport(ctx context.Context, request CancelFullBackupImportRequestObject) (CancelFullBackupImportResponseObject, error)
+	// GetFullBackupImport State, preview, progress and report of an import (needs `backup:read`)
+	// (GET /full-backups/imports/{importId})
+	GetFullBackupImport(ctx context.Context, request GetFullBackupImportRequestObject) (GetFullBackupImportResponseObject, error)
+	// ApplyFullBackupImport Einspielen – after a checkpoint of the current state (undo for 7 days); refused while conflicts are open (needs `backup:full-import`)
+	// (POST /full-backups/imports/{importId}/apply)
+	ApplyFullBackupImport(ctx context.Context, request ApplyFullBackupImportRequestObject) (ApplyFullBackupImportResponseObject, error)
+	// PlanFullBackupImport Change mode, mapping and decisions; returns the new preview (dry run; needs `backup:full-import`)
+	// (PUT /full-backups/imports/{importId}/plan)
+	PlanFullBackupImport(ctx context.Context, request PlanFullBackupImportRequestObject) (PlanFullBackupImportResponseObject, error)
+	// UndoFullBackupImport Undo an import with its checkpoint (within 7 days; changes since the import are lost; needs `backup:full-import`)
+	// (POST /full-backups/imports/{importId}/undo)
+	UndoFullBackupImport(ctx context.Context, request UndoFullBackupImportRequestObject) (UndoFullBackupImportResponseObject, error)
+	// UnlockFullBackupImport Unlock with passphrase or recovery code and compute the preview (needs `backup:full-import`); the passphrase is neither stored nor logged
+	// (POST /full-backups/imports/{importId}/unlock)
+	UnlockFullBackupImport(ctx context.Context, request UnlockFullBackupImportRequestObject) (UnlockFullBackupImportResponseObject, error)
+	// GetFullBackupKey Backup key status (fingerprint, when the passphrase and recovery code were set; never the key itself)
+	// (GET /full-backups/key)
+	GetFullBackupKey(ctx context.Context, request GetFullBackupKeyRequestObject) (GetFullBackupKeyResponseObject, error)
+	// SetupFullBackupKey Set up the backup key with a passphrase (needs `backup:full-export`; a session); returns the recovery code once
+	// (PUT /full-backups/key)
+	SetupFullBackupKey(ctx context.Context, request SetupFullBackupKeyRequestObject) (SetupFullBackupKeyResponseObject, error)
+	// ChangeFullBackupPassphrase Change the passphrase (with the current passphrase or the recovery code; needs `backup:full-export` and a session)
+	// (POST /full-backups/key/passphrase)
+	ChangeFullBackupPassphrase(ctx context.Context, request ChangeFullBackupPassphraseRequestObject) (ChangeFullBackupPassphraseResponseObject, error)
+	// RenewFullBackupRecoveryCode Issue a new recovery code (with the passphrase; needs `backup:full-export` and a session); the old one stops working for new files
+	// (POST /full-backups/key/recovery-code)
+	RenewFullBackupRecoveryCode(ctx context.Context, request RenewFullBackupRecoveryCodeRequestObject) (RenewFullBackupRecoveryCodeResponseObject, error)
+	// GetFullBackupSchedule Automatic full backup (needs `backup:read`)
+	// (GET /full-backups/schedule)
+	GetFullBackupSchedule(ctx context.Context, request GetFullBackupScheduleRequestObject) (GetFullBackupScheduleResponseObject, error)
+	// UpdateFullBackupSchedule Set the automatic full backup (needs `backup:full-export`); only own backup targets
+	// (PUT /full-backups/schedule)
+	UpdateFullBackupSchedule(ctx context.Context, request UpdateFullBackupScheduleRequestObject) (UpdateFullBackupScheduleResponseObject, error)
+	// RunFullBackupSchedule Run the automatic full backup once now (needs `backup:full-export`)
+	// (POST /full-backups/schedule/run)
+	RunFullBackupSchedule(ctx context.Context, request RunFullBackupScheduleRequestObject) (RunFullBackupScheduleResponseObject, error)
+	// GetFullBackupSelection What a partial backup can select (stacks with containers and volumes, networks), with what each stack pulls in (needs `backup:full-export`)
+	// (GET /full-backups/selection)
+	GetFullBackupSelection(ctx context.Context, request GetFullBackupSelectionRequestObject) (GetFullBackupSelectionResponseObject, error)
+	// ListFullBackupTenants Status of every tenant's own full backups (platform administrators; status only, files stay closed)
+	// (GET /full-backups/tenants)
+	ListFullBackupTenants(ctx context.Context, request ListFullBackupTenantsRequestObject) (ListFullBackupTenantsResponseObject, error)
+	// RemindFullBackupTenant Remind the admins of a tenant to set up the automatic full backup (platform administrators)
+	// (POST /full-backups/tenants/{tenantId}/remind)
+	RemindFullBackupTenant(ctx context.Context, request RemindFullBackupTenantRequestObject) (RemindFullBackupTenantResponseObject, error)
 	// DisconnectGateControl Disconnect from GateControl (needs `proxy:manage` globally), audited
 	// (DELETE /gatecontrol)
 	DisconnectGateControl(ctx context.Context, request DisconnectGateControlRequestObject) (DisconnectGateControlResponseObject, error)
@@ -47956,6 +51645,18 @@ type StrictServerInterface interface {
 	// TestSystemEmail Send a test message to the own address (confirmed or not yet confirmed)
 	// (POST /settings/system-email/test)
 	TestSystemEmail(ctx context.Context, request TestSystemEmailRequestObject) (TestSystemEmailResponseObject, error)
+	// OpenSetupRestore Fresh server – open an uploaded server backup instead of creating an administrator (setup token; only while no user exists)
+	// (POST /setup/restore)
+	OpenSetupRestore(ctx context.Context, request OpenSetupRestoreRequestObject) (OpenSetupRestoreResponseObject, error)
+	// GetSetupRestore State and report of the restore of a fresh server (setup token, or after the restore a platform administrator's session)
+	// (GET /setup/restore/{importId})
+	GetSetupRestore(ctx context.Context, request GetSetupRestoreRequestObject) (GetSetupRestoreResponseObject, error)
+	// ApplySetupRestore Restore the server (or only the dry run with `dryRun`)
+	// (POST /setup/restore/{importId}/apply)
+	ApplySetupRestore(ctx context.Context, request ApplySetupRestoreRequestObject) (ApplySetupRestoreResponseObject, error)
+	// UnlockSetupRestore Unlock the server backup with passphrase or recovery code and show what changes with the move
+	// (POST /setup/restore/{importId}/unlock)
+	UnlockSetupRestore(ctx context.Context, request UnlockSetupRestoreRequestObject) (UnlockSetupRestoreResponseObject, error)
 	// DeleteStack Delete a stack (optionally run "down" first)
 	// (DELETE /stacks/{stackId})
 	DeleteStack(ctx context.Context, request DeleteStackRequestObject) (DeleteStackResponseObject, error)
@@ -54856,6 +58557,730 @@ func (sh *strictHandler) StatVolumeFile(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// GetFullBackupOverview operation middleware
+func (sh *strictHandler) GetFullBackupOverview(w http.ResponseWriter, r *http.Request, params GetFullBackupOverviewParams) {
+	var request GetFullBackupOverviewRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetFullBackupOverview(ctx, request.(GetFullBackupOverviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetFullBackupOverview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetFullBackupOverviewResponseObject); ok {
+		if err := validResponse.VisitGetFullBackupOverviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateFullBackup operation middleware
+func (sh *strictHandler) CreateFullBackup(w http.ResponseWriter, r *http.Request, params CreateFullBackupParams) {
+	var request CreateFullBackupRequestObject
+
+	request.Params = params
+
+	var body CreateFullBackupJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateFullBackup(ctx, request.(CreateFullBackupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateFullBackup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateFullBackupResponseObject); ok {
+		if err := validResponse.VisitCreateFullBackupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// EstimateFullBackup operation middleware
+func (sh *strictHandler) EstimateFullBackup(w http.ResponseWriter, r *http.Request, params EstimateFullBackupParams) {
+	var request EstimateFullBackupRequestObject
+
+	request.Params = params
+
+	var body EstimateFullBackupJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.EstimateFullBackup(ctx, request.(EstimateFullBackupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EstimateFullBackup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EstimateFullBackupResponseObject); ok {
+		if err := validResponse.VisitEstimateFullBackupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteFullBackupFile operation middleware
+func (sh *strictHandler) DeleteFullBackupFile(w http.ResponseWriter, r *http.Request, fileId FullBackupFileId) {
+	var request DeleteFullBackupFileRequestObject
+
+	request.FileId = fileId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteFullBackupFile(ctx, request.(DeleteFullBackupFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteFullBackupFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteFullBackupFileResponseObject); ok {
+		if err := validResponse.VisitDeleteFullBackupFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetFullBackupFile operation middleware
+func (sh *strictHandler) GetFullBackupFile(w http.ResponseWriter, r *http.Request, fileId FullBackupFileId) {
+	var request GetFullBackupFileRequestObject
+
+	request.FileId = fileId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetFullBackupFile(ctx, request.(GetFullBackupFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetFullBackupFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetFullBackupFileResponseObject); ok {
+		if err := validResponse.VisitGetFullBackupFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckFullBackupFile operation middleware
+func (sh *strictHandler) CheckFullBackupFile(w http.ResponseWriter, r *http.Request, fileId FullBackupFileId) {
+	var request CheckFullBackupFileRequestObject
+
+	request.FileId = fileId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckFullBackupFile(ctx, request.(CheckFullBackupFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckFullBackupFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckFullBackupFileResponseObject); ok {
+		if err := validResponse.VisitCheckFullBackupFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestRestoreFullBackup operation middleware
+func (sh *strictHandler) TestRestoreFullBackup(w http.ResponseWriter, r *http.Request, fileId FullBackupFileId) {
+	var request TestRestoreFullBackupRequestObject
+
+	request.FileId = fileId
+
+	var body TestRestoreFullBackupJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestRestoreFullBackup(ctx, request.(TestRestoreFullBackupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestRestoreFullBackup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestRestoreFullBackupResponseObject); ok {
+		if err := validResponse.VisitTestRestoreFullBackupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListFullBackupImports operation middleware
+func (sh *strictHandler) ListFullBackupImports(w http.ResponseWriter, r *http.Request, params ListFullBackupImportsParams) {
+	var request ListFullBackupImportsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListFullBackupImports(ctx, request.(ListFullBackupImportsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListFullBackupImports")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListFullBackupImportsResponseObject); ok {
+		if err := validResponse.VisitListFullBackupImportsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateFullBackupImport operation middleware
+func (sh *strictHandler) CreateFullBackupImport(w http.ResponseWriter, r *http.Request, params CreateFullBackupImportParams) {
+	var request CreateFullBackupImportRequestObject
+
+	request.Params = params
+
+	var body CreateFullBackupImportJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateFullBackupImport(ctx, request.(CreateFullBackupImportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateFullBackupImport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateFullBackupImportResponseObject); ok {
+		if err := validResponse.VisitCreateFullBackupImportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CancelFullBackupImport operation middleware
+func (sh *strictHandler) CancelFullBackupImport(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params CancelFullBackupImportParams) {
+	var request CancelFullBackupImportRequestObject
+
+	request.ImportId = importId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CancelFullBackupImport(ctx, request.(CancelFullBackupImportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelFullBackupImport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CancelFullBackupImportResponseObject); ok {
+		if err := validResponse.VisitCancelFullBackupImportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetFullBackupImport operation middleware
+func (sh *strictHandler) GetFullBackupImport(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params GetFullBackupImportParams) {
+	var request GetFullBackupImportRequestObject
+
+	request.ImportId = importId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetFullBackupImport(ctx, request.(GetFullBackupImportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetFullBackupImport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetFullBackupImportResponseObject); ok {
+		if err := validResponse.VisitGetFullBackupImportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApplyFullBackupImport operation middleware
+func (sh *strictHandler) ApplyFullBackupImport(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params ApplyFullBackupImportParams) {
+	var request ApplyFullBackupImportRequestObject
+
+	request.ImportId = importId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ApplyFullBackupImport(ctx, request.(ApplyFullBackupImportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApplyFullBackupImport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApplyFullBackupImportResponseObject); ok {
+		if err := validResponse.VisitApplyFullBackupImportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PlanFullBackupImport operation middleware
+func (sh *strictHandler) PlanFullBackupImport(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params PlanFullBackupImportParams) {
+	var request PlanFullBackupImportRequestObject
+
+	request.ImportId = importId
+	request.Params = params
+
+	var body PlanFullBackupImportJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PlanFullBackupImport(ctx, request.(PlanFullBackupImportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PlanFullBackupImport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PlanFullBackupImportResponseObject); ok {
+		if err := validResponse.VisitPlanFullBackupImportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UndoFullBackupImport operation middleware
+func (sh *strictHandler) UndoFullBackupImport(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params UndoFullBackupImportParams) {
+	var request UndoFullBackupImportRequestObject
+
+	request.ImportId = importId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UndoFullBackupImport(ctx, request.(UndoFullBackupImportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UndoFullBackupImport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UndoFullBackupImportResponseObject); ok {
+		if err := validResponse.VisitUndoFullBackupImportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UnlockFullBackupImport operation middleware
+func (sh *strictHandler) UnlockFullBackupImport(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params UnlockFullBackupImportParams) {
+	var request UnlockFullBackupImportRequestObject
+
+	request.ImportId = importId
+	request.Params = params
+
+	var body UnlockFullBackupImportJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UnlockFullBackupImport(ctx, request.(UnlockFullBackupImportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UnlockFullBackupImport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UnlockFullBackupImportResponseObject); ok {
+		if err := validResponse.VisitUnlockFullBackupImportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetFullBackupKey operation middleware
+func (sh *strictHandler) GetFullBackupKey(w http.ResponseWriter, r *http.Request, params GetFullBackupKeyParams) {
+	var request GetFullBackupKeyRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetFullBackupKey(ctx, request.(GetFullBackupKeyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetFullBackupKey")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetFullBackupKeyResponseObject); ok {
+		if err := validResponse.VisitGetFullBackupKeyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetupFullBackupKey operation middleware
+func (sh *strictHandler) SetupFullBackupKey(w http.ResponseWriter, r *http.Request, params SetupFullBackupKeyParams) {
+	var request SetupFullBackupKeyRequestObject
+
+	request.Params = params
+
+	var body SetupFullBackupKeyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetupFullBackupKey(ctx, request.(SetupFullBackupKeyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetupFullBackupKey")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetupFullBackupKeyResponseObject); ok {
+		if err := validResponse.VisitSetupFullBackupKeyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ChangeFullBackupPassphrase operation middleware
+func (sh *strictHandler) ChangeFullBackupPassphrase(w http.ResponseWriter, r *http.Request, params ChangeFullBackupPassphraseParams) {
+	var request ChangeFullBackupPassphraseRequestObject
+
+	request.Params = params
+
+	var body ChangeFullBackupPassphraseJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ChangeFullBackupPassphrase(ctx, request.(ChangeFullBackupPassphraseRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ChangeFullBackupPassphrase")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ChangeFullBackupPassphraseResponseObject); ok {
+		if err := validResponse.VisitChangeFullBackupPassphraseResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RenewFullBackupRecoveryCode operation middleware
+func (sh *strictHandler) RenewFullBackupRecoveryCode(w http.ResponseWriter, r *http.Request, params RenewFullBackupRecoveryCodeParams) {
+	var request RenewFullBackupRecoveryCodeRequestObject
+
+	request.Params = params
+
+	var body RenewFullBackupRecoveryCodeJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RenewFullBackupRecoveryCode(ctx, request.(RenewFullBackupRecoveryCodeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RenewFullBackupRecoveryCode")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RenewFullBackupRecoveryCodeResponseObject); ok {
+		if err := validResponse.VisitRenewFullBackupRecoveryCodeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetFullBackupSchedule operation middleware
+func (sh *strictHandler) GetFullBackupSchedule(w http.ResponseWriter, r *http.Request, params GetFullBackupScheduleParams) {
+	var request GetFullBackupScheduleRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetFullBackupSchedule(ctx, request.(GetFullBackupScheduleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetFullBackupSchedule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetFullBackupScheduleResponseObject); ok {
+		if err := validResponse.VisitGetFullBackupScheduleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateFullBackupSchedule operation middleware
+func (sh *strictHandler) UpdateFullBackupSchedule(w http.ResponseWriter, r *http.Request, params UpdateFullBackupScheduleParams) {
+	var request UpdateFullBackupScheduleRequestObject
+
+	request.Params = params
+
+	var body UpdateFullBackupScheduleJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateFullBackupSchedule(ctx, request.(UpdateFullBackupScheduleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateFullBackupSchedule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateFullBackupScheduleResponseObject); ok {
+		if err := validResponse.VisitUpdateFullBackupScheduleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RunFullBackupSchedule operation middleware
+func (sh *strictHandler) RunFullBackupSchedule(w http.ResponseWriter, r *http.Request, params RunFullBackupScheduleParams) {
+	var request RunFullBackupScheduleRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RunFullBackupSchedule(ctx, request.(RunFullBackupScheduleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RunFullBackupSchedule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RunFullBackupScheduleResponseObject); ok {
+		if err := validResponse.VisitRunFullBackupScheduleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetFullBackupSelection operation middleware
+func (sh *strictHandler) GetFullBackupSelection(w http.ResponseWriter, r *http.Request, params GetFullBackupSelectionParams) {
+	var request GetFullBackupSelectionRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetFullBackupSelection(ctx, request.(GetFullBackupSelectionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetFullBackupSelection")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetFullBackupSelectionResponseObject); ok {
+		if err := validResponse.VisitGetFullBackupSelectionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListFullBackupTenants operation middleware
+func (sh *strictHandler) ListFullBackupTenants(w http.ResponseWriter, r *http.Request) {
+	var request ListFullBackupTenantsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListFullBackupTenants(ctx, request.(ListFullBackupTenantsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListFullBackupTenants")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListFullBackupTenantsResponseObject); ok {
+		if err := validResponse.VisitListFullBackupTenantsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemindFullBackupTenant operation middleware
+func (sh *strictHandler) RemindFullBackupTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request RemindFullBackupTenantRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemindFullBackupTenant(ctx, request.(RemindFullBackupTenantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemindFullBackupTenant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemindFullBackupTenantResponseObject); ok {
+		if err := validResponse.VisitRemindFullBackupTenantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // DisconnectGateControl operation middleware
 func (sh *strictHandler) DisconnectGateControl(w http.ResponseWriter, r *http.Request, params DisconnectGateControlParams) {
 	var request DisconnectGateControlRequestObject
@@ -59059,6 +63484,134 @@ func (sh *strictHandler) TestSystemEmail(w http.ResponseWriter, r *http.Request)
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(TestSystemEmailResponseObject); ok {
 		if err := validResponse.VisitTestSystemEmailResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// OpenSetupRestore operation middleware
+func (sh *strictHandler) OpenSetupRestore(w http.ResponseWriter, r *http.Request, params OpenSetupRestoreParams) {
+	var request OpenSetupRestoreRequestObject
+
+	request.Params = params
+
+	var body OpenSetupRestoreJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.OpenSetupRestore(ctx, request.(OpenSetupRestoreRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "OpenSetupRestore")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(OpenSetupRestoreResponseObject); ok {
+		if err := validResponse.VisitOpenSetupRestoreResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSetupRestore operation middleware
+func (sh *strictHandler) GetSetupRestore(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params GetSetupRestoreParams) {
+	var request GetSetupRestoreRequestObject
+
+	request.ImportId = importId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSetupRestore(ctx, request.(GetSetupRestoreRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSetupRestore")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSetupRestoreResponseObject); ok {
+		if err := validResponse.VisitGetSetupRestoreResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApplySetupRestore operation middleware
+func (sh *strictHandler) ApplySetupRestore(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params ApplySetupRestoreParams) {
+	var request ApplySetupRestoreRequestObject
+
+	request.ImportId = importId
+	request.Params = params
+
+	var body ApplySetupRestoreJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ApplySetupRestore(ctx, request.(ApplySetupRestoreRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApplySetupRestore")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApplySetupRestoreResponseObject); ok {
+		if err := validResponse.VisitApplySetupRestoreResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UnlockSetupRestore operation middleware
+func (sh *strictHandler) UnlockSetupRestore(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params UnlockSetupRestoreParams) {
+	var request UnlockSetupRestoreRequestObject
+
+	request.ImportId = importId
+	request.Params = params
+
+	var body UnlockSetupRestoreJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UnlockSetupRestore(ctx, request.(UnlockSetupRestoreRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UnlockSetupRestore")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UnlockSetupRestoreResponseObject); ok {
+		if err := validResponse.VisitUnlockSetupRestoreResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

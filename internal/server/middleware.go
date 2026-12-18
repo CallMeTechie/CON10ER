@@ -63,6 +63,8 @@ func limitRequestBodies(next http.Handler) http.Handler {
 		switch {
 		case r.Body == nil || r.Body == http.NoBody:
 		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/files/upload"):
+		case r.Method == http.MethodPost && (r.URL.Path == "/api/v1/full-backups/uploads" || r.URL.Path == "/api/v1/setup/restore/upload"):
+			// Komplettsicherung: streamed to disk, limited by the handler (5 GB).
 		case r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/files/content"):
 			r.Body = http.MaxBytesReader(w, r.Body, maxWriteBody)
 		case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/api/v1/support/requests/") && strings.HasSuffix(r.URL.Path, "/files"):
