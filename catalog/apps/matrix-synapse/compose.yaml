@@ -1,5 +1,6 @@
 # Synapse mit PostgreSQL: homeserver.yaml erzeugt das offizielle Image beim ersten Start
-# (generate), die Datenbank und die Adresse kommen aus einer zweiten Konfigurationsdatei.
+# (generate); Datenbank, Adresse und ein reiner IPv4-Listener (Docker-Netze ohne IPv6) kommen aus
+# einer zweiten Konfigurationsdatei. Element Web bekommt dafür eine nginx-Vorlage nur mit IPv4.
 services:
   synapse:
     image: ghcr.io/element-hq/synapse:v1.167.1
@@ -48,6 +49,8 @@ services:
     configs:
       - source: element-config
         target: /app/config.json
+      - source: element-nginx
+        target: /etc/nginx/templates/default.conf.template
 # @endif
 
 configs:
@@ -57,6 +60,15 @@ configs:
       public_baseurl: ${MATRIX_URL}/
 # @endif
       enable_registration: false
+      listeners:
+        - port: 8008
+          type: http
+          tls: false
+          x_forwarded: true
+          bind_addresses: ["0.0.0.0"]
+          resources:
+            - names: [client, federation]
+              compress: false
       database:
         name: psycopg2
         args:
@@ -75,6 +87,20 @@ configs:
         },
         "disable_guests": true,
         "show_labs_settings": false
+      }
+  element-nginx:
+    content: |
+      server {
+          listen 80;
+          server_name localhost;
+          root /usr/share/nginx/html;
+          index index.html;
+          location = /index.html { add_header Cache-Control "no-cache"; }
+          location = /version { add_header Cache-Control "no-cache"; }
+          location /i18n/ { add_header Cache-Control "no-cache"; }
+          location /config { root /tmp/element-web-config; add_header Cache-Control "no-cache"; }
+          location /modules { alias /modules; }
+          error_page 500 502 503 504 /50x.html;
       }
 # @endif
 

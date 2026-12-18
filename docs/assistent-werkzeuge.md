@@ -78,6 +78,7 @@ also genau die der API.
 | `createAppCatalogSource` | `POST /app-catalogs` | `app_catalog_source_create` | Freigabe | mittel | App-Katalog aus Git hinzufügen |
 | `listAppUpdates` | `GET /app-updates` | `app_update_check` | lesen (automatisch) | – | Neue Vorlagen-Versionen |
 | `installApp` | `POST /apps/{appId}/install` | `app_install` | Freigabe | mittel | App installieren |
+| `getAppLogo` | `GET /apps/{appId}/logo` | – | ausgeschlossen | – | Logo einer App-Vorlage: Bilddatei für die Oberfläche |
 | `previewAppInstall` | `POST /apps/{appId}/preview` | `app_install_preview` | lesen (automatisch) | – | Installation vorab prüfen |
 | `getApp` | `GET /apps/{appId}` | `app_get` | lesen (automatisch) | – | App-Vorlage |
 | `listApps` | `GET /apps` | `app_catalog_list` | lesen (automatisch) | – | App-Katalog |
@@ -711,4 +712,4 @@ also genau die der API.
 
 ## Summe
 
-489 Operationen: 302 mit Werkzeug, 187 ausgeschlossen. 330 Werkzeuge.
+490 Operationen: 302 mit Werkzeug, 188 ausgeschlossen. 330 Werkzeuge.

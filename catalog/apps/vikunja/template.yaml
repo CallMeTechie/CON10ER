@@ -61,7 +61,7 @@ domain:
       port: 3456
       login: none
       note: {de: "Vikunja hat eine eigene Anmeldung; die Apps brauchen freien Zugang", en: "Vikunja has its own login; the apps need open access"}
-  internal: [db]
+  internal: [db, files-owner]
 backup:
   volumes: [VIKUNJA_FILES, VIKUNJA_DB]
   hooks:
